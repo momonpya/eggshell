@@ -35,6 +35,20 @@ only the numerical provider changes. No credentials are copied or printed. -/
 def main (args : List String) : IO UInt32 := do
   let [cli, binary, hook, source, runDir, database, provider, promptFile, cache] := args |
     throw (IO.userError "expected cli binary hook source run database provider prompt cache")
+  let preflightOnly := cli == "--preflight-only"
+  let cwd ← IO.currentDir
+  let absolute := fun (path : String) =>
+    let file := System.FilePath.mk path
+    (if file.isAbsolute then file else cwd / file).normalize.toString
+  let cli := absolute cli
+  let binary := absolute binary
+  let hook := absolute hook
+  let source := absolute source
+  let runDir := absolute runDir
+  let database := absolute database
+  let promptFile := absolute promptFile
+  let cache := absolute cache
+  let provider := if provider == "current" then provider else absolute provider
   let run := System.FilePath.mk runDir
   if ← run.pathExists then throw (IO.userError "trial directory already exists")
   IO.FS.createDirAll run
@@ -47,6 +61,22 @@ def main (args : List String) : IO UInt32 := do
   IO.FS.writeFile config ("default = \"work\"\nsemantic_matcher = " ++ (toJson command).compress ++
     "\n[eggs]\nwork = " ++ quoted database ++
     "\n[profiles.work]\nread = [\"work\"]\nwrite = \"work\"\nhandoff_chars = 120000\n")
+  let environment := #[("EGGSHELL_CONFIG", some config.toString),
+    ("EGGSHELL_DATA_ROOT", some data.toString), ("HF_HUB_OFFLINE", some "1")]
+  let preflight ← IO.Process.output {
+    cmd := binary
+    args := #["egg", "doctor"]
+    cwd := some (.mk source)
+    env := environment }
+  IO.FS.writeFile (run / "preflight.txt") (preflight.stdout ++ preflight.stderr)
+  let ready ← IO.ofExcept (Json.parse preflight.stdout)
+  unless preflight.exitCode == 0 && ready.getObjValD "configuration" == .str "ready" &&
+      ready.getObjValD "memory" == .str "read/write" &&
+      ready.getObjValD "profile" == .str "work" do
+    throw (IO.userError "memory configuration failed preflight; no model was started")
+  if preflightOnly then
+    IO.println "PASS: absolute paths and read/write memory configuration; no model started"
+    return 0
   let hookCommand := String.intercalate " " ([hook, binary, runDir].map quote)
   let handler := "[{hooks=[{type=\"command\",command=" ++ quoted hookCommand ++
     ",timeout=30,additionalContextLimit=0}]}]"
@@ -76,8 +106,7 @@ def main (args : List String) : IO UInt32 := do
   let started ← IO.monoMsNow
   let child ← IO.Process.spawn {
     cmd := cli, args := arguments.toArray, cwd := some (.mk source),
-    env := #[("EGGSHELL_CONFIG", some config.toString), ("EGGSHELL_DATA_ROOT", some data.toString),
-      ("HF_HUB_OFFLINE", some "1")], stdin := .piped, stdout := .piped, stderr := .piped }
+    env := environment, stdin := .piped, stdout := .piped, stderr := .piped }
   child.stdin.putStr prompt
   child.stdin.flush
   let (_, child) ← child.takeStdin

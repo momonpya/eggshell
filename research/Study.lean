@@ -62,8 +62,8 @@ can improve its own later input or contaminate the comparison snapshot. -/
 def main (args : List String) : IO UInt32 := do
   let [rootPath, sourcePath, requested] := args |
     throw (IO.userError "expected study root, source and cell")
-  let root := System.FilePath.mk rootPath
-  let source := System.FilePath.mk sourcePath
+  let root ← IO.FS.realPath (.mk rootPath)
+  let source ← IO.FS.realPath (.mk sourcePath)
   let protocol ← readJSON (root / "protocol.json")
   unless protocol.getObjValD "repetitions_per_cell" == toJson (2 : Nat) do
     throw (IO.userError "prespecified repetition count differs")
