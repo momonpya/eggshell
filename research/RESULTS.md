@@ -48,3 +48,51 @@ marked unknown. The app-bundled CLI supported the requested model. No model
 substitution or credential copying was used.
 
 See [machine-readable result](llvm-topic1-result.json) and [method](README.md).
+
+## Source Work/All candidate
+
+The next candidate uses actual Work and complete source All relations. It was
+compared on the same completed seed, source, question, model and harness with
+two repetitions per arm, reversing the arm order in repetition 2.
+
+| Initial topic 1 | Current total tokens | Candidate total tokens | Candidate change |
+|---|---:|---:|---:|
+| Repetition 1 | 160,193 | 471,453 | 194.3% more |
+| Repetition 2 | 549,010 | 234,884 | 57.2% fewer |
+| Mean | 354,601.5 | 353,168.5 | 0.4% fewer |
+
+These are completed-trial input-plus-output totals including cached input.
+They do **not** establish improvement: differences reverse across repetitions
+and are much larger than the mean difference. The native initial hook output
+was byte-identical in all four runs. Candidate traces report no change of
+nominated owner sets and zero additional parent Unions through All inference.
+Whole-Work affinities did raise some scores; ranking/presentation effects on
+later requests are not isolated from divergent model actions by these samples.
+
+Read-only vertical probes exercised 14 Work Values / 13 original All relations
+from the seed, and 22 Work Values / 16 All relations after topic 1. The
+two-phase source protocol subsequently reproduced the same seed packet in
+13.6 seconds. These are local probes, not a general latency guarantee.
+
+One earlier setup attempt supplied relative paths to a CLI that changes its
+working directory. Hooks rejected the data root, and the attempt was stopped.
+Its records are retained; it produced no usage receipt, so its model cost is
+**unknown**, not zero. The corrected harness resolves absolute paths and
+checks the isolated read/write configuration before starting the model.
+Consequently, an all-attempt inclusive improvement cannot be claimed either.
+
+The typed phase-two observation and metadata resource guards were completed
+after the four model trials; the scoring rule was retained, and the unchanged
+seed packet was checked again. The full initial/retained topics 1/2/3 matrix
+has not been completed for this revision. The candidate remains unadopted.
+
+The weighted kernel tests, metadata resource tests, axiom audit, production
+contract audit and native lifecycle suite passed. The legacy search-golden
+test did not pass: its lexical fixture expects only `related`, while the
+current provider also emits `ranked`. The provider, rank implementation and
+fixture used by that failure are unchanged from the current main revision;
+this is not presented as a passing full search suite.
+
+See [completed-trial record](llvm-work-all-topic1-result.json). Raw packets,
+hook events, source/CLI/binary hashes, model answers and readiness receipts
+are retained under the local `.lake/semantic-union` experiment directory.

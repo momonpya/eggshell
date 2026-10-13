@@ -638,12 +638,33 @@ run_meta do
     if childBody.getUsedConstants.contains forbidden then
       throwError "Completion restores the whole All graph: {forbidden}"
   logInfo "Audited general structured child-role lookup without All hydration"
+  -- A graph-aware provider first supplies a checked numerical observation,
+  -- then explicitly requests its bounded selected frontier. This is selected
+  -- Value restoration, not implicit hydration during header enumeration.
+  let some protocol := environment.find? ``Eggshell.SemanticMatcher.nominateIndexed |
+    throwError "Missing checked structural refinement protocol"
+  let some protocolBody := protocol.value? | throwError "Missing structural refinement body"
+  unless protocolBody.getUsedConstants.contains ``Eggshell.SemanticMatcher.SelectedWorkPull.check? do
+    throwError "Structural refinement restores Work before a checked observation"
+  let some reader := environment.find? ``Eggshell.Plugin.readSelectedSemanticGraph |
+    throwError "Missing selected structural source reader"
+  let some readerBody := reader.value? | throwError "Missing selected structural reader body"
+  for required in #[``Eggshell.SemanticMatcher.SelectedWorkPull.handles,
+      ``Eggshell.Plugin.semanticProjectionFits, ``Eggshell.Plugin.pinnedSemanticAll,
+      ``Eggshell.Persistence.Store.NodeReader.workOrigin] do
+    unless readerBody.getUsedConstants.contains required do
+      throwError "Selected structural reader omits its source/resource boundary: {required}"
+  for forbidden in #[``Eggshell.Persistence.Store.NodeReader.outcome,
+      ``Eggshell.Persistence.Store.NodeReader.topology, ``Eggshell.Persistence.Store.materialize] do
+    if readerBody.getUsedConstants.contains forbidden then
+      throwError "Selected structural reader restores an unbounded source: {forbidden}"
   let mut queue := [``Eggshell.Plugin.headerSemanticNominations]
   let mut seen : Std.HashSet Name := {}
   while let name :: remaining := queue do
     queue := remaining
     if seen.contains name then continue
     seen := seen.insert name
+    if name == ``Eggshell.Plugin.readSelectedSemanticGraph then continue
     for forbidden in #[``Eggshell.Persistence.Store.resolve, ``Eggshell.Persistence.Store.readNode,
         ``Eggshell.Persistence.Store.NodeReader.read, ``Eggshell.Persistence.Store.NodeReader.topology,
         ``Eggshell.Persistence.Store.NodeReader.unions, ``Eggshell.Persistence.Store.materialize] do

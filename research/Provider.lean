@@ -23,8 +23,9 @@ structure WorkGraph where
 
 /-- Received from the source-owned, pinned reader after a bounded ordinal
 pull. The provider has no DB path and cannot choose another publication. -/
-def readGraph (stdin stdout : IO.FS.Stream) (pool : List Nat) : IO (Option WorkGraph) := do
-  stdout.putStrLn (Json.mkObj [("need_work_graph", toJson pool)]).compress
+def readGraph (stdin stdout : IO.FS.Stream) (base : Json) (pool : List Nat) : IO (Option WorkGraph) := do
+  stdout.putStrLn (Json.mkObj [("need_work_graph", Json.mkObj [
+    ("indices", toJson pool), ("observation", base)])]).compress
   stdout.flush
   let json ← IO.ofExcept (Json.parse (← stdin.getLine))
   if (json.getObjVal? "graph_skipped").isOk then return none
@@ -172,6 +173,7 @@ def refine (options : SearchProvider.Options) (child : SearchProvider.Encoder)
     ((ordered.map (·.2.1) ++ ranked).eraseDups) lexical
   let research := Json.mkObj [
     ("scope", .str "inquiry-local approximate congruence; not factual equality"),
+    ("query", .str query),
     ("pool", toJson pool), ("work_nodes", toJson works.length),
     ("source_all", toJson graph.all.length), ("hypotheses", toJson seeds.length),
     ("layers", toJson layers.length),
@@ -183,7 +185,8 @@ def refine (options : SearchProvider.Options) (child : SearchProvider.Encoder)
       ("all", toJson (graph.all.map (Persistence.valueToJson ∘ AllEdge.relation)))]),
     ("scores", toJson (scored.map fun (score, document, direct) =>
       Json.mkObj [("document", toJson document), ("direct", toJson direct), ("saturated", toJson score)])),
-    ("baseline_related", toJson related), ("candidate_related", toJson selected)]
+    ("baseline_related", toJson related), ("candidate_related", toJson selected),
+    ("baseline_ranked", base.getObjValD "ranked"), ("candidate_ranked", toJson ranked)]
   SearchProvider.trace options research
   pure (Json.mkObj [("related", toJson selected), ("ranked", toJson ranked),
     ("evidence", base.getObjVal? "evidence" |>.toOption |>.getD (.arr #[])), ("research", research)])
@@ -212,7 +215,7 @@ def run (args : List String) : IO UInt32 := do
         if let some base ← SearchProvider.handle options (some child) previous request repair then
           let response ← if (request.getObjVal? "index").isOk ||
               request.getObjValD "work_graph" != toJson true then pure base
-            else refine options child request base (readGraph stdin stdout)
+            else refine options child request base (readGraph stdin stdout base)
           stdout.putStrLn response.compress
           stdout.flush
       catch error =>

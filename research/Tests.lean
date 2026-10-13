@@ -108,4 +108,13 @@ def main : IO Unit := do
   for indices in [[], [0, 0], [2], List.replicate 17 0] do
     check ((Eggshell.SemanticMatcher.WorkPull.check? documents indices).isNone)
       "foreign, duplicate, empty or unbounded Work pull was accepted"
+  let observation : Eggshell.SemanticMatcher.IndexedResponse := {related := [1], ranked := [0, 1]}
+  check ((Eggshell.SemanticMatcher.SelectedWorkPull.check? documents observation [1, 0]).isOk)
+    "observed structural frontier was rejected"
+  check ((Eggshell.SemanticMatcher.SelectedWorkPull.check? documents observation [0, 1]).isOk == false)
+    "an unobserved structural frontier was accepted"
+  check ((Eggshell.SemanticMatcher.SelectedWorkPull.check? documents {observation with ranked := [0]} [1, 0]).isOk == false)
+    "an incomplete numerical observation authorized body hydration"
+  check ((Eggshell.SemanticMatcher.SelectedWorkPull.check? documents {observation with related := [2]} [1, 0]).isOk == false)
+    "a foreign numerical observation authorized body hydration"
   IO.println "PASS: source All bottleneck, multilevel saturation, unordered children, missing evidence and bounded owner pulls"

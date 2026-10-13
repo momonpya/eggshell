@@ -36,8 +36,11 @@ as completed. The existing renderer delivers original source ranges and
 supporting graph context.
 
 The indexed protocol has an optional source-owned Work pull. Only the research
-provider requests it. A dependent pull type admits at most 16 distinct
-positions in the closed requesting corpus; it supplies no DB path. The source
+provider requests it, after sending its completed numerical observation.
+`SelectedWorkPull` checks the complete original ranking, owned window
+positions and exact demanded frontier before any Work reader is called.
+A dependent pull type admits at most 16 distinct positions in the closed
+requesting corpus; it supplies no DB path. The source
 reader resolves those positions against the pinned snapshot, reads Work only,
 and includes complete incident All relations. It checks reference frames and
 Atom lengths before hydrating potentially large bodies. The demanded
@@ -47,6 +50,12 @@ exceeds the projection budget leaves the original retrieval result intact and
 records the skipped experiment; it is never reported as a negative search.
 These are computation budgets, not DB or user-capacity limits. No full graph
 or Outcome body is loaded to build the numerical graph.
+
+Resource tests use a 1 GiB declared Atom with deliberately absent body chunks
+and a compact repeated-reference DAG with exponential expansion. Both are
+rejected using metadata only; no large body is created or expanded. The DB
+frame checker bounds the expanded structural cost with memoized, saturating
+arithmetic, not just the sum of distinct stored byte lengths.
 
 The earlier window-descriptor prototype is documented separately in
 `RESULTS.md`. Its model results do not apply to the new Work/All candidate.

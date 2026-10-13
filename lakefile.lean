@@ -67,3 +67,6 @@ lean_exe semantic_union_study where
 
 lean_exe semantic_union_graph_probe where
   root := `research.GraphProbe
+
+lean_exe semantic_union_resource_tests where
+  root := `research.ResourceTests

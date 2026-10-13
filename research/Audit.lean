@@ -23,3 +23,5 @@ open Eggshell.Research.WeightedUnion
 #print axioms Eggshell.Research.AllUnion.unmatched_child_rejects
 #print axioms Eggshell.SemanticMatcher.WorkPull.handles_exact
 #print axioms Eggshell.SemanticMatcher.WorkPull.handles_bounded
+#print axioms Eggshell.SemanticMatcher.SelectedWorkPull.handles_bounded
+#print axioms Eggshell.SemanticMatcher.SelectedWorkPull.observation_complete
