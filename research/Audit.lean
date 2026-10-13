@@ -1,6 +1,6 @@
 module
 
-import research.AllUnion
+import research.Completeness
 import Eggshell.SemanticMatcher
 
 open Eggshell.Research.WeightedUnion
@@ -25,3 +25,9 @@ open Eggshell.Research.WeightedUnion
 #print axioms Eggshell.SemanticMatcher.WorkPull.handles_bounded
 #print axioms Eggshell.SemanticMatcher.SelectedWorkPull.handles_bounded
 #print axioms Eggshell.SemanticMatcher.SelectedWorkPull.observation_complete
+#print axioms Eggshell.Research.AllUnion.initial_covers
+#print axioms Eggshell.Research.AllUnion.Completeness.known_iff
+#print axioms Eggshell.Research.AllUnion.Completeness.respects
+#print axioms Eggshell.Research.AllUnion.Completeness.weaken
+#print axioms Eggshell.Research.AllUnion.Completeness.source_roots
+#print axioms Eggshell.Research.AllUnion.Completeness.layer_complete

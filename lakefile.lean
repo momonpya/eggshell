@@ -48,7 +48,7 @@ lean_exe eggshell_render where
 
 -- Research targets remain separate from the installed plugin and release.
 lean_lib SemanticUnionResearch where
-  roots := #[`research.WeightedUnion, `research.AllUnion]
+  roots := #[`research.WeightedUnion, `research.AllUnion, `research.Completeness]
 
 lean_exe semantic_union_provider where
   root := `research.Provider

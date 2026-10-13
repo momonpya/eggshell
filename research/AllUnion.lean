@@ -90,6 +90,7 @@ structure Layer (roots : List Value) (sources : List AllEdge)
     (seeds : List (Hypothesis inquiry)) where
   level : Score
   supported : List (Supported sources seeds level.val)
+  inputs : ∀ edge ∈ WeightedUnion.cut seeds level.val, edge ∈ edges supported
   checked : QuotientBuilder.CongruenceSound.Checked roots [] (edges supported)
   fixed : Closed sources checked.quotient.toEquality.same
 
@@ -104,6 +105,16 @@ def initial (sources : List AllEdge) (seeds : List (Hypothesis inquiry)) (level 
   seeds.attach.filterMap fun seed =>
     if enough : level.val ≤ seed.val.strength.val then
       some ⟨seed.val, .input seed.val seed.property enough⟩ else none
+
+theorem initial_covers (sources : List AllEdge) (seeds : List (Hypothesis inquiry))
+    (level : Score) (edge : UnionEdge) (member : edge ∈ WeightedUnion.cut seeds level.val) :
+    edge ∈ edges (initial sources seeds level) := by
+  obtain ⟨hypothesis, original, rfl, enough⟩ := WeightedUnion.cut_supported seeds level.val edge member
+  apply List.mem_map.mpr
+  refine ⟨⟨hypothesis, .input hypothesis original enough⟩, ?_, rfl⟩
+  apply List.mem_filterMap.mpr
+  refine ⟨⟨hypothesis, original⟩, by simp, ?_⟩
+  simp [enough]
 
 def add (pair : Pair sources) (level : Score)
     (supported : List (Supported sources seeds level.val))
@@ -124,23 +135,26 @@ certificate checks the full source-pair fixed point, including pairs that
 become applicable through a later parent correspondence. -/
 def close? (roots : List Value) (sources : List AllEdge)
     (seeds : List (Hypothesis inquiry)) (level : Score) : Option (Layer roots sources seeds) :=
-  let rec loop : Nat → List (Pair sources) → List (Supported sources seeds level.val) →
+  let rec loop : Nat → List (Pair sources) → (supported : List (Supported sources seeds level.val)) →
+      (∀ edge ∈ WeightedUnion.cut seeds level.val, edge ∈ edges supported) →
       Option (Layer roots sources seeds)
-    | 0, _, _ => none
-    | fuel + 1, pending, supported => do
+    | 0, _, _, _ => none
+    | fuel + 1, pending, supported, inputs => do
       let result := QuotientBuilder.build? roots [] (edges supported)
       let checked ← QuotientBuilder.CongruenceSound.attach roots [] (edges supported) result rfl
       let same := checked.quotient.toEquality.same
       if fixed : closed sources same = true then
-        return ⟨level, supported, checked, closed_sound fixed⟩
+        return ⟨level, supported, inputs, checked, closed_sound fixed⟩
       let some index := (List.finRange pending.length).find? (fun index =>
         let pair := pending[index]
         compatible same pair.a pair.b && !same pair.a.parent pair.b.parent) | none
       let pair := pending[index]
       if matching : compatible same pair.a pair.b = true then
         loop fuel (pending.eraseIdx index.val) (add pair level supported checked matching :: supported)
+          (fun edge member => List.mem_cons_of_mem _ (inputs edge member))
       else none
   loop ((pairs sources).length + 1) (pairs sources) (initial sources seeds level)
+    (initial_covers sources seeds level)
 
 def saturate? (roots : List Value) (sources : List AllEdge) (seeds : List (Hypothesis inquiry)) :
     Option (List (Layer roots sources seeds)) :=
