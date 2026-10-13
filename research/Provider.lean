@@ -1,6 +1,7 @@
 module
 
 public import research.AllUnion
+public import research.FrontierOrder
 public import Eggshell.SearchProvider
 
 @[expose] public section
@@ -169,8 +170,16 @@ def refine (options : SearchProvider.Options) (child : SearchProvider.Encoder)
   let baseRank := if options.mode == "hybrid" then SearchRank.fused [lexical, semantic]
     else if options.mode == "lexical" then lexical else semantic
   let selected := SearchRank.select count options.topK (anchors.take options.anchorK) baseRank
-  let ranked := SearchProvider.presentationRanking options.mode count
-    ((ordered.map (·.2.1) ++ ranked).eraseDups) lexical
+  -- The baseline order is already fused. Re-fusing it globally moves owners
+  -- outside the observed graph. Refine only the selected positions once.
+  let frontierLexical := lexical.filter pool.contains
+  let frontier := if options.mode == "hybrid" then
+      SearchRank.fused [ordered.map (·.2.1), frontierLexical]
+    else if options.mode == "lexical" then frontierLexical else ordered.map (·.2.1)
+  let some refinement := FrontierOrder.Checked.make? pool ranked frontier |
+    throw (IO.userError "structural refinement changed its observed owner set")
+  let baselineRanked := ranked
+  let ranked := refinement.result
   let research := Json.mkObj [
     ("scope", .str "inquiry-local approximate congruence; not factual equality"),
     ("query", .str query),
@@ -186,7 +195,7 @@ def refine (options : SearchProvider.Options) (child : SearchProvider.Encoder)
     ("scores", toJson (scored.map fun (score, document, direct) =>
       Json.mkObj [("document", toJson document), ("direct", toJson direct), ("saturated", toJson score)])),
     ("baseline_related", toJson related), ("candidate_related", toJson selected),
-    ("baseline_ranked", base.getObjValD "ranked"), ("candidate_ranked", toJson ranked)]
+    ("baseline_ranked", toJson baselineRanked), ("candidate_ranked", toJson ranked)]
   SearchProvider.trace options research
   pure (Json.mkObj [("related", toJson selected), ("ranked", toJson ranked),
     ("evidence", base.getObjVal? "evidence" |>.toOption |>.getD (.arr #[])), ("research", research)])

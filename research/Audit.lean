@@ -1,6 +1,7 @@
 module
 
 import research.Completeness
+import research.FrontierOrder
 import Eggshell.SemanticMatcher
 
 open Eggshell.Research.WeightedUnion
@@ -31,3 +32,5 @@ open Eggshell.Research.WeightedUnion
 #print axioms Eggshell.Research.AllUnion.Completeness.weaken
 #print axioms Eggshell.Research.AllUnion.Completeness.source_roots
 #print axioms Eggshell.Research.AllUnion.Completeness.layer_complete
+#print axioms Eggshell.Research.FrontierOrder.Checked.original_members
+#print axioms Eggshell.Research.FrontierOrder.Checked.outside_positions

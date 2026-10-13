@@ -1,6 +1,7 @@
 module
 
 public import research.AllUnion
+public import research.FrontierOrder
 public import Eggshell.SemanticMatcher
 
 @[expose] public section
@@ -118,3 +119,16 @@ def main : IO Unit := do
   check ((Eggshell.SemanticMatcher.SelectedWorkPull.check? documents {observation with related := [2]} [1, 0]).isOk == false)
     "a foreign numerical observation authorized body hydration"
   IO.println "PASS: source All bottleneck, multilevel saturation, unordered children, missing evidence and bounded owner pulls"
+  let before := [0, 1, 2, 3, 4, 5, 6, 7]
+  let domain := [1, 3, 6]
+  let some revised := Eggshell.Research.FrontierOrder.Checked.make? domain before [6, 1, 3] |
+    throw (IO.userError "valid observed frontier was rejected")
+  check (revised.result == [0, 6, 2, 1, 4, 5, 3, 7])
+    "unobserved evidence positions changed during refinement"
+  for replacement in [[1, 1, 6], [1, 3], [1, 3, 8], [0, 3, 6]] do
+    check ((Eggshell.Research.FrontierOrder.Checked.make? domain before replacement).isNone)
+      "refinement accepted a duplicate, omission or foreign evidence owner"
+  let some identical := Eggshell.Research.FrontierOrder.Checked.make? domain before [1, 3, 6] |
+    throw (IO.userError "unchanged frontier was rejected")
+  check (identical.result == before) "unchanged refinement moved a baseline evidence row"
+  IO.println "PASS: frontier refinement preserves complete owner set and exact unobserved positions"
