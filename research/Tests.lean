@@ -1,6 +1,7 @@
 module
 
-public import research.WeightedUnion
+public import research.AllUnion
+public import Eggshell.SemanticMatcher
 
 @[expose] public section
 
@@ -16,6 +17,11 @@ def seed (inquiry left right : Value) (strength : Nat) : IO (Hypothesis inquiry)
 
 def strength (layers : List (Layer roots hypotheses)) (left right : Value) : Nat :=
   (witness? layers left right).map (·.layer.level.val) |>.getD 0
+
+def sourceAll (parent : Value) (children : List Value) : IO AllEdge := do
+  let relation := Value.applyList .all ((.semantic, parent) :: children.map Ref.semantic)
+  let some edge := AllEdge.fromValue? relation | throw (IO.userError "invalid source All fixture")
+  pure edge
 
 def main : IO Unit := do
   let q := Value.text "current request"
@@ -61,3 +67,45 @@ def main : IO Unit := do
         check (strength reversed a c == strength closure a c) "seed order changed result"
         cases := cases + 1
   IO.println s!"PASS: weighted chain, congruence, Exact authority, duplicate/retraction and {cases} exhaustive oracle cases"
+  let p := Value.text "investigate package behavior"
+  let r := Value.text "examine corresponding package"
+  let d := Value.text "corresponding second subtask"
+  let pa ← sourceAll p [a, b]
+  let rb ← sourceAll r [c, d]
+  let rbReversed ← sourceAll r [d, c]
+  let ac ← seed q a c 900
+  let bd ← seed q b d 600
+  let e := Value.text "extra source check"
+  let f := Value.text "corresponding extra source check"
+  let ef ← seed q e f 800
+  let upperA := Value.text "upper investigation A"
+  let upperB := Value.text "upper investigation B"
+  let ua ← sourceAll upperA [p, e]
+  let ub ← sourceAll upperB [f, r]
+  let allRoots := [a, b, c, d, p, r, e, f, upperA, upperB]
+  let some sourceLayers := Eggshell.Research.AllUnion.saturate? allRoots [pa, rb, ua, ub] [ac, bd, ef] |
+    throw (IO.userError "source All fixed point failed")
+  check (Eggshell.Research.AllUnion.strength sourceLayers p r == 600)
+    "All Union did not preserve the weakest corresponding child"
+  check (Eggshell.Research.AllUnion.strength sourceLayers upperA upperB == 600)
+    "a new parent Union did not activate its ancestor"
+  let some permuted := Eggshell.Research.AllUnion.saturate? allRoots [ub, ua, rbReversed, pa] [ef, bd, ac] |
+    throw (IO.userError "permuted All saturation failed")
+  check (Eggshell.Research.AllUnion.strength permuted upperA upperB == 600)
+    "All AND-set depended on child or input order"
+  let some incomplete := Eggshell.Research.AllUnion.saturate? allRoots [pa, rb] [ac] |
+    throw (IO.userError "partial All saturation failed")
+  check (Eggshell.Research.AllUnion.strength incomplete p r == 0)
+    "an uncovered child was silently removed from its All requirement"
+  let some absent := Eggshell.Research.AllUnion.saturate? allRoots [pa] [ac, bd] |
+    throw (IO.userError "missing source saturation failed")
+  check (Eggshell.Research.AllUnion.strength absent p r == 0)
+    "an unprovided source relation was invented"
+  let documents : List Eggshell.Persistence.Store.SearchDocument :=
+    [{owner := 123, work := 321, windows := []}, {owner := 456, work := 654, windows := []}]
+  check ((Eggshell.SemanticMatcher.WorkPull.check? documents [1, 0]).isSome)
+    "closed Work pull rejected legitimate reordered owners"
+  for indices in [[], [0, 0], [2], List.replicate 17 0] do
+    check ((Eggshell.SemanticMatcher.WorkPull.check? documents indices).isNone)
+      "foreign, duplicate, empty or unbounded Work pull was accepted"
+  IO.println "PASS: source All bottleneck, multilevel saturation, unordered children, missing evidence and bounded owner pulls"

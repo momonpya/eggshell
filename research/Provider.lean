@@ -1,6 +1,6 @@
 module
 
-public import research.WeightedUnion
+public import research.AllUnion
 public import Eggshell.SearchProvider
 
 @[expose] public section
@@ -16,6 +16,32 @@ structure Node where
   document : Nat
   text : String
   vectors : Json
+
+structure WorkGraph where
+  works : List (Nat × Value)
+  all : List AllEdge
+
+/-- Received from the source-owned, pinned reader after a bounded ordinal
+pull. The provider has no DB path and cannot choose another publication. -/
+def readGraph (stdin stdout : IO.FS.Stream) (pool : List Nat) : IO (Option WorkGraph) := do
+  stdout.putStrLn (Json.mkObj [("need_work_graph", toJson pool)]).compress
+  stdout.flush
+  let json ← IO.ofExcept (Json.parse (← stdin.getLine))
+  if (json.getObjVal? "graph_skipped").isOk then return none
+  let rows ← IO.ofExcept (json.getObjValAs? (List Json) "works")
+  let works ← rows.mapM fun row => do
+    let document ← IO.ofExcept (row.getObjValAs? Nat "document")
+    let work ← IO.ofExcept (Persistence.valueFromJson (row.compress.length + 1) (row.getObjValD "work"))
+    pure (document, work)
+  unless works.map Prod.fst == pool do throw (IO.userError "Work pull did not preserve the requested owners")
+  let all ← (← IO.ofExcept (json.getObjValAs? (List Json) "all")).mapM fun row => do
+    let value ← IO.ofExcept (Persistence.valueFromJson (row.compress.length + 1) row)
+    let some edge := AllEdge.fromValue? value | throw (IO.userError "source pull contains a partial All")
+    pure edge
+  let nodes := (works.map Prod.snd ++ all.flatMap (fun edge => edge.parent :: edge.children)).eraseDups
+  unless nodes.length ≤ 64 && nodes.foldl (fun size work => size + work.structuralSize) 0 ≤ 262144 do
+    throw (IO.userError "source Work projection exceeds the demanded resource budget")
+  pure (some ⟨works, all⟩)
 
 def affinity (score : Float) : Score :=
   let value := min 1000 (if !score.isFinite || score ≤ 0 then 0
@@ -58,7 +84,7 @@ def scoreNodes (child : SearchProvider.Encoder) (query : Json) (nodes : Array No
 layer. A weak link cannot become strong just by taking a longer path.
 The original candidate positions and evidence windows remain authoritative. -/
 def refine (options : SearchProvider.Options) (child : SearchProvider.Encoder)
-    (request base : Json) : IO Json := do
+    (request base : Json) (readWorkGraph : List Nat → IO (Option WorkGraph)) : IO Json := do
   let query ← IO.ofExcept ((request.getObjValD "query").getObjValAs? String "text")
   let ranked ← IO.ofExcept (base.getObjValAs? (List Nat) "ranked")
   let related ← IO.ofExcept (base.getObjValAs? (List Nat) "related")
@@ -89,28 +115,43 @@ def refine (options : SearchProvider.Options) (child : SearchProvider.Encoder)
           pure windows[best]
   let inquiry := Value.text query
   let direct ← scoreNodes child queryVectors nodes
+  let some graph ← readWorkGraph pool | do
+    SearchProvider.trace options (Json.mkObj [("graph_skipped", .str "source projection resource budget")])
+    return base
+  let works := (graph.works.map Prod.snd ++ graph.all.flatMap (fun edge => edge.parent :: edge.children)).eraseDups
+  let roots := inquiry :: works
+  -- Embed the actual Work lane, including complete All children. Outcome
+  -- window affinity remains an independent evidence-ranking tie break.
+  let workNodes ← works.toArray.mapM fun work => do
+    let text := String.intercalate "\n" (work.semanticNodes.filterMap Matcher.atomText?)
+    SearchProvider.store options child [text]
+    pure ({document := 0, text, vectors := ← SearchProvider.vectors options text} : Node)
+  let workDirect ← scoreNodes child queryVectors workNodes
   let mut seeds : List (Hypothesis inquiry) := []
   let floor := (affinity options.threshold).val
-  for index in List.finRange nodes.size do
-    let score := (direct.at index).val
+  for index in List.finRange workNodes.size do
+    let score := (workDirect.at index).val
     if score ≥ floor && score > 0 then
-      let some seed := hypothesis? inquiry inquiry (.text nodes[index].text) score |
-        throw (IO.userError "research query Union crossed Exact authority")
-      seeds := seed :: seeds
+      let some work := works[index.val]? | throw (IO.userError "Work embedding lost its source")
+      if let some seed := hypothesis? inquiry inquiry work score then
+        seeds := seed :: seeds
   -- Pair affinities are computed only in this bounded demanded pool.
-  for index in List.finRange nodes.size do
-    let scores ← scoreNodes child nodes[index].vectors nodes
-    for other in List.finRange nodes.size do
+  for index in List.finRange workNodes.size do
+    let scores ← scoreNodes child workNodes[index].vectors workNodes
+    for other in List.finRange workNodes.size do
       let score := (scores.at other).val
       if index.val < other.val && score ≥ floor && score > 0 then
-        let some seed := hypothesis? inquiry (.text nodes[index].text) (.text nodes[other].text) score |
-          throw (IO.userError "research pair Union crossed Exact authority")
-        seeds := seed :: seeds
-  let roots := inquiry :: (nodes.toList.map (fun node => Value.text node.text))
-  let some layers := saturate? roots seeds | throw (IO.userError "research congruence certification failed")
+        let some left := works[index.val]? | throw (IO.userError "Work embedding lost its left source")
+        let some right := works[other.val]? | throw (IO.userError "Work embedding lost its right source")
+        if let some seed := hypothesis? inquiry left right score then
+          seeds := seed :: seeds
+  let some layers := AllUnion.saturate? roots graph.all seeds |
+    throw (IO.userError "source-backed All congruence certification failed")
   let scored : List (Nat × Nat × Nat) := (List.finRange nodes.size).map fun index =>
     let node := nodes[index]
-    let score := (witness? layers inquiry (.text node.text)).map (·.layer.level.val) |>.getD 0
+    let work := (graph.works.find? (·.1 == node.document)).map Prod.snd
+    let score := work.map (AllUnion.strength layers inquiry) |>.getD 0
+    let score := max score (direct.at index).val
     (score, node.document, (direct.at index).val)
   -- A saturated component can share one bottleneck. Retain the original
   -- query affinity inside a tie rather than rank by source insertion order.
@@ -131,7 +172,15 @@ def refine (options : SearchProvider.Options) (child : SearchProvider.Encoder)
     ((ordered.map (·.2.1) ++ ranked).eraseDups) lexical
   let research := Json.mkObj [
     ("scope", .str "inquiry-local approximate congruence; not factual equality"),
-    ("pool", toJson pool), ("hypotheses", toJson seeds.length), ("layers", toJson layers.length),
+    ("pool", toJson pool), ("work_nodes", toJson works.length),
+    ("source_all", toJson graph.all.length), ("hypotheses", toJson seeds.length),
+    ("layers", toJson layers.length),
+    ("structural_unions", toJson (layers.map fun layer => layer.supported.length -
+      (AllUnion.initial graph.all seeds layer.level).length)),
+    ("source_graph", Json.mkObj [
+      ("works", toJson (graph.works.map fun (document, work) => Json.mkObj [
+        ("document", toJson document), ("work", Persistence.valueToJson work)])),
+      ("all", toJson (graph.all.map (Persistence.valueToJson ∘ AllEdge.relation)))]),
     ("scores", toJson (scored.map fun (score, document, direct) =>
       Json.mkObj [("document", toJson document), ("direct", toJson direct), ("saturated", toJson score)])),
     ("baseline_related", toJson related), ("candidate_related", toJson selected)]
@@ -161,8 +210,9 @@ def run (args : List String) : IO UInt32 := do
       try
         let request ← IO.ofExcept (Json.parse line)
         if let some base ← SearchProvider.handle options (some child) previous request repair then
-          let response ← if (request.getObjVal? "index").isOk then pure base
-            else refine options child request base
+          let response ← if (request.getObjVal? "index").isOk ||
+              request.getObjValD "work_graph" != toJson true then pure base
+            else refine options child request base (readGraph stdin stdout)
           stdout.putStrLn response.compress
           stdout.flush
       catch error =>

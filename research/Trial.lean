@@ -7,6 +7,12 @@ public import Lean.Data.Json.Parser
 @[expose] public section
 open Lean
 
+structure TaskUsage where
+  input_tokens : Nat
+  output_tokens : Nat
+  cached_input_tokens : Nat
+  deriving FromJson
+
 def quote (value : String) : String := "'" ++ value.replace "'" "'\\''" ++ "'"
 
 def jsonFile (path : System.FilePath) (json : Json) : IO Unit :=
@@ -81,24 +87,29 @@ def main (args : List String) : IO UInt32 := do
   let mut outputs := 0
   let mut cached := 0
   let mut receipts := 0
+  let mut known := true
   repeat
     let line ← child.stdout.getLine
     if line.isEmpty then break
     events.putStr line
     events.flush
     if let .ok event := Json.parse line then
-      if event.getObjValD "type" == .str "turn.completed" then
+      if event.getObjValD "type" == .str "turn.completed" ||
+          event.getObjValD "type" == .str "turn.failed" then
         let usage := event.getObjValD "usage"
-        inputs := inputs + (usage.getObjValAs? Nat "input_tokens" |>.toOption |>.getD 0)
-        outputs := outputs + (usage.getObjValAs? Nat "output_tokens" |>.toOption |>.getD 0)
-        cached := cached + (usage.getObjValAs? Nat "cached_input_tokens" |>.toOption |>.getD 0)
-        receipts := receipts + 1
+        match (fromJson? usage : Except String TaskUsage) with
+        | .ok usage =>
+            inputs := inputs + usage.input_tokens
+            outputs := outputs + usage.output_tokens
+            cached := cached + usage.cached_input_tokens
+            receipts := receipts + 1
+        | .error _ => known := false
   let status ← child.wait
   IO.FS.writeFile (run / "stderr.txt") (← IO.ofExcept (← IO.wait stderr))
   let elapsed := (← IO.monoMsNow) - started
   let mut stable := 0
   let mut remaining := 0
-  if status == 0 && receipts > 0 then
+  if status == 0 && receipts > 0 && known then
     for _ in [:1200] do
       remaining ← queued data
       if remaining == 0 && (← head.pathExists) then stable := stable + 1 else stable := 0
@@ -107,14 +118,14 @@ def main (args : List String) : IO UInt32 := do
   let after ← if ← head.pathExists then IO.FS.readFile head else pure ""
   IO.FS.writeFile (run / "head-after.json") after
   let receipt := Json.mkObj [
-    ("exit", toJson status.toNat), ("token_usage_known", toJson (decide (receipts > 0))),
-    ("input_tokens", if receipts > 0 then toJson inputs else .null),
-    ("output_tokens", if receipts > 0 then toJson outputs else .null),
-    ("cached_input_tokens", if receipts > 0 then toJson cached else .null),
-    ("total_tokens", if receipts > 0 then toJson (inputs + outputs) else .null),
+    ("exit", toJson status.toNat), ("token_usage_known", toJson (known && decide (receipts > 0))),
+    ("input_tokens", if known && receipts > 0 then toJson inputs else .null),
+    ("output_tokens", if known && receipts > 0 then toJson outputs else .null),
+    ("cached_input_tokens", if known && receipts > 0 then toJson cached else .null),
+    ("total_tokens", if known && receipts > 0 then toJson (inputs + outputs) else .null),
     ("usage_receipts", toJson receipts), ("elapsed_ms", toJson elapsed),
     ("queued", toJson remaining), ("published", toJson (!after.isEmpty)),
-    ("complete", toJson (status == 0 && receipts > 0 && !after.isEmpty && remaining == 0))]
+    ("complete", toJson (status == 0 && known && receipts > 0 && !after.isEmpty && remaining == 0))]
   jsonFile (run / "receipt.json") receipt
   IO.println receipt.compress
-  pure (if status == 0 && receipts > 0 && !after.isEmpty && remaining == 0 then 0 else 1)
+  pure (if status == 0 && known && receipts > 0 && !after.isEmpty && remaining == 0 then 0 else 1)

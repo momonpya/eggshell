@@ -1,8 +1,9 @@
 # Inquiry-local weighted Union experiment
 
-This is an isolated research candidate. The installed plugin, production
-Matcher, handoff prompt, packet budget, README measurements and releases are
-unchanged. It is not adopted.
+This is an isolated research candidate on `semantic-union-saturation`.
+Default retrieval, Matcher completion rules, handoff prompt and packet budget
+are retained. The installed plugin, public README measurements and releases
+are unchanged. It is not adopted.
 
 `WeightedUnion.lean` defines graded, inquiry-local correspondence over ordinary
 Eggshell Values. Embedding affinities are quantized into `Fin 1001`; they are
@@ -18,18 +19,37 @@ level, finite level count, and soundness/completeness of each computed layer
 against its explicit congruence semantics. These contracts do not establish
 natural-language equivalence, retrieval relevance or answer correctness.
 
-`Provider.lean` connects this kernel to MiniLM as a separate executable using
-the existing search protocol. Its first experiment uses the best original
-query window of each owner in a demanded pool of at most 16 owners. It computes
-pair affinities only inside that pool and refines the original owner ranking.
-Original query affinity breaks saturated-score ties. The existing renderer
-continues to deliver original source ranges and supporting graph context.
+`AllUnion.lean` adds correspondence of original Work decompositions. At each
+threshold, both complete child sets must cover each other in the current
+congruence classes before a new parent Union is justified. Child order does
+not matter. Newly inferred parent correspondence can enable ancestor
+correspondence. Every returned layer carries a checked congruence quotient,
+input/source support and a certificate of closure over its source All pairs.
+The proof is conditional on the numerical hypotheses. It does not prove that
+two natural-language tasks mean the same thing.
 
-This first provider uses window descriptors as its approximate Union operands;
-it does **not** replace production Work-completion rules with embedding
-equality. The generic kernel supports structured Values, but the live provider
-does not yet instantiate an approximation over the full Work/All graph.
-That distinction must remain explicit in any research claim.
+`Provider.lean` embeds actual Work Values and the children of original All
+relations, then evaluates this graded closure. Original evidence-window
+affinity remains an independent ranking signal and tie break. Embedding
+correspondence supplies advisory nominations; it cannot certify an operation
+as completed. The existing renderer delivers original source ranges and
+supporting graph context.
+
+The indexed protocol has an optional source-owned Work pull. Only the research
+provider requests it. A dependent pull type admits at most 16 distinct
+positions in the closed requesting corpus; it supplies no DB path. The source
+reader resolves those positions against the pinned snapshot, reads Work only,
+and includes complete incident All relations. It checks reference frames and
+Atom lengths before hydrating potentially large bodies. The demanded
+projection allows up to 64 distinct Work Values, 16 All relations and 256 KiB
+of structural content. Larger decompositions are omitted whole. A Work that
+exceeds the projection budget leaves the original retrieval result intact and
+records the skipped experiment; it is never reported as a negative search.
+These are computation budgets, not DB or user-capacity limits. No full graph
+or Outcome body is loaded to build the numerical graph.
+
+The earlier window-descriptor prototype is documented separately in
+`RESULTS.md`. Its model results do not apply to the new Work/All candidate.
 
 ```sh
 LEAN_NUM_THREADS=2 lake build semantic_union_tests semantic_union_provider
@@ -38,9 +58,15 @@ lake env lean research/Audit.lean
 ```
 
 The tests cover bottleneck chains, structured congruence, Exact before/after
-separation, duplicate inputs, retraction, input order, and 64 exhaustive
-three-node widest-path oracle cases. The axiom audit reports only the ordinary
-Lean axioms `propext`, `Quot.sound` and `Classical.choice`.
+separation, duplicate inputs, retraction, input order, 64 exhaustive three-node
+widest-path oracle cases, source All bottlenecks, ancestor activation,
+unordered child sets, missing children/source relations, and rejected
+foreign/duplicate/unbounded Work pulls. The axiom audit reports only the
+ordinary Lean axioms `propext`, `Quot.sound` and `Classical.choice`.
+
+`GraphProbe.lean` exercises indexed search through actual handoff rendering
+on an unchanged source DB. It retains the exact packet and head hash. An
+incomplete-search notice is a failed probe, not a fast successful search.
 
 `Hook.lean`, `Trial.lean` and `Study.lean` are native measurement tools. They
 forward and retain exact hook events and delivered output, use GPT-6 Luna with

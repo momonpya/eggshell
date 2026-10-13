@@ -1,6 +1,7 @@
 module
 
-import research.WeightedUnion
+import research.AllUnion
+import Eggshell.SemanticMatcher
 
 open Eggshell.Research.WeightedUnion
 
@@ -14,3 +15,11 @@ open Eggshell.Research.WeightedUnion
 #print axioms layer_complete
 #print axioms reported_generated
 #print axioms reported_exact
+
+#print axioms Eggshell.Research.AllUnion.preserves_exact
+#print axioms Eggshell.Research.AllUnion.edge_supported
+#print axioms Eggshell.Research.AllUnion.closed_sound
+#print axioms Eggshell.Research.AllUnion.layer_sound
+#print axioms Eggshell.Research.AllUnion.unmatched_child_rejects
+#print axioms Eggshell.SemanticMatcher.WorkPull.handles_exact
+#print axioms Eggshell.SemanticMatcher.WorkPull.handles_bounded
