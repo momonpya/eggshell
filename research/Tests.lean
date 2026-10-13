@@ -1,0 +1,63 @@
+module
+
+public import research.WeightedUnion
+
+@[expose] public section
+
+open Eggshell Eggshell.Research.WeightedUnion
+
+def check (condition : Bool) (message : String) : IO Unit :=
+  unless condition do throw (IO.userError message)
+
+def seed (inquiry left right : Value) (strength : Nat) : IO (Hypothesis inquiry) :=
+  match hypothesis? inquiry left right strength with
+  | some h => pure h
+  | none => throw (IO.userError "test seed was rejected")
+
+def strength (layers : List (Layer roots hypotheses)) (left right : Value) : Nat :=
+  (witness? layers left right).map (·.layer.level.val) |>.getD 0
+
+def main : IO Unit := do
+  let q := Value.text "current request"
+  let a := Value.text "same task, different wording"
+  let b := Value.text "supporting task"
+  let c := Value.text "unrelated task"
+  let ab ← seed q a b 900
+  let bc ← seed q b c 600
+  let roots := [a, b, c]
+  let hypotheses := [ab, bc]
+  let some layers := saturate? roots hypotheses | throw (IO.userError "layers failed")
+  check (strength layers a c == 600) "chain amplified its weakest input"
+  check (strength layers a b == 900) "strong direct correspondence lost"
+  check (strength layers c a == 600) "approximate correspondence is asymmetric"
+  check (strength layers a a == 1000) "reflexivity lost"
+  check ((score? 1001).isNone) "out-of-range affinity accepted"
+  let semA := Value.applyList .all [(.semantic, a)]
+  let semC := Value.applyList .all [(.semantic, c)]
+  let exactA := Value.applyList .outcome [(.semantic, a), (.exact, .text "source-before")]
+  let exactC := Value.applyList .outcome [(.semantic, c), (.exact, .text "source-after")]
+  let structured := roots ++ [semA, semC, exactA, exactC]
+  let some structuredLayers := saturate? structured hypotheses |
+    throw (IO.userError "structured saturation failed")
+  check (strength structuredLayers semA semC == 600) "semantic Apply congruence did not saturate"
+  check (strength structuredLayers exactA exactC == 0) "old/new Exact evidence was merged"
+  check ((hypothesis? q exactA exactC 990).isNone) "unsafe structured seed accepted"
+  let some duplicated := saturate? structured (hypotheses ++ hypotheses) |
+    throw (IO.userError "duplicate saturation failed")
+  check (strength duplicated semA semC == strength structuredLayers semA semC)
+    "duplicate hypotheses increased affinity"
+  let some corrected := saturate? structured [ab] | throw (IO.userError "corrected saturation failed")
+  check (strength corrected a c == 0) "removed support remained in saturation"
+  -- Exhaustive three-node widest-path oracle. This catches unsupported
+  -- affinity amplification, missed chains and order-sensitive closure.
+  let mut cases := 0
+  for xy in [0, 250, 500, 1000] do
+    for yz in [0, 250, 500, 1000] do
+      for xz in [0, 250, 500, 1000] do
+        let inputs := [← seed q a b xy, ← seed q b c yz, ← seed q a c xz]
+        let some closure := saturate? roots inputs | throw (IO.userError "oracle saturation failed")
+        let some reversed := saturate? roots inputs.reverse | throw (IO.userError "reverse saturation failed")
+        check (strength closure a c == max xz (min xy yz)) "max/min oracle disagreed"
+        check (strength reversed a c == strength closure a c) "seed order changed result"
+        cases := cases + 1
+  IO.println s!"PASS: weighted chain, congruence, Exact authority, duplicate/retraction and {cases} exhaustive oracle cases"
