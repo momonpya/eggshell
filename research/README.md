@@ -81,6 +81,8 @@ The earlier window-descriptor prototype is documented separately in
 LEAN_NUM_THREADS=2 lake build semantic_union_tests semantic_union_provider
 .lake/build/bin/semantic_union_tests
 lake env lean research/Audit.lean
+LEAN_NUM_THREADS=2 lake build semantic_union_integration_tests
+.lake/build/bin/semantic_union_integration_tests
 ```
 
 The tests cover bottleneck chains, structured congruence, Exact before/after
@@ -89,6 +91,13 @@ widest-path oracle cases, source All bottlenecks, ancestor activation,
 unordered child sets, missing children/source relations, and rejected
 foreign/duplicate/unbounded Work pulls. The axiom audit reports only the
 ordinary Lean axioms `propext`, `Quot.sound` and `Classical.choice`.
+
+The native integration fixture publishes original Work, Outcome and All values
+in a real page DB, then uses `SelectedWorkPull` and the production source-owned
+reader. The inferred parent correspondence has the weakest supporting child
+score; an unmatched original child prevents it. The authoritative head remains
+byte-identical. Its affinities are explicit test inputs, not measured embedding
+quality or model-token evidence.
 
 `GraphProbe.lean` exercises indexed search through actual handoff rendering
 on an unchanged source DB. It retains the exact packet and head hash. An
