@@ -96,3 +96,32 @@ this is not presented as a passing full search suite.
 See [completed-trial record](llvm-work-all-topic1-result.json). Raw packets,
 hook events, source/CLI/binary hashes, model answers and readiness receipts
 are retained under the local `.lake/semantic-union` experiment directory.
+
+## Observed-frontier ordering correction
+
+A later four-trial diagnostic uses the frozen initial-topic-2 snapshot after
+correcting a global re-fusion bug. The old candidate could move an owner that
+was outside its observed Work graph. Refinement now carries a checked
+permutation and preserves the exact positions of unobserved owners.
+
+| Initial topic 2 diagnostic | Current total tokens | Candidate total tokens | Candidate change |
+|---|---:|---:|---:|
+| Repetition 1 | 628,009 | 449,822 | 28.4% fewer |
+| Repetition 2 | 270,379 | 558,048 | 106.4% more |
+| Mean | 449,194 | 503,935 | 12.2% more |
+
+The ordering defect was absent in every recorded candidate response. The
+initial native hook packet was identical in all four trials. Later requests
+changed rankings and nominations; no additional parent Union through All was
+needed in this snapshot. All four completed publication/indexing and hooks;
+the largest observed hook time was 16.331 seconds. Source-based answers covered
+the API, configuration, callers/documentation and a same-Driver additional test.
+No executed LLVM test pass was claimed.
+
+This diagnostic does **not** justify adoption. Opposite-direction paired
+differences do not identify model variance or later ordering as the cause of
+the mean difference. It is also not a completed initial/retained six-cell
+comparison. A separate full matrix uses this fixed runtime revision; earlier
+candidate revisions and this diagnostic cannot be pooled into that result.
+
+See [diagnostic record](llvm-frontier-topic2-result.json).

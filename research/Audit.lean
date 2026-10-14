@@ -2,6 +2,7 @@ module
 
 import research.Completeness
 import research.FrontierOrder
+import research.ScoreContract
 import Eggshell.SemanticMatcher
 
 open Eggshell.Research.WeightedUnion
@@ -34,3 +35,11 @@ open Eggshell.Research.WeightedUnion
 #print axioms Eggshell.Research.AllUnion.Completeness.layer_complete
 #print axioms Eggshell.Research.FrontierOrder.Checked.original_members
 #print axioms Eggshell.Research.FrontierOrder.Checked.outside_positions
+#print axioms Eggshell.Research.AllUnion.strength_supported
+#print axioms Eggshell.Research.AllUnion.strength_bounded
+#print axioms Eggshell.Research.AllUnion.strength_exact
+#print axioms Eggshell.Research.AllUnion.strength_greatest
+#print axioms Eggshell.Research.AllUnion.close_level
+#print axioms Eggshell.Research.AllUnion.saturate_descending
+#print axioms Eggshell.Research.AllUnion.produced_strength_greatest
+#print axioms Eggshell.Research.AllUnion.produced_strength_complete

@@ -28,6 +28,20 @@ input/source support and a certificate of closure over its source All pairs.
 The proof is conditional on the numerical hypotheses. It does not prove that
 two natural-language tasks mean the same thing.
 
+`Completeness.lean` connects that source-All semantics to the actual quotient,
+including derivations through intermediate terms outside the finite source
+domain. `ScoreContract.lean` proves that a positive report is supported by a
+checked layer, stays within its numerical range, and preserves Exact authority.
+The successful runtime producer retains the original thresholds in descending
+order; its reported value is the greatest supported threshold and cannot omit
+a source-All consequence at an evaluated threshold. The producer is still
+partial: a certificate rejection is a failed experimental search, not a
+proved universal successful-execution guarantee.
+
+`FrontierOrder.lean` checks that refinement is a permutation of the observed
+owner positions. It proves that every unobserved owner keeps its exact original
+position. A malformed replacement cannot omit, duplicate or introduce an owner.
+
 `Provider.lean` embeds actual Work Values and the children of original All
 relations, then evaluates this graded closure. Original evidence-window
 affinity remains an independent ranking signal and tie break. Embedding
