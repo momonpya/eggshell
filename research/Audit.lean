@@ -3,6 +3,7 @@ module
 import research.Completeness
 import research.FrontierOrder
 import research.ScoreContract
+import research.Totality
 import Eggshell.SemanticMatcher
 
 open Eggshell.Research.WeightedUnion
@@ -43,3 +44,7 @@ open Eggshell.Research.WeightedUnion
 #print axioms Eggshell.Research.AllUnion.saturate_descending
 #print axioms Eggshell.Research.AllUnion.produced_strength_greatest
 #print axioms Eggshell.Research.AllUnion.produced_strength_complete
+#print axioms Eggshell.Research.AllUnion.builder_exists
+#print axioms Eggshell.Research.AllUnion.checked_exists
+#print axioms Eggshell.Research.AllUnion.close_exists
+#print axioms Eggshell.Research.AllUnion.saturate_exists

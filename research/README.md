@@ -34,9 +34,12 @@ domain. `ScoreContract.lean` proves that a positive report is supported by a
 checked layer, stays within its numerical range, and preserves Exact authority.
 The successful runtime producer retains the original thresholds in descending
 order; its reported value is the greatest supported threshold and cannot omit
-a source-All consequence at an evaluated threshold. The producer is still
-partial: a certificate rejection is a failed experimental search, not a
-proved universal successful-execution guarantee.
+a source-All consequence at an evaluated threshold. `Totality.lean` proves
+that the actual pure producer always returns certified layers for typed
+inputs: the quotient certificate succeeds, previously consumed source pairs
+remain represented, and the original source-pair fuel reaches a fixed point.
+This does not guarantee successful I/O, numerical encoding or wall-clock hook
+completion; those remain measured integration requirements.
 
 `FrontierOrder.lean` checks that refinement is a permutation of the observed
 owner positions. It proves that every unobserved owner keeps its exact original
