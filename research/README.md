@@ -109,11 +109,16 @@ xhigh reasoning and `--ephemeral`, and do not copy credentials or change the
 user's Codex configuration. Hook configuration and Eggshell data are scoped to
 each invocation. Unknown model consumption stays unknown, not zero.
 
-The prespecified comparison has two repetitions in each of six cells:
+The comparison has two prespecified repetitions in each of six cells:
 initial topics 1/2/3, then retained-memory topics 1/2/3. Every arm and repetition
 starts from a byte-identical common committed/indexed snapshot. Only current
-repetition 1 advances the canonical history. Candidate outputs never enter
-later common snapshots. Each completed cell needs question-level quality
+outputs advance the canonical history; candidate outputs never enter later
+common snapshots. The original rule used current repetition 1. Before topic 2,
+the recorded protocol was amended to use the first quality-accepted current
+output among the same two measured repetitions, because repetition 1 contained
+an invalid reproducer. All of its consumption stays in the result; no extra
+trial or token-based selection was used. This amendment limits the study's
+strict preregistration claim. Each completed cell needs question-level quality
 review before advancing. Raw input plus output, cached input, all failed
 attempts, actual delivery, readiness and deadlines are retained. Seed
 acquisition is recorded separately.

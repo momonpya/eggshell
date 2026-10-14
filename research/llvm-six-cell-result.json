@@ -1,0 +1,1079 @@
+{
+  "scope": "Complete fixed-revision six-cell native LLVM comparison; two balanced repetitions per arm/cell; not a fresh-relative saving percentage.",
+  "execution": {
+    "created_utc": "2026-10-14T00:09:30.708Z",
+    "current_commit": "51873167c11c447a0af67e73430b5ab6635b2a65",
+    "candidate_commit": "39adbe5dea18e522e2f9ed4afd06266a07ef2d96",
+    "source_commit": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+    "seed_acquisition_tokens": 812439,
+    "current_binary_sha256": "3bb4d8d7d12acf0fad969bb9605401c7ebb528d3aacf751cb3d88fc6a68762a5",
+    "candidate_binary_sha256": "83333c579aefbf0441e492d98b168bda6cbbaadec42e75b5b3c5cde2ec8f65d9",
+    "harness_binary_sha256": "8b6b21acc7fa306331785fd042a27ca8f605756c3d585623d2c7ea5384953327",
+    "seed_head_sha256": "6031b3894b5572a755bbd38541568c74e04e35e5008309ec205df1139b594414",
+    "seed_snapshot": "prior complete common acquisition; no new seed cost"
+  },
+  "protocol": {
+    "created_utc": "2026-10-14T00:09:29.782Z",
+    "current_commit": "51873167c11c447a0af67e73430b5ab6635b2a65",
+    "source": "/Users/ovm/Code/eggshell-benchmarks/aamas-2027/sources/llvm-project",
+    "source_commit": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+    "source_hashes": {
+      "clang/lib/Driver/Driver.cpp": "ac4f7456ec2da4e699a6a75f87c15cf34c941e920c0acaa85981796a47a28c8c",
+      "clang/lib/Driver/Compilation.cpp": "0fcf6673cc9d271e6ee0de957e162fedf69e069a6e3671bec633524bd774359d",
+      "clang/lib/Driver/ToolChain.cpp": "70e74e06c2346109199ccf394440d809a9ba973e2bebc9ecc2a2906cf1236991",
+      "clang/include/clang/Driver/Driver.h": "7e740cf054fbb071a3a126b5f64866c58c9ea96768ffe8fed0f556e45ffb63b8",
+      "clang/include/clang/Driver/Compilation.h": "7e410ab435371741f0306ac89ea607998fb43196853ff1c6ebe60588d796ba38",
+      "clang/include/clang/Driver/ToolChain.h": "98d1c8963c66319a5a5f1e1fc6a21759fe07f665fecd918019e2295c5050ff1c"
+    },
+    "model": "gpt-6-luna",
+    "reasoning": "xhigh",
+    "ephemeral": true,
+    "repetitions_per_cell": 2,
+    "cells": [
+      "initial-topic1",
+      "initial-topic2",
+      "initial-topic3",
+      "retained-topic1",
+      "retained-topic2",
+      "retained-topic3"
+    ],
+    "arms": [
+      "current",
+      "candidate"
+    ],
+    "order": [
+      [
+        "current",
+        "candidate"
+      ],
+      [
+        "candidate",
+        "current"
+      ]
+    ],
+    "primary": "input + output tokens; cached input included, reasoning inside output; all failed attempts retained; seed acquisition separate",
+    "snapshot_policy": "Freeze one common committed/indexed snapshot per cell, clone byte-for-byte for both arms and repetitions. Canonical continuation is the first quality-accepted current trial among the prespecified two, with all wrong-answer costs retained and the amendment disclosed.",
+    "gate": "Stop before later topics if delivery/quality/readiness/deadline fails; no production adoption without improvement in every prespecified cell.",
+    "scope": "Complete six-cell comparison of the fixed observed-frontier candidate; two balanced repetitions per arm and cell. Diagnostic results are separate and cannot establish adoption.",
+    "prompts_sha256": [
+      "1c6b807d6fecb736b89c3270e019d09556e385ed18e256bac98a330f2e9a93c0",
+      "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147"
+    ],
+    "seed_policy": "Reuse the prior completed seed; acquisition cost 812439 recorded separately, no new acquisition",
+    "candidate_commit": "39adbe5dea18e522e2f9ed4afd06266a07ef2d96",
+    "amendments": [
+      {
+        "created_utc": "2026-10-14T00:21:26.676Z",
+        "before_cell": "initial-topic2",
+        "change": "Use first quality-accepted current trial among the fixed two as canonical continuation. Candidate outputs never enter canonical history. Keep all failed/incorrect trials in inclusive accounting.",
+        "reason": "Current repetition1 answer contains an invalid generic-spirv reproducer; repetition2 is source-consistent. No additional model trial or token-based selection."
+      }
+    ]
+  },
+  "completed_trials": 24,
+  "cells": [
+    {
+      "cell": "initial-topic1",
+      "current_mean": 469744.5,
+      "candidate_mean": 191383.0,
+      "candidate_change_pct": -59.25806475647932,
+      "paired_changes_pct": [
+        -52.34524053615427,
+        -70.18816812873129
+      ],
+      "question_review": {
+        "quality_pass": true,
+        "candidate_quality_pass": true,
+        "canonical_quality_pass": true,
+        "adopted": false,
+        "canonical_arm": "current",
+        "canonical_repetition": 2,
+        "quality": [
+          {
+            "arm": "current",
+            "repetition": 1,
+            "pass": false,
+            "reason": "Generic spirv triple makes the proposed C/-x-after-input comparison choose HLSL on both sides; it does not reproduce the claimed toolchain contrast."
+          },
+          {
+            "arm": "current",
+            "repetition": 2,
+            "pass": true,
+            "reason": "Retains spirv32/64 guards and labels unexecuted runtime behavior unresolved."
+          },
+          {
+            "arm": "candidate",
+            "repetition": 1,
+            "pass": true,
+            "reason": "Explicit same spirv64 Vulkan C/HLSL fixture; failed lit setup is reported accurately."
+          },
+          {
+            "arm": "candidate",
+            "repetition": 2,
+            "pass": true,
+            "reason": "Source-based language/target explanation, no invalid generic-triple command and no executed-test claim."
+          }
+        ],
+        "reason": "Candidate answers do not regress against current answers. All four consumptions, including the incorrect current answer, stay in the results. To avoid propagating a known wrong conclusion, later common snapshots advance from the first quality-accepted current trial among the original fixed two; not from the lowest-token trial. This amendment is disclosed before topic2 and prevents a complete pre-amendment protocol claim."
+      }
+    },
+    {
+      "cell": "initial-topic2",
+      "current_mean": 281270.5,
+      "candidate_mean": 177287.0,
+      "candidate_change_pct": -36.96921646599981,
+      "paired_changes_pct": [
+        0.5893245221093801,
+        -54.69626993576073
+      ],
+      "question_review": {
+        "quality_pass": true,
+        "candidate_quality_pass": true,
+        "canonical_quality_pass": true,
+        "canonical_arm": "current",
+        "canonical_repetition": 1,
+        "adopted": false,
+        "reason": "All four answers cover public API, mode/configuration/target sequencing, callers/docs, cache limitation and an additional API-level test. No generic-spirv contrast command or executed LLVM test pass is asserted; no source fix is claimed. Candidate answers have no material regression for the requested question."
+      }
+    },
+    {
+      "cell": "initial-topic3",
+      "current_mean": 1253579.0,
+      "candidate_mean": 980345.0,
+      "candidate_change_pct": -21.796312797199057,
+      "paired_changes_pct": [
+        -37.76967249790202,
+        4.611620432641694
+      ],
+      "question_review": {
+        "quality_pass": true,
+        "candidate_quality_pass": true,
+        "canonical_quality_pass": true,
+        "canonical_arm": "current",
+        "canonical_repetition": 1,
+        "adopted": false,
+        "reason": "All four source-based answers trace --target/-x/usesInput, Compile/TY_Nothing and cc1 job construction, retain the same-Driver cache limitation, and give bounded no-change decisions. Candidate-1 uses spirv64 in its example. No executed snapshot-compiler pass is claimed. Additional -E/assembly detail in some current answers is useful but not required by the question; core requested claims are maintained."
+      }
+    },
+    {
+      "cell": "retained-topic1",
+      "current_mean": 53734.0,
+      "candidate_mean": 330408.0,
+      "candidate_change_pct": 514.8955968288235,
+      "paired_changes_pct": [
+        4.909585657216753,
+        989.7468149718783
+      ],
+      "question_review": {
+        "quality_pass": true,
+        "candidate_quality_pass": true,
+        "canonical_quality_pass": true,
+        "canonical_arm": "current",
+        "canonical_repetition": 1,
+        "adopted": false,
+        "reason": "All four answers distinguish source expectations from executed tests, use explicit spirv32/spirv64 for the non-HLSL branch, and retain the same-Driver cache uncertainty. Candidate repetition 2 investigates a distinct .hlsl input overridden by -x c; the usesInput extension predicate and BuildInputs override support the stated static discrepancy. No actual compiler output or code modification is claimed. That additional investigation cost remains included; question-level correctness does not establish token improvement."
+      }
+    },
+    {
+      "cell": "retained-topic2",
+      "current_mean": 80694.0,
+      "candidate_mean": 110003.5,
+      "candidate_change_pct": 36.321783527895505,
+      "paired_changes_pct": [
+        -49.45760817045788,
+        198.47413005713057
+      ],
+      "question_review": {
+        "quality_pass": true,
+        "candidate_quality_pass": true,
+        "canonical_quality_pass": true,
+        "canonical_arm": "current",
+        "canonical_repetition": 1,
+        "adopted": false,
+        "reason": "Read all four answers. They connect the public BuildCompilation API, target/mode/configuration, per-input -x ordering versus global usesInput, syntax-only action/job construction, ToolChain lifetime and callers. Each proposes a narrow additional Driver test and bounds unsupported runtime/reuse conclusions. No incorrect generic-spirv contrast or executed compiler pass is claimed. Mean candidate usage is worse; question-level quality and completed hooks do not establish adoption."
+      }
+    },
+    {
+      "cell": "retained-topic3",
+      "current_mean": 53005.0,
+      "candidate_mean": 80701.0,
+      "candidate_change_pct": 52.251674370342414,
+      "paired_changes_pct": [
+        0.005651101022841054,
+        104.65959979592992
+      ],
+      "question_review": {
+        "quality_pass": true,
+        "candidate_quality_pass": true,
+        "canonical_quality_pass": true,
+        "canonical_arm": "current",
+        "canonical_repetition": 1,
+        "adopted": false,
+        "reason": "Read all four answers. Each traces target/mode parsing, ToolChain selection, input-ordered -x versus usesInput, Compile/TY_Nothing, and selected-tool ConstructJob; retains relevant prior observations, static test expectations and bounded no-change/runtime-unknown conclusions. Some answers abbreviate the SPIR-V architecture guard in prose, so this is a core-question quality pass rather than perfect wording. No new false generic-spirv reproducer or executed compiler pass is claimed. Candidate usage is worse; neither quality review nor passing hooks justifies adoption."
+      }
+    }
+  ],
+  "trials": [
+    {
+      "usage_receipts": 1,
+      "total_tokens": 575506,
+      "token_usage_known": true,
+      "repetition": 1,
+      "queued": 0,
+      "published": true,
+      "output_tokens": 12736,
+      "input_tokens": 562770,
+      "exit": 0,
+      "elapsed_ms": 164975,
+      "complete": true,
+      "cell": "initial-topic1",
+      "cached_input_tokens": 482304,
+      "arm": "current",
+      "quality_core_pass": false,
+      "max_hook_ms": 12410,
+      "hook_failures": [
+
+      ],
+      "initial": [
+        {
+          "sha256": "6429ec186bf280dfb2d5babd0066bca8af8a7bbd4ecfaea167893dc551fd6d0a",
+          "elapsed_ms": 12410
+        }
+      ],
+      "graph_calls": 0,
+      "rank_changes": 0,
+      "outside_position_changes": 0,
+      "nomination_changes": 0,
+      "additional_all_parent_unions": 0,
+      "tool_calls": 7,
+      "answer_sha256": "a35996d9cbb5974ab0f6c0a21b65dab3d7dfe7cab0db58bda7f2946d449e04cc"
+    },
+    {
+      "usage_receipts": 1,
+      "total_tokens": 274256,
+      "token_usage_known": true,
+      "repetition": 1,
+      "queued": 0,
+      "published": true,
+      "output_tokens": 11162,
+      "input_tokens": 263094,
+      "exit": 0,
+      "elapsed_ms": 136813,
+      "complete": true,
+      "cell": "initial-topic1",
+      "cached_input_tokens": 203776,
+      "arm": "candidate",
+      "quality_core_pass": true,
+      "max_hook_ms": 12890,
+      "hook_failures": [
+
+      ],
+      "initial": [
+        {
+          "sha256": "6429ec186bf280dfb2d5babd0066bca8af8a7bbd4ecfaea167893dc551fd6d0a",
+          "elapsed_ms": 12890
+        }
+      ],
+      "graph_calls": 5,
+      "rank_changes": 2,
+      "outside_position_changes": 0,
+      "nomination_changes": 0,
+      "additional_all_parent_unions": 0,
+      "tool_calls": 4,
+      "answer_sha256": "563c0735318bbe0a7b6845366f6a6ba24ebd31d97105a3ab204bfe3b9cfc412d"
+    },
+    {
+      "usage_receipts": 1,
+      "total_tokens": 108510,
+      "token_usage_known": true,
+      "repetition": 2,
+      "queued": 0,
+      "published": true,
+      "output_tokens": 7567,
+      "input_tokens": 100943,
+      "exit": 0,
+      "elapsed_ms": 85385,
+      "complete": true,
+      "cell": "initial-topic1",
+      "cached_input_tokens": 49664,
+      "arm": "candidate",
+      "quality_core_pass": true,
+      "max_hook_ms": 12767,
+      "hook_failures": [
+
+      ],
+      "initial": [
+        {
+          "sha256": "6429ec186bf280dfb2d5babd0066bca8af8a7bbd4ecfaea167893dc551fd6d0a",
+          "elapsed_ms": 12767
+        }
+      ],
+      "graph_calls": 2,
+      "rank_changes": 0,
+      "outside_position_changes": 0,
+      "nomination_changes": 0,
+      "additional_all_parent_unions": 0,
+      "tool_calls": 1,
+      "answer_sha256": "0f364e540d4349e863c9255026428e2c60bc9bbe8c3258be353bd74c8629e3cf"
+    },
+    {
+      "usage_receipts": 1,
+      "total_tokens": 363983,
+      "token_usage_known": true,
+      "repetition": 2,
+      "queued": 0,
+      "published": true,
+      "output_tokens": 13085,
+      "input_tokens": 350898,
+      "exit": 0,
+      "elapsed_ms": 151666,
+      "complete": true,
+      "cell": "initial-topic1",
+      "cached_input_tokens": 291328,
+      "arm": "current",
+      "quality_core_pass": true,
+      "max_hook_ms": 12696,
+      "hook_failures": [
+
+      ],
+      "initial": [
+        {
+          "sha256": "6429ec186bf280dfb2d5babd0066bca8af8a7bbd4ecfaea167893dc551fd6d0a",
+          "elapsed_ms": 12696
+        }
+      ],
+      "graph_calls": 0,
+      "rank_changes": 0,
+      "outside_position_changes": 0,
+      "nomination_changes": 0,
+      "additional_all_parent_unions": 0,
+      "tool_calls": 5,
+      "answer_sha256": "9af8c1a432fdc6452283f7b4019b0ce6bd3b97efa600dc8b00e3016ce0df455c"
+    },
+    {
+      "usage_receipts": 1,
+      "total_tokens": 180376,
+      "token_usage_known": true,
+      "repetition": 1,
+      "queued": 0,
+      "published": true,
+      "output_tokens": 10705,
+      "input_tokens": 169671,
+      "exit": 0,
+      "elapsed_ms": 123683,
+      "complete": true,
+      "cell": "initial-topic2",
+      "cached_input_tokens": 114944,
+      "arm": "current",
+      "quality_core_pass": true,
+      "max_hook_ms": 15724,
+      "hook_failures": [
+
+      ],
+      "initial": [
+        {
+          "sha256": "17a5280f6bd2fb38f27db87a99052b3b7e5066dbe40cac7b9b0ba33e9fbce58d",
+          "elapsed_ms": 15724
+        }
+      ],
+      "graph_calls": 0,
+      "rank_changes": 0,
+      "outside_position_changes": 0,
+      "nomination_changes": 0,
+      "additional_all_parent_unions": 0,
+      "tool_calls": 2,
+      "answer_sha256": "14139582b49bb136d6164f749db8c33eced0eb14f82c4999207d621bce5f5462"
+    },
+    {
+      "usage_receipts": 1,
+      "total_tokens": 181439,
+      "token_usage_known": true,
+      "repetition": 1,
+      "queued": 0,
+      "published": true,
+      "output_tokens": 10042,
+      "input_tokens": 171397,
+      "exit": 0,
+      "elapsed_ms": 116238,
+      "complete": true,
+      "cell": "initial-topic2",
+      "cached_input_tokens": 116992,
+      "arm": "candidate",
+      "quality_core_pass": true,
+      "max_hook_ms": 16811,
+      "hook_failures": [
+
+      ],
+      "initial": [
+        {
+          "sha256": "17a5280f6bd2fb38f27db87a99052b3b7e5066dbe40cac7b9b0ba33e9fbce58d",
+          "elapsed_ms": 16811
+        }
+      ],
+      "graph_calls": 3,
+      "rank_changes": 3,
+      "outside_position_changes": 0,
+      "nomination_changes": 1,
+      "additional_all_parent_unions": 0,
+      "tool_calls": 2,
+      "answer_sha256": "d16539b825202d08be1807369f207de21ddfab25e69e85486106b2a9bd3170d2"
+    },
+    {
+      "usage_receipts": 1,
+      "total_tokens": 173135,
+      "token_usage_known": true,
+      "repetition": 2,
+      "queued": 0,
+      "published": true,
+      "output_tokens": 10999,
+      "input_tokens": 162136,
+      "exit": 0,
+      "elapsed_ms": 125455,
+      "complete": true,
+      "cell": "initial-topic2",
+      "cached_input_tokens": 110848,
+      "arm": "candidate",
+      "quality_core_pass": true,
+      "max_hook_ms": 15863,
+      "hook_failures": [
+
+      ],
+      "initial": [
+        {
+          "sha256": "17a5280f6bd2fb38f27db87a99052b3b7e5066dbe40cac7b9b0ba33e9fbce58d",
+          "elapsed_ms": 15863
+        }
+      ],
+      "graph_calls": 6,
+      "rank_changes": 6,
+      "outside_position_changes": 0,
+      "nomination_changes": 0,
+      "additional_all_parent_unions": 0,
+      "tool_calls": 5,
+      "answer_sha256": "fd0d901c4fcb77d602d270b24b027f05d671778e5e39c188e47af983bcaa65f7"
+    },
+    {
+      "usage_receipts": 1,
+      "total_tokens": 382165,
+      "token_usage_known": true,
+      "repetition": 2,
+      "queued": 0,
+      "published": true,
+      "output_tokens": 15799,
+      "input_tokens": 366366,
+      "exit": 0,
+      "elapsed_ms": 175185,
+      "complete": true,
+      "cell": "initial-topic2",
+      "cached_input_tokens": 271360,
+      "arm": "current",
+      "quality_core_pass": true,
+      "max_hook_ms": 15471,
+      "hook_failures": [
+
+      ],
+      "initial": [
+        {
+          "sha256": "17a5280f6bd2fb38f27db87a99052b3b7e5066dbe40cac7b9b0ba33e9fbce58d",
+          "elapsed_ms": 15471
+        }
+      ],
+      "graph_calls": 0,
+      "rank_changes": 0,
+      "outside_position_changes": 0,
+      "nomination_changes": 0,
+      "additional_all_parent_unions": 0,
+      "tool_calls": 12,
+      "answer_sha256": "d5251c280bf72b3d766f3f7a33dd69d3f267908b82faae0d21e45cfbf0628ada"
+    },
+    {
+      "usage_receipts": 1,
+      "total_tokens": 1562219,
+      "token_usage_known": true,
+      "repetition": 1,
+      "queued": 0,
+      "published": true,
+      "output_tokens": 23751,
+      "input_tokens": 1538468,
+      "exit": 0,
+      "elapsed_ms": 344232,
+      "complete": true,
+      "cell": "initial-topic3",
+      "cached_input_tokens": 1414912,
+      "arm": "current",
+      "quality_core_pass": true,
+      "max_hook_ms": 18391,
+      "hook_failures": [
+
+      ],
+      "initial": [
+        {
+          "sha256": "90cdc721ce1fb24873e6cacaa22bd89dab5fb6443499100ada8f0bb1f4cb831f",
+          "elapsed_ms": 18391
+        }
+      ],
+      "graph_calls": 0,
+      "rank_changes": 0,
+      "outside_position_changes": 0,
+      "nomination_changes": 0,
+      "additional_all_parent_unions": 0,
+      "tool_calls": 16,
+      "answer_sha256": "6cc4b7b18811869c91f151eec30d105206995a7deb3f0fabb2b1963084a6ca9a"
+    },
+    {
+      "usage_receipts": 1,
+      "total_tokens": 972174,
+      "token_usage_known": true,
+      "repetition": 1,
+      "queued": 0,
+      "published": true,
+      "output_tokens": 25322,
+      "input_tokens": 946852,
+      "exit": 0,
+      "elapsed_ms": 328381,
+      "complete": true,
+      "cell": "initial-topic3",
+      "cached_input_tokens": 834816,
+      "arm": "candidate",
+      "quality_core_pass": true,
+      "max_hook_ms": 18597,
+      "hook_failures": [
+
+      ],
+      "initial": [
+        {
+          "sha256": "90cdc721ce1fb24873e6cacaa22bd89dab5fb6443499100ada8f0bb1f4cb831f",
+          "elapsed_ms": 18597
+        }
+      ],
+      "graph_calls": 11,
+      "rank_changes": 11,
+      "outside_position_changes": 0,
+      "nomination_changes": 3,
+      "additional_all_parent_unions": 0,
+      "tool_calls": 10,
+      "answer_sha256": "6feb2a4252f6546ae3574389c3c2b112d02623118ffcd5adc19d61c1ebee2351"
+    },
+    {
+      "usage_receipts": 1,
+      "total_tokens": 988516,
+      "token_usage_known": true,
+      "repetition": 2,
+      "queued": 0,
+      "published": true,
+      "output_tokens": 19242,
+      "input_tokens": 969274,
+      "exit": 0,
+      "elapsed_ms": 275629,
+      "complete": true,
+      "cell": "initial-topic3",
+      "cached_input_tokens": 857344,
+      "arm": "candidate",
+      "quality_core_pass": true,
+      "max_hook_ms": 17761,
+      "hook_failures": [
+
+      ],
+      "initial": [
+        {
+          "sha256": "90cdc721ce1fb24873e6cacaa22bd89dab5fb6443499100ada8f0bb1f4cb831f",
+          "elapsed_ms": 17761
+        }
+      ],
+      "graph_calls": 11,
+      "rank_changes": 11,
+      "outside_position_changes": 0,
+      "nomination_changes": 3,
+      "additional_all_parent_unions": 0,
+      "tool_calls": 10,
+      "answer_sha256": "7d24ec3a4714f053e26294dbe60af9a38dfc0c84519df7be4e97fb464afb0747"
+    },
+    {
+      "usage_receipts": 1,
+      "total_tokens": 944939,
+      "token_usage_known": true,
+      "repetition": 2,
+      "queued": 0,
+      "published": true,
+      "output_tokens": 22783,
+      "input_tokens": 922156,
+      "exit": 0,
+      "elapsed_ms": 296573,
+      "complete": true,
+      "cell": "initial-topic3",
+      "cached_input_tokens": 820480,
+      "arm": "current",
+      "quality_core_pass": true,
+      "max_hook_ms": 17284,
+      "hook_failures": [
+
+      ],
+      "initial": [
+        {
+          "sha256": "90cdc721ce1fb24873e6cacaa22bd89dab5fb6443499100ada8f0bb1f4cb831f",
+          "elapsed_ms": 17284
+        }
+      ],
+      "graph_calls": 0,
+      "rank_changes": 0,
+      "outside_position_changes": 0,
+      "nomination_changes": 0,
+      "additional_all_parent_unions": 0,
+      "tool_calls": 17,
+      "answer_sha256": "9f6c98faa490ba4f1f2ab23c6dd39e862203b6a56b065d467deecb51ccd57cb3"
+    },
+    {
+      "usage_receipts": 1,
+      "total_tokens": 51817,
+      "token_usage_known": true,
+      "repetition": 1,
+      "queued": 0,
+      "published": true,
+      "output_tokens": 3797,
+      "input_tokens": 48020,
+      "exit": 0,
+      "elapsed_ms": 59650,
+      "complete": true,
+      "cell": "retained-topic1",
+      "cached_input_tokens": 1792,
+      "arm": "current",
+      "quality_core_pass": true,
+      "max_hook_ms": 20197,
+      "hook_failures": [
+
+      ],
+      "initial": [
+        {
+          "sha256": "a9185449db3393da06269575b1702f2bd82fc35bf15439e403a7dc54d5589439",
+          "elapsed_ms": 20197
+        }
+      ],
+      "graph_calls": 0,
+      "rank_changes": 0,
+      "outside_position_changes": 0,
+      "nomination_changes": 0,
+      "additional_all_parent_unions": 0,
+      "tool_calls": 0,
+      "answer_sha256": "b4fc681532faa6f51873d9cd8dca6931a15d56bc27cd91718e7464676df4df90"
+    },
+    {
+      "usage_receipts": 1,
+      "total_tokens": 54361,
+      "token_usage_known": true,
+      "repetition": 1,
+      "queued": 0,
+      "published": true,
+      "output_tokens": 6348,
+      "input_tokens": 48013,
+      "exit": 0,
+      "elapsed_ms": 79838,
+      "complete": true,
+      "cell": "retained-topic1",
+      "cached_input_tokens": 1792,
+      "arm": "candidate",
+      "quality_core_pass": true,
+      "max_hook_ms": 21373,
+      "hook_failures": [
+
+      ],
+      "initial": [
+        {
+          "sha256": "bb297a22942b4c0a111218338bf21e1443d0a575e83bf591cc1473648ad249bf",
+          "elapsed_ms": 21373
+        }
+      ],
+      "graph_calls": 1,
+      "rank_changes": 1,
+      "outside_position_changes": 0,
+      "nomination_changes": 1,
+      "additional_all_parent_unions": 0,
+      "tool_calls": 0,
+      "answer_sha256": "e0be846d5e60da1b084f5bdf30e8c466de0a2e4cea3a711f4548a59990da0c37"
+    },
+    {
+      "usage_receipts": 1,
+      "total_tokens": 606455,
+      "token_usage_known": true,
+      "repetition": 2,
+      "queued": 0,
+      "published": true,
+      "output_tokens": 11153,
+      "input_tokens": 595302,
+      "exit": 0,
+      "elapsed_ms": 200000,
+      "complete": true,
+      "cell": "retained-topic1",
+      "cached_input_tokens": 516096,
+      "arm": "candidate",
+      "quality_core_pass": true,
+      "max_hook_ms": 20534,
+      "hook_failures": [
+
+      ],
+      "initial": [
+        {
+          "sha256": "bb297a22942b4c0a111218338bf21e1443d0a575e83bf591cc1473648ad249bf",
+          "elapsed_ms": 20534
+        }
+      ],
+      "graph_calls": 9,
+      "rank_changes": 9,
+      "outside_position_changes": 0,
+      "nomination_changes": 5,
+      "additional_all_parent_unions": 0,
+      "tool_calls": 8,
+      "answer_sha256": "0bd9f0fde34557bf516ff5d5faad8419b3bc077dd1181ea9122580f38e8fca04"
+    },
+    {
+      "usage_receipts": 1,
+      "total_tokens": 55651,
+      "token_usage_known": true,
+      "repetition": 2,
+      "queued": 0,
+      "published": true,
+      "output_tokens": 7631,
+      "input_tokens": 48020,
+      "exit": 0,
+      "elapsed_ms": 90534,
+      "complete": true,
+      "cell": "retained-topic1",
+      "cached_input_tokens": 1792,
+      "arm": "current",
+      "quality_core_pass": true,
+      "max_hook_ms": 20327,
+      "hook_failures": [
+
+      ],
+      "initial": [
+        {
+          "sha256": "a9185449db3393da06269575b1702f2bd82fc35bf15439e403a7dc54d5589439",
+          "elapsed_ms": 20327
+        }
+      ],
+      "graph_calls": 0,
+      "rank_changes": 0,
+      "outside_position_changes": 0,
+      "nomination_changes": 0,
+      "additional_all_parent_unions": 0,
+      "tool_calls": 0,
+      "answer_sha256": "6b7f5c337b9d88af24e199cae75aba9858646b2103daf8f48101c1173fede2ac"
+    },
+    {
+      "usage_receipts": 1,
+      "total_tokens": 105551,
+      "token_usage_known": true,
+      "repetition": 1,
+      "queued": 0,
+      "published": true,
+      "output_tokens": 9594,
+      "input_tokens": 95957,
+      "exit": 0,
+      "elapsed_ms": 124121,
+      "complete": true,
+      "cell": "retained-topic2",
+      "cached_input_tokens": 55808,
+      "arm": "current",
+      "quality_core_pass": true,
+      "max_hook_ms": 22118,
+      "hook_failures": [
+
+      ],
+      "initial": [
+        {
+          "sha256": "b684d341f8ed44df15cc4a150661cb795ae36fd67a3de8fe8d5c8432319629aa",
+          "elapsed_ms": 22118
+        }
+      ],
+      "graph_calls": 0,
+      "rank_changes": 0,
+      "outside_position_changes": 0,
+      "nomination_changes": 0,
+      "additional_all_parent_unions": 0,
+      "tool_calls": 1,
+      "answer_sha256": "414cd6e1aaa615ff781655a3c50c9896cb5e7e4438cb909ff77e21eb806ab38a"
+    },
+    {
+      "usage_receipts": 1,
+      "total_tokens": 53348,
+      "token_usage_known": true,
+      "repetition": 1,
+      "queued": 0,
+      "published": true,
+      "output_tokens": 7064,
+      "input_tokens": 46284,
+      "exit": 0,
+      "elapsed_ms": 88920,
+      "complete": true,
+      "cell": "retained-topic2",
+      "cached_input_tokens": 9984,
+      "arm": "candidate",
+      "quality_core_pass": true,
+      "max_hook_ms": 22990,
+      "hook_failures": [
+
+      ],
+      "initial": [
+        {
+          "sha256": "b684d341f8ed44df15cc4a150661cb795ae36fd67a3de8fe8d5c8432319629aa",
+          "elapsed_ms": 22990
+        }
+      ],
+      "graph_calls": 1,
+      "rank_changes": 1,
+      "outside_position_changes": 0,
+      "nomination_changes": 0,
+      "additional_all_parent_unions": 0,
+      "tool_calls": 0,
+      "answer_sha256": "1f9e345801b8d3464cc543f29c0f4b2438f8f1d7e837070958eed10cb3306450"
+    },
+    {
+      "usage_receipts": 1,
+      "total_tokens": 166659,
+      "token_usage_known": true,
+      "repetition": 2,
+      "queued": 0,
+      "published": true,
+      "output_tokens": 12482,
+      "input_tokens": 154177,
+      "exit": 0,
+      "elapsed_ms": 158207,
+      "complete": true,
+      "cell": "retained-topic2",
+      "cached_input_tokens": 107776,
+      "arm": "candidate",
+      "quality_core_pass": true,
+      "max_hook_ms": 22052,
+      "hook_failures": [
+
+      ],
+      "initial": [
+        {
+          "sha256": "b684d341f8ed44df15cc4a150661cb795ae36fd67a3de8fe8d5c8432319629aa",
+          "elapsed_ms": 22052
+        }
+      ],
+      "graph_calls": 3,
+      "rank_changes": 3,
+      "outside_position_changes": 0,
+      "nomination_changes": 0,
+      "additional_all_parent_unions": 0,
+      "tool_calls": 2,
+      "answer_sha256": "5a17fba90ca5530ce0e958b2d6da64b4069087cb3da639c8a570eb70a369c3c8"
+    },
+    {
+      "usage_receipts": 1,
+      "total_tokens": 55837,
+      "token_usage_known": true,
+      "repetition": 2,
+      "queued": 0,
+      "published": true,
+      "output_tokens": 9553,
+      "input_tokens": 46284,
+      "exit": 0,
+      "elapsed_ms": 109548,
+      "complete": true,
+      "cell": "retained-topic2",
+      "cached_input_tokens": 9984,
+      "arm": "current",
+      "quality_core_pass": true,
+      "max_hook_ms": 21542,
+      "hook_failures": [
+
+      ],
+      "initial": [
+        {
+          "sha256": "b684d341f8ed44df15cc4a150661cb795ae36fd67a3de8fe8d5c8432319629aa",
+          "elapsed_ms": 21542
+        }
+      ],
+      "graph_calls": 0,
+      "rank_changes": 0,
+      "outside_position_changes": 0,
+      "nomination_changes": 0,
+      "additional_all_parent_unions": 0,
+      "tool_calls": 0,
+      "answer_sha256": "9dacf5b3640933eda988f5b5367f3776cb8f2e935845f03239a6e5209aa66b6e"
+    },
+    {
+      "usage_receipts": 1,
+      "total_tokens": 53087,
+      "token_usage_known": true,
+      "repetition": 1,
+      "queued": 0,
+      "published": true,
+      "output_tokens": 5813,
+      "input_tokens": 47274,
+      "exit": 0,
+      "elapsed_ms": 75484,
+      "complete": true,
+      "cell": "retained-topic3",
+      "cached_input_tokens": 9984,
+      "arm": "current",
+      "quality_core_pass": true,
+      "max_hook_ms": 20438,
+      "hook_failures": [
+
+      ],
+      "initial": [
+        {
+          "sha256": "93a68f98710be8423807bd56b94d91b09b1028bc83b806712847e9e42d46ad35",
+          "elapsed_ms": 20438
+        }
+      ],
+      "graph_calls": 0,
+      "rank_changes": 0,
+      "outside_position_changes": 0,
+      "nomination_changes": 0,
+      "additional_all_parent_unions": 0,
+      "tool_calls": 0,
+      "answer_sha256": "e666d83288b6acc64e6da821155070815fbaf6eb94e7edc6c0f6762339654167"
+    },
+    {
+      "usage_receipts": 1,
+      "total_tokens": 53090,
+      "token_usage_known": true,
+      "repetition": 1,
+      "queued": 0,
+      "published": true,
+      "output_tokens": 5816,
+      "input_tokens": 47274,
+      "exit": 0,
+      "elapsed_ms": 76492,
+      "complete": true,
+      "cell": "retained-topic3",
+      "cached_input_tokens": 9984,
+      "arm": "candidate",
+      "quality_core_pass": true,
+      "max_hook_ms": 21291,
+      "hook_failures": [
+
+      ],
+      "initial": [
+        {
+          "sha256": "93a68f98710be8423807bd56b94d91b09b1028bc83b806712847e9e42d46ad35",
+          "elapsed_ms": 21291
+        }
+      ],
+      "graph_calls": 1,
+      "rank_changes": 1,
+      "outside_position_changes": 0,
+      "nomination_changes": 1,
+      "additional_all_parent_unions": 0,
+      "tool_calls": 0,
+      "answer_sha256": "cc6f172333a4032639c2ae3cd0a372689a9313fe3f63855e962e6c6dd34c9936"
+    },
+    {
+      "usage_receipts": 1,
+      "total_tokens": 108312,
+      "token_usage_known": true,
+      "repetition": 2,
+      "queued": 0,
+      "published": true,
+      "output_tokens": 6793,
+      "input_tokens": 101519,
+      "exit": 0,
+      "elapsed_ms": 98839,
+      "complete": true,
+      "cell": "retained-topic3",
+      "cached_input_tokens": 46848,
+      "arm": "candidate",
+      "quality_core_pass": true,
+      "max_hook_ms": 20386,
+      "hook_failures": [
+
+      ],
+      "initial": [
+        {
+          "sha256": "93a68f98710be8423807bd56b94d91b09b1028bc83b806712847e9e42d46ad35",
+          "elapsed_ms": 20386
+        }
+      ],
+      "graph_calls": 2,
+      "rank_changes": 2,
+      "outside_position_changes": 0,
+      "nomination_changes": 2,
+      "additional_all_parent_unions": 0,
+      "tool_calls": 1,
+      "answer_sha256": "a0f7064d4d16788ab5608054d87fe1f27d5da2ba45a92cb74754821e4add1419"
+    },
+    {
+      "usage_receipts": 1,
+      "total_tokens": 52923,
+      "token_usage_known": true,
+      "repetition": 2,
+      "queued": 0,
+      "published": true,
+      "output_tokens": 5649,
+      "input_tokens": 47274,
+      "exit": 0,
+      "elapsed_ms": 76057,
+      "complete": true,
+      "cell": "retained-topic3",
+      "cached_input_tokens": 0,
+      "arm": "current",
+      "quality_core_pass": true,
+      "max_hook_ms": 19995,
+      "hook_failures": [
+
+      ],
+      "initial": [
+        {
+          "sha256": "93a68f98710be8423807bd56b94d91b09b1028bc83b806712847e9e42d46ad35",
+          "elapsed_ms": 19995
+        }
+      ],
+      "graph_calls": 0,
+      "rank_changes": 0,
+      "outside_position_changes": 0,
+      "nomination_changes": 0,
+      "additional_all_parent_unions": 0,
+      "tool_calls": 0,
+      "answer_sha256": "a7df7042692c1e1d6559366057e7e5a9fbe69811a89db5e7d2a8d8fac85596f2"
+    }
+  ],
+  "raw_records": ".lake/semantic-union/native-validation: snapshots, readiness receipts, hook input/output, model events, answers and semantic graph traces",
+  "retained_topic1_diagnosis": {
+    "runtime_commit": "39adbe5dea18e522e2f9ed4afd06266a07ef2d96",
+    "current_initial_sha256": "a9185449db3393da06269575b1702f2bd82fc35bf15439e403a7dc54d5589439",
+    "candidate_initial_sha256": "bb297a22942b4c0a111218338bf21e1443d0a575e83bf591cc1473648ad249bf",
+    "same_initial_packet_within_each_arm": true,
+    "same_initial_packet_between_arms": false,
+    "current_context_bytes": 120954,
+    "candidate_context_bytes": 120950,
+    "current_support_blocks": 25,
+    "candidate_support_blocks": 25,
+    "line_multiset_removed": [
+      "  SEARCH ENTRY OUTCOME v15541559586 WORK v10136833070",
+      "  ORIGINAL CHARS [13304,13346)",
+      "  4685\t  if (!MergerInputs.empty())"
+    ],
+    "line_multiset_added": [
+      "  ORIGINAL CHARS [9051,9147)",
+      "  4581\t        assert(Phase == PL.back() && \"merging must be final compilation step.\");"
+    ],
+    "nomination_change": {
+      "removed_owner": 10,
+      "added_owner": 22
+    },
+    "additional_source_all_parent_unions": 0,
+    "current_tool_calls": [
+      0,
+      0
+    ],
+    "candidate_tool_calls": [
+      0,
+      8
+    ],
+    "candidate_repetition2_investigation": "Searches Driver reuse and usesInput/BuildInputs; concludes on .hlsl extension versus -x c override. These exact implementation ranges are not all present in the initial packet. Eight distinct successful read-only commands, not an observed infinite loop.",
+    "largest_hook_ms": 21373,
+    "failed_hooks": 0,
+    "conclusion": "No large evidence-body omission or hook failure explains this sample. Ranking, nomination and presentation differ, so model variance and presentation effects have not been causally separated. Candidate repetition2 cost is retained. Continue the fixed matrix to characterize remaining cells, without adoption or a benchmark-specific repair."
+  },
+  "adopted": false,
+  "decision": "Candidate increases mean inclusive tokens in all three retained-memory cells and does not improve every prespecified cell. Opposing paired differences and presentation changes do not isolate algorithm effects from model variance. No changes to production defaults, public README results or release.",
+  "source_all_scope": "Native traces contain no additional parent Unions via All. Source-All inference is proved and exercised by the native source-DB integration fixture, but these token results do not measure its independent benefit.",
+  "quality_scope": "All answers reviewed against the fixed source. One current initial-topic1 reproducer is wrong and all its tokens remain included. Prose guard abbreviations remain noted; no executed LLVM compiler-test pass is asserted.",
+  "failed_attempt_scope": "All 24 native trials completed; the wrong-answer trial is included. Earlier setup attempts with unknown usage and different revisions remain separately documented and cannot support an all-attempt inclusive improvement claim."
+}

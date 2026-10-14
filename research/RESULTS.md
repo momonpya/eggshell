@@ -1,4 +1,87 @@
-# Initial LLVM comparison
+# Latest source Work/All comparison
+
+The source-backed, observed-frontier candidate was measured in all six cells:
+initial topics 1/2/3, followed by retained-memory topics 1/2/3. Each cell has two
+balanced repetitions per arm, for **24 completed native GPT-6 Luna xhigh
+trials**. All arms/repetitions within a cell used the same committed/indexed
+snapshot, source, question, shared hook engine, renderer and packet budget.
+Only the numerical provider differed. The runtime was frozen at `39adbe5`;
+later proof and integration-test commits did not change its scoring code.
+
+| Cell | Repetition | Current total tokens | Candidate total tokens |
+|---|---:|---:|---:|
+| Initial topic 1 | 1 | 575,506 | 274,256 |
+| Initial topic 1 | 2 | 363,983 | 108,510 |
+| Initial topic 2 | 1 | 180,376 | 181,439 |
+| Initial topic 2 | 2 | 382,165 | 173,135 |
+| Initial topic 3 | 1 | 1,562,219 | 972,174 |
+| Initial topic 3 | 2 | 944,939 | 988,516 |
+| Retained topic 1 | 1 | 51,817 | 54,361 |
+| Retained topic 1 | 2 | 55,651 | 606,455 |
+| Retained topic 2 | 1 | 105,551 | 53,348 |
+| Retained topic 2 | 2 | 55,837 | 166,659 |
+| Retained topic 3 | 1 | 53,087 | 53,090 |
+| Retained topic 3 | 2 | 52,923 | 108,312 |
+
+| Cell | Current mean | Candidate mean | Candidate change |
+|---|---:|---:|---:|
+| Initial topic 1 | 469,744.5 | 191,383 | 59.3% fewer |
+| Initial topic 2 | 281,270.5 | 177,287 | 37.0% fewer |
+| Initial topic 3 | 1,253,579 | 980,345 | 21.8% fewer |
+| Retained topic 1 | 53,734 | 330,408 | 514.9% more |
+| Retained topic 2 | 80,694 | 110,003.5 | 36.3% more |
+| Retained topic 3 | 53,005 | 80,701 | 52.3% more |
+
+The candidate remains **unadopted**. It fails the per-cell improvement gate in
+all three retained-memory cells. These percentages compare candidate with
+current, **not with fresh**. Initial-cell means and an overall aggregate cannot
+hide retained-cell regressions or opposite-direction paired differences. Two
+repetitions per cell are a diagnostic comparison, not statistical evidence of
+stable superiority or proof that the implementation caused every difference.
+
+Input plus output includes cached input, output reasoning and the wrong-answer
+trial. The existing seed acquisition cost is **812,439 tokens**, separate from
+the follow-up comparison; no new seed was acquired for this matrix. Earlier
+setup attempts with unknown consumption and other runtime revisions remain
+separate and do not support an all-attempt inclusive improvement claim.
+
+All 24 trials completed publication/indexing with zero pending items. Every
+recorded hook returned successfully within its event deadline; the longest was
+**22.990 seconds**. No observed owner outside the structural frontier moved.
+The initial packet was identical across all four trials in five cells.
+Retained topic 1 had one packet per arm, identical within each arm: one search
+entry label, graph presentation/order and one source-line window differed.
+Both packets retained 25 supporting-evidence blocks and nearly the same byte
+length. The 606,455-token candidate run performed eight distinct read-only
+commands and investigated an additional `.hlsl`/`-x c` case. No large evidence
+omission or hook failure was found to explain it. Presentation effects and
+model variance remain causally unresolved.
+
+Every answer was read against the fixed source. Current initial-topic-1
+repetition 1 proposed an invalid generic-`spirv` language contrast. Before
+topic 2, the protocol was explicitly amended to continue from current
+repetition 2, the first correct current answer among the same two measured
+trials. Its selection was based on correctness, not tokens. The wrong answer's
+cost stays included. Candidate outputs never entered the common history.
+This amendment limits a strict preregistration claim. Other answers covered
+the requested source-level questions; prose guard abbreviations remain noted
+in the reviews. No executed LLVM compiler-test pass is claimed.
+
+Native traces contain **zero additional parent Unions through All inference**.
+The weighted All producer has support/completeness/totality proofs and is
+exercised through original source All relations in the native DB integration
+fixture. Its independent benefit is not established by this LLVM experiment.
+Weighted Work correspondence and original evidence-window affinity can affect
+later nominations and ordering; those effects are not isolated from divergent
+model actions by the present samples.
+
+See [all trials, protocol, delivery and decision](llvm-six-cell-result.json).
+Raw model events, answers, hook input/output, numerical/source-graph traces and
+frozen snapshots remain under `.lake/semantic-union/native-validation`.
+Public README measurements, installed defaults and release binaries are
+unchanged.
+
+## Earlier window-descriptor comparison
 
 The candidate remains **unadopted**. These results concern the first window-
 descriptor prototype, not embedding substitution of the entire production
