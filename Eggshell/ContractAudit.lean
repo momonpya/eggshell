@@ -11,6 +11,51 @@ import tests.FullSearchOracle
 
 open Lean
 
+/- Completion must cross the same certificate constructor whose theorem is
+audited below. Check both the general discovery and terminal IO producers. -/
+run_meta do
+  let environment ← getEnv
+  for (caller, required) in #[
+      (``Eggshell.Matcher.discoverUsingM?.saturate, ``Eggshell.Matcher.Discovery.fromView),
+      (``Eggshell.Matcher.Discovery.fromView, ``Eggshell.Matcher.Discovery.mk),
+      (``Eggshell.Plugin.indexedTerminalRoot, ``Eggshell.IncrementalQuotient.checkedAtomQuotient),
+      (``Eggshell.Plugin.selectedMatches, ``Eggshell.Matcher.Completion.certify?),
+      (``Eggshell.Plugin.boundaryMatches, ``Eggshell.Plugin.selectedMatches),
+      (``Eggshell.Plugin.renderAutomatic, ``Eggshell.Plugin.boundaryMatches),
+      (``Eggshell.Plugin.renderAutomatic, ``Eggshell.Plugin.selectedMatches),
+      (``Eggshell.Plugin.demandResponse?, ``Eggshell.Plugin.Handoff.advisoryMemo)] do
+    let mut pending := [caller]
+    let mut visited : Std.HashSet Name := {}
+    let mut reached := false
+    while let name :: rest := pending do
+      pending := rest
+      if visited.contains name then continue
+      visited := visited.insert name
+      let some definition := environment.find? name | throwError "Missing completion caller: {name}"
+      -- Recursive monadic code uses compiler-generated helper definitions.
+      -- Follow those executable bodies, never a theorem's proof body.
+      if let .thmInfo _ := definition then continue
+      if let some body := definition.value? then
+        for dependency in body.getUsedConstants do
+          if dependency == required then reached := true
+          if dependency.toString.startsWith "Eggshell." then
+            pending := dependency :: pending
+    unless reached do
+      throwError "Production completion bypasses its certificate: {caller}, {required}"
+  for theoremName in #[``Eggshell.Matcher.Completion.certified_completion,
+      ``Eggshell.Matcher.Completion.retrieved_rejected,
+      ``Eggshell.Matcher.Completion.unsupported_equality_rejected,
+      ``Eggshell.Plugin.selected_completed_is_certified,
+      ``Eggshell.Plugin.native_block_has_certified_origin,
+      ``Eggshell.Plugin.advisory_memo_has_no_completion,
+      ``Eggshell.IncrementalQuotient.checkedAtomQuotient_exact] do
+    let axioms ← Lean.collectAxioms theoremName
+    for axiomName in axioms do
+      unless #[``propext, ``Classical.choice, ``Quot.sound].contains axiomName do
+        throwError "Completion proof uses an unapproved axiom: {theoremName}: {axiomName}"
+    logInfo m!"Audited certified completion {theoremName}: {axioms}"
+  logInfo "Audited generated discovery, terminal certification and the production completed selector"
+
 /- The normal pinned DAG reader captures whole payload programs. Writer
 reads use the same decoding/assembly implementation with their own read
 capability; no alternate body representation or compatibility lane exists. -/

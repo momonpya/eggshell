@@ -59,7 +59,7 @@ searched in the original checkout did not contain that literal diagnostic.
 The first injection attempt had a test cleanup failure caused by waiting on an
 already reaped child; its logs are retained, and the corrected test passes.
 
-Validation on 2026-10-19: the candidate binary, `hook_receipt_tests` and
+Validation of instrumentation commit `1b082a1` on 2026-10-19: its binary, `hook_receipt_tests` and
 `lifecycle_tests` built successfully; both process suites passed. The existing
 `eggshell_tests` suite passed with an isolated data root and offline model
 access. `lake env lean Eggshell/ContractAudit.lean` passed. The full regression
@@ -85,6 +85,73 @@ Phase 0 is **incomplete**. Remaining requirements:
   precede creation of the RPC deadline; instrumentation is not a latency fix.
 - Measure instrumentation overhead and hook deadlines, then run the prescribed
   matched token/quality comparisons before adoption.
+
+## Phase 2: certification boundary
+
+`Discovery` now retains its current explicit generators and an erased proof
+that every equality returned by its final quotient follows from those
+generators. Both the general discovery interpreter and the terminal Atom
+producer construct this proof; an arbitrary Exact-safe partition is
+insufficient. The completed selector calls `Completion.certify?`, which
+rechecks the selected fragment equality in that final quotient. A stale
+`fragmentIdentity = true` field cannot authorize suppression.
+
+**Theorem 1 (kernel).** For any discovery carrying its current generated
+quotient, every Match selected by the native boundary with `blocks = true`
+is intrinsic rather than retrieved, passes the completed policy judgment,
+and has a Union/congruence derivation between its current and prior Work
+fragments using that discovery's explicit generators. This derivation
+preserves the Exact footprint, and the projected Outcome either is its
+original owner or cites that owner's relation in an Exact observation slot.
+Here observation provenance means the retained graph relation; source
+freshness, faithful IO observation and the interpretation of primitive Union
+edges are external premises. This theorem does not establish the semantic
+truth of Outcome text or arbitrary tool equivalence.
+
+The executable boundary is `Matcher.Completion.certify?`; the native selection
+statement is `Plugin.native_block_has_certified_origin`. `ContractAudit`
+checks the producing and consuming definition paths, including compiler
+helpers of the recursive interpreter, and audits the theorems' axiom sets.
+It excludes theorem proof bodies from its reachability traversal. This is a
+call-path audit, not a proof of the OS or the entire native harness.
+
+Serialized demand memos now reuse only advisory payloads. Completed counts,
+blocking decisions, source checkpoints, covered fragments, completion receipt
+keys and completed source-use annotations require current recertification.
+Tests write those payloads into the real page DB with valid source dependencies:
+recommendations replay, while each attempted authority payload is rejected.
+This closes the raw-memo bypass of the new gate; its latency/token impact is
+unmeasured, so the candidate remains unadopted.
+
+The previous 61 `native_decide` occurrences have left the production modules.
+They were **58 finite assertions and three All-constructor side-condition
+checks**, not 61 universal theorems. All are ordinary executable checks now:
+48 matcher cases, three constructor guards, eight kernel cases and two BLAKE3
+vectors. The standard regression executable calls this runner, and
+`native_case_tests` can run it independently. `reusableOutcome` is explicitly
+documented as a reuse policy flag, without a semantic-correctness guarantee.
+
+Remaining proof work includes composing the selector theorem with rendered
+checkpoint provenance, source validation, publication and native output;
+showing original source-role membership across sparse IO paths; and the
+tool-semantic soundness rules of Phase 4. Runtime attribution of direct Union
+versus required congruence, including inherited role dependencies, is also
+still outstanding. The existence of a kernel derivation is not that runtime
+attribution measurement.
+
+Validation of this certification change on 2026-10-19: the production binary,
+all four focused executables and `eggshell_tests` built, including the new
+`ContractAudit` checks. Completion, all 61 migrated checks, hook receipts and
+lifecycle suites passed. The standard regression suite also passed, in 71.25
+seconds with a sampled process-tree maximum of 2,767,312 KiB and no resource
+guard trigger. These are local tests, not token/quality adoption evidence.
+The full suite emitted two retained-work warnings, as did the earlier
+instrumentation run; they are retained in the logs. Three indexing tickets
+remain in its `daemon-parallel` fixture, while checkpoint/deferred queues are
+empty. Thus a passing suite is not evidence of an idle, fully indexed system.
+Session-independent index drain remains a Phase 1 requirement. Commands,
+source/binary hashes, migration inventory, warnings and queue inventory are
+retained under `.lake/certification/validation-20261019/`.
 
 ## Remaining program
 

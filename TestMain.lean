@@ -1,5 +1,7 @@
 module
 
+public import tests.NativeCases
+
 public import Eggshell.Install
 public import Eggshell.SearchProvider
 import Eggshell.ContractAudit
@@ -5898,6 +5900,7 @@ def runTests (semanticOnly : Bool := false) : IO UInt32 := do
       testSaveWhileIndexBusy
       Worker.shutdown
       return 0
+    Eggshell.Tests.NativeCases.run
     testStreamingNormalizer
     Eggshell.SourceEvidenceTests.run
     Eggshell.SourceObservationTests.run

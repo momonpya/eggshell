@@ -135,6 +135,8 @@ outcome may erase small work; every other match remains visible advice.
 -/
 structure ApplicabilityJudgment where
   direction : CoverageDirection
+  /-- A model-relative reuse policy flag, not a proof of an Outcome's semantic
+      truth, tool correctness, or current external effects. -/
   reusableOutcome : Bool
 
 namespace ApplicabilityJudgment

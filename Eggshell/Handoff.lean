@@ -1,6 +1,7 @@
 module
 
 public import Eggshell.PluginModel
+public import Eggshell.Completion
 public import Eggshell.HookReceipt
 public import Eggshell.AdvisoryFrontier
 public import Eggshell.SemanticMatcher
@@ -726,7 +727,9 @@ def selectedMatches (discovery : Matcher.Discovery) (extraction : Extraction) :
     -/
     if matched.context.any (·.alreadyVisible) then none else
     if completed.contains matched.projectedEdge.relation then
-      some { applicability := .completed, matched }
+      if (Matcher.Completion.certify? discovery matched).isSome then
+        some { applicability := .completed, matched }
+      else none
     else if advisory.contains matched.projectedEdge.relation then
       some { applicability := .advisory, matched }
     else none
@@ -1278,6 +1281,7 @@ theorem selectedMatch_relation_is_selected {discovery : Matcher.Discovery}
   split at emitted <;> try contradiction
   split at emitted
   · rename_i completed
+    split at emitted <;> try contradiction
     simp only [Option.some.injEq] at emitted
     subst selected
     obtain ⟨edge, used, equal⟩ := List.mem_map.mp (List.contains_iff_mem.mp completed)
@@ -1291,6 +1295,26 @@ theorem selectedMatch_relation_is_selected {discovery : Matcher.Discovery}
       rw [← equal]
       exact Selection.advisoryEdge_relation_mem used
     · contradiction
+
+/-- The production selector cannot emit a completed Match using only a
+remembered applicability Boolean. It crosses the generated-equality gate. -/
+theorem selected_completed_is_certified {discovery : Matcher.Discovery}
+    {extraction : Extraction} {selected : Selected}
+    (present : selected ∈ selectedMatches discovery extraction)
+    (completed : selected.applicability = .completed) :
+    (Matcher.Completion.certify? discovery selected.matched).isSome = true := by
+  simp only [selectedMatches, List.mem_filterMap] at present
+  obtain ⟨matched, _, emitted⟩ := present
+  split at emitted <;> try contradiction
+  split at emitted <;> try contradiction
+  split at emitted
+  · split at emitted <;> try contradiction
+    rename_i certified
+    cases Option.some.inj emitted
+    exact certified
+  · split at emitted <;> try contradiction
+    cases Option.some.inj emitted
+    contradiction
 
 /--
 Only a Match whose Demand is the external root crosses the transport boundary.
@@ -1308,6 +1332,25 @@ theorem boundaryMatch_demands_current {discovery : Matcher.Discovery}
     (present : selected ∈ boundaryMatches discovery extraction) :
     selected.matched.demand = discovery.current := by
   exact beq_iff_eq.mp (List.mem_filter.mp present).2
+
+/-- Native suppression selected by the real boundary retains a generated
+equality chain and its original observation, with retrieval excluded.
+File freshness remains the separate checked-source IO boundary. -/
+theorem native_block_has_certified_origin {discovery : Matcher.Discovery}
+    {extraction : Extraction} {selected : Selected}
+    (present : selected ∈ boundaryMatches discovery extraction)
+    (blocks : selected.blocks = true) :
+    selected.matched.retrieved = false ∧
+      selected.matched.judgment.delivery = .completed ∧
+      Equivalent discovery.generators selected.matched.work.currentFragment
+        selected.matched.work.pastFragment ∧
+      Value.SameExactFootprint selected.matched.work.currentFragment
+        selected.matched.work.pastFragment ∧
+      (selected.matched.projectedEdge = selected.matched.edge ∨
+        selected.matched.edge.relation ∈ selected.matched.projectedEdge.observations) :=
+  Matcher.Completion.certified_completion discovery selected.matched
+    (selected_completed_is_certified (List.mem_filter.mp present).1
+      (Selected.block_requires_completed blocks))
 
 /-- Completed leaf evidence precedes fallible synthesis in the transported tree. -/
 def supportFirst (selected : List Selected) : List Selected :=
@@ -4600,9 +4643,11 @@ theorem renderAutomatic_no_hits (staged : List Value) (budget : Nat) (current : 
 theorem renderAutomatic_empty_terminal (staged : List Value) (budget : Nat) (text : String)
     (delivered : List String) (enforce stagedVisible : Bool) (view : RunView)
     (fresh : HandoffRemainder.isValue (.text text) = false)
-    (noParent : view.graph.decompositionsFor view.quotient.toEquality (.text text) = []) :
+    (noParent : view.graph.decompositionsFor view.quotient.toEquality (.text text) = [])
+    (generators : List UnionEdge)
+    (generated : QuotientBuilder.CongruenceSound.QuotientSound generators view.quotient) :
     renderAutomatic staged budget text delivered enforce stagedVisible
-      (Matcher.TerminalRoot.empty view (.text text) text fresh noParent).discovery = none := by
+      ((Matcher.TerminalRoot.empty view (.text text) text fresh noParent).discovery generators generated) = none := by
   apply renderAutomatic_no_hits
   rfl
 
@@ -4662,8 +4707,9 @@ def indexedTerminalRoot (selection : Config.Selection)
   let some unions ← if noUnions then pure (some []) else reader.atomUnions? owner | return none
   let persistent := unions.map (·.edge)
   let some index := QuotientBuilder.AtomQuotient.prepare persistent | return none
-  let some quotient := QuotientBuilder.certify index.partition |
+  let some checked := IncrementalQuotient.checkedAtomQuotient index |
     throw (IO.userError "published atom Union index is invalid")
+  let quotient := checked.val
   let topology : WorkGraph := { all }
   if !(topology.decompositionsFor quotient.toEquality currentValue).isEmpty then return none
   if ids.isEmpty then return some none
@@ -4701,7 +4747,8 @@ def indexedTerminalRoot (selection : Config.Selection)
     let owner ← reader.outcome entry.2
     let records ← try reader.sources entry.1 catch _ => pure [SourceEvidence.unverified]
     pure (owner.relation, if records.isEmpty then [SourceEvidence.unverified] else records)
-  pure (some (renderAutomatic [] selection.handoffChars current delivered enforce true terminal.discovery
+  pure (some (renderAutomatic [] selection.handoffChars current delivered enforce true
+    (terminal.discovery persistent checked.property)
     (provenance := provenance) (refreshSources := refreshSources) (byteBudget := selection.handoffBytes)))
 
 /-- A loaded row carries the production compiler certificate with its owner.
@@ -5899,10 +5946,24 @@ theorem demand_cache_requires_persisted_evidence (staged : List Value)
   | nil => rfl
   | cons _ _ => simp [demandCacheable] at eligible
 
-/-- Cache reuse and a miss use the same immutable source capabilities. An
-optional memo cannot make the matcher open a newer source halfway through a
-request. An external provider always runs before lookup: its complete current
-nomination order is bound to the record along with the graph read trace. -/
+/-- Serialized recommendations carry no authority to suppress native Work. -/
+def Handoff.advisoryMemo (handoff : Handoff) : Bool :=
+  handoff.completed == 0 && !(handoff.blocksCurrent || !handoff.sourceCheckpoints.isEmpty ||
+    !handoff.coveredFragments.isEmpty || handoff.deliveredGraphs.any (·.startsWith "d:") ||
+    handoff.sourceUses.any (·.completed))
+
+theorem advisory_memo_has_no_completion (handoff : Handoff)
+    (accepted : handoff.advisoryMemo = true) :
+    handoff.completed = 0 ∧ handoff.blocksCurrent = false := by
+  have zero := (Bool.and_eq_true_iff.mp accepted).1
+  constructor
+  · exact beq_iff_eq.mp zero
+  · cases blocked : handoff.blocksCurrent <;> simp_all [Handoff.advisoryMemo]
+
+/-- A memo can reuse recommendations, never deserialize authority to suppress
+native Work. Completed results must return through current certification.
+Lookup retains the same immutable source capabilities and current external
+nomination order; source read dependencies still decide recommendation reuse. -/
 def demandResponse? (writable : Persistence.Store.Snapshot) (request : String)
     (paths : List System.FilePath) (snapshots : List (Option Persistence.Store.Snapshot))
     (nominations : Option (List Nat)) (accepts : Option Handoff → Bool) :
@@ -5912,7 +5973,7 @@ def demandResponse? (writable : Persistence.Store.Snapshot) (request : String)
       let record := checked.record
       if ← DemandMemo.dependenciesAgree record paths snapshots then
         let found : Option Handoff ← IO.ofExcept (Lean.Json.parse record.response >>= fromJson?)
-        if found.all (fun h => h.reason != "search-incomplete") && accepts found then
+        if found.all (fun h => h.reason != "search-incomplete" && h.advisoryMemo) && accepts found then
           return some found
   catch _ => pure () -- Damaged optional data is a miss, never evidence.
   pure none

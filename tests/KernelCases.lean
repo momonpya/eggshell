@@ -1,11 +1,10 @@
 module
 
 public import Eggshell.Quotient
-public meta import Eggshell.Quotient
 
 @[expose] public section
 
-namespace Eggshell.Laws
+namespace Eggshell.Tests.KernelCases
 
 def review : Value := .atom (.mk #[1])
 def reviewResult : Value := .atom (.mk #[2])
@@ -17,10 +16,11 @@ def directOutcomeGraph : WorkGraph where
   outcomes := [reviewOutcome]
 
 /-- An Outcome is prior work, never permission to omit the open agent handoff. -/
-theorem direct_outcome_is_context_not_completion :
+def direct_outcome_is_context_not_completion : IO _root_.Unit := do
+  unless decide (
     let extraction := Extract.run directOutcomeGraph Equality.exact review
-    extraction.priorOutcomes = [reviewResult] ∧ extraction.residual = [review] := by
-  native_decide
+    extraction.priorOutcomes = [reviewResult] ∧ extraction.residual = [review]
+  ) do throw (IO.userError "regression failed: direct_outcome_is_context_not_completion")
 
 def ship : Value := .atom (.mk #[3])
 def test : Value := .atom (.mk #[4])
@@ -33,10 +33,11 @@ def partialGraph : WorkGraph where
   outcomes := [reviewOutcome]
 
 /-- Positive decomposition erases only the covered child inside the handoff. -/
-theorem all_erases_only_covered_work :
+def all_erases_only_covered_work : IO _root_.Unit := do
+  unless decide (
     let extraction := Extract.run partialGraph Equality.exact ship
-    extraction.priorOutcomes = [reviewResult] ∧ extraction.residual = [test] := by
-  native_decide
+    extraction.priorOutcomes = [reviewResult] ∧ extraction.residual = [test]
+  ) do throw (IO.userError "regression failed: all_erases_only_covered_work")
 
 def cycleA : Value := .atom (.mk #[5])
 def cycleB : Value := .atom (.mk #[6])
@@ -74,13 +75,14 @@ def localIdentity : UnionEdge where
     simp [priorWork, currentWork, Value.exactFootprint]
 
 /-- Local Union must reopen the owning Outcome before the same run hands off. -/
-theorem local_union_resaturates_into_prior_work :
+def local_union_resaturates_into_prior_work : IO _root_.Unit := do
+  unless decide (
     (RunView.make? unionWorkGraph [priorWork, currentWork, priorResult]
       [] [localIdentity]).map (fun view =>
         let extraction := view.extract currentWork
         (extraction.priorOutcomes, extraction.residual)) =
-      some ([priorResult], [currentWork]) := by
-  native_decide
+      some ([priorResult], [currentWork])
+  ) do throw (IO.userError "regression failed: local_union_resaturates_into_prior_work")
 
 def advisoryPolicy : OutcomePolicy := .admitted [{
   demand := currentWork
@@ -92,14 +94,15 @@ def advisoryPolicy : OutcomePolicy := .admitted [{
 }]
 
 /-- A partial Local Union is delivered, but cannot erase the demanded work. -/
-theorem advisory_is_visible_without_erasure :
+def advisory_is_visible_without_erasure : IO _root_.Unit := do
+  unless decide (
     (RunView.make? unionWorkGraph [priorWork, currentWork, priorResult]
       [] [localIdentity]).map (fun view =>
         let extraction := view.extractWith advisoryPolicy currentWork
         (extraction.priorOutcomes, extraction.advisoryOutcomes,
           extraction.residual)) =
-      some ([], [priorResult], [currentWork]) := by
-  native_decide
+      some ([], [priorResult], [currentWork])
+  ) do throw (IO.userError "regression failed: advisory_is_visible_without_erasure")
 
 def semanticLeafA : Value := .atom (.mk #[10])
 def semanticLeafB : Value := .atom (.mk #[11])
@@ -121,20 +124,22 @@ def leafIdentity : UnionEdge where
     simp [semanticLeafA, semanticLeafB, Value.exactFootprint]
 
 /-- A child Union propagates through Semantic Apply structure. -/
-theorem semantic_congruence_closes_after_union :
+def semantic_congruence_closes_after_union : IO _root_.Unit := do
+  unless decide (
     (QuotientBuilder.build?
       [semanticParentA, semanticParentB] [] [leafIdentity]).map
       (fun quotient => quotient.toEquality.same semanticParentA semanticParentB) =
-      some true := by
-  native_decide
+      some true
+  ) do throw (IO.userError "regression failed: semantic_congruence_closes_after_union")
 
 /-- The same child Union cannot propagate through Exact provenance. -/
-theorem exact_arguments_never_follow_semantic_union :
+def exact_arguments_never_follow_semantic_union : IO _root_.Unit := do
+  unless decide (
     (QuotientBuilder.build?
       [exactParentA, exactParentB] [] [leafIdentity]).map
       (fun quotient => quotient.toEquality.same exactParentA exactParentB) =
-      some false := by
-  native_decide
+      some false
+  ) do throw (IO.userError "regression failed: exact_arguments_never_follow_semantic_union")
 
 def sharedRoot : Value := .atom (.mk #[20])
 def sharedWorkA : Value := .atom (.mk #[21])
@@ -171,7 +176,8 @@ def alternativeGraph : WorkGraph where
   outcomes := [sharedOutcome]
 
 /-- Unioned spellings occupy one Work node in the extracted explanation DAG. -/
-theorem union_collapses_duplicate_subwork_in_extracted_dag :
+def union_collapses_duplicate_subwork_in_extracted_dag : IO _root_.Unit := do
+  unless decide (
     (RunView.make? repeatedGraph
       [sharedRoot, sharedWorkA, sharedWorkB, sharedOpen, sharedResult,
         repeatedAll.relation, sharedOutcome.relation]
@@ -180,11 +186,12 @@ theorem union_collapses_duplicate_subwork_in_extracted_dag :
         (WorkGraph.distinct view.quotient.toEquality
             extraction.selection.workValues |>.length,
           extraction.priorOutcomes, extraction.discovery)) =
-      some (3, [sharedResult], [sharedOpen]) := by
-  native_decide
+      some (3, [sharedResult], [sharedOpen])
+  ) do throw (IO.userError "regression failed: union_collapses_duplicate_subwork_in_extracted_dag")
 
 /-- After saturation, extraction chooses the smallest equivalent All graph. -/
-theorem extraction_chooses_smallest_saturated_graph :
+def extraction_chooses_smallest_saturated_graph : IO _root_.Unit := do
+  unless decide (
     (RunView.make? alternativeGraph
       [sharedRoot, sharedWorkA, sharedWorkB, sharedOpen, sharedResult,
         repeatedAll.relation, compactAll.relation, sharedOutcome.relation]
@@ -192,7 +199,19 @@ theorem extraction_chooses_smallest_saturated_graph :
         let extraction := view.extract sharedRoot
         (extraction.selection.decompositionEdges.map (·.relation),
           extraction.priorOutcomes, extraction.discovery)) =
-      some ([compactAll.relation], [sharedResult], [sharedOpen]) := by
-  native_decide
+      some ([compactAll.relation], [sharedResult], [sharedOpen])
+  ) do throw (IO.userError "regression failed: extraction_chooses_smallest_saturated_graph")
 
-end Eggshell.Laws
+def run : IO _root_.Unit := do
+  for test in [
+      direct_outcome_is_context_not_completion,
+      all_erases_only_covered_work,
+      local_union_resaturates_into_prior_work,
+      advisory_is_visible_without_erasure,
+      semantic_congruence_closes_after_union,
+      exact_arguments_never_follow_semantic_union,
+      union_collapses_duplicate_subwork_in_extracted_dag,
+      extraction_chooses_smallest_saturated_graph] do test
+  IO.println "PASS 8 executable KernelCases checks (8 cases, 0 constructor guards)"
+
+end Eggshell.Tests.KernelCases
