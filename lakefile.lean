@@ -43,5 +43,8 @@ lean_exe setup_package_tests where
 lean_exe lifecycle_tests where
   root := `tests.LifecycleTests
 
+lean_exe hook_receipt_tests where
+  root := `tests.HookReceiptTests
+
 lean_exe eggshell_render where
   root := `tools.Render

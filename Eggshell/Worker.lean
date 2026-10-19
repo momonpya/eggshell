@@ -1,6 +1,7 @@
 module
 
 public import Eggshell.Handoff
+public import Eggshell.HookReceipt
 public import Std.Sync.Mutex
 
 @[expose] public section
@@ -312,6 +313,7 @@ structure Search where
   evidence : Option String := none
   staged : Bool := false
   deadline : Nat := 0
+  trace : Option HookReceipt.Trace := none
   deriving ToJson, FromJson
 
 /-- A waiting search must refresh acknowledged deliveries in its own live
@@ -339,7 +341,7 @@ theorem changed_waiter_context_cannot_start (request : Search) (state : ThreadSt
     currentSearch? request state pending = none := by
   simp [currentSearch?, changed]
 
-def search (request : Search) : IO (Option Handoff) := do
+def searchCore (request : Search) : IO (Option Handoff) := do
   let files ← sessionFiles request.pending.sessionId
   -- Metadata is atomically published by the manager. A search may read it but
   -- must not quarantine or rewrite control state outside the manager's lock.
@@ -384,8 +386,17 @@ def search (request : Search) : IO (Option Handoff) := do
           question := request.pending.prompt
           targets := SourceEvidence.workTargets? (System.FilePath.mk request.pending.cwd) request.work
           native := request.enforce || request.evidence.isSome
+          trace := request.trace
           onDependencies := fun sources =>
             queueCheckpoint files {request.pending with tools := [], sources := sources, inFlight := [], finalMessage := none, closed := false} })
+
+def search (request : Search) : IO (Option Handoff) := do
+  let result ← HookReceipt.measured request.trace "worker-search" (searchCore request)
+  HookReceipt.record request.trace "worker-result" [
+    ("reason", result.map (toJson ∘ Handoff.reason) |>.getD .null),
+    ("completed", result.map (toJson ∘ Handoff.completed) |>.getD .null),
+    ("blocks_current", result.map (toJson ∘ Handoff.blocksCurrent) |>.getD .null)]
+  pure result
 
 /-- Batch compatible metadata tickets on one read snapshot. Index failure
     retains every ticket; indexing never republishes or locks the graph writer. -/

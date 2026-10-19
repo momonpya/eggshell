@@ -3,6 +3,7 @@ module
 public import Eggshell.Blake3
 public import Eggshell.Matcher
 public import Eggshell.Paths
+public import Eggshell.HookReceipt
 public import Lean.Data.Json.FromToJson
 
 @[expose] public section
@@ -420,18 +421,26 @@ selects a second protocol nor permits full source reconstruction. -/
 def nominateIndexed (command : List String) (queryText : String)
     (documents : List Persistence.Store.SearchDocument) (lexical anchors : List Nat)
     (readWindow : (document : Persistence.Store.SearchDocument) →
-      Fin document.windows.length → IO String) :
+      Fin document.windows.length → IO String)
+    (telemetry : Option Plugin.HookReceipt.Trace := none) :
     IO (Option (IndexedSearch documents)) := do
+  let started ← IO.monoMsNow
+  let call := "semantic-" ++ toString (← IO.monoNanosNow)
+  Plugin.HookReceipt.record telemetry (call ++ "-started") [
+    ("documents", toJson documents.length),
+    ("windows", toJson ((documents.map (·.windows.length)).sum))]
   if documents.isEmpty then
     let some order := IndexedOrder.check? documents [] |
       throw (IO.userError "empty semantic corpus has a nonempty directory")
+    Plugin.HookReceipt.record telemetry (call ++ "-finished") [("status", toJson "empty-corpus")]
     return some ⟨[], [], order⟩
   try
-    withProvider command fun running => withResponseDeadline do
+    let result : Option (IndexedSearch documents) ← withProvider command fun running => withResponseDeadline do
       let request := Json.mkObj [("query", toJson (item (.text queryText) queryText)),
         ("documents", toJson (documents.map fun document => Json.mkObj [
           ("id", toJson document.owner), ("windows", toJson document.windows)])),
-        ("lexical", toJson lexical), ("anchors", toJson anchors)]
+        ("lexical", toJson lexical), ("anchors", toJson anchors),
+        ("_eggshell_trace", toJson telemetry), ("_eggshell_call", toJson call)]
       running.child.stdin.putStrLn request.compress
       running.child.stdin.flush
       let mut json ← IO.ofExcept (Json.parse (← running.child.stdout.getLine))
@@ -461,7 +470,14 @@ def nominateIndexed (command : List String) (queryText : String)
       let related ← IO.ofExcept (indexedNominations documents response)
       let ranking ← IO.ofExcept (indexedNominations documents {response with related := order.indices})
       pure (some ⟨related, ranking, order⟩)
+    Plugin.HookReceipt.record telemetry (call ++ "-finished") [
+      ("status", toJson "success"), ("duration_ms", toJson ((← IO.monoMsNow) - started))]
+    pure result
   catch error =>
+    Plugin.HookReceipt.record telemetry (call ++ "-failed") [
+      ("status", toJson (if error.toString == (IO.userError "semantic matcher timed out").toString
+        then "timeout" else "pending")),
+      ("duration_ms", toJson ((← IO.monoMsNow) - started)), ("error", toJson error.toString)]
     IO.eprintln s!"eggshell: indexed semantic matcher unavailable: {error}"
     pure none
 
