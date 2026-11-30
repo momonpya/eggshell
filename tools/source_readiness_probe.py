@@ -10,7 +10,7 @@ import shutil
 import subprocess
 import time
 
-from semantic_latency import execute, graph_files, save
+from semantic_latency import execute, graph_files, receipt_for, save
 from owned_daemon import shutdown_owned
 
 EXPERIMENTS = Path('/Users/ovm/.codex/experiments/eggshell')
@@ -32,9 +32,11 @@ def main():
     parser.add_argument('--case', action='append', choices=['baseline-immediate',
         'candidate-immediate', 'candidate-index-blocked', 'baseline-ready'])
     parser.add_argument('--construction', type=Path, default=CONSTRUCTION)
+    parser.add_argument('--native-lexical', action='store_true',
+        help='Expect question-level semantics and direct lexical native Work lookup')
     args = parser.parse_args()
     output = args.output
-    output.mkdir(mode=0o700)
+    output.mkdir(mode=0o700, parents=True)
     shutil.copy2(__file__, output / 'executed-runner.py')
     original_protocol = json.loads((BASE / 'protocol.json').read_text())
     manifest = json.loads((args.construction / 'manifest.json').read_text())
@@ -46,9 +48,12 @@ def main():
              ('candidate-index-blocked', candidate, True), ('baseline-ready', baseline, False)]
     names = args.case or ['baseline-immediate', 'candidate-immediate', 'candidate-index-blocked']
     cases = [case for case in cases if case[0] in names]
+    if args.native_lexical:
+        assert all(name.startswith('candidate-') for name,_,_ in cases)
     save(output / 'protocol.json', dict(scope='Identical saved DB, session/turn, question and captured observations through native hooks',
         generationAllowed=False, scheduledLabels=[], answeringModelCalls=0,
         externalWarmWait='baseline-ready' in names, sourceCommandsExecuted=False, adoptionEvidence=False,
+        nativeLexical=args.native_lexical,
         observationsPath=str(args.observations), observationsSha256=sha(args.observations),
         cases=[dict(name=n, runtimeSha256=sha(b), holdIndexClaim=held) for n,b,held in cases]))
     env_base = json.loads((BASE / 'environments/candidate/environment.json').read_text())
@@ -106,6 +111,10 @@ def main():
             initial = hook('UserPromptSubmit', 'prompt')
             initial_body = initial['hookSpecificOutput']['additionalContext']
             assert initial_body == (BASE / 'native-preflight-topic3/body.txt').read_text()
+            # This selector is deliberately initial-question-only.
+            initial_receipt = receipt_for(case / 'data', session)
+            initial_search = json.loads((initial_receipt / 'search.json').read_text())['data']
+            assert initial_search['trace']['semantic'] == 'completed'
             pre = hook('PreToolUse', 'first-pre', observations[0])
             assert pre.get('decision') != 'block'
             if hold:
@@ -149,19 +158,27 @@ def main():
             readiness = receipt / 'source-readiness.json'
             readiness = json.loads(readiness.read_text())['data'] if readiness.exists() else None
             counters = [(n['counters'].get('encoder') or {}).get('sourceEncodeUs') for n in numerical]
-            if name == 'candidate-immediate':
+            if args.native_lexical:
+                assert readiness is None
+                assert search['trace']['semantic'] == 'notRequested'
+                assert search['trace']['route'] == 'lexical'
+                assert not numerical
+                reply = json.loads(published['output'])
+                assert 'EGGSHELL SEARCH INCOMPLETE' not in reply.get('hookSpecificOutput', {}).get('additionalContext', '')
+            elif name == 'candidate-immediate':
                 assert readiness and readiness['complete'], readiness
                 assert search['trace']['semantic'] == 'completed', search
                 assert counters and all(c == 0 for c in counters), counters
             if name == 'baseline-ready':
                 assert search['trace']['semantic'] == 'completed'
                 assert counters and all(c == 0 for c in counters)
-            if hold:
+            if hold and not args.native_lexical:
                 assert readiness and not readiness['complete']
                 assert search['trace']['route'] == 'lexical'
                 assert not numerical, 'A readiness timeout must not start a numerical provider'
             row = dict(case=name, runtimeSha256=sha(binary), receipt=receipt.name,
                 steps=steps, readiness=readiness, search=search, numerical=numerical,
+                initialSearch=initial_search,
                 sourceEncodeCounters=counters, initialStdoutSha256=sha(case / 'prompt/stdout'),
                 continuationStdoutSha256=sha(case / 'second-pre/stdout'),
                 maxHookMs=max(step['elapsedMs'] for step in steps),
