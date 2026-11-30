@@ -1,3 +1,0 @@
-'Eggshell.Research.LayoutFrameDependencies.Result.keeps_requested' depends on axioms: [propext, Quot.sound]
-'Eggshell.Research.LayoutFrameDependencies.Result.keeps_parent' depends on axioms: [propext, Quot.sound]
-'Eggshell.Research.LayoutFrameDependencies.Result.original' depends on axioms: [propext, Quot.sound]

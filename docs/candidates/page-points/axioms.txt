@@ -1,3 +1,0 @@
-'PreparedPagePoints.lookup_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
-'PreparedPagePoints.entries_bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
-'PreparedPagePoints.read_exact' depends on axioms: [propext, Classical.choice, Quot.sound]

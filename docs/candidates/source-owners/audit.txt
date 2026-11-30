@@ -1,3 +1,0 @@
-'Eggshell.SourceBitmap.unite_member' depends on axioms: [propext, Quot.sound]
-'Eggshell.SourceBitmap.unite_idempotent' depends on axioms: [propext, Quot.sound]
-'Eggshell.SourceBitmap.unite_associative' depends on axioms: [propext, Quot.sound]

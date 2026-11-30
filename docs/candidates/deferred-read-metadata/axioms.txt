@@ -1,4 +1,0 @@
-'DeferredReadMetadata.readable_exact' depends on axioms: [propext, Quot.sound]
-'DeferredReadMetadata.prepare_present' depends on axioms: [propext, Quot.sound]
-'DeferredReadMetadata.Checked.expand_exact' depends on axioms: [propext, Quot.sound]
-'DeferredReadMetadata.expand_push' depends on axioms: [propext, Quot.sound]

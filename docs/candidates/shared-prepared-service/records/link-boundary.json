@@ -1,9 +1,0 @@
-{"sourceStampExact": true,
- "selectedObjectsExact": true,
- "files":
- ["CanonicalSourcePrepared.lean",
-  "PublicationWire.lean",
-  "PublicationClient.lean",
-  "PublicationService.lean",
-  "SynapseRecommend.lean",
-  "Handoff.lean"]}

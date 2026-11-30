@@ -1,3 +1,0 @@
-'CitationRows.within_bounds' does not depend on any axioms
-'CitationRows.accepts_bounds' depends on axioms: [propext]
-'CitationRows.preserves_contained' depends on axioms: [propext]

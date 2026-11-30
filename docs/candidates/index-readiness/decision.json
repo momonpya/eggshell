@@ -1,9 +1,0 @@
-{"tokenImprovementMeasured": false,
- "sourceFrontierGapReproduced": true,
- "historical32CausesKnown": false,
- "goalAchieved": false,
- "futureCaptureReasonsDurableInCandidate": true,
- "deliveryImprovementMeasured": false,
- "answeringModelCalls": 0,
- "adopted": false,
- "actualHookCalls": 0}
