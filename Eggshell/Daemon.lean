@@ -298,6 +298,7 @@ theorem invalid_hook_reply_is_incomplete (reply : Option Json) (text : String)
   simp [decodeHookReply, field, invalid]
 
 def hookRequest (input : Json) (deadline : Nat) (receipt : String) : IO Json := do
+  let observedNanos ← IO.monoNanosNow
   let receivedUnixMs ← ObservationAge.now
   let event := (optionalString input "hook_event_name").getD ""
   try
@@ -311,6 +312,8 @@ def hookRequest (input : Json) (deadline : Nat) (receipt : String) : IO Json := 
     let session ← IO.ofExcept (requiredString input "session_id")
     let ensureStarted ← IO.monoMsNow
     let endpoint ← ensure session
+    let input := (input.setObjVal! "_eggshell_synapse_clock" (toJson (Sha256.hex endpoint.secret.toUTF8)))
+      |>.setObjVal! "_eggshell_synapse_nanos" (toJson observedNanos)
     let ready ← IO.monoMsNow
     let output ← exchangeBefore endpoint "hook" input (deadline - 250)
     Receipt.observe (some receipt) "transport" (Json.mkObj [

@@ -106,7 +106,7 @@ lean_exe synapse_recommend_tests where
   root := `tests.SynapseRecommendTests
 
 lean_lib ForwardEvidenceSupport where
-  roots := #[`tools.RetrievalCategories, `tools.research.ForwardEvidence,
+  roots := #[`tools.RetrievalCategories, `tools.research.CitationRows, `tools.research.ForwardEvidence,
     `tools.research.RequiredDelivery, `tools.research.OriginalEvidence]
 
 lean_exe forward_evidence_check where

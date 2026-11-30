@@ -26,6 +26,7 @@ theorem shared_rejects_usage (usage : Usage) : Scope.shared.accepts (.used usage
 def implementation : String :=
   Blake3.hex (Blake3.digest "eggshell.synaptic-index".toUTF8 [
     (include_str "Synapses.lean").toUTF8, (include_str "SynapseExtraction.lean").toUTF8,
+    (include_str "../tools/research/CitationRows.lean").toUTF8,
     (include_str "SynapseSource.lean").toUTF8, (include_str "SynapseUsage.lean").toUTF8,
     (include_str "SynapseIndex.lean").toUTF8, (include_str "SynapseBuild.lean").toUTF8,
     (include_str "SynapseProvenance.lean").toUTF8, (include_str "ObservationAge.lean").toUTF8,

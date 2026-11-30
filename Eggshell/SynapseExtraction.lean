@@ -1,6 +1,7 @@
 module
 
 public import Eggshell.Synapses
+public import tools.research.CitationRows
 public import Eggshell.SearchUnicode
 public import Eggshell.JsonScalars
 public import tools.RetrievalCategories
@@ -293,10 +294,7 @@ def supportCitations (graph : Graph) (claim : Claim) (cited : Array Range) (read
   for source in cited do
     for recorded in reads do
       if recorded.source.contains source then
-        let rows := original.filter (fun row => row.occurrence == recorded.occurrence &&
-          row.binding.database == recorded.binding.database &&
-          row.binding.owner == recorded.binding.owner && row.binding.work == recorded.binding.work &&
-          source.contains row.source)
+        let rows := CitationRows.forCitation recorded source original
         let binding ← if source == recorded.source then pure recorded.binding else do
           unless covered source (rows.map (·.source)) do continue
           let first := rows.foldl (fun first row => min first row.binding.first) recorded.binding.limit

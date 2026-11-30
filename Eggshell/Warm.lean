@@ -2,6 +2,7 @@ module
 
 public import Eggshell.PluginModel
 public import Eggshell.SearchProvider
+public import Eggshell.SynapseJournal
 
 @[expose] public section
 
@@ -134,6 +135,8 @@ missing original windows, in bounded batches, and require exact ACKs. A failed
 batch leaves its completed cache writes available to a subsequent invocation. -/
 def runTarget (snapshot : DB.PageMap.Snapshot) (target : Plugin.IndexTarget) : IO Result := do
   let started ← IO.monoMsNow
+  -- Each derived producer takes its own non-waiting claim; never nest them.
+  let _ ← Synapses.Journal.refresh snapshot target.storage ((← IO.monoMsNow) + 60000)
   let settings ← options snapshot target.command target.storage
   let before ← inspect snapshot settings
   if before.needed.isEmpty then

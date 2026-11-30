@@ -399,6 +399,8 @@ def search (request : Search) : IO (Option Handoff) := do
     retains every ticket; indexing never republishes or locks the graph writer. -/
 def indexQueued (target : IndexTarget) (paths : List System.FilePath) : IO Nat := do
   let pinned ← target.owner.pin
+  -- A failed native update must leave every numerical ticket replayable.
+  let _ ← Synapses.Journal.refresh pinned target.storage ((← IO.monoMsNow) + 60000)
   let directory ← target.indexes pinned
   DB.Sidecar.withIndexClaim target.owner (fun _ => indexOwned pinned directory) target.storage
 where
@@ -468,13 +470,17 @@ def run (role : String) : IO UInt32 := do
         if finished then removeIfExists path
         pure (toJson keys)
       else if role == "index" then
-        let target ← IO.ofExcept (json.getObjVal? "target" >>= fromJson? (α := IndexTarget))
-        let paths ← IO.ofExcept (json.getObjValAs? (List String) "paths")
-        let count ← indexQueued target (paths.map System.FilePath.mk)
-        if (json.getObjValAs? Bool "warm").toOption.getD false then
-          let _ ← Warm.runTarget (← target.owner.pin) target
-          pure ()
-        pure (toJson count)
+        if (json.getObjValAs? String "kind").toOption == some "synapses" then
+          let target ← IO.ofExcept (json.getObjVal? "target" >>= fromJson? (α := Synapses.Journal.Target))
+          pure (toJson (← Synapses.Journal.refresh (← target.owner.pin) target.storage ((← IO.monoMsNow)+60000)))
+        else
+          let target ← IO.ofExcept (json.getObjVal? "target" >>= fromJson? (α := IndexTarget))
+          let paths ← IO.ofExcept (json.getObjValAs? (List String) "paths")
+          let count ← indexQueued target (paths.map System.FilePath.mk)
+          if (json.getObjValAs? Bool "warm").toOption.getD false then
+            let _ ← Warm.runTarget (← target.owner.pin) target
+            pure ()
+          pure (toJson count)
       else throw (IO.userError "unknown worker role")
       catch error => pure (Json.mkObj [("error", error.toString)])
     output.putStr (result.compress ++ "\n")
