@@ -104,3 +104,10 @@ lean_exe synapse_provenance_tests where
 
 lean_exe synapse_recommend_tests where
   root := `tests.SynapseRecommendTests
+
+lean_lib ForwardEvidenceSupport where
+  roots := #[`tools.RetrievalCategories, `tools.research.ForwardEvidence,
+    `tools.research.RequiredDelivery, `tools.research.OriginalEvidence]
+
+lean_exe forward_evidence_check where
+  root := `tools.research.ForwardEvidenceCheck
