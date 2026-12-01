@@ -35,6 +35,28 @@ private structure CommandOutput where
   streamed : String
   succeeded : Bool
 
+private def visibleExcerpt? (terminal captured : String) : Option Nat := do
+  let heading :: lineCount :: "" :: lines := captured.splitOn "\n" | none
+  let count ← heading.dropPrefix? "Warning: truncated output (original token count: "
+  let total ← (← count.toString.dropSuffix? ")").toString.toNat?
+  let expectedLines := (terminal.splitOn "\n").length - (if terminal.endsWith "\n" then 1 else 0)
+  guard (lineCount == "Total output lines: " ++ toString expectedLines)
+  let [left,right] := (String.intercalate "\n" lines).splitOn " tokens truncated…" | none
+  let amount :: parts := (left.splitOn "…").reverse | none
+  let omittedTokens ← amount.toNat?
+  let prefixText := String.intercalate "…" parts.reverse
+  guard (0 < omittedTokens && omittedTokens < total && !prefixText.isEmpty && !right.isEmpty)
+  guard (terminal.startsWith prefixText && terminal.endsWith right)
+  let visibleBytes := prefixText.utf8ByteSize + right.utf8ByteSize
+  guard (visibleBytes < terminal.utf8ByteSize)
+  return terminal.utf8ByteSize - visibleBytes
+
+private def sampleExcerpt := "Warning: truncated output (original token count: 9)\nTotal output lines: 2\n\n前…2 tokens truncated…後\n"
+#guard visibleExcerpt? "前中\n段後\n" sampleExcerpt == some 7
+#guard (visibleExcerpt? "別中\n段後\n" sampleExcerpt).isNone
+#guard (visibleExcerpt? "前中\n段外\n" sampleExcerpt).isNone
+#guard (visibleExcerpt? "前中段後\n" sampleExcerpt).isNone
+
 private def terminalOutputs (file : FilePath) (thread turn : String) : IO (Std.HashMap String CommandOutput) := do
   let stream ← IO.FS.Handle.mk file .read
   let mut deltas : Std.HashMap String String := {}
@@ -437,6 +459,50 @@ private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := f
   result.set (presented body docs reads)
 
 def main (args : List String) : IO Unit := do
+  if let ["terminal-ranges",trial,workspace,references,report] := args then
+    let root := FilePath.mk trial
+    let audit ← jsonFile (.mk report)
+    let snapshot ← DB.PageMap.pin (root / "work.egg")
+    require (audit.getObjValD "accepted" == toJson true &&
+      audit.getObjValD "head" == toJson snapshot.head &&
+      audit.getObjValD "referencesSha256" == toJson (Sha256.hex (← IO.FS.readBinFile (.mk references))))
+      "wrong publication or reference list"
+    let (documents,_) ← originalDocuments snapshot
+    let dependencies := Std.HashSet.ofArray (documents.flatMap (·.files))
+    let thread ← IO.ofExcept (audit.getObjValAs? String "thread")
+    let turn ← IO.ofExcept (audit.getObjValAs? String "turn")
+    let commands ← terminalOutputs (root / "seed-run/exchange.jsonl") thread turn
+    let views := commands.toArray.filterMap fun (id,output) =>
+      output.text.map fun text => (id,(textLines text).map OriginalEvidence.normalized)
+    let topics ← IO.ofExcept (fromJson? (α := Array Topic) (← jsonFile (.mk references)))
+    let mut images : Std.HashMap String (String × Array String) := {}
+    let mut rows := #[]
+    for topic in topics do
+      for item in topic.required do
+        require (SourceEvidence.safeRelative item.path && 0 < item.first && item.first ≤ item.last)
+          "invalid source range"
+        if !images.contains item.path then
+          let bytes ← FileSystem.boundedBytes (FilePath.mk workspace / item.path) (16*1024*1024)
+          let some source := String.fromUTF8? bytes | throw (IO.userError "invalid source text")
+          let fingerprint := OriginalEvidence.fingerprint bytes
+          require (dependencies.contains ⟨item.path,fingerprint,bytes.size⟩)
+            s!"terminal comparison source has no matching saved fingerprint: {item.path}"
+          images := images.insert item.path (fingerprint,(source.splitOn "\n").toArray)
+        let some (fingerprint,lines) := images[item.path]? | throw (IO.userError "missing source file")
+        require (item.last ≤ lines.size) "range outside the source"
+        let expected := lines.extract (item.first-1) item.last
+        let mut found := #[]
+        for (id,view) in views do
+          if view.size < expected.size then continue
+          for i in [:view.size-expected.size+1] do
+            if view[i]? == expected[0]? && view.extract i (i+expected.size) == expected then
+              found := found.push id
+              break
+        rows := rows.push (Json.mkObj [("topic",toJson topic.topic),("name",toJson item.name),
+          ("file",toJson item.path),("fingerprint",toJson fingerprint),
+          ("terminalCommands",toJson (found.qsort (· < ·)))])
+    IO.println (toJson rows).compress
+    return
   if let ["export-transitions",trial,workspace,mode] := args then
     require (["reference","target"].contains mode) "invalid transition export mode"
     IO.println (← InvestigationTransitions.exportTrace (.mk trial) (.mk workspace) (mode == "reference")).compress
@@ -609,6 +675,7 @@ def main (args : List String) : IO Unit := do
   let mut finishes : Std.HashSet String := {}
   let mut nativeExact := 0
   let mut terminalSuffixes := 0
+  let mut excerpts : Array Json := #[]
   let mut emptyCommands := 0
   let mut originalExact := 0
   let mut answerEvents := 0
@@ -639,6 +706,12 @@ def main (args : List String) : IO Unit := do
               nativeExact := nativeExact + 1
             else if !text.isEmpty && stored != text && stored.endsWith text && command.streamed == text then
               terminalSuffixes := terminalSuffixes + 1
+            else if let some omitted := visibleExcerpt? text stored then
+              if command.streamed.isEmpty || command.streamed == text then
+                excerpts := excerpts.push (Json.mkObj [("useId",toJson id),
+                  ("terminalSha256",toJson (Sha256.hex text.toUTF8)),
+                  ("capturedSha256",toJson (Sha256.hex stored.toUTF8)),("omittedTerminalBytes",toJson omitted)])
+              else issues := issues.push s!"stream disagrees with completed output for {id}"
             else issues := issues.push s!"terminal transcript disagrees with captured output for {id}"
           | none =>
             if stored.isEmpty && command.succeeded && command.streamed.isEmpty then emptyCommands := emptyCommands + 1
@@ -657,11 +730,12 @@ def main (args : List String) : IO Unit := do
   let availability ← freeze snapshot documents reads workspace references
   require ((← DB.PageMap.pin (root / "work.egg")).head == snapshot.head) "source changed during audit"
   let accepted := !terminal.isEmpty && originalExact == finishes.size &&
-    nativeExact + terminalSuffixes + emptyCommands == terminal.size &&
+    nativeExact + terminalSuffixes + emptyCommands + excerpts.size == terminal.size &&
     answerEvents == 1 && savedAnswer && issues.isEmpty
   let report := Json.mkObj [("thread",toJson thread),("turn",toJson turn),("head",toJson snapshot.head),
     ("terminalCommands",toJson terminal.size),("terminalOutputsExact",toJson nativeExact),("starts",toJson starts.size),
     ("terminalStreamedSuffixes",toJson terminalSuffixes),("terminalNullWithEmptyCapture",toJson emptyCommands),
+    ("terminalVisibleExcerpts",toJson excerpts),
     ("finishes",toJson finishes.size),("storedWorkAndOutputExact",toJson originalExact),("answerEvents",toJson answerEvents),
     ("originalAnswerAndPromptExact",toJson savedAnswer),("issues",toJson issues),("accepted",toJson accepted),
     ("topics",toJson availability),("referencesSha256",toJson (Sha256.hex (← IO.FS.readBinFile (.mk references))))]
