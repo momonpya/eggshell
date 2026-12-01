@@ -46,6 +46,10 @@ private def checkSource : IO (Array Read × Presentation) := do
       (citation label "src/日本語.cpp#L10-L13" #[file]).isNone) "label overrode explicit link coordinates"
   check ((citation "other/日本語.cpp 10–12" "src/日本語.cpp:10" #[file]).map (·.last) == some 10)
     "a label naming a different path extended the linked range"
+  check ((citation "other/日本語.cpp:10–12" "src/日本語.cpp:10" #[file]).map (·.last) == some 10)
+    "a different path in a colon-style label extended the linked range"
+  check ((citation "日本語.cpp 10–12" "src/日本語.cpp#L10-L10" #[file]).isNone)
+    "an explicit point interval was extended using the label"
   let answer := {doc with
     owner := "answer"
     native := false

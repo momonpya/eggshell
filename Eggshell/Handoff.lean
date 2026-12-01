@@ -3155,49 +3155,11 @@ def citedLineNumbers (texts : List String) (relative : String) : List Nat :=
       ((text.splitOn marker).drop 1).filterMap fun rest =>
         (String.ofList (rest.toList.takeWhile Char.isDigit)).toNat?).eraseDups
 
-/-- A closed line interval in a stored citation. Unsupported or conflicting
-Markdown locators are ignored; this parser never opens a path. -/
-def citationBounds? (text : String) : Option (Nat × Nat) := do
-  let chars := text.toList
-  let digits := chars.takeWhile Char.isDigit
-  let first ← (String.ofList digits).toNat?
-  if first == 0 then none else do
-    let rest := chars.drop digits.length
-    if rest.isEmpty then some (first,first) else do
-      let dash ← rest.head?
-      if dash != '-' && dash != '–' && dash != '—' then none else do
-        let tail := rest.drop 1
-        let tail := if tail.head? == some 'L' then tail.drop 1 else tail
-        let last ← (String.ofList tail).toNat?
-        if first ≤ last then some (first,last) else none
-
-def citationTarget? (text relative : String) : Option (Nat × Nat) :=
-  [relative ++ ":",relative ++ "#L"].findSome? fun marker =>
-    match text.splitOn marker with
-    | [leading,bounds] =>
-        if leading.isEmpty || leading.endsWith "/" then citationBounds? bounds else none
-    | _ => none
-
+/-- Resolve only hints into the declared dependency of this observation. -/
 def citedLineIntervals (text relative : String) : List (Nat × Nat) :=
   if !SourceEvidence.safeRelative relative then [] else
-    ((text.splitOn "](").drop 1).zipIdx.filterMap fun (tail,index) => do
-      let before ← (text.splitOn "](")[index]?
-      let label ← (before.splitOn "[").getLast?
-      let target ← (tail.splitOn ")").head?
-      let destination ← citationTarget? target relative
-      let explicitRange := [relative ++ ":",relative ++ "#L"].any fun marker =>
-        ((target.splitOn marker).drop 1).any fun bounds =>
-          !(bounds.toList.dropWhile Char.isDigit).isEmpty
-      let basename := (relative.splitOn "/").getLast?.getD relative
-      let displayed := (label.splitOn (basename ++ ":")).drop 1
-      match displayed with
-      | [] => some destination
-      | [bounds] => do
-          let shown ← citationBounds? bounds
-          if shown.1 == destination.1 &&
-              (!explicitRange || shown.2 == destination.2) then
-            some shown else none
-      | _ => none
+    (Synapses.Extraction.markdownLinks text).filterMap fun (label,target) =>
+      Synapses.Extraction.linkedInterval? label target relative
 
 def observedLineNumber? (text : String) : Option (Nat × Char) := do
   let chars := text.toList.dropWhile (· == ' ')

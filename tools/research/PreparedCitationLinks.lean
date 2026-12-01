@@ -1,5 +1,5 @@
 module
-public import Eggshell.CitationCoordinates
+public import Eggshell.Handoff
 public import Std.Data.HashMap.Lemmas
 @[expose] public section
 namespace Eggshell.Plugin.PreparedCitationLinks
@@ -7,45 +7,14 @@ open Lean
 abbrev Links := List (String × String)
 
 /-- Markdown structure, independent of the later target file or rank. -/
-def prepare (text : String) : Links :=
-  let parts := (text.splitOn "](")
-  (parts.drop 1).zipIdx.filterMap fun (tail,index) => do
-    let before ← parts[index]?
-    let label ← (before.splitOn "[").getLast?
-    let target ← (tail.splitOn ")").head?
-    pure (label,target)
+def prepare (text : String) : Links := Synapses.Extraction.markdownLinks text
 
 def intervals (links : Links) (relative : String) : List (Nat × Nat) :=
   if !SourceEvidence.safeRelative relative then [] else
-    links.filterMap fun (label,target) => do
-      let destination ← citationTarget? target relative
-      let explicitRange := [relative ++ ":",relative ++ "#L"].any fun marker =>
-        ((target.splitOn marker).drop 1).any fun bounds =>
-          !(bounds.toList.dropWhile Char.isDigit).isEmpty
-      let basename := (relative.splitOn "/").getLast?.getD relative
-      let displayed := (label.splitOn (basename ++ ":")).drop 1
-      match displayed with
-      | [] => some destination
-      | [bounds] => do
-          let shown ← citationBounds? bounds
-          if shown.1 == destination.1 && (!explicitRange || shown.2 == destination.2) then some shown else none
-      | _ => none
+    links.filterMap fun (label,target) => Synapses.Extraction.linkedInterval? label target relative
 
 theorem prepared_intervals_exact (text relative : String) :
-    intervals (prepare text) relative = citedLineIntervals text relative := by
-  unfold intervals citedLineIntervals
-  split
-  · rfl
-  · simp only [prepare,List.filterMap_filterMap]
-    congr 1
-    funext entry
-    rcases entry with ⟨tail,index⟩
-    cases before : (text.splitOn "](")[index]? with
-    | none => rfl
-    | some prior =>
-      simp only [bind,Option.bind,Option.pure_def]
-      cases label : (prior.splitOn "[").getLast? <;>
-        cases target : (tail.splitOn ")").head? <;> rfl
+    intervals (prepare text) relative = citedLineIntervals text relative := rfl
 
 abbrev Parser := Std.HashMap Nat (String × Links)
 def Parser.valid (parser : Parser) : Prop :=

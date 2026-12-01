@@ -320,47 +320,51 @@ def percentDecode (text : String) : Option String := do
       position := position+1
   String.fromUTF8? bytes
 
-/-- Only declared paths and literal line intervals; destinations are never opened. -/
-def citation (label destination : String) (files : Array File) : Option Range := do
-  let destination ← percentDecode destination
-  let destination := destination.trimAscii.copy |>.replace "<" "" |>.replace ">" ""
-  let mut candidates := #[]
-  for file in files do
-    for separator in [":", "#L"] do
-      let marker := file.relative ++ separator
-      let parts := destination.splitOn marker
-      if parts.length != 2 then continue
-      let leading := parts[0]!
-      if !leading.isEmpty && !leading.endsWith "/" then continue
-      let some (first, last) := parseBounds parts[1]! | continue
-      let filename := file.relative.splitOn "/" |>.getLast!
-      let displayed := label.splitOn (filename ++ ":")
-      let bounds? := if displayed.length == 2 then
-          some (String.ofList ((displayed[1]!).toList.takeWhile
-            (fun c => c.isDigit || c == '-' || c == '–' || c == '—')))
-        else [file.relative,filename].findSome? fun name => do
-          let text := label.trimAscii.copy
-          guard (text.startsWith name)
-          let suffix := (text.drop name.length).toString
-          guard (suffix.toList.head?.any Char.isWhitespace)
-          let bounds := suffix.trimAscii.copy
-          guard (bounds.toList.head?.any Char.isDigit)
-          return bounds
-      let mut last := last
-      if let some bounds := bounds? then
-        let (a, b) ← parseBounds bounds
-        if a != first || (first != last && b != last) then return ← none
-        last := b
-      candidates := candidates.push (Range.mk file first last)
-  if candidates.size == 1 then some candidates[0]! else none
+/-- Collect labels and destinations in document order without resolving any path. -/
+def markdownLinks (text : String) : List (String × String) :=
+  let parts := text.splitOn "]("
+  (parts.zip (parts.drop 1)).filterMap fun (before,after) => do
+    let label ← (before.splitOn "[").getLast?
+    let destination ← (after.splitOn ")").head?
+    return (label,destination)
 
-def paragraphCitations (text : String) (files : Array File) : Array Range := Id.run do
-  let mut result : Std.HashSet Range := {}
-  for part in (text.splitOn "](").dropLast.zip ((text.splitOn "](").tail) do
-    let some label := (part.1.splitOn "[").getLast? | continue
-    let some destination := (part.2.splitOn ")").head? | continue
-    if let some range := citation label destination files then result := result.insert range
-  return result.toArray
+def labelBounds? (label relative : String) : Option String := Id.run do
+  let filename := (relative.splitOn "/").getLast!
+  let text := label.trimAscii.copy
+  return [relative,filename].findSome? fun name => do
+    guard (text.startsWith name)
+    let suffix := (text.drop name.length).toString
+    if suffix.startsWith ":" then return (suffix.drop 1).toString
+    guard (suffix.toList.head?.any Char.isWhitespace)
+    let bounds := suffix.trimAscii.copy
+    guard (bounds.toList.head?.any Char.isDigit)
+    return bounds
+
+/-- Both the stored support edge and the original-output selector interpret
+the same link. The destination fixes the start and any expressly written end. -/
+def linkedInterval? (label destination relative : String) : Option (Nat × Nat) := do
+  let destination ← percentDecode destination
+  let destination := destination.trimAscii.copy
+  let target := if destination.startsWith "<" && destination.endsWith ">" then
+    ((destination.drop 1).dropEnd 1).toString else destination
+  [":","#L"].findSome? fun separator => do
+    let [leading,bounds] := target.splitOn (relative ++ separator) | none
+    guard (leading.isEmpty || leading.endsWith "/")
+    let (first,last) ← parseBounds bounds
+    let some shown := labelBounds? label relative | return (first,last)
+    let (a,b) ← parseBounds shown
+    guard (a == first && (bounds.toList.all Char.isDigit || b == last))
+    return (a,b)
+
+/-- A path shared by distinct fingerprints cannot create a support edge. -/
+def citation (label destination : String) (files : Array File) : Option Range := do
+  let #[range] := files.filterMap (fun file => (linkedInterval? label destination file.relative).map
+    (fun (first,last) => Range.mk file first last)) | none
+  return range
+
+def paragraphCitations (text : String) (files : Array File) : Array Range :=
+  ((markdownLinks text).foldl (fun result (label,dest) =>
+    (citation label dest files).map result.insert |>.getD result) ({} : Std.HashSet Range)).toArray
 
 def addAnswer (database : String) (doc : Document) (reads : Array LocatedRead) (graph : Graph) :
     Except String Graph := do
