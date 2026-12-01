@@ -100,6 +100,9 @@ lean_exe llvm_study where
 lean_exe llvm_seed_evidence where
   root := `tools.research.LLVMSeedEvidence
 
+lean_exe prepare_consumed_windows where
+  root := `tools.research.PrepareConsumedWindows
+
 lean_exe llvm_first_hook where
   root := `tools.research.LLVMFirstHook
 

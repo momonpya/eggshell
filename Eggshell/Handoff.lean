@@ -32,6 +32,7 @@ public import Eggshell.FederatedSearch
 public import Eggshell.SelectionAudit
 public import Eggshell.CompletedAuthority
 public import Eggshell.SynapseTransport
+public import Eggshell.ConsumedWindows
 public import Eggshell.SynapseBundles
 public import Eggshell.ObservedBlockOffers
 public import Eggshell.CanonicalSourceDelivery
@@ -7895,6 +7896,12 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       synapticOwners (Sha256.hex (meaningQuery.getD current).toUTF8) ((← IO.monoMsNow)+500)
     else pure ({} : Synapses.Transport.Plan)
   let synapticBundles := Synapses.Bundles.project synaptic
+  if synaptic.complete && !focusedWindows.isEmpty && (← IO.getEnv "EGGSHELL_CONSUMED_WINDOWS") == some "1" then
+    let (windows,review) ← Synapses.ConsumedWindows.refine source.synaptic synaptic focusedWindows
+    let changed := Std.HashMap.ofList windows
+    focusedWindows := windows
+    focusedRows := focusedRows.map fun (owner,slots) => (owner,changed.getD owner slots)
+    Receipt.observe source.receipt "consumed-windows" (toJson review)
   let allowed := synapticOwners.foldl (fun found owner =>
     found.insert (owner.database,relationKey owner.original.relation))
     ({} : Std.HashSet (String × String))
