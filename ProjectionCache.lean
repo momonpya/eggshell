@@ -56,7 +56,7 @@ def scope (matrix : VectorMatrix.Ready) : String := Sha256.hex
 /-- Callers bracket a complete frame with committed-prefix checks. A miss reads
 and authenticates each original chunk; hits retain those exact checked bytes.
 Source admission and freshness remain outside this advisory cache. -/
-def read (matrix : VectorMatrix.Ready) (cache : Cache) (scope key : String) : IO Cached := do
+def read? (matrix : VectorMatrix.Ready) (cache : Cache) (scope key : String) : IO (Option Cached) := do
   unless Receipt.validId scope && Receipt.validId key do
     throw (IO.userError "invalid projection cache identity")
   let state ← cache.state.get
@@ -65,13 +65,17 @@ def read (matrix : VectorMatrix.Ready) (cache : Cache) (scope key : String) : IO
     unless entry.scope == scope && entry.row.key == key do
       throw (IO.userError "projection cache coordinate differs")
     cache.hits.modify (·+1)
-    return entry
+    return some entry
+  let some encoded ← matrix.snapshot.get ("row:"++key) | return none
   cache.misses.modify (·+1)
-  let some encoded ← matrix.snapshot.get ("row:"++key) | throw (IO.userError "requested projection is absent")
   let row ← ProjectionCursor.checked key encoded
   let payload ← ProjectionCursor.readPayload matrix row
   let entry := ⟨scope,row,payload⟩
   cache.state.modify (·.insert entry)
+  return some entry
+
+def read (matrix : VectorMatrix.Ready) (cache : Cache) (scope key : String) : IO Cached := do
+  let some entry ← read? matrix cache scope key | throw (IO.userError "requested projection is absent")
   return entry
 
 end Eggshell.ProjectionCache

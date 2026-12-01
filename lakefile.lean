@@ -87,6 +87,9 @@ lean_exe memo_replay_tests where
 lean_exe synapse_tests where
   root := `tests.SynapseTests
 
+lean_exe project_read_trial where
+  root := `tests.ProjectReadTrial
+
 lean_exe synapse_extraction_tests where
   root := `tests.SynapseExtractionTests
 

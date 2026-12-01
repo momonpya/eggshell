@@ -10,12 +10,12 @@ namespace Eggshell.DB
 inductive Sidecar.Storage where
   | database
   | user
-  deriving Repr, BEq, Lean.ToJson, Lean.FromJson
+  deriving Repr, BEq, Hashable, Lean.ToJson, Lean.FromJson
 
 structure Sidecar.Owner where
   directory : String
   database : String
-  deriving Repr, BEq, Lean.ToJson, Lean.FromJson
+  deriving Repr, BEq, Hashable, Lean.ToJson, Lean.FromJson
 
 def Sidecar.Owner.ofSnapshot (snapshot : PageMap.Snapshot) : Sidecar.Owner :=
   ⟨snapshot.directory.toString, snapshot.head.identity⟩

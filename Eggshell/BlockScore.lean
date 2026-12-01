@@ -42,16 +42,15 @@ theorem Frame.byte_count (frame : Frame) : frame.raw.size = (frame.queries+frame
 def Frame.header (frame : Frame) : Json := Json.mkObj [
   ("queries",toJson frame.queries),("rows",toJson frame.rows),("width",toJson frame.width)]
 
-def ready (model : String) (pages : IO.Ref PageMap.PageCache) (owner : Sidecar.Owner) : IO VectorMatrix.Ready := do
+def ready? (model : String) (pages : IO.Ref PageMap.PageCache) (owner : Sidecar.Owner)
+    (storage : Sidecar.Storage) : IO (Option (VectorMatrix.Ready × String)) := do
   let source ← owner.pin
-  for storage in [.database,.user] do
-    let root := (← Sidecar.locate source storage).semantic
-    let encoder := Sha256.hex MiniLM.embeddingSource.toUTF8
-    if let some matrix ← VectorMatrix.open? root model encoder then
-      let matrix := {matrix with snapshot := {matrix.snapshot with cache := pages}}
-      ProjectionCursor.checkExtent matrix.snapshot
-      return matrix
-  throw (IO.userError "original projections are pending explicit warm")
+  let root := (← Sidecar.locate source storage).semantic
+  let encoder := Sha256.hex MiniLM.embeddingSource.toUTF8
+  let some matrix ← VectorMatrix.open? root model encoder | return none
+  let matrix := {matrix with snapshot := {matrix.snapshot with cache := pages}}
+  ProjectionCursor.checkExtent matrix.snapshot
+  return some (matrix,ProjectionCache.scope matrix)
 
 def prepare (model : String) (cache : ProjectionCache.Cache) (pages : IO.Ref PageMap.PageCache) (body : String)
     (deadline : Nat) (cancelled : IO Bool) : IO Frame := do
@@ -67,7 +66,7 @@ def prepare (model : String) (cache : ProjectionCache.Cache) (pages : IO.Ref Pag
   let width := queries[0]!.size/8
   unless 0 < width && width ≤ 4096 && queries.all (·.size == width*8) do
     throw (IO.userError "query projection dimensions disagree")
-  let mut known : Std.HashMap String (VectorMatrix.Ready × String) := {}
+  let mut known : Std.HashMap (Sidecar.Owner × Sidecar.Storage) (Option (VectorMatrix.Ready × String)) := {}
   let mut raw := queries.foldl (·++·) ByteArray.empty
   let mut coverage := #[]
   for input in request.blockRows do
@@ -75,21 +74,27 @@ def prepare (model : String) (cache : ProjectionCache.Cache) (pages : IO.Ref Pag
     let (bytes,metadata) ← match input with
       | .projected hex => pure (← IO.ofExcept (VectorMatrix.decodeHex hex),none)
       | .indexed owner window => do
-          let scope := (toJson owner).compress
-          let (matrix,identity) ← match known[scope]? with
-            | some pair => pure pair
-            | none => do
-                let matrix ← ready model pages owner
-                let pair := (matrix,ProjectionCache.scope matrix)
-                known := known.insert scope pair
-                pure pair
-          let row ← ProjectionCache.read matrix cache identity window
+          let mut found := none
+          -- A reader may have warmed newer windows privately while older rows
+          -- still exist in the shared matrix. Select the layer per window.
+          for storage in [Sidecar.Storage.database,.user] do
+            let key := (owner,storage)
+            let candidate ← match known[key]? with
+              | some cached => pure cached
+              | none => do
+                let opened ← ready? model pages owner storage
+                known := known.insert key opened
+                pure opened
+            if let some (matrix,identity) := candidate then
+              found ← ProjectionCache.read? matrix cache identity window
+              if found.isSome then break
+          let some row := found | throw (IO.userError "requested projection is absent")
           pure (row.payload.bytes,some row.row.value.coverage)
     unless bytes.size == width*8 do throw (IO.userError "source projection dimensions disagree")
     raw := raw++bytes
     coverage := coverage.push metadata
-  for (_,matrix,_) in known.toList do
-    ProjectionCursor.checkExtent matrix.snapshot
+  for (_,candidate) in known.toList do
+    if let some (matrix,_) := candidate then ProjectionCursor.checkExtent matrix.snapshot
   if exact : raw.size = (queries.size+request.blockRows.size)*width*8 then
     if bounded : raw.size ≤ maxFrameBytes then
       return ⟨raw,queries.size,request.blockRows.size,width,exact,bounded,coverage,
