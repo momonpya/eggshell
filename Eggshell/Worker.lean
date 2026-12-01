@@ -116,6 +116,8 @@ structure SearchIdentity where
 
 inductive SearchFrame where
   | ready (identity : SearchIdentity)
+  | focus (identity : SearchIdentity) (cutoff : Nat)
+  | focused (identity : SearchIdentity)
   | reply (identity : SearchIdentity) (handoff : Option Handoff)
   deriving ToJson, FromJson
 
@@ -152,32 +154,60 @@ theorem foreign_ready_preserves_cutoff (expected actual : SearchIdentity) (finis
     readyDeadline expected actual finishReady cutoff arrived ≤ cutoff := by
   simpa [readyDeadline, foreign] using (Nat.min_le_right expected.deadline cutoff)
 
-/-- One optional ready frame followed by one final reply. Repeated, foreign or
-late progress cannot restart or extend the upstream deadline. -/
+/-- A worker-local provider can only shorten the outstanding hook window. -/
+def focusDeadline (outer requested arrived : Nat) : Nat :=
+  min outer (min requested (arrived + 15000))
+
+theorem focusDeadline_bounded (outer requested arrived : Nat) :
+    focusDeadline outer requested arrived ≤ outer ∧
+    focusDeadline outer requested arrived ≤ requested ∧
+    focusDeadline outer requested arrived ≤ arrived + 15000 := by
+  unfold focusDeadline
+  omega
+
+/-- The manager owns the clock and kills a stuck worker. A timely end frame
+restores the prior deadline. Progress can never restart an expired window. -/
 def readSearchReply (input : IO.FS.Handle) (policy : SearchPolicy)
     (window : Std.Mutex Nat) : IO Json := do
-  let readFrame : IO SearchFrame := do
-    IO.ofExcept (Json.parse (← input.getLine) >>= fromJson? (α := SearchFrame))
-  let frame ← readFrame
-  let reply ← match frame with
-    | .ready identity => do
-        let arrived ← window.atomically do
-          let cutoff ← get
-          let arrived ← IO.monoMsNow
-          unless identity == policy.identity && arrived < cutoff do
-            throw (IO.userError "foreign or expired search progress")
-          set (readyDeadline policy.identity identity policy.finishReady cutoff arrived)
-          pure arrived
-        policy.onReady arrived
-        readFrame
-    | other => pure other
-  match reply with
-  | .reply identity result =>
-      unless identity == policy.identity do throw (IO.userError "foreign search reply")
-      unless (← IO.monoMsNow) < (← window.atomically get) do
-        throw (IO.userError "expired search reply")
+  let mut announced := false
+  let mut outer : Option Nat := none
+  repeat
+    let frame ← IO.ofExcept (Json.parse (← input.getLine) >>= fromJson? (α := SearchFrame))
+    let identity := match frame with
+      | .ready id | .focus id _ | .focused id | .reply id _ => id
+    unless identity == policy.identity do throw (IO.userError "foreign search frame")
+    match frame with
+    | .ready _ =>
+      if announced || outer.isSome then throw (IO.userError "unexpected search progress")
+      let arrived ← window.atomically do
+        let now ← IO.monoMsNow
+        let cutoff ← get
+        unless now < cutoff do throw (IO.userError "expired search progress")
+        set (readyDeadline policy.identity identity policy.finishReady cutoff now)
+        pure now
+      announced := true
+      policy.onReady arrived
+    | .focus _ requested =>
+      if outer.isSome then throw (IO.userError "nested focus")
+      let saved ← window.atomically do
+        let now ← IO.monoMsNow
+        let prior ← get
+        let cutoff := focusDeadline prior requested now
+        unless now < cutoff do throw (IO.userError "expired focus start")
+        set cutoff
+        pure prior
+      outer := some saved
+    | .focused _ =>
+      let some saved := outer | throw (IO.userError "unexpected focus completion")
+      window.atomically do
+        unless (← IO.monoMsNow) < (← get) do throw (IO.userError "expired focus completion")
+        set saved
+      outer := none
+    | .reply _ result =>
+      unless outer.isNone && (← IO.monoMsNow) < (← window.atomically get) do
+        throw (IO.userError "incomplete or expired search reply")
       return toJson result
-  | .ready _ => throw (IO.userError "repeated search progress")
+  throw (IO.userError "missing search reply")
 
 partial def awaitSearch (task : Task (Except IO.Error α)) (window : Std.Mutex Nat) : IO (Option α) := do
   if ← IO.hasFinished task then
@@ -470,7 +500,7 @@ theorem changed_waiter_context_cannot_start (request : Search) (state : ThreadSt
   simp [currentSearch?, changed]
 
 def search (request : Search) (onSemanticReady : IO Unit := pure ())
-    (supervisedNomination : IO Bool := pure false) : IO (Option Handoff) := do
+    (supervisedNomination : IO Bool := pure false) (focusSupervisor : Option FocusSupervisor := none) : IO (Option Handoff) := do
   let files ← sessionFiles request.pending.sessionId
   -- Metadata is atomically published by the manager. A search may read it but
   -- must not quarantine or rewrite control state outside the manager's lock.
@@ -519,7 +549,7 @@ def search (request : Search) (onSemanticReady : IO Unit := pure ())
           targets := SourceEvidence.workTargets? (System.FilePath.mk request.pending.cwd) request.work
           native := request.enforce || request.evidence.isSome
           receipt := request.receipt
-          onSemanticReady, supervisedNomination
+          onSemanticReady, supervisedNomination, focusSupervisor
           onDependencies := fun sources =>
             queueCheckpoint files {request.pending with tools := [], sources := sources, inFlight := [], finalMessage := none, closed := false} })
         (request.route != .lexical)
@@ -592,7 +622,13 @@ def run (role : String) : IO UInt32 := do
             output.flush
         let cutoff := (json.getObjValAs? Nat "workerCutoff").toOption.getD 0
         let supervised := do pure (insideResponseWindow (← announced.get) (← IO.monoMsNow) cutoff)
-        pure (toJson (SearchFrame.reply request.identity (← search request ready supervised)))
+        let send := fun (frame : SearchFrame) => do
+          output.putStrLn (toJson frame).compress
+          output.flush
+        let focus : FocusSupervisor := {
+          beginSearch := fun endMs => send (.focus request.identity endMs)
+          endSearch := send (.focused request.identity) }
+        pure (toJson (SearchFrame.reply request.identity (← search request ready supervised (some focus))))
       else if role == "save" then
         let session ← IO.ofExcept (json.getObjValAs? String "session")
         let path := System.FilePath.mk (← IO.ofExcept (json.getObjValAs? String "path"))

@@ -508,7 +508,8 @@ Keep this decision outside the async closure, including after inlining. -/
 def nominateIndexed (command : List String) (queryText : String)
     (documents : List Persistence.Store.SearchDocument) (lexical anchors : List Nat)
     (readWindow : WindowReader) (allowDurableRepair : Bool := false)
-    (receipt : Option String := none) (purpose : String := "discovery") :
+    (receipt : Option String := none) (purpose : String := "discovery")
+    (localReply : Option (Json → IO Json) := none) :
     IO (Option (IndexedSearch documents)) := do
   if documents.isEmpty then
     let some order := IndexedOrder.check? documents [] |
@@ -517,14 +518,24 @@ def nominateIndexed (command : List String) (queryText : String)
   let reader := windowRepairReader
     (allowDurableRepair || documents.any (·.cache.isNone)) readWindow
   try
+    let request := fun () => Json.mkObj [("query", toJson (item (.text queryText) queryText)),
+      ("documents", toJson (documents.map fun document => Json.mkObj [
+        ("id", toJson document.owner), ("windows", toJson document.windows),
+        ("cache", toJson document.cache)])),
+      ("lexical", toJson lexical), ("anchors", toJson anchors), ("receipt", toJson receipt),
+      ("purpose", toJson purpose)]
+    let checked : Json → IO (Option (IndexedSearch documents)) := fun json => do
+      if let .ok message := json.getObjValAs? String "error" then
+        throw (IO.userError ("indexed numerical provider: " ++ message))
+      let response ← IO.ofExcept (fromJson? json : Except String IndexedResponse)
+      let some order := IndexedOrder.check? documents response.ranked |
+        throw (IO.userError "semantic evidence order is not the complete requesting corpus")
+      let related ← IO.ofExcept (indexedNominations documents response)
+      let ranking ← IO.ofExcept (indexedNominations documents {response with related := order.indices})
+      pure (some ⟨related, ranking, order⟩)
+    if let some reply := localReply then return ← checked (← reply (request ()))
     withProvider command fun running => withResponseDeadline do
-      let request := Json.mkObj [("query", toJson (item (.text queryText) queryText)),
-        ("documents", toJson (documents.map fun document => Json.mkObj [
-          ("id", toJson document.owner), ("windows", toJson document.windows),
-          ("cache", toJson document.cache)])),
-        ("lexical", toJson lexical), ("anchors", toJson anchors), ("receipt", toJson receipt),
-        ("purpose", toJson purpose)]
-      running.child.stdin.putStrLn request.compress
+      running.child.stdin.putStrLn (request ()).compress
       running.child.stdin.flush
       let mut json ← IO.ofExcept (Json.parse (← running.child.stdout.getLine))
       let mut repaired : Std.HashSet (Nat × Nat) := {}
@@ -551,14 +562,7 @@ def nominateIndexed (command : List String) (queryText : String)
         running.child.stdin.putStrLn (Json.mkObj [("windows", toJson texts)]).compress
         running.child.stdin.flush
         json ← IO.ofExcept (Json.parse (← running.child.stdout.getLine))
-      if let .ok message := json.getObjValAs? String "error" then
-        throw (IO.userError ("indexed numerical provider: " ++ message))
-      let response ← IO.ofExcept (fromJson? json : Except String IndexedResponse)
-      let some order := IndexedOrder.check? documents response.ranked |
-        throw (IO.userError "semantic evidence order is not the complete requesting corpus")
-      let related ← IO.ofExcept (indexedNominations documents response)
-      let ranking ← IO.ofExcept (indexedNominations documents {response with related := order.indices})
-      pure (some ⟨related, ranking, order⟩)
+      checked json
   catch error =>
     IO.eprintln s!"eggshell: indexed semantic matcher unavailable: {error}"
     pure none

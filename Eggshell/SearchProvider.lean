@@ -851,36 +851,36 @@ def handle (options : Options) (child : Option Encoder)
     ((scored.mergeSort SearchRank.scoreOrder).map (·.2)) lexical
   pure (some (Json.mkObj [("related", toJson related), ("ranked", toJson ranked)]))
 
-def run (args : List String) : IO UInt32 := IO.FS.withTempDir fun scratch => do
-  let scratch ← IO.FS.realPath scratch
-  let layout := MiniLM.layout (← Paths.installRoot)
-  let options ← IO.ofExcept (parse { cache := scratch, models := layout.models } args)
-  let child ← if options.mode == "lexical" then pure none else some <$> encoder options
+def withProvider (args : List String) (action : Options → Option Encoder → IO α) : IO α :=
+  IO.FS.withTempDir fun scratch => do
+    let layout := MiniLM.layout (← Paths.installRoot)
+    let options ← IO.ofExcept (parse {cache := ← IO.FS.realPath scratch, models := layout.models} args)
+    let child ← if options.mode == "lexical" then pure none else some <$> encoder options
+    try action options child finally
+      if let some child := child then stopEncoder child
+
+def run (args : List String) : IO UInt32 := withProvider args fun options child => do
   let previous ← IO.mkRef (none : Option RetainedCorpus)
-  try
-    let stdin ← IO.getStdin
-    let stdout ← IO.getStdout
-    let repair : RepairWindows := fun document windows => do
-      stdout.putStrLn (Json.mkObj [("need_windows", Json.mkObj [
-        ("document", toJson document), ("indices", toJson (windows.map Prod.fst))])]).compress
-      stdout.flush
-      let response ← IO.ofExcept (Json.parse (← stdin.getLine))
-      IO.ofExcept (response.getObjValAs? (List String) "windows")
-    repeat
-      let line ← stdin.getLine
-      if line.isEmpty then break
-      try
-        let request ← IO.ofExcept (Json.parse line)
-        if let some result ← handle options child previous request repair then
-          stdout.putStrLn result.compress
-          stdout.flush
-      catch error =>
-        IO.eprintln s!"Eggshell search: {error}"
-        stdout.putStrLn (Json.mkObj [("error", .str (toString error))]).compress
+  let stdin ← IO.getStdin
+  let stdout ← IO.getStdout
+  let repair : RepairWindows := fun document windows => do
+    stdout.putStrLn (Json.mkObj [("need_windows", Json.mkObj [
+      ("document", toJson document), ("indices", toJson (windows.map Prod.fst))])]).compress
+    stdout.flush
+    let response ← IO.ofExcept (Json.parse (← stdin.getLine))
+    IO.ofExcept (response.getObjValAs? (List String) "windows")
+  repeat
+    let line ← stdin.getLine
+    if line.isEmpty then break
+    try
+      let request ← IO.ofExcept (Json.parse line)
+      if let some result ← handle options child previous request repair then
+        stdout.putStrLn result.compress
         stdout.flush
-    pure 0
-  finally
-    if let some child := child then
-      stopEncoder child
+    catch error =>
+      IO.eprintln s!"Eggshell search: {error}"
+      stdout.putStrLn (Json.mkObj [("error", .str (toString error))]).compress
+      stdout.flush
+  pure 0
 
 end Eggshell.SearchProvider

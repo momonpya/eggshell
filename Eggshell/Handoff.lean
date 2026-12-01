@@ -905,6 +905,11 @@ theorem source_table_contains (selected : List Selected) (owner : Selected)
   simp only [sourceTable, List.mem_eraseDups, List.mem_flatMap]
   exact ⟨owner, present, source⟩
 
+/-- The worker brackets a local focus call; its manager independently enforces the cutoff. -/
+structure FocusSupervisor where
+  beginSearch : Nat → IO Unit
+  endSearch : IO Unit
+
 structure SourceContext where
   workspace : System.FilePath
   deadline : Nat
@@ -920,6 +925,7 @@ structure SourceContext where
   onSemanticReady : IO Unit := pure ()
   /-- True while the search worker's parent owns a bounded, unextended response window. -/
   supervisedNomination : IO Bool := pure false
+  focusSupervisor : Option FocusSupervisor := none
   /-- Queue locators only; observation and indexing belong to the save worker. -/
   onDependencies : List SourceEvidence.File → IO Unit := fun _ => pure ()
 
@@ -2206,7 +2212,8 @@ def focusIndexedEvidence (command : List String) (question : String)
     (documents : List Persistence.Store.SearchDocument)
     (readWork : Persistence.Store.SearchDocument → IO String)
     (readWindow : (document : Persistence.Store.SearchDocument) →
-      Fin document.windows.length → IO String) (receipt : Option String := none) :
+      Fin document.windows.length → IO String) (receipt : Option String := none)
+    (supervisor : Option FocusSupervisor := none) :
     IO (Option (List Nat × List (Nat × List Nat))) := do
   let directories ← documents.mapM fun original => do
     let workChars := (← readWork original).length
@@ -2231,7 +2238,20 @@ def focusIndexedEvidence (command : List String) (question : String)
     else throw (IO.userError "source-focus request changed original window directory")
   -- Hydration observes the complete body-meaning order. Current-question
   -- lexical weights are applied once, over the actual bounded source pool.
-  let some observed ← SemanticMatcher.nominateIndexed command question requests [] [] repair false receipt "focus" | return none
+  let rank := fun localReply =>
+    SemanticMatcher.nominateIndexed command question requests [] [] repair false receipt "focus" localReply
+  let result ← match supervisor, command with
+    | some guard, exe :: "search-provider" :: args => do
+      if requests.isEmpty || !requests.all (·.cache.isSome) || exe != (← IO.appPath).toString then
+        rank none
+      else
+        guard.beginSearch ((← IO.monoMsNow) + 15000)
+        try
+          rank (some fun request => SearchProvider.withProvider args fun options encoder =>
+            SearchProvider.handleIndexed options encoder question request)
+        finally guard.endSearch
+    | _, _ => rank none
+  let some observed := result | return none
   pure (some (observed.ranking.map (·.document.owner),
     observed.ranking.map fun row => (row.document.owner, row.indices)))
 
@@ -8577,7 +8597,7 @@ def indexedDiscovery (selection : Config.Selection)
     (rankReader : Option Matcher.RankMemo.Reader := none) (refreshSources : Bool := false)
     (reuseSemantic : SemanticReuse := fun _ => pure none) (meaningQuery : Option String := none)
     (receipt : Option String := none) (onSemanticReady : IO Unit := pure ()) (synaptic : Array Synapses.Recommend.Prepared := #[])
-    (supervisedNomination : IO Bool := pure false) : IO (Option (Option Handoff)) := do
+    (supervisedNomination : IO Bool := pure false) (focusSupervisor : Option FocusSupervisor := none) : IO (Option (Option Handoff)) := do
   let some single := SingleSource.find? snapshots | return none
   let snapshot := single.snapshot
   let reader ← Persistence.Store.NodeReader.new snapshot
@@ -8632,7 +8652,7 @@ def indexedDiscovery (selection : Config.Selection)
           match Matcher.atomText? value with
           | some text => pure text
           | none => throw (IO.userError "source-focus Work is not indexed text"))
-        (fun document index => Persistence.Store.readSearchWindow pulling document index.val) receipt
+        (fun document index => Persistence.Store.readSearchWindow pulling document index.val) receipt focusSupervisor
     population
     semanticPopulation := ← Persistence.Store.getNat snapshot.get "semanticPopulation"
     live := fun value => (·.isSome) <$> Persistence.Store.liveRoot? snapshot value
@@ -8755,8 +8775,8 @@ def federatedDiscovery (selection : Config.Selection)
     (savedSaturation : SaturationMemo.Saved := [])
     (rankReader : Option Matcher.RankMemo.Reader := none) (refreshSources : Bool := false)
     (reuseSemantic : SemanticReuse := fun _ => pure none) (meaningQuery : Option String := none)
-    (receipt : Option String := none) (onSemanticReady : IO Unit := pure ()) (synaptic : Array Synapses.Recommend.Prepared := #[]) :
-    IO (Option Handoff) := do
+    (receipt : Option String := none) (onSemanticReady : IO Unit := pure ()) (synaptic : Array Synapses.Recommend.Prepared := #[])
+    (focusSupervisor : Option FocusSupervisor := none) : IO (Option Handoff) := do
   let sources := (snapshots.filterMap id).toArray
   let catalogue ← Persistence.Store.Federated.prepare sources
   let readers := catalogue.readers
@@ -8814,7 +8834,7 @@ def federatedDiscovery (selection : Config.Selection)
           let some document := table[request.owner]? | throw (IO.userError "foreign shared source-focus window")
           let some source := pulling[document.node.source.val]? |
             throw (IO.userError "foreign shared source-focus reader")
-          Persistence.Store.readSearchWindow source document.original index.val) receipt
+          Persistence.Store.readSearchWindow source document.original index.val) receipt focusSupervisor
     supportOwners := some fun works excluded allowance ranking families => do
       let mut remaining := allowance
       let mut found := []
@@ -8896,7 +8916,7 @@ def computeAutomaticHandoff (selection : Config.Selection)
     (rankReader : Option Matcher.RankMemo.Reader := none) (refreshSources : Bool := false)
     (reuseSemantic : SemanticReuse := fun _ => pure none) (meaningQuery : Option String := none)
     (receipt : Option String := none) (onSemanticReady : IO Unit := pure ()) (synaptic : Array Synapses.Recommend.Prepared := #[])
-    (supervisedNomination : IO Bool := pure false) : IO (Option Handoff) := do
+    (supervisedNomination : IO Bool := pure false) (focusSupervisor : Option FocusSupervisor := none) : IO (Option Handoff) := do
   if selection.read.isEmpty then return none
   unless selection.read.length == snapshots.length do
     throw (IO.userError "source snapshot arity mismatch")
@@ -8910,9 +8930,9 @@ def computeAutomaticHandoff (selection : Config.Selection)
       if let some result ← indexedTerminalRoot selection snapshots current deliveredGraphs
           enforce evidenceText enableLocalUnion refreshSources receipt then return result
     if let some result ← indexedDiscovery selection snapshots current deliveredGraphs
-        enforce evidenceText enableLocalUnion savedRanks staged stagedVisible savedSaturation rankReader refreshSources reuseSemantic meaningQuery receipt onSemanticReady synaptic supervisedNomination then return result
+        enforce evidenceText enableLocalUnion savedRanks staged stagedVisible savedSaturation rankReader refreshSources reuseSemantic meaningQuery receipt onSemanticReady synaptic supervisedNomination focusSupervisor then return result
     return ← federatedDiscovery selection snapshots current deliveredGraphs
-      enforce evidenceText enableLocalUnion savedRanks staged stagedVisible savedSaturation rankReader refreshSources reuseSemantic meaningQuery receipt onSemanticReady synaptic
+        enforce evidenceText enableLocalUnion savedRanks staged stagedVisible savedSaturation rankReader refreshSources reuseSemantic meaningQuery receipt onSemanticReady synaptic focusSupervisor
   catch error =>
     IO.eprintln s!"eggshell: indexed search unavailable: {error}"
     return some pendingSearch
@@ -9044,6 +9064,7 @@ def automaticHandoff (selection : Config.Selection) (current : String)
     (sourceContext.bind (·.receipt))
     (sourceContext.map (·.onSemanticReady) |>.getD (pure ())) (synaptic := synaptic)
     (supervisedNomination := sourceContext.map (·.supervisedNomination) |>.getD (pure false))
+    (focusSupervisor := sourceContext.bind (·.focusSupervisor))
   -- Only a genuinely overflowing complete rendering needs a reduced graph
   -- budget. Both passes retain the same immutable source capabilities; the
   -- dependency trace conservatively includes every read from either pass.
@@ -9055,6 +9076,7 @@ def automaticHandoff (selection : Config.Selection) (current : String)
       [] [] none sourceContext.isSome reuseSemantic meaningQuery (sourceContext.bind (·.receipt))
       (sourceContext.map (·.onSemanticReady) |>.getD (pure ())) (synaptic := synaptic)
       (supervisedNomination := sourceContext.map (·.supervisedNomination) |>.getD (pure false))
+      (focusSupervisor := sourceContext.bind (·.focusSupervisor))
   if let some request := request then
     if let some writable := writable then
       if !(← reused.get) && (← publishable.get) &&

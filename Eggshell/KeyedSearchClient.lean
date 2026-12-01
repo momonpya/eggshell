@@ -25,7 +25,7 @@ def withReply (argv : List String) (request : KeyedProtocol.Request) (inWorker :
       Receipt.observe receipt "keyed-request" (Json.mkObj [
         ("sources",toJson request.sources.size),("requestBytes",toJson (0 : Nat)),
         ("transport",toJson "worker"),("allDocumentMetadataTransferred",toJson false)])
-      return ← KeyedSearchProvider.withProvider args fun options encoder => do
+      return ← SearchProvider.withProvider args fun options encoder => do
         accept (← KeyedSearchProvider.handle options encoder request)
   SemanticMatcher.withProvider argv fun running => SemanticMatcher.withResponseDeadline do
     let bytes := (toJson request).compress
