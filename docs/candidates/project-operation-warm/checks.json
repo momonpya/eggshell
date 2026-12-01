@@ -1,0 +1,254 @@
+{
+  "preparation": {
+    "emptyWorkspace": {
+      "elapsedMs": 76,
+      "mode": "built",
+      "ownersExamined": 30,
+      "pendingOwners": 19
+    },
+    "matchingWorkspace": {
+      "elapsedMs": 869,
+      "mode": "retry",
+      "ownersExamined": 19,
+      "pendingOwners": 0
+    },
+    "repeated": {
+      "elapsedMs": 1,
+      "mode": "warm",
+      "ownersExamined": 0,
+      "pendingOwners": 0
+    },
+    "sourceOnlyWarmMemory": {
+      "peakKiB": 2591248,
+      "maxPressure": 1,
+      "reason": "",
+      "code": 0,
+      "signal": null
+    }
+  },
+  "finalCheck": {
+    "warm": {
+      "elapsedMs": 1,
+      "mode": "warm",
+      "ownersExamined": 0,
+      "pendingOwners": 0
+    },
+    "doctor": {
+      "state": "warm",
+      "operationPendingOwners": 0,
+      "operationIndexError": null
+    }
+  },
+  "copiedSourcePrivateIndex": {
+    "archivedOracle": {
+      "branches": 9,
+      "definitions": 121,
+      "sites": 1371
+    },
+    "initial": {
+      "elapsedMs": 898,
+      "mode": "built",
+      "ownersExamined": 29,
+      "pendingOwners": 0
+    },
+    "initialOracle": {
+      "branches": 9,
+      "definitions": 121,
+      "sites": 1371
+    },
+    "priorRevision": 29,
+    "publishedRevision": 30,
+    "reinsertion": {
+      "elapsedMs": 122,
+      "mode": "publication-delta",
+      "ownersExamined": 1,
+      "pendingOwners": 0
+    },
+    "restoredOracle": {
+      "branches": 9,
+      "definitions": 121,
+      "sites": 1371
+    },
+    "retractedOracle": {
+      "branches": 9,
+      "definitions": 119,
+      "sites": 1198
+    },
+    "retraction": {
+      "elapsedMs": 22,
+      "mode": "publication-delta",
+      "ownersExamined": 1,
+      "pendingOwners": 0
+    },
+    "update": {
+      "elapsedMs": 85,
+      "mode": "publication-delta",
+      "ownersExamined": 1,
+      "pendingOwners": 0
+    },
+    "updatedOracle": {
+      "branches": 9,
+      "definitions": 121,
+      "sites": 1371
+    }
+  },
+  "ordinaryWarmFirstHooks": [
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "c86d4f3f5386fdbf1a51fa15efed360e1eea11605f434a0c8428fa663b623702",
+      "bytes": 119862,
+      "coverage": {
+        "delivered": 5,
+        "eligible": 5,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 10639,
+      "handoffChars": 120000,
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "rep": "1",
+      "runtimeSha256": "8f7694ff12c22bda443dbddf50cd32bb1b2537eb049ff05ea9924d215a866a5f",
+      "semantic": "completed",
+      "sourceRoot": "3286ff9c1b9cc9e2f0cd5949002c64c58e2f8f8a06f6813e3357c7363a408a92",
+      "topic": 1,
+      "warmRequests": 0,
+      "withinDeadline": true
+    },
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "4c7adfd6d1dc97e32f8a68d7914659e6ba827095107605c45fac24a8407dd6ee",
+      "bytes": 119795,
+      "coverage": {
+        "delivered": 7,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 9947,
+      "handoffChars": 120000,
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "rep": "1",
+      "runtimeSha256": "8f7694ff12c22bda443dbddf50cd32bb1b2537eb049ff05ea9924d215a866a5f",
+      "semantic": "completed",
+      "sourceRoot": "3286ff9c1b9cc9e2f0cd5949002c64c58e2f8f8a06f6813e3357c7363a408a92",
+      "topic": 2,
+      "warmRequests": 0,
+      "withinDeadline": true
+    },
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "b7d30e394424b720f98caa8c477597cd8d79ca4cc35a370d75714c3d2a83bc5c",
+      "bytes": 119897,
+      "coverage": {
+        "delivered": 6,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 10652,
+      "handoffChars": 120000,
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "rep": "1",
+      "runtimeSha256": "8f7694ff12c22bda443dbddf50cd32bb1b2537eb049ff05ea9924d215a866a5f",
+      "semantic": "completed",
+      "sourceRoot": "3286ff9c1b9cc9e2f0cd5949002c64c58e2f8f8a06f6813e3357c7363a408a92",
+      "topic": 3,
+      "warmRequests": 0,
+      "withinDeadline": true
+    }
+  ],
+  "advisoryReaderFirstHooks": [
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "c86d4f3f5386fdbf1a51fa15efed360e1eea11605f434a0c8428fa663b623702",
+      "bytes": 119862,
+      "coverage": {
+        "delivered": 5,
+        "eligible": 5,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 11536,
+      "handoffChars": 120000,
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "rep": "1",
+      "runtimeSha256": "bd07583b616873b6369de1cb48aa851edb06073b60e9a7c03154b839c7d95aa8",
+      "semantic": "completed",
+      "sourceRoot": "3286ff9c1b9cc9e2f0cd5949002c64c58e2f8f8a06f6813e3357c7363a408a92",
+      "topic": 1,
+      "warmRequests": 0,
+      "withinDeadline": true
+    },
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "4c7adfd6d1dc97e32f8a68d7914659e6ba827095107605c45fac24a8407dd6ee",
+      "bytes": 119795,
+      "coverage": {
+        "delivered": 7,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 10223,
+      "handoffChars": 120000,
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "rep": "1",
+      "runtimeSha256": "bd07583b616873b6369de1cb48aa851edb06073b60e9a7c03154b839c7d95aa8",
+      "semantic": "completed",
+      "sourceRoot": "3286ff9c1b9cc9e2f0cd5949002c64c58e2f8f8a06f6813e3357c7363a408a92",
+      "topic": 2,
+      "warmRequests": 0,
+      "withinDeadline": true
+    },
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "b7d30e394424b720f98caa8c477597cd8d79ca4cc35a370d75714c3d2a83bc5c",
+      "bytes": 119897,
+      "coverage": {
+        "delivered": 6,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 10861,
+      "handoffChars": 120000,
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "rep": "1",
+      "runtimeSha256": "bd07583b616873b6369de1cb48aa851edb06073b60e9a7c03154b839c7d95aa8",
+      "semantic": "completed",
+      "sourceRoot": "3286ff9c1b9cc9e2f0cd5949002c64c58e2f8f8a06f6813e3357c7363a408a92",
+      "topic": 3,
+      "warmRequests": 0,
+      "withinDeadline": true
+    }
+  ],
+  "tenSimultaneous": {
+    "submitted": 10,
+    "returnedPromptBodies": 0,
+    "safetyGuard": {
+      "peakKiB": 3877104,
+      "maxPressure": 1,
+      "reason": "RSS or macOS pressure",
+      "code": null,
+      "signal": "SIGTERM"
+    },
+    "samplingLimitKiB": 3870000
+  },
+  "previousComparison": "All native body, source root and prompt digests matched both manually prepared runs in observed-sibling-effects/independent.jsonl."
+}

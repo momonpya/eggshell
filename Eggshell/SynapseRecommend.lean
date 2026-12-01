@@ -239,9 +239,8 @@ structure Prepared where
   canonical : Option CanonicalSource.Cache.Ready := none
   canonicalFailure : Option String := none
   observedLines : Option PageMap.Snapshot := none
-  definitions : Option PageMap.Snapshot := none
-  inquiryCalls : Option PageMap.Snapshot := none
-  includeSiblingEffects : Bool := false
+  operations : Option ObservedOperationCache.Ready := none
+  operationFailure : Option String := none
 
 def prepare (source : PageMap.Snapshot) : IO Prepared := do
   try
@@ -249,8 +248,8 @@ def prepare (source : PageMap.Snapshot) : IO Prepared := do
       pure (← CanonicalSource.Cache.openShared? source,none)
       catch error => pure (none,some s!"canonical-open: {error}")
     let mut observedLines := none
-    let operations ← ObservedOperationCache.shared? source
-    let table := operations.map (·.index)
+    let (operations,operationFailure) ← try pure (← ObservedOperationCache.shared? source,none)
+      catch error => pure (none,some error.toString)
     if (← IO.getEnv "EGGSHELL_OBSERVED_LINE_BINDINGS") == some "1" then
       for storage in [Sidecar.Storage.database,.user] do
         if let some table ← ObservedLineIndex.openAt? source storage then
@@ -259,7 +258,7 @@ def prepare (source : PageMap.Snapshot) : IO Prepared := do
     return {
       source := source,shared := ← Index.openShared? source
       usage := ← Index.open? source .user .usage,canonical,canonicalFailure,observedLines,
-      definitions := table, inquiryCalls := table, includeSiblingEffects := table.isSome}
+      operations,operationFailure}
   catch error => return {
     source := source,shared := none,usage := none,failure := some s!"index-open: {error}"}
 
@@ -267,8 +266,7 @@ def Prepared.identity (prepared : Prepared) : Json :=
   toJson (implementation,prepared.source.head.identity, prepared.source.head.authority,
     prepared.shared.map (·.index.head), prepared.usage.map (·.index.head), prepared.failure,
     prepared.canonical.map (·.metadata),prepared.canonicalFailure,CanonicalSource.Delivery.implementation,
-    prepared.observedLines.map (·.head),prepared.definitions.map (·.head),prepared.inquiryCalls.map (·.head),
-    prepared.includeSiblingEffects)
+    prepared.observedLines.map (·.head),prepared.operations.map (·.index.head),prepared.operationFailure)
 
 def Prepared.collect (prepared : Prepared) (answers : Array (String × Nat)) (query : String)
     (deadline : Nat) (limits : Limits := {}) (consumers : Array (Occurrence × Nat) := #[]) : IO Result := do

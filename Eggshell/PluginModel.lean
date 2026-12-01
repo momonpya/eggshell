@@ -529,7 +529,6 @@ def queueIndex (target : String) (command : List String)
   unless snapshot.head.authority == valueEncoding promotion.snapshot.authority do
     throw (IO.userError "index publication belongs to another authority")
   let target ← registerIndexTarget snapshot command
-  for root in workspace do rememberIndexWorkspace target root
   let sidecar ← DB.Sidecar.prepare target.owner target.storage
   let directory ← DB.Sidecar.childDirectory sidecar.indexes (indexProviderKey command)
   let ticket := indexTicket snapshot.head.identity (indexProviderKey command) promotion
@@ -538,6 +537,9 @@ def queueIndex (target : String) (command : List String)
   let key := Blake3.hex (Blake3.digest "eggshell.index-ticket".toUTF8
     [(toJson ticket).compress.toUTF8])
   FileSystem.immutableExistingBytes (directory / (key ++ ".json")) bytes
+  for root in workspace do
+    try rememberIndexWorkspace target root
+    catch error => IO.eprintln s!"Eggshell queued the publication without a workspace hint: {error}"
 
 def resolveIndexTicket (snapshot : Graph) (ticket : IndexTicket) : IO CommittedPromotion := do
   if valueEncoding snapshot.authority != ticket.authority then

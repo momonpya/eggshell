@@ -7582,7 +7582,8 @@ def observedDefinitionParts (source : IndexedContext) (packet : DeliveryPacket)
   let mut parts := #[]
   let shown := packet.sharedRows
   for prepared in source.synaptic do
-    let some table := prepared.definitions | continue
+    let some operations := prepared.operations | continue
+    let table := operations.index
     let database := prepared.source.head.identity
     let eligible := originals.filter fun item => item.database == database &&
       !excluded.contains (relationKey item.original.relation)
@@ -7667,7 +7668,8 @@ def withInquiryCalls (source : IndexedContext) (base : Handoff) (originals : Arr
   let shared := packet.sharedRows.flatMap (·.origins) |>.map (·.binding)
   let fragments := packet.observedFragments
   for prepared in source.synaptic do
-    let some table := prepared.inquiryCalls | continue
+    let some operations := prepared.operations | continue
+    let table := operations.index
     let database := prepared.source.head.identity
     let eligible := originals.filter fun item =>
       let owner := relationKey item.original.relation
@@ -7684,8 +7686,7 @@ def withInquiryCalls (source : IndexedContext) (base : Handoff) (originals : Arr
       let n := (frequencies.getD a.name {}).size
       let m := (frequencies.getD b.name {}).size
       if n == m then Synapses.InquiryCalls.before a b else n < m
-    let siblings ← if prepared.includeSiblingEffects then
-      Synapses.InquiryCallIndex.siblingEffects table database allowed packet.sharedRows else pure #[]
+    let siblings ← Synapses.InquiryCallIndex.siblingEffects table database allowed packet.sharedRows
     if !siblings.isEmpty && format != .table then
       format := .table
       let compact := ownerStatusReserve owners format
@@ -8171,7 +8172,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     found.insert (owner.database,relationKey owner.original.relation))
     ({} : Std.HashSet (String × String))
   let mut canonicalRows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow) := {}
-  let independentSourceRows := source.synaptic.any (·.inquiryCalls.isSome)
+  let independentSourceRows := source.synaptic.any (·.operations.isSome)
   let mut observedLineCount := 0
   if recommendation && evidence.isNone && (synaptic.complete || independentSourceRows) then
     for prepared in source.synaptic do
@@ -8425,7 +8426,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       Receipt.observe source.receipt "observed-source-blocks" (Json.mkObj [("error",toJson error.toString)])
       return handoff
     else pure rendered
-  let rendered ← if advisoryOnly && source.synaptic.any (·.definitions.isSome) then rendered.mapM fun first => do
+  let rendered ← if advisoryOnly && independentSourceRows then rendered.mapM fun first => do
     let some packet := first.packet | return first
     if first.completed != 0 || first.blocksCurrent || first.controlDeltaChars != 0 then return first
     try
@@ -8460,7 +8461,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       Receipt.observe source.receipt "observed-definitions" (Json.mkObj [("error",toJson error.toString)])
       return first
     else pure rendered
-  let rendered ← if advisoryOnly && source.synaptic.any (·.inquiryCalls.isSome) then rendered.mapM fun prior => do
+  let rendered ← if advisoryOnly && independentSourceRows then rendered.mapM fun prior => do
     try
       withInquiryCalls source prior synapticOwners (meaningQuery.getD current)
         (advisoryExcluded.map relationKey) delivered chars (selection.handoffBytes.getD (chars*4))

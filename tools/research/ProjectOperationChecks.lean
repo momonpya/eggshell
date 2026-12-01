@@ -47,26 +47,58 @@ private def view (s : Snapshot) : IO Ready := do
   verify (value.manifest.pending == 0 && value.manifest.source == s.head) "wrong or partial view"
   return value
 
-private def delta (s : Snapshot) (workspace : FilePath) : IO Result := do
+private def delta (s : Snapshot) (previous : PageMap.Head) (workspace : FilePath) : IO Result := do
+  let some changed ← Build.changes s previous | throw (IO.userError "expected a publication delta")
+  let ownerRanges := changed.owners.toArray.map fun owner =>
+    let r := sourceRange owner
+    (r.lower,r.upper)
   s.trace.set (some {})
   let update ← refresh s .user workspace
   let trace ← s.trace.get
   s.trace.set none
-  verify (update.mode == "publication-delta" && trace.any (fun r => r.complete &&
-    r.operations.all (fun op => match op with | .range .. => false | _ => true))) "increment opened source directory"
+  verify (update.mode == "publication-delta") s!"unexpected update {toJson update}"
+  let some seen := trace | throw (IO.userError "source read trace missing")
+  verify seen.complete s!"source read trace overflow at revision {s.head.revision}"
+  let scanned := seen.operations.filterMap (fun op => match op with
+    | .range lo hi _ => some (lo,hi) | _ => none)
+  verify (scanned.all ownerRanges.contains && update.ownersExamined == changed.owners.size)
+    s!"delta read outside changed owners at revision {s.head.revision}: {toJson scanned}"
   return update
 
+private def copySource (original : Snapshot) (directory : FilePath) : IO Snapshot := do
+  IO.FS.createDir directory
+  let pages ← IO.FS.Handle.mk (PageMap.dataPath directory original.head) .writeNew
+  let mut offset := 0
+  while offset < original.head.bytes do
+    let count := min 4096 (original.head.bytes - offset)
+    let part ← FileSystem.readPage original.handle offset.toUInt64 ⟨count,Nat.min_le_left _ _⟩
+    verify (part.size == count) "incomplete pinned source extent"
+    pages.write part
+    offset := offset + count
+  pages.flush
+  FileSystem.immutableBytes (directory / "writer") ByteArray.empty
+  FileSystem.immutableBytes (directory / "head") (toJson original.head).compress.toUTF8
+  PageMap.pin directory
+
 def main (args : List String) : IO Unit := do
-  let [database,workspace] := args | throw (IO.userError "expected disposable DB copy and workspace")
-  let source ← PageMap.pin (.mk database)
-  let parent := (← readPublication source source.head.revision).parent
+  let [database,workspace,scratch] := args | throw (IO.userError "expected source DB, workspace and fresh scratch directory")
+  let root : FilePath := .mk scratch
+  verify (root.isAbsolute && (← IO.getEnv "EGGSHELL_DATA_ROOT") == some (root / "private").toString)
+    "set EGGSHELL_DATA_ROOT to the private directory inside the fresh scratch directory"
+  IO.FS.createDir root
+  let original ← PageMap.pin (.mk database)
+  let source ← copySource original (root / "work.egg")
+  let mut parent := source.head
+  while parent.revision > 0 do
+    parent := (← readPublication source parent.revision).parent
+    if (← Build.changes source parent).any (fun c => !c.owners.isEmpty) then break
   let some older ← PageMap.HistoryReader.make? source parent | throw (IO.userError "missing prior publication")
   verify (!(← (source.directory / "derived").pathExists) && (← shared? older.snapshot).isNone) "expected clean test DB"
   let base ← refresh older.snapshot .user (.mk workspace)
   let prior ← rows older.snapshot (.mk workspace)
   let pinned ← view older.snapshot
   let initial ← compare pinned prior #[]
-  let update ← delta source (.mk workspace)
+  let update ← delta source parent (.mk workspace)
   let current ← rows source (.mk workspace)
   let added ← compare (← view source) current prior
   let some victim := (InquiryCalls.sites current)[0]? | throw (IO.userError "no real postings to retract")
@@ -75,14 +107,26 @@ def main (args : List String) : IO Unit := do
     removeRoot w id
     writeChange w ⟨[],[id],false⟩
   let next ← PageMap.pin source.directory
-  let withdrawal ← delta next (.mk workspace)
+  let withdrawal ← delta next source.head (.mk workspace)
   let remaining ← rows next (.mk workspace)
   let last ← compare (← view next) remaining current
   verify (withdrawal.ownersExamined == 1 && !(InquiryCalls.sites remaining).any (·.owner == victim.owner))
     "withdrawal left a current posting of its original"
+  let value ← readNode source source.get id
+  let _ ← PageMap.withWriter next fun w => do
+    let intern : Intern := ⟨w, ← IO.mkRef {}⟩
+    verify ((← intern.root value) == id) "restored original has another identity"
+    writeChange w ⟨[id],[],false⟩
+  let restored ← PageMap.pin source.directory
+  let insertion ← delta restored next.head (.mk workspace)
+  let again ← compare (← view restored) (← rows restored (.mk workspace)) remaining
+  verify (again == added && (← compare (← view restored) current remaining) == added)
+    "restored original did not reproduce its postings"
   let archived ← compare (← view older.snapshot) prior #[]
   verify ((← compare pinned prior #[]) == initial && archived == initial && !(← (source.directory / "derived").pathExists))
     "private warming changed old readers or wrote to source DB"
+  verify ((← PageMap.pin original.directory).head == original.head) "source advanced during comparison"
   IO.println (Json.mkObj [("priorRevision",toJson older.snapshot.head.revision),("initial",toJson base),
     ("initialOracle",initial),("publishedRevision",toJson source.head.revision),("update",toJson update),
-    ("updatedOracle",added),("retraction",toJson withdrawal),("retractedOracle",last),("archivedOracle",archived)]).compress
+    ("updatedOracle",added),("retraction",toJson withdrawal),("retractedOracle",last),
+    ("reinsertion",toJson insertion),("restoredOracle",again),("archivedOracle",archived)]).compress

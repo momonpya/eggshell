@@ -27,12 +27,13 @@ def databaseCacheStatus (egg : Config.Egg) (command : Option (List String)) : IO
     let prepared ← Synapses.Recommend.prepare snapshot
     let graphReady := prepared.shared.isSome && prepared.failure.isNone
     let sourceReady := prepared.canonical.isSome && prepared.canonicalFailure.isNone
-    let operations ← Synapses.ObservedOperationCache.shared? snapshot
+    let operations := prepared.operations
     let fields := fields ++ [("publication",toJson (snapshot.head.root.map (·.checksum))),
       ("operationPendingOwners",toJson (operations.map (·.manifest.pending))),
       ("graphIndex", toJson graphReady), ("sourceRowIndex", toJson sourceReady)] ++
       prepared.failure.toList.map (fun error => ("graphError",toJson error)) ++
-      prepared.canonicalFailure.toList.map (fun error => ("sourceRowError",toJson error))
+      prepared.canonicalFailure.toList.map (fun error => ("sourceRowError",toJson error)) ++
+      prepared.operationFailure.toList.map (fun error => ("operationIndexError",toJson error))
     let some command := command |
       return Json.mkObj (fields ++ [("state", toJson "provider-unavailable")])
     let options ← Warm.options snapshot command
