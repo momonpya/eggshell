@@ -2,6 +2,12 @@
 
 ## 現在地
 
+### LLVM seedの原文範囲の索引と、実配送との差（2026-12-01）
+
+プロジェクトDBの warm 時に、指紋付きのファイルで連続して観測した原文のまとまりを索引に保存する候補をpushした。読み手は同じ出版に固定した索引から、引用や質問の手掛かりを含む範囲を引ける。4,940行のLLVM seedで索引は34,807バイト、原文キャッシュの構築は425 ms、再warmは99 msだった。3題材とも引用・質問の各経路で独立した全走査と同じ行集合を取得した。小規模な試験では更新前からの読み手、別の指紋、更新中断後の再構築も検査した。[候補実装・取得結果](https://github.com/momonpya/eggshell/tree/b957f8e8/docs/candidates/prepared-source-blocks)
+
+同じseedの実フックでは、原文範囲の見出しを短くしても題材順に4/5・7/7・4/5件（合計15/17）を配送し、8.394〜8.824秒だった。未配送の2件は、新索引の範囲を使った別の照合で両方とも復元できた。題材3では両経路を単純に足すと120,564文字となり、上限を564文字超える。新索引から取得した原文をフックの予算内で実際に配送する検証と、両周の回答トークン比較が残る。[実フック](https://github.com/momonpya/eggshell/blob/b957f8e8/docs/candidates/prepared-source-blocks/caption-hooks.json)・[補完時の文字数と根拠](https://github.com/momonpya/eggshell/blob/b957f8e8/docs/candidates/prepared-source-blocks/caption-projection.json)
+
 ### 実フックの選択漏れと残量を使った補完（2026-12-01）
 
 同じLLVM seedで、実フックの選択器が受け取った原文範囲の和集合は17/17件を含み、選択後・配送後はともに12/17件だった。修正候補では、選択済みの原文を保持し、未配送の引用または一部が届いた観測に対応する候補を残量で補った。最終出力に残る位置情報、グラフ、鮮度表示を含めて予算を検査した。[段階ごとの原文監査](https://github.com/momonpya/eggshell/tree/19b0dc728b79235a1257ce48e49d56962b5d7225/docs/candidates/selector-range-receipts)
