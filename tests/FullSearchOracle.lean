@@ -586,11 +586,12 @@ theorem findInUsingBeforeWorkGate_exact (normalize : LogicalText.Normalizer)
       Matcher.findInUsing normalize demands cover quotient corpus current text evidence semantic native := by
   unfold findInUsingBeforeWorkGate Matcher.findInUsing Matcher.Candidate.findMatches
     Matcher.Candidate.preparedWorks Matcher.Candidate.prepareWork Matcher.Candidate.groundContext
-    Matcher.groundContextPatterns Matcher.contextPattern Matcher.compile
+    Matcher.groundContextPatterns Matcher.groundContextPatternsUsing Matcher.contextPattern
+    Matcher.WorkView.prepare
     Matcher.Candidate.workAlignments Matcher.WorkView.alignments
   simp only [List.filterMap_flatMap, List.filterMap_map, List.map_flatMap,
     List.map_filterMap, Option.map_map, Function.comp_def]
-  simp only [materializeContextBeforeStreaming_exact]
+  simp only [materializeContextBeforeStreaming_exact, Matcher.compile_eager_exact]
   congr 1
   funext candidate
   congr 1
