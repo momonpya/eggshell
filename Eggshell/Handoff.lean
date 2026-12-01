@@ -5276,8 +5276,10 @@ def prepareCached (familyIndex : Nat) (family : Family) : List UnitPlan × List 
   let records := Synapses.CanonicalSource.Records.prepare family.cached
   let focused := (family.windows ++ family.references).eraseDups.filterMap fun position =>
     (meaningContext? source (work.length+1) position 0).map fun view => (view.span.start,view.span.stop)
+  -- Both file-addressed and original-output recommendations carry checked
+  -- scalar coordinates in this owner. Resolve either through its row origins.
   let groups := focused.map (fun span => [span]) ++ family.referenceRanges.map Prod.snd ++
-    family.synapticRanges.map (fun (_,a,b) => [(a,b)]) ++ family.synapticUnits
+    (family.synapticRanges ++ family.outputCues).map (fun (_,a,b) => [(a,b)]) ++ family.synapticUnits
   let mut seen : Std.HashSet (List (Nat × Nat)) := {}
   let mut units := []
   for spans in groups do
