@@ -7855,6 +7855,15 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let semanticEvidence := semanticOwners.durableWindows.filterMap fun (id, windows) =>
     rankedOwners[id]?.map fun relation => (relation, windows)
   let originalEvidence := semanticEvidence ++ semanticOwners.stagedWindows
+  let renderEvidence := prioritizedEvidence originalEvidence focusedWindows
+  if (← IO.getEnv "EGGSHELL_WINDOW_EVIDENCE_AUDIT") == some "1" then
+    let slots := fun (rows : List (Value × List Nat)) => rows.map fun (relation,indices) => (relationKey relation,indices)
+    let numericalFocus := indexedFocus.map fun (focus : List Nat × List (Nat × List Nat)) =>
+      focus.2.filterMap fun row => (rankedOwners[row.1]?).map (fun relation => (relationKey relation,row.2))
+    Receipt.observe source.receipt "window-evidence" (Json.mkObj [
+      ("publications",toJson (source.synaptic.map fun db => db.source.head.root.map (·.checksum))),
+      ("initial",toJson (slots originalEvidence)),("numericalFocus",toJson numericalFocus),
+      ("refinedFocus",toJson (slots focusedWindows)),("renderer",toJson (slots renderEvidence))])
   let advisoryExcluded ← if recommendation then
       (entries.map (·.relation) ++ selected.map (·.matched.edge.relation) ++
         support.map (·.owner.relation)).eraseDups.filterM fun owner => do
@@ -7881,7 +7890,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     ⟨extraction, rfl⟩
     (provenance := provenance) (refreshSources := refreshSources)
     (nominated := nominated.map (·.relation) ++ semanticOwners.staged)
-    (semanticEvidence := prioritizedEvidence originalEvidence focusedWindows)
+    (semanticEvidence := renderEvidence)
     (meaningSelected := recommendation)
     (sourceAll := sourceAll) (sourceUnions := persistent) (entryWorks := entryWorks)
     -- Every nomination is an original source root, even when the Match
