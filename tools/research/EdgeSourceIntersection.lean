@@ -12,6 +12,7 @@ private abbrev Postings := Std.HashMap String (Std.HashSet Key)
 private structure Edges where
   endpoints : Std.HashSet (String × String) := {}
   consumers : Std.HashSet Occurrence := {}
+  producers : Std.HashSet Occurrence := {}
   inputFiles : Std.HashMap String (Std.HashSet File) := {}
   facts : Nat := 0
 
@@ -41,7 +42,7 @@ private def pairs (source : DB.PageMap.Snapshot) (docs : Array Document) (receip
       unless edge.consumer == occurrence do throw (IO.userError "wrong edge direction")
       let some producer := work[edge.producer]? | throw (IO.userError "missing producer")
       checked := checked.insert row.identity
-      result := {result with consumers := result.consumers.insert edge.consumer}
+      result := {result with consumers := result.consumers.insert edge.consumer, producers := result.producers.insert edge.producer}
       if producer.1 == consumer.1 then continue
       result := {result with endpoints := result.endpoints.insert (producer.2,consumer.2)}
       if edge.kind == .path || edge.kind == .pathLine then
@@ -75,13 +76,24 @@ private def packet (keys : Std.HashSet Key) (rows : Std.HashMap Key StoredRow)
     ("standalone",toJson (RequiredDelivery.assess frozen ranges)),
     ("includingActual",toJson (RequiredDelivery.assess frozen (delivered ++ ranges)))]
 
+private def channelKeys (index : DB.PageMap.Snapshot) (occurrences : Std.HashSet Occurrence) :
+    IO (Std.HashSet Key) := do
+  let mut keys := {}
+  for occurrence in occurrences do
+    let stem := Index.contentKey occurrence
+    keys ← index.foldRange ⟨stem ++ ":",stem ++ ";"⟩ (fun found (_,value) => do
+      let some bytes := value | throw (IO.userError "missing source posting")
+      let page ← Index.decode (α := ConsumerAliasRows.RowPage) bytes
+      return page.offsets.foldl (fun acc o => acc.insert ⟨page.file,ConsumerAliasRows.lineAt page.page o⟩) found) keys
+  return keys
+
 def audit (source : DB.PageMap.Snapshot) (receipt : Json) (docs : Array Document)
     (registry : Registry) (reads : Array Read) (actual : Array Range)
     (frozen : RequiredDelivery.Frozen) (workspace : FilePath)
-    (middleCohort : Option (Array RequiredDelivery.Frozen) := none) : IO Json := do
+    (middleCohort : Option (Array RequiredDelivery.Frozen) := none)
+    (operationChannel : Option ConsumerAliasRows.Channel := none) : IO Json := do
   let graph ← pairs source docs receipt
   let edges := graph.endpoints
-  let (aliases,skipped) ← RepeatedSourceRuns.rowPostings docs registry workspace
   let mut recorded : Postings := {}
   let mut rows := {}
   for row in registry.store do
@@ -91,6 +103,20 @@ def audit (source : DB.PageMap.Snapshot) (receipt : Json) (docs : Array Document
     for origin in admitted do
       let owner := origin.binding.owner
       recorded := recorded.insert owner ((recorded.getD owner {}).insert row.key)
+  if let some channel := operationChannel then
+    let some index ← ConsumerAliasRows.openAt? source channel | throw (IO.userError "missing operation sites")
+    let active ← channelKeys index graph.consumers
+    let upstream ← channelKeys index graph.producers
+    let all ← channelKeys index (Std.HashSet.ofArray (docs.flatMap (·.occurrences)))
+    let assess := fun keys => packet keys rows docs reads actual frozen
+    let report := Json.mkObj [("consumers",toJson graph.consumers.size),("active",← assess active),
+      ("eitherEndpoint",← assess (upstream.union active)),("all",← assess all)]
+    if channel == .operationUse then
+      let some base ← ConsumerAliasRows.openAt? source .operation | throw (IO.userError "missing direct sites")
+      let direct ← channelKeys base graph.consumers
+      return report.setObjVal! "oneHopOnly" (← assess (active.filter (!direct.contains ·)))
+    return report
+  let (aliases,skipped) ← RepeatedSourceRuns.rowPostings docs registry workspace
   let augmented := aliases.fold (fun (table : Postings) work keys =>
     table.insert work ((table.getD work {}).union keys)) recorded
   let common := fun (table : Postings) => edges.fold (fun (all : Std.HashSet Key) (producer,consumer) =>
@@ -107,13 +133,7 @@ def audit (source : DB.PageMap.Snapshot) (receipt : Json) (docs : Array Document
   let evaluate := fun ks => packet ks rows docs reads actual frozen
   if let some cohort := middleCohort then
     let some index ← ConsumerAliasRows.openAt? source .middle | throw (IO.userError "missing middle index")
-    let mut witnessed : Std.HashSet Key := {}
-    for occurrence in graph.consumers do
-      let stem := Index.contentKey occurrence
-      witnessed ← index.foldRange ⟨stem ++ ":",stem ++ ";"⟩ (fun found (_,value) => do
-        let some bytes := value | throw (IO.userError "missing middle posting")
-        let page ← Index.decode (α := ConsumerAliasRows.RowPage) bytes
-        return page.offsets.foldl (fun acc o => acc.insert ⟨page.file,ConsumerAliasRows.lineAt page.page o⟩) found) witnessed
+    let witnessed ← channelKeys index graph.consumers
     let mut literalChars := 0
     for key in inputRows do
       let some row := rows[key]? | throw (IO.userError "missing file operand row")
