@@ -148,3 +148,6 @@ lean_exe frozen_synaptic_evidence where
 
 lean_exe shared_claim_evidence where
   root := `tools.research.SharedClaimEvidence
+
+lean_exe synapse_output_delivery_tests where
+  root := `tests.SynapseOutputDeliveryTests
