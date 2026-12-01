@@ -8,6 +8,7 @@ import tools.research.EdgeSourceIntersection
 import tools.research.ConsumerResultPassages
 import tools.research.RawPacketFit
 import tools.research.WitnessedFileCover
+import tools.research.InvestigationTransitions
 import tools.research.OriginalEvidence
 import tools.research.StudyAccounting
 
@@ -436,6 +437,40 @@ private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := f
   result.set (presented body docs reads)
 
 def main (args : List String) : IO Unit := do
+  if let ["export-transitions",trial,workspace,mode] := args then
+    require (["reference","target"].contains mode) "invalid transition export mode"
+    IO.println (← InvestigationTransitions.exportTrace (.mk trial) (.mk workspace) (mode == "reference")).compress
+    return
+  if let ["prefix-scores",installation,lease,reference,target] := args then
+    IO.println (← InvestigationTransitions.score (.mk installation) (.mk lease) (.mk reference) (some (.mk target)) #[]).compress
+    return
+  if let "inquiry-scores" :: installation :: lease :: reference :: questions := args then
+    require (!questions.isEmpty) "expected inquiry files"
+    IO.println (← InvestigationTransitions.score (.mk installation) (.mk lease) (.mk reference) none (questions.toArray.map FilePath.mk)).compress
+    return
+  if let ["replay-transitions",reference,target,scores] := args then
+    IO.println (← InvestigationTransitions.replay (.mk reference) (.mk target) (.mk scores)).compress
+    return
+  if let ["initial-transitions",trial,report,cell,trace,scores] := args then
+    let root := FilePath.mk trial
+    let snapshot ← DB.PageMap.pin (root / "work.egg")
+    let audit ← jsonFile (.mk report)
+    require (audit.getObjValD "head" == toJson snapshot.head) "foreign frozen requirements"
+    let result ← jsonFile (FilePath.mk cell / "result.json")
+    let sha ← IO.ofExcept (result.getObjValAs? String "sourceRoot")
+    require (some sha == snapshot.head.root.map (·.checksum)) "foreign ordinary first hook"
+    let n ← IO.ofExcept (result.getObjValAs? Nat "topic")
+    let q ← IO.FS.readFile (root / "questions" / s!"{n}.txt")
+    require (result.getObjValD "promptSha256" == toJson (Sha256.hex q.toUTF8)) "different inquiry"
+    let some t := (← IO.ofExcept (audit.getObjValAs? (Array Json) "topics")).find? (fun x => x.getObjValD "topic" == toJson n)
+      | throw (IO.userError "missing topic")
+    let frozen ← IO.ofExcept (t.getObjValAs? RequiredDelivery.Frozen "items")
+    let (docs,reads) ← originalDocuments snapshot
+    let binds ← (← IO.ofExcept (t.getObjValAs? (Array Json) "bindings")).mapM (fun b => IO.ofExcept (b.getObjValAs? Read "read"))
+    let arms ← InvestigationTransitions.initial (.mk trace) (.mk scores) sha q docs (reads ++ binds) frozen
+    require ((← DB.PageMap.pin (root / "work.egg")).head == snapshot.head) "changed publication"
+    IO.println (Json.mkObj [("topic",toJson n),("root",toJson sha),("arms",arms),("ordinary",result)]).compress
+    return
   if let "score-regions" :: trial :: workspace :: queryFiles := args then
     require (!queryFiles.isEmpty) "expected one or more inquiry files"
     let root := FilePath.mk trial

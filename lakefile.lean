@@ -147,7 +147,7 @@ lean_lib ForwardEvidenceSupport where
     `tools.research.RequiredDelivery, `tools.research.OriginalEvidence, `tools.research.RepeatedSourceRuns,
     `tools.research.EdgeSourceIntersection, `tools.research.ConsumerResultPassages,
     `tools.research.RawPacketFit, `tools.research.RegionSimilarity, `tools.research.WitnessedFileCover,
-    `tools.research.ObservedOptionInventory]
+    `tools.research.ObservedOptionInventory, `tools.research.InvestigationTransitions]
 
 lean_exe forward_evidence_check where
   root := `tools.research.ForwardEvidenceCheck
