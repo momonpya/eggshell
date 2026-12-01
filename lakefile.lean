@@ -233,3 +233,6 @@ lean_exe prepare_operation_sites where
 
 lean_exe semantic_operation_rank where
   root := `tools.research.SemanticOperationRank
+
+lean_exe receiver_uses where
+  root := `tools.research.ReceiverUses

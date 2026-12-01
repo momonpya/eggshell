@@ -1,0 +1,218 @@
+import Eggshell.ObservedFileRuns
+import tools.research.RawPacketFit
+
+namespace Eggshell.Research.ReceiverUses
+open Lean System DB Synapses Synapses.CanonicalSource Synapses.Extraction
+
+abbrev Pos := Nat × Nat
+abbrev Ref := Pos × Pos
+
+private def compilerArgs : Array String := Id.run do
+  let decl := "varDecl(hasLocalStorage(),hasType(pointerType()),hasInitializer(ignoringParenImpCasts(callExpr())),isExpansionInMainFile()).bind(\"decl\")"
+  let ref := "declRefExpr(to(" ++ decl ++ "),isExpansionInMainFile()).bind(\"ref\")"
+  return #["-c","set bind-root false","-c","match " ++ ref,"-c","match cxxMemberCallExpr(on(" ++ ref ++
+    "),isExpansionInMainFile()).bind(\"call\")","-c","match unaryOperator(hasOperatorName(\"!\")," ++
+    "hasUnaryOperand(ignoringParenImpCasts(" ++ ref ++ ")),isExpansionInMainFile()).bind(\"test\")"]
+
+private def readPosition (file line : String) : Except String (Option (String × Pos)) := do
+  let [atLoc,tag] := line.splitOn ": note: \"" | return none
+  let some tag := tag.dropSuffix? "\" binds here" | return none
+  let some suffix := atLoc.dropPrefix? (file ++ ":") | throw "binding outside the source image"
+  let [l,c] := suffix.toString.splitOn ":" | throw "invalid source location"
+  let some l := l.toNat? | throw "invalid line"
+  let some c := c.toNat? | throw "invalid column"
+  unless l > 0 && c > 0 do throw "zero position"
+  return some (tag.toString,(l,c))
+
+private def parse (file output : String) : Except String (Array (Array Ref)) := do
+  let mut phases := #[]
+  let mut current := #[]
+  let mut fields : Std.HashMap String Pos := {}
+  let mut started := false
+  for line in output.splitOn "\n" do
+    let next := line.startsWith "Match #" && line.endsWith ":"
+    let endCount := (line.dropSuffix? " matches." <|> line.dropSuffix? " match.").bind (·.toString.toNat?)
+    if next || endCount.isSome then
+      if started then
+        let some d := fields["decl"]? | throw "missing declaration"
+        let some r := fields["ref"]? | throw "missing reference"
+        let expected := #[["decl","ref"],["decl","ref","call"],["decl","ref","test"]][phases.size]?.getD []
+        unless fields.size == expected.length && expected.all fields.contains do throw "unexpected bound nodes"
+        current := current.push (d,r)
+      fields := {}
+      started := next
+      if let some count := endCount then
+        unless current.size == count do throw "incomplete matcher response"
+        phases := phases.push current
+        current := #[]
+    else if let some (tag,pos) ← readPosition file line then
+      unless started && !fields.contains tag do throw "duplicate or unframed node"
+      fields := fields.insert tag pos
+  unless phases.size == 3 && !started do throw "incomplete matcher phases"
+  return phases
+
+private def usable (excluded : Std.HashSet Pos) (calls : Array Ref) :=
+  calls.filter fun (d,r) => !excluded.contains d && d.1 < r.1
+
+private theorem usable_decl_not_rejected (excluded : Std.HashSet Pos) (calls : Array Ref)
+    (edge : Ref) (h : edge ∈ usable excluded calls) : excluded.contains edge.1 = false := by
+  obtain ⟨_, ok⟩ := Array.mem_filter.mp h
+  cases hbad : excluded.contains edge.1 <;> simp_all
+
+/-- Reject the whole local if the compiler reported a reference outside the accepted forms. -/
+private def select (all calls checks : Array Ref) : Except String (Array Ref) := do
+  let refs := Std.HashSet.ofArray all
+  let allowed := Std.HashSet.ofArray (calls ++ checks)
+  unless allowed.toArray.all refs.contains do throw "unaccounted compiler reference"
+  let excluded := Std.HashSet.ofArray ((all.filter (!allowed.contains ·)).map (·.1))
+  return (usable excluded (Std.HashSet.ofArray calls).toArray).qsort
+    (fun a b => [a.1.1,a.1.2,a.2.1,a.2.2] < [b.1.1,b.1.2,b.2.1,b.2.2])
+
+private def compiler (exe : String) (file : FilePath) (flags : Array String) : IO (Array Ref) := do
+  let out ← IO.Process.output {cmd := exe,args := compilerArgs ++ #[file.toString] ++ flags}
+  unless out.exitCode == 0 && !(out.stderr.contains "error:") && !(out.stdout.contains "error:") do
+    throw (IO.userError s!"compiler refused {file}: {(out.stderr.take 680).toString}")
+  let #[refs,calls,checks] ← IO.ofExcept (parse file.toString out.stdout) | throw (IO.userError "invalid phase count")
+  IO.ofExcept (select refs calls checks)
+
+structure FileUses where
+  file : File
+  commandSha256 : String
+  edges : Array Ref
+  deriving ToJson, FromJson
+
+structure Index where
+  source : PageMap.Head
+  compiler : String
+  files : Array FileUses
+  unavailable : Array (String × String)
+  deriving ToJson, FromJson
+
+private def json (f : FilePath) := IO.FS.readFile f >>= (IO.ofExcept ∘ Json.parse)
+
+private def documents (s : PageMap.Snapshot) : IO (Array Document) := do
+  let reader ← Persistence.Store.NodeReader.new s
+  (← Build.entries s).mapM fun e => Build.document reader e.id
+
+def prepare (trial workspace buildDir : FilePath) (exe : String) : IO Index := do
+  let source ← PageMap.pin (trial / "work.egg")
+  let rows ← IO.ofExcept ((← json (buildDir / "compile_commands.json")).getArr?)
+  let mut commands : Std.HashMap String (Array Json) := {}
+  for row in rows do
+    let name ← IO.ofExcept (row.getObjValAs? String "file")
+    commands := commands.insert name ((commands.getD name #[]).push row)
+  let (runs,missing) ← ObservedFileRuns.runs (← documents source) none workspace
+  unless missing == 0 do throw (IO.userError "source images unavailable")
+  let files := ((Std.HashSet.ofArray (runs.flatten.map (·.key.file))).toArray.qsort (fun a b => a.relative < b.relative))
+  let mut completed := #[]
+  let mut unavailable := #[]
+  for f in files do
+    let path ← IO.FS.realPath (workspace / f.relative)
+    let #[cmd] := commands.getD path.toString #[] | unavailable := unavailable.push (f.relative,"no unique compile command"); continue
+    discard <| ObservedSourceImage.load workspace f
+    try
+      let edges ← compiler exe path #["-p",buildDir.toString]
+      completed := completed.push ⟨f,Sha256.hex cmd.compress.toUTF8,edges⟩
+    catch e => unavailable := unavailable.push (f.relative,e.toString)
+    discard <| ObservedSourceImage.load workspace f
+  unless (← PageMap.pin (trial / "work.egg")).head == source.head do throw (IO.userError "source changed")
+  let version ← IO.Process.output {cmd := exe,args := #["--version"]}
+  unless version.exitCode == 0 do throw (IO.userError "unknown compiler")
+  return ⟨source.head,version.stdout.trimAscii.toString,completed,unavailable⟩
+
+private def admittedOwners (cell : FilePath) (body : String) : IO (Std.HashSet String) := do
+  let mut owners := none
+  for entry in ← (cell / "reader/receipts").readDir do
+    let marks := (← entry.path.readDir).filter fun f => f.fileName.startsWith "freshness-" && f.fileName.endsWith ".json"
+    if marks.isEmpty then continue
+    let #[mark] := marks | throw (IO.userError "ambiguous owner ledger")
+    let pub := (← json (entry.path / "published.json")).getObjValD "data"
+    let raw ← IO.ofExcept (pub.getObjValAs? String "output")
+    let value ← IO.ofExcept (Json.parse raw)
+    unless pub.getObjValD "sha256" == toJson (Sha256.hex raw.toUTF8) && value == (← json (cell / "UserPromptSubmit.json")) &&
+        (value.getObjValD "hookSpecificOutput").getObjValD "additionalContext" == toJson body do
+      throw (IO.userError "invalid publication")
+    let uses ← IO.ofExcept (((← json mark.path).getObjValD "data").getObjValAs? (Array Json) "sourceUses")
+    if owners.isSome then throw (IO.userError "ambiguous packet")
+    owners := some (Std.HashSet.ofArray (← uses.mapM (fun u => IO.ofExcept (u.getObjValAs? String "owner"))))
+  let some found := owners | throw (IO.userError "missing renderer")
+  return found
+
+private abbrev Witnesses := Std.HashMap Key (Array ObservedFileRuns.Row)
+
+private def proposals (index : Index) (rows : Witnesses) (permitted : Std.HashSet String) (shown : Presentation) :=
+    Id.run do
+  let mut keys : Std.HashSet Key := {}
+  let mut bindings : Std.HashSet Key := {}
+  let mut selected : Std.HashMap String (Array Range) := {}
+  for f in index.files do
+    for (d,r) in f.edges do
+      let decl : Key := ⟨f.file,d.1⟩
+      let useKey : Key := ⟨f.file,r.1⟩
+      if keys.contains useKey then continue
+      let visible := fun (key : Key) => (rows.getD key #[]).any fun row =>
+        permitted.contains row.owner && !shown.uncertainOwners.contains row.owner && (row.sources.any fun span => shown.ranges.any (·.contains span) ||
+          shown.bindings.any (fun (owner,a,b) => owner == row.owner && a ≤ span.first-1 && span.last ≤ b))
+      unless visible decl && !visible useKey do continue
+      let ws := (rows.getD useKey #[]).filter fun row => permitted.contains row.owner && row.sources.size == 1
+      let some row := (ws.qsort (fun a b => if a.owner != b.owner then a.owner < b.owner else
+        a.sources[0]!.first < b.sources[0]!.first))[0]? | continue
+      keys := keys.insert useKey
+      bindings := bindings.insert decl
+      selected := selected.insert row.owner ((selected.getD row.owner #[]).push row.sources[0]!)
+  return (bindings,keys,selected)
+
+def replay (trial workspace indexFile : FilePath) (cells : List FilePath) : IO Json := do
+  let source ← PageMap.pin (trial / "work.egg")
+  let index ← IO.ofExcept (fromJson? (← json indexFile) : Except String Index)
+  unless index.source == source.head do throw (IO.userError "foreign publication index")
+  let docs ← documents source
+  let (runs,missing) ← ObservedFileRuns.runs docs none workspace
+  unless missing == 0 do throw (IO.userError "missing original")
+  let mut rows : Witnesses := {}
+  for row in runs.flatten do rows := rows.insert row.key ((rows.getD row.key #[]).push row)
+  let audit := (← json (trial / "manifest.json")).getObjValD "audit"
+  unless audit.getObjValD "head" == toJson source.head do throw (IO.userError "foreign assessment")
+  let nativeReads := docs.map fun doc => (recordedRows source.head.identity doc).toOption.getD #[]
+  let mut results := #[]
+  for cell in cells do
+    let result ← json (cell / "result.json")
+    let body ← IO.FS.readFile (cell / "body.txt")
+    unless result.getObjValD "bodySha256" == toJson (Sha256.hex body.toUTF8) &&
+        result.getObjValD "sourceRoot" == toJson (source.head.root.map (·.checksum)) do throw (IO.userError "foreign body")
+    let owners ← admittedOwners cell body
+    let (bindings,added,selected) := proposals index rows owners (presented body docs nativeReads.flatten)
+    let appendix ← IO.ofExcept (RawPacketFit.renderOriginals docs selected)
+    let #[topic] := (← IO.ofExcept (audit.getObjValAs? (Array Json) "topics")).filter
+      (fun t => t.getObjValD "topic" == result.getObjValD "topic") | throw (IO.userError "unknown topic")
+    let frozen ← IO.ofExcept (topic.getObjValAs? RequiredDelivery.Frozen "items")
+    let mut evaluation := nativeReads.flatten
+    for b in ← IO.ofExcept (topic.getObjValAs? (Array Json) "bindings") do
+      evaluation := evaluation.push (← IO.ofExcept (b.getObjValAs? Read "read"))
+    let assess := fun text => Id.run do
+      let got := presented text docs evaluation
+      return RequiredDelivery.assess frozen (got.ranges ++ (evaluation.filter (fun r => got.coversBinding r.binding)).map (·.source))
+    unless toJson (assess body) == result.getObjValD "coverage" do throw (IO.userError "baseline mismatch")
+    results := results.push (Json.mkObj [("topic",result.getObjValD "topic"),("promptSha256",result.getObjValD "promptSha256"),
+      ("bodySha256",result.getObjValD "bodySha256"),("base",result.getObjValD "coverage"),
+      ("includingProposals",toJson (assess (body++appendix))),("appendixChars",toJson appendix.length),
+      ("combinedChars",toJson (body.length+appendix.length)),("declarations",toJson bindings.size),
+      ("proposedRows",toJson ((added.toArray.map fun k => (k.file.relative,k.line)).qsort (fun a b => if a.1 == b.1 then a.2 < b.2 else a.1 < b.1)))])
+  return toJson results
+
+end Eggshell.Research.ReceiverUses
+
+open Lean Eggshell.Research.ReceiverUses
+
+def main (args : List String) : IO Unit := do
+  match args with
+  | ["fixture",exe,fixture] =>
+    let edges ← compiler exe (← IO.FS.realPath fixture) #["--","-std=c++17"]
+    unless edges.map (fun (d,r) => (d.1,r.1)) == #[(5,7),(5,12),(9,10),(15,16),(29,32)] do
+      throw (IO.userError s!"unexpected fixture edges {toJson edges}")
+    IO.println (toJson edges).compress
+  | ["prepare",trial,workspace,buildDir,exe] =>
+    IO.println (toJson (← prepare (← IO.FS.realPath trial) (← IO.FS.realPath workspace) (← IO.FS.realPath buildDir) exe)).compress
+  | "replay" :: trial :: workspace :: indexFile :: cells =>
+    IO.println (← replay (← IO.FS.realPath trial) (← IO.FS.realPath workspace) (.mk indexFile) (cells.map System.FilePath.mk)).compress
+  | _ => throw (IO.userError "expected fixture, prepare or replay")
