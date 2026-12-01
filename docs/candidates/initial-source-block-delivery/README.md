@@ -1,0 +1,13 @@
+# LLVM first-prompt delivery and matched answer trials
+
+The candidate reads record boundaries prepared for the pinned source publication. A checked citation from a nominated historical answer and a question option already visible in original code can each select a complete recorded block. The hook restricts origins to admitted project and Work owners. A part must fit the remaining character and byte budgets with source status, and passes through ordinary receipt reconciliation. The part has advisory authority.
+
+On the seeded LLVM publication, two independent new clients per question received 5/5, 7/7 and 5/5 eligible original evidence ranges. All six numerical searches completed. Times ranged from 8.415 to 9.042 seconds. The two replicas returned identical bytes for each question. The seed lacked complete observations for two other topic 3 requirements. These first-prompt tests do not generate answers or advance the DB between questions. [First-hook measurements](first-hooks.json)
+
+## Matched answer comparison
+
+Before answer generation, fix two repetitions of the sequence 1, 2, 3, 1, 2, 3. Each stage opens a new chat. Candidate code is `8030cdcf`, the development control is `d7e8cd91`, and the fresh arm has hooks disabled. Use the source, question bytes, model and reasoning effort from the common LLVM seed. Seed generation cost 3,584,131 inclusive tokens.
+
+For each repetition start from seed revision 69. Pin each stage's input before either memory arm answers. Run both memory arms on separate copies of that input. Advance the shared trajectory from the candidate's completed publication. This measures treatment effects on the same historical input at a stage. Later stages are conditional on candidate-generated history. Fresh receives only the same question and source. Run one process family at a time. Rotate the three arms in the order candidate/fresh/control, fresh/control/candidate, control/candidate/fresh across stages, offset by one stage in the second repetition.
+
+Capture the actual first hook, compare its digest to that runtime's preflight, and retain the App Server exchange, all hook packets, answer, hook timings and terminal usage for each trial. Report input plus output, including cached input and failed attempts. Report missing terminal usage explicitly. Compare all six cells and both repetitions individually and assess answers blind to arm. Adoption requires matched token improvement, preserved quality and hooks within deadline.
