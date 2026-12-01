@@ -1,5 +1,6 @@
 import Eggshell.SynapseLive
 import Eggshell.SourceDelta
+import Eggshell.PluginModel
 import tools.research.OriginalEvidence
 import tools.research.StudyAccounting
 
@@ -25,6 +26,16 @@ private structure CommandOutput where
   text : Option String
   streamed : String
   succeeded : Bool
+  action : Option String
+
+/-- A completed command may have no body in the App Server transcript. The
+immutable PostToolUse receipt is a separate witness for the bytes supplied to
+Eggshell. Require an unambiguous native command and matching captured arguments. -/
+private def sameNativeAction (action : Option String) (tool : Plugin.ToolEvent) : Bool :=
+  match action, Json.parse tool.input with
+  | some command, .ok args => tool.name == "Bash" && !command.isEmpty &&
+      args == Json.mkObj [("command", toJson command)]
+  | _, _ => false
 
 /-- Check the host's visible excerpt against the independent terminal output.
 Both visible slices must match exactly and the omitted middle must exist. -/
@@ -75,7 +86,10 @@ private def terminalOutputs (file : FilePath) (thread turn : String) : IO (Std.H
     require (!result.contains id) "duplicate terminal command ID"
     let output ← IO.ofExcept (item.getObjValAs? (Option String) "aggregatedOutput")
     let succeeded := item.getObjValD "status" == toJson "completed" && item.getObjValD "exitCode" == toJson 0
-    result := result.insert id ⟨output, deltas.getD id "", succeeded⟩
+    let action := match item.getObjValAs? (Array Json) "commandActions" with
+      | .ok #[a] => (a.getObjValAs? String "command").toOption
+      | _ => none
+    result := result.insert id ⟨output, deltas.getD id "", succeeded, action⟩
     deltas := deltas.erase id
   require deltas.isEmpty "command output without completion"
   return result
@@ -122,6 +136,8 @@ def main (args : List String) : IO Unit := do
   let mut terminalSuffixes := 0
   let mut excerpts := #[]
   let mut emptyCommands := 0
+  let mut hookOnly : Array Json := #[]
+  let mut hookOnlyOwners : Std.HashSet String := {}
   let mut originalExact := 0
   let mut answerEvents := 0
   let mut issues : Array String := #[]
@@ -159,6 +175,17 @@ def main (args : List String) : IO Unit := do
             else issues := issues.push s!"terminal transcript disagrees with captured output for {id}"
           | none =>
             if stored.isEmpty && command.succeeded && command.streamed.isEmpty then emptyCommands := emptyCommands + 1
+            else if stage.isSome && command.succeeded && command.streamed.isEmpty && !stored.isEmpty then
+              let tool : Plugin.ToolEvent := {name, useId := id, input, response}
+              let files ← Plugin.sessionFiles thread
+              let retained ← Plugin.recordedTool? files turn tool
+              if sameNativeAction command.action tool && retained.isSome then
+                let #[record] := records | throw (IO.userError "missing original Work for retained hook")
+                let doc ← Provenance.checkedDocument reader record.origin
+                hookOnlyOwners := hookOnlyOwners.insert doc.owner
+                hookOnly := hookOnly.push (Json.mkObj [("useId",toJson id),("owner",toJson doc.owner),
+                  ("capturedBytes",toJson stored.utf8ByteSize),("capturedSha256",toJson (Sha256.hex stored.toUTF8))])
+              else issues := issues.push s!"no matching native hook receipt and terminal command for {id}"
             else issues := issues.push s!"terminal transcript cannot establish empty output for {id}"
         else issues := issues.push s!"terminal output unavailable or differs for {id}"
     | .answer _ q a .. =>
@@ -181,16 +208,24 @@ def main (args : List String) : IO Unit := do
   for topic in topics do
     let resolved ← OriginalEvidence.resolve (.mk workspace) snapshot.head.identity documents reads topic.required
     let frozen ← IO.ofExcept (RequiredDelivery.freeze resolved.requirements (resolved.reads.map (·.source)))
+    if !hookOnlyOwners.isEmpty then
+      let independent ← OriginalEvidence.resolve (.mk workspace) snapshot.head.identity
+        (documents.filter (fun doc => !hookOnlyOwners.contains doc.owner))
+        (reads.filter (fun r => !hookOnlyOwners.contains r.binding.owner)) topic.required
+      let checked ← IO.ofExcept (RequiredDelivery.freeze independent.requirements (independent.reads.map (·.source)))
+      if toJson checked != toJson frozen then
+        issues := issues.push s!"frozen topic {topic.topic} depends on an output absent from the terminal transcript"
     availability := availability.push (Json.mkObj [("topic",toJson topic.topic),("eligible",toJson frozen.units.size),
       ("items",toJson frozen),("bindings",toJson resolved.bindings)])
   require ((← DB.PageMap.pin (root / "work.egg")).head == snapshot.head) "source changed during audit"
   let accepted := (stage.isSome || !terminal.isEmpty) && originalExact == finishes.size &&
-    nativeExact + terminalSuffixes + emptyCommands + excerpts.size == terminal.size &&
+    nativeExact + terminalSuffixes + emptyCommands + excerpts.size + hookOnly.size == terminal.size &&
     answerEvents == 1 && savedAnswer && issues.isEmpty
   let report := Json.mkObj [("thread",toJson thread),("turn",toJson turn),("head",toJson snapshot.head),
     ("terminalCommands",toJson terminal.size),("terminalOutputsExact",toJson nativeExact),("starts",toJson starts.size),
     ("terminalStreamedSuffixes",toJson terminalSuffixes),("terminalNullWithEmptyCapture",toJson emptyCommands),
     ("terminalVisibleExcerpts",Json.arr excerpts),
+    ("nonemptyHookReceiptsWithoutTerminalBody",Json.arr hookOnly),
     ("finishes",toJson finishes.size),("storedWorkAndOutputExact",toJson originalExact),("answerEvents",toJson answerEvents),
     ("originalAnswerAndPromptExact",toJson savedAnswer),("issues",toJson issues),("accepted",toJson accepted),
     ("topics",toJson availability),("referencesSha256",toJson (Sha256.hex (← IO.FS.readBinFile (.mk references))))]

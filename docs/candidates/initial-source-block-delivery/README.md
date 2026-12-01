@@ -22,6 +22,10 @@ The candidate delivered 16 of 17 eligible ranges across these three actual first
 
 For topic 1 on revision 104, the fresh answer used 3,315,419 tokens (3,295,250 input including cached input, and 20,169 output). The candidate delivered all five eligible ranges on both attempts. The completed answer used 199,202 tokens. The interrupted attempt had already used 281,845 tokens when the resource guard stopped a diagnostic build and the measured job together. Across both attempts the candidate used at least 481,047 tokens, so 85.49% is an upper bound on savings against fresh. The interruption prevented recovery of exact total savings. [Candidate receipt](r0-pass2-topic1-candidate.json) · [Interrupted attempt](r0-pass2-topic1-interrupted.json)
 
+The development control used 223,966 tokens and delivered 3/5 ranges. Including the interrupted attempt, the candidate used at least 114.79% more tokens than development. In the blinded review, fresh traced an option-ordering problem that both memory arms left open. [Matched usage](r0-pass2-topic1-pair.json) · [Answer review](r0-pass2-topic1-review.md)
+
+The next input at revision 115 contains all ten original tool results and the completed answer. For one command the native completion event had a null body. The immutable PostToolUse receipt, journal and stored Work agreed on the 404 captured bytes, and the native command action matched the saved arguments. The independent terminal body is unavailable. Removing that owner and all its original ranges left all three frozen evidence sets identical. Changing one byte in a copy of the receipt made the stage audit fail even with the original DB intact. Seed acquisition still requires the terminal evidence. [Stage audit and negative control](r0-pass2-topic2-input.json)
+
 ### Study protocol
 
 Before answer generation, fix two repetitions of the sequence 1, 2, 3, 1, 2, 3. Each stage opens a new chat. Candidate code is `8030cdcf`, the development control is `d7e8cd91`, and the fresh arm has hooks disabled. Use the source, question bytes, model and reasoning effort from the common LLVM seed. Seed generation cost 3,584,131 inclusive tokens.
