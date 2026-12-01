@@ -7832,7 +7832,9 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (synapticRanges := synaptic.ranges)
     (outputRanges := synaptic.outputRanges)
     (synapticBundles := synapticBundles)
-    (canonicalRows := canonicalRows)
+    -- Diagnostic: keep nomination, source binding and the full synaptic plan
+    -- fixed while exercising the original-observation representation.
+    (canonicalRows := {})
   let rendered ← if recommendation && evidence.isNone && !enforce then rendered.mapM fun handoff => do
     try
       withObservedBlocks source selection handoff synapticOwners
