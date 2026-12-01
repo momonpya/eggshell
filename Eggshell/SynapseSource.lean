@@ -335,10 +335,19 @@ def citation (label destination : String) (files : Array File) : Option Range :=
       let some (first, last) := parseBounds parts[1]! | continue
       let filename := file.relative.splitOn "/" |>.getLast!
       let displayed := label.splitOn (filename ++ ":")
+      let bounds? := if displayed.length == 2 then
+          some (String.ofList ((displayed[1]!).toList.takeWhile
+            (fun c => c.isDigit || c == '-' || c == '–' || c == '—')))
+        else [file.relative,filename].findSome? fun name => do
+          let text := label.trimAscii.copy
+          guard (text.startsWith name)
+          let suffix := (text.drop name.length).toString
+          guard (suffix.toList.head?.any Char.isWhitespace)
+          let bounds := suffix.trimAscii.copy
+          guard (bounds.toList.head?.any Char.isDigit)
+          return bounds
       let mut last := last
-      if displayed.length == 2 then
-        let bounds := String.ofList ((displayed[1]!).toList.takeWhile
-          (fun c => c.isDigit || c == '-' || c == '–' || c == '—'))
+      if let some bounds := bounds? then
         let (a, b) ← parseBounds bounds
         if a != first || (first != last && b != last) then return ← none
         last := b
