@@ -1,0 +1,66 @@
+{
+  "implementation": "9b26bede",
+  "revision": 66,
+  "limitChars": 120000,
+  "scope": "Standalone verified source rows from a displayed producer with an actual consumer outside the displayed Work set. Work instructions, provenance envelopes and hook overhead are excluded. No answering model.",
+  "topics": [
+    {
+      "topic": 2,
+      "bodySha256": "45e92ecf605a185e332f7f30267ec5932a4dc265feb184c71a9829043b65363b",
+      "actualDelivered": 6,
+      "eligible": 7,
+      "frames": [
+        {
+          "channel": "standalone",
+          "rows": 1816,
+          "verified": 1816,
+          "sourceChars": 91010,
+          "delivered": 6
+        },
+        {
+          "channel": "standaloneWithObservedUses",
+          "rows": 2737,
+          "verified": 2737,
+          "sourceChars": 139682,
+          "delivered": 7
+        },
+        {
+          "channel": "standaloneCrossingUses",
+          "rows": 2737,
+          "verified": 2737,
+          "sourceChars": 139682,
+          "delivered": 7
+        }
+      ]
+    },
+    {
+      "topic": 3,
+      "bodySha256": "310ee4844e0ae49373e697cd68636f2addf1375e0551ace26eedc7bc5c66267a",
+      "actualDelivered": 3,
+      "eligible": 7,
+      "frames": [
+        {
+          "channel": "standalone",
+          "rows": 1947,
+          "verified": 1947,
+          "sourceChars": 98127,
+          "delivered": 7
+        },
+        {
+          "channel": "standaloneWithObservedUses",
+          "rows": 2713,
+          "verified": 2713,
+          "sourceChars": 137975,
+          "delivered": 7
+        },
+        {
+          "channel": "standaloneCrossingUses",
+          "rows": 2713,
+          "verified": 2713,
+          "sourceChars": 137975,
+          "delivered": 7
+        }
+      ]
+    }
+  ]
+}
