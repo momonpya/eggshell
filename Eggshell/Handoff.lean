@@ -6446,6 +6446,10 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
       | some bytes =>
           let cost := fun slice => ((slice.text ++ "\n").length, (slice.text ++ "\n").utf8ByteSize)
           (boundedDualSlices (budget - reserved) (bytes - reservedBytes) cost alternatives).val
+    -- Once admission is fixed, keep the original bounds and data but print
+    -- each decoded-scalar range label only once.
+    let fittedSlices := if meaningSelected && !enforce then
+      fittedSlices.map TransportSlice.compactContext else fittedSlices
     let fittedSlices := fittedSlices.map fun slice => match slice.context with
       | none => match slice.shared with
         | none => slice
