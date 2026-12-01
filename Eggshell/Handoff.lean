@@ -160,11 +160,47 @@ structure DeliveryPacket where
   footer : String
   parts : List DeliveryPart
   frames : List DeliveryFrame := []
+  joinShared : Bool := false
   deriving ToJson, FromJson
+
+/-- Shared records keep explicit line numbers. Only byte-identical file and
+    origin headers share a frame; raw excerpts and other parts are barriers. -/
+def sharedSections? (part : DeliveryPart) : Option (List (String × String)) := do
+  guard (part.shared.isSome && part.context.isNone)
+  let wrapper := Synapses.CanonicalSource.Packet.wrapper
+  let footer := Synapses.CanonicalSource.Packet.footer
+  let inner := ((part.text.drop wrapper.length).dropEnd footer.length).toString
+  let sections := (inner.splitOn "END SOURCE\n").dropLast
+  let parsed ← sections.mapM fun block => do
+    let [head,rows] := block.splitOn "\nCODE\n" | none
+    guard (head.startsWith "SOURCE " && head.contains "\nORIGINAL READS " && rows.endsWith "\n")
+    return (head ++ "\nCODE\n",rows)
+  guard (!parsed.isEmpty && wrapper ++ String.join (parsed.map (fun (h,r) => h++r++"END SOURCE\n")) ++ footer == part.text)
+  return parsed
+
+def sharedRunText (blocks : Array (String × String)) : String := Id.run do
+  let mut keys := #[]
+  let mut rows : Std.HashMap String (Array String) := {}
+  for (h,data) in blocks do
+    unless rows.contains h do keys := keys.push h
+    rows := rows.insert h ((rows.getD h #[]).push data)
+  return Synapses.CanonicalSource.Packet.wrapper ++ String.join (keys.toList.map fun h =>
+    h ++ String.join (rows.getD h #[]).toList ++ "END SOURCE\n") ++ Synapses.CanonicalSource.Packet.footer
+
+def joinedSharedText (parts : List DeliveryPart) : List String := Id.run do
+  let mut result := #[]
+  let mut blocks := #[]
+  for part in parts do
+    if let some sections := sharedSections? part then blocks := blocks ++ sections.toArray
+    else
+      unless blocks.isEmpty do result := result.push (sharedRunText blocks); blocks := #[]
+      result := result.push part.text
+  unless blocks.isEmpty do result := result.push (sharedRunText blocks)
+  return result.toList
 
 def DeliveryPacket.render (packet : DeliveryPacket) : String :=
   packet.header ++ "".intercalate (packet.frames.map (·.text)) ++
-    "\n" ++ "\n".intercalate (packet.parts.map (·.text)) ++ packet.footer
+    "\n" ++ "\n".intercalate (if packet.joinShared then joinedSharedText packet.parts else packet.parts.map (·.text)) ++ packet.footer
 
 def DeliveryPart.owners (part : DeliveryPart) : List String :=
   (part.context.map (fun context => [context.owner])).getD [] ++
@@ -7547,11 +7583,8 @@ def observedDefinitionParts (source : IndexedContext) (packet : DeliveryPacket)
       parts := parts.push ⟨d.file,d.name,d.first,d.last,database,part,d.owner,item.provenance⟩
   return parts
 
-def attachDefinitionParts (base : Handoff) (parts : Array ObservedDefinitionPart)
-    (delivered : List String) (chars bytes : Nat) : Option Handoff := do
-  let packet ← base.packet
-  guard (base.completed == 0 && !base.blocksCurrent && base.controlDeltaChars == 0)
-  let mut kept := #[]
+def DeliveryPacket.printedCallSites (packet : DeliveryPacket) :
+    Std.HashMap (String × Synapses.File × String) (Std.HashSet Nat) := Id.run do
   let present := packet.sharedRows
   let mut sites : Std.HashMap (String × Synapses.File × String) (Std.HashSet Nat) := {}
   for row in present do
@@ -7560,6 +7593,14 @@ def attachDefinitionParts (base : Handoff) (parts : Array ObservedDefinitionPart
       for db in databases do
         let key := (db,row.key.file,name)
         sites := sites.insert key ((sites.getD key {}).insert row.key.line)
+  return sites
+
+def attachDefinitionParts (base : Handoff) (parts : Array ObservedDefinitionPart)
+    (delivered : List String) (chars bytes : Nat) : Option Handoff := do
+  let packet ← base.packet
+  guard (base.completed == 0 && !base.blocksCurrent && base.controlDeltaChars == 0)
+  let mut kept := #[]
+  let sites := packet.printedCallSites
   for p in parts do
     if (sites.getD (p.database,p.file,p.name) {}).toArray.any (fun n => n < p.first || p.last < n) then kept := kept.push p
   guard (!kept.isEmpty)
@@ -8264,6 +8305,31 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       let parts ← observedDefinitionParts source packet synapticOwners (advisoryExcluded.map relationKey) delivered
       if parts.isEmpty then return first
       let bytes := selection.handoffBytes.getD (chars*4)
+      if (← IO.getEnv "EGGSHELL_PRESERVE_DEFINITION_BASE") == some "1" then
+        let compact := {packet with joinShared := true}
+        let text := compact.render
+        let sites := compact.printedCallSites
+        let measured := fun (p : ObservedDefinitionPart) =>
+          ((sites.getD (p.database,p.file,p.name) {}).filter (fun n => n < p.first || p.last < n)).size
+        let ranked := (parts.map fun p => (measured p,p)).qsort fun (a,p) (b,q) =>
+          if a != b then a > b else if p.part.text.length != q.part.text.length then p.part.text.length < q.part.text.length
+          else (p.file.relative ++ "|" ++ p.name) < (q.file.relative ++ "|" ++ q.name)
+        let mut kept := #[]
+        let mut owners := first.sourceUses.map (·.owner)
+        let mut spent := (text.length,text.utf8ByteSize)
+        for (_,p) in ranked do
+          let next := if owners.contains p.owner then owners else p.owner :: owners
+          let reserve := ownerStatusReserve next
+          let required := (spent.1+p.part.text.length+1,spent.2+p.part.text.utf8ByteSize+1)
+          if required.1+reserve.1 ≤ chars && required.2+reserve.2 ≤ bytes then
+            owners := next
+            spent := required
+            kept := kept.push p
+        let bounded := attachDefinitionParts {first with packet := some compact,text} kept delivered chars bytes
+        Receipt.observe source.receipt "observed-definitions" (Json.mkObj [
+          ("proposed",toJson parts.size),("savedChars",toJson (packet.render.length-text.length)),
+          ("selected",toJson (kept.map (·.name))),("included",toJson bounded.isSome)])
+        return bounded.getD first
       if let some added := attachDefinitionParts first parts delivered chars bytes then return added
       let status := ownerStatusReserve (first.sourceUses.map (·.owner) ++ parts.toList.map (·.owner))
       let cost := parts.foldl (fun (n : Nat × Nat) p =>
