@@ -328,9 +328,22 @@ def markdownLinks (text : String) : List (String × String) :=
     let destination ← (after.splitOn ")").head?
     return (label,destination)
 
+/-- A citation label may consist of one inline code span. Strip its matching
+delimiters only when the span occupies the whole label. -/
+def citationLabelText (label : String) : String := Id.run do
+  let text := label.trimAscii.copy
+  unless text.startsWith "`" do return text
+  let chars := text.toList
+  let ticks := fun (c : Char) => c == '`'
+  let width := (chars.takeWhile ticks).length
+  unless (chars.reverse.takeWhile ticks).length == width && 2*width < chars.length do return text
+  let inner := (text.drop width).dropEnd width
+  if (inner.toString.toList.splitOnP (fun c => !ticks c)).any (·.length == width) then return text
+  return inner.trimAscii.copy
+
 def labelBounds? (label relative : String) : Option String := Id.run do
   let filename := (relative.splitOn "/").getLast!
-  let text := label.trimAscii.copy
+  let text := citationLabelText label
   return [relative,filename].findSome? fun name => do
     guard (text.startsWith name)
     let suffix := (text.drop name.length).toString
