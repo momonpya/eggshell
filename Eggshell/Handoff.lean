@@ -7829,9 +7829,9 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (referencePriorities := referencePriorities)
     (referenceRanks := referenceRanks)
     (referenceRanges := referenceRanges)
-    (synapticRanges := synaptic.ranges)
-    (outputRanges := synaptic.outputRanges)
-    (synapticBundles := synapticBundles)
+    -- Isolated attribution experiment. Leave discovery, traversal, canonical
+    -- source rows and direct citations intact. The renderer's three optional
+    -- transport inputs retain their empty defaults for this treatment.
     (canonicalRows := canonicalRows)
   let rendered ← if recommendation && evidence.isNone && !enforce then rendered.mapM fun handoff => do
     try
