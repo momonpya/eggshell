@@ -142,3 +142,6 @@ lean_lib ForwardEvidenceSupport where
 
 lean_exe forward_evidence_check where
   root := `tools.research.ForwardEvidenceCheck
+
+lean_exe frozen_synaptic_evidence where
+  root := `tools.research.FrozenSynapticEvidence
