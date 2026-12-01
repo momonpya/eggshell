@@ -323,7 +323,74 @@ private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := f
     (body : String) (docs : Array Document) (reads : Array Read) : BaseIO Unit :=
   result.set (presented body docs reads)
 
+private def auditOfferedRows (trial frozenReport cell : FilePath) : IO Unit := do
+  let source ← DB.PageMap.pin (trial / "work.egg")
+  let frozenFile ← jsonFile frozenReport
+  require (frozenFile.getObjValD "head" == toJson source.head) "foreign frozen requirements"
+  let result ← jsonFile (cell / "result.json")
+  let sourceRoot := toJson (source.head.root.map (·.checksum))
+  require (result.getObjValD "sourceRoot" == sourceRoot) "foreign hook result"
+  let some question := (← IO.ofExcept (frozenFile.getObjValAs? (Array Json) "topics")).find? (fun q =>
+    q.getObjValD "topic" == result.getObjValD "topic") | throw (IO.userError "unknown topic")
+  let frozen ← IO.ofExcept (question.getObjValAs? RequiredDelivery.Frozen "items")
+  let body ← IO.FS.readFile (cell / "body.txt")
+  require (toJson (Sha256.hex body.toUTF8) == result.getObjValD "bodySha256") "foreign packet"
+  let some ready ← CanonicalSource.Cache.openShared? source | throw (IO.userError "unprepared file rows")
+  let (docs,_) ← originalDocuments source
+  let ids := Std.HashMap.ofList (docs.toList.filterMap fun doc => doc.source.map fun raw =>
+    (doc.owner,ObservationContext.originalSubject doc.work raw))
+  let byOwner := Std.HashMap.ofList (docs.toList.map (fun d => (d.owner,d)))
+  let mut reports := #[]
+  for receipt in ← (cell / "reader/receipts").readDir do
+    let captures := (← receipt.path.readDir).filter (fun file => file.fileName.startsWith "renderer-offers-")
+    if captures.isEmpty then continue
+    let published := (← jsonFile (receipt.path / "published.json")).getObjValD "data"
+    let stdout ← IO.ofExcept (published.getObjValAs? String "output")
+    let hook := (← IO.ofExcept (Json.parse stdout)).getObjValD "hookSpecificOutput"
+    require (published.getObjValD "sha256" == toJson (Sha256.hex stdout.toUTF8) && hook.getObjValD "additionalContext" == toJson body)
+      "offers do not belong to published stdout"
+    for capture in captures do
+      let record ← jsonFile capture.path
+      let data := record.getObjValD "data"
+      require (record.getObjValD "receipt" == toJson receipt.fileName && data.getObjValD "publications" == toJson #[sourceRoot])
+        "foreign offer source"
+      let mut raw := #[]
+      let mut fileRows : Std.HashSet CanonicalSource.Key := {}
+      let mut owners := #[]
+      let mut partialAtomics := #[]
+      for family in ← IO.ofExcept (data.getObjValAs? (Array Json) "families") do
+        let owner ← IO.ofExcept (family.getObjValAs? String "owner")
+        let windows ← IO.ofExcept (family.getObjValAs? (Array Nat) "windows")
+        owners := owners.push (owner,windows)
+        let spans ← IO.ofExcept (family.getObjValAs? (Array (Nat × Nat)) "original")
+        let whole := family.getObjValD "wholeOriginal" == toJson true
+        if !whole && family.getObjValD "atomicUnits" != toJson (0 : Nat) then partialAtomics := partialAtomics.push owner
+        if !spans.isEmpty || whole then
+          let some id := ids[owner]? | throw (IO.userError "offered owner without saved original")
+          for (a,b) in spans do
+            require (a < b && b ≤ id.chars) "invalid offered coordinates"
+            raw := raw.push (Range.original id a b)
+          if whole then raw := raw.push (Range.original id 0 id.chars)
+        for (file,lines) in ← IO.ofExcept (family.getObjValAs? (Array (File × Array Nat)) "fileLines") do
+          for n in lines do
+            let key : CanonicalSource.Key := ⟨file,n⟩
+            require (ready.registry.atoms.contains key) "offered file row lacks a saved original"
+            fileRows := fileRows.insert key
+      let known := compactRanges raw
+      for (key,atom) in ready.registry.atoms do
+        if atom.origins.toArray.any (fun o => (ids[o.binding.owner]?).any fun id =>
+            known.any (·.contains (Range.original id o.binding.first o.binding.limit))) then
+          fileRows := fileRows.insert key
+      let ranges := known ++ fileRows.toArray.map (fun key => Range.mk (.file key.file) key.line key.line)
+      reports := reports.push (Json.mkObj [("budget",data.getObjValD "chars"),("owners",toJson owners.size),
+        ("unverifiedAtomicOwners",toJson partialAtomics),("literalFocus",← traceWindowStage owners byOwner ids ready.registry frozen),
+        ("offered",toJson (RequiredDelivery.assess frozen ranges))])
+  require (!reports.isEmpty && (← DB.PageMap.pin (trial / "work.egg")).head == source.head) "missing or unstable offer audit"
+  IO.println (Json.mkObj [("topic",result.getObjValD "topic"),("sourceRoot",sourceRoot),("runtimeSha256",result.getObjValD "runtimeSha256"),
+    ("bodySha256",result.getObjValD "bodySha256"),("actual",result.getObjValD "coverage"),("renderings",toJson reports)]).compress
+
 def main (args : List String) : IO Unit := do
+  if let ["offers",trial,frozenReport,cell] := args then return ← auditOfferedRows (.mk trial) (.mk frozenReport) (.mk cell)
   if let ["repeated-runs",trial,report,workspace] := args then
     let root := FilePath.mk trial
     let source ← DB.PageMap.pin (root / "work.egg")

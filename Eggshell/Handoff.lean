@@ -6025,7 +6025,8 @@ end RangeLocators
 
 end SharedRangeAdapter
 
-def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
+def renderAutomaticWith {α : Type} (finish : List SharedRangeAdapter.Family → Handoff → α)
+    (staged : List Value) (budget : Nat) (current : String)
     (deliveredGraphs : List String) (enforce : Bool)
     (stagedVisible : Bool)
     (discovery : Matcher.Discovery)
@@ -6048,7 +6049,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     (entryScopes : Std.HashMap Value (List Synapses.Range) := {})
     (outputRanges : List (Value × List Synapses.Transport.OutputRange) := [])
     (synapticBundles : Array Synapses.Bundles.Projected := #[])
-    (canonicalRows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow) := {}) : Option Handoff :=
+    (canonicalRows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow) := {}) : Option α :=
   let extraction := prepared.val
   let attach := fun selected : Selected => {
     selected with
@@ -6091,7 +6092,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     (!stagedVisible || !staged.contains item.owner.relation)
   if transportable.isEmpty && checkpointed.isEmpty && surrounding.isEmpty then
     if refreshSources && !selectedAll.isEmpty then
-      some (sourceRefresh (selectedAll.flatMap Selected.sources ++ usableSupport.flatMap (·.provenance) |>.eraseDups)) else none
+      some (finish [] (sourceRefresh (selectedAll.flatMap Selected.sources ++ usableSupport.flatMap (·.provenance) |>.eraseDups))) else none
   else
     let policy :=
       "EGGSHELL PRIOR WORK\n" ++
@@ -6518,14 +6519,16 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
         controlDeltaChars := if deltaText.isEmpty then 0 else deltaText.length + (if fullText.isEmpty then 0 else 2)
       }
       if meaningSelected then
-        (result.reconcileDelivery deliveredGraphs budget (byteBudget.getD (budget * 4))).map (·.handoff)
-      else some result
+        (result.reconcileDelivery deliveredGraphs budget (byteBudget.getD (budget * 4))).map (fun fitted => finish families fitted.handoff)
+      else some (finish families result)
+
+abbrev renderAutomatic := @renderAutomaticWith Handoff (fun _ handoff => handoff)
 
 theorem renderAutomatic_no_hits (staged : List Value) (budget : Nat) (current : String)
     (delivered : List String) (enforce stagedVisible : Bool) (discovery : Matcher.Discovery)
     (empty : discovery.hits = []) :
     renderAutomatic staged budget current delivered enforce stagedVisible discovery = none := by
-  simp [renderAutomatic, selectedMatches, boundaryMatches, supportFirst, transportSelection, admittedSourceSupport, sourceEntrySelection, nativeTransportSelection, observedTransportSelection,
+  simp [renderAutomatic, renderAutomaticWith, selectedMatches, boundaryMatches, supportFirst, transportSelection, admittedSourceSupport, sourceEntrySelection, nativeTransportSelection, observedTransportSelection,
     empty]
 
 theorem renderAutomatic_empty_terminal (staged : List Value) (budget : Nat) (text : String)
@@ -7886,7 +7889,8 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
         (relation,ranges ++ extra)
     Receipt.observe source.receipt "cited-block-entries" (Json.mkObj [
       ("owners",toJson scopes.size),("extents",toJson (scopes.toArray.foldl (fun n p => n+p.2.length) 0))])
-  let render := fun chars byteBudget => renderAutomatic staged chars current delivered enforce stagedVisible discovery
+  let renderWith := fun {α : Type} (finish : List SharedRangeAdapter.Family → Handoff → α) chars byteBudget =>
+    renderAutomaticWith finish staged chars current delivered enforce stagedVisible discovery
     ⟨extraction, rfl⟩
     (provenance := provenance) (refreshSources := refreshSources)
     (nominated := nominated.map (·.relation) ++ semanticOwners.staged)
@@ -7909,6 +7913,34 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (outputRanges := synaptic.outputRanges)
     (synapticBundles := synapticBundles)
     (canonicalRows := canonicalRows)
+  let inspectOffers := (← IO.getEnv "EGGSHELL_RENDER_OFFERS_AUDIT") == some "1"
+  let render := fun (chars : Nat) (bytes : Option Nat) => do
+    if !inspectOffers then return renderWith (fun _ h => h) chars bytes
+    let some (families,handoff) := renderWith Prod.mk chars bytes | return none
+    let offers : List Json := families.zipIdx.map fun ((family,index) : SharedRangeAdapter.Family × Nat) =>
+      let (units,_) := SharedRangeAdapter.prepare index family.contextualOutputs
+      let original := hashDistinct (units.flatMap fun (unit : SharedRangeAdapter.UnitPlan) =>
+        (unit.slice.context.map (fun (context : ContextDelivery) => SharedRangeAdapter.fragmentRanges context.fragments)).getD [])
+      let lines : Std.HashMap Synapses.File (Std.HashSet Nat) := units.foldl (fun (seen : Std.HashMap Synapses.File (Std.HashSet Nat)) (unit : SharedRangeAdapter.UnitPlan) => match unit.slice.shared with
+        | none => seen
+        | some part => part.rows.foldl (fun (seen : Std.HashMap Synapses.File (Std.HashSet Nat)) (row : Synapses.CanonicalSource.StoredRow) =>
+          seen.insert row.key.file ((seen.getD row.key.file {}).insert row.key.line)) seen)
+        ({} : Std.HashMap Synapses.File (Std.HashSet Nat))
+      let whole := units.filter fun (u : SharedRangeAdapter.UnitPlan) => u.slice.context.isNone && u.slice.shared.isNone
+      let completeAtomic := whole.any fun (unit : SharedRangeAdapter.UnitPlan) => Id.run do
+        let some source := Matcher.atomText? family.owner.outcome | return false
+        let some tail := (unit.slice.text.splitOn "\n  GROUNDED OUTCOME\n")[1]? | return false
+        let grounded := (tail.splitOn "\n  TRACE\n").head!
+        return !source.isEmpty && (grounded.contains source ||
+          (decodedToolText? source).any fun (decoded : DecodedToolText source) => !decoded.text.isEmpty && grounded.contains decoded.text)
+      Json.mkObj [("owner",toJson (relationKey family.owner.relation)),("windows",toJson family.windows),
+        ("cachedRows",toJson family.cached.size),("units",toJson units.length),
+        ("original",toJson original),("fileLines",toJson (lines.toArray.map fun ((f,ns) : Synapses.File × Std.HashSet Nat) => (f,ns.toArray.qsortOrd))),
+        ("atomicUnits",toJson whole.length),("wholeOriginal",toJson completeAtomic)]
+    Receipt.observe source.receipt ("renderer-offers-" ++ toString chars) (Json.mkObj [
+      ("publications",toJson (source.synaptic.map fun db => db.source.head.root.map (·.checksum))),
+      ("chars",toJson chars),("families",toJson offers)])
+    return some handoff
   let answers := (synapticRoots nominationRanking nominatedOwners).map fun (owner,_) => relationKey owner
   let advisoryOnly := recommendation && evidence.isNone && !enforce &&
     selected.all (fun item => item.applicability != .completed)
@@ -7932,7 +7964,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       let cost := basis.render
       let reserve := ownerStatusReserve basis.owners
       unless cost.length+reserve.1+1 < chars && cost.utf8ByteSize+reserve.2+1 < bytes do return none
-      let some base := render (chars-cost.length-reserve.1-1) (some (bytes-cost.utf8ByteSize-reserve.2-1)) | return none
+      let some base ← render (chars-cost.length-reserve.1-1) (some (bytes-cost.utf8ByteSize-reserve.2-1)) | return none
       if base.completed != 0 || base.blocksCurrent || base.controlDeltaChars != 0 then return none
       let some packet := base.packet | return none
       let fragments := packet.observedFragments
@@ -7964,7 +7996,9 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       Receipt.observe source.receipt "direct-work-evidence" (Json.mkObj [("error",toJson error.toString)])
       pure none
   let primary ← if advisoryOnly then choosePrimary () else pure none
-  let rendered := primary <|> render selection.handoffChars selection.handoffBytes
+  let rendered ← match primary with
+    | some packet => pure (some packet)
+    | none => render selection.handoffChars selection.handoffBytes
   let rendered ← if recommendation && evidence.isNone && !enforce then rendered.mapM fun handoff => do
     try
       withObservedBlocks source selection handoff synapticOwners
