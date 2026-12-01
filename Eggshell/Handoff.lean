@@ -7388,13 +7388,7 @@ def withObservedBlocks (source : IndexedContext) (selection : Config.Selection) 
     (entryWorks : List Value) (question : String) (delivered : List String) : IO Handoff := do
   let some packet := handoff.packet | return handoff
   if handoff.blocksCurrent || handoff.completed != 0 || handoff.controlDeltaChars != 0 then return handoff
-  let mut owners : Synapses.ObservedBlocks.Owners := {}
-  for original in originals do
-    if excluded.contains original.original.relation then continue
-    let .ok files := Synapses.Extraction.fileMap (original.provenance.toArray.map toJson) | continue
-    if files.isEmpty then continue
-    owners := owners.insert (original.database,relationKey original.original.relation)
-      ⟨relationKey original.original.work,files,original.provenance⟩
+  let owners := Synapses.ObservedBlocks.admittedOwners originals excluded
   let fragments := packet.parts.flatMap fun part => match part.context with
     | none => []
     | some c => c.fragments.map fun f =>
@@ -7879,7 +7873,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
         (relation,ranges ++ extra)
     Receipt.observe source.receipt "cited-block-entries" (Json.mkObj [
       ("owners",toJson scopes.size),("extents",toJson (scopes.toArray.foldl (fun n p => n+p.2.length) 0))])
-  let rendered := renderAutomatic staged selection.handoffChars current delivered enforce stagedVisible discovery
+  let render := fun chars byteBudget => renderAutomatic staged chars current delivered enforce stagedVisible discovery
     ⟨extraction, rfl⟩
     (provenance := provenance) (refreshSources := refreshSources)
     (nominated := nominated.map (·.relation) ++ semanticOwners.staged)
@@ -7889,7 +7883,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     -- Every nomination is an original source root, even when the Match
     -- renderer cannot represent it. Its zero-hop route creates no control.
     (support := focusDomain)
-    (byteBudget := selection.handoffBytes)
+    (byteBudget := byteBudget)
     (evidenceRanking := (focusedRanking ++ evidenceRanking).eraseDups)
     (requestQuestion := meaningQuery) (nativeObserved := evidence.isSome)
     (advisoryExcluded := advisoryExcluded)
@@ -7902,10 +7896,38 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (outputRanges := synaptic.outputRanges)
     (synapticBundles := synapticBundles)
     (canonicalRows := canonicalRows)
+  let answers := (synapticRoots nominationRanking nominatedOwners).map fun (owner,_) => relationKey owner
+  let advisoryOnly := recommendation && evidence.isNone && !enforce &&
+    selected.all (fun item => item.applicability != .completed)
+  let choosePrimary := fun (_ : Unit) => do
+    let owners := Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded
+    try
+      let some rows ← Synapses.ObservedBlocks.directSupport source.synaptic owners answers delivered
+          ((← IO.monoMsNow)+1500) | return none
+      if rows.isEmpty then return none
+      let part : Synapses.CanonicalSource.Delivery.Part := {rows}
+      let text := part.render
+      let reserve := ownerStatusReserve part.owners
+      let chars := selection.handoffChars
+      let bytes := selection.handoffBytes.getD (chars*4)
+      let reduced := render (chars-text.length-reserve.1-1) (some (bytes-text.utf8ByteSize-reserve.2-1))
+      let joined := reduced.bind fun base => do
+        guard (base.completed == 0 && !base.blocksCurrent && base.controlDeltaChars == 0)
+        let packet ← base.packet
+        addObservedBlockPart base packet owners #[rows] delivered chars bytes
+      Receipt.observe source.receipt "direct-work-evidence" (Json.mkObj [
+        ("rows",toJson rows.size),("chars",toJson text.length),("fitted",toJson reduced.isSome),
+        ("included",toJson joined.isSome)])
+      pure joined
+    catch error =>
+      Receipt.observe source.receipt "direct-work-evidence" (Json.mkObj [("error",toJson error.toString)])
+      pure none
+  let primary ← if advisoryOnly then choosePrimary () else pure none
+  let rendered := primary <|> render selection.handoffChars selection.handoffBytes
   let rendered ← if recommendation && evidence.isNone && !enforce then rendered.mapM fun handoff => do
     try
       withObservedBlocks source selection handoff synapticOwners
-        ((synapticRoots nominationRanking nominatedOwners).map fun (owner,_) => relationKey owner)
+        answers
         advisoryExcluded entryWorks (meaningQuery.getD current) delivered
     catch error =>
       Receipt.observe source.receipt "observed-source-blocks" (Json.mkObj [("error",toJson error.toString)])

@@ -19,6 +19,56 @@ structure Owner where
 
 abbrev Owners := Std.HashMap (String × String) Owner
 
+def admittedOwners (originals : Array Transport.Owner) (excluded : List Value) : Owners := Id.run do
+  let mut owners := {}
+  for original in originals do
+    if excluded.contains original.original.relation then continue
+    let .ok files := Extraction.fileMap (original.provenance.toArray.map Lean.toJson) | continue
+    if files.isEmpty then continue
+    let owner := Persistence.selectionKey original.original.relation
+    owners := owners.insert (original.database,owner)
+      ⟨Persistence.selectionKey original.original.work,files,original.provenance⟩
+  return owners
+
+/-- Read the nominations' direct support postings independently of recursive
+recommendation. Keep a single original witness for each immutable coordinate.
+A failed or partial lookup cannot supply a complete direct evidence frame. -/
+def directSupport (sources : Array Recommend.Prepared) (owners : Owners)
+    (answers : List String) (delivered : List String) (deadline : Nat) :
+    IO (Option (Array StoredRow)) := do
+  let limits : Recommend.Limits := {}
+  let prior := Std.HashSet.ofList delivered
+  let mut rows : Std.HashMap Key StoredRow := {}
+  let mut requests := 0
+  let mut facts := 0
+  let mut bytes := 0
+  for source in sources do
+    let some cache := source.canonical | continue
+    let some index := source.shared | continue
+    let db := source.source.head.identity
+    for answer in answers do
+      if (← IO.monoMsNow) ≥ deadline || requests ≥ limits.requests ||
+          facts ≥ limits.facts || bytes ≥ limits.bytes then return none
+      let result ← index.lookup (.answer db answer) (limits.facts-facts) deadline (some (limits.bytes-bytes))
+      unless result.complete do return none
+      requests := requests+1
+      facts := facts+result.checked.size
+      bytes := bytes+result.payloadBytes
+      for checked in result.checked do
+        let .supports s := checked.fact | continue
+        let some file := s.source.file? | continue
+        let some owner := owners[(db,s.binding.owner)]? | continue
+        unless s.claim.database == db && s.claim.answer == answer && owner.work == s.binding.work &&
+            owner.files.contains file && s.binding.database == db do continue
+        if (← IO.monoMsNow) ≥ deadline then return none
+        let some block := cache.registry.resolve? s.source | continue
+        for row in block.rows do
+          if rows.contains row.key || prior.contains (Delivery.rowKey row.key) then continue
+          let some origin := row.origins.find? (fun o => o.occurrence == s.read.occurrence &&
+            o.binding.database == db && o.binding.owner == s.binding.owner && o.binding.work == owner.work) | continue
+          rows := rows.insert row.key {row with origins := #[origin]}
+  return some (← IO.ofExcept (Delivery.merge (rows.toArray.map Prod.snd)))
+
 structure EntryScope where
   source : Range
   cue : Nat × Nat × Nat
