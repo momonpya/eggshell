@@ -224,6 +224,19 @@ def flushDeferred (session : String) (deadline : Nat)
       -- Only native observation or a separate delivery ACK may add such claims.
   catch error => IO.eprintln s!"Eggshell retained queued work: {error}"
 
+/-- An automatic reader may borrow the same checked project views opened by
+discovery and focus. Pending local tickets, journal events or repair debt still
+belong to the reader. The project target here is only used for readiness reads. -/
+def readerPrepared (snapshot : DB.PageMap.Snapshot) (target : IndexTarget) (hasTickets : Bool) : IO Bool := do
+  if hasTickets || target.storage != .user || target.owner != DB.Sidecar.Owner.ofSnapshot snapshot then return false
+  try
+    if ← Synapses.Journal.required snapshot .user then return false
+    if ← Synapses.Build.required snapshot .database then return false
+    if (← indexWorkspace? target).isSome && (← Synapses.ObservedOperationCache.shared? snapshot).isNone then
+      return false
+    return !(← Warm.required {target with storage := .database} snapshot)
+  catch _ => return false
+
 def drainIndexTarget (session : String) (deadline : Nat)
     (reference : System.FilePath) (target : IndexTarget) : IO Unit := do
   let snapshot ← DB.PageMap.open? (.mk target.owner.directory)
@@ -246,6 +259,7 @@ def drainIndexTarget (session : String) (deadline : Nat)
   let entries ← if ← directory.pathExists then directory.readDir else pure #[]
   let entries := (entries.toList.filter (·.fileName.endsWith ".json"))
     |>.mergeSort (fun a b => a.fileName ≤ b.fileName)
+  if ← readerPrepared snapshot target (!entries.isEmpty) then return
   let warm ← Warm.required target snapshot
   let synapses := (← Synapses.Build.required snapshot target.storage) || (← Synapses.Journal.required snapshot target.storage)
   if entries.isEmpty && !warm && !synapses then return
