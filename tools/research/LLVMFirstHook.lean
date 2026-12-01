@@ -222,6 +222,9 @@ def main (args : List String) : IO Unit := do
     | _ => (false,args)
   if let ["burst",trial,workspace,manifest,installation,digest,count,output] := args then
     return ← burst trial workspace manifest installation digest count output interrupted
+  let (paraphrases,args) := match args with
+    | "paraphrase" :: path :: sha :: rest => (some (FilePath.mk path,sha),rest)
+    | _ => (none,args)
   let trial :: workspace :: manifest :: number :: rep :: runtime := args |
     throw (IO.userError "llvm_first_hook TRIAL LLVM SEED-RESULT TOPIC REPETITION [PREFIX SHA256]")
   let some n := number.toNat? | throw (IO.userError "topic must be numeric")
@@ -245,7 +248,22 @@ def main (args : List String) : IO Unit := do
   let prompt ← IO.FS.readFile (t / "questions" / (number ++ ".txt"))
   let expected ← IO.ofExcept (frozen.getObjValAs? (Array String) "followupPromptSha256")
   require (expected[n-1]? == some (Sha256.hex prompt.toUTF8)) "different follow-up prompt"
-  let session := "probe-" ++ number ++ "-" ++ rep
+  let (prompt,sessionPrefix) ← match paraphrases with
+    | none => pure (prompt,"probe-")
+    | some (path,sha) => do
+      let raw ← IO.FS.readFile path
+      require (Sha256.hex raw.toUTF8 == sha) "different paraphrase study"
+      let plan ← IO.ofExcept (Json.parse raw)
+      require (plan.getObjValD "sourceRoot" == toJson (snapshot.head.root.map (·.checksum)))
+        "paraphrases frozen for a different publication"
+      let rows ← IO.ofExcept (plan.getObjValAs? (Array Json) "prompts")
+      let some row := rows[n-1]? | throw (IO.userError "missing paraphrase")
+      require (row.getObjValD "baseSha256" == toJson (Sha256.hex prompt.toUTF8))
+        "paraphrase paired with a different original question"
+      let replacement ← IO.ofExcept (row.getObjValAs? String "prompt")
+      require (!replacement.trimAscii.isEmpty && replacement != prompt) "expected a different, nonempty prompt"
+      pure (replacement,"paraphrase-" ++ sha ++ "-")
+  let session := sessionPrefix ++ number ++ "-" ++ rep
   let results := if runtime.isEmpty then t else t / actualRuntime
   IO.FS.createDirAll results
   let cell := results / session
