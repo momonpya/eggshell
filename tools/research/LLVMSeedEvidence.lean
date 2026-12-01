@@ -247,7 +247,31 @@ private def fileDeliveryTrace (root report cell : FilePath) : IO Unit := do
   IO.println (Json.mkObj [("topic",result.getObjValD "topic"),("sourceRoot",result.getObjValD "sourceRoot"),
     ("bodySha256",result.getObjValD "bodySha256"),("allFileRowsOfRepresentedOwners",fullReads),("items",toJson items)]).compress
 
+@[noinline] private def recordPresentation (result : IO.Ref Presentation)
+    (body : String) (docs : Array Document) (reads : Array Read) : BaseIO Unit :=
+  result.set (presented body docs reads)
+
 def main (args : List String) : IO Unit := do
+  if let ["packet-witness",trial,cellPath] := args then
+    let cell := FilePath.mk cellPath
+    let source ← DB.PageMap.pin (FilePath.mk trial / "work.egg")
+    let result ← jsonFile (cell / "result.json")
+    require (result.getObjValD "sourceRoot" == toJson (source.head.root.map (·.checksum))) "foreign source"
+    let body ← IO.FS.readFile (cell / "body.txt")
+    require (result.getObjValD "bodySha256" == toJson (Sha256.hex body.toUTF8)) "altered body"
+    let (docs,reads) ← originalDocuments source
+    let measured ← IO.mkRef ({} : Presentation)
+    let start ← IO.monoNanosNow
+    recordPresentation measured body docs reads
+    let stop ← IO.monoNanosNow
+    let shown ← measured.get
+    let signature := Json.mkObj [("ranges",toJson shown.ranges),("bindings",toJson shown.bindings),
+      ("addressed",toJson shown.addressed),("uncertainOwners",toJson shown.uncertainOwners.toArray.qsortOrd),
+      ("uncertainFiles",toJson ((shown.uncertain.toArray.map (fun f => (toJson f).compress)).qsortOrd))]
+    IO.println (Json.mkObj [("bodySha256",result.getObjValD "bodySha256"),("topic",result.getObjValD "topic"),
+      ("sourceRoot",result.getObjValD "sourceRoot"),("reads",toJson reads.size),("elapsedUs",toJson ((stop-start)/1000)),
+      ("presentationSha256",toJson (Sha256.hex signature.compress.toUTF8))]).compress
+    return
   if let ["file-delivery-trace",trial,report,cell] := args then
     return ← fileDeliveryTrace (.mk trial) (.mk report) (.mk cell)
   if let ["file-index-coverage",trial,report] := args then
