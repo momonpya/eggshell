@@ -1,4 +1,4 @@
-import Eggshell.ObservationContext
+import Eggshell.ObservedSourceImage
 import tools.research.RequiredDelivery
 
 open Lean Eggshell Eggshell.Synapses Eggshell.Synapses.Extraction
@@ -12,40 +12,7 @@ structure Reference where
   last : Nat
   deriving FromJson, ToJson
 
-def fingerprint (bytes : ByteArray) : String := Id.run do
-  let mut root := Blake3.digest "eggshell.source.file".toUTF8 [Blake3.u64le bytes.size]
-  for page in [:((bytes.size+4095)/4096)] do
-    root := SourceEvidence.pageRoot root (bytes.extract (page*4096) (min bytes.size ((page+1)*4096)))
-  return Blake3.hex root
-
-/-- Only exact bytes of a saved dependency may supply reference code. This is
-an audit input, never input to the recommender or an authority certificate. -/
-structure Image where
-  private mk ::
-  file : File
-  text : String
-  validFile : file.valid = true
-  bytesExact : text.toUTF8.size = file.bytes
-  hashExact : fingerprint text.toUTF8 = file.fingerprint
-
-def image? (file : File) (bytes : ByteArray) : Option Image := do
-  let text ← String.fromUTF8? bytes
-  if valid : file.valid = true then
-    if size : text.toUTF8.size = file.bytes then
-      if hash : fingerprint text.toUTF8 = file.fingerprint then
-        some ⟨file,text,valid,size,hash⟩
-      else none
-    else none
-  else none
-
-def load (workspace : System.FilePath) (file : File) : IO Image := do
-  unless file.valid do throw (IO.userError "invalid reference dependency")
-  let bytes ← FileSystem.boundedBytes (workspace / file.relative) (16*1024*1024)
-  let some image := image? file bytes |
-    throw (IO.userError s!"reference source fingerprint differs: {file.relative}")
-  return image
-
-def normalized (line : TextLine) : String := (numbered line.text).map (·.2) |>.getD line.text
+export Eggshell.Synapses.ObservedSourceImage (Image fingerprint image? load normalized)
 
 /-- A literal match binds the real original-output interval. It makes no claim
 that a shell command has certified file coordinates or that Work is reusable. -/

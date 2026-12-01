@@ -106,6 +106,12 @@ lean_exe prepare_consumed_windows where
 lean_exe prepare_consumer_aliases where
   root := `tools.research.PrepareConsumerAliases
 
+lean_exe prepare_observed_line_bindings where
+  root := `tools.research.PrepareObservedLineBindings
+
+lean_exe observed_line_delivery_audit where
+  root := `tools.research.ObservedLineDeliveryAudit
+
 lean_exe llvm_first_hook where
   root := `tools.research.LLVMFirstHook
 

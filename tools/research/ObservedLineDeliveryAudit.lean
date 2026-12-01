@@ -1,0 +1,61 @@
+import Eggshell.ObservedLineIndex
+import Eggshell.CanonicalSourceCache
+import tools.research.RequiredDelivery
+
+open Lean System Eggshell Eggshell.Synapses Eggshell.Synapses.Extraction Eggshell.Synapses.CanonicalSource
+
+private def readJson (path : FilePath) := IO.FS.readFile path >>= fun text => IO.ofExcept (Json.parse text)
+
+def main (args : List String) : IO Unit := do
+  let [database,report,cell] := args | throw (IO.userError "expected DB, frozen evidence and first-hook directory")
+  let cell := FilePath.mk cell
+  let source ← DB.PageMap.pin (.mk database)
+  let audit ← readJson (.mk report)
+  let result ← readJson (cell / "result.json")
+  let body ← IO.FS.readFile (cell / "body.txt")
+  unless audit.getObjValD "head" == toJson source.head &&
+      result.getObjValD "sourceRoot" == toJson (source.head.root.map (·.checksum)) &&
+      result.getObjValD "bodySha256" == toJson (Sha256.hex body.toUTF8) do
+    throw (IO.userError "foreign source, report or rendered body")
+  let #[topic] := (← IO.ofExcept (audit.getObjValAs? (Array Json) "topics")).filter fun t =>
+    t.getObjValD "topic" == result.getObjValD "topic" | throw (IO.userError "ambiguous frozen topic")
+  let frozen ← IO.ofExcept (topic.getObjValAs? Research.RequiredDelivery.Frozen "items")
+  let some ready ← Cache.openShared? source | throw (IO.userError "original file index unavailable")
+  let some table ← ObservedLineIndex.openAt? source .database | throw (IO.userError "line bindings unavailable")
+  let spellings := sharedSpellings body
+  let mut owners : Std.HashMap String (Array StoredRow) := {}
+  let mut checks := #[]
+  for item in ← IO.ofExcept (topic.getObjValAs? (Array Json) "bindings") do
+    let name ← IO.ofExcept (item.getObjValAs? String "name")
+    let file ← IO.ofExcept (item.getObjValAs? File "file")
+    let first ← IO.ofExcept (item.getObjValAs? Nat "referenceFirst")
+    let last ← IO.ofExcept (item.getObjValAs? Nat "referenceLast")
+    let read ← IO.ofExcept (item.getObjValAs? Read "read")
+    unless first > 0 && first ≤ last && read.valid && read.binding.database == source.head.identity &&
+        frozen.units.any (fun unit => unit.names.contains name && unit.alternatives.contains read.source) do continue
+    let owner := read.binding.owner
+    if !owners.contains owner then
+      owners := owners.insert owner (← ObservedLineIndex.readOwner table source.head.identity owner)
+    let rows := owners.getD owner #[]
+    let mut observed := #[]
+    let mut shown := #[]
+    let mut canonical := #[]
+    let mut ranges := #[]
+    for number in [first:last+1] do
+      let key := Key.mk file number
+      if ready.registry.atoms.contains key then canonical := canonical.push number
+      let some row := rows.find? (·.key == key) | continue
+      let accepted := row.origins.filter fun origin =>
+        origin.occurrence == read.occurrence && origin.binding.work == read.binding.work &&
+        read.binding.first ≤ origin.binding.first && origin.binding.limit ≤ read.binding.limit
+      if accepted.isEmpty then continue
+      observed := observed.push number
+      for origin in accepted do ranges := ranges.push (Range.mk read.source.subject (origin.binding.first+1) origin.binding.limit)
+      if spellings.any (fun spelling => spelling.file == file && spelling.number == number &&
+          spelling.code == row.code && spelling.origins.contains (source.head.identity,owner,read.binding.work,read.occurrence)) then
+        shown := shown.push number
+    checks := checks.push (Json.mkObj [("name",toJson name),("owner",toJson owner),("first",toJson first),
+      ("last",toJson last),("oldIndexRows",toJson canonical.size),("boundRows",toJson observed.size),
+      ("displayedSharedRows",toJson shown),("rawIntervalCovered",toJson (covered read.source (compactRanges ranges)))])
+  IO.println (Json.mkObj [("topic",result.getObjValD "topic"),("bodySha256",result.getObjValD "bodySha256"),
+    ("sourceRoot",result.getObjValD "sourceRoot"),("strict",result.getObjValD "coverage"),("bindings",toJson checks)]).compress
