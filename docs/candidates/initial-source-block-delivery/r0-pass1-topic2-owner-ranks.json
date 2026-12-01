@@ -1,0 +1,434 @@
+{
+  "seed": {
+    "bodySha256": "734719a5666b24df88c92e9e7c8b2444e7ac8a01a8cf94630837e48795b620f5",
+    "revision": 69,
+    "rows": [
+      {
+        "id": 30,
+        "name": "toolchain-cache-key",
+        "owner": "v15766276618126100663",
+        "ranks": [
+          {
+            "anchor_rank": 6,
+            "candidateIndex": 3,
+            "candidates": 68,
+            "hybrid_rank": 5,
+            "lexical_rank": 9,
+            "selected": 6,
+            "semantic_rank": 16
+          },
+          {
+            "anchor_rank": null,
+            "candidateIndex": 3,
+            "candidates": 68,
+            "hybrid_rank": null,
+            "lexical_rank": null,
+            "selected": null,
+            "semantic_rank": 24
+          }
+        ],
+        "renderedWorkGraph": true
+      },
+      {
+        "id": 322,
+        "name": "tracked-input-language",
+        "owner": "v14799237058846190514",
+        "ranks": [
+          {
+            "anchor_rank": 18,
+            "candidateIndex": 43,
+            "candidates": 68,
+            "hybrid_rank": null,
+            "lexical_rank": 3,
+            "selected": null,
+            "semantic_rank": 34
+          },
+          {
+            "anchor_rank": null,
+            "candidateIndex": 43,
+            "candidates": 68,
+            "hybrid_rank": null,
+            "lexical_rank": null,
+            "selected": null,
+            "semantic_rank": 51
+          }
+        ],
+        "renderedWorkGraph": true
+      },
+      {
+        "id": 30,
+        "name": "complete-hlsl-branch-scope",
+        "owner": "v15766276618126100663",
+        "ranks": [
+          {
+            "anchor_rank": 6,
+            "candidateIndex": 3,
+            "candidates": 68,
+            "hybrid_rank": 5,
+            "lexical_rank": 9,
+            "selected": 6,
+            "semantic_rank": 16
+          },
+          {
+            "anchor_rank": null,
+            "candidateIndex": 3,
+            "candidates": 68,
+            "hybrid_rank": null,
+            "lexical_rank": null,
+            "selected": null,
+            "semantic_rank": 24
+          }
+        ],
+        "renderedWorkGraph": true
+      },
+      {
+        "id": 44,
+        "name": "mode-before-parse-and-config",
+        "owner": "v1079407057887329295",
+        "ranks": [
+          {
+            "anchor_rank": 8,
+            "candidateIndex": 5,
+            "candidates": 68,
+            "hybrid_rank": 7,
+            "lexical_rank": 2,
+            "selected": 8,
+            "semantic_rank": 31
+          },
+          {
+            "anchor_rank": null,
+            "candidateIndex": 5,
+            "candidates": 68,
+            "hybrid_rank": null,
+            "lexical_rank": null,
+            "selected": null,
+            "semantic_rank": 25
+          }
+        ],
+        "renderedWorkGraph": true
+      },
+      {
+        "id": 44,
+        "name": "clang-cl-pass-through-reparse",
+        "owner": "v1079407057887329295",
+        "ranks": [
+          {
+            "anchor_rank": 8,
+            "candidateIndex": 5,
+            "candidates": 68,
+            "hybrid_rank": 7,
+            "lexical_rank": 2,
+            "selected": 8,
+            "semantic_rank": 31
+          },
+          {
+            "anchor_rank": null,
+            "candidateIndex": 5,
+            "candidates": 68,
+            "hybrid_rank": null,
+            "lexical_rank": null,
+            "selected": null,
+            "semantic_rank": 25
+          }
+        ],
+        "renderedWorkGraph": true
+      },
+      {
+        "id": 419,
+        "name": "dumpmachine-reports-toolchain-triple",
+        "owner": "v10725348201689276602",
+        "ranks": [
+          {
+            "anchor_rank": 20,
+            "candidateIndex": 56,
+            "candidates": 68,
+            "hybrid_rank": null,
+            "lexical_rank": 12,
+            "selected": null,
+            "semantic_rank": 55
+          },
+          {
+            "anchor_rank": null,
+            "candidateIndex": 56,
+            "candidates": 68,
+            "hybrid_rank": null,
+            "lexical_rank": null,
+            "selected": null,
+            "semantic_rank": 54
+          }
+        ],
+        "renderedWorkGraph": true
+      },
+      {
+        "id": 44,
+        "name": "default-toolchain-selection",
+        "owner": "v1079407057887329295",
+        "ranks": [
+          {
+            "anchor_rank": 8,
+            "candidateIndex": 5,
+            "candidates": 68,
+            "hybrid_rank": 7,
+            "lexical_rank": 2,
+            "selected": 8,
+            "semantic_rank": 31
+          },
+          {
+            "anchor_rank": null,
+            "candidateIndex": 5,
+            "candidates": 68,
+            "hybrid_rank": null,
+            "lexical_rank": null,
+            "selected": null,
+            "semantic_rank": 25
+          }
+        ],
+        "renderedWorkGraph": true
+      },
+      {
+        "id": 51,
+        "name": "default-toolchain-selection",
+        "owner": "v16131195021918390721",
+        "ranks": [
+          {
+            "anchor_rank": 9,
+            "candidateIndex": 6,
+            "candidates": 68,
+            "hybrid_rank": null,
+            "lexical_rank": 22,
+            "selected": null,
+            "semantic_rank": 35
+          },
+          {
+            "anchor_rank": null,
+            "candidateIndex": 6,
+            "candidates": 68,
+            "hybrid_rank": null,
+            "lexical_rank": null,
+            "selected": null,
+            "semantic_rank": 53
+          }
+        ],
+        "renderedWorkGraph": true
+      }
+    ],
+    "topic": 2
+  },
+  "afterTopic1": {
+    "bodySha256": "7bd49d5e41a98ad5b6aac0cec16c246228ae242598d8c38aceb9478ad128db09",
+    "revision": 81,
+    "rows": [
+      {
+        "id": 30,
+        "name": "toolchain-cache-key",
+        "owner": "v15766276618126100663",
+        "ranks": [
+          {
+            "anchor_rank": 8,
+            "candidateIndex": 3,
+            "candidates": 80,
+            "hybrid_rank": null,
+            "lexical_rank": 11,
+            "selected": null,
+            "semantic_rank": 21
+          },
+          {
+            "anchor_rank": null,
+            "candidateIndex": 3,
+            "candidates": 80,
+            "hybrid_rank": null,
+            "lexical_rank": null,
+            "selected": null,
+            "semantic_rank": 31
+          }
+        ],
+        "renderedWorkGraph": true
+      },
+      {
+        "id": 322,
+        "name": "tracked-input-language",
+        "owner": "v14799237058846190514",
+        "ranks": [
+          {
+            "anchor_rank": 20,
+            "candidateIndex": 43,
+            "candidates": 80,
+            "hybrid_rank": null,
+            "lexical_rank": 4,
+            "selected": null,
+            "semantic_rank": 43
+          },
+          {
+            "anchor_rank": null,
+            "candidateIndex": 43,
+            "candidates": 80,
+            "hybrid_rank": null,
+            "lexical_rank": null,
+            "selected": null,
+            "semantic_rank": 60
+          }
+        ],
+        "renderedWorkGraph": true
+      },
+      {
+        "id": 30,
+        "name": "complete-hlsl-branch-scope",
+        "owner": "v15766276618126100663",
+        "ranks": [
+          {
+            "anchor_rank": 8,
+            "candidateIndex": 3,
+            "candidates": 80,
+            "hybrid_rank": null,
+            "lexical_rank": 11,
+            "selected": null,
+            "semantic_rank": 21
+          },
+          {
+            "anchor_rank": null,
+            "candidateIndex": 3,
+            "candidates": 80,
+            "hybrid_rank": null,
+            "lexical_rank": null,
+            "selected": null,
+            "semantic_rank": 31
+          }
+        ],
+        "renderedWorkGraph": true
+      },
+      {
+        "id": 44,
+        "name": "mode-before-parse-and-config",
+        "owner": "v1079407057887329295",
+        "ranks": [
+          {
+            "anchor_rank": 10,
+            "candidateIndex": 5,
+            "candidates": 80,
+            "hybrid_rank": null,
+            "lexical_rank": 3,
+            "selected": null,
+            "semantic_rank": 40
+          },
+          {
+            "anchor_rank": null,
+            "candidateIndex": 5,
+            "candidates": 80,
+            "hybrid_rank": null,
+            "lexical_rank": null,
+            "selected": null,
+            "semantic_rank": 32
+          }
+        ],
+        "renderedWorkGraph": true
+      },
+      {
+        "id": 44,
+        "name": "clang-cl-pass-through-reparse",
+        "owner": "v1079407057887329295",
+        "ranks": [
+          {
+            "anchor_rank": 10,
+            "candidateIndex": 5,
+            "candidates": 80,
+            "hybrid_rank": null,
+            "lexical_rank": 3,
+            "selected": null,
+            "semantic_rank": 40
+          },
+          {
+            "anchor_rank": null,
+            "candidateIndex": 5,
+            "candidates": 80,
+            "hybrid_rank": null,
+            "lexical_rank": null,
+            "selected": null,
+            "semantic_rank": 32
+          }
+        ],
+        "renderedWorkGraph": true
+      },
+      {
+        "id": 419,
+        "name": "dumpmachine-reports-toolchain-triple",
+        "owner": "v10725348201689276602",
+        "ranks": [
+          {
+            "anchor_rank": 22,
+            "candidateIndex": 56,
+            "candidates": 80,
+            "hybrid_rank": null,
+            "lexical_rank": 14,
+            "selected": null,
+            "semantic_rank": 64
+          },
+          {
+            "anchor_rank": null,
+            "candidateIndex": 56,
+            "candidates": 80,
+            "hybrid_rank": null,
+            "lexical_rank": null,
+            "selected": null,
+            "semantic_rank": 63
+          }
+        ],
+        "renderedWorkGraph": false
+      },
+      {
+        "id": 44,
+        "name": "default-toolchain-selection",
+        "owner": "v1079407057887329295",
+        "ranks": [
+          {
+            "anchor_rank": 10,
+            "candidateIndex": 5,
+            "candidates": 80,
+            "hybrid_rank": null,
+            "lexical_rank": 3,
+            "selected": null,
+            "semantic_rank": 40
+          },
+          {
+            "anchor_rank": null,
+            "candidateIndex": 5,
+            "candidates": 80,
+            "hybrid_rank": null,
+            "lexical_rank": null,
+            "selected": null,
+            "semantic_rank": 32
+          }
+        ],
+        "renderedWorkGraph": true
+      },
+      {
+        "id": 51,
+        "name": "default-toolchain-selection",
+        "owner": "v16131195021918390721",
+        "ranks": [
+          {
+            "anchor_rank": 11,
+            "candidateIndex": 6,
+            "candidates": 80,
+            "hybrid_rank": null,
+            "lexical_rank": 23,
+            "selected": null,
+            "semantic_rank": 44
+          },
+          {
+            "anchor_rank": null,
+            "candidateIndex": 6,
+            "candidates": 80,
+            "hybrid_rank": null,
+            "lexical_rank": null,
+            "selected": null,
+            "semantic_rank": 62
+          }
+        ],
+        "renderedWorkGraph": true
+      }
+    ],
+    "topic": 2
+  },
+  "rankConvention": "One-based positions within each recorded ranking. Null means absent. candidateIndex is zero-based. Traces are in recorded order.",
+  "finding": "Owner 419 occurs in both complete numerical rankings and neither direct selected list on either root. Its original Work block is rendered only on revision 69. The change in direct owner nominations cannot by itself explain the omitted block; inspect the selected parent paths and source projection."
+}

@@ -103,6 +103,9 @@ lean_exe llvm_seed_evidence where
 lean_exe llvm_first_hook where
   root := `tools.research.LLVMFirstHook
 
+lean_exe llvm_rank_attribution where
+  root := `tools.research.LLVMRankAttribution
+
 lean_exe synapse_extraction_tests where
   root := `tests.SynapseExtractionTests
 
