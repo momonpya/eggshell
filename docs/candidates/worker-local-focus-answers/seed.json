@@ -1,0 +1,198 @@
+{
+  "runtime": "5c5e4e60f524c7736bf17b0c518f8748f54775676e602c669cbbe8c53d452014",
+  "llvm": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+  "model": "gpt-5.6-luna",
+  "effort": "xhigh",
+  "total": {
+    "cachedInputTokens": 2685184,
+    "inputTokens": 2905712,
+    "outputTokens": 21800,
+    "reasoningOutputTokens": 9458,
+    "totalTokens": 2927512
+  },
+  "seedAnswerSha256": "5e54f46bdf73794d56c4c6e77bd4f9964332219aaef8aad0ae83a9ec66f9ee35",
+  "transport": {
+    "exit": 0,
+    "cleanup": [],
+    "familyAfterCleanup": []
+  },
+  "hooks": [
+    {
+      "event": "postToolUse",
+      "count": 70,
+      "failed": 0,
+      "p50ms": 854,
+      "p95ms": 1077,
+      "maxMs": 1229
+    },
+    {
+      "event": "preToolUse",
+      "count": 70,
+      "failed": 0,
+      "p50ms": 1761,
+      "p95ms": 3047,
+      "maxMs": 3127
+    },
+    {
+      "event": "sessionStart",
+      "count": 1,
+      "failed": 0,
+      "p50ms": 404,
+      "p95ms": 404,
+      "maxMs": 404
+    },
+    {
+      "event": "stop",
+      "count": 1,
+      "failed": 0,
+      "p50ms": 407,
+      "p95ms": 407,
+      "maxMs": 407
+    },
+    {
+      "event": "userPromptSubmit",
+      "count": 1,
+      "failed": 0,
+      "p50ms": 396,
+      "p95ms": 396,
+      "maxMs": 396
+    }
+  ],
+  "peakKiB": 2779344,
+  "maxPressureLevel": 1,
+  "source": {
+    "accepted": true,
+    "root": "6d63cc522ae2701905d82dca6704aa154f72df7d03560eed9fcc04b26165b6e5",
+    "revision": 72,
+    "originalWorks": 70,
+    "starts": 70,
+    "finishes": 70,
+    "exactTerminal": 66,
+    "nullAndEmpty": 1,
+    "excerpts": [
+      {
+        "capturedSha256": "7a9aefdfcc554b8fedf75fcc5993c2f439cc5a3981ba0d0f2bf5897ff8bbd45b",
+        "omittedTerminalBytes": 70889,
+        "terminalSha256": "b2b015fe5e70e613eb5c91376d0587f25af4150e26c241030154f78839cb81bb",
+        "useId": "exec-ec711ba3-fc44-41c6-92c1-89e31b98ae10"
+      },
+      {
+        "capturedSha256": "4d14c49818fdf7852beeeabd773f4f7f3366c876ea1358855d2fcf55b0f87488",
+        "omittedTerminalBytes": 21962,
+        "terminalSha256": "f0ff29640cc9b9515d41ffabc0cd4c20429685290eeef8ef6d81b390a84c08bd",
+        "useId": "exec-fd028d5c-c20b-4769-a1f8-e8896fc37b18"
+      },
+      {
+        "capturedSha256": "5b874c8968b619ab777f10bc53084bc2c09930f652d9cd509443df2abe25bdbb",
+        "omittedTerminalBytes": 2798,
+        "terminalSha256": "0c837dbcc79f6123cee217225f0882816bb6b66ed2a272eccaca8fc5fa3889a2",
+        "useId": "exec-fc7b88bf-db1e-4144-bd2a-3499f078112a"
+      }
+    ],
+    "originalAnswerAndPromptExact": true,
+    "referenceSha256": "737b894736cb00828f3973bd481a734ac38bac41ef468f562c92afaa3c983b2f",
+    "topics": [
+      {
+        "topic": 1,
+        "eligible": 2,
+        "available": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ]
+        ],
+        "initiallyUnavailable": [
+          "tracked-input-language",
+          "input-language-predicate",
+          "trailing-language-warning"
+        ]
+      },
+      {
+        "topic": 2,
+        "eligible": 5,
+        "available": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "mode-before-parse-and-config"
+          ],
+          [
+            "clang-cl-pass-through-reparse"
+          ],
+          [
+            "default-toolchain-selection"
+          ]
+        ],
+        "initiallyUnavailable": [
+          "tracked-input-language",
+          "dumpmachine-reports-toolchain-triple"
+        ]
+      },
+      {
+        "topic": 3,
+        "eligible": 4,
+        "available": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "default-toolchain-selection"
+          ],
+          [
+            "syntax-only-compile-cutoff"
+          ]
+        ],
+        "initiallyUnavailable": [
+          "trailing-language-warning",
+          "syntax-only-no-output-action",
+          "frontend-job-construction"
+        ]
+      }
+    ]
+  },
+  "prepared": [
+    {
+      "state": "warm",
+      "revision": 72,
+      "discovery": {
+        "input": {
+          "characters": 1189233,
+          "embeddedCharacters": 1018183,
+          "tokenizerMappedCharacters": 1018183,
+          "tokens": 534454,
+          "vectors": 5570,
+          "visibleCharacters": 1018183,
+          "windows": 2371
+        },
+        "invalid": 0,
+        "missing": 0,
+        "valid": 2371,
+        "windows": 2371
+      },
+      "focus": {
+        "input": {
+          "characters": 1176688,
+          "embeddedCharacters": 1006703,
+          "tokenizerMappedCharacters": 1006703,
+          "tokens": 528482,
+          "vectors": 5524,
+          "visibleCharacters": 1006703,
+          "windows": 2371
+        },
+        "invalid": 0,
+        "missing": 0,
+        "valid": 2371,
+        "windows": 2371
+      }
+    }
+  ]
+}

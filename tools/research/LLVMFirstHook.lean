@@ -1,6 +1,7 @@
 import Eggshell.SynapseBuild
 import Eggshell.SynapseUsage
 import Eggshell.Numerical
+import Eggshell.Config
 import tools.research.OriginalEvidence
 import tools.research.ArtifactHash
 
@@ -42,10 +43,12 @@ private def promptBudget : IO Nat := do
   | some "1" => return 60000
   | _ => throw (IO.userError "unknown research packet allowance")
 
-private def hookProcess (cell exe installation privateDir db : FilePath) (workspace : String) : IO IO.Process.SpawnArgs := do
+private def hookProcess (cell exe installation privateDir db : FilePath) (workspace : String)
+    (profileText : Option String := none) : IO IO.Process.SpawnArgs := do
   let config := cell / "config.toml"
-  IO.FS.writeFile config ("default = \"work\"\n[eggs]\nproject = " ++ (toJson db.toString).compress ++
-    "\n[profiles.work]\nread = [\"project\"]\nhandoff_chars = " ++ toString (← promptBudget) ++ "\n")
+  let defaultText := "default = \"work\"\n[eggs]\nproject = " ++ (toJson db.toString).compress ++
+    "\n[profiles.work]\nread = [\"project\"]\nhandoff_chars = " ++ toString (← promptBudget) ++ "\n"
+  IO.FS.writeFile config (profileText.getD defaultText)
   return {
     cmd := exe.toString, cwd := some (.mk workspace),
     env := #[("EGGSHELL_PREFIX",some installation.toString),("EGGSHELL_CONFIG",some config.toString),
@@ -274,6 +277,34 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
         discard <| nativeHook process workspace session cell "SessionEnd" []
     finally shutdown process
 
+private def copyDirectory (source destination : FilePath) : IO Unit := do
+  let options := if System.Platform.isOSX then #["-cR"] else #["-R"]
+  let copy ← IO.Process.output {cmd := "cp", args := options ++ #[source.toString,destination.toString]}
+  require (copy.exitCode == 0) s!"cannot copy study input: {copy.stderr}"
+
+/-- Prepare the same role and indexes the answering session will see, while
+    leaving the common input publication and its private preparation intact. -/
+private def answeringView (trial cell db : FilePath) (head : DB.PageMap.Head) :
+    IO (FilePath × Option String) := do
+  let replica := cell / "work.egg"
+  copyDirectory db replica
+  let config := trial / "config.toml"
+  let text ← IO.FS.readFile config
+  let before ← IO.ofExcept (Config.resolve (← Config.parse config text) "work")
+  require (before.read.map (·.path) == [db] && before.write.map (·.path) == some db)
+    "expected the answering arm to read and write the study DB"
+  let localText := text.replace (toJson db.toString).compress (toJson replica.toString).compress
+  let after ← IO.ofExcept (Config.resolve (← Config.parse (cell / "config.toml") localText) "work")
+  let relocate := fun (egg : Config.Egg) => {egg with path := replica}
+  require (after == {before with read := before.read.map relocate, write := before.write.map relocate})
+    "the probe profile differs from the answering arm"
+  let cache := trial / "private" / "read-cache" / head.identity
+  if ← cache.isDir then
+    IO.FS.createDirAll (cell / "reader/read-cache")
+    copyDirectory cache (cell / "reader/read-cache" / head.identity)
+  require ((← DB.PageMap.pin replica).head == head) "copied a different publication"
+  return (replica,some localText)
+
 def main (args : List String) : IO Unit := do
   if let ["audit-burst",trial,manifest,wave,count] := args then
     let some clients := count.toNat? | throw (IO.userError "invalid client count")
@@ -323,6 +354,9 @@ def main (args : List String) : IO Unit := do
   if let [mode,trial,workspace,manifest,installation,digest,count,output] := args then
     if mode == "burst" || mode == "burst-resident" then
       return ← burst trial workspace manifest installation digest count output interrupted (mode == "burst-resident") paraphrases
+  let (answerPreflight,args) := match args with
+    | "answer-preflight" :: rest => (true,rest)
+    | _ => (false,args)
   let trial :: workspace :: manifest :: number :: rep :: runtime := args |
     throw (IO.userError "llvm_first_hook TRIAL LLVM SEED-RESULT TOPIC REPETITION [PREFIX SHA256]")
   let some n := number.toNat? | throw (IO.userError "topic must be numeric")
@@ -353,7 +387,8 @@ def main (args : List String) : IO Unit := do
   let cell := results / session
   IO.FS.createDir cell
   let privateDir := cell / "reader"
-  let process ← hookProcess cell exe installation privateDir db workspace
+  let (probeDb,profileText) ← if answerPreflight then answeringView t cell db snapshot.head else pure (db,none)
+  let process ← hookProcess cell exe installation privateDir probeDb workspace profileText
   let call := nativeHook process workspace session cell
   let (reply,ms) ← try
       discard <| call "SessionStart" []
@@ -367,6 +402,8 @@ def main (args : List String) : IO Unit := do
   IO.FS.writeFile (cell / "body.txt") body
   let (documents,reads) ← loadEvidence snapshot
   let coverage ← coverageOf topic documents reads body
+  if answerPreflight then
+    require ((← DB.PageMap.pin probeDb).head == snapshot.head) "preflight changed the pinned input"
   require ((← DB.PageMap.pin db).head == snapshot.head) "read-only probe altered the publication"
   let result := Json.mkObj [("topic",toJson n),("rep",toJson rep),("elapsedMs",toJson ms),("bytes",toJson body.utf8ByteSize),
     ("handoffChars",toJson (← promptBudget)),("runtimeSha256",toJson actualRuntime),
