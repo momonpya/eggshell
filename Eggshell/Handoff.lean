@@ -7900,7 +7900,11 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let advisoryOnly := recommendation && evidence.isNone && !enforce &&
     selected.all (fun item => item.applicability != .completed)
   let choosePrimary := fun (_ : Unit) => do
-    let owners := Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded
+    -- The same read must be a vector nomination for this inquiry and a
+    -- direct original witness of a nominated Work's claim. A distant sibling
+    -- in the graph alone does not create a claim on the transport budget.
+    let nominatedReads := synapticOwners.filter fun o => nominationRanking.contains o.original.relation
+    let owners := Synapses.ObservedBlocks.admittedOwners nominatedReads advisoryExcluded
     try
       let some rows ← Synapses.ObservedBlocks.directSupport source.synaptic owners answers delivered
           ((← IO.monoMsNow)+1500) | return none
@@ -7910,13 +7914,15 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       let reserve := ownerStatusReserve part.owners
       let chars := selection.handoffChars
       let bytes := selection.handoffBytes.getD (chars*4)
-      let reduced := render (chars-text.length-reserve.1-1) (some (bytes-text.utf8ByteSize-reserve.2-1))
+      let reduced := if text.length+reserve.1+1 < chars && text.utf8ByteSize+reserve.2+1 < bytes then
+        render (chars-text.length-reserve.1-1) (some (bytes-text.utf8ByteSize-reserve.2-1))
+        else none
       let joined := reduced.bind fun base => do
         guard (base.completed == 0 && !base.blocksCurrent && base.controlDeltaChars == 0)
         let packet ← base.packet
         addObservedBlockPart base packet owners #[rows] delivered chars bytes
       Receipt.observe source.receipt "direct-work-evidence" (Json.mkObj [
-        ("rows",toJson rows.size),("chars",toJson text.length),("fitted",toJson reduced.isSome),
+        ("nominatedReads",toJson owners.size),("rows",toJson rows.size),("chars",toJson text.length),("fitted",toJson reduced.isSome),
         ("included",toJson joined.isSome)])
       pure joined
     catch error =>
