@@ -1,4 +1,4 @@
-import Eggshell.CanonicalSourceBlocks
+import Eggshell.ObservedBlockOffers
 
 open Eggshell Eggshell.Synapses Eggshell.Synapses.CanonicalSource
 
@@ -22,6 +22,26 @@ def main (args : List String) : IO Unit := do
     let some reader ← Blocks.open? directory "project" r | throw (IO.userError "missing pinned root")
     return reader
   let old ← openRoot root
+  let occurrence : Occurrence := ⟨"chat","turn","tool"⟩
+  let rows := (sample a 126).map fun row =>
+    let start := row.key.line * 100
+    {row with origins := #[⟨occurrence,⟨"project","selected","work",start,start+8⟩⟩,
+                           ⟨occurrence,⟨"project","other","different",start,start+8⟩⟩]}
+  let registry ← IO.ofExcept (load "project" rows)
+  let cache : Cache.Ready := ⟨⟨{root.head with identity := "project"},"","",rows.size,{},root⟩,registry,old⟩
+  let owners : ObservedBlocks.Owners := ({} : ObservedBlocks.Owners).insert ("project","selected") ⟨"work",#[a],[]⟩
+  let visible : ObservedBlocks.Fragment := ⟨"selected",12800,12808,"128\t  a"⟩
+  let seen := ObservedBlocks.shownRows registry "project" owners #[visible] #[]
+  require (seen.size == 1 && seen.contains ⟨a,128⟩) "expected exact original binding"
+  require ((ObservedBlocks.shownRows registry "project" owners #[{visible with limit := 12807}] #[]).isEmpty &&
+      (ObservedBlocks.shownRows registry "project" owners #[{visible with text := "128\t  c"}] #[]).isEmpty &&
+      (ObservedBlocks.shownRows registry "different" owners #[visible] #[]).isEmpty) "invalid source anchor"
+  let groups ← ObservedBlocks.expand cache owners seen #[⟨.file a,128,129⟩] ((← IO.monoMsNow)+1000)
+  let #[group] := groups | throw (IO.userError "missing complete source block")
+  require (group.map (·.key.line) == #[127,129] && group.all (fun row => row.origins.size == 1 &&
+      row.origins.all (fun origin => origin.binding.owner == "selected"))) "source authority leaked across owners"
+  require ((← ObservedBlocks.expand cache {} seen #[⟨.file a,128,129⟩] ((← IO.monoMsNow)+1000)).isEmpty)
+    "unadmitted owner produced a source offer"
   require ((← old.enclosing a 128 129) == #[(127,129)]) "cross-page block"
   require ((← old.enclosing a 127 130).isEmpty) "range extends past block"
   require ((← old.enclosing b 128 129).isEmpty && (← old.enclosing c 128 129).isEmpty) "foreign file"

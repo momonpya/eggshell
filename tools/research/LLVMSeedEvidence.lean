@@ -56,10 +56,12 @@ private def terminalOutputs (file : FilePath) (thread turn : String) : IO (Std.H
   return result
 
 def main (args : List String) : IO Unit := do
-  let [trial,workspace,references,out] := args |
-    throw (IO.userError "llvm_seed_evidence TRIAL LLVM REFERENCES NEW-REPORT")
+  let (trial,workspace,references,out,stage) ← match args with
+    | [trial,workspace,references,out] => pure (trial,workspace,references,out,none)
+    | ["stage",trial,workspace,references,seed,cell,out] => pure (trial,workspace,references,out,some (seed,cell))
+    | _ => throw (IO.userError "llvm_seed_evidence [stage] TRIAL LLVM REFERENCES [SEED-MANIFEST COMPLETED-CELL] NEW-REPORT")
   let root := FilePath.mk trial
-  let run := root / "seed-run"
+  let run := root / (stage.map (·.2) |>.getD "seed-run")
   require (!(← (FilePath.mk out).pathExists)) "result already exists"
   require ((← IO.getEnv "EGGSHELL_DATA_ROOT") == some (root / "private").toString) "wrong reader data root"
   let received ← jsonFile (run / "usage.json")
@@ -68,6 +70,23 @@ def main (args : List String) : IO Unit := do
   let #[(thread,turn)] ← StudyAccounting.discover exchange | throw (IO.userError "expected exactly one generating turn")
   let terminal ← terminalOutputs exchange thread turn
   let snapshot ← DB.PageMap.pin (root / "work.egg")
+  let (seed,topic) ← match stage with
+    | none => pure (Json.null,0)
+    | some (manifest,cell) => do
+      require (SourceEvidence.safeRelative cell && !cell.contains '/') "invalid stage output"
+      let seed ← jsonFile (.mk manifest)
+      let frozen := seed.getObjValD "audit"
+      let expected ← IO.ofExcept (frozen.getObjValAs? DB.PageMap.Head "head")
+      require (frozen.getObjValD "accepted" == toJson true &&
+        frozen.getObjValD "referencesSha256" == toJson (Sha256.hex (← IO.FS.readBinFile (.mk references))) &&
+        (← SourceDelta.read? snapshot expected).isSome) "stage does not extend the frozen LLVM seed"
+      let plan ← jsonFile (run / "cell.json")
+      let previous ← IO.ofExcept (plan.getObjValAs? DB.PageMap.Head "head")
+      let topic ← IO.ofExcept (plan.getObjValAs? Nat "topic")
+      require (plan.getObjValD "output" == toJson cell && plan.getObjValD "fresh" == toJson false &&
+        [1,2,3].contains topic && previous.revision < snapshot.head.revision &&
+        (← SourceDelta.read? snapshot previous).isSome) "missing stage publication or different input"
+      return (seed,topic)
   let some journal ← Journal.open? snapshot | throw (IO.userError "missing native journal")
   let events ← Journal.turnEntries journal ⟨thread,turn⟩
   let origins ← Provenance.records snapshot
@@ -81,7 +100,7 @@ def main (args : List String) : IO Unit := do
   let mut answerEvents := 0
   let mut issues : Array String := #[]
   let modelAnswer ← IO.FS.readFile (run / "answer.txt")
-  let question ← IO.FS.readFile (root / "questions/0.txt")
+  let question ← IO.FS.readFile (root / "questions" / s!"{topic}.txt")
   for event in events do
     match event.payload with
     | .start occurrence .. =>
@@ -134,7 +153,7 @@ def main (args : List String) : IO Unit := do
     availability := availability.push (Json.mkObj [("topic",toJson topic.topic),("eligible",toJson frozen.units.size),
       ("items",toJson frozen),("bindings",toJson resolved.bindings)])
   require ((← DB.PageMap.pin (root / "work.egg")).head == snapshot.head) "source changed during audit"
-  let accepted := !terminal.isEmpty && originalExact == finishes.size &&
+  let accepted := (stage.isSome || !terminal.isEmpty) && originalExact == finishes.size &&
     nativeExact + terminalSuffixes + emptyCommands == terminal.size &&
     answerEvents == 1 && savedAnswer && issues.isEmpty
   let report := Json.mkObj [("thread",toJson thread),("turn",toJson turn),("head",toJson snapshot.head),
@@ -143,5 +162,6 @@ def main (args : List String) : IO Unit := do
     ("finishes",toJson finishes.size),("storedWorkAndOutputExact",toJson originalExact),("answerEvents",toJson answerEvents),
     ("originalAnswerAndPromptExact",toJson savedAnswer),("issues",toJson issues),("accepted",toJson accepted),
     ("topics",toJson availability),("referencesSha256",toJson (Sha256.hex (← IO.FS.readBinFile (.mk references))))]
-  IO.FS.writeFile (.mk out) report.compress
+  let result := if stage.isSome then seed.setObjVal! "audit" report else report
+  IO.FS.writeFile (.mk out) result.compress
   require accepted "source integrity audit failed; inspect the result before using this seed"
