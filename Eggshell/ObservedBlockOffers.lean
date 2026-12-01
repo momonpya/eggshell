@@ -80,6 +80,29 @@ structure NamedRows where
   entries : Nat := 0
   complete : Bool := true
 
+/-- An additional source read can explain a name in the already selected file.
+Restrict additions to that exact version and charge each new coordinate once. -/
+def selectedFileAdditions (shown linked : Array StoredRow) (acknowledged : List String) :
+    Array (Array StoredRow) := Id.run do
+  let mut counts : Std.HashMap File Nat := {}
+  let mut seen : Std.HashSet Key := {}
+  for row in shown do
+    unless seen.contains row.key do
+      counts := counts.insert row.key.file (counts.getD row.key.file 0 + 1)
+      seen := seen.insert row.key
+  let accepted := Std.HashSet.ofList acknowledged
+  let mut byFile : Std.HashMap File (Array StoredRow) := {}
+  for row in linked do
+    if counts.contains row.key.file && !seen.contains row.key &&
+        !accepted.contains (Delivery.rowKey row.key) then
+      byFile := byFile.insert row.key.file ((byFile.getD row.key.file #[]).push row)
+      seen := seen.insert row.key
+  let ordered := byFile.toArray.qsort fun (a,_) (b,_) =>
+    let x := counts.getD a 0
+    let y := counts.getD b 0
+    x > y || (x == y && (Lean.toJson a).compress < (Lean.toJson b).compress)
+  return ordered.map Prod.snd
+
 /-- Join admitted Work outputs to unique saved identifier coordinates using
 only the name postings in this project publication. A different Work must
 supply the spelling. Every body line still needs a live, admitted origin. -/

@@ -6023,7 +6023,6 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     (referenceRanges : List (Value × List (Nat × List (Nat × Nat))) := [])
     (synapticRanges : List (Value × List (Nat × Nat × Nat)) := [])
     (entryScopes : Std.HashMap Value (List Synapses.Range) := {})
-    (namedEvidence : Option Synapses.CanonicalSource.Delivery.Part := none)
     (outputRanges : List (Value × List Synapses.Transport.OutputRange) := [])
     (synapticBundles : Array Synapses.Bundles.Projected := #[])
     (canonicalRows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow) := {}) : Option Handoff :=
@@ -6244,7 +6243,8 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
       ((families.filter (·.cached.isEmpty)).flatMap SharedRangeAdapter.RangeLocators.prepare)
     let sharedDomain := (Synapses.CanonicalSource.Delivery.merge
       (families.toArray.flatMap (·.cached))).toOption.getD #[]
-    let sharedLocations := Synapses.CanonicalSource.Delivery.locators sharedDomain
+    let locationRanges := Synapses.CanonicalSource.Delivery.locatorRanges sharedDomain
+    let sharedLocations := Synapses.CanonicalSource.Delivery.renderLocators locationRanges false
     let locationText := SharedRangeAdapter.RangeLocators.render locations ++ sharedLocations
     let sharedPlan := "p:shared:" ++ Synapses.Index.contentKey
       (requestQuestion.getD current,sharedDomain.map (·.key))
@@ -6303,28 +6303,9 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     let reservedBytes := fixedHeader.utf8ByteSize + maximalTree.utf8ByteSize +
       maximalSource.utf8ByteSize + footer.utf8ByteSize + statusReserve.2
     let fittedSlices := if meaningSelected && !enforce then
-      let ceiling := (budget,byteBudget.getD (budget*4))
-      let fit := fun (additional : List TransportSlice) =>
-        SharedRangeAdapter.fit ceiling (fun parts => packetCostWith true (additional ++ parts)) families
-          mandatory synapticBundles (some (fun parts => packetCost (additional ++ parts)))
-      let withNames := do
-        guard mandatory.isEmpty
-        let group ← namedEvidence
-        let part ← group.remaining deliveredGraphs
-        let extra : TransportSlice := {
-          keys := part.keys
-          text := part.render
-          shared := some part
-          members := []
-          visibleKeys := []}
-        let cost := packetCostWith true [extra]
-        guard (cost.1 ≤ ceiling.1 && cost.2 ≤ ceiling.2)
-        let rest ← fit [extra]
-        guard (!rest.val.isEmpty)
-        return extra :: rest.val
-      match withNames with
-      | some fitted => fitted
-      | none => match fit [] with | some fitted => fitted.val | none => []
+      match SharedRangeAdapter.fit (budget,byteBudget.getD (budget*4)) (packetCostWith true) families mandatory synapticBundles (some packetCost) with
+      | some fitted => fitted.val
+      | none => []
       else if meaningSelected then
       -- Fund the current original-data contexts and the selected interpretation.
       -- Other source-graph owners still compete within the same packet; native
@@ -6438,7 +6419,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
       | none => match slice.shared with
         | none => slice
         | some original =>
-          let shared := if original.plan.isEmpty then {original with plan := sharedPlan} else original
+          let shared := {original with plan := sharedPlan}
           {slice with shared := some shared,keys := shared.keys,text := shared.render}
       | some context =>
           let question := contextPlanQuestion (requestQuestion.getD current) current enforce
@@ -6451,7 +6432,8 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     let newlyCovered := checkpointed.filter (graphVisibleFor fittedSlices)
     let visibleSupport := supportFor fittedSlices
     let remainingLocations := SharedRangeAdapter.RangeLocators.render
-      (SharedRangeAdapter.RangeLocators.remaining locations fittedSlices) ++ sharedLocations
+      (SharedRangeAdapter.RangeLocators.remaining locations fittedSlices) ++
+      Synapses.CanonicalSource.Delivery.renderLocators locationRanges true
     let frames := (framesFor fittedSlices).filter (·.key != locationKey)
     let frames := frames ++ if remainingLocations.isEmpty then [] else
       [{locationFrame with text := remainingLocations}]
@@ -7406,7 +7388,38 @@ def withObservedBlocks (source : IndexedContext) (selection : Config.Selection) 
     ("visibleRows",toJson offers.visible),("linkedAnswers",toJson offers.linkedAnswers),
     ("incompleteAnswers",toJson offers.incompleteAnswers),("literalOffers",toJson offers.literals.size),
     ("citationOffers",toJson offers.citations.size),("added",toJson proposed.isSome)])
-  return proposed.getD handoff
+  let base := proposed.getD handoff
+  let some packet := base.packet | return base
+  try
+    let links ← Synapses.ObservedBlocks.namedRows source.synaptic originals excluded ((← IO.monoMsNow)+1500)
+    let shown := packet.parts.toArray.flatMap fun part => (part.shared.map (·.rows)).getD #[]
+    let groups := Synapses.ObservedBlocks.selectedFileAdditions shown links.rows delivered
+    let chars := selection.handoffChars
+    let bytes := selection.handoffBytes.getD (chars*4)
+    let priorOwners := base.sourceUses.map (·.owner)
+    let mut ownersUsed := priorOwners
+    let frame := Synapses.CanonicalSource.Packet.wrapper ++ Synapses.CanonicalSource.Packet.footer
+    let mut spent := (base.text.length+frame.length+1,base.text.utf8ByteSize+frame.utf8ByteSize+1)
+    let mut accepted := #[]
+    for rows in groups do
+      let part : Synapses.CanonicalSource.Delivery.Part := {rows}
+      let text := part.render
+      let nextOwners := (part.owners ++ ownersUsed).eraseDups
+      let reserve := ownerStatusReserve nextOwners
+      let next := (spent.1 + (text.length-frame.length),spent.2 + (text.utf8ByteSize-frame.utf8ByteSize))
+      if next.1 + reserve.1 ≤ chars && next.2 + reserve.2 ≤ bytes then
+        spent := next
+        ownersUsed := nextOwners
+        accepted := accepted.push rows
+    let supplement := addObservedBlockPart base packet owners accepted delivered chars bytes
+    Receipt.observe source.receipt "observed-name-links" (Json.mkObj [
+      ("complete",toJson links.complete),("entries",toJson links.entries),("rows",toJson links.rows.size),
+      ("eligibleFileRows",toJson (groups.map (·.size))),("acceptedFileRows",toJson (accepted.map (·.size))),
+      ("added",toJson supplement.isSome)])
+    return supplement.getD base
+  catch error =>
+    Receipt.observe source.receipt "observed-name-links" (Json.mkObj [("error",toJson error.toString)])
+    return base
 
 /-- Multi-pass discovery over a pinned indexed source. Newly exposed Work
 gets its own complete postings; neither unselected bodies nor an archive-sized
@@ -7796,17 +7809,6 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     else pure []
   let mut graphRanges := synaptic.ranges
   let mut entryScopes : Std.HashMap Value (List Synapses.Range) := {}
-  let mut namedEvidence : Option Synapses.CanonicalSource.Delivery.Part := none
-  if recommendation && evidence.isNone && !enforce then
-    try
-      let links ← Synapses.ObservedBlocks.namedRows source.synaptic synapticOwners advisoryExcluded ((← IO.monoMsNow)+1500)
-      Receipt.observe source.receipt "observed-name-links" (Json.mkObj [
-        ("complete",toJson links.complete),("terms",toJson links.terms),
-        ("entries",toJson links.entries),("rows",toJson links.rows.size)])
-      unless links.rows.isEmpty do
-        let key := "p:names:" ++ Synapses.Index.contentKey (meaningQuery.getD current,links.rows.map (·.key))
-        namedEvidence := some {rows := links.rows,plan := key}
-    catch err => Receipt.observe source.receipt "observed-name-links" (Json.mkObj [("error",toJson err.toString)])
   if recommendation && evidence.isNone && !enforce && synaptic.complete then
     let scopes ← Synapses.ObservedBlocks.citedEntries source.synaptic synaptic allowed
     if !scopes.isEmpty then
@@ -7842,7 +7844,6 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (referenceRanges := referenceRanges)
     (synapticRanges := graphRanges)
     (entryScopes := entryScopes)
-    (namedEvidence := namedEvidence)
     (outputRanges := synaptic.outputRanges)
     (synapticBundles := synapticBundles)
     (canonicalRows := canonicalRows)

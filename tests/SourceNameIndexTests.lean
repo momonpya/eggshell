@@ -1,4 +1,4 @@
-import Eggshell.SourceNameIndex
+import Eggshell.ObservedBlockOffers
 
 open Eggshell Eggshell.DB Eggshell.Synapses Eggshell.Synapses.CanonicalSource
 
@@ -38,4 +38,12 @@ def main (args : List String) : IO Unit := do
     Names.setOwner writer "group-a" "work" none
   check ((← Names.resolve? cleared "group-a" term).isNone) "deleted coordinate still resolves"
   check ((← Names.forOwner cleared "group-a" "work").isEmpty) "deleted Work still has spellings"
+  let row := fun (file : File) (n : Nat) =>
+    (⟨⟨file,n⟩,"code",#[⟨⟨"session","turn","use"⟩,⟨"db","owner","work",0,4⟩⟩]⟩ : StoredRow)
+  let old := {a with fingerprint := Sha256.hex "earlier source A".toUTF8}
+  let shown := #[row a 1,row b 1,row a 2]
+  let links := #[row b 2,row a 3,row a 3,row a 1,row old 3,row a 4]
+  let result := ObservedBlocks.selectedFileAdditions shown links [Delivery.rowKey ⟨a,4⟩]
+  check (result.map (·.map (·.key)) == #[#[⟨a,3⟩],#[⟨b,2⟩]])
+    "supplement included a different version or repeated an already delivered row"
   IO.println "Source name postings passed duplicate, ambiguity, replacement, deletion and snapshot checks."
