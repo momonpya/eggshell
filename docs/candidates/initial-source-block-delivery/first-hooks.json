@@ -1,0 +1,140 @@
+[
+  {
+    "answerModelCalls": 0,
+    "bodySha256": "648fce1663d8d8b2fe3656541f75257802e8300f159639d122d636b51663fda8",
+    "bytes": 119924,
+    "coverage": {
+      "delivered": 5,
+      "eligible": 5,
+      "initiallyUnavailable": [],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "elapsedMs": 8640,
+    "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+    "rep": "0",
+    "runtimeSha256": "3e97d0ff7aa1716da57fef7a8d9a6d5ef700642fbd2c9fe0d646480d4ea8246e",
+    "semantic": "completed",
+    "sourceRoot": "473e37fe59ba05e814fdc2cf4622ade44ce6fa972f587c05503ea9c18ad18a76",
+    "topic": 1,
+    "warmRequests": 0,
+    "withinDeadline": true
+  },
+  {
+    "answerModelCalls": 0,
+    "bodySha256": "734719a5666b24df88c92e9e7c8b2444e7ac8a01a8cf94630837e48795b620f5",
+    "bytes": 116553,
+    "coverage": {
+      "delivered": 7,
+      "eligible": 7,
+      "initiallyUnavailable": [],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "elapsedMs": 8547,
+    "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+    "rep": "0",
+    "runtimeSha256": "3e97d0ff7aa1716da57fef7a8d9a6d5ef700642fbd2c9fe0d646480d4ea8246e",
+    "semantic": "completed",
+    "sourceRoot": "473e37fe59ba05e814fdc2cf4622ade44ce6fa972f587c05503ea9c18ad18a76",
+    "topic": 2,
+    "warmRequests": 0,
+    "withinDeadline": true
+  },
+  {
+    "answerModelCalls": 0,
+    "bodySha256": "e8983f439f8785ce4f1375c3c1b21ece3c023d57b27c633baab5a6d670bd9460",
+    "bytes": 112940,
+    "coverage": {
+      "delivered": 5,
+      "eligible": 5,
+      "initiallyUnavailable": [
+        "syntax-only-no-output-action",
+        "frontend-job-construction"
+      ],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "elapsedMs": 8906,
+    "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+    "rep": "0",
+    "runtimeSha256": "3e97d0ff7aa1716da57fef7a8d9a6d5ef700642fbd2c9fe0d646480d4ea8246e",
+    "semantic": "completed",
+    "sourceRoot": "473e37fe59ba05e814fdc2cf4622ade44ce6fa972f587c05503ea9c18ad18a76",
+    "topic": 3,
+    "warmRequests": 0,
+    "withinDeadline": true
+  },
+  {
+    "answerModelCalls": 0,
+    "bodySha256": "648fce1663d8d8b2fe3656541f75257802e8300f159639d122d636b51663fda8",
+    "bytes": 119924,
+    "coverage": {
+      "delivered": 5,
+      "eligible": 5,
+      "initiallyUnavailable": [],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "elapsedMs": 8415,
+    "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+    "rep": "1",
+    "runtimeSha256": "3e97d0ff7aa1716da57fef7a8d9a6d5ef700642fbd2c9fe0d646480d4ea8246e",
+    "semantic": "completed",
+    "sourceRoot": "473e37fe59ba05e814fdc2cf4622ade44ce6fa972f587c05503ea9c18ad18a76",
+    "topic": 1,
+    "warmRequests": 0,
+    "withinDeadline": true
+  },
+  {
+    "answerModelCalls": 0,
+    "bodySha256": "734719a5666b24df88c92e9e7c8b2444e7ac8a01a8cf94630837e48795b620f5",
+    "bytes": 116553,
+    "coverage": {
+      "delivered": 7,
+      "eligible": 7,
+      "initiallyUnavailable": [],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "elapsedMs": 8601,
+    "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+    "rep": "1",
+    "runtimeSha256": "3e97d0ff7aa1716da57fef7a8d9a6d5ef700642fbd2c9fe0d646480d4ea8246e",
+    "semantic": "completed",
+    "sourceRoot": "473e37fe59ba05e814fdc2cf4622ade44ce6fa972f587c05503ea9c18ad18a76",
+    "topic": 2,
+    "warmRequests": 0,
+    "withinDeadline": true
+  },
+  {
+    "answerModelCalls": 0,
+    "bodySha256": "e8983f439f8785ce4f1375c3c1b21ece3c023d57b27c633baab5a6d670bd9460",
+    "bytes": 112940,
+    "coverage": {
+      "delivered": 5,
+      "eligible": 5,
+      "initiallyUnavailable": [
+        "syntax-only-no-output-action",
+        "frontend-job-construction"
+      ],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "elapsedMs": 9042,
+    "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+    "rep": "1",
+    "runtimeSha256": "3e97d0ff7aa1716da57fef7a8d9a6d5ef700642fbd2c9fe0d646480d4ea8246e",
+    "semantic": "completed",
+    "sourceRoot": "473e37fe59ba05e814fdc2cf4622ade44ce6fa972f587c05503ea9c18ad18a76",
+    "topic": 3,
+    "warmRequests": 0,
+    "withinDeadline": true
+  }
+]
