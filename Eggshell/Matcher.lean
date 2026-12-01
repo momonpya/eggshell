@@ -1260,7 +1260,7 @@ def admissions (hits : List Match) : List OutcomeAdmission :=
   hits.filterMap Match.admission?
 
 def Discovery.policy (discovery : Discovery) : OutcomePolicy :=
-  .admitted (admissions discovery.hits)
+  .admitted discovery.view.quotient.toEquality (admissions discovery.hits)
 
 theorem admission_has_automatic_match {hits : List Match} {admission : OutcomeAdmission}
     (present : admission ∈ admissions hits) :
@@ -1281,7 +1281,8 @@ theorem admission_has_automatic_match {hits : List Match} {admission : OutcomeAd
 def sameMatch (left right : Match) : Bool :=
   left.demand == right.demand && left.edge.relation == right.edge.relation &&
     left.work.currentFragment == right.work.currentFragment &&
-    left.work.pastFragment == right.work.pastFragment
+    left.work.pastFragment == right.work.pastFragment &&
+    left.retrieved == right.retrieved
 
 def upsertMatch (previous : List Match) (matched : Match) : List Match :=
   matched :: previous.filter (fun existing => !sameMatch matched existing)
@@ -1375,19 +1376,23 @@ def discoverIn? (normalize : Normalizer) (inquiry : Value)
     | fuel + 1, passes, localUnions, runAll, accumulated => do
         let graph := projectMatches { base with all := runAll ++ base.all } accumulated
         let view ← RunView.make? graph (roots localUnions runAll) persistent localUnions
-        let policy := OutcomePolicy.admitted (admissions accumulated)
+        let policy := OutcomePolicy.admitted view.quotient.toEquality
+          (admissions accumulated)
         let demanded := (view.extractWith policy current).discovery
         let matchable := demanded.filter fun task =>
           !HandoffRemainder.isValue task && freshDemand current runAll task
         let passHits := demandedMatches normalize corpus view current
           evidenceText semantic currentNative matchable
         /-
-        Retrieval-only mode keeps the identical candidate and graph projection
-        lanes, but grants neither equality nor work erasure. Marking every hit
-        retrieved makes that causal boundary explicit in the existing judgment.
+        Every admitted surface remains advisory retrieval. Union mode adds the
+        intrinsic judgment beside that same advisory lane; it never substitutes
+        a smaller candidate set. Retrieved copies cannot create equality or erase
+        Work, while intrinsic copies may nominate run-local Union.
         -/
-        let passHits := if enableLocalUnion then passHits else
-          passHits.map fun matched => { matched with retrieved := true }
+        let advisoryHits := passHits.map fun matched =>
+          { matched with retrieved := true }
+        let passHits := if enableLocalUnion then advisoryHits ++ passHits
+          else advisoryHits
         let accumulated := addMatches accumulated passHits
         let proposed := if enableLocalUnion then
           newLocalUnions view inquiry passHits else []
@@ -1470,7 +1475,8 @@ theorem extraction_completed_has_match {discovery : Discovery} {demand : Value}
     (used : (demand, edge) ∈
       (extraction discovery).selection.completedUses) :
     ∃ matched ∈ discovery.hits,
-      matched.automatic = true ∧ matched.projectionWork = demand ∧
+      matched.automatic = true ∧
+      discovery.view.quotient.toEquality.same matched.projectionWork demand = true ∧
       matched.projectedEdge.relation = edge.relation ∧
       matched.judgment.direction = .pastWorkInsideCurrentDemand ∧
       matched.judgment.reusableOutcome = true ∧
@@ -1495,7 +1501,11 @@ theorem extraction_completed_has_match {discovery : Discovery} {demand : Value}
     rw [← matchJudgment, delivered]
   have applicable := completed_match_is_forward_and_reusable completed
   have grounded := completed_match_has_local_subwork completed
-  exact ⟨matched, hit, automatic, matchDemand.symm.trans demandEq,
+  have sameDemand : discovery.view.quotient.toEquality.same
+      matched.projectionWork demand = true := by
+    rw [← matchDemand]
+    exact demandEq
+  exact ⟨matched, hit, automatic, sameDemand,
     matchRelation.symm.trans relationEq, applicable.1, applicable.2,
     grounded.1, grounded.2.1, grounded.2.2.1, grounded.2.2.2,
     (extraction discovery).prior_visible _
@@ -1507,7 +1517,8 @@ theorem extraction_advisory_has_match {discovery : Discovery} {demand : Value}
     (used : (demand, edge) ∈
       (extraction discovery).selection.advisoryUses) :
     ∃ matched ∈ discovery.hits,
-      matched.automatic = true ∧ matched.projectionWork = demand ∧
+      matched.automatic = true ∧
+      discovery.view.quotient.toEquality.same matched.projectionWork demand = true ∧
       matched.projectedEdge.relation = edge.relation ∧
       matched.judgment.delivery = .advisory := by
   have valid := Extract.runWithPolicy_sound discovery.view.graph
@@ -1517,7 +1528,11 @@ theorem extraction_advisory_has_match {discovery : Discovery} {demand : Value}
     OutcomePolicy.admitted_delivery_witness sound.2.2 (by decide)
   obtain ⟨matched, hit, automatic, matchDemand, matchRelation, matchJudgment⟩ :=
     admission_has_automatic_match member
-  exact ⟨matched, hit, automatic, matchDemand.symm.trans demandEq,
+  have sameDemand : discovery.view.quotient.toEquality.same
+      matched.projectionWork demand = true := by
+    rw [← matchDemand]
+    exact demandEq
+  exact ⟨matched, hit, automatic, sameDemand,
     matchRelation.symm.trans relationEq, matchJudgment ▸ delivered⟩
 
 end Eggshell.Matcher

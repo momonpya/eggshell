@@ -74,6 +74,8 @@ structure Handoff where
   text : String
   reason : String
   deliveredGraphs : List String
+  /-- Lossless relation roots visible to the receiving native turn. -/
+  roots : List Value
   completed : Nat
   advisory : Nat
   localUnions : Nat
@@ -571,6 +573,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
           s!"saturation-passes={discovery.passes} " ++
           s!"covered-fragments={coveredFragments.length} blocks-current={blocksCurrent}"
         deliveredGraphs := deliveredNow
+        roots := visibleRelations
         completed
         advisory
         localUnions := discovery.view.localUnions.length
@@ -634,6 +637,7 @@ def manualHandoff (selection : Config.Selection) (current : String)
         text := assemble header footer (fitted.map render)
         reason := s!"manual-roots={fitted.length}"
         deliveredGraphs := fitted.map ("g:" ++ relationKey ·)
+        roots := fitted
         completed := 0
         advisory := fitted.length
         localUnions := 0

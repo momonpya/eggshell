@@ -82,7 +82,7 @@ theorem local_union_resaturates_into_prior_work :
       some ([priorResult], [currentWork]) := by
   native_decide
 
-def advisoryPolicy : OutcomePolicy := .admitted [{
+def advisoryPolicy : OutcomePolicy := .admitted .exact [{
   demand := currentWork
   relation := priorWorkOutcome.relation
   judgment := {
@@ -99,6 +99,23 @@ theorem advisory_is_visible_without_erasure :
         (extraction.priorOutcomes, extraction.advisoryOutcomes,
           extraction.residual)) =
       some ([], [priorResult], [currentWork]) := by
+  native_decide
+
+/-- Union may collapse equivalent Work nodes, but never their distinct Outcomes. -/
+theorem union_equivalent_admission_remains_visible :
+    (RunView.make? unionWorkGraph [priorWork, currentWork, priorResult]
+      [] [localIdentity]).map (fun view =>
+        let policy : OutcomePolicy := .admitted view.quotient.toEquality [{
+          demand := priorWork
+          relation := priorWorkOutcome.relation
+          judgment := {
+            direction := .overlapping
+            reusableOutcome := true
+          }
+        }]
+        let extraction := view.extractWith policy currentWork
+        (extraction.advisoryOutcomes, extraction.residual)) =
+      some ([priorResult], [currentWork]) := by
   native_decide
 
 def semanticLeafA : Value := .atom (.mk #[10])

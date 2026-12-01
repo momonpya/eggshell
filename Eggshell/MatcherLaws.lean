@@ -150,7 +150,7 @@ theorem semantic_retrieval_does_not_union_or_complete :
           extraction.priorOutcomes.contains multilingualResult,
           extraction.advisoryOutcomes.contains multilingualResult,
           extraction.residual.length)) =
-      some (0, 0, false, true, 1) := by
+      some (0, 1, false, true, 1) := by
   native_decide
 
 /-- Matching keeps the durable Outcome owner instead of assigning it to a substring. -/
@@ -167,7 +167,7 @@ def evidenceOutcome : OutcomeEdge :=
   .make evidenceWork evidenceResult [] (by simp) (by simp [maxOutcomeObservations])
 def unrelatedCurrent : Value := .text "read a new ACPI table"
 
-/-- Native result text alone cannot enter Demand or become Work identity. -/
+/-- Native result text may advise, but cannot enter Demand or become Work identity. -/
 theorem native_result_is_advisory_not_a_local_union :
     (discoverWithEvidence unrelatedCurrent [evidenceOutcome.relation]
       "read a new ACPI table" "shared_result_symbol appeared").map (fun discovery =>
@@ -175,7 +175,7 @@ theorem native_result_is_advisory_not_a_local_union :
         (discovery.view.localUnions.length,
           extraction.priorOutcomes,
           extraction.advisoryOutcomes.contains evidenceResult)) =
-      some (0, [], false) := by
+      some (0, [], true) := by
   native_decide
 
 def secondObserved : OutcomeEdge :=
@@ -302,7 +302,7 @@ theorem local_union_resaturates_newly_demanded_subwork :
         extraction.priorOutcomes.contains parentResult,
         extraction.priorOutcomes.contains childResult,
         extraction.advisoryOutcomes.contains parentResult)) =
-      some (2, 2, false, true, false) := by
+      some (2, 2, false, true, true) := by
   native_decide
 
 def historicalTurn : Value :=
@@ -346,6 +346,20 @@ theorem parent_turn_fragment_is_not_automatic :
       (discovery.hits.find? fun matched =>
         matched.edge.relation == historicalTurnOutcome.relation).map
           (·.automatic)) = some false := by
+  native_decide
+
+/-- Intrinsic alignment may refine identity without erasing semantic advisory retrieval. -/
+theorem semantic_advice_survives_intrinsic_alignment :
+    let values := [historicalTurnOutcome.relation, historicalTurnFrame.relation]
+    (discoverNominated (.text "TSC") values "TSC"
+      [historicalTurnOutcome.relation]).map (fun discovery =>
+        let retrieved := discovery.hits.any fun matched =>
+          matched.edge.relation == historicalTurnOutcome.relation &&
+            matched.retrieved && matched.automatic
+        let extraction := Matcher.extraction discovery
+        (retrieved,
+          extraction.advisoryOutcomes.contains historicalTurnResult)) =
+      some (true, true) := by
   native_decide
 
 def advisoryParent : Value :=

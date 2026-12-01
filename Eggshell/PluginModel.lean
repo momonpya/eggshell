@@ -20,10 +20,16 @@ structure ThreadState where
   nextProfile : Option String := none
   nextProjection : Option Projection := none
   deliveredGraphs : List String := []
+  /-- Lossless relation roots currently visible in native history. -/
+  visibleRoots : List String := []
   /-- Native history may have discarded previously visible staged Outcomes. -/
   afterCompaction : Bool := false
   lastHandoff : String := ""
   lastReason : String := ""
+  /-- Retry terminal App Server limit failures unless this thread opts out. -/
+  retryAutomatically : Bool := true
+  /-- Every ordinary user turn or explicit cancellation invalidates an older retry lease. -/
+  retryGeneration : Nat := 0
   deriving Repr, ToJson, FromJson
 
 structure ToolEvent where
@@ -36,6 +42,10 @@ structure ToolEvent where
 structure PendingTurn where
   sessionId : String
   turnId : String
+  /-- Stable logical investigation across physical Codex episodes. -/
+  investigationId : String := ""
+  /-- Current physical Codex episode. -/
+  episodeId : String := ""
   cwd : String
   prompt : String
   profile : String
@@ -45,6 +55,8 @@ structure PendingTurn where
   handoffChars : Nat
   localUnion : Bool := true
   projection : Projection
+  /-- Exact relation encodings actually visible to this turn. -/
+  upstreamRoots : List String := []
   /--
   Native occurrences awaiting a possible PostToolUse result. Codex may omit the
   terminal hook, so this state is correlation only and never execution authority.
@@ -56,11 +68,18 @@ structure PendingTurn where
 
 structure Promotion where
   outcomeRelations : List Value
+  receipt : Value
+  parentOutcome : Option Value
+  decomposition : Value
 
 structure SessionFiles where
   directory : System.FilePath
   state : System.FilePath
   pending : System.FilePath
+  /-- Non-authoritative rolling App Server telemetry. -/
+  usage : System.FilePath
+  /-- Last promoted, non-semantic continuation checkpoint. -/
+  continuation : System.FilePath
   lock : System.FilePath
 
 def safeSession (session : String) : Except String String :=
@@ -88,6 +107,8 @@ def sessionFiles (session : String) : IO SessionFiles := do
     directory
     state := directory / "state.json"
     pending := directory / "pending.json"
+    usage := directory / "usage.json"
+    continuation := directory / "continuation.json"
     lock := directory / "state"
   }
 
@@ -283,7 +304,7 @@ def compile (graph : Graph) (pending : PendingTurn) (target : String) :
   let task := Value.text pending.prompt
   let (outcomeRelations, all) ← compileOperationGraph pending
   let targetValue := Value.text target
-  let (values, promotedOutcomes) ← match pending.finalMessage with
+  let (values, promotedOutcomes, receipt, parentOutcome) ← match pending.finalMessage with
     | some finalMessage =>
         let result := Value.text finalMessage
         let turnOccurrence ← relation? .occurrence [
@@ -295,14 +316,15 @@ def compile (graph : Graph) (pending : PendingTurn) (target : String) :
           .exact parentOutcome, .exact all, .exact targetValue]
         pure
           ((outcomeRelations ++ [all, parentOutcome, receipt]).eraseDups,
-            outcomeRelations ++ [parentOutcome])
+            outcomeRelations ++ [parentOutcome], receipt, some parentOutcome)
     | none =>
         if pending.tools.isEmpty then
           throw "cannot promote an interrupted turn without observed outcomes"
         let receipt ← relation? .receipt [
           .exact session, .exact turn, .exact task, .exact cwd,
           .exact all, .exact targetValue, .exact (.text "interrupted before final response")]
-        pure ((outcomeRelations ++ [all, receipt]).eraseDups, outcomeRelations)
+        pure ((outcomeRelations ++ [all, receipt]).eraseDups,
+          outcomeRelations, receipt, none)
   /-
   Only authoritative relation roots are stored. Their structural Values contain
   every Atom and occurrence, so duplicating that closure as top-level records
@@ -316,6 +338,9 @@ def compile (graph : Graph) (pending : PendingTurn) (target : String) :
         transaction
         promotion := {
           outcomeRelations := promotedOutcomes
+          receipt
+          parentOutcome
+          decomposition := all
         }
         transaction_authority := source.1
         transaction_revision := source.2

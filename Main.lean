@@ -14,6 +14,8 @@ def main (arguments : List String) : IO UInt32 := do
   | ["codex-daemon", "shutdown"] => do
       Eggshell.Plugin.Daemon.shutdown
       pure 0
+  | ["codex-recovery", session, thread, endpoint, owner] =>
+      Eggshell.Plugin.Recovery.observer session thread endpoint owner
   | ["egg", "init"] => Eggshell.Install.initCommand
   | "egg" :: rest => Eggshell.Plugin.eggControl rest
   | ["init"] => Eggshell.Install.initCommand

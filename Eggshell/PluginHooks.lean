@@ -1,7 +1,9 @@
 module
 
 public import Eggshell.Handoff
+public import Eggshell.Continuation
 public import Eggshell.MiniLM
+public import Eggshell.Recovery
 
 @[expose] public section
 
@@ -57,8 +59,27 @@ def pendingSelection (pending : PendingTurn) : Config.Selection :=
 def addDeliveredGraphs (state : ThreadState) (keys : List String) : ThreadState :=
   { state with deliveredGraphs := (state.deliveredGraphs ++ keys).eraseDups }
 
+def addVisibleRoots (state : ThreadState) (roots : List Value) : ThreadState :=
+  { state with visibleRoots :=
+      (state.visibleRoots ++ roots.map valueEncoding).eraseDups }
+
+/-- Promotion does not prove visibility after native-history compaction. The
+    promoted graph remains eligible for the next handoff in that delivery epoch. -/
+def rememberNativePromotion (state : ThreadState) (relations : List Value) : ThreadState :=
+  if state.afterCompaction then state else
+    addVisibleRoots (addDeliveredGraphs state
+      (relations.map nativeHistoryKey)) relations
+
+@[simp] theorem compacted_promotion_stays_undelivered
+    (state : ThreadState) (compacted : state.afterCompaction = true)
+    (relations : List Value) :
+    (rememberNativePromotion state relations).deliveredGraphs = state.deliveredGraphs ∧
+      (rememberNativePromotion state relations).visibleRoots = state.visibleRoots := by
+  simp [rememberNativePromotion, compacted]
+
 def recordHandoff (state : ThreadState) (handoff : Handoff) : ThreadState :=
-  { (addDeliveredGraphs state handoff.deliveredGraphs) with
+  { (addVisibleRoots (addDeliveredGraphs state handoff.deliveredGraphs)
+      handoff.roots) with
     lastHandoff := handoff.text
     lastReason := handoff.reason }
 
@@ -82,21 +103,26 @@ def resolveDefault (files : SessionFiles) (state : ThreadState)
       A disconnected turn has no parent result, but every terminal PostToolUse
       already recorded a real Work→Outcome edge. Preserve those observations
       with their open remainder; unresolved in-flight calls never enter the
-      compiler. Recovered Outcomes are deliberately not marked delivered,
-      because native history may have disappeared with the connection.
+      compiler. They remain delivered for this Codex thread because reconnect
+      and automatic continuation resume that same native history. Compaction
+      clears `deliveredGraphs`, while a different session has independent state.
       -/
-      if !pending.tools.isEmpty then
+      let nextState ← if !pending.tools.isEmpty then
         if let some target := pending.write then
-          let _ ← promote pending (System.FilePath.mk target)
+          let promotion ← promote pending (System.FilePath.mk target)
+          let _ ← Continuation.write files pending promotion
+          pure (rememberNativePromotion state promotion.outcomeRelations)
+        else pure state
+      else pure state
       removeIfExists files.pending
-      pure state
+      pure nextState
   | some _ =>
       let nextState ← match pending.write with
         | none => pure state
         | some target =>
             let promotion ← promote pending (System.FilePath.mk target)
-            pure (addDeliveredGraphs state
-              (promotion.outcomeRelations.map nativeHistoryKey))
+            let _ ← Continuation.write files pending promotion
+            pure (rememberNativePromotion state promotion.outcomeRelations)
       removeIfExists files.pending
       pure nextState
 
@@ -108,36 +134,53 @@ def sessionStart (input : Json) : IO String := do
         writeJson files.state {
           state with
           deliveredGraphs := []
+          visibleRoots := []
           afterCompaction := true
           lastHandoff := ""
           lastReason := "compacted; graph may be resent"
         }
       pure emptyHook
-  else withSession session fun files => do
-    let cwd := System.FilePath.mk ((optionalString input "cwd").getD ".")
-    let config ← configFromHook input cwd
-    if let some config := config then
-      if !(← files.state.pathExists) then
-        writeJson files.state (defaultState config)
-    let pending ← (readJson? files.pending : IO (Option PendingTurn))
-    pure <| match pending with
-      | some pending =>
-          if pending.finalMessage.isSome then
-            systemMessage "Eggshell recovered a sealed staged turn; use !egg keep or !egg drop."
-          else emptyHook
-      | none => emptyHook
+  else do
+    let output ← withSession session fun files => do
+      let cwd := System.FilePath.mk ((optionalString input "cwd").getD ".")
+      let config ← configFromHook input cwd
+      if let some config := config then
+        if !(← files.state.pathExists) then
+          writeJson files.state (defaultState config)
+      let pending ← (readJson? files.pending : IO (Option PendingTurn))
+      pure <| match pending with
+        | some pending =>
+            if pending.finalMessage.isSome then
+              systemMessage "Eggshell recovered a sealed staged turn; use !egg keep or !egg drop."
+            else emptyHook
+        | none => emptyHook
+    Recovery.register session input
+    pure output
 
 def userPromptSubmit (input : Json) : IO String := do
   let session ← IO.ofExcept (requiredString input "session_id")
   let turn ← IO.ofExcept (requiredString input "turn_id")
   let cwd := System.FilePath.mk (← IO.ofExcept (requiredString input "cwd"))
   let prompt ← IO.ofExcept (requiredString input "prompt")
+  /-
+  Automatic recovery wraps the original request in a transport instruction.
+  That envelope is control data, not a new Work.  Matching, open-remainder
+  construction, and persistence therefore share the recovered root surface.
+  -/
+  let workPrompt := Recovery.originalPrompt prompt
   withSession session fun files => do
     let config? ← configFromHook input cwd
     let some config := config? | pure emptyHook
     let mut state := (← (readJson? files.state : IO (Option ThreadState))).getD
       (defaultState config)
-    if let some pending ← (readJson? files.pending : IO (Option PendingTurn)) then
+    let previous ← (readJson? files.pending : IO (Option PendingTurn))
+    let recovery ← Recovery.readStatus files
+    let continuation := previous.any fun pending =>
+      recovery.ticket.any fun ticket => ticket.acceptsContinuation pending prompt
+    let investigation := if continuation then
+      previous.map (fun pending => pending.investigationId) |>.filter (!·.isEmpty)
+    else none
+    if let some pending := previous then
       /-
       A repeated hook for the same turn is idempotent. A distinct turn proves
       that the previous one can no longer receive a final response here, so its
@@ -145,6 +188,11 @@ def userPromptSubmit (input : Json) : IO String := do
       -/
       if pending.turnId == turn then return emptyHook
       state ← resolveDefault files state pending
+    if !continuation then
+      state := { state with retryGeneration := state.retryGeneration + 1 }
+      Recovery.noteUserWork files
+    else
+      Recovery.noteContinuationStarted files turn
     let profileName := state.nextProfile.getD state.profile
     let selection ← match Config.resolve config profileName with
       | .ok selection => pure selection
@@ -152,10 +200,10 @@ def userPromptSubmit (input : Json) : IO String := do
     let projection := state.nextProjection.getD .automatic
     let handoff ← match projection with
       | .automatic =>
-          automaticHandoff selection prompt state.deliveredGraphs false
+          automaticHandoff selection workPrompt state.deliveredGraphs false
             (enableLocalUnion := selection.localUnion)
       | .none => pure none
-      | .roots keys => manualHandoff selection prompt keys
+      | .roots keys => manualHandoff selection workPrompt keys
     let handoff := handoff.bind fun candidate =>
       (recordHandoffWithin selection.handoffChars state candidate).map fun next =>
         (candidate, next)
@@ -171,8 +219,11 @@ def userPromptSubmit (input : Json) : IO String := do
     let pending : PendingTurn := {
       sessionId := session
       turnId := turn
+      investigationId := investigation.getD
+        (Continuation.investigationId session turn)
+      episodeId := session
       cwd := cwd.toString
-      prompt
+      prompt := workPrompt
       profile := selection.label
       semanticMatcher := selection.semanticMatcher
       read := selection.read.map (·.path.toString)
@@ -180,6 +231,7 @@ def userPromptSubmit (input : Json) : IO String := do
       handoffChars := selection.handoffChars
       localUnion := selection.localUnion
       projection
+      upstreamRoots := state.visibleRoots
     }
     writeJson files.state state
     writeJson files.pending pending
@@ -218,6 +270,13 @@ def deliverForWork (session : String) (pending : PendingTurn)
           | none => pure none
           | some next =>
               writeJson files.state next
+              if let some current ←
+                  (readJson? files.pending : IO (Option PendingTurn)) then
+                if current.turnId = pending.turnId then
+                  writeJson files.pending {
+                    current with upstreamRoots :=
+                      (current.upstreamRoots ++ handoff.roots.map valueEncoding).eraseDups
+                  }
               pure (some handoff)
 
 inductive PreToolState where
@@ -314,6 +373,7 @@ def postCompact (input : Json) : IO String := do
       writeJson files.state {
         state with
         deliveredGraphs := []
+        visibleRoots := []
         afterCompaction := true
         lastHandoff := ""
         lastReason := "compacted; graph may be resent"
@@ -351,11 +411,8 @@ def sessionEnd (input : Json) : IO String := do
   withSession session fun files => do
     let some state ← (readJson? files.state : IO (Option ThreadState)) | pure emptyHook
     let some pending ← (readJson? files.pending : IO (Option PendingTurn)) | pure emptyHook
-    if pending.finalMessage.isSome then
-      let state ← resolveDefault files state pending
-      writeJson files.state state
-    else if pending.finalMessage.isNone then
-      removeIfExists files.pending
+    let state ← resolveDefault files state pending
+    writeJson files.state state
     pure emptyHook
 
 def dispatchHook (input : Json) : IO String := do

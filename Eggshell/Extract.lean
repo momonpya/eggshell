@@ -161,25 +161,29 @@ namespace OutcomePolicy
 def allCompleted : OutcomePolicy where
   classify _ _ := .completed
 
-def admitted (admissions : List OutcomeAdmission) : OutcomePolicy where
+def admitted (equality : Equality) (admissions : List OutcomeAdmission) : OutcomePolicy where
   classify demand edge :=
     match admissions.find? (fun admission =>
-        admission.demand == demand && admission.relation == edge.relation) with
+        equality.same admission.demand demand &&
+          admission.relation == edge.relation) with
     | some admission => admission.judgment.delivery
     | none => .irrelevant
 
-theorem admitted_delivery_witness {admissions demand edge delivery}
-    (classified : (admitted admissions).classify demand edge = delivery)
+theorem admitted_delivery_witness {equality admissions demand edge delivery}
+    (classified : (admitted equality admissions).classify demand edge = delivery)
     (visible : delivery ≠ .irrelevant) :
     ∃ admission ∈ admissions,
-      admission.demand = demand ∧ admission.relation = edge.relation ∧
+      equality.same admission.demand demand = true ∧
+        admission.relation = edge.relation ∧
         admission.judgment.delivery = delivery := by
   change (match admissions.find? (fun admission =>
-      admission.demand == demand && admission.relation == edge.relation) with
+      equality.same admission.demand demand &&
+        admission.relation == edge.relation) with
     | some admission => admission.judgment.delivery
     | none => .irrelevant) = delivery at classified
   cases found : admissions.find? (fun admission =>
-      admission.demand == demand && admission.relation == edge.relation) with
+      equality.same admission.demand demand &&
+        admission.relation == edge.relation) with
   | none =>
       simp only [found] at classified
       exact (visible classified.symm).elim

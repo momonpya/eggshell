@@ -91,12 +91,35 @@ require a special prompt, JSON response, footer, or planning step.
 If a connection ends a turn before the final response, Eggshell preserves every
 terminal tool outcome it already observed and keeps the parent work open. A
 reconnect does not require `!egg drop`; operations without a terminal result are
-not invented or stored.
+not invented or stored. That recovered graph is not resent into the same native
+history unless compaction starts a new delivery epoch.
+
+Automatic continuation after a terminal usage, session-budget, or context-limit
+error is enabled by default when Codex is connected to an observable App Server.
+The normal embedded CLI does not expose those failures, so `!egg` reports retry
+as `unavailable` instead of pretending it is active. To opt into recovery without
+a wrapper, run the standard TUI against the same loopback App Server Eggshell
+observes:
+
+```sh
+# terminal 1
+codex app-server --listen ws://127.0.0.1:4500
+
+# terminal 2: the ordinary Codex TUI, not an Eggshell wrapper
+EGGSHELL_APP_SERVER_URL=ws://127.0.0.1:4500 \
+  codex --remote ws://127.0.0.1:4500
+```
+
+Limit retries use increasing delays and do not expire while automatic recovery
+remains enabled. A newer user prompt cancels the waiting retry. Authentication,
+policy, malformed-request, and user-interrupt failures are never retried.
 
 ```text
 !egg              show the active profile and staged turn
 !egg graph         show exactly what Eggshell sent to Codex
 !egg drop          discard the last staged turn
+!egg retry         show retry mode, App Server availability, and pending retry
+!egg retry off     disable automatic retry for this thread
 ```
 
 Run `egg init` once in each project that should keep its own work graph. See the

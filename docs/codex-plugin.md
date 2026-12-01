@@ -241,6 +241,11 @@ Codex already treats a leading `!` as a user shell command rather than a model p
 !egg keep papers      promote it to the named authority
 !egg drop             discard the sealed turn
 !egg inspect          show resolved paths and authority heads
+!egg retry            show retry policy, connection state, and pending failure
+!egg retry auto|off   enable or disable recovery for this thread
+!egg retry now        run a scheduled retry immediately
+!egg retry cancel     cancel the scheduled retry without disabling future ones
+!egg retry reconnect  reconnect after restarting the selected App Server
 ```
 
 State-changing commands normally print one concise line into the conversation. They do not reach the model and do not consume a model turn.
@@ -405,10 +410,58 @@ The stable hook API does not expose hidden chain-of-thought, intermediate assist
 - A repeated hook for the same turn resumes its existing stage. A new turn first
   resolves the interrupted stage, so connection recovery never requires
   `!egg drop`.
+- Recovered Outcomes are not resent into that same thread while native history
+  still contains them. `PostCompact` clears the delivery epoch so they can be
+  restored if compaction removes them; a distinct session has its own epoch.
 - A sealed turn left by abnormal termination remains staged long enough for an
   explicit keep, redirect, or drop; an ordinary next prompt applies its
   snapshotted default policy.
 - One turn can modify only one `.egg`, so promotion is atomic at the authority boundary.
+
+### Automatic limit recovery
+
+Hooks preserve interrupted work, but the stable hook API does not emit a hook for
+a terminal provider or limit error. Automatic continuation therefore has an
+explicit capability boundary: it is available only when the standard Codex TUI
+uses an App Server that Eggshell can observe.
+
+```sh
+# terminal 1
+codex app-server --listen ws://127.0.0.1:4500
+
+# terminal 2
+EGGSHELL_APP_SERVER_URL=ws://127.0.0.1:4500 \
+  codex --remote ws://127.0.0.1:4500
+```
+
+This is still the normal Codex UI. Eggshell is neither a wrapper nor a second
+turn compiler. On `thread/resume`, the observer excludes full turn history and
+requests only a bounded recent summary page. From that page it reads turn IDs,
+status, error classification, and client-generated IDs needed to reconcile a
+lost `turn/start` response. Any display text present in the summary is ignored
+and is never stored or compiled into the graph. Existing
+Plugin hooks remain the sole source of Work, Outcome, and Receipt data. Only
+explicit `ws://` loopback endpoints are accepted.
+The App Server surface is experimental in Codex; an incompatible response is
+kept outside the ready state and never changes `.egg` authority.
+Item bodies, tool output, and token-delta notifications are disabled on the
+observer connection. It handles only lifecycle notifications and JSON-RPC
+responses. Approval and user-input requests remain owned by the attached Codex
+UI; Eggshell never answers them on the user's behalf.
+
+Recovery is `auto` for a new Eggshell thread. A terminal context, session-budget,
+or usage-limit failure schedules another turn with a fixed continuation
+instruction and the original request from the staged turn.
+Limit retries have increasing delays capped at one hour and remain eligible
+until the user disables or cancels them. The observer reconnects to a restarted
+App Server with capped backoff; failed turns classified as transient use a
+bounded retry sequence. Authentication, malformed request, policy,
+sandbox, and explicit interruption failures remain terminal. A new ordinary
+user prompt invalidates any older retry lease before it can start.
+
+Without `EGGSHELL_APP_SERVER_URL` and `codex --remote`, work preservation still
+functions normally, but automatic retry does not. `!egg` and `!egg retry` show
+`retry:auto/unavailable` so the missing capability is visible.
 
 ## Uninstall and retained data
 

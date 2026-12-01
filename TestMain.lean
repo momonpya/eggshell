@@ -1,6 +1,7 @@
 module
 
 public import Eggshell.Install
+public import Eggshell.Validity
 
 @[expose] public section
 
@@ -71,6 +72,536 @@ def testProjectInit : IO Unit := do
     check (toString error |>.contains "already exists")
       "repeated project initialization failed for the wrong reason"
   IO.println "PASS project init creates one ignored local authority"
+
+def testRecoveryPolicy : IO Unit := do
+  let state : ThreadState := { profile := "work" }
+  check state.retryAutomatically
+    "automatic limit recovery is not the thread default"
+  for attempt in [0, 1, 2, 20] do
+    match Recovery.plan true .usageLimit attempt with
+    | .after delay =>
+        check (delay > 0) "a limit retry had no backoff"
+    | .stop => throw (IO.userError "automatic limit recovery exhausted")
+  check (Recovery.plan false .usageLimit 0 = .stop)
+    "disabled recovery still retried a limit"
+  check (Recovery.plan true .terminal 0 = .stop)
+    "a terminal failure became retryable"
+  let notification ← IO.ofExcept <| Lean.Json.parse
+    r#"{"method":"turn/completed","params":{"threadId":"session","turn":{"id":"turn","items":[],"status":"failed","error":{"message":"limit","codexErrorInfo":"usageLimitExceeded"}}}}"#
+  check (Recovery.failedTurn? notification = some {
+      threadId := "session", turnId := "turn", kind := .usageLimit })
+    "App Server usage limit was not classified for recovery"
+  check (Recovery.base64 "hello".toUTF8 = "aGVsbG8=")
+    "WebSocket key base64 encoding is invalid"
+  let continued := Recovery.continuationPrompt "元の要求"
+  check (Recovery.originalPrompt continued = "元の要求")
+    "recovery did not preserve the original request"
+  check (Recovery.originalPrompt
+      (Recovery.continuationPrompt (Recovery.originalPrompt continued)) = "元の要求")
+    "repeated recovery nested its continuation prompt"
+  let continuationPending : PendingTurn := {
+    sessionId := "session"
+    turnId := "root-turn"
+    cwd := "."
+    prompt := "元の要求"
+    profile := "work"
+    semanticMatcher := none
+    read := []
+    write := none
+    handoffChars := 4096
+    projection := .automatic
+  }
+  let continuationTicket := Recovery.makeTicket "session" "root-turn"
+    .usageLimit 0 0 0 .submitting
+  check (continuationTicket.acceptsContinuation continuationPending continued)
+    "a correlated recovery envelope was not accepted"
+  check (!({ continuationTicket with phase := .waiting }).acceptsContinuation
+      continuationPending continued)
+    "a merely similar user prompt inherited a waiting retry lease"
+  check ((Recovery.parseEndpoint "ws://127.0.0.1:4500").isOk)
+    "loopback App Server endpoint was rejected"
+  check (match Recovery.parseEndpoint "ws://example.com:4500" with
+    | .error _ => true
+    | .ok _ => false)
+    "recovery accepted a non-loopback App Server"
+  let activeResponse ← IO.ofExcept <| Lean.Json.parse
+    r#"{"result":{"thread":{"id":"thread-123","status":{"type":"active"}},"initialTurnsPage":{"data":[]}}}"#
+  check ((← IO.ofExcept (Recovery.resumeSnapshot activeResponse "thread-123")).active)
+    "reconnect did not detect an already-running Codex turn"
+  check (!Recovery.compatibleIdentity "hook-session" "different-thread")
+    "mismatched hook and App Server identities were accepted"
+  check (!Recovery.ownerLeaseFresh 20000 {
+      owner := some "stale-owner", ownerStartedAt := some 0 })
+    "an expired observer startup lease remained authoritative"
+  check (match Recovery.resumeSnapshot activeResponse "another-thread" with
+    | .error _ => true
+    | .ok _ => false)
+    "reconnect accepted the wrong App Server thread"
+  let systemErrorResponse ← IO.ofExcept <| Lean.Json.parse
+    r#"{"result":{"thread":{"id":"thread-123","status":{"type":"systemError"}},"initialTurnsPage":{"data":[]}}}"#
+  check (match Recovery.resumeSnapshot systemErrorResponse "thread-123" with
+    | .error _ => true
+    | .ok _ => false)
+    "reconnect replayed work into a non-runnable App Server thread"
+  let boundedResponse ← IO.ofExcept <| Lean.Json.parse
+    r#"{"result":{"thread":{"id":"thread-123","status":{"type":"idle"},"turns":[{"status":"completed"}]},"initialTurnsPage":{"data":[{"id":"accepted-turn","status":"inProgress","items":[{"type":"userMessage","clientId":"stable-client-key","content":[]}]}]}}}"#
+  let bounded ← IO.ofExcept (Recovery.resumeSnapshot boundedResponse "thread-123")
+  check ((bounded.turnForClient "stable-client-key").map (fun turn => turn.id) =
+      some "accepted-turn")
+    "bounded resume page lost the continuation correlation key"
+  let unboundedResponse ← IO.ofExcept <| Lean.Json.parse
+    r#"{"result":{"thread":{"id":"thread-123","status":{"type":"idle"},"turns":[]}}}"#
+  check (match Recovery.resumeSnapshot unboundedResponse "thread-123" with
+    | .error _ => true
+    | .ok _ => false)
+    "recovery accepted an unbounded legacy transcript response"
+
+  let session := "recovery-policy"
+  withSession session fun files => do
+    writeJson files.state ({ profile := "work", retryGeneration := 7 } : ThreadState)
+    writeJson files.pending ({
+      sessionId := session
+      turnId := "failed-turn"
+      cwd := "."
+      prompt := "complete the original request"
+      profile := "work"
+      semanticMatcher := none
+      read := []
+      write := none
+      handoffChars := 4096
+      projection := .automatic
+    } : PendingTurn)
+    Recovery.writeStatus files {
+      owner := some "owner-a"
+      threadId := some "thread-123"
+      connection := "ready"
+    }
+  let failure : Recovery.FailedTurn := {
+    threadId := "thread-123", turnId := "failed-turn", kind := .usageLimit
+  }
+  check (← Recovery.admitFailure session "owner-a" failure)
+    "the first terminal limit notification was not admitted"
+  check (!(← Recovery.admitFailure session "owner-a" failure))
+    "a duplicate terminal notification scheduled a second retry"
+  check (!(← Recovery.admitFailure session "owner-b" {
+      failure with turnId := "different-turn" }))
+    "a stale observer token admitted a failure"
+  let firstTicket ← withSession session fun files => do
+    let status ← Recovery.readStatus files
+    let some ticket := status.ticket |
+      throw (IO.userError "recovery ticket disappeared")
+    pure ticket
+  check (firstTicket.sourceTurn = "failed-turn" && firstTicket.attempt = 0)
+    "the initial recovery lost its stable root turn"
+  check (match firstTicket.afterReconnect (some .inProgress) true with
+    | .keep ticket => ticket.key = firstTicket.key && ticket.phase = .running
+    | .clear => false)
+    "reconnect did not preserve an accepted continuation key"
+  check (firstTicket.afterReconnect (some .completed) false = .clear)
+    "reconnect replayed a completed continuation"
+  withSession session fun files => do
+    let status ← Recovery.readStatus files
+    Recovery.writeStatus files {
+      status with
+      ticket := status.ticket.map fun ticket => {
+        ticket with activeTurn := some "retry-turn", phase := .running
+      }
+    }
+  let retryFailure : Recovery.FailedTurn := {
+    threadId := "thread-123", turnId := "retry-turn", kind := .usageLimit
+  }
+  check (← Recovery.admitFailure session "owner-a" retryFailure)
+    "a continuation's own limit failure could not be retried"
+  withSession session fun files => do
+    let status ← Recovery.readStatus files
+    let some ticket := status.ticket |
+      throw (IO.userError "second recovery ticket disappeared")
+    check (ticket.sourceTurn = "failed-turn" && ticket.attempt = 1 &&
+        ticket.activeTurn.isNone && ticket.key != firstTicket.key)
+      "repeated recovery changed its root or reused a dispatch key"
+  withSession session fun files => do
+    let state ← (readJson? files.state : IO (Option ThreadState))
+    let some state := state | throw (IO.userError "recovery state disappeared")
+    writeJson files.state { state with retryGeneration := state.retryGeneration + 1 }
+  let socket ← Std.Async.TCP.Socket.Client.mk
+  let connection ← Recovery.connection { host := "127.0.0.1", port := 1 } socket
+  check ((← Recovery.dispatchDue connection session "thread-123" "owner-a" 100) = 100)
+    "a retry invalidated by newer user work reached App Server dispatch"
+  withSession session fun files => do
+    let status ← Recovery.readStatus files
+    let pid := (← Std.IO.Process.getId).toUInt64.toNat
+    let now ← IO.monoMsNow
+    Recovery.writeStatus files {
+      status with
+      endpoint := some "ws://127.0.0.1:4500"
+      threadId := some "thread-123"
+      owner := some "live-owner"
+      ownerPid := some pid
+      ownerHeartbeat := some now
+      connection := "ready"
+    }
+    check (!(← Recovery.startObserverLocked files session "thread-123"
+        "ws://127.0.0.1:4500"))
+      "a second observer was spawned for an already-owned session"
+    writeJson files.state ({ profile := "work", retryAutomatically := false } : ThreadState)
+  Recovery.register session (Lean.Json.mkObj [
+    ("_eggshell_app_server_url", "ws://127.0.0.1:4500"),
+    ("_eggshell_thread_id", "thread-123")])
+  withSession session fun files => do
+    let status ← Recovery.readStatus files
+    check (status.owner.isNone && status.connection = "disabled")
+      "SessionStart revived an observer after this thread opted out"
+  IO.println "PASS recovery ownership, deduplication, and cancellation are enforced"
+
+def testUsageObservation : IO Unit := do
+  let firstJson ← IO.ofExcept <| Lean.Json.parse
+    r#"{"method":"thread/tokenUsage/updated","params":{"threadId":"thread-a","turnId":"turn-a","tokenUsage":{"total":{"totalTokens":100,"inputTokens":70,"cachedInputTokens":20,"cacheWriteInputTokens":0,"outputTokens":20,"reasoningOutputTokens":10},"last":{"totalTokens":100,"inputTokens":70,"cachedInputTokens":20,"cacheWriteInputTokens":0,"outputTokens":20,"reasoningOutputTokens":10},"modelContextWindow":200000}}}"#
+  let some first := Usage.notification? firstJson |
+    throw (IO.userError "valid App Server usage notification was rejected")
+  let baseline := Usage.update 1000 first {}
+  check (baseline.recent.isEmpty && Usage.rollingTokens baseline = 0)
+    "a restored cumulative usage sample was charged to the current window"
+  let secondJson ← IO.ofExcept <| Lean.Json.parse
+    r#"{"method":"thread/tokenUsage/updated","params":{"threadId":"thread-a","turnId":"turn-a","tokenUsage":{"total":{"totalTokens":160,"inputTokens":110,"cachedInputTokens":30,"cacheWriteInputTokens":0,"outputTokens":30,"reasoningOutputTokens":20},"last":{"totalTokens":60,"inputTokens":40,"cachedInputTokens":10,"cacheWriteInputTokens":0,"outputTokens":10,"reasoningOutputTokens":10},"modelContextWindow":200000}}}"#
+  let some second := Usage.notification? secondJson |
+    throw (IO.userError "second App Server usage notification was rejected")
+  let advanced := Usage.update 2000 second baseline
+  check (Usage.rollingTokens advanced = 60 && Usage.rollingUpdates advanced = 1)
+    "cumulative usage was not converted to one positive rolling delta"
+  let repeated := Usage.update 3000 second advanced
+  check (Usage.rollingTokens repeated = 60 && Usage.rollingUpdates repeated = 1)
+    "a replayed cumulative usage sample was counted twice"
+  let resetJson ← IO.ofExcept <| Lean.Json.parse
+    r#"{"method":"thread/tokenUsage/updated","params":{"threadId":"thread-a","turnId":"turn-b","tokenUsage":{"total":{"totalTokens":10,"inputTokens":8,"cachedInputTokens":0,"outputTokens":2,"reasoningOutputTokens":0},"last":{"totalTokens":10,"inputTokens":8,"cachedInputTokens":0,"outputTokens":2,"reasoningOutputTokens":0},"modelContextWindow":200000}}}"#
+  let some reset := Usage.notification? resetJson |
+    throw (IO.userError "counter-reset usage notification was rejected")
+  let restarted := Usage.update 4000 reset repeated
+  check (restarted.counterResets = 1 && Usage.rollingTokens restarted = 60)
+    "a cumulative counter reset underflowed or erased recent usage"
+  let expired := Usage.update (2000 + Usage.windowMilliseconds + 1) reset restarted
+  check (expired.recent.isEmpty && Usage.rollingTokens expired = 0)
+    "rolling usage retained an event outside the sixty-second window"
+
+  let authority := testRoot / "usage-authority.egg"
+  Persistence.saveAtomic authority (Graph.empty (Persistence.authorityForPath authority))
+  let before ← IO.FS.readFile authority
+  let files ← sessionFiles "usage-observation"
+  withSession "usage-observation" fun _ => Recovery.recordUsage files first
+  let after ← IO.FS.readFile authority
+  check (before = after && (← files.usage.pathExists))
+    "usage observation changed persistent graph authority"
+  IO.println "PASS rolling usage is replay-safe, reset-safe, and non-authoritative"
+
+def testContentValidity : IO Unit := do
+  let witness : Evidence.ContentWitness := {
+    content := "int stable_clock_read(void) { return 7; }"
+    locatorHints := ["kernel/time/old_clock.c:40-42"]
+  }
+  let receipt : Evidence.Receipt := {
+    evidence := [witness]
+    assumptions := [{ name := "build-mode", value := "x86_64-defconfig" }]
+  }
+  let original : Evidence.Snapshot := {
+    artifacts := [{
+      locator := "kernel/time/old_clock.c:40-42"
+      content := witness.content
+    }]
+    assumptions := [{ name := "build-mode", value := "x86_64-defconfig" }]
+  }
+  let moved : Evidence.Snapshot := {
+    artifacts := [{
+      locator := "arch/x86/kernel/new_clock.c:8-10"
+      content := witness.content
+    }]
+    assumptions := original.assumptions
+  }
+  check (Evidence.resolve original witness = .current && receipt.current original)
+    "same exact content was not current"
+  check (Evidence.resolve moved witness = .relocated && receipt.current moved)
+    "a pure path/line relocation invalidated exact content"
+  let changed : Evidence.Snapshot := {
+    artifacts := [{
+      locator := "kernel/time/old_clock.c:40-42"
+      content := "int stable_clock_read(void) { return 8; }"
+    }]
+    assumptions := original.assumptions
+  }
+  check (Evidence.resolve changed witness = .changed && !receipt.current changed)
+    "changed content remained reusable because its locator matched"
+  let duplicated : Evidence.Snapshot := {
+    artifacts := [
+      { locator := "copy-a.c", content := witness.content },
+      { locator := "copy-b.c", content := witness.content }
+    ]
+    assumptions := original.assumptions
+  }
+  check (Evidence.resolve duplicated witness = .ambiguous &&
+      !receipt.current duplicated)
+    "an ambiguous relocated artifact became current evidence"
+  let changedAssumption : Evidence.Snapshot := {
+    artifacts := original.artifacts
+    assumptions := [{ name := "build-mode", value := "arm64-defconfig" }]
+  }
+  check (!receipt.current changedAssumption)
+    "a changed runtime assumption left evidence current"
+  let baseCheck : Validity.Check := {
+    scopeCompatible := true
+    evidence := receipt
+    snapshot := moved
+    upstream := [.current, .relocated]
+  }
+  check (Validity.decide baseCheck = .completed)
+    "relocated exact evidence could not complete compatible Work"
+  check (Validity.decide { baseCheck with upstream := [.unknown] } = .advisory &&
+      Validity.decide { baseCheck with upstream := [.ambiguous] } = .advisory)
+    "unknown or ambiguous upstream facts completed Work"
+  IO.println "PASS content validity ignores locators but rejects changed or unknown evidence"
+
+def testRecoveryReconciliation : IO Unit := do
+  let session := "recovery-reconciliation"
+  let thread := session
+  let owner := "reconcile-owner"
+  let ticket := Recovery.makeTicket thread "root-turn" .transient 3 2 10 .submitting
+  withSession session fun files => do
+    writeJson files.state ({ profile := "work", retryGeneration := 3 } : ThreadState)
+    writeJson files.pending ({
+      sessionId := session
+      turnId := "root-turn"
+      cwd := "."
+      prompt := "continue preserved work"
+      profile := "work"
+      semanticMatcher := none
+      read := []
+      write := none
+      handoffChars := 4096
+      projection := .automatic
+    } : PendingTurn)
+    Recovery.writeStatus files {
+      owner := some owner
+      threadId := some thread
+      connection := "ready"
+      ticket := some ticket
+    }
+  let accepted : Recovery.ResumeSnapshot := {
+    active := true
+    turns := [{
+      id := "accepted-turn"
+      state := .inProgress
+      clientIds := [ticket.key]
+    }]
+  }
+  Recovery.reconcileSnapshot session thread owner accepted
+  withSession session fun files => do
+    let status ← Recovery.readStatus files
+    let some recovered := status.ticket |
+      throw (IO.userError "accepted recovery disappeared during reconnect")
+    check (recovered.phase = .running &&
+        recovered.activeTurn = some "accepted-turn" &&
+        recovered.key = ticket.key && status.threadActive)
+      "ACK-loss reconciliation would submit the accepted continuation twice"
+  let completed : Recovery.ResumeSnapshot := {
+    active := false
+    turns := [{
+      id := "accepted-turn"
+      state := .completed
+      clientIds := [ticket.key]
+    }]
+  }
+  Recovery.reconcileSnapshot session thread owner completed
+  withSession session fun files => do
+    let status ← Recovery.readStatus files
+    check (status.ticket.isNone && !status.threadActive)
+      "a continuation completed during disconnect was replayed"
+    Recovery.writeStatus files {
+      status with
+      owner := some owner
+      threadId := some thread
+      connection := "ready"
+    }
+  let missedFailure : Recovery.ResumeSnapshot := {
+    active := false
+    turns := [{
+      id := "root-turn"
+      state := .failed .transient
+      clientIds := []
+    }]
+  }
+  Recovery.reconcileSnapshot session thread owner missedFailure
+  withSession session fun files => do
+    let status ← Recovery.readStatus files
+    let some recovered := status.ticket |
+      throw (IO.userError "disconnect hid a terminal turn failure")
+    check (recovered.sourceTurn = "root-turn" && recovered.phase = .waiting)
+      "resume did not recover the exact failed staged turn"
+  IO.println "PASS reconnect reconciles ACK loss, completion, and missed failure"
+
+partial def acceptRecoveryClient (server : Std.Async.TCP.Socket.Server) :
+    IO Std.Async.TCP.Socket.Client := do
+  match ← server.tryAccept with
+  | some client => pure client
+  | none =>
+      IO.sleep 1
+      acceptRecoveryClient server
+
+def recoveryResponse (id : Nat) (result : Lean.Json := Lean.Json.mkObj []) : Lean.Json :=
+  Lean.Json.mkObj [("id", id), ("result", result)]
+
+partial def waitRecoveryCleared (session : String) (attempts : Nat) : IO Unit := do
+  let cleared ← withSession session fun files => do
+    let status ← Recovery.readStatus files
+    pure (status.failedTurn.isNone && !status.waiting && !status.requestInFlight)
+  if cleared then return
+  if attempts = 0 then throw (IO.userError "recovery completion was not observed")
+  IO.sleep 10
+  waitRecoveryCleared session (attempts - 1)
+
+def testRecoveryProtocol : IO Unit := do
+  let session := "recovery-protocol"
+  let thread := "app-thread"
+  let owner := "protocol-owner"
+  withSession session fun files => do
+    writeJson files.state ({ profile := "work" } : ThreadState)
+    writeJson files.pending ({
+      sessionId := session
+      turnId := "failed-turn"
+      cwd := "."
+      prompt := "finish the interrupted investigation"
+      profile := "work"
+      semanticMatcher := none
+      read := []
+      write := none
+      handoffChars := 4096
+      projection := .automatic
+    } : PendingTurn)
+    Recovery.writeStatus files {
+      endpoint := none
+      threadId := some thread
+      owner := some owner
+      connection := "connecting"
+    }
+
+  let server ← Std.Async.TCP.Socket.Server.mk
+  server.bind (Plugin.Daemon.loopback 0)
+  server.listen 1
+  let address ← server.getSockName
+  let endpoint : Recovery.Endpoint := {
+    host := "127.0.0.1", port := address.port.toNat
+  }
+  let serverTask ← IO.asTask do
+    try
+      let client ← acceptRecoveryClient server
+      let _ ← Recovery.receiveUntilHeader client
+      (client.send ("HTTP/1.1 101 Switching Protocols\r\n" ++
+        "Upgrade: websocket\r\nConnection: Upgrade\r\n\r\n").toUTF8).block
+      let connection ← Recovery.connection endpoint client
+      let initializeRequest ← Lean.Json.parse (← Recovery.receiveText connection) |> IO.ofExcept
+      check (Recovery.responseId? initializeRequest = some 1)
+        "recovery observer did not initialize App Server"
+      check (initializeRequest.compress.contains "optOutNotificationMethods")
+        "recovery observer subscribed to high-volume turn content"
+      Recovery.sendJson connection (recoveryResponse 1)
+      let initialized ← Lean.Json.parse (← Recovery.receiveText connection) |> IO.ofExcept
+      check (Recovery.optionalString initialized "method" = some "initialized")
+        "recovery observer omitted initialized notification"
+      let resume ← Lean.Json.parse (← Recovery.receiveText connection) |> IO.ofExcept
+      check (Recovery.responseId? resume = some 2)
+        "recovery observer did not resume its exact thread"
+      check (resume.compress.contains "\"excludeTurns\":true" &&
+          resume.compress.contains "\"itemsView\":\"summary\"" &&
+          resume.compress.contains "\"limit\":16")
+        "recovery observer requested unbounded transcript history"
+      Recovery.sendJson connection <| recoveryResponse 2 <| Lean.Json.mkObj [
+        ("thread", Lean.Json.mkObj [
+          ("id", thread), ("status", Lean.Json.mkObj [("type", "idle")]),
+          ("turns", Lean.Json.arr #[])]),
+        ("initialTurnsPage", Lean.Json.mkObj [("data", Lean.Json.arr #[])])]
+      /- Usage telemetry must travel through the same long-lived observer as
+         recovery. The first cumulative sample establishes a baseline; only
+         the positive delta belongs to this observation window. -/
+      let usageBaseline ← Lean.Json.parse
+        r#"{"method":"thread/tokenUsage/updated","params":{"threadId":"app-thread","turnId":"failed-turn","tokenUsage":{"total":{"totalTokens":100,"inputTokens":70,"cachedInputTokens":20,"cacheWriteInputTokens":0,"outputTokens":20,"reasoningOutputTokens":10},"last":{"totalTokens":100,"inputTokens":70,"cachedInputTokens":20,"cacheWriteInputTokens":0,"outputTokens":20,"reasoningOutputTokens":10},"modelContextWindow":200000}}}"#
+        |> IO.ofExcept
+      let usageAdvanced ← Lean.Json.parse
+        r#"{"method":"thread/tokenUsage/updated","params":{"threadId":"app-thread","turnId":"failed-turn","tokenUsage":{"total":{"totalTokens":160,"inputTokens":110,"cachedInputTokens":30,"cacheWriteInputTokens":0,"outputTokens":30,"reasoningOutputTokens":20},"last":{"totalTokens":60,"inputTokens":40,"cachedInputTokens":10,"cacheWriteInputTokens":0,"outputTokens":10,"reasoningOutputTokens":10},"modelContextWindow":200000}}}"#
+        |> IO.ofExcept
+      Recovery.sendJson connection usageBaseline
+      Recovery.sendJson connection usageAdvanced
+      let failure ← Lean.Json.parse
+        r#"{"method":"turn/completed","params":{"threadId":"app-thread","turn":{"id":"failed-turn","items":[],"status":"failed","error":{"message":"context","codexErrorInfo":"contextWindowExceeded"}}}}"#
+        |> IO.ofExcept
+      /- A duplicate notification must still produce exactly one turn/start. -/
+      Recovery.sendJson connection failure
+      Recovery.sendJson connection failure
+      /- The observer must still service WebSocket control frames while the
+         retry deadline is waiting. -/
+      Recovery.sendFrame connection 9 "alive".toUTF8
+      let pong ← Recovery.receiveFrame connection
+      check (pong.opcode = 10 && pong.payload = "alive".toUTF8)
+        "retry backoff blocked the App Server WebSocket"
+      let compact ← Lean.Json.parse (← Recovery.receiveText connection) |> IO.ofExcept
+      check (Recovery.responseId? compact = some 100 &&
+          Recovery.optionalString compact "method" = some "thread/compact/start")
+        "context recovery skipped mandatory compaction"
+      Recovery.sendJson connection (recoveryResponse 100)
+      let compactStarted ← Lean.Json.parse
+        r#"{"method":"turn/started","params":{"threadId":"app-thread","turn":{"id":"compact-turn","items":[],"status":"inProgress","error":null}}}"#
+        |> IO.ofExcept
+      Recovery.sendJson connection compactStarted
+      let compactedItem ← Lean.Json.parse
+        r#"{"method":"item/completed","params":{"threadId":"app-thread","turnId":"compact-turn","item":{"id":"compact-item","type":"contextCompaction"}}}"#
+        |> IO.ofExcept
+      Recovery.sendJson connection compactedItem
+      let compactCompleted ← Lean.Json.parse
+        r#"{"method":"turn/completed","params":{"threadId":"app-thread","turn":{"id":"compact-turn","items":[{"id":"compact-item","type":"contextCompaction"}],"status":"completed","error":null}}}"#
+        |> IO.ofExcept
+      Recovery.sendJson connection compactCompleted
+      let retry ← Lean.Json.parse (← Recovery.receiveText connection) |> IO.ofExcept
+      check (Recovery.responseId? retry = some 101 &&
+          Recovery.optionalString retry "method" = some "turn/start")
+        "compacted context failure did not start one continuation turn"
+      let input := retry.getObjValD "params" |>.getObjValD "input"
+      check (input.compress.contains "finish the interrupted investigation")
+        "continuation lost the staged original request"
+      let clientKey := Recovery.optionalString (retry.getObjValD "params")
+        "clientUserMessageId"
+      check clientKey.isSome "continuation omitted its stable client correlation key"
+      Recovery.sendJson connection <| recoveryResponse 101 <| Lean.Json.mkObj [
+        ("turn", Lean.Json.mkObj [
+          ("id", "continued-turn"), ("items", Lean.Json.arr #[]),
+          ("status", "inProgress")])]
+      let completed ← Lean.Json.parse
+        r#"{"method":"turn/completed","params":{"threadId":"app-thread","turn":{"id":"continued-turn","items":[],"status":"completed","error":null}}}"#
+        |> IO.ofExcept
+      Recovery.sendJson connection completed
+      waitRecoveryCleared session 200
+      withSession session fun files => do
+        let status ← Recovery.readStatus files
+        Recovery.writeStatus files {
+          status with
+          owner := none
+          ownerPid := none
+          ownerStartedAt := none
+          ownerHeartbeat := none
+        }
+      pure retry
+    catch error =>
+      withSession session fun files =>
+        Recovery.invalidateObserver files "protocol fixture failed"
+      throw error
+
+  let result ← Recovery.supervise session thread owner endpoint
+  check (result = 0) "recovery observer did not stop after ownership revocation"
+  let retry ← IO.ofExcept (← IO.wait serverTask)
+  check (Recovery.responseId? retry = some 101)
+    "fake App Server observed more than one retry request"
+  withSession session fun files => do
+    let status ← Recovery.readStatus files
+    check (status.attempt = 0 && !status.waiting && !status.requestInFlight)
+      "successful continuation did not clear retry state"
+    let usage ← Recovery.readUsage files
+    check (Usage.rollingTokens usage = 60 && Usage.rollingUpdates usage = 1)
+      "App Server observer did not persist the cumulative usage delta"
+  IO.println "PASS App Server failure becomes exactly one successful continuation"
 
 def testNativeWorkUnits : IO Unit := do
   let atomic : ToolEvent := {
@@ -324,6 +855,17 @@ def testLocalUnion : IO Unit := do
   let promotion ← promote seed testEgg
   check (promotion.outcomeRelations.length = 3)
     "turn compiler did not persist native invocation and parent Outcomes"
+  let continuation := Continuation.fromPromotion seed promotion
+  check continuation.resolved
+    "promotion did not produce a resolved continuation head"
+  let frame ← IO.ofExcept continuation.minimumFrame
+  check (frame.contains seed.prompt && frame.contains "OPEN FRONTIER" &&
+      continuation.fits 1000000 && !continuation.fits 1)
+    "continuation frame lost its root Work or ignored its whole-frame budget"
+  let some firstSeedTool := seed.tools.head? |
+    throw (IO.userError "seed lost its first native Work")
+  check (!frame.contains (canonicalToolWork firstSeedTool))
+    "a completed episode replayed child history behind its parent Outcome"
   let graph ← Persistence.load testEgg
   let workGraph := WorkGraph.fromValues graph.values
   let corpus := Matcher.Corpus.build LogicalText.logicalNormalizer workGraph
@@ -682,8 +1224,8 @@ def testOperationBoundaryLookup : IO Unit := do
   let some partialAdvice ← automaticHandoff selection
       (canonicalToolWork connectedPartial) [] true |
     throw (IO.userError "a distinctively anchored prior fragment was not delivered")
-  check (partialAdvice.completed > 0 && partialAdvice.advisory = 0 &&
-      partialAdvice.blocksCurrent && !partialAdvice.coveredFragments.isEmpty)
+  check (partialAdvice.completed > 0 && partialAdvice.blocksCurrent &&
+      !partialAdvice.coveredFragments.isEmpty)
     "a complete grounded native clause did not erase only its matching Work"
   let repeatedPartial ← automaticHandoff selection
     (canonicalToolWork connectedPartial) partialAdvice.deliveredGraphs true
@@ -901,11 +1443,18 @@ read = []
   check (optedOut.semanticMatcher.isNone && optedOut.semanticMatcherWasSet)
     "project opt-out did not override a configured global semantic matcher"
   let hook := Lean.Json.mkObj [("cwd", "/project")]
-  let attached := Plugin.Daemon.attachClientConfig hook (some "/project/explicit.toml")
+  let attached := Plugin.Daemon.attachClientEnvironment hook
+    (some "/project/explicit.toml") (some "ws://127.0.0.1:4500")
+    (some "thread-123")
   check (Plugin.optionalString attached "_eggshell_config" =
       some "/project/explicit.toml")
     "hook client did not carry its per-session authority configuration"
-  check (Plugin.Daemon.attachClientConfig hook none == hook)
+  check (Plugin.optionalString attached "_eggshell_app_server_url" =
+      some "ws://127.0.0.1:4500")
+    "hook client did not carry its explicit App Server endpoint"
+  check (Plugin.optionalString attached "_eggshell_thread_id" = some "thread-123")
+    "hook client did not carry the App Server thread identity"
+  check (Plugin.Daemon.attachClientEnvironment hook none none none == hook)
     "hook client mutated requests without an explicit configuration"
   let projectRoot := testRoot / "project-matcher-rejection"
   IO.FS.createDirAll projectRoot
@@ -1191,6 +1740,11 @@ def testHooks : IO Unit := do
     "independent session did not receive completed prior operation"
   check (first.contains "Replan the call" && first.contains "completed prior native Work")
     "one-shot operation replanning was not explained to the agent"
+  let sessionTwo ← sessionFiles "session-two"
+  let some pendingTwo ← (readJson? sessionTwo.pending : IO (Option PendingTurn)) |
+    throw (IO.userError "handoff lost the receiving pending turn")
+  check (!pendingTwo.upstreamRoots.isEmpty)
+    "the exact relation roots visible to a turn were not snapshotted"
   let second ← dispatchHook preTool
   check (!second.contains "permissionDecision")
     "an unchanged Outcome subtree triggered twice before compaction"
@@ -1275,6 +1829,10 @@ def testHooks : IO Unit := do
     "{\"hook_event_name\":\"SessionEnd\",\"session_id\":\"session-six\"}")
   check (!( ← sessionSix.pending.pathExists))
     "fail-soft turn did not promote its observed work"
+  let some continuationSix ← Continuation.read? sessionSix |
+    throw (IO.userError "promotion did not persist its continuation head")
+  check continuationSix.resolved
+    "persisted continuation head was unresolved"
   let failSoftGraph ← Persistence.load hookEgg
   let failSoftNodes := failSoftGraph.values.flatMap Value.nodes
   let observedTool : ToolEvent := {
@@ -1337,6 +1895,8 @@ def testHooks : IO Unit := do
     ("prompt", "Continue from the interrupted probe")])
   check (!continued.contains "\"decision\":\"block\"")
     "a recovered partial turn blocked subsequent work"
+  check (!continued.contains "interrupted_observed_62d1")
+    "same-thread recovery resent graph already present in native history"
   let some continuedPending ←
       (readJson? interruptedFiles.pending : IO (Option PendingTurn)) |
     throw (IO.userError "recovery did not start the next staged turn")
@@ -1361,9 +1921,68 @@ def testHooks : IO Unit := do
       (.text "printf interrupted_unobserved_b87e"))
     "connection recovery promoted an operation without a terminal result"
 
+  /- Compaction changes the delivery epoch before an interrupted stage is
+     promoted. Promotion must not immediately hide that newly recoverable graph. -/
+  let compactedSession := "session-interrupted-compacted"
+  let compactedPrompt := "Inspect the compacted interrupted probe"
+  let _ ← dispatchHook (Lean.Json.mkObj [
+    ("hook_event_name", "SessionStart"), ("session_id", compactedSession),
+    ("cwd", cwd)])
+  let _ ← dispatchHook (Lean.Json.mkObj [
+    ("hook_event_name", "UserPromptSubmit"), ("session_id", compactedSession),
+    ("turn_id", "compacted-root"), ("cwd", cwd), ("prompt", compactedPrompt)])
+  let _ ← dispatchHook (← hookJson
+    "{\"hook_event_name\":\"PostToolUse\",\"session_id\":\"session-interrupted-compacted\",\"turn_id\":\"compacted-root\",\"tool_name\":\"shell\",\"tool_use_id\":\"compacted-observed\",\"tool_input\":{\"command\":\"printf compacted_observed_193a\"},\"tool_response\":{\"output\":\"compacted_observed_193a\"}}")
+  let _ ← dispatchHook (Lean.Json.mkObj [
+    ("hook_event_name", "PostCompact"), ("session_id", compactedSession)])
+  withSession compactedSession fun files => do
+    let state ← (readJson? files.state : IO (Option ThreadState))
+    let some state := state |
+      throw (IO.userError "compacted recovery state disappeared")
+    Recovery.writeStatus files {
+      ticket := some (Recovery.makeTicket compactedSession "compacted-root"
+        .contextLimit state.retryGeneration 0 0 .submitting)
+      connection := "ready"
+    }
+  let compactedContinuation ← dispatchHook (Lean.Json.mkObj [
+    ("hook_event_name", "UserPromptSubmit"), ("session_id", compactedSession),
+    ("turn_id", "compacted-continuation"), ("cwd", cwd),
+    ("prompt", Recovery.continuationPrompt compactedPrompt)])
+  check (compactedContinuation.contains "additionalContext" &&
+      compactedContinuation.contains "compacted_observed_193a")
+    "compaction-era promotion hid the interrupted graph from its continuation"
+
+  /- SessionEnd follows the same partial-turn compiler instead of discarding it. -/
+  let endedSession := "session-ended-partial"
+  let endedTool : ToolEvent := {
+    name := "shell"
+    useId := "ended-observed"
+    input := r#"{"command":"printf ended_observed_f31a"}"#
+    response := r#"{"output":"ended_observed_f31a"}"#
+  }
+  let _ ← dispatchHook (Lean.Json.mkObj [
+    ("hook_event_name", "SessionStart"), ("session_id", endedSession),
+    ("cwd", cwd)])
+  let _ ← dispatchHook (Lean.Json.mkObj [
+    ("hook_event_name", "UserPromptSubmit"), ("session_id", endedSession),
+    ("turn_id", "ended-turn"), ("cwd", cwd),
+    ("prompt", "Observe work before the session ends")])
+  let _ ← dispatchHook (← hookJson
+    "{\"hook_event_name\":\"PostToolUse\",\"session_id\":\"session-ended-partial\",\"turn_id\":\"ended-turn\",\"tool_name\":\"shell\",\"tool_use_id\":\"ended-observed\",\"tool_input\":{\"command\":\"printf ended_observed_f31a\"},\"tool_response\":{\"output\":\"ended_observed_f31a\"}}")
+  let _ ← dispatchHook (Lean.Json.mkObj [
+    ("hook_event_name", "SessionEnd"), ("session_id", endedSession)])
+  let endedFiles ← sessionFiles endedSession
+  check (!(← endedFiles.pending.pathExists))
+    "SessionEnd left a partial stage unresolved"
+  let endedGraph ← Persistence.load hookEgg
+  check (endedGraph.values.filterMap OutcomeEdge.fromValue? |>.any fun edge =>
+      edge.work == .text (canonicalToolWork endedTool) &&
+        edge.outcome == .text (canonicalJson endedTool.response))
+    "SessionEnd discarded an observed partial-turn Outcome"
+
   /- A turn interrupted before any terminal tool result has no work to retain. -/
   let emptyRecoverySession := "session-empty-interruption"
-  let beforeEmptyRecovery := recoveredGraph.revision
+  let beforeEmptyRecovery := (← Persistence.load hookEgg).revision
   let _ ← dispatchHook (Lean.Json.mkObj [
     ("hook_event_name", "SessionStart"), ("session_id", emptyRecoverySession),
     ("cwd", cwd)])
@@ -1480,6 +2099,11 @@ def runTests : IO UInt32 := do
     testUnionSuppression
     testConfig
     testProjectInit
+    testRecoveryPolicy
+    testUsageObservation
+    testContentValidity
+    testRecoveryReconciliation
+    testRecoveryProtocol
     testMiniLMDefault
     testMatcherScale
     testPluginBundle
