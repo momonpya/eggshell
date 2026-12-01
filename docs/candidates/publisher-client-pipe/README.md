@@ -1,0 +1,5 @@
+# A detached publisher retained the caller's stderr
+
+During the second-pass LLVM topic 2 trial the native turn reached `completed`, usage was recorded and the project advanced from revision 115 to 116. The child running `egg keep` had exited. The study harness remained blocked collecting its output. On macOS, `lsof` showed the harness's open read descriptor and the detached publisher's descriptor 2 were the two ends of the same pipe. The publisher had redirected only stdin and stdout. Graceful shutdown of that specific publisher released the pipe. The original study process then exited successfully, and a separate audit found the exact question and answer in revision 116.
+
+The isolated change detaches all three standard streams when the client launches the long-lived publisher. The existing endpoint handshake still reports startup failure to the client. The regression check is to capture a real client's output and observe EOF while the publisher is still alive, then query the durable project and shut down the publisher separately.

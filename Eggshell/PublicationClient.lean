@@ -34,7 +34,9 @@ def resolve : IO Daemon.Endpoint := do
       else removeIfExists (root / "endpoint.json")
     let child ← IO.Process.spawn {
       cmd := (← IO.appPath).toString,args := #["codex-publication-daemon"]
-      stdin := .null,stdout := .null,stderr := .inherit,setsid := true }
+      -- The publisher outlives its client. A caller collecting the client's
+      -- stderr must see EOF as soon as that client exits.
+      stdin := .null,stdout := .null,stderr := .null,setsid := true }
     let deadline := (← IO.monoMsNow)+10000
     repeat
       unless (← child.tryWait).isNone do throw (IO.userError "publisher exited during startup")
