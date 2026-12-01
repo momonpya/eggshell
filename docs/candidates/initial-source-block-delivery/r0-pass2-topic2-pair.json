@@ -1,0 +1,163 @@
+{
+  "repetition": 0,
+  "pass": 2,
+  "topic": 2,
+  "sourceRoot": "fdc8942fed11895dfd4cadb63a631ced361bbc35677a6b973cf2b431ba4e0ff9",
+  "inputRevision": 115,
+  "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+  "model": "gpt-5.6-luna",
+  "reasoning": "xhigh",
+  "fresh": {
+    "total": {
+      "cachedInputTokens": 2814464,
+      "inputTokens": 3043646,
+      "outputTokens": 19209,
+      "reasoningOutputTokens": 7507,
+      "totalTokens": 3062855
+    },
+    "observedInclusiveTokens": 3062855,
+    "hookCount": 0,
+    "hookFailures": [],
+    "terminalStatus": "completed",
+    "answerSha256": "0c75505089d0a7f63d6d4dc108890867114c3aaaae8685d505e17226e66dfb75",
+    "protocolPassed": true
+  },
+  "development": {
+    "total": {
+      "cachedInputTokens": 284160,
+      "inputTokens": 352197,
+      "outputTokens": 10898,
+      "reasoningOutputTokens": 8481,
+      "totalTokens": 363095
+    },
+    "observedInclusiveTokens": 363095,
+    "hookCount": 13,
+    "hookFailures": [],
+    "terminalStatus": "completed",
+    "answerSha256": "4d9174ef0effeb4a3734a8e2250c201d8f0f431d54597d2b597aa008d9891325",
+    "protocolPassed": true,
+    "initialBodyMatched": true,
+    "firstHook": {
+      "bytes": 94364,
+      "elapsedMs": 14314,
+      "event": "userPromptSubmit",
+      "sha256": "9ee3e64f77a40b50b5a6b73c23f96dffeeb553ffd78e349ab6bd364c3f278cba",
+      "status": "completed"
+    },
+    "initialEvidence": {
+      "delivered": 0,
+      "eligible": 7,
+      "initiallyUnavailable": [],
+      "missing": [
+        [
+          "toolchain-cache-key"
+        ],
+        [
+          "tracked-input-language"
+        ],
+        [
+          "complete-hlsl-branch-scope"
+        ],
+        [
+          "mode-before-parse-and-config"
+        ],
+        [
+          "clang-cl-pass-through-reparse"
+        ],
+        [
+          "dumpmachine-reports-toolchain-triple"
+        ],
+        [
+          "default-toolchain-selection"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "runtimeSha256": "fafae7b8820d9ced2e4598a5b25ed1297da98b4b8dd1dcc0cf7188071ba27efc"
+  },
+  "candidate": {
+    "total": {
+      "cachedInputTokens": 0,
+      "inputTokens": 45226,
+      "outputTokens": 7527,
+      "reasoningOutputTokens": 6200,
+      "totalTokens": 52753
+    },
+    "observedInclusiveTokens": 52753,
+    "hookCount": 3,
+    "hookFailures": [],
+    "terminalStatus": "completed",
+    "answerSha256": "e053c069d4823f660b854b4bff4806c1072dc552da01df8bf3e969f872e9c707",
+    "protocolPassed": true,
+    "initialBodyMatched": true,
+    "firstHook": {
+      "bytes": 114134,
+      "elapsedMs": 17780,
+      "event": "userPromptSubmit",
+      "sha256": "c917da8482613dc944739e70f18a4e6efbeb8620c9a96d97c2eec6c88e5ed43c",
+      "status": "completed"
+    },
+    "initialEvidence": {
+      "delivered": 0,
+      "eligible": 7,
+      "initiallyUnavailable": [],
+      "missing": [
+        [
+          "toolchain-cache-key"
+        ],
+        [
+          "tracked-input-language"
+        ],
+        [
+          "complete-hlsl-branch-scope"
+        ],
+        [
+          "mode-before-parse-and-config"
+        ],
+        [
+          "clang-cl-pass-through-reparse"
+        ],
+        [
+          "dumpmachine-reports-toolchain-triple"
+        ],
+        [
+          "default-toolchain-selection"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "runtimeSha256": "3e97d0ff7aa1716da57fef7a8d9a6d5ef700642fbd2c9fe0d646480d4ea8246e"
+  },
+  "reductionPercent": 98.27765271291001,
+  "candidateReductionVsCompletedDevelopmentPercent": 85.47129539101337,
+  "candidateReductionVsAllDevelopmentPercentLowerBound": 85.47129539101337,
+  "developmentReductionVsFreshPercentUpperBound": 88.14521092248899,
+  "developmentAllAttempts": {
+    "count": 2,
+    "totalTokens": null,
+    "minimumTokens": 363095,
+    "interrupted": {
+      "scope": {
+        "expectedBodySha256": "aca91f8bea4611b8c122a7fc3e55279b1c1c8adcd6f6ed8464a5f23fc83be3d8",
+        "threadId": "01a22fce-76fc-7f30-9eb3-f620887c35ba",
+        "turnId": "01a22fce-7738-7ad3-8e72-4e8f79dc174c"
+      },
+      "terminalStatus": "interrupted",
+      "usageEvents": 0,
+      "observedInclusiveTokens": null,
+      "finalUsageKnown": false,
+      "initialBodyMatched": false,
+      "firstHook": {
+        "bytes": 94364,
+        "elapsedMs": 15977,
+        "event": "userPromptSubmit",
+        "sha256": "9ee3e64f77a40b50b5a6b73c23f96dffeeb553ffd78e349ab6bd364c3f278cba",
+        "status": "completed"
+      },
+      "issues": []
+    },
+    "reason": "The initial preflight used a different storage profile. The first answer stopped on the body mismatch before any model usage notification arrived."
+  }
+}
