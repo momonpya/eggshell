@@ -57,11 +57,18 @@ def main (args : List String) : IO Unit := do
     | .consumed edge => if consumers.contains edge.consumer then edge.rows.filter (·.file?.isSome) else #[]
     | _ => #[]
   let mut usedBlocks : Std.HashSet Key := {}
+  let mut consumedAlternatives : Std.HashSet Key := {}
   for ref in usedLines.toList.eraseDups do
     let some file := ref.file? | continue
     let blocks ← cache.blocks.enclosing file ref.first ref.last
     let shortest := blocks.qsort fun (a,b) (c,d) => b-a < d-c || (b-a == d-c && a < c)
     let some (first,last) := shortest[0]? | continue
+    for (start,stop) in blocks do
+      if start != first then continue
+      let some alternative := cache.registry.resolve? ⟨.file file,start,stop⟩ | continue
+      if alternative.rows.all (fun row => row.origins.any (fun o => owners.contains o.binding.owner)) then
+        for row in alternative.rows do
+          unless visibleKeys.contains row.key do consumedAlternatives := consumedAlternatives.insert row.key
     let some block := cache.registry.resolve? ⟨.file file,first,last⟩ | continue
     if block.rows.all (fun row => row.origins.any (fun origin => owners.contains origin.binding.owner)) then
       for row in block.rows do
@@ -83,11 +90,37 @@ def main (args : List String) : IO Unit := do
     if let some witness := cache.registry.resolve? citation then
       for row in witness.rows do direct := direct.insert row.key
   let records := Records.prepare rows
+  let visibleFiles := Std.HashSet.ofArray (visibleKeys.toArray.map (·.file))
+  let mut queryBlocks : Std.HashSet Key := {}
+  let mut namesByFile : Std.HashMap File (Std.HashSet String) := {}
+  for doc in documents do
+    unless parents.contains (snapshot.head.identity,doc.owner) do continue
+    let some raw := doc.source | continue
+    let .ok decoded := layout raw | continue
+    for paragraph in decoded.text.splitOn "\n\n" do
+      let citations := paragraphCitations paragraph visibleFiles.toArray
+      for quote in Quotes.extract paragraph do
+        let parts := quote.text.splitOn "::"
+        unless parts.all (fun part => !part.isEmpty && part.toList.all QueryLiterals.nameChar) do continue
+        let some symbol := parts.getLast? | continue
+        for cited in citations do
+          let some file := cited.file? | continue
+          namesByFile := namesByFile.insert file ((namesByFile.getD file {}).insert symbol)
+  let mut namedLines : Std.HashSet Key := {}
+  for row in rows do
+    if visibleKeys.contains row.key then continue
+    let some names := namesByFile[row.key.file]? | continue
+    if (row.code.toList.splitOnP (fun c => !QueryLiterals.nameChar c)).any (fun chars =>
+        !chars.isEmpty && names.contains (String.ofList chars)) then namedLines := namedLines.insert row.key
   for block in records do
     let ids := block.indices
     let some first := ids.head? | continue
     let some last := ids.getLast? | continue
     let source : Range := ⟨.file rows[first].key.file,rows[first].key.line,rows[last].key.line⟩
+    if visibleFiles.contains rows[first].key.file && !literals.isEmpty &&
+        (QueryLiterals.identifiers rows[first].code).any (fun name => literals.any (fun q => QueryLiterals.suffix q name)) then
+      for i in ids do
+        unless visibleKeys.contains rows[i].key do queryBlocks := queryBlocks.insert rows[i].key
     let quoted := dark.any (fun r => source.contains r)
     let literal := ids.any fun i => lexicalKeys.contains rows[i].key
     if !quoted && !literal then continue
@@ -97,7 +130,9 @@ def main (args : List String) : IO Unit := do
       if literal then literalBlocks := literalBlocks.insert rows[i].key
   let branches := [("cited", direct),("citedBlocks",unseenBlocks),("literalBlocks",literalBlocks),
     ("either",unseenBlocks.union literalBlocks),("directConsumerBlocks",usedBlocks),
-    ("missingCitedRows",citedRemainder),("missingCitedRowsAndConsumerBlocks",citedRemainder.union usedBlocks)]
+    ("missingCitedRows",citedRemainder),("missingCitedRowsAndConsumerBlocks",citedRemainder.union usedBlocks),
+    ("consumedSameEntry",consumedAlternatives),("queryOptionBlocks",queryBlocks),("claimNamedLines",namedLines),
+    ("allNamedAndSupported",citedRemainder.union consumedAlternatives |>.union namedLines |>.union queryBlocks)]
   -- Independently replay the production point lookups before opening the
   -- frozen labels. Both channels must return exactly the full-scan row keys.
   let fromPages := fun (hints : Array Range) => do
