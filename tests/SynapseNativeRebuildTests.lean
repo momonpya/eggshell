@@ -139,7 +139,7 @@ private def scenario (root : System.FilePath) : IO Unit := do
     "private reconstruction changed native facts or source authority"
   check ((← Provenance.records copied).map (·.origin) == originalTimes)
     "DB-only rebuild or repeated warm rewrote acquisition dates"
-  let prepared ← Recommend.prepare copied false
+  let prepared ← Recommend.prepare copied
   let owners : Array Synapses.Transport.Owner := #[
     ⟨copied.head.identity,a,[]⟩,⟨copied.head.identity,again,[]⟩,⟨copied.head.identity,b,[]⟩,⟨copied.head.identity,c,[]⟩]
   let query := String.ofList (List.replicate 64 'b')

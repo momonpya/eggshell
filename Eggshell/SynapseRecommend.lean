@@ -226,14 +226,13 @@ structure Prepared where
   canonical : Option CanonicalSource.Cache.Ready := none
   canonicalFailure : Option String := none
 
-def prepare (source : PageMap.Snapshot) (writable : Bool) : IO Prepared := do
+def prepare (source : PageMap.Snapshot) : IO Prepared := do
   try
-    let (storage, _) ← Sidecar.destination (Sidecar.Owner.ofSnapshot source) writable
     let (canonical,canonicalFailure) ← try
-      pure (← CanonicalSource.Cache.open? source storage,none)
+      pure (← CanonicalSource.Cache.openShared? source,none)
       catch error => pure (none,some s!"canonical-open: {error}")
     return {
-      source := source,shared := ← Index.open? source storage .shared
+      source := source,shared := ← Index.openShared? source
       usage := ← Index.open? source .user .usage,canonical,canonicalFailure}
   catch error => return {
     source := source,shared := none,usage := none,failure := some s!"index-open: {error}"}

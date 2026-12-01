@@ -57,7 +57,7 @@ private def scenario (root : System.FilePath) : IO Unit := do
   let _ ← Index.replace source .user .usage #[usage "missing" d.source .omittedThenRead,
     usage "positive-same" d.source .deliveredThenCited, usage "positive" e.source .deliveredThenCited,
     usage "reread" c.source .reread, usage "changed" c.source .sourceChanged]
-  let prepared ← Recommend.prepare source true
+  let prepared ← Recommend.prepare source
   let result ← prepared.collect #[("answer", 7)] query ((← IO.monoMsNow)+3000)
   check (result.complete && result.offers.any (·.kind == "support") &&
     result.offers.any (·.kind == "consumption") && result.offers.any (·.kind == "coquotation") &&
@@ -96,7 +96,7 @@ private def scenario (root : System.FilePath) : IO Unit := do
   let oldHead := shared.head
   let oldIdentity := prepared.identity
   let _ ← Index.publishDelta source .user .usage none {added := #[usage "later-missing" c.source .omittedThenRead]}
-  let fresh ← Recommend.prepare source true
+  let fresh ← Recommend.prepare source
   check (fresh.identity != oldIdentity) "private feedback did not invalidate packet memo input"
   let pinned ← prepared.collect #[("answer", 7)] query ((← IO.monoMsNow)+3000)
   check (!(pinned.offers.any (fun offer => offer.target == .range c.source && offer.kind == "omitted_then_read")))
@@ -111,7 +111,7 @@ private def scenario (root : System.FilePath) : IO Unit := do
   -- exception that may discard the independently computed original packet.
   let _ ← DB.PageMap.withWriter sharedReader.index fun writer =>
     writer.put (Index.factName (.supports support)) none
-  let damaged ← Recommend.prepare source true
+  let damaged ← Recommend.prepare source
   let failed ← damaged.collect #[("answer", 0)] query ((← IO.monoMsNow)+3000)
   check (!failed.complete && failed.failure.isSome && failed.admitted.isEmpty &&
     (failed.receipt.getObjVal? "requests").toOption == some Json.null)

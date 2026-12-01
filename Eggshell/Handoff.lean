@@ -8175,10 +8175,7 @@ def automaticHandoff (selection : Config.Selection) (current : String)
   if selection.read.isEmpty then return none
   let paths := selection.read.map (·.path)
   let snapshots ← paths.mapM DB.PageMap.open?
-  let synaptic ← (snapshots.filterMap id).toArray.mapM fun snapshot => do
-    let writable := selection.write.any (fun target => target.path.normalize == snapshot.directory.normalize)
-    try Synapses.Recommend.prepare snapshot writable
-    catch _ => pure ({source := snapshot, shared := none, usage := none} : Synapses.Recommend.Prepared)
+  let synaptic ← (snapshots.filterMap id).toArray.mapM Synapses.Recommend.prepare
   let synapticIdentity := (toJson (synaptic.map Synapses.Recommend.Prepared.identity)).compress
   let cacheable := demandCacheable staged
   let externalSemantic := evidenceText.isNone && selection.semanticMatcher.isSome

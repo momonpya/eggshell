@@ -35,7 +35,7 @@ def main (args : List String) : IO Unit := do
   unless root.isAbsolute && !(← (root / "store-report.json").pathExists) do
     throw (IO.userError "absolute root and unused report required")
   let source ← DB.PageMap.pin (.mk sourcePath)
-  let prepared ← Recommend.prepare source true
+  let prepared ← Recommend.prepare source
   let some shared := prepared.shared | throw (IO.userError "shared basis unavailable")
   let mut construction := #[]
   for (label,basis) in #[ ("shared",some shared),("usage",prepared.usage)] do

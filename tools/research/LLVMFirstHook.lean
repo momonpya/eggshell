@@ -25,14 +25,19 @@ private def checkedTrace (root : FilePath) (session : String) (reply : Json) : I
   return trace
 
 def main (args : List String) : IO Unit := do
-  let [trial,workspace,manifest,number,rep] := args |
-    throw (IO.userError "llvm_first_hook TRIAL LLVM SEED-RESULT TOPIC REPETITION")
+  let trial :: workspace :: manifest :: number :: rep :: runtime := args |
+    throw (IO.userError "llvm_first_hook TRIAL LLVM SEED-RESULT TOPIC REPETITION [PREFIX SHA256]")
   let some n := number.toNat? | throw (IO.userError "topic must be numeric")
   require (0 < n && n ≤ 3 && rep.toNat?.isSome) "expected topic 1 through 3 and a numeric repetition"
   let t ← IO.FS.realPath (.mk trial)
-  let exe := t / "prefix/libexec/eggshell"
   let frozen ← readJson (.mk manifest)
-  require (frozen.getObjValD "runtimeSha256" == toJson (← ArtifactHash.hex exe)) "runtime differs"
+  let (installation,expectedRuntime) ← match runtime with
+    | [] => pure (t / "prefix", ← IO.ofExcept (frozen.getObjValAs? String "runtimeSha256"))
+    | [prefixPath,digest] => pure (← IO.FS.realPath (.mk prefixPath),digest)
+    | _ => throw (IO.userError "a comparison needs both an installation prefix and its frozen SHA-256")
+  let exe := installation / "libexec/eggshell"
+  let actualRuntime ← ArtifactHash.hex exe
+  require (expectedRuntime == actualRuntime) "runtime differs"
   let audit := frozen.getObjValD "audit"
   require (audit.getObjValD "accepted" == toJson true) "seed audit did not pass"
   let db := t / "work.egg"
@@ -54,7 +59,9 @@ def main (args : List String) : IO Unit := do
   let expected ← IO.ofExcept (frozen.getObjValAs? (Array String) "followupPromptSha256")
   require (expected[n-1]? == some (Sha256.hex prompt.toUTF8)) "different follow-up prompt"
   let session := "probe-" ++ number ++ "-" ++ rep
-  let cell := t / session
+  let results := if runtime.isEmpty then t else t / actualRuntime
+  IO.FS.createDirAll results
+  let cell := results / session
   IO.FS.createDir cell
   let privateDir := cell / "reader"
   let config := cell / "config.toml"
@@ -62,7 +69,7 @@ def main (args : List String) : IO Unit := do
     "\n[profiles.work]\nread = [\"project\"]\nhandoff_chars = 120000\n")
   let process : IO.Process.SpawnArgs := {
     cmd := exe.toString, cwd := some (.mk workspace),
-    env := #[("EGGSHELL_PREFIX",some (t / "prefix").toString),("EGGSHELL_CONFIG",some config.toString),
+    env := #[("EGGSHELL_PREFIX",some installation.toString),("EGGSHELL_CONFIG",some config.toString),
       ("EGGSHELL_DATA_ROOT",some privateDir.toString),("EGGSHELL_PROFILE",some "work"),
       ("HF_HUB_OFFLINE",some "1"),("PLUGIN_ROOT",none),("CODEX_THREAD_ID",none),("CODEX_TURN_ID",none)] }
   let call := fun (event : String) (fields : List (String × Json)) => do
@@ -99,6 +106,7 @@ def main (args : List String) : IO Unit := do
   let coverage := RequiredDelivery.assess targets ranges
   require ((← DB.PageMap.pin db).head == snapshot.head) "read-only probe altered the publication"
   let result := Json.mkObj [("topic",toJson n),("rep",toJson rep),("elapsedMs",toJson ms),("bytes",toJson body.utf8ByteSize),
+    ("runtimeSha256",toJson actualRuntime),
     ("bodySha256",toJson (Sha256.hex body.toUTF8)),("promptSha256",toJson (Sha256.hex prompt.toUTF8)),
     ("sourceRoot",toJson (snapshot.head.root.map (·.checksum))),("semantic",trace.getObjValD "semantic"),
     ("warmRequests",trace.getObjValD "warmRequests"),("coverage",toJson coverage),

@@ -16,7 +16,7 @@ def main (args : List String) : IO Unit := do
     throw (IO.userError "SynapticRoutingAudit SOURCE DOMAIN PROMPT WALK NEW-REPORT")
   unless !(← (System.FilePath.mk outputPath).pathExists) do throw (IO.userError "keep earlier routing audit")
   let source ← DB.PageMap.pin (.mk sourcePath)
-  let prepared ← Recommend.prepare source true
+  let prepared ← Recommend.prepare source
   let some shared := prepared.shared | throw (IO.userError "shared view unavailable")
   let domain := (← read domainPath).getObjValD "data"
   let ranking ← IO.ofExcept (domain.getObjValAs? (Array String) "nominated")

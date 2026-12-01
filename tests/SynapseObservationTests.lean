@@ -89,7 +89,7 @@ def main (args : List String) : IO Unit := do
   let (source,used) ← publish source consumer
   let fact := Fact.consumed (edge producer.response true)
   let _ ← Index.replace source .database .shared #[fact]
-  let prepared ← Recommend.prepare source true
+  let prepared ← Recommend.prepare source
   let before := source.head
   let plan ← Transport.build #[prepared] #[(Persistence.selectionKey used.original.relation,0)]
     #[original,used] "" ((← IO.monoMsNow)+5000)

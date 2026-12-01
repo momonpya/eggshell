@@ -27,7 +27,7 @@ def main (args : List String) : IO Unit := do
   unless Recommend.implementation == Blake3.hex (Blake3.digest "eggshell.observation-recommendation".toUTF8 embedded.toList) do
     throw (IO.userError "cached implementation identity omitted changed include_str bytes")
   let source ← DB.PageMap.pin (.mk sourcePath)
-  let prepared ← Recommend.prepare source true
+  let prepared ← Recommend.prepare source
   let some shared := prepared.shared | throw (IO.userError "shared original index unavailable")
   let parent := System.FilePath.mk "/Users/ovm/.codex/experiments/eggshell/synaptic-routing-store-20261026/with-order"
   place shared (parent / "shared-view")

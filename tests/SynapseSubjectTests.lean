@@ -91,7 +91,7 @@ def main (args : List String) : IO Unit := do
     "native usage was not accumulated at the canonical data interval"
   let _ ← Index.replace source .database .shared graph.snapshot
   let _ ← Index.replace source .user .usage usage.snapshot
-  let prepared ← Recommend.prepare source true
+  let prepared ← Recommend.prepare source
   let before := source.head
   let plan ← Synapses.Transport.build #[prepared] #[("answer",0)] #[a,again,c] query ((← IO.monoMsNow)+5000)
   let offers := plan.results.flatMap (·.admitted)

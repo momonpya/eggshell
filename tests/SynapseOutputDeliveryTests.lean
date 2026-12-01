@@ -62,7 +62,7 @@ private def trial (rootPath : System.FilePath) (description : String)
     | .consumed edge => .consumed {edge with rows := #[]}
     | other => other
   let _ ← Index.replace source .database .shared unlocated
-  let prepared ← Recommend.prepare source true
+  let prepared ← Recommend.prepare source
   let before := source.head
   let plan ← Synapses.Transport.build #[prepared] #[(Persistence.selectionKey used.original.relation,0)]
     #[original,used] "" ((← IO.monoMsNow)+5000)
