@@ -19,6 +19,49 @@ structure Owner where
 
 abbrev Owners := Std.HashMap (String × String) Owner
 
+/-- A single observed read must carry every line of the block in order.
+The returned scalar interval is a ranking hint for that same read. -/
+def observedExtent? (rows : Array StoredRow) (origin : Origin) : Option (Nat × Nat) := do
+  let first ← rows[0]?
+  guard (first.origins.contains origin)
+  let mut stop := origin.binding.limit
+  for row in rows.extract 1 rows.size do
+    let #[next] := row.origins.filter (fun other => other.occurrence == origin.occurrence &&
+      other.binding.database == origin.binding.database && other.binding.owner == origin.binding.owner &&
+      other.binding.work == origin.binding.work) | none
+    guard (stop ≤ next.binding.first)
+    stop := next.binding.limit
+  return (origin.binding.first,stop)
+
+/-- A one-line citation can identify the entry of an observed source block.
+Look up its shortest complete nontrivial block at the pinned publication.
+Only owners already admitted from this DB can receive the additional cue. -/
+def citedEntries (sources : Array Recommend.Prepared) (plan : Transport.Plan)
+    (allowed : Std.HashSet (String × String)) :
+    IO (Std.HashMap (String × String) (List (Nat × Nat × Nat))) := do
+  let mut found := {}
+  for (source,result) in sources.zip plan.results do
+    let some cache := source.canonical | continue
+    let db := source.source.head.identity
+    let mut requests : Std.HashMap Key Nat := {}
+    for offer in result.admitted do
+      let .supports support := offer.fact | continue
+      let some file := support.cited.file? | continue
+      unless support.claim.database == db && support.cited.first == support.cited.last do continue
+      let key : Key := ⟨file,support.cited.first⟩
+      requests := requests.insert key (min offer.priority (requests.getD key offer.priority))
+    for (key,priority) in requests.toArray do
+      let blocks ← cache.blocks.enclosing key.file key.line key.line
+      let some (_,last) := blocks.find? (fun (lo,hi) => lo == key.line && lo < hi) | continue
+      let some original := cache.registry.resolve? ⟨.file key.file,key.line,last⟩ | continue
+      let some first := original.rows[0]? | continue
+      for origin in first.origins do
+        let owner := (db,origin.binding.owner)
+        unless origin.binding.database == db && allowed.contains owner do continue
+        if let some (start,stop) := observedExtent? original.rows origin then
+          found := found.insert owner ((priority,start,stop) :: found.getD owner [])
+  return found
+
 structure Offers where
   literals : Array (Array StoredRow) := #[]
   citations : Array (Array StoredRow) := #[]

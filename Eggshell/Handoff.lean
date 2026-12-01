@@ -7754,6 +7754,21 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
         support.map (·.owner.relation)).eraseDups.filterM fun owner => do
         pure (!advisoryOwnerAllowed referenceQuery delivered (← source.advisoryPositions owner))
     else pure []
+  let mut graphRanges := synaptic.ranges
+  if recommendation && evidence.isNone && !enforce && synaptic.complete then
+    let scopes ← Synapses.ObservedBlocks.citedEntries source.synaptic synaptic allowed
+    if !scopes.isEmpty then
+      let mut extras : Std.HashMap Value (List (Nat × Nat × Nat)) := {}
+      for owner in synapticOwners do
+        let relation := owner.original.relation
+        if let some ranges := scopes[(owner.database,relationKey relation)]? then
+          extras := extras.insert relation (ranges ++ extras.getD relation [])
+      graphRanges := graphRanges.map fun (relation,ranges) =>
+        let extra := (extras.getD relation []).eraseDups.mergeSort fun (p,a,b) (q,c,d) =>
+          p < q || (p == q && (a < c || (a == c && b ≤ d)))
+        (relation,ranges ++ extra)
+    Receipt.observe source.receipt "cited-block-entries" (Json.mkObj [
+      ("owners",toJson scopes.size),("extents",toJson (scopes.toArray.foldl (fun n p => n+p.2.length) 0))])
   let rendered := renderAutomatic staged selection.handoffChars current delivered enforce stagedVisible discovery
     ⟨extraction, rfl⟩
     (provenance := provenance) (refreshSources := refreshSources)
@@ -7772,7 +7787,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (referencePriorities := referencePriorities)
     (referenceRanks := referenceRanks)
     (referenceRanges := referenceRanges)
-    (synapticRanges := synaptic.ranges)
+    (synapticRanges := graphRanges)
     (outputRanges := synaptic.outputRanges)
     (synapticBundles := synapticBundles)
     (canonicalRows := canonicalRows)
