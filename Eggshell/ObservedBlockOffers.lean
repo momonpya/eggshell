@@ -30,17 +30,30 @@ def admittedOwners (originals : Array Transport.Owner) (excluded : List Value) :
       ⟨Persistence.selectionKey original.original.work,files,original.provenance⟩
   return owners
 
+/-- Match a recorded resource as a whole path. Two admitted fingerprints for
+the same spelling make a path-only request ambiguous. -/
+def requestedFiles (owners : Owners) (question : String) : Std.HashSet File := Id.run do
+  let files := owners.fold (fun files _ o => o.files.foldl (fun set f => set.insert f) files)
+    ({} : Std.HashSet File)
+  let mut names : Std.HashMap String Nat := {}
+  for file in files do names := names.insert file.relative (names.getD file.relative 0 + 1)
+  let tokens := (question.toList.splitOnP (fun c => !(QueryLiterals.nameChar c ||
+    c == '/' || c == '.' || c == '-'))).map fun chars => String.ofList chars
+  let quoted := (Quotes.extract question).map (·.text)
+  return files.fold (fun found file =>
+    if names[file.relative]? == some 1 && (quoted.contains file.relative ||
+        tokens.any (fun t => t == file.relative || t == file.relative ++ ".")) then found.insert file else found) {}
+
 /-- Read the nominations' direct support postings independently of recursive
 recommendation. Keep a single original witness for each immutable coordinate.
 A failed or partial lookup cannot supply a complete direct evidence frame. -/
-def directSupport (sources : Array Recommend.Prepared) (owners corroborating : Owners)
+def directSupport (sources : Array Recommend.Prepared) (owners : Owners) (requested : Std.HashSet File)
     (answers : List String) (delivered : List String) (deadline : Nat) :
-    IO (Option (Array StoredRow × Nat)) := do
+    IO (Option (Array StoredRow)) := do
   let limits : Recommend.Limits := {}
   let prior := Std.HashSet.ofList delivered
   let mut rows : Std.HashMap Key StoredRow := {}
   let mut requests := 0
-  let mut direct : Std.HashSet Key := {}
   let mut facts := 0
   let mut bytes := 0
   for source in sources do
@@ -58,21 +71,18 @@ def directSupport (sources : Array Recommend.Prepared) (owners corroborating : O
       for checked in result.checked do
         let .supports s := checked.fact | continue
         let some file := s.source.file? | continue
+        unless requested.contains file do continue
         let some owner := owners[(db,s.binding.owner)]? | continue
         unless s.claim.database == db && s.claim.answer == answer && owner.work == s.binding.work &&
             owner.files.contains file && s.binding.database == db do continue
         if (← IO.monoMsNow) ≥ deadline then return none
         let some block := cache.registry.resolve? s.source | continue
         for row in block.rows do
-          if prior.contains (Delivery.rowKey row.key) then continue
+          if rows.contains row.key || prior.contains (Delivery.rowKey row.key) then continue
           let some origin := row.origins.find? (fun o => o.occurrence == s.read.occurrence &&
             o.binding.database == db && o.binding.owner == s.binding.owner && o.binding.work == owner.work) | continue
-          let nominated := fun (o : Origin) => o.binding.database == db &&
-            corroborating[(db,o.binding.owner)]?.any (fun work => work.work == o.binding.work && work.files.contains file)
-          if nominated origin then direct := direct.insert row.key
-          if rows.contains row.key || !row.origins.any nominated then continue
           rows := rows.insert row.key {row with origins := #[origin]}
-  return some (← IO.ofExcept (Delivery.merge (rows.toArray.map Prod.snd)),rows.size-direct.size)
+  return some (← IO.ofExcept (Delivery.merge (rows.toArray.map Prod.snd)))
 
 structure EntryScope where
   source : Range

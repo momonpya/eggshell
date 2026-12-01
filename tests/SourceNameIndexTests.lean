@@ -41,6 +41,12 @@ def main (args : List String) : IO Unit := do
   let row := fun (file : File) (n : Nat) =>
     (⟨⟨file,n⟩,"code",#[⟨⟨"session","turn","use"⟩,⟨"db","owner","work",0,4⟩⟩]⟩ : StoredRow)
   let old := {a with fingerprint := Sha256.hex "earlier source A".toUTF8}
+  let owners : ObservedBlocks.Owners := ({} : ObservedBlocks.Owners).insert ("db","read") ⟨"work",#[a,b],[]⟩
+  check ((ObservedBlocks.requestedFiles owners "See src/a.c, then src/b.c.").size == 2 &&
+    (ObservedBlocks.requestedFiles owners "other/src/a.c or src/b.c.tmp").isEmpty)
+    "resource path boundaries differed from the exact request"
+  check ((ObservedBlocks.requestedFiles (owners.insert ("db","old") ⟨"prior",#[old],[]⟩) "src/a.c").isEmpty)
+    "a spelling alone picked one of two source fingerprints"
   let shown := #[row a 1,row b 1,row a 2]
   let links := #[row b 2,row a 3,row a 3,row a 1,row old 3,row a 4]
   let result := ObservedBlocks.selectedFileAdditions shown links [Delivery.rowKey ⟨a,4⟩]
