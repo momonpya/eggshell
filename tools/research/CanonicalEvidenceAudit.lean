@@ -89,19 +89,34 @@ def main (args : List String) : IO Unit := do
       let mut cached := #[]
       let mut nominated := #[]
       let mut displayed := #[]
+      let anchors := (projected.filterMap fun row =>
+        if row.key.file == file then some row.key.line else none).qsort (· < ·)
+      let mut touching : Std.HashSet (Nat × Nat) := {}
       for line in [wanted.first:wanted.last+1] do
         let some atom := ready.registry.atoms.get? (⟨file,line⟩ : CanonicalSource.Key) | continue
         let some code := (images.getD file #[])[line-1]? | throw (IO.userError "range outside source")
         unless atom.code == code do throw (IO.userError "cached code differs from original")
         cached := cached.push line
+        for span in ← ready.blocks.enclosing file line line do
+          touching := touching.insert span
         if targeted ⟨file,line⟩ atom.origins.toArray then
           nominated := nominated.push line
         if shared.any (fun row => row.file == file && row.number == line && row.code == code &&
             atom.origins.toArray.any (fun o => row.origins.contains
               (o.binding.database,o.binding.owner,o.binding.work,o.occurrence))) then
           displayed := displayed.push line
+      let spans := touching.toArray.qsort fun a b => a.1 < b.1 || (a.1 == b.1 && a.2 < b.2)
+      let reached := spans.filter fun (lo,hi) => anchors.any (fun n => lo ≤ n && n ≤ hi)
+      let entered := reached.filter fun (lo,_) => anchors.contains lo
+      let viaSpan := fun (xs : Array (Nat × Nat)) => cached.filter fun n =>
+        xs.any (fun (lo,hi) => lo ≤ n && n ≤ hi)
       report := report.push (Json.mkObj [("names",toJson unit.names),("file",toJson file),
         ("first",toJson wanted.first),("last",toJson wanted.last),("cachedLines",toJson cached),
+        ("precedingAnchor",toJson ((anchors.filter (· < wanted.first)).back?)),
+        ("followingAnchor",toJson (anchors.find? (wanted.last < ·))),
+        ("touchingBlocks",toJson spans),("blocksWithTargetedEntry",toJson entered),
+        ("linesWithTargetedEntry",toJson (viaSpan entered)),
+        ("linesSharingBlockWithTarget",toJson (viaSpan reached)),
         ("directlyTargetedLines",toJson nominated),("sharedFrameLines",toJson displayed)])
   IO.println (Json.mkObj [("answeringChat",toJson answer.isSome),("revision",toJson source.head.revision),("sourceRoot",result.getObjValD "sourceRoot"),
     ("promptSha256",result.getObjValD "promptSha256"),("bodySha256",toJson hash),("payloadSha256",toJson ready.metadata.payload),
