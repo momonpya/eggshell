@@ -238,6 +238,25 @@ theorem generatedView_sound (graph : WorkGraph) (roots : List Value)
       cases found
       exact certified.generated
 
+/-- The terminal IO path certifies the same Atom partition as discovery.
+The generated-equality proof is erased; no second partition is built. -/
+def checkedAtomQuotient (index : Index edges) :
+    Option { quotient : Quotient // CongruenceSound.QuotientSound edges quotient } :=
+  match certified : certify index.partition with
+  | none => none
+  | some quotient => some ⟨quotient, by
+      apply CongruenceSound.certified_sound edges _ _ certified
+      · rw [index.exact]
+        exact explicit_valid valid_nil edges
+      · rw [index.exact]
+        exact CongruenceSound.explicit_sound valid_nil (CongruenceSound.empty_sound edges)
+          edges (fun _ member => member)⟩
+
+theorem checkedAtomQuotient_exact (index : Index edges) :
+    (checkedAtomQuotient index).map Subtype.val = certify index.partition := by
+  unfold checkedAtomQuotient
+  split <;> simp_all
+
 theorem generatedView_complete (graph : WorkGraph) (roots : List Value)
     (persistent runLocal : List UnionEdge) (result : Option Quotient)
     (exact : result = build? roots persistent runLocal) (view : RunView)

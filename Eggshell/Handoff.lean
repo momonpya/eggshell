@@ -1,6 +1,8 @@
 module
 
 public import Eggshell.PluginModel
+public import Eggshell.Completion
+public import Eggshell.HookReceipt
 public import Eggshell.AdvisoryFrontier
 public import Eggshell.SemanticMatcher
 public import Eggshell.GeometryMemo
@@ -725,7 +727,9 @@ def selectedMatches (discovery : Matcher.Discovery) (extraction : Extraction) :
     -/
     if matched.context.any (·.alreadyVisible) then none else
     if completed.contains matched.projectedEdge.relation then
-      some { applicability := .completed, matched }
+      if (Matcher.Completion.certify? discovery matched).isSome then
+        some { applicability := .completed, matched }
+      else none
     else if advisory.contains matched.projectedEdge.relation then
       some { applicability := .advisory, matched }
     else none
@@ -752,6 +756,7 @@ structure SourceContext where
   delivered : List String := []
   handoffChars : Nat := 160000
   handoffBytes : Option Nat := none
+  trace : Option HookReceipt.Trace := none
   /-- Queue locators only; observation and indexing belong to the save worker. -/
   onDependencies : List SourceEvidence.File → IO Unit := fun _ => pure ()
 
@@ -1276,6 +1281,7 @@ theorem selectedMatch_relation_is_selected {discovery : Matcher.Discovery}
   split at emitted <;> try contradiction
   split at emitted
   · rename_i completed
+    split at emitted <;> try contradiction
     simp only [Option.some.injEq] at emitted
     subst selected
     obtain ⟨edge, used, equal⟩ := List.mem_map.mp (List.contains_iff_mem.mp completed)
@@ -1289,6 +1295,26 @@ theorem selectedMatch_relation_is_selected {discovery : Matcher.Discovery}
       rw [← equal]
       exact Selection.advisoryEdge_relation_mem used
     · contradiction
+
+/-- The production selector cannot emit a completed Match using only a
+remembered applicability Boolean. It crosses the generated-equality gate. -/
+theorem selected_completed_is_certified {discovery : Matcher.Discovery}
+    {extraction : Extraction} {selected : Selected}
+    (present : selected ∈ selectedMatches discovery extraction)
+    (completed : selected.applicability = .completed) :
+    (Matcher.Completion.certify? discovery selected.matched).isSome = true := by
+  simp only [selectedMatches, List.mem_filterMap] at present
+  obtain ⟨matched, _, emitted⟩ := present
+  split at emitted <;> try contradiction
+  split at emitted <;> try contradiction
+  split at emitted
+  · split at emitted <;> try contradiction
+    rename_i certified
+    cases Option.some.inj emitted
+    exact certified
+  · split at emitted <;> try contradiction
+    cases Option.some.inj emitted
+    contradiction
 
 /--
 Only a Match whose Demand is the external root crosses the transport boundary.
@@ -1306,6 +1332,25 @@ theorem boundaryMatch_demands_current {discovery : Matcher.Discovery}
     (present : selected ∈ boundaryMatches discovery extraction) :
     selected.matched.demand = discovery.current := by
   exact beq_iff_eq.mp (List.mem_filter.mp present).2
+
+/-- Native suppression selected by the real boundary retains a generated
+equality chain and its original observation, with retrieval excluded.
+File freshness remains the separate checked-source IO boundary. -/
+theorem native_block_has_certified_origin {discovery : Matcher.Discovery}
+    {extraction : Extraction} {selected : Selected}
+    (present : selected ∈ boundaryMatches discovery extraction)
+    (blocks : selected.blocks = true) :
+    selected.matched.retrieved = false ∧
+      selected.matched.judgment.delivery = .completed ∧
+      Equivalent discovery.generators selected.matched.work.currentFragment
+        selected.matched.work.pastFragment ∧
+      Value.SameExactFootprint selected.matched.work.currentFragment
+        selected.matched.work.pastFragment ∧
+      (selected.matched.projectedEdge = selected.matched.edge ∨
+        selected.matched.edge.relation ∈ selected.matched.projectedEdge.observations) :=
+  Matcher.Completion.certified_completion discovery selected.matched
+    (selected_completed_is_certified (List.mem_filter.mp present).1
+      (Selected.block_requires_completed blocks))
 
 /-- Completed leaf evidence precedes fallible synthesis in the transported tree. -/
 def supportFirst (selected : List Selected) : List Selected :=
@@ -1973,7 +2018,8 @@ def focusIndexedEvidence (command : List String) (question : String)
     (documents : List Persistence.Store.SearchDocument)
     (readWork : Persistence.Store.SearchDocument → IO String)
     (readWindow : (document : Persistence.Store.SearchDocument) →
-      Fin document.windows.length → IO String) :
+      Fin document.windows.length → IO String)
+    (telemetry : Option HookReceipt.Trace := none) :
     IO (Option (List Nat × List (Nat × List Nat))) := do
   let directories ← documents.mapM fun original => do
     let workChars := (← readWork original).length
@@ -1998,7 +2044,7 @@ def focusIndexedEvidence (command : List String) (question : String)
     else throw (IO.userError "source-focus request changed original window directory")
   -- Hydration observes the complete body-meaning order. Current-question
   -- lexical weights are applied once, over the actual bounded source pool.
-  let some observed ← SemanticMatcher.nominateIndexed command question requests [] [] repair | return none
+  let some observed ← SemanticMatcher.nominateIndexed command question requests [] [] repair telemetry | return none
   pure (some (observed.ranking.map (·.document.owner),
     observed.ranking.map fun row => (row.document.owner, row.indices)))
 
@@ -2083,7 +2129,8 @@ MiniLM vectors, without an LLM call or a new
 whole-database scan. The complete checked order prioritizes non-hit data;
 a low score does not prove that a graph prerequisite may be discarded. -/
 def focusNeighborhood (command : List String) (current : String)
-    (support : List (SourceSupport roots all unions)) :
+    (support : List (SourceSupport roots all unions))
+    (telemetry : Option HookReceipt.Trace := none) :
     IO (Option (FocusedNeighborhood support)) := do
   if support.isEmpty then return some ⟨[]⟩
   -- Paths and labels still contribute to lexical ranking. Only numerical
@@ -2101,7 +2148,7 @@ def focusNeighborhood (command : List String) (current : String)
     let some text := parts[index.val]? | throw (IO.userError "foreign focused source position")
     pure text
   let some result ← SemanticMatcher.nominateIndexed command current documents
-      (corpus.rank current) (corpus.rank current true) read | return none
+      (corpus.rank current) (corpus.rank current true) read telemetry | return none
   -- Advisory evidence has one complete question-focused order. A proposed
   -- command cannot switch it to another subset of the original graph.
   let rows := result.ranking.filterMap fun row =>
@@ -4596,9 +4643,11 @@ theorem renderAutomatic_no_hits (staged : List Value) (budget : Nat) (current : 
 theorem renderAutomatic_empty_terminal (staged : List Value) (budget : Nat) (text : String)
     (delivered : List String) (enforce stagedVisible : Bool) (view : RunView)
     (fresh : HandoffRemainder.isValue (.text text) = false)
-    (noParent : view.graph.decompositionsFor view.quotient.toEquality (.text text) = []) :
+    (noParent : view.graph.decompositionsFor view.quotient.toEquality (.text text) = [])
+    (generators : List UnionEdge)
+    (generated : QuotientBuilder.CongruenceSound.QuotientSound generators view.quotient) :
     renderAutomatic staged budget text delivered enforce stagedVisible
-      (Matcher.TerminalRoot.empty view (.text text) text fresh noParent).discovery = none := by
+      ((Matcher.TerminalRoot.empty view (.text text) text fresh noParent).discovery generators generated) = none := by
   apply renderAutomatic_no_hits
   rfl
 
@@ -4658,8 +4707,9 @@ def indexedTerminalRoot (selection : Config.Selection)
   let some unions ← if noUnions then pure (some []) else reader.atomUnions? owner | return none
   let persistent := unions.map (·.edge)
   let some index := QuotientBuilder.AtomQuotient.prepare persistent | return none
-  let some quotient := QuotientBuilder.certify index.partition |
+  let some checked := IncrementalQuotient.checkedAtomQuotient index |
     throw (IO.userError "published atom Union index is invalid")
+  let quotient := checked.val
   let topology : WorkGraph := { all }
   if !(topology.decompositionsFor quotient.toEquality currentValue).isEmpty then return none
   if ids.isEmpty then return some none
@@ -4697,7 +4747,8 @@ def indexedTerminalRoot (selection : Config.Selection)
     let owner ← reader.outcome entry.2
     let records ← try reader.sources entry.1 catch _ => pure [SourceEvidence.unverified]
     pure (owner.relation, if records.isEmpty then [SourceEvidence.unverified] else records)
-  pure (some (renderAutomatic [] selection.handoffChars current delivered enforce true terminal.discovery
+  pure (some (renderAutomatic [] selection.handoffChars current delivered enforce true
+    (terminal.discovery persistent checked.property)
     (provenance := provenance) (refreshSources := refreshSources) (byteBudget := selection.handoffBytes)))
 
 /-- A loaded row carries the production compiler certificate with its owner.
@@ -4903,7 +4954,7 @@ ordinals resolve through this closed source table, including bounded repairs. -/
 def indexedSemanticNominationsUsing (snapshot : Persistence.Store.Snapshot)
     (documents : List Persistence.Store.SearchDocument) (childIds : Std.HashSet Nat)
     (stagedChildren : Std.HashSet Value) (command : List String) (current : String)
-    (staged : List Matcher.Candidate := []) :
+    (staged : List Matcher.Candidate := []) (telemetry : Option HookReceipt.Trace := none) :
     IO (Option IndexedSemanticNominations) := do
   let stagedSources := staged.map fun candidate =>
     let text := SemanticMatcher.candidateText candidate
@@ -4944,7 +4995,7 @@ def indexedSemanticNominationsUsing (snapshot : Persistence.Store.Snapshot)
     | .staged _ windows _ =>
         let some text := windows[index.val]? | throw (IO.userError "foreign staged semantic window")
         pure text
-  let some indices ← SemanticMatcher.nominateIndexed command current requestDocuments lexical anchors readWindow |
+  let some indices ← SemanticMatcher.nominateIndexed command current requestDocuments lexical anchors readWindow telemetry |
     return none
   let mut found : IndexedSemanticNominations := {}
   for nomination in indices.related do
@@ -4993,7 +5044,8 @@ def savedSemanticChildren (snapshot : Persistence.Store.Snapshot)
   pure (semanticChildIds workIds links)
 
 def indexedSemanticNominations (snapshot : Persistence.Store.Snapshot) (all : List AllEdge)
-    (command : List String) (current : String) (staged : List Matcher.Candidate := []) :
+    (command : List String) (current : String) (staged : List Matcher.Candidate := [])
+    (telemetry : Option HookReceipt.Trace := none) :
     IO (Option IndexedSemanticNominations) := do
   let documents ← Persistence.Store.searchDocuments snapshot
   let mut workIds := Std.HashSet.ofList (documents.map (·.work))
@@ -5013,17 +5065,18 @@ def indexedSemanticNominations (snapshot : Persistence.Store.Snapshot) (all : Li
         stagedChildren := stagedChildren.insert child
         if let some id ← Persistence.Store.findNode? snapshot child then
           childIds := childIds.insert id
-  indexedSemanticNominationsUsing snapshot documents childIds stagedChildren command current staged
+  indexedSemanticNominationsUsing snapshot documents childIds stagedChildren command current staged telemetry
 
 /-- The same complete stored corpus is ordered from the pinned All references.
 Both paths use the same provider and bounded source-window reader; no All
 descendant is restored merely to order the numerical request. -/
 def headerSemanticNominations (snapshot : Persistence.Store.Snapshot)
-    (command : List String) (current : String) : IO (Option IndexedSemanticNominations) := do
+    (command : List String) (current : String) (telemetry : Option HookReceipt.Trace := none) :
+    IO (Option IndexedSemanticNominations) := do
   let documents ← Persistence.Store.searchDocuments snapshot
   let workIds := Std.HashSet.ofList (documents.map (·.work))
   let childIds ← savedSemanticChildren snapshot workIds
-  indexedSemanticNominationsUsing snapshot documents childIds {} command current
+  indexedSemanticNominationsUsing snapshot documents childIds {} command current [] telemetry
 
 def indexedSemanticOwners (snapshot : Persistence.Store.Snapshot) (all : List AllEdge)
     (command : List String) (current : String) : IO (Option (List Nat)) := do
@@ -5186,11 +5239,14 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (staged : List Value := []) (stagedVisible : Bool := true)
     (savedSaturation : SaturationMemo.Saved := [])
     (rankReader : Option Matcher.RankMemo.Reader := none) (refreshSources : Bool := false)
-    (reuseSemantic : SemanticReuse := fun _ => pure none) (meaningQuery : Option String := none) :
+    (reuseSemantic : SemanticReuse := fun _ => pure none) (meaningQuery : Option String := none)
+    (telemetry : Option HookReceipt.Trace := none) :
     IO (Option Handoff) := do
   let tracePath ← IO.getEnv "EGGSHELL_HANDOFF_TRACE"
   let traceStart ← IO.monoMsNow
   let trace := fun (label : String) => do
+    HookReceipt.record telemetry ("discovery-" ++ toString (← IO.monoNanosNow))
+      [("step", toJson label), ("duration_from_start_ms", toJson ((← IO.monoMsNow) - traceStart))]
     if let some path := tracePath then
       IO.FS.withFile path .append fun handle => do
         handle.putStrLn s!"{(← IO.monoMsNow) - traceStart}ms {label}"
@@ -5499,7 +5555,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
             -- Use the same original question/complete order as the initial
             -- packet. A native operation cannot create a different advisory
             -- plan and refill it with undispatched old positions.
-            let some neighborhood ← focusNeighborhood command focusQuestion focusDomain | return some pendingSearch
+            let some neighborhood ← focusNeighborhood command focusQuestion focusDomain telemetry | return some pendingSearch
             focusedRanking := neighborhood.ranking
             focusedWindows := neighborhood.windows
             focusedRows := neighborhood.rows.map (fun row => (row.1.val.owner.relation, row.2))
@@ -5568,7 +5624,8 @@ def indexedDiscovery (selection : Config.Selection)
     (staged : List Value := []) (stagedVisible : Bool := true)
     (savedSaturation : SaturationMemo.Saved := [])
     (rankReader : Option Matcher.RankMemo.Reader := none) (refreshSources : Bool := false)
-    (reuseSemantic : SemanticReuse := fun _ => pure none) (meaningQuery : Option String := none) :
+    (reuseSemantic : SemanticReuse := fun _ => pure none) (meaningQuery : Option String := none)
+    (telemetry : Option HookReceipt.Trace := none) :
     IO (Option (Option Handoff)) := do
   let some single := SingleSource.find? snapshots | return none
   let snapshot := single.snapshot
@@ -5581,7 +5638,7 @@ def indexedDiscovery (selection : Config.Selection)
   -- consumes this same observation once, then follows the complete kernel.
   let referenceQuery := meaningQuery.getD current
   let preparedSemantic ← if staged.isEmpty && evidence.isNone then
-      selection.semanticMatcher.mapM (fun command => headerSemanticNominations snapshot command referenceQuery)
+      selection.semanticMatcher.mapM (fun command => headerSemanticNominations snapshot command referenceQuery telemetry)
     else pure none
   match preparedSemantic with
   | some none => return some (some pendingSearch)
@@ -5618,7 +5675,7 @@ def indexedDiscovery (selection : Config.Selection)
           match Matcher.atomText? value with
           | some text => pure text
           | none => throw (IO.userError "source-focus Work is not indexed text"))
-        (fun document index => Persistence.Store.readSearchWindow snapshot document index.val)
+        (fun document index => Persistence.Store.readSearchWindow snapshot document index.val) telemetry
     population := ← Persistence.Store.getNat snapshot.get "candidates"
     semanticPopulation := ← Persistence.Store.getNat snapshot.get "semanticPopulation"
     live := fun value => (·.isSome) <$> Persistence.Store.liveRoot? snapshot value
@@ -5630,7 +5687,7 @@ def indexedDiscovery (selection : Config.Selection)
     semantic := fun all command query candidates => do
       if command == selection.semanticMatcher.getD [] && query == referenceQuery && candidates.isEmpty then
         if let some nominated := preparedSemantic.join then return some nominated
-      indexedSemanticNominations snapshot all command query candidates
+      indexedSemanticNominations snapshot all command query candidates telemetry
     ordinal := fun id => do
       IO.ofExcept (Persistence.Store.payloadSize (← snapshot.get (Persistence.Store.key "member" id)))
     readWork := fun id => do
@@ -5643,7 +5700,7 @@ def indexedDiscovery (selection : Config.Selection)
     liveOwner := fun value => (·.map Prod.snd) <$> Persistence.Store.liveRoot? snapshot value }
   let alreadyObserved := preparedSemantic.join.any (fun owners => !owners.hasSourcePositions)
   let reuseRemaining := if alreadyObserved then (fun _ => pure none) else reuseSemantic
-  some <$> indexedDiscoveryUsing source selection current delivered enforce evidence enableLocalUnion savedRanks staged stagedVisible savedSaturation rankReader refreshSources reuseRemaining meaningQuery
+  some <$> indexedDiscoveryUsing source selection current delivered enforce evidence enableLocalUnion savedRanks staged stagedVisible savedSaturation rankReader refreshSources reuseRemaining meaningQuery telemetry
 
 inductive FederatedSemanticSource (sources : Array Persistence.Store.Snapshot) where
   | stored (document : Persistence.Store.Federated.Document sources)
@@ -5651,7 +5708,8 @@ inductive FederatedSemanticSource (sources : Array Persistence.Store.Snapshot) w
 
 def federatedSemanticNominations
     (catalogue : Persistence.Store.Federated.Catalogue sources) (all : List AllEdge)
-    (command : List String) (current : String) (staged : List Matcher.Candidate) :
+    (command : List String) (current : String) (staged : List Matcher.Candidate)
+    (telemetry : Option HookReceipt.Trace := none) :
     IO (Option IndexedSemanticNominations) := do
   let workIds := Std.HashSet.ofList (catalogue.documents.map (·.work))
   let stagedWorks := Std.HashSet.ofList (staged.map (·.edge.work))
@@ -5703,7 +5761,7 @@ def federatedSemanticNominations
     | .staged _ windows _ =>
         let some text := windows[index.val]? | throw (IO.userError "foreign federated staged window")
         pure text
-  let some nominated ← SemanticMatcher.nominateIndexed command current requests lexical anchors readWindow |
+  let some nominated ← SemanticMatcher.nominateIndexed command current requests lexical anchors readWindow telemetry |
     return none
   let mut found : IndexedSemanticNominations := {}
   for nomination in nominated.related do
@@ -5738,7 +5796,8 @@ def federatedDiscovery (selection : Config.Selection)
     (staged : List Value := []) (stagedVisible : Bool := true)
     (savedSaturation : SaturationMemo.Saved := [])
     (rankReader : Option Matcher.RankMemo.Reader := none) (refreshSources : Bool := false)
-    (reuseSemantic : SemanticReuse := fun _ => pure none) (meaningQuery : Option String := none) :
+    (reuseSemantic : SemanticReuse := fun _ => pure none) (meaningQuery : Option String := none)
+    (telemetry : Option HookReceipt.Trace := none) :
     IO (Option Handoff) := do
   let sources := (snapshots.filterMap id).toArray
   let catalogue ← Persistence.Store.Federated.prepare sources
@@ -5780,7 +5839,7 @@ def federatedDiscovery (selection : Config.Selection)
           | none => throw (IO.userError "shared source-focus Work is not indexed text"))
         (fun request index => do
           let some document := table[request.owner]? | throw (IO.userError "foreign shared source-focus window")
-          Persistence.Store.readSearchWindow document.node.snapshot document.original index.val)
+          Persistence.Store.readSearchWindow document.node.snapshot document.original index.val) telemetry
     supportOwners := some fun works excluded allowance ranking families => do
       let mut remaining := allowance
       let mut found := []
@@ -5803,7 +5862,8 @@ def federatedDiscovery (selection : Config.Selection)
     semanticPopulation := catalogue.semanticPopulation
     live := Persistence.Store.Federated.live? sources
     semanticPresent := Persistence.Store.Federated.semanticPresent sources
-    semantic := federatedSemanticNominations catalogue
+    semantic := fun all command query staged =>
+      federatedSemanticNominations catalogue all command query staged telemetry
     ordinal := fun id => do
       let some order := catalogue.orders[id]? | throw (IO.userError "foreign federated owner order")
       pure order
@@ -5838,7 +5898,7 @@ def federatedDiscovery (selection : Config.Selection)
             throw (IO.userError "projected federated owner is not an Outcome")
           return some canonical
       pure none }
-  indexedDiscoveryUsing source selection current delivered enforce evidence enableLocalUnion savedRanks staged stagedVisible savedSaturation rankReader refreshSources reuseSemantic meaningQuery
+  indexedDiscoveryUsing source selection current delivered enforce evidence enableLocalUnion savedRanks staged stagedVisible savedSaturation rankReader refreshSources reuseSemantic meaningQuery telemetry
 
 def computeAutomaticHandoff (selection : Config.Selection)
     (snapshots : List (Option Persistence.Store.Snapshot)) (current : String)
@@ -5848,7 +5908,8 @@ def computeAutomaticHandoff (selection : Config.Selection)
     (enableLocalUnion : Bool := true) (savedRanks : Matcher.RankMemo.Saved := [])
     (savedSaturation : SaturationMemo.Saved := [])
     (rankReader : Option Matcher.RankMemo.Reader := none) (refreshSources : Bool := false)
-    (reuseSemantic : SemanticReuse := fun _ => pure none) (meaningQuery : Option String := none) : IO (Option Handoff) := do
+    (reuseSemantic : SemanticReuse := fun _ => pure none) (meaningQuery : Option String := none)
+    (telemetry : Option HookReceipt.Trace := none) : IO (Option Handoff) := do
   if selection.read.isEmpty then return none
   unless selection.read.length == snapshots.length do
     throw (IO.userError "source snapshot arity mismatch")
@@ -5858,9 +5919,9 @@ def computeAutomaticHandoff (selection : Config.Selection)
       if let some result ← indexedTerminalRoot selection snapshots current deliveredGraphs
           enforce evidenceText enableLocalUnion refreshSources then return result
     if let some result ← indexedDiscovery selection snapshots current deliveredGraphs
-        enforce evidenceText enableLocalUnion savedRanks staged stagedVisible savedSaturation rankReader refreshSources reuseSemantic meaningQuery then return result
+        enforce evidenceText enableLocalUnion savedRanks staged stagedVisible savedSaturation rankReader refreshSources reuseSemantic meaningQuery telemetry then return result
     return ← federatedDiscovery selection snapshots current deliveredGraphs
-      enforce evidenceText enableLocalUnion savedRanks staged stagedVisible savedSaturation rankReader refreshSources reuseSemantic meaningQuery
+      enforce evidenceText enableLocalUnion savedRanks staged stagedVisible savedSaturation rankReader refreshSources reuseSemantic meaningQuery telemetry
   catch error =>
     IO.eprintln s!"eggshell: indexed search unavailable: {error}"
     return some pendingSearch
@@ -5885,10 +5946,24 @@ theorem demand_cache_requires_persisted_evidence (staged : List Value)
   | nil => rfl
   | cons _ _ => simp [demandCacheable] at eligible
 
-/-- Cache reuse and a miss use the same immutable source capabilities. An
-optional memo cannot make the matcher open a newer source halfway through a
-request. An external provider always runs before lookup: its complete current
-nomination order is bound to the record along with the graph read trace. -/
+/-- Serialized recommendations carry no authority to suppress native Work. -/
+def Handoff.advisoryMemo (handoff : Handoff) : Bool :=
+  handoff.completed == 0 && !(handoff.blocksCurrent || !handoff.sourceCheckpoints.isEmpty ||
+    !handoff.coveredFragments.isEmpty || handoff.deliveredGraphs.any (·.startsWith "d:") ||
+    handoff.sourceUses.any (·.completed))
+
+theorem advisory_memo_has_no_completion (handoff : Handoff)
+    (accepted : handoff.advisoryMemo = true) :
+    handoff.completed = 0 ∧ handoff.blocksCurrent = false := by
+  have zero := (Bool.and_eq_true_iff.mp accepted).1
+  constructor
+  · exact beq_iff_eq.mp zero
+  · cases blocked : handoff.blocksCurrent <;> simp_all [Handoff.advisoryMemo]
+
+/-- A memo can reuse recommendations, never deserialize authority to suppress
+native Work. Completed results must return through current certification.
+Lookup retains the same immutable source capabilities and current external
+nomination order; source read dependencies still decide recommendation reuse. -/
 def demandResponse? (writable : Persistence.Store.Snapshot) (request : String)
     (paths : List System.FilePath) (snapshots : List (Option Persistence.Store.Snapshot))
     (nominations : Option (List Nat)) (accepts : Option Handoff → Bool) :
@@ -5898,7 +5973,7 @@ def demandResponse? (writable : Persistence.Store.Snapshot) (request : String)
       let record := checked.record
       if ← DemandMemo.dependenciesAgree record paths snapshots then
         let found : Option Handoff ← IO.ofExcept (Lean.Json.parse record.response >>= fromJson?)
-        if found.all (fun h => h.reason != "search-incomplete") && accepts found then
+        if found.all (fun h => h.reason != "search-incomplete" && h.advisoryMemo) && accepts found then
           return some found
   catch _ => pure () -- Damaged optional data is a miss, never evidence.
   pure none
@@ -5932,7 +6007,12 @@ def automaticHandoff (selection : Config.Selection) (current : String)
       selection.handoffBytes.all (fun bytes => handoff.text.utf8ByteSize + sourceStatusByteReserve ≤ bytes))
   if selection.read.isEmpty then return none
   let paths := selection.read.map (·.path)
-  let snapshots ← paths.mapM DB.PageMap.open?
+  let telemetry := sourceContext.bind (·.trace)
+  HookReceipt.record telemetry "search-policy" [
+    ("semantic_enabled", toJson (evidenceText.isNone && selection.semanticMatcher.isSome)),
+    ("native_observation", toJson evidenceText.isSome),
+    ("local_union", toJson enableLocalUnion), ("sources", toJson paths)]
+  let snapshots ← HookReceipt.measured telemetry "snapshot-open" (paths.mapM DB.PageMap.open?)
   let cacheable := demandCacheable staged
   let externalSemantic := evidenceText.isNone && selection.semanticMatcher.isSome
   -- The human request defines advisory relevance. A proposed probe is not a
@@ -5984,7 +6064,7 @@ def automaticHandoff (selection : Config.Selection) (current : String)
   if request.isSome then
     for snapshot in snapshots.filterMap id do snapshot.trace.set (some {})
   let result ← computeAutomaticHandoff selection snapshots current deliveredGraphs enforce
-    evidenceText staged stagedVisible enableLocalUnion [] savedSaturation rankReader sourceContext.isSome reuseSemantic meaningQuery
+    evidenceText staged stagedVisible enableLocalUnion [] savedSaturation rankReader sourceContext.isSome reuseSemantic meaningQuery (sourceContext.bind (·.trace))
   -- Only a genuinely overflowing complete rendering needs a reduced graph
   -- budget. Both passes retain the same immutable source capabilities; the
   -- dependency trace conservatively includes every read from either pass.
@@ -5993,7 +6073,7 @@ def automaticHandoff (selection : Config.Selection) (current : String)
       handoffChars := selection.handoffChars - sourceStatusReserve
       handoffBytes := selection.handoffBytes.map (· - sourceStatusByteReserve)}
       snapshots current deliveredGraphs enforce evidenceText staged stagedVisible enableLocalUnion
-      [] savedSaturation rankReader sourceContext.isSome reuseSemantic meaningQuery
+      [] savedSaturation rankReader sourceContext.isSome reuseSemantic meaningQuery (sourceContext.bind (·.trace))
   if let some request := request then
     if let some writable := writable then
       if !(← reused.get) && (← publishable.get) &&
@@ -6017,7 +6097,8 @@ def automaticHandoff (selection : Config.Selection) (current : String)
   -- Cache only the graph-derived result. External files are rechecked on
   -- every delivery, including a durable demand-memo hit.
   result.mapM fun handoff => match sourceContext with
-    | some context => if handoff.reason == "search-incomplete" then pure handoff else handoff.checkSources context
+    | some context => if handoff.reason == "search-incomplete" then pure handoff else
+        HookReceipt.measured telemetry "source-validation" (handoff.checkSources context)
     | none => pure handoff
 
 /-- A display key selects exactly one complete structural Value across the

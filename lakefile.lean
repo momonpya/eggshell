@@ -22,7 +22,8 @@ lean_lib Eggshell where
 
 lean_lib PageDBTestSupport where
   roots := #[`tests.PageDBTests, `tests.FullSearchOracle, `tests.SearchMemo, `tests.CorpusCache,
-    `tests.SourceEvidenceTests, `tests.SourceObservationTests]
+    `tests.SourceEvidenceTests, `tests.SourceObservationTests,
+    `tests.NativeCases, `tests.MatcherCases, `tests.KernelCases, `tests.Blake3Cases]
 
 @[default_target]
 lean_exe eggshell where
@@ -42,6 +43,15 @@ lean_exe setup_package_tests where
 
 lean_exe lifecycle_tests where
   root := `tests.LifecycleTests
+
+lean_exe hook_receipt_tests where
+  root := `tests.HookReceiptTests
+
+lean_exe completion_tests where
+  root := `tests.CompletionTests
+
+lean_exe native_case_tests where
+  root := `tests.NativeCaseMain
 
 lean_exe eggshell_render where
   root := `tools.Render

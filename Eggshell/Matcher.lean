@@ -2865,11 +2865,40 @@ theorem continuation_parent {current : Value} {currentText : String}
 
 structure Discovery where
   view : RunView
+  /-- Today's explicit generators, including the current inquiry's local edges. -/
+  generators : List UnionEdge
+  /-- The final quotient comes from these edges, including when hints were reused. -/
+  generated : QuotientBuilder.CongruenceSound.QuotientSound generators view.quotient
   hits : List Match
   current : Value
   passes : Nat
   /-- Sparse IO must retain the complete graph's traversal depth. -/
   extractionFuel : Option Nat := none
+
+/-- Attach the producer's erased origin proof before a discovery can escape. -/
+def Discovery.fromView (result : Option RunView) (generators : List UnionEdge)
+    (generated : ∀ view, result = some view →
+      QuotientBuilder.CongruenceSound.QuotientSound generators view.quotient)
+    (hits : List Match) (current : Value) (passes : Nat) (extractionFuel : Option Nat) :
+    Option Discovery :=
+  match result with
+  | none => none
+  | some view => some {
+      view, generators, generated := generated view rfl
+      hits, current, passes, extractionFuel }
+
+@[simp] theorem Discovery.fromView_some (view : RunView) (generators : List UnionEdge)
+    (generated : ∀ found, some view = some found →
+      QuotientBuilder.CongruenceSound.QuotientSound generators found.quotient)
+    (hits : List Match) (current : Value) (passes : Nat) (fuel : Option Nat) :
+    fromView (some view) generators generated hits current passes fuel =
+      some {view, generators, generated := generated view rfl, hits, current, passes, extractionFuel := fuel} := rfl
+
+@[simp] theorem Discovery.fromView_none (generators : List UnionEdge)
+    (generated : ∀ view : RunView, none = some view →
+      QuotientBuilder.CongruenceSound.QuotientSound generators view.quotient)
+    (hits : List Match) (current : Value) (passes : Nat) (fuel : Option Nat) :
+    fromView none generators generated hits current passes fuel = none := rfl
 
 def Match.admission? (matched : Match) : Option OutcomeAdmission :=
   if matched.automatic then some {
@@ -3008,8 +3037,10 @@ def TerminalRoot.check? (view : RunView) (current : Value) (text : String)
    else none
   else none
 
-def TerminalRoot.discovery (terminal : TerminalRoot view current text) : Discovery := {
-  view, hits := addMatches [] terminal.hits, current, passes := 0 }
+def TerminalRoot.discovery (terminal : TerminalRoot view current text)
+    (generators : List UnionEdge)
+    (generated : QuotientBuilder.CongruenceSound.QuotientSound generators view.quotient) : Discovery := {
+  view, generators, generated, hits := addMatches [] terminal.hits, current, passes := 0 }
 
 /-- The empty native boundary is a genuine fixed point even when unrelated
 All edges and Outcome bodies exist elsewhere in the source. -/
@@ -3129,16 +3160,14 @@ def discoverUsingM? {m : Type → Type} [Monad m] {σ : Type}
               { finalBase with all := finalRunAll ++ finalBase.all } accumulated
             let finalRoots := roots state localUnions finalRunAll
             let produced := nextViews finalGraph finalRoots persistent localUnions index
-            let some finalView := produced.val | return none
-            recordView finalRoots finalView
-            recordPlan finalRoots finalView produced.plan
-            pure (some {
-              view := finalView
-              hits := accumulated
-              current
-              passes
-              extractionFuel := depth state finalGraph
-            })
+            let completed := Discovery.fromView produced.val (persistent ++ localUnions)
+              (fun view found => IncrementalQuotient.make_generated finalGraph finalRoots
+                persistent localUnions index view (produced.property.symm.trans found))
+              accumulated current passes (depth state finalGraph)
+            let some discovery := completed | return none
+            recordView finalRoots discovery.view
+            recordPlan finalRoots discovery.view produced.plan
+            pure (some discovery)
   saturate views iterations 0 initial [] [] []
     ((QuotientBuilder.AtomQuotient.prepare persistent).map (·.beginRun))
 
@@ -3231,9 +3260,10 @@ theorem TerminalRoot.discovery_exact (normalize : Normalizer)
     (initial : IncrementalQuotient.make? view.graph (.text text :: storedValues)
       persistent [] ((QuotientBuilder.AtomQuotient.prepare persistent).map (·.beginRun)) = some view)
     (matchedExact : demandedMatchesUsing normalize demands cover corpus view (.text text)
-      evidence {} native [.text text] = terminal.hits) :
+      evidence {} native [.text text] = terminal.hits)
+    (generated : QuotientBuilder.CongruenceSound.QuotientSound persistent view.quotient) :
     discoverInUsing? normalize demands cover (.text text) storedValues persistent view.graph
-      corpus text evidence {} true native = some terminal.discovery := by
+      corpus text evidence {} true native = some (terminal.discovery persistent generated) := by
   have root := Extract.runWithPolicy_unadmitted_root view.graph view.quotient.toEquality
     (.text text) terminal.rootUnchanged
   have projectEmpty (graph : WorkGraph) : projectMatches graph [] = graph := rfl

@@ -12,6 +12,12 @@ public import Lean.Data.Json.FromToJson
 namespace Eggshell.SearchProvider
 open Lean
 
+structure CacheStats where
+  hits : Nat := 0
+  misses : Nat := 0
+  encoded : Nat := 0
+  deriving ToJson
+
 structure Options where
   cache : System.FilePath
   models : System.FilePath
@@ -22,6 +28,14 @@ structure Options where
   threshold : Float := 0.38
   trace : Option System.FilePath := none
   lane : SemanticMatcher.Lane := .search
+  metrics : Option (IO.Ref CacheStats) := none
+
+/-- Lookup-based rates include query windows and repeated lookups. The raw
+counts, rather than a rounded percentage, define the denominator. -/
+def cacheProbe (options : Options) (hit : Bool) : IO Unit := do
+  if let some metrics := options.metrics then
+    metrics.modify fun counts => if hit then {counts with hits := counts.hits + 1}
+      else {counts with misses := counts.misses + 1}
 
 def number (json : Json) : Except String Float := do
   match json with
@@ -141,12 +155,16 @@ def loadVector (path : System.FilePath) : IO CachedVector := do
 
 def readVector (options : Options) (text : String) : IO (Option Json) := do
   let path := options.cache / "vectors" / (cacheKey options.model text ++ ".json")
-  if !(← path.pathExists) then return none
-  try
+  if !(← path.pathExists) then
+    cacheProbe options false
+    return none
+  let result ← try
     let cached ← loadVector path
-    if cacheMatches options.model text cached then return some cached.vector
+    if cacheMatches options.model text cached then pure (some cached.vector) else
     throw (IO.userError "embedding cache identity mismatch")
-  catch _ => return none
+    catch _ => pure none
+  cacheProbe options result.isSome
+  pure result
 
 def saveVector (options : Options) (text : String) (vector : Json) : IO Unit := do
   let cached : CachedVector := {model := options.model, text, vector}
@@ -169,7 +187,10 @@ def store (options : Options) (child : Encoder) (texts : List String) : IO Unit 
   let response ← exchange child (Json.mkObj [("texts", toJson missing)])
   let vectors ← IO.ofExcept (response.getObjValAs? (Array Json) "vectors")
   if vectors.size != missing.length then throw (IO.userError "embedding count mismatch")
-  for (text, vector) in missing.zip vectors.toList do saveVector options text vector
+  for (text, vector) in missing.zip vectors.toList do
+    saveVector options text vector
+    if let some metrics := options.metrics then
+      metrics.modify fun counts => {counts with encoded := counts.encoded + 1}
 
 def vectors (options : Options) (text : String) : IO Json := do
   let values ← (SearchRank.windows text).mapM fun part => do
@@ -186,10 +207,15 @@ def indexedVectors (options : Options) (windows : List String) : IO Json := do
         ('0' ≤ c && c ≤ '9') || ('a' ≤ c && c ≤ 'f')) do
       throw (IO.userError "invalid indexed vector locator")
     let path := options.cache / "vectors" / (windowCacheKey options.model window ++ ".json")
-    let cached ← loadVector path
-    unless cached.model == options.model && Persistence.Store.windowKey cached.text == window do
-      throw (IO.userError "indexed embedding locator mismatch")
-    pure cached.vector
+    try
+      let cached ← loadVector path
+      unless cached.model == options.model && Persistence.Store.windowKey cached.text == window do
+        throw (IO.userError "indexed embedding locator mismatch")
+      cacheProbe options true
+      pure cached.vector
+    catch error =>
+      cacheProbe options false
+      throw error
   pure (.arr values.toArray)
 
 abbrev RepairWindows := Nat → List (Nat × String) → IO (List String)
@@ -395,6 +421,29 @@ def handle (options : Options) (child : Option Encoder)
     ((scored.mergeSort SearchRank.scoreOrder).map (·.2)) lexical
   pure (some (Json.mkObj [("related", toJson related), ("ranked", toJson ranked)]))
 
+def measuredHandle (options : Options) (child : Option Encoder)
+    (previous : IO.Ref (Option RetainedCorpus)) (request : Json)
+    (repair : RepairWindows) : IO (Option Json) := do
+  let telemetry := (request.getObjValAs? (Option Plugin.HookReceipt.Trace) "_eggshell_trace").toOption.join
+  let call := (request.getObjValAs? String "_eggshell_call").toOption.getD "standalone"
+  let metrics ← IO.mkRef ({} : CacheStats)
+  let options := {options with metrics := some metrics}
+  let started ← IO.monoMsNow
+  let record : String → Option String → IO Unit := fun status error => do
+    let counts ← metrics.get
+    Plugin.HookReceipt.record telemetry (call ++ "-provider") [
+      ("status", toJson status), ("cache", toJson counts),
+      ("hit_rate", if counts.hits + counts.misses == 0 then .null else
+        toJson (counts.hits.toFloat / (counts.hits + counts.misses).toFloat)),
+      ("duration_ms", toJson ((← IO.monoMsNow) - started)), ("error", toJson error)]
+  try
+    let result ← handle options child previous request repair
+    record "success" none
+    pure result
+  catch error =>
+    record "error" (some error.toString)
+    throw error
+
 def run (args : List String) : IO UInt32 := do
   let layout := MiniLM.layout (← Paths.installRoot) (← Paths.dataRoot)
   let options ← IO.ofExcept (parse { cache := layout.vectors, models := layout.models } args)
@@ -414,7 +463,7 @@ def run (args : List String) : IO UInt32 := do
       if line.isEmpty then break
       try
         let request ← IO.ofExcept (Json.parse line)
-        if let some result ← handle options child previous request repair then
+        if let some result ← measuredHandle options child previous request repair then
           stdout.putStrLn result.compress
           stdout.flush
       catch error =>

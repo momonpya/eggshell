@@ -273,9 +273,10 @@ def deliverForWork (input : Json) (pending : PendingTurn) (work : String)
   if pending.projection == .none || pending.read.isEmpty then return none
   let stamp : RequestStamp := { turn := pending.turnId, epoch := initial.epoch, deadline }
   let query : Worker.Search := {
-    pending, state := initial, work, enforce, evidence := evidenceText, staged, deadline }
+    pending, state := initial, work, enforce, evidence := evidenceText, staged, deadline
+    trace := HookReceipt.fromInput? input }
   let result ← Worker.exchange session "search" (toJson query) deadline
-  withSession session fun files => do
+  let delivery ← withSession session fun files => do
     let some state ← readState? files | return none
     let some current ← readPendingBase? files | return none
     let now ← IO.monoMsNow
@@ -300,6 +301,13 @@ def deliverForWork (input : Json) (pending : PendingTurn) (work : String)
           offers := offer :: (state.offers.filter fun (offer : DeliveryOffer) =>
             offer.id != id && offer.stamp.accepts current.turnId state.epoch now).take 15 }
         pure (some handoff)
+  -- Diagnostic persistence must not extend the session-state critical section.
+  HookReceipt.record (HookReceipt.fromInput? input) "delivery-result" [
+    ("reason", toJson (delivery.map (·.reason))),
+    ("completed", toJson (delivery.map (·.completed))),
+    ("blocks_current", toJson (delivery.map (·.blocksCurrent))),
+    ("graphs", toJson (delivery.map (·.deliveredGraphs)))]
+  pure delivery
 
 def userPromptSubmit (input : Json) : IO String := do
   let session ← IO.ofExcept (requiredString input "session_id")

@@ -1,64 +1,71 @@
 module
 
 public import Eggshell.Matcher
-public meta import Eggshell.Matcher
 
 @[expose] public section
 
-namespace Eggshell.MatcherLaws
+namespace Eggshell.Tests.MatcherCases
 
 open LogicalText
 
 /-- Match-only shell segmentation respects actual top-level execution boundaries. -/
-theorem top_level_shell_clauses_are_independent :
+def top_level_shell_clauses_are_independent : IO _root_.Unit := do
+  unless decide (
     Matcher.shellClauses
       "sed -n '1,20p' a.c; sed -n '30,40p' b.c && rg 'a;b' src" =
-      ["sed -n '1,20p' a.c", "sed -n '30,40p' b.c", "rg 'a;b' src"] := by
-  native_decide
+      ["sed -n '1,20p' a.c", "sed -n '30,40p' b.c", "rg 'a;b' src"]
+  ) do throw (IO.userError "regression failed: top_level_shell_clauses_are_independent")
 
 /-- A separator inside a quoted substitution cannot become a different Work view. -/
-theorem quoted_substitution_stays_atomic :
+def quoted_substitution_stays_atomic : IO _root_.Unit := do
+  unless decide (
     Matcher.shellClauses "echo $(printf 'a;b'); rg symbol src" =
-      ["echo $(printf 'a;b')", "rg symbol src"] := by
-  native_decide
+      ["echo $(printf 'a;b')", "rg symbol src"]
+  ) do throw (IO.userError "regression failed: quoted_substitution_stays_atomic")
 
 /-- Stateful shell control programs remain one match unit. -/
-theorem shell_control_program_stays_atomic :
+def shell_control_program_stays_atomic : IO _root_.Unit := do
+  unless decide (
     Matcher.shellClauses "for f in a b; do sed -n '1,20p' $f; done" =
-      ["for f in a b; do sed -n '1,20p' $f; done"] := by
-  native_decide
+      ["for f in a b; do sed -n '1,20p' $f; done"]
+  ) do throw (IO.userError "regression failed: shell_control_program_stays_atomic")
 
 /-- Structural views are never persistent Values and are always nonempty. -/
-theorem canonical_native_work_has_a_match_view :
+def canonical_native_work_has_a_match_view : IO _root_.Unit := do
+  unless decide (
     Matcher.nativeWorkSurfaces
       "Bash\nsed -n '1,20p' a.c; rg clocksource_select kernel/time" =
-      ["Bash\nsed -n '1,20p' a.c", "Bash\nrg clocksource_select kernel/time"] := by
-  native_decide
+      ["Bash\nsed -n '1,20p' a.c", "Bash\nrg clocksource_select kernel/time"]
+  ) do throw (IO.userError "regression failed: canonical_native_work_has_a_match_view")
 
 /-- Regex punctuation does not invent another persistent Work. -/
-theorem regex_dot_preserves_work_units :
+def regex_dot_preserves_work_units : IO _root_.Unit := do
+  unless decide (
     (LogicalText.logical "timekeeping.*update").units.map (·.text) =
-      ["timekeeping", "update"] := by
-  native_decide
+      ["timekeeping", "update"]
+  ) do throw (IO.userError "regression failed: regex_dot_preserves_work_units")
 
 /-- Prose punctuation cannot silently manufacture completed child Work. -/
-theorem prose_dot_preserves_one_work_value :
+def prose_dot_preserves_one_work_value : IO _root_.Unit := do
+  unless decide (
     (LogicalText.logical "inspect source. trace result").units.map (·.text) =
-      ["inspect", "source", "trace", "result"] := by
-  native_decide
+      ["inspect", "source", "trace", "result"]
+  ) do throw (IO.userError "regression failed: prose_dot_preserves_one_work_value")
 
 /-- Regex alternation keeps its content in one ordinary Work surface. -/
-theorem quoted_regex_does_not_invent_subwork :
+def quoted_regex_does_not_invent_subwork : IO _root_.Unit := do
+  unless decide (
     (LogicalText.logical "rg -n \"clocksource|noinstr|u64\" arch/x86/kernel/tsc.c").units.map
       (·.text) = ["rg", "n", "clocksource", "noinstr", "u64",
-        "arch/x86/kernel/tsc.c"] := by
-  native_decide
+        "arch/x86/kernel/tsc.c"]
+  ) do throw (IO.userError "regression failed: quoted_regex_does_not_invent_subwork")
 
 /-- A pipeline is one observed native Work, not adapter-invented child tasks. -/
-theorem unquoted_pipe_stays_inside_native_work :
+def unquoted_pipe_stays_inside_native_work : IO _root_.Unit := do
+  unless decide (
     (LogicalText.logical "rg clocksource|sed tsc.c").units.map (·.text) =
-      ["rg", "clocksource", "sed", "tsc.c"] := by
-  native_decide
+      ["rg", "clocksource", "sed", "tsc.c"]
+  ) do throw (IO.userError "regression failed: unquoted_pipe_stays_inside_native_work")
 
 def pastWork : Value := .text "rg update_vsyscall kernel/time"
 def currentWork : Value := .text "kernel/time update_vsyscall rg"
@@ -109,26 +116,28 @@ def quotedRegexOutcome : OutcomeEdge :=
     (by simp) (by simp [maxOutcomeObservations])
 
 /-- A shared regex alternative remains advice and cannot complete the surrounding operation. -/
-theorem quoted_regex_alternative_stays_advisory :
+def quoted_regex_alternative_stays_advisory : IO _root_.Unit := do
+  unless decide (
     (discover quotedRegexCurrent [quotedRegexOutcome.relation]
       "rg -n \"noinstr|tsc_clocksource\" arch/x86/kernel/tsc.c").map
       (fun discovery =>
         let extraction := Matcher.extraction discovery
         (discovery.view.localUnions.length, extraction.priorOutcomes,
           extraction.advisoryOutcomes.contains quotedRegexOutcome.outcome)) =
-      some (0, [], true) := by
-  native_decide
+      some (0, [], true)
+  ) do throw (IO.userError "regression failed: quoted_regex_alternative_stays_advisory")
 
 /-- Orderless surface evidence reconnects the exact prior Outcome in one run. -/
-theorem local_union_changes_the_selected_work_graph :
+def local_union_changes_the_selected_work_graph : IO _root_.Unit := do
+  unless decide (
     (discover currentWork [observed.relation]
       "kernel/time update_vsyscall rg").map (fun discovery =>
         let extraction := Matcher.extraction discovery
         (discovery.view.localUnions.length,
           extraction.priorOutcomes,
           extraction.residual)) =
-      some (1, [observedResult], [currentWork]) := by
-  native_decide
+      some (1, [observedResult], [currentWork])
+  ) do throw (IO.userError "regression failed: local_union_changes_the_selected_work_graph")
 
 def multilingualPast : Value :=
   .text "shell trace the vDSO clock_gettime realtime path"
@@ -141,7 +150,8 @@ def multilingualOutcome : OutcomeEdge :=
     (by simp) (by simp [maxOutcomeObservations])
 
 /-- Relatedness alone is useful advisory retrieval, never equality or completion. -/
-theorem semantic_retrieval_does_not_union_or_complete :
+def semantic_retrieval_does_not_union_or_complete : IO _root_.Unit := do
+  unless decide (
     (discoverNominated multilingualCurrent [multilingualOutcome.relation]
       "shell 利用者空間から現在時刻を高速取得する経路を調査"
       [multilingualOutcome.relation]).map (fun discovery =>
@@ -150,16 +160,17 @@ theorem semantic_retrieval_does_not_union_or_complete :
           extraction.priorOutcomes.contains multilingualResult,
           extraction.advisoryOutcomes.contains multilingualResult,
           extraction.residual.length)) =
-      some (0, 0, false, true, 1) := by
-  native_decide
+      some (0, 0, false, true, 1)
+  ) do throw (IO.userError "regression failed: semantic_retrieval_does_not_union_or_complete")
 
 /-- Matching keeps the durable Outcome owner instead of assigning it to a substring. -/
-theorem local_union_preserves_outcome_ownership :
+def local_union_preserves_outcome_ownership : IO _root_.Unit := do
+  unless decide (
     (discover currentWork [observed.relation]
       "kernel/time update_vsyscall rg").bind (fun discovery =>
         discovery.hits.head?.map fun matched => matched.edge.relation) =
-      some observed.relation := by
-  native_decide
+      some observed.relation
+  ) do throw (IO.userError "regression failed: local_union_preserves_outcome_ownership")
 
 def evidenceWork : Value := .text "inspect a previous calibration"
 def evidenceResult : Value := .text "shared_result_symbol was observed"
@@ -168,39 +179,42 @@ def evidenceOutcome : OutcomeEdge :=
 def unrelatedCurrent : Value := .text "read a new ACPI table"
 
 /-- Native result text alone cannot enter Demand or become Work identity. -/
-theorem native_result_is_advisory_not_a_local_union :
+def native_result_is_advisory_not_a_local_union : IO _root_.Unit := do
+  unless decide (
     (discoverWithEvidence unrelatedCurrent [evidenceOutcome.relation]
       "read a new ACPI table" "shared_result_symbol appeared").map (fun discovery =>
         let extraction := Matcher.extraction discovery
         (discovery.view.localUnions.length,
           extraction.priorOutcomes,
           extraction.advisoryOutcomes.contains evidenceResult)) =
-      some (0, [], false) := by
-  native_decide
+      some (0, [], false)
+  ) do throw (IO.userError "regression failed: native_result_is_advisory_not_a_local_union")
 
 def secondObserved : OutcomeEdge :=
   .make pastWork (.text "second observed result") []
     (by simp) (by simp [maxOutcomeObservations])
 
 /-- Multiple Outcomes owned by one Work create one equivalence merge. -/
-theorem one_local_union_per_value_pair :
+def one_local_union_per_value_pair : IO _root_.Unit := do
+  unless decide (
     (discover currentWork [observed.relation, secondObserved.relation]
       "kernel/time update_vsyscall rg").map
-      (fun discovery => discovery.view.localUnions.length) = some 1 := by
-  native_decide
+      (fun discovery => discovery.view.localUnions.length) = some 1
+  ) do throw (IO.userError "regression failed: one_local_union_per_value_pair")
 
 def largerCurrent : Value :=
   .text "rg update_vsyscall kernel/time; investigate native tsc calibration"
 
 /-- A completed fragment is reusable without closing its larger Inquiry. -/
-theorem contained_work_is_reusable_but_the_inquiry_stays_open :
+def contained_work_is_reusable_but_the_inquiry_stays_open : IO _root_.Unit := do
+  unless decide (
     (discover largerCurrent [observed.relation]
       "rg update_vsyscall kernel/time; investigate native tsc calibration").bind
       (fun discovery => discovery.hits.head?.map fun matched =>
         let extraction := Matcher.extraction discovery
         (matched.judgment.delivery, extraction.residual.length)) =
-      some (.completed, 1) := by
-  native_decide
+      some (.completed, 1)
+  ) do throw (IO.userError "regression failed: contained_work_is_reusable_but_the_inquiry_stays_open")
 
 def forwardPast : Value := .text "Bash rg n vdso timekeeping"
 def forwardCurrent : Value :=
@@ -214,7 +228,8 @@ Applicability is directional: a complete historical operation contained in a
 larger current operation is completed support, while the added current work
 remains in the open handoff.
 -/
-theorem forward_containment_erases_only_the_historical_work :
+def forward_containment_erases_only_the_historical_work : IO _root_.Unit := do
+  unless decide (
     (discover forwardCurrent [forwardOutcome.relation]
       "Bash rg n vdso timekeeping tsc clocksource").bind
       (fun discovery => discovery.hits.head?.map fun matched =>
@@ -224,8 +239,8 @@ theorem forward_containment_erases_only_the_historical_work :
           matched.applicability,
           extraction.priorOutcomes.contains forwardResult,
           extraction.residual.length)) =
-      some (true, false, .completed, true, 1) := by
-  native_decide
+      some (true, false, .completed, true, 1)
+  ) do throw (IO.userError "regression failed: forward_containment_erases_only_the_historical_work")
 
 def opaqueForwardResult : Value := .text "opaque native result bytes"
 def opaqueForwardOutcome : OutcomeEdge :=
@@ -236,7 +251,8 @@ Outcome ownership is structural. A complete historical All-child remains
 reusable inside a larger current Work even when its result does not repeat the
 matched command text; the projected edge cites its durable owner exactly.
 -/
-theorem forward_containment_uses_structural_outcome_ownership :
+def forward_containment_uses_structural_outcome_ownership : IO _root_.Unit := do
+  unless decide (
     (discover forwardCurrent [opaqueForwardOutcome.relation]
       "Bash rg n vdso timekeeping tsc clocksource").bind
       (fun discovery => discovery.hits.head?.map fun matched =>
@@ -245,8 +261,8 @@ theorem forward_containment_uses_structural_outcome_ownership :
           matched.applicability,
           extraction.priorOutcomes.contains opaqueForwardResult,
           extraction.residual.length)) =
-      some (true, .completed, true, 1) := by
-  native_decide
+      some (true, .completed, true, 1)
+  ) do throw (IO.userError "regression failed: forward_containment_uses_structural_outcome_ownership")
 
 def reversePast : Value := forwardCurrent
 def reverseResult : Value :=
@@ -255,7 +271,8 @@ def reverseOutcome : OutcomeEdge :=
   .make reversePast reverseResult [] (by simp) (by simp [maxOutcomeObservations])
 
 /-- A larger historical operation cannot erase a smaller current operation. -/
-theorem reverse_containment_stays_advisory_even_when_result_text_is_grounded :
+def reverse_containment_stays_advisory_even_when_result_text_is_grounded : IO _root_.Unit := do
+  unless decide (
     (discover forwardPast [reverseOutcome.relation]
       "Bash rg n vdso timekeeping").bind
       (fun discovery => discovery.hits.head?.map fun matched =>
@@ -265,8 +282,8 @@ theorem reverse_containment_stays_advisory_even_when_result_text_is_grounded :
           matched.applicability,
           extraction.priorOutcomes.contains reverseResult,
           extraction.advisoryOutcomes.contains reverseResult)) =
-      some (false, true, .advisory, false, true) := by
-  native_decide
+      some (false, true, .advisory, false, true)
+  ) do throw (IO.userError "regression failed: reverse_containment_stays_advisory_even_when_result_text_is_grounded")
 
 /-- Candidate restriction is structural rather than an approximate index filter. -/
 theorem candidate_universe_is_exactly_outcome_owners (graph : WorkGraph) :
@@ -284,8 +301,8 @@ def parentOutcome : OutcomeEdge :=
 def childOutcome : OutcomeEdge :=
   .make priorChild childResult [] (by simp) (by simp [maxOutcomeObservations])
 
-def nestedWork : AllEdge :=
-  .make priorParent [demandedChild] (by simp) (by native_decide)
+def nestedWork : Value :=
+  .applyList .all [.semantic priorParent, .semantic demandedChild]
 
 /--
 The first Local Union exposes an existing All child. That newly demanded child
@@ -293,8 +310,9 @@ is probed in the next semi-naive pass, creates a second Local Union, and only
 then reaches its Outcome owner. A one-shot retrieval implementation cannot
 produce this result.
 -/
-theorem local_union_resaturates_newly_demanded_subwork :
-    let values := [parentOutcome.relation, nestedWork.relation,
+def local_union_resaturates_newly_demanded_subwork : IO _root_.Unit := do
+  unless decide (
+    let values := [parentOutcome.relation, nestedWork,
       childOutcome.relation]
     (discoverRaw currentParent values "gamma beta alpha").map (fun discovery =>
       let extraction := Matcher.extraction discovery
@@ -302,8 +320,8 @@ theorem local_union_resaturates_newly_demanded_subwork :
         extraction.priorOutcomes.contains parentResult,
         extraction.priorOutcomes.contains childResult,
         extraction.advisoryOutcomes.contains parentResult)) =
-      some (2, 2, false, true, false) := by
-  native_decide
+      some (2, 2, false, true, false)
+  ) do throw (IO.userError "regression failed: local_union_resaturates_newly_demanded_subwork")
 
 def historicalTurn : Value :=
   .text "Trace pvclock and mention TSC only where pvclock depends on it"
@@ -312,14 +330,14 @@ def historicalTurnOutcome : OutcomeEdge :=
   .make historicalTurn historicalTurnResult []
     (by simp) (by simp [maxOutcomeObservations])
 def historicalOperation : Value := .text "rg update_vsyscall kernel/time"
-def historicalTurnFrame : AllEdge :=
-  .make historicalTurn
-    [historicalOperation, .text "finish every uncovered part of the pvclock inquiry"]
-    (by simp) (by native_decide)
+def historicalTurnFrame : Value :=
+  .applyList .all [.semantic historicalTurn, .semantic historicalOperation,
+    .semantic (.text "finish every uncovered part of the pvclock inquiry")]
 
 /-- A root turn may reconnect as advice, but only an All child can erase Work. -/
-theorem parent_turn_outcome_cannot_erase_a_native_operation :
-    let values := [historicalTurnOutcome.relation, historicalTurnFrame.relation]
+def parent_turn_outcome_cannot_erase_a_native_operation : IO _root_.Unit := do
+  unless decide (
+    let values := [historicalTurnOutcome.relation, historicalTurnFrame]
     (discoverRaw (.text "TSC") values "TSC").bind (fun discovery =>
       (discovery.hits.find? fun matched =>
         matched.edge.relation == historicalTurnOutcome.relation).map fun matched =>
@@ -327,26 +345,28 @@ theorem parent_turn_outcome_cannot_erase_a_native_operation :
             matched.applicability,
             (Matcher.extraction discovery).priorOutcomes.isEmpty,
             (Matcher.extraction discovery).residual.length)) =
-      some (false, Applicability.advisory, true, 1) := by
-  native_decide
+      some (false, Applicability.advisory, true, 1)
+  ) do throw (IO.userError "regression failed: parent_turn_outcome_cannot_erase_a_native_operation")
 
 /-- Projection always transports the complete causal Outcome owner. -/
-theorem projection_preserves_the_whole_outcome :
-    let values := [historicalTurnOutcome.relation, historicalTurnFrame.relation]
+def projection_preserves_the_whole_outcome : IO _root_.Unit := do
+  unless decide (
+    let values := [historicalTurnOutcome.relation, historicalTurnFrame]
     (discoverRaw (.text "TSC") values "TSC").bind (fun discovery =>
       (discovery.hits.find? fun matched =>
         matched.edge.relation == historicalTurnOutcome.relation).map fun matched =>
-          matched.projectionOutcome == historicalTurnResult) = some true := by
-  native_decide
+          matched.projectionOutcome == historicalTurnResult) = some true
+  ) do throw (IO.userError "regression failed: projection_preserves_the_whole_outcome")
 
 /-- A root turn cannot enter automatic context through one coincidental clause. -/
-theorem parent_turn_fragment_is_not_automatic :
-    let values := [historicalTurnOutcome.relation, historicalTurnFrame.relation]
+def parent_turn_fragment_is_not_automatic : IO _root_.Unit := do
+  unless decide (
+    let values := [historicalTurnOutcome.relation, historicalTurnFrame]
     (discoverRaw (.text "TSC") values "TSC").bind (fun discovery =>
       (discovery.hits.find? fun matched =>
         matched.edge.relation == historicalTurnOutcome.relation).map
-          (·.automatic)) = some false := by
-  native_decide
+          (·.automatic)) = some false
+  ) do throw (IO.userError "regression failed: parent_turn_fragment_is_not_automatic")
 
 def advisoryParent : Value :=
   .text "Investigate pvclock host registration guest msr migration seqlock. generic timekeeping vdso clock_gettime syscall."
@@ -357,10 +377,9 @@ def advisoryParentResult : Value := .text
 def advisoryParentOutcome : OutcomeEdge :=
   .make advisoryParent advisoryParentResult []
     (by simp) (by simp [maxOutcomeObservations])
-def advisoryParentFrame : AllEdge :=
-  .make advisoryParent
-    [.text "inspect pvclock source", .text "finish the pvclock inquiry"]
-    (by simp) (by native_decide)
+def advisoryParentFrame : Value :=
+  .applyList .all [.semantic advisoryParent, .semantic (.text "inspect pvclock source"),
+    .semantic (.text "finish the pvclock inquiry")]
 def advisoryChild : Value := .text "inspect pvclock source"
 def advisoryChildResult : Value := .text "pvclock source was observed"
 def advisoryChildOutcome : OutcomeEdge :=
@@ -371,8 +390,9 @@ def advisoryBackground (name : String) : OutcomeEdge :=
     (by simp) (by simp [maxOutcomeObservations])
 
 /-- A grounded parent Turn projects coherent advice without completing the new Turn. -/
-theorem parent_turn_projects_grounded_advice_without_erasing_work :
-    let values := [advisoryParentOutcome.relation, advisoryParentFrame.relation,
+def parent_turn_projects_grounded_advice_without_erasing_work : IO _root_.Unit := do
+  unless decide (
+    let values := [advisoryParentOutcome.relation, advisoryParentFrame,
       (advisoryBackground "unrelated-alpha").relation,
       (advisoryBackground "unrelated-beta").relation]
     (discoverRaw advisoryCurrent values
@@ -390,12 +410,13 @@ theorem parent_turn_projects_grounded_advice_without_erasing_work :
               matched.projectionOutcome == matched.edge.outcome,
               matched.projectedEdge.relation == matched.edge.relation ||
                 matched.projectedEdge.observations.contains matched.edge.relation))) =
-      some ((true, true, true, true), (true, true, true, true)) := by
-  native_decide
+      some ((true, true, true, true), (true, true, true, true))
+  ) do throw (IO.userError "regression failed: parent_turn_projects_grounded_advice_without_erasing_work")
 
 /-- A related parent Turn cannot make an unrelated historical child mandatory Work. -/
-theorem parent_advice_does_not_demand_unmatched_historical_children :
-    let values := [advisoryParentOutcome.relation, advisoryParentFrame.relation,
+def parent_advice_does_not_demand_unmatched_historical_children : IO _root_.Unit := do
+  unless decide (
+    let values := [advisoryParentOutcome.relation, advisoryParentFrame,
       advisoryChildOutcome.relation,
       (advisoryBackground "unrelated-alpha").relation,
       (advisoryBackground "unrelated-beta").relation]
@@ -406,8 +427,8 @@ theorem parent_advice_does_not_demand_unmatched_historical_children :
         (extraction.priorOutcomes.contains advisoryChildResult,
           extraction.advisoryOutcomes.contains advisoryParentResult,
           extraction.residual.length)) =
-      some (false, true, 1) := by
-  native_decide
+      some (false, true, 1)
+  ) do throw (IO.userError "regression failed: parent_advice_does_not_demand_unmatched_historical_children")
 
 def largerPrior : Value := .text "inspect alpha beta gamma"
 def smallerDemand : Value := .text "alpha beta"
@@ -416,18 +437,20 @@ def largerOutcome : OutcomeEdge :=
     (by simp) (by simp [maxOutcomeObservations])
 
 /-- Reverse containment can create local identity evidence but never completion. -/
-theorem enclosing_past_work_is_advisory_not_completed :
+def enclosing_past_work_is_advisory_not_completed : IO _root_.Unit := do
+  unless decide (
     (discover smallerDemand [largerOutcome.relation] "alpha beta").bind
       (fun discovery => discovery.hits.head?.map fun matched =>
         let extraction := Matcher.extraction discovery
         (matched.applicability, discovery.view.localUnions.length,
           extraction.priorOutcomes.contains (.text "larger prior outcome"),
           decide (extraction.residual = [smallerDemand]))) =
-      some (.advisory, 0, false, true) := by
-  native_decide
+      some (.advisory, 0, false, true)
+  ) do throw (IO.userError "regression failed: enclosing_past_work_is_advisory_not_completed")
 
 /-- Fragment reuse is expressed by the existing Outcome constructor. -/
-theorem projected_fragment_is_an_ordinary_outcome :
+def projected_fragment_is_an_ordinary_outcome : IO _root_.Unit := do
+  unless decide (
     (discover largerCurrent [observed.relation]
       "rg update_vsyscall kernel/time and investigate native tsc calibration").bind
       (fun discovery => discovery.hits.head?.map fun matched =>
@@ -436,11 +459,12 @@ theorem projected_fragment_is_an_ordinary_outcome :
             edge.outcome == matched.projectionOutcome,
             matched.projectedEdge.relation == matched.edge.relation ||
               edge.observations.contains matched.edge.relation)) =
-      some (some (true, true, true)) := by
-  native_decide
+      some (some (true, true, true))
+  ) do throw (IO.userError "regression failed: projected_fragment_is_an_ordinary_outcome")
 
 /-- Result text cannot bypass Work identity and become an automatic retrieval lane. -/
-theorem outcome_text_cannot_enter_demand_without_work_identity :
+def outcome_text_cannot_enter_demand_without_work_identity : IO _root_.Unit := do
+  unless decide (
     let unrelated := OutcomeEdge.make (.text "inspect unrelated subsystem")
       (.text "kernel/time update_vsyscall rg") []
       (by simp) (by simp [maxOutcomeObservations])
@@ -449,8 +473,8 @@ theorem outcome_text_cannot_enter_demand_without_work_identity :
         (discovery.hits.isEmpty, discovery.view.localUnions.isEmpty,
           (Matcher.extraction discovery).priorOutcomes,
           (Matcher.extraction discovery).residual.length)) =
-      some (true, true, [], 1) := by
-  native_decide
+      some (true, true, [], 1)
+  ) do throw (IO.userError "regression failed: outcome_text_cannot_enter_demand_without_work_identity")
 
 def echoedForeignRead : Value :=
   .text "Bash nl -ba arch/x86/kvm/cpuid.c sed n 1750 1785p"
@@ -462,7 +486,8 @@ def echoedForeignOutcome : OutcomeEdge :=
     (by simp) (by simp [maxOutcomeObservations])
 
 /-- An echoed command may remain advice but cannot become completed support. -/
-theorem echoed_command_in_outcome_never_completes_work :
+def echoed_command_in_outcome_never_completes_work : IO _root_.Unit := do
+  unless decide (
     (discover proposedTscRead [echoedForeignOutcome.relation]
       "Bash nl -ba arch/x86/kernel/tsc.c sed n 1080 1460p").map
       (fun discovery =>
@@ -470,8 +495,8 @@ theorem echoed_command_in_outcome_never_completes_work :
         (discovery.view.localUnions.length,
           extraction.priorOutcomes,
           extraction.advisoryOutcomes.contains echoedForeignOutcome.outcome)) =
-      some (0, [], true) := by
-  native_decide
+      some (0, [], true)
+  ) do throw (IO.userError "regression failed: echoed_command_in_outcome_never_completes_work")
 
 def scaffoldingPast : Value :=
   .text "Bash rg n local_clock kernel x86"
@@ -486,7 +511,8 @@ def transportBackground (name : String) : OutcomeEdge :=
     (by simp) (by simp [maxOutcomeObservations])
 
 /-- Ubiquitous transport scaffolding never becomes completed Work. -/
-theorem transport_scaffolding_is_advisory :
+def transport_scaffolding_is_advisory : IO _root_.Unit := do
+  unless decide (
     let values := [scaffoldingOutcome.relation,
       (transportBackground "background_a").relation,
       (transportBackground "background_b").relation,
@@ -496,8 +522,8 @@ theorem transport_scaffolding_is_advisory :
         discovery.hits.head?.map fun _ =>
           ((Matcher.extraction discovery).priorOutcomes.isEmpty,
             (Matcher.extraction discovery).residual.length)) =
-      some (true, 1) := by
-  native_decide
+      some (true, 1)
+  ) do throw (IO.userError "regression failed: transport_scaffolding_is_advisory")
 
 def nativeOccurrence (work outcome : Value) : Value :=
   .applyList .occurrence [.semantic outcome, .semantic work]
@@ -519,9 +545,10 @@ def nativeFlagBackground (name : String) : OutcomeEdge :=
   .make work outcome [nativeOccurrence work outcome]
     (by simp) (by simp [maxOutcomeObservations])
 
-theorem oriented_native_occurrence_is_native :
-    Matcher.nativeOutcome nativeFlagOutcome = true := by
-  native_decide
+def oriented_native_occurrence_is_native : IO _root_.Unit := do
+  unless decide (
+    Matcher.nativeOutcome nativeFlagOutcome = true
+  ) do throw (IO.userError "regression failed: oriented_native_occurrence_is_native")
 
 def turnFlagOutcome : OutcomeEdge :=
   let work := .text "investigate a clock"
@@ -529,12 +556,14 @@ def turnFlagOutcome : OutcomeEdge :=
   .make work outcome [turnOccurrence work outcome]
     (by simp) (by simp [maxOutcomeObservations])
 
-theorem oriented_turn_occurrence_is_not_native :
-    Matcher.nativeOutcome turnFlagOutcome = false := by
-  native_decide
+def oriented_turn_occurrence_is_not_native : IO _root_.Unit := do
+  unless decide (
+    Matcher.nativeOutcome turnFlagOutcome = false
+  ) do throw (IO.userError "regression failed: oriented_turn_occurrence_is_not_native")
 
 /-- Native option syntax and ubiquitous path framing cannot erase unrelated Work. -/
-theorem native_option_scaffolding_never_completes_work :
+def native_option_scaffolding_never_completes_work : IO _root_.Unit := do
+  unless decide (
     let values := [nativeFlagOutcome.relation,
       (nativeFlagBackground "background_a").relation,
       (nativeFlagBackground "background_b").relation,
@@ -547,8 +576,8 @@ theorem native_option_scaffolding_never_completes_work :
       none {} true true).map (fun discovery =>
         let extraction := Matcher.extraction discovery
         (extraction.priorOutcomes.isEmpty, extraction.residual.length)) =
-      some (true, 1) := by
-  native_decide
+      some (true, 1)
+  ) do throw (IO.userError "regression failed: native_option_scaffolding_never_completes_work")
 
 def batchedNativePast : Value := .text
   "Bash\nrg -n update_vsyscall kernel/time; sed -n '1,120p' arch/x86/kernel/pvclock.c"
@@ -566,7 +595,8 @@ One executed clause is one complete run-local Work even when its durable owner
 is a larger native invocation. Its projected result cites that owner, and the
 unmatched current clause stays open.
 -/
-theorem completed_native_clause_reuses_grounded_outcome_and_keeps_remainder :
+def completed_native_clause_reuses_grounded_outcome_and_keeps_remainder : IO _root_.Unit := do
+  unless decide (
     let values := framedValues [batchedNativeOutcome.relation]
     let graph := WorkGraph.fromValues values
     (Matcher.discoverIn? logicalNormalizer batchedNativeCurrent values [] graph
@@ -586,8 +616,8 @@ theorem completed_native_clause_reuses_grounded_outcome_and_keeps_remainder :
             extraction.priorOutcomes.contains matched.projectionOutcome,
             extraction.residual.length)) =
       some (1, .completed, true,
-        .text "kernel/time update_vsyscall was observed", true, 1) := by
-  native_decide
+        .text "kernel/time update_vsyscall was observed", true, 1)
+  ) do throw (IO.userError "regression failed: completed_native_clause_reuses_grounded_outcome_and_keeps_remainder")
 
 def batchedRangePast : Value := .text
   "Bash\nsed -n '1,120p' kernel/time/timekeeping.c; rg pvclock arch/x86/kernel/pvclock.c"
@@ -601,7 +631,8 @@ def batchedRangeOutcome : OutcomeEdge :=
     (by simp) (by simp [maxOutcomeObservations])
 
 /-- A shared file cannot complete a different observed range. -/
-theorem different_native_clause_range_stays_advisory :
+def different_native_clause_range_stays_advisory : IO _root_.Unit := do
+  unless decide (
     let values := framedValues [batchedRangeOutcome.relation]
     let graph := WorkGraph.fromValues values
     (Matcher.discoverIn? logicalNormalizer batchedRangeCurrent values [] graph
@@ -610,8 +641,8 @@ theorem different_native_clause_range_stays_advisory :
       none {} true true).map (fun discovery =>
         let extraction := Matcher.extraction discovery
         (extraction.priorOutcomes.isEmpty, extraction.residual.length)) =
-      some (true, 1) := by
-  native_decide
+      some (true, 1)
+  ) do throw (IO.userError "regression failed: different_native_clause_range_stays_advisory")
 
 def groundedPast : Value :=
   .text "Bash rg n shared_symbol shared_path kernel"
@@ -625,7 +656,8 @@ def backgroundOutcome (name : String) : OutcomeEdge :=
     (by simp) (by simp [maxOutcomeObservations])
 
 /-- A complete past Work is reusable inside a larger Demand while its remainder stays open. -/
-theorem distinctive_fragment_is_reusable_without_closing_the_inquiry :
+def distinctive_fragment_is_reusable_without_closing_the_inquiry : IO _root_.Unit := do
+  unless decide (
     let values := [groundedOutcome.relation,
       (backgroundOutcome "background_a").relation,
       (backgroundOutcome "background_b").relation,
@@ -637,8 +669,8 @@ theorem distinctive_fragment_is_reusable_without_closing_the_inquiry :
             (matched.applicability,
               (Matcher.extraction discovery).priorOutcomes.contains groundedResult,
               (Matcher.extraction discovery).residual.length)) =
-      some (.completed, true, 1) := by
-  native_decide
+      some (.completed, true, 1)
+  ) do throw (IO.userError "regression failed: distinctive_fragment_is_reusable_without_closing_the_inquiry")
 
 def singlyGroundedPast : Value :=
   .text "Bash rg n shared_symbol old_only kernel"
@@ -649,7 +681,8 @@ def singlyGroundedOutcome : OutcomeEdge :=
     (by simp) (by simp [maxOutcomeObservations])
 
 /- One distinctive token alone may connect advice but cannot control planning. -/
-theorem one_distinctive_anchor_keeps_partial_work_advisory :
+def one_distinctive_anchor_keeps_partial_work_advisory : IO _root_.Unit := do
+  unless decide (
     let values := [singlyGroundedOutcome.relation,
       (backgroundOutcome "background_a").relation,
       (backgroundOutcome "background_b").relation,
@@ -661,8 +694,8 @@ theorem one_distinctive_anchor_keeps_partial_work_advisory :
             (discovery.view.localUnions.length, matched.applicability,
               (Matcher.extraction discovery).priorOutcomes.contains groundedResult,
               (Matcher.extraction discovery).advisoryOutcomes.contains groundedResult)) =
-      some (0, .advisory, false, true) := by
-  native_decide
+      some (0, .advisory, false, true)
+  ) do throw (IO.userError "regression failed: one_distinctive_anchor_keeps_partial_work_advisory")
 
 def fragmentPast : Value :=
   .text "Bash rg pvclock_only; update_vsyscall kernel/time/vsyscall.c"
@@ -686,7 +719,8 @@ def loopOutcome : OutcomeEdge :=
     (by simp) (by simp [maxOutcomeObservations])
 
 /-- Shared shell scaffolding may nominate advice but never erases a different loop body. -/
-theorem shell_scaffolding_does_not_complete_an_atomic_native_work :
+def shell_scaffolding_does_not_complete_an_atomic_native_work : IO _root_.Unit := do
+  unless decide (
     let values := [loopOutcome.relation,
       (fragmentBackground "background_a").relation,
       (fragmentBackground "background_b").relation]
@@ -695,11 +729,12 @@ theorem shell_scaffolding_does_not_complete_an_atomic_native_work :
       (fun discovery =>
         let extraction := Matcher.extraction discovery
         (extraction.priorOutcomes.isEmpty,
-          extraction.residual.length)) = some (true, 1) := by
-  native_decide
+          extraction.residual.length)) = some (true, 1)
+  ) do throw (IO.userError "regression failed: shell_scaffolding_does_not_complete_an_atomic_native_work")
 
 /-- A shared fragment may Union, but neither enclosing operation is completed. -/
-theorem fragment_union_does_not_invent_completed_work :
+def fragment_union_does_not_invent_completed_work : IO _root_.Unit := do
+  unless decide (
     let values := [fragmentOutcome.relation,
       (fragmentBackground "background_a").relation,
       (fragmentBackground "background_b").relation,
@@ -713,8 +748,8 @@ theorem fragment_union_does_not_invent_completed_work :
           extraction.priorOutcomes.contains fragmentResult,
           !extraction.advisoryOutcomes.isEmpty,
           extraction.residual.length)) =
-      some (1, 2, false, true, 1) := by
-  native_decide
+      some (1, 2, false, true, 1)
+  ) do throw (IO.userError "regression failed: fragment_union_does_not_invent_completed_work")
 
 def pipedPast : Value := .text
   "rg pvclock_only|update_vsyscall kernel/time/vsyscall.c|print old"
@@ -726,7 +761,8 @@ def pipedOutcome : OutcomeEdge :=
   .make pipedPast pipedResult [] (by simp) (by simp [maxOutcomeObservations])
 
 /-- A dependent pipeline may reconnect advice, but it is not a completed subwork. -/
-theorem pipeline_overlap_stays_advisory :
+def pipeline_overlap_stays_advisory : IO _root_.Unit := do
+  unless decide (
     let values := [pipedOutcome.relation,
       (fragmentBackground "background_a").relation,
       (fragmentBackground "background_b").relation]
@@ -742,8 +778,8 @@ theorem pipeline_overlap_stays_advisory :
               (Matcher.extraction discovery).priorOutcomes.contains pipedResult,
               !(Matcher.extraction discovery).advisoryOutcomes.isEmpty,
               (Matcher.extraction discovery).residual.length)) =
-      some (1, some "rg kernel/time/vsyscall.c update_vsyscall print", false, true, 1) := by
-  native_decide
+      some (1, some "rg kernel/time/vsyscall.c update_vsyscall print", false, true, 1)
+  ) do throw (IO.userError "regression failed: pipeline_overlap_stays_advisory")
 
 def prosePast : Value := .text
   "Inspect source alpha. Trace generic timekeeping through vdso clock_gettime realtime syscall. Return the result."
@@ -755,7 +791,8 @@ def proseOutcome : OutcomeEdge :=
   .make prosePast proseResult [] (by simp) (by simp [maxOutcomeObservations])
 
 /-- Prose overlap may create Union evidence but cannot close another Work. -/
-theorem grounded_prose_reverse_containment_stays_advisory :
+def grounded_prose_reverse_containment_stays_advisory : IO _root_.Unit := do
+  unless decide (
     let values := [proseOutcome.relation,
       (fragmentBackground "background_a").relation,
       (fragmentBackground "background_b").relation,
@@ -768,8 +805,8 @@ theorem grounded_prose_reverse_containment_stays_advisory :
           extraction.priorOutcomes.contains proseResult,
           extraction.advisoryOutcomes.contains proseResult,
           extraction.residual.length)) =
-      some (true, 2, false, true, 1) := by
-  native_decide
+      some (true, 2, false, true, 1)
+  ) do throw (IO.userError "regression failed: grounded_prose_reverse_containment_stays_advisory")
 
 def halfPast : Value := .text "alpha beta old route"
 def halfCurrent : Value := .text "beta alpha new branch"
@@ -778,7 +815,8 @@ def halfOutcome : OutcomeEdge :=
   .make halfPast halfResult [] (by simp) (by simp [maxOutcomeObservations])
 
 /-- A grounded half-overlap resaturates equality but leaves its enclosing clause open. -/
-theorem grounded_half_overlap_is_advisory_delivery :
+def grounded_half_overlap_is_advisory_delivery : IO _root_.Unit := do
+  unless decide (
     let values := [halfOutcome.relation,
       (fragmentBackground "background_a").relation,
       (fragmentBackground "background_b").relation,
@@ -789,8 +827,8 @@ theorem grounded_half_overlap_is_advisory_delivery :
         extraction.priorOutcomes.contains halfResult,
         extraction.advisoryOutcomes.contains halfResult,
         extraction.residual.length)) =
-      some (1, 2, false, true, 1) := by
-  native_decide
+      some (1, 2, false, true, 1)
+  ) do throw (IO.userError "regression failed: grounded_half_overlap_is_advisory_delivery")
 
 def dominantPast : Value :=
   .text "rg n alpha beta gamma delta epsilon old_target"
@@ -802,7 +840,8 @@ def dominantOutcome : OutcomeEdge :=
   .make dominantPast dominantResult [] (by simp) (by simp [maxOutcomeObservations])
 
 /-- A high-scoring partial overlap may Union, but it never erases unfinished Work. -/
-theorem dominant_partial_fragment_stays_advisory :
+def dominant_partial_fragment_stays_advisory : IO _root_.Unit := do
+  unless decide (
     let values := [dominantOutcome.relation,
       (fragmentBackground "background_a").relation,
       (fragmentBackground "background_b").relation,
@@ -815,8 +854,8 @@ theorem dominant_partial_fragment_stays_advisory :
           extraction.priorOutcomes.contains dominantResult,
           extraction.advisoryOutcomes.contains dominantResult,
           extraction.residual.length)) =
-      some (1, 2, false, true, 1) := by
-  native_decide
+      some (1, 2, false, true, 1)
+  ) do throw (IO.userError "regression failed: dominant_partial_fragment_stays_advisory")
 
 def flagVariantPast : Value :=
   .text "rg n clocksource_select"
@@ -829,7 +868,8 @@ def flagVariantOutcome : OutcomeEdge :=
     (by simp) (by simp [maxOutcomeObservations])
 
 /-- Forward support may complete while the larger current clause stays open. -/
-theorem transport_flag_variation_keeps_current_clause_open :
+def transport_flag_variation_keeps_current_clause_open : IO _root_.Unit := do
+  unless decide (
     (discover flagVariantCurrent [flagVariantOutcome.relation]
       "rg n c 45 clocksource_select").map (fun discovery =>
         let extraction := Matcher.extraction discovery
@@ -838,8 +878,8 @@ theorem transport_flag_variation_keeps_current_clause_open :
           discovery.hits.any fun matched =>
             matched.work.demandInPrior.complete,
           extraction.residual.length)) =
-      some (0, true, false, 1) := by
-  native_decide
+      some (0, true, false, 1)
+  ) do throw (IO.userError "regression failed: transport_flag_variation_keeps_current_clause_open")
 
 def searchedBootFile : Value :=
   .text "rg n pmtmr_ioport arch/x86/kernel/acpi/boot.c"
@@ -852,7 +892,8 @@ def searchedBootOutcome : OutcomeEdge :=
     (by simp) (by simp [maxOutcomeObservations])
 
 /- The same target alone is advice, not completion of a different operation. -/
-theorem shared_target_reuses_observation_without_closing_demand :
+def shared_target_reuses_observation_without_closing_demand : IO _root_.Unit := do
+  unless decide (
     (discover readBootFile [searchedBootOutcome.relation,
       (backgroundOutcome "background_a").relation,
       (backgroundOutcome "background_b").relation,
@@ -862,8 +903,8 @@ theorem shared_target_reuses_observation_without_closing_demand :
         (extraction.priorOutcomes.isEmpty,
           extraction.advisoryOutcomes.contains searchedBootResult,
           extraction.residual.length)) =
-      some (true, true, 1) := by
-  native_decide
+      some (true, true, 1)
+  ) do throw (IO.userError "regression failed: shared_target_reuses_observation_without_closing_demand")
 
 def priorSourceRead : Value :=
   .text "shell sed n 1 280p drivers/clocksource/acpi_pm.c"
@@ -875,13 +916,14 @@ def priorSourceOutcome : OutcomeEdge :=
     (by simp) (by simp [maxOutcomeObservations])
 
 /-- Shared shell syntax cannot erase reads of different targets and ranges. -/
-theorem different_native_targets_are_advisory_only :
+def different_native_targets_are_advisory_only : IO _root_.Unit := do
+  unless decide (
     (discover differentSourceRead [priorSourceOutcome.relation]
       "shell sed n 1 260p arch/x86/kernel/acpi/boot.c").map (fun discovery =>
         let extraction := Matcher.extraction discovery
         (extraction.priorOutcomes.isEmpty, extraction.residual.length)) =
-      some (true, 1) := by
-  native_decide
+      some (true, 1)
+  ) do throw (IO.userError "regression failed: different_native_targets_are_advisory_only")
 
 def sameTargetRead : Value :=
   .text "shell sed n 1 280p drivers/clocksource/acpi_pm.c"
@@ -889,15 +931,16 @@ def reorderedTargetRead : Value :=
   .text "drivers/clocksource/acpi_pm.c 280p 1 n sed shell"
 
 /-- Syntax order may vary when every unit still identifies the same operation. -/
-theorem equivalent_native_target_is_locally_unioned_and_completed :
+def equivalent_native_target_is_locally_unioned_and_completed : IO _root_.Unit := do
+  unless decide (
     (discover reorderedTargetRead [priorSourceOutcome.relation]
       "drivers/clocksource/acpi_pm.c 280p 1 n sed shell").map (fun discovery =>
         let extraction := Matcher.extraction discovery
         (discovery.view.localUnions.length,
           extraction.priorOutcomes.contains priorSourceResult,
           extraction.residual.length)) =
-      some (1, true, 1) := by
-  native_decide
+      some (1, true, 1)
+  ) do throw (IO.userError "regression failed: equivalent_native_target_is_locally_unioned_and_completed")
 
 def genericClocksourceHeaderRead : Value :=
   .text "shell sed n 1 240p include/vdso/clocksource.h"
@@ -910,21 +953,23 @@ def genericClocksourceHeaderOutcome : OutcomeEdge :=
     (by simp) (by simp [maxOutcomeObservations])
 
 /-- A shared path suffix can form advice, but cannot erase a different file read. -/
-theorem path_suffix_overlap_never_completes_another_file :
+def path_suffix_overlap_never_completes_another_file : IO _root_.Unit := do
+  unless decide (
     (discover architectureClocksourceHeaderRead
       [genericClocksourceHeaderOutcome.relation]
       "shell sed n 1 240p arch/x86/include/asm/vdso/clocksource.h").map
       (fun discovery =>
         let extraction := Matcher.extraction discovery
         (extraction.priorOutcomes.isEmpty, extraction.residual.length)) =
-      some (true, 1) := by
-  native_decide
+      some (true, 1)
+  ) do throw (IO.userError "regression failed: path_suffix_overlap_never_completes_another_file")
 
 def relativeGenericClocksourceHeaderRead : Value :=
   .text "./include/vdso/clocksource.h 240p 1 n sed shell"
 
 /-- A leading relative-path marker is spelling, not a different operation. -/
-theorem relative_path_spelling_preserves_operation_identity :
+def relative_path_spelling_preserves_operation_identity : IO _root_.Unit := do
+  unless decide (
     (discover relativeGenericClocksourceHeaderRead
       [genericClocksourceHeaderOutcome.relation]
       "./include/vdso/clocksource.h 240p 1 n sed shell").map
@@ -933,7 +978,65 @@ theorem relative_path_spelling_preserves_operation_identity :
         (discovery.view.localUnions.length,
           extraction.priorOutcomes.contains genericClocksourceHeaderResult,
           extraction.residual.length)) =
-      some (1, true, 1) := by
-  native_decide
+      some (1, true, 1)
+  ) do throw (IO.userError "regression failed: relative_path_spelling_preserves_operation_identity")
 
-end Eggshell.MatcherLaws
+def run : IO _root_.Unit := do
+  unless (AllEdge.fromValue? nestedWork).isSome do
+    throw (IO.userError "invalid All fixture: nestedWork")
+  unless (AllEdge.fromValue? historicalTurnFrame).isSome do
+    throw (IO.userError "invalid All fixture: historicalTurnFrame")
+  unless (AllEdge.fromValue? advisoryParentFrame).isSome do
+    throw (IO.userError "invalid All fixture: advisoryParentFrame")
+  for test in [
+      top_level_shell_clauses_are_independent,
+      quoted_substitution_stays_atomic,
+      shell_control_program_stays_atomic,
+      canonical_native_work_has_a_match_view,
+      regex_dot_preserves_work_units,
+      prose_dot_preserves_one_work_value,
+      quoted_regex_does_not_invent_subwork,
+      unquoted_pipe_stays_inside_native_work,
+      quoted_regex_alternative_stays_advisory,
+      local_union_changes_the_selected_work_graph,
+      semantic_retrieval_does_not_union_or_complete,
+      local_union_preserves_outcome_ownership,
+      native_result_is_advisory_not_a_local_union,
+      one_local_union_per_value_pair,
+      contained_work_is_reusable_but_the_inquiry_stays_open,
+      forward_containment_erases_only_the_historical_work,
+      forward_containment_uses_structural_outcome_ownership,
+      reverse_containment_stays_advisory_even_when_result_text_is_grounded,
+      local_union_resaturates_newly_demanded_subwork,
+      parent_turn_outcome_cannot_erase_a_native_operation,
+      projection_preserves_the_whole_outcome,
+      parent_turn_fragment_is_not_automatic,
+      parent_turn_projects_grounded_advice_without_erasing_work,
+      parent_advice_does_not_demand_unmatched_historical_children,
+      enclosing_past_work_is_advisory_not_completed,
+      projected_fragment_is_an_ordinary_outcome,
+      outcome_text_cannot_enter_demand_without_work_identity,
+      echoed_command_in_outcome_never_completes_work,
+      transport_scaffolding_is_advisory,
+      oriented_native_occurrence_is_native,
+      oriented_turn_occurrence_is_not_native,
+      native_option_scaffolding_never_completes_work,
+      completed_native_clause_reuses_grounded_outcome_and_keeps_remainder,
+      different_native_clause_range_stays_advisory,
+      distinctive_fragment_is_reusable_without_closing_the_inquiry,
+      one_distinctive_anchor_keeps_partial_work_advisory,
+      shell_scaffolding_does_not_complete_an_atomic_native_work,
+      fragment_union_does_not_invent_completed_work,
+      pipeline_overlap_stays_advisory,
+      grounded_prose_reverse_containment_stays_advisory,
+      grounded_half_overlap_is_advisory_delivery,
+      dominant_partial_fragment_stays_advisory,
+      transport_flag_variation_keeps_current_clause_open,
+      shared_target_reuses_observation_without_closing_demand,
+      different_native_targets_are_advisory_only,
+      equivalent_native_target_is_locally_unioned_and_completed,
+      path_suffix_overlap_never_completes_another_file,
+      relative_path_spelling_preserves_operation_identity] do test
+  IO.println "PASS 51 executable MatcherCases checks (48 cases, 3 constructor guards)"
+
+end Eggshell.Tests.MatcherCases

@@ -27,13 +27,17 @@ jobs:
         with:
           auto-config: false
       - name: Build
-        run: lake build eggshell eggshell_tests lifecycle_tests eggshell_package setup_package_tests
+        run: lake build eggshell eggshell_tests lifecycle_tests hook_receipt_tests completion_tests eggshell_package setup_package_tests
       - name: Prepare numerical runtime and model
         run: .lake/build/bin/eggshell install runtime
       - name: Test
         run: EGGSHELL_DATA_ROOT="$PWD/.lake/eggshell-tests-data" .lake/build/bin/eggshell_tests
       - name: Hook lifecycle regressions
         run: .lake/build/bin/lifecycle_tests
+      - name: Completion certification regressions
+        run: .lake/build/bin/completion_tests
+      - name: Correlated hook receipt regressions
+        run: .lake/build/bin/hook_receipt_tests
       - name: Check plugin package
         run: .lake/build/bin/setup_package_tests
       - name: Check installer syntax

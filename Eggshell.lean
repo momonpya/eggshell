@@ -10,8 +10,7 @@ public import Eggshell.Extract
 public import Eggshell.Quotient
 public import Eggshell.Persistence
 public import Eggshell.Matcher
-public import Eggshell.Laws
-public import Eggshell.MatcherLaws
+public import Eggshell.Completion
 public import Eggshell.Paths
 public import Eggshell.Config
 public import Eggshell.PluginModel

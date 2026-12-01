@@ -1,6 +1,7 @@
 module
 
 public import Eggshell.PluginCli
+public import Eggshell.HookReceipt
 public import Std.Async.TCP
 public import Std.Async.Timer
 
@@ -126,7 +127,8 @@ def serveRequest (session secret : String) (json : Json) : IO (Json × Bool) := 
         let input := json.getObjValD "payload"
         if optionalString input "session_id" != some session then
           return (response (.error "wrong chat manager"), false)
-        try pure (response (.ok (← dispatchHook input)), false)
+        try pure (response (.ok (← HookReceipt.measured (HookReceipt.fromInput? input)
+          "manager-dispatch" (dispatchHook input))), false)
         catch error => pure (response (.error error.toString), false)
     | some "ack" =>
         try
@@ -407,19 +409,32 @@ theorem invalid_hook_reply_is_incomplete (reply : Option Json) (text : String)
   simp [decodeHookReply, field, invalid]
 
 def hookClient : IO UInt32 := do
+  let started ← IO.monoMsNow
   let inputText ← (← IO.getStdin).readToEnd
+  let active ← IO.mkRef (none : Option HookReceipt.Trace)
   try
     let input ← IO.ofExcept (Json.parse inputText)
+    let receipt := Blake3.hex (← IO.getRandomBytes 16)
+    let trace := (optionalString input "session_id").map fun session =>
+      ({session, request := receipt, started} : HookReceipt.Trace)
+    active.set trace
+    HookReceipt.record trace "received" [
+      ("input_sha256", toJson (Sha256.hex inputText.toUTF8)),
+      ("stdin_ms", toJson ((← IO.monoMsNow) - started)),
+      ("event", input.getObjValD "hook_event_name")]
     let input := attachClientConfig input (← IO.getEnv "EGGSHELL_CONFIG")
-    captureTerminal input
+    HookReceipt.measured trace "terminal-journal" (captureTerminal input)
     let event := (optionalString input "hook_event_name").getD ""
     let fast := ["Stop", "Interrupt", "PostCompact", "SessionEnd"].contains event ||
       (event == "SessionStart" && optionalString input "source" == some "compact")
     let deadline := (← IO.monoMsNow) + (if fast then 2000 else 29000)
-    let receipt := Blake3.hex (← IO.getRandomBytes 16)
     let input := (input.setObjVal! "_eggshell_deadline" (toJson (deadline - 250)))
       |>.setObjVal! "_eggshell_receipt" receipt
-    let result ← boundedRpc "hook" input (deadline - 150)
+      |>.setObjVal! "_eggshell_started" (toJson started)
+    let result ← HookReceipt.measured trace "rpc" (boundedRpc "hook" input (deadline - 150))
+    HookReceipt.record trace "rpc-reply" [
+      ("status", toJson (HookReceipt.replyStatus result)),
+      ("reply", result.map toJson |>.getD .null)]
     let json := result.bind (Json.parse · |>.toOption)
     if let some error := json.bind (optionalString · "error") then
       IO.eprintln s!"Eggshell hook failed open: {error}"
@@ -428,18 +443,33 @@ def hookClient : IO UInt32 := do
     let stdout ← IO.getStdout
     stdout.putStr (output.trimAscii.toString ++ "\n")
     stdout.flush
+    HookReceipt.record trace "stdout-flushed" [("output", toJson output),
+      ("output_sha256", toJson (Sha256.hex output.toUTF8)),
+      ("rpc_complete", toJson reply.isComplete)]
     if reply.isComplete && output != emptyHook then
       let ack := Json.mkObj [("session_id", (optionalString input "session_id").getD ""),
         ("receipt", receipt)]
       try
-        let _ ← boundedRpc "ack" ack deadline
+        let result ← HookReceipt.measured trace "ack" (boundedRpc "ack" ack deadline)
+        let reply := result.bind (Json.parse · |>.toOption)
+        HookReceipt.record trace "ack-reply" [
+          ("rpc_confirmed", toJson ((reply.bind (optionalString · "output")).isSome)),
+          ("reply", reply.getD .null)]
       catch error => IO.eprintln s!"Eggshell receipt was not acknowledged: {error}"
+    else HookReceipt.record trace "ack-skipped" [("rpc_complete", toJson reply.isComplete)]
+    HookReceipt.record trace "finished"
     pure 0
   catch error =>
+    let trace ← active.get
+    HookReceipt.record trace "failed" [("error", toJson error.toString)]
     IO.eprintln s!"Eggshell hook failed open: {error}"
     let event := (Json.parse inputText).toOption.bind (optionalString · "hook_event_name")
       |>.getD ""
-    IO.println (incompleteHook event)
+    let output := incompleteHook event
+    IO.println output
+    (← IO.getStdout).flush
+    HookReceipt.record trace "stdout-flushed" [("output", toJson output),
+      ("output_sha256", toJson (Sha256.hex output.toUTF8)), ("rpc_complete", toJson false)]
     pure 0
 
 def awaitStopped (endpoint : Endpoint) : IO Unit := do
