@@ -74,6 +74,25 @@ private def basics (root : System.FilePath) : IO Unit := do
   check ((← needReader mutated).index.head == before) "stale updater changed current metadata"
   reject (Index.replace snapshot .database .shared #[fact]) "old warm replaced a later source publication"
 
+private def producerUses (root : System.FilePath) : IO Unit := do
+  let db ← DB.PageMap.create (root / "uses.egg") "producer reads"
+  let p := occurrence "p"
+  let q := occurrence "q"
+  let edge : Consumption := {
+    producer := p, consumer := q, producerFinish := 1, consumerStart := 2,
+    kind := .identifier, term := "field", inputFirst := 0, inputLimit := 5,
+    outputFirst := 0, outputLimit := 5, rows := #[source] }
+  let fact := Fact.consumed edge
+  let _ ← Index.replace db .database .shared #[fact]
+  let before ← needReader db
+  let uses ← lookup before (.producer p)
+  check (uses.complete && uses.facts == #[fact] && (← lookup before (.consumer q)).facts == #[fact] &&
+    (← lookup before (.producer q)).facts.isEmpty) "consumption direction lost"
+  let _ ← Index.publishDelta db .database .shared (some db.head) {removed := #[fact]}
+  let after ← needReader db
+  check ((← lookup after (.producer p)).facts.isEmpty && (← lookup after (.consumer q)).facts.isEmpty &&
+    (← lookup before (.producer p)).facts == #[fact]) "retraction or pinned producer lookup differs"
+
 private def bounded (root : System.FilePath) : IO Unit := do
   let snapshot ← DB.PageMap.create (root / "large.egg") "source-authority"
   let group := Group.answer snapshot.head.identity "many-citations"
@@ -186,6 +205,7 @@ def main (args : List String) : IO Unit := do
   unless root.isAbsolute && !(← root.pathExists) do throw (IO.userError "test directory must be new and absolute")
   IO.FS.createDirAll root
   basics root
+  producerUses root
   bounded root
   privacy root
   citationReplay root

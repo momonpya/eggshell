@@ -42,6 +42,7 @@ inductive Key where
   | answer (database owner : String)
   | claim (claim : Claim)
   | consumer (occurrence : Occurrence)
+  | producer (occurrence : Occurrence)
   | group (group : Group)
   | quoted (source : Range)
   | source (source : Range)
@@ -56,9 +57,15 @@ def addresses : Fact → Array Key
       recorded.quotations.map Key.quotation
   | .supports support => #[
       .answer support.claim.database support.claim.answer, .claim support.claim, .source support.source]
-  | .consumed edge => #[.consumer edge.consumer]
+  | .consumed edge => #[.consumer edge.consumer, .producer edge.producer]
   | .coquoted group source => #[.group group, .quoted source]
   | .used usage => #[.query usage.query, .usage usage.source]
+
+/-- Following uses of a saved output yields only actual consumption facts
+whose producer is the requested occurrence. -/
+theorem producer_address (p : Occurrence) (fact : Fact) :
+    Key.producer p ∈ addresses fact ↔ ∃ edge, fact = .consumed edge ∧ edge.producer = p := by
+  cases fact <;> simp [addresses, eq_comm]
 
 def contentKey [ToJson α] (value : α) : String :=
   Blake3.hex (Blake3.digest "eggshell.synaptic-object".toUTF8 [(toJson value).compress.toUTF8])

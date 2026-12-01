@@ -166,3 +166,6 @@ lean_exe compare_shared_packets where
 
 lean_exe pinned_journal_warm where
   root := `tools.research.PinnedJournalWarm
+
+lean_exe producer_use_index where
+  root := `tools.research.ProducerUseIndex
