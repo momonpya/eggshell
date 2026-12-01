@@ -1,5 +1,6 @@
 import Eggshell.SynapseBuild
 import Eggshell.SynapseUsage
+import Eggshell.Numerical
 import tools.research.OriginalEvidence
 import tools.research.ArtifactHash
 
@@ -114,10 +115,43 @@ private def frozenAudit (frozen : Json) (interrupted : Bool) : IO Json := do
   else require (audit.getObjValD "accepted" == toJson true) "seed audit did not pass"
   return audit
 
+private def residentModel (endpoint : Plugin.Daemon.Endpoint) : IO Nat := do
+  let stats ← IO.ofExcept (Json.parse (← Plugin.Daemon.exchange endpoint "stats" Json.null 3000))
+  require (stats.getObjValD "modelStarts" == toJson (1 : Nat)) "expected one encoder start"
+  IO.ofExcept (stats.getObjValAs? Nat "modelPid")
+
+/-- Prime only the shared model. The sentence never enters a project or a chat. -/
+private def primeModel (process : IO.Process.SpawnArgs) (installation privateDir : FilePath) :
+    IO (Plugin.Daemon.Endpoint × Nat) := do
+  let layout := MiniLM.layout installation
+  let some python ← MiniLM.runtimePython? layout | throw (IO.userError "missing numerical runtime")
+  let config : Numerical.Config := ⟨MiniLM.model,layout.models,python⟩
+  let request := Json.mkObj [("texts",toJson ["A small orchard after the rain."])]
+  let client ← IO.Process.spawn {process with args := #["codex-numerical-client",config.model,
+    config.models.toString,config.python.toString],stdin := .piped,stdout := .piped,stderr := .inherit}
+  let line ← try
+      client.stdin.putStr ("E" ++ request.compress ++ "\nC\n")
+      client.stdin.flush
+      client.stdout.getLine
+    catch error =>
+      try client.kill catch _ => pure ()
+      discard <| client.wait
+      throw error
+  require ((← client.wait) == 0) "numerical priming failed"
+  let reply ← IO.ofExcept (Json.parse line)
+  let #[#[vector]] ← IO.ofExcept (reply.getObjValAs? (Array (Array (Array Float))) "vectors") |
+    throw (IO.userError "priming did not return a single vector")
+  require (vector.size == 384 && (reply.getObjValD "timing").getObjValD "modelLoaded" == toJson true)
+    "encoder did not confirm loading the installed MiniLM model"
+  let path := privateDir / "numerical" / config.key / "endpoint.json"
+  let endpoint ← IO.ofExcept (fromJson? (α := Plugin.Daemon.Endpoint) (← readJson path))
+  require (endpoint.session == config.key && endpoint.compatible config.key) "different numerical service"
+  return (endpoint, ← residentModel endpoint)
+
 /-- Measure simultaneous first prompts from separate chats at the same warm
 publication. The start barrier excludes session setup. Inspect each actual
 body against the frozen source evidence after all timed requests have finished. -/
-private def burst (trial workspace manifest prefixPath digest count output : String) (interrupted : Bool) : IO Unit := do
+private def burst (trial workspace manifest prefixPath digest count output : String) (interrupted resident : Bool) : IO Unit := do
   let some clients := count.toNat? | throw (IO.userError "invalid client count")
   require (0 < clients && clients ≤ 16) "expected 1 through 16 local clients"
   let t ← IO.FS.realPath (.mk trial)
@@ -165,6 +199,14 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
       IO.FS.createDir cell
       discard <| nativeHook process workspace session cell "SessionStart" []
       sessions := sessions.push (session,cell)
+    let primed ← if resident then do
+        let begin ← IO.monoMsNow
+        let (endpoint,pid) ← primeModel process installation privateDir
+        IO.FS.writeFile (root / "resident.json") (Json.mkObj [("servicePid",toJson endpoint.pid),
+          ("modelPid",toJson pid),("modelStarts",toJson (1 : Nat)),
+          ("primingMs",toJson ((← IO.monoMsNow)-begin))]).compress
+        pure (some (endpoint,pid))
+      else pure none
     let mut tasks := #[]
     for (session,cell) in sessions do
       let (_,prompt) := questions[tasks.size % 3]!
@@ -180,6 +222,8 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
     let replies : Array (Except IO.Error (Json × Nat)) ← tasks.mapM fun task => do
       return ← IO.wait task
     let elapsed := (← IO.monoMsNow)-start
+    if let some (endpoint,pid) := primed then
+      require ((← residentModel endpoint) == pid) "encoder changed during the measured wave"
     let (documents,reads) ← loadEvidence snapshot
     for i in [:clients] do
       let (session,_) := sessions[i]!
@@ -199,7 +243,8 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
       results := results.push row
     require ((← DB.PageMap.pin db).head == snapshot.head) "pinned publication changed while measuring"
     let report := Json.mkObj [("clients",toJson clients),("sourceRoot",toJson (snapshot.head.root.map (·.checksum))),
-      ("runtimeSha256",toJson digest),("waveMs",toJson elapsed),("results",toJson results)]
+      ("runtimeSha256",toJson digest),("primedModel",toJson resident),
+      ("waveMs",toJson elapsed),("results",toJson results)]
     IO.FS.writeFile (root / "result.json") report.compress
     IO.println report.compress
   finally
@@ -220,8 +265,9 @@ def main (args : List String) : IO Unit := do
   let (interrupted,args) := match args with
     | "interrupted-prefix" :: rest => (true,rest)
     | _ => (false,args)
-  if let ["burst",trial,workspace,manifest,installation,digest,count,output] := args then
-    return ← burst trial workspace manifest installation digest count output interrupted
+  if let [mode,trial,workspace,manifest,installation,digest,count,output] := args then
+    if mode == "burst" || mode == "burst-resident" then
+      return ← burst trial workspace manifest installation digest count output interrupted (mode == "burst-resident")
   let (paraphrases,args) := match args with
     | "paraphrase" :: path :: sha :: rest => (some (FilePath.mk path,sha),rest)
     | _ => (none,args)
