@@ -417,10 +417,69 @@ theorem documentOwners_owned {documents : List Persistence.Store.SearchDocument}
 
 /-- All providers use the same indexed boundary. Executable identity neither
 selects a second protocol nor permits full source reconstruction. -/
+structure WorkPull (documents : List Persistence.Store.SearchDocument) where
+  indices : List Nat
+  nonempty : indices ≠ []
+  bounded : indices.length ≤ 16
+  distinct : indices.eraseDups = indices
+  within : indices.all (fun index => decide (index < documents.length)) = true
+
+def WorkPull.check? (documents : List Persistence.Store.SearchDocument) (indices : List Nat) :
+    Option (WorkPull documents) :=
+  if valid : indices ≠ [] ∧ indices.length ≤ 16 ∧ indices.eraseDups = indices ∧
+      indices.all (fun index => decide (index < documents.length)) = true then
+    some ⟨indices, valid.1, valid.2.1, valid.2.2.1, valid.2.2.2⟩ else none
+
+def WorkPull.handles (pull : WorkPull documents) : List (Fin documents.length) :=
+  pull.indices.attach.map fun index => ⟨index.val, by
+    have := (List.all_eq_true.mp pull.within) index.val index.property
+    exact of_decide_eq_true this⟩
+
+theorem WorkPull.handles_exact (pull : WorkPull documents) :
+    pull.handles.map Fin.val = pull.indices := by simp [handles]
+
+theorem WorkPull.handles_bounded (pull : WorkPull documents) :
+    pull.handles.length ≤ 16 := by simpa [handles] using pull.bounded
+
+/-- Phase two requires a completed, source-owned numerical observation. Only
+its demanded frontier can be hydrated for structural refinement. -/
+structure SelectedWorkPull (documents : List Persistence.Store.SearchDocument) where
+  pull : WorkPull documents
+  observation : IndexedSearch documents
+  response : IndexedResponse
+  observedOrder : observation.order.indices = response.ranked
+  selected : pull.indices = (response.related ++ response.ranked).eraseDups.take 16
+
+def SelectedWorkPull.check? (documents : List Persistence.Store.SearchDocument)
+    (response : IndexedResponse) (indices : List Nat) : Except String (SelectedWorkPull documents) := do
+  let some order := IndexedOrder.check? documents response.ranked |
+    throw "Work refinement requires a complete numerical observation"
+  unless response.related.all (· < documents.length) do throw "foreign preselection owner"
+  let related ← indexedNominations documents response
+  let ranking ← indexedNominations documents {response with related := order.indices}
+  let some pull := WorkPull.check? documents indices | throw "foreign or unbounded Work graph pull"
+  if observedOrder : order.indices = response.ranked then
+    if selected : pull.indices = (response.related ++ response.ranked).eraseDups.take 16 then
+      pure ⟨pull, ⟨related, ranking, order⟩, response, observedOrder, selected⟩
+    else throw "Work graph pull exceeds its observed numerical frontier"
+  else throw "Work graph pull exceeds its observed numerical frontier"
+
+def SelectedWorkPull.handles (pull : SelectedWorkPull documents) : List (Fin documents.length) :=
+  pull.pull.handles
+
+theorem SelectedWorkPull.handles_bounded (pull : SelectedWorkPull documents) :
+    pull.handles.length ≤ 16 := pull.pull.handles_bounded
+
+theorem SelectedWorkPull.observation_complete (pull : SelectedWorkPull documents) :
+    pull.response.ranked.mergeSort (· ≤ ·) = List.range documents.length := by
+  rw [← pull.observedOrder]
+  exact pull.observation.order.complete
+
 def nominateIndexed (command : List String) (queryText : String)
     (documents : List Persistence.Store.SearchDocument) (lexical anchors : List Nat)
     (readWindow : (document : Persistence.Store.SearchDocument) →
-      Fin document.windows.length → IO String) :
+      Fin document.windows.length → IO String)
+    (readWorkGraph : Option (SelectedWorkPull documents → IO Json) := none) :
     IO (Option (IndexedSearch documents)) := do
   if documents.isEmpty then
     let some order := IndexedOrder.check? documents [] |
@@ -431,14 +490,30 @@ def nominateIndexed (command : List String) (queryText : String)
       let request := Json.mkObj [("query", toJson (item (.text queryText) queryText)),
         ("documents", toJson (documents.map fun document => Json.mkObj [
           ("id", toJson document.owner), ("windows", toJson document.windows)])),
-        ("lexical", toJson lexical), ("anchors", toJson anchors)]
+        ("lexical", toJson lexical), ("anchors", toJson anchors),
+        ("work_graph", toJson readWorkGraph.isSome)]
       running.child.stdin.putStrLn request.compress
       running.child.stdin.flush
       let mut json ← IO.ofExcept (Json.parse (← running.child.stdout.getLine))
       let mut repaired : Std.HashSet (Nat × Nat) := {}
+      let mut workSupplied := false
       -- One bounded pull per missing batch. The provider supplies no path,
       -- node or snapshot identity: indexes resolve only within this request.
-      while let .ok need := json.getObjVal? "need_windows" do
+      repeat
+        if let .ok need := json.getObjVal? "need_work_graph" then
+          unless !workSupplied do throw (IO.userError "repeated Work graph pull")
+          let some read := readWorkGraph | throw (IO.userError "no pinned Work graph reader")
+          let indices ← IO.ofExcept (need.getObjValAs? (List Nat) "indices")
+          let observation ← IO.ofExcept (fromJson? (need.getObjValD "observation") :
+            Except String IndexedResponse)
+          let pull ← IO.ofExcept (SelectedWorkPull.check? documents observation indices)
+          let graph ← read pull
+          running.child.stdin.putStrLn graph.compress
+          running.child.stdin.flush
+          workSupplied := true
+          json ← IO.ofExcept (Json.parse (← running.child.stdout.getLine))
+          continue
+        let .ok need := json.getObjVal? "need_windows" | break
         let documentIndex ← IO.ofExcept (need.getObjValAs? Nat "document")
         let indices ← IO.ofExcept (need.getObjValAs? (List Nat) "indices")
         let some document := documents[documentIndex]? |

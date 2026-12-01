@@ -1,0 +1,38 @@
+{
+  "candidate": "7455bb3 / f0cbc92, before typed phase-two refinement",
+  "cell": "initial-topic1",
+  "adopted": false,
+  "fully_validated": false,
+  "seed_acquisition_tokens": 812439,
+  "invalid_setup_attempt_consumption": "unknown",
+  "failed_setup_record": "../native-graph/failed-attempt.json",
+  "rows": [
+    {
+      "arm": "current",
+      "repetition": 1,
+      "total_tokens": 160193,
+      "complete": true
+    },
+    {
+      "arm": "candidate",
+      "repetition": 1,
+      "total_tokens": 471453,
+      "complete": true
+    },
+    {
+      "arm": "candidate",
+      "repetition": 2,
+      "total_tokens": 234884,
+      "complete": true
+    },
+    {
+      "arm": "current",
+      "repetition": 2,
+      "total_tokens": 549010,
+      "complete": true
+    }
+  ],
+  "scope": "Completed model-trial totals only; cached input included. Setup cost unknown, no inclusive improvement claim. Initial and retained topics 2/3 not measured.",
+  "initial_delivery_identical": true,
+  "new_all_parent_unions": 0
+}

@@ -45,3 +45,32 @@ lean_exe lifecycle_tests where
 
 lean_exe eggshell_render where
   root := `tools.Render
+
+-- Research targets remain separate from the installed plugin and release.
+lean_lib SemanticUnionResearch where
+  roots := #[`research.WeightedUnion, `research.AllUnion, `research.Completeness, `research.FrontierOrder,
+    `research.ScoreContract, `research.Totality]
+
+lean_exe semantic_union_provider where
+  root := `research.Provider
+
+lean_exe semantic_union_tests where
+  root := `research.Tests
+
+lean_exe semantic_union_hook where
+  root := `research.Hook
+
+lean_exe semantic_union_trial where
+  root := `research.Trial
+
+lean_exe semantic_union_study where
+  root := `research.Study
+
+lean_exe semantic_union_graph_probe where
+  root := `research.GraphProbe
+
+lean_exe semantic_union_resource_tests where
+  root := `research.ResourceTests
+
+lean_exe semantic_union_integration_tests where
+  root := `research.IntegrationTests

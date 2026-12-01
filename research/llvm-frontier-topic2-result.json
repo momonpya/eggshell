@@ -1,0 +1,138 @@
+{
+  "scope": "Matched initial-topic2 diagnostic after the observed-frontier ordering fix; not a complete six-cell comparison.",
+  "candidate_commit": "39adbe5dea18e522e2f9ed4afd06266a07ef2d96",
+  "frozen_snapshot_head_sha256": "bc855ae1cb25057ab4013cd9b8a89715f71d47caa5f3ac6a3f8a045004b4f969",
+  "model": "gpt-6-luna",
+  "reasoning": "xhigh",
+  "ephemeral": true,
+  "repetitions_per_arm": 2,
+  "metric": "input + output; cached input and reasoning included; no failed attempt in this four-trial diagnostic",
+  "seed_acquisition_tokens_separate": 812439,
+  "current_mean": 449194,
+  "candidate_mean": 503935,
+  "candidate_increase_pct": 12.186494031532025,
+  "trials": [
+    {
+      "usage_receipts": 1,
+      "total_tokens": 628009,
+      "token_usage_known": true,
+      "repetition": 1,
+      "queued": 0,
+      "published": true,
+      "output_tokens": 12283,
+      "input_tokens": 615726,
+      "exit": 0,
+      "elapsed_ms": 178384,
+      "complete": true,
+      "cell": "initial-topic2",
+      "cached_input_tokens": 535296,
+      "arm": "current",
+      "max_hook_ms": 14208,
+      "hook_failures": [],
+      "initial": [
+        {
+          "sha256": "89e07624ec4a729ab570449c672f182a73eed28e1b4103194338dba6842908c0",
+          "elapsed_ms": 14208
+        }
+      ],
+      "graph_calls": 0,
+      "rank_changes": 0,
+      "outside_position_changes": 0,
+      "nomination_changes": 0,
+      "additional_all_parent_unions": 0
+    },
+    {
+      "usage_receipts": 1,
+      "total_tokens": 449822,
+      "token_usage_known": true,
+      "repetition": 1,
+      "queued": 0,
+      "published": true,
+      "output_tokens": 13345,
+      "input_tokens": 436477,
+      "exit": 0,
+      "elapsed_ms": 178717,
+      "complete": true,
+      "cell": "initial-topic2",
+      "cached_input_tokens": 343808,
+      "arm": "candidate",
+      "max_hook_ms": 16331,
+      "hook_failures": [],
+      "initial": [
+        {
+          "sha256": "89e07624ec4a729ab570449c672f182a73eed28e1b4103194338dba6842908c0",
+          "elapsed_ms": 16331
+        }
+      ],
+      "graph_calls": 16,
+      "rank_changes": 12,
+      "outside_position_changes": 0,
+      "nomination_changes": 5,
+      "additional_all_parent_unions": 0
+    },
+    {
+      "usage_receipts": 1,
+      "total_tokens": 558048,
+      "token_usage_known": true,
+      "repetition": 2,
+      "queued": 0,
+      "published": true,
+      "output_tokens": 14302,
+      "input_tokens": 543746,
+      "exit": 0,
+      "elapsed_ms": 193591,
+      "complete": true,
+      "cell": "initial-topic2",
+      "cached_input_tokens": 481536,
+      "arm": "candidate",
+      "max_hook_ms": 15180,
+      "hook_failures": [],
+      "initial": [
+        {
+          "sha256": "89e07624ec4a729ab570449c672f182a73eed28e1b4103194338dba6842908c0",
+          "elapsed_ms": 15180
+        }
+      ],
+      "graph_calls": 19,
+      "rank_changes": 14,
+      "outside_position_changes": 0,
+      "nomination_changes": 10,
+      "additional_all_parent_unions": 0
+    },
+    {
+      "usage_receipts": 1,
+      "total_tokens": 270379,
+      "token_usage_known": true,
+      "repetition": 2,
+      "queued": 0,
+      "published": true,
+      "output_tokens": 10730,
+      "input_tokens": 259649,
+      "exit": 0,
+      "elapsed_ms": 117946,
+      "complete": true,
+      "cell": "initial-topic2",
+      "cached_input_tokens": 187392,
+      "arm": "current",
+      "max_hook_ms": 14858,
+      "hook_failures": [],
+      "initial": [
+        {
+          "sha256": "89e07624ec4a729ab570449c672f182a73eed28e1b4103194338dba6842908c0",
+          "elapsed_ms": 14858
+        }
+      ],
+      "graph_calls": 0,
+      "rank_changes": 0,
+      "outside_position_changes": 0,
+      "nomination_changes": 0,
+      "additional_all_parent_unions": 0
+    }
+  ],
+  "quality": {
+    "pass": true,
+    "basis": "Read all four source-based answers. They cover public BuildCompilation/modes, configuration/target selection, callers/docs, and a same-Driver API test. No executed LLVM test pass is asserted. The more explicit candidate-1 reproducer uses spirv64. Broad non-HLSL wording in other answers lacks the bitness detail; no false generic-spirv command is proposed."
+  },
+  "adopted": false,
+  "interpretation": "Initial packets are identical. Later rankings and nominations differ. The ordering bug is absent in runtime traces, but these opposite-direction paired differences do not isolate ranking effects from model variance or prove improvement."
+}

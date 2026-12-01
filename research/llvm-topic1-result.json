@@ -1,0 +1,110 @@
+{
+  "status": "unadopted",
+  "implementation_commit": "f5de27a",
+  "model": "gpt-6-luna",
+  "reasoning": "xhigh",
+  "cli_version": "0.162.0-alpha.17.2",
+  "ephemeral": true,
+  "source_commit": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+  "seed_acquisition_tokens": 812439,
+  "measurement": "input plus output, cached input included; seed separate",
+  "scope": "Initial topic 1 only, two repetitions per arm. Remaining initial and retained cells were not run after quality gate failed.",
+  "trials": [
+    {
+      "arm": "current",
+      "repetition": 1,
+      "input": 267942,
+      "output": 6106,
+      "cached_input": 215808,
+      "total": 274048,
+      "head_sha256": "6031b3894b5572a755bbd38541568c74e04e35e5008309ec205df1139b594414",
+      "max_hook_ms": 13559,
+      "hook_failures": 0
+    },
+    {
+      "arm": "candidate",
+      "repetition": 1,
+      "input": 210978,
+      "output": 6533,
+      "cached_input": 153600,
+      "total": 217511,
+      "head_sha256": "6031b3894b5572a755bbd38541568c74e04e35e5008309ec205df1139b594414",
+      "max_hook_ms": 12529,
+      "hook_failures": 0
+    },
+    {
+      "arm": "candidate",
+      "repetition": 2,
+      "input": 489194,
+      "output": 13081,
+      "cached_input": 414720,
+      "total": 502275,
+      "head_sha256": "6031b3894b5572a755bbd38541568c74e04e35e5008309ec205df1139b594414",
+      "max_hook_ms": 12390,
+      "hook_failures": 0
+    },
+    {
+      "arm": "current",
+      "repetition": 2,
+      "input": 532240,
+      "output": 9430,
+      "cached_input": 449792,
+      "total": 541670,
+      "head_sha256": "6031b3894b5572a755bbd38541568c74e04e35e5008309ec205df1139b594414",
+      "max_hook_ms": 12323,
+      "hook_failures": 0
+    }
+  ],
+  "assessment": {
+    "cell": "initial-topic1",
+    "current_tokens": [
+      274048,
+      541670
+    ],
+    "candidate_tokens": [
+      217511,
+      502275
+    ],
+    "current_mean": 407859,
+    "candidate_mean": 359893,
+    "relative_reduction_percent": 11.760436817625697,
+    "reference": "current implementation, not fresh",
+    "quality_pass": false,
+    "reason": "Candidate repetition 2 proposes spirv-unknown-vulkan-compute for the language comparison, but Driver.cpp requires spirv32/spirv64 for the non-HLSL SPIRVToolChain branch; generic spirv is a different architecture in Triple.cpp. Static central branch observation is correct, but the proposed reproducer does not establish it.",
+    "causal_scope": "Both repetitions of each arm received identical initial packet hashes; outputs/actions varied within each arm. The SPIRV guard occurs in delivered original evidence, so this error cannot be attributed to a missing guard without further evidence.",
+    "adopted": false,
+    "next_cells_run": false,
+    "gate": "Do not advance or adopt before quality is resolved. No production/README/release change.",
+    "delivered_guard_audit": [
+      {
+        "arm": "current",
+        "rep": 1,
+        "sha256": "4145ca3028a9669f17243c38ea865eeec4e99a350f917d02dfc6f11505264ab1",
+        "spirv32": true,
+        "spirv64": true
+      },
+      {
+        "arm": "candidate",
+        "rep": 1,
+        "sha256": "d2b0ee7300046e241ce0ed5f0276bc09b51e015dc4b5dd98a1a271d9e9afe6d5",
+        "spirv32": true,
+        "spirv64": true
+      },
+      {
+        "arm": "candidate",
+        "rep": 2,
+        "sha256": "d2b0ee7300046e241ce0ed5f0276bc09b51e015dc4b5dd98a1a271d9e9afe6d5",
+        "spirv32": true,
+        "spirv64": true
+      },
+      {
+        "arm": "current",
+        "rep": 2,
+        "sha256": "4145ca3028a9669f17243c38ea865eeec4e99a350f917d02dfc6f11505264ab1",
+        "spirv32": true,
+        "spirv64": true
+      }
+    ]
+  },
+  "raw_records": "Local .lake/semantic-union/native; exact hooks, deliveries, traces, answers and native events retained; no public production benchmark update"
+}

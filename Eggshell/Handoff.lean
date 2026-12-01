@@ -4900,10 +4900,107 @@ def fenceAdvisoryReuse (frontiers : List AdvisoryFrontier) (question : String)
 /-- Unpublished owners participate in the same ordered provider corpus, but
 are not persisted as shared evidence or mistaken for a DB owner. Request
 ordinals resolve through this closed source table, including bounded repairs. -/
+def workProjectionJson (works : List (Nat × Value)) (all : List AllEdge) : Lean.Json :=
+  Lean.Json.mkObj [
+    ("works", Lean.toJson (works.map fun (document, work) => Lean.Json.mkObj [
+      ("document", Lean.toJson document), ("work", Persistence.valueToJson work)])),
+    ("all", Lean.toJson (all.map (Persistence.valueToJson ∘ AllEdge.relation)))]
+
+/-- A numerical pull reads Work and complete, incident All references only.
+No Outcome or evidence body is restored, and a large decomposition is omitted
+as a whole rather than presenting a partial AND-set as complete. -/
+def projectSemanticAll (works : List Value) (edges : List AllEdge) : List AllEdge :=
+  (edges.foldl (fun (state : List Value × List AllEdge) edge =>
+    let nodes := (state.1 ++ [edge.parent] ++ edge.children).eraseDups
+    if state.2.length < 16 && works.contains edge.parent && nodes.length ≤ 64 &&
+        nodes.foldl (fun size work => size + work.structuralSize) 0 ≤ 262144 then
+      (nodes, state.2 ++ [edge]) else state) (works.eraseDups, [])).2
+
+/-- Check shallow reference frames and declared Atom lengths BEFORE body
+hydration. The projection is optional acceleration; a large Work must never
+cause an unbounded allocation merely to decide that it is too large. -/
+def semanticProjectionFits (snapshot : Persistence.Store.Snapshot) (root : Nat) : IO Bool := do
+  let known ← IO.mkRef ({} : Std.HashMap Nat Nat)
+  let remaining ← IO.mkRef 64
+  let rec size (index : Nat) : IO Nat := do
+    if let some value := (← known.get)[index]? then return value
+    let allowance ← remaining.get
+    if allowance == 0 then return 262145
+    remaining.set (allowance - 1)
+    let frameBytes ← IO.ofExcept (Persistence.Store.payloadSize
+      (← snapshot.get (Persistence.Store.key "node" index)))
+    if frameBytes > 16384 then return 262145
+    let checked ← Persistence.Store.readFrame snapshot snapshot.get index
+    let value ← match shape : checked.frame with
+      | .atom => do
+          let bytes ← IO.ofExcept (Persistence.Store.payloadSize
+            (← snapshot.get (Persistence.Store.key "body" index)))
+          pure (min 262145 (bytes + 1))
+      | .apply _ references => do
+          if references.length > 64 then pure 262145 else
+            references.attach.foldlM (fun total reference => do
+              if total > 262144 then return total
+              let child ← size reference.val.2
+              pure (min 262145 (total + child + 1))) 1
+    known.modify (·.insert index value)
+    pure value
+  termination_by index
+  decreasing_by
+    exact checked.before reference.val
+      (by simpa [shape, Persistence.Store.NodeFrame.arguments] using reference.property)
+  pure (decide ((← size root) ≤ 262144))
+
+def pinnedSemanticAll (snapshot : Persistence.Store.Snapshot)
+    (reader : Persistence.Store.NodeReader snapshot) (works : List Value) : IO (List AllEdge) := do
+  let mut ids := []
+  for work in works do
+    ids := ids ++ (← Persistence.Store.literalAllParents snapshot work)
+  let mut edges := []
+  for id in ids.eraseDups.take 16 do
+    if !(← semanticProjectionFits snapshot id) then continue
+    let frame ← Persistence.Store.readFrame snapshot snapshot.get id
+    let some header := Persistence.Store.AllHeader.fromFrame? frame |
+      throw (IO.userError "semantic projection contains an invalid All reference")
+    if header.children.length > 48 then continue
+    let some edge := AllEdge.fromValue? (← reader.read id) |
+      throw (IO.userError "semantic projection lost its original All relation")
+    edges := edges ++ [edge]
+  pure (projectSemanticAll works edges)
+
+def readSelectedSemanticGraph (snapshot : Persistence.Store.Snapshot)
+  (sourceTable : Array IndexedSemanticSource) (requestDocuments : List Persistence.Store.SearchDocument)
+  (stagedAll : List AllEdge) (pull : SemanticMatcher.SelectedWorkPull requestDocuments) : IO Lean.Json := do
+  let reader ← Persistence.Store.NodeReader.new snapshot
+  for index in pull.handles do
+    let some source := sourceTable[index.val]? |
+      throw (IO.userError "foreign Work projection source")
+    match source with
+    | .stored document =>
+        let header ← Persistence.Store.readOutcomeHeader snapshot document.owner
+        if !(← semanticProjectionFits snapshot header.work) then
+          return Lean.Json.mkObj [("graph_skipped", Lean.toJson "Work exceeds projection budget")]
+    | .staged candidate .. =>
+        if candidate.edge.work.structuralSize > 262144 then
+          return Lean.Json.mkObj [("graph_skipped", Lean.toJson "staged Work exceeds projection budget")]
+  let works ← pull.handles.mapM fun (index : Fin requestDocuments.length) => do
+    let some source := sourceTable[index.val]? |
+      throw (IO.userError "foreign Work projection source")
+    let work ← match source with
+      | .stored document => do
+          let origin ← reader.workOrigin (← Persistence.Store.locateOutcome snapshot document.owner)
+          pure origin.work
+      | .staged candidate .. => pure candidate.edge.work
+    pure (index.val, work)
+  let values := works.map Prod.snd
+  if values.foldl (fun bytes work => bytes + work.structuralSize) 0 > 262144 then
+    return Lean.Json.mkObj [("graph_skipped", Lean.toJson "aggregate Work exceeds projection budget")]
+  let edges ← pinnedSemanticAll snapshot reader values
+  pure (workProjectionJson works (projectSemanticAll values (edges ++ stagedAll)))
+
 def indexedSemanticNominationsUsing (snapshot : Persistence.Store.Snapshot)
     (documents : List Persistence.Store.SearchDocument) (childIds : Std.HashSet Nat)
     (stagedChildren : Std.HashSet Value) (command : List String) (current : String)
-    (staged : List Matcher.Candidate := []) :
+    (staged : List Matcher.Candidate := []) (stagedAll : List AllEdge := []) :
     IO (Option IndexedSemanticNominations) := do
   let stagedSources := staged.map fun candidate =>
     let text := SemanticMatcher.candidateText candidate
@@ -4944,7 +5041,9 @@ def indexedSemanticNominationsUsing (snapshot : Persistence.Store.Snapshot)
     | .staged _ windows _ =>
         let some text := windows[index.val]? | throw (IO.userError "foreign staged semantic window")
         pure text
-  let some indices ← SemanticMatcher.nominateIndexed command current requestDocuments lexical anchors readWindow |
+  let readWorkGraph := readSelectedSemanticGraph snapshot sourceTable requestDocuments stagedAll
+  let some indices ← SemanticMatcher.nominateIndexed command current requestDocuments lexical anchors readWindow
+      (some readWorkGraph) |
     return none
   let mut found : IndexedSemanticNominations := {}
   for nomination in indices.related do
@@ -5013,7 +5112,7 @@ def indexedSemanticNominations (snapshot : Persistence.Store.Snapshot) (all : Li
         stagedChildren := stagedChildren.insert child
         if let some id ← Persistence.Store.findNode? snapshot child then
           childIds := childIds.insert id
-  indexedSemanticNominationsUsing snapshot documents childIds stagedChildren command current staged
+  indexedSemanticNominationsUsing snapshot documents childIds stagedChildren command current staged all
 
 /-- The same complete stored corpus is ordered from the pinned All references.
 Both paths use the same provider and bounded source-window reader; no All
@@ -5703,7 +5802,33 @@ def federatedSemanticNominations
     | .staged _ windows _ =>
         let some text := windows[index.val]? | throw (IO.userError "foreign federated staged window")
         pure text
-  let some nominated ← SemanticMatcher.nominateIndexed command current requests lexical anchors readWindow |
+  let readWorkGraph := fun (pull : SemanticMatcher.SelectedWorkPull requests) => do
+    for index in pull.handles do
+      let some entry := table[index.val]? |
+        throw (IO.userError "foreign shared Work projection source")
+      match entry with
+      | .stored document =>
+          let header ← Persistence.Store.readOutcomeHeader document.node.snapshot document.node.id
+          if !(← semanticProjectionFits document.node.snapshot header.work) then
+            return Lean.Json.mkObj [("graph_skipped", Lean.toJson "shared Work exceeds projection budget")]
+      | .staged candidate .. =>
+          if candidate.edge.work.structuralSize > 262144 then
+            return Lean.Json.mkObj [("graph_skipped", Lean.toJson "staged Work exceeds projection budget")]
+    let works ← pull.handles.mapM fun (index : Fin requests.length) => do
+      let some entry := table[index.val]? |
+        throw (IO.userError "foreign shared Work projection source")
+      let work ← match entry with
+        | .stored document => do
+            let origin ← (catalogue.readers.at document.node.source).workOrigin
+              (← Persistence.Store.locateOutcome document.node.snapshot document.node.id)
+            pure origin.work
+        | .staged candidate .. => pure candidate.edge.work
+      pure (index.val, work)
+    if (works.map Prod.snd).foldl (fun bytes work => bytes + work.structuralSize) 0 > 262144 then
+      return Lean.Json.mkObj [("graph_skipped", Lean.toJson "aggregate shared Work exceeds projection budget")]
+    pure (workProjectionJson works (projectSemanticAll (works.map Prod.snd) (catalogue.all ++ all)))
+  let some nominated ← SemanticMatcher.nominateIndexed command current requests lexical anchors readWindow
+      (some readWorkGraph) |
     return none
   let mut found : IndexedSemanticNominations := {}
   for nomination in nominated.related do
