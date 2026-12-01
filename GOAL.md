@@ -2,6 +2,12 @@
 
 ## 現在地
 
+### LLVMの同一seedから始めた6チャットの初回配送（2026-12-01）
+
+候補版では1周目が題材順に5/5・6/7・5/5件、2周目が5/5・0/7・0/7件。各チャットの開始時にDBに存在した必要原文を分母とし、実際に渡った本文で21/36件（58.33%）を確認した。所要時間は8.477〜18.226秒で6件すべてが30秒以内だった。最終2チャットのシナプス探索は完走し、それぞれ321件・335件を推薦した。履歴の増えたDBで、推薦から必要原文の配送に至る経路に欠落が残る。[各チャットの配送記録](https://github.com/momonpya/eggshell/blob/6ae6a385/docs/candidates/initial-source-block-delivery/r0-initial-deliveries.json)
+
+同じ出版と質問について、共有原文の行を選択器に渡す場合と渡さない場合を比較する実装と、元の観測内の文字位置を参照するシナプスを共有原文の候補に反映する実装を個別に公開した。どちらも検証中の候補で、採用判定は未了。[比較実装と原文照合器](https://github.com/momonpya/eggshell/commit/d8ced515)・[原文行の候補生成](https://github.com/momonpya/eggshell/commit/5a7db004)
+
 ### LLVM 2周目の題材2では、トークン削減と必要原文の配送が乖離（2026-12-01）
 
 出版115の候補は実フック17.780秒で114,134バイトを渡し、完全な必要原文は0/7件。開発版も0/7件だった。候補は52,753トークン、freshは3,062,855で98.28%削減。候補はツールを使わず、既存のlitテストを重ねて提案した。freshは設定ファイルのtargetがcc1に反映される別の境界を調べた。開発版の完走は363,095トークン。最初の事前検査の不整合で中断した開発版試行は消費不明で、開発版の全試行合計は確定しない。次の題材3に使う出版116では最終回答と質問が保存されており、必要原文は7件。[総トークンと受領記録](https://github.com/momonpya/eggshell/blob/b800a486/docs/candidates/initial-source-block-delivery/r0-pass2-topic2-pair.json)・[盲検評価](https://github.com/momonpya/eggshell/blob/b800a486/docs/candidates/initial-source-block-delivery/r0-pass2-topic2-review.md)・[次の出版の検査](https://github.com/momonpya/eggshell/blob/5d2fb6c2/docs/candidates/initial-source-block-delivery/r0-pass2-topic3-input.json)
