@@ -83,6 +83,45 @@ def byOwner (registry : Registry) (allowed : Std.HashSet (String × String)) : S
     return origins.fold (fun found owner references => found.insert owner
       ((found[owner]?).getD #[] |>.push ⟨key,atom.code,references⟩)) found) {}
 
+namespace Locations
+
+structure Group where
+  subject : Subject
+  ranges : List (Nat × Nat)
+  deriving ToJson, FromJson
+
+def expand (groups : List Group) : List Range :=
+  groups.flatMap fun group => group.ranges.map fun (first,last) => ⟨group.subject,first,last⟩
+
+def prepend (range : Range) : List Group → List Group
+  | [] => [⟨range.subject,[(range.first,range.last)]⟩]
+  | group::rest =>
+    if range.subject = group.subject then {group with ranges := (range.first,range.last)::group.ranges}::rest
+    else ⟨range.subject,[(range.first,range.last)]⟩::group::rest
+
+theorem prepend_exact (range : Range) (groups : List Group) :
+    expand (prepend range groups) = range::expand groups := by
+  cases groups with
+  | nil => cases range; rfl
+  | cons group rest =>
+    simp only [prepend]
+    split
+    · cases range; cases group; simp_all [expand]
+    · cases range; rfl
+
+def pack (ranges : List Range) : List Group := ranges.foldr prepend []
+
+/-- File metadata is shared without omitting, widening, reordering or
+inventing a single locator interval. This is unrelated to evidence credit. -/
+theorem expand_pack (ranges : List Range) : expand (pack ranges) = ranges := by
+  induction ranges with
+  | nil => rfl
+  | cons first rest ih =>
+    change expand (prepend first (pack rest)) = first::rest
+    rw [prepend_exact,ih]
+
+end Locations
+
 /-- Positions are explicitly labelled metadata and never counted as code
 delivery. Keep the original available domain fixed while receipts subtract. -/
 def locators (rows : Array StoredRow) : String := Id.run do
@@ -98,6 +137,7 @@ def locators (rows : Array StoredRow) : String := Id.run do
     ranges := ranges.push ⟨row.key.file,row.key.line,row.key.line⟩
   if ranges.isEmpty then return ""
   return "\nSAVED SOURCE POSITIONS\nPositions alone are not delivered code; CODE blocks contain the delivered rows.\n" ++
-    "\n".intercalate (ranges.toList.map fun range => (toJson range).compress) ++ "\nEND SAVED SOURCE POSITIONS\n"
+    "\n".intercalate ((Locations.pack ranges.toList).map fun group => (toJson group).compress) ++
+    "\nEND SAVED SOURCE POSITIONS\n"
 
 end Eggshell.Synapses.CanonicalSource.Delivery
