@@ -1,0 +1,138 @@
+{
+  "repetition": 0,
+  "pass": 2,
+  "topic": 3,
+  "sourceRoot": "cadb9a01c917d15093dc12ee039e25a1b0e46d6e66a5ad28b53e209dfad2da61",
+  "inputRevision": 116,
+  "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+  "model": "gpt-5.6-luna",
+  "reasoning": "xhigh",
+  "fresh": {
+    "total": {
+      "cachedInputTokens": 4821504,
+      "inputTokens": 5053587,
+      "outputTokens": 13470,
+      "reasoningOutputTokens": 5873,
+      "totalTokens": 5067057
+    },
+    "observedInclusiveTokens": 5067057,
+    "hookCount": 0,
+    "hookFailures": [],
+    "terminalStatus": "interrupted",
+    "answerSha256": null,
+    "protocolPassed": false,
+    "finalUsageKnown": false,
+    "reason": "Observed turn token budget reached. No completed answer. Observed spend is a lower bound."
+  },
+  "development": {
+    "total": {
+      "cachedInputTokens": 1761024,
+      "inputTokens": 1912220,
+      "outputTokens": 15369,
+      "reasoningOutputTokens": 9091,
+      "totalTokens": 1927589
+    },
+    "observedInclusiveTokens": 1927589,
+    "hookCount": 101,
+    "hookFailures": [],
+    "terminalStatus": "completed",
+    "answerSha256": "885ba91594d0e42f6e854165b6696e3009a26388d14f807f0bbbbeab48c01c91",
+    "protocolPassed": true,
+    "initialBodyMatched": true,
+    "firstHook": {
+      "bytes": 94283,
+      "elapsedMs": 16914,
+      "event": "userPromptSubmit",
+      "sha256": "f48da936ca05cd593096a0e02f427127bc3e866b7e23f7c233c1df7419ed2849",
+      "status": "completed"
+    },
+    "initialEvidence": {
+      "delivered": 0,
+      "eligible": 7,
+      "initiallyUnavailable": [],
+      "missing": [
+        [
+          "toolchain-cache-key"
+        ],
+        [
+          "complete-hlsl-branch-scope"
+        ],
+        [
+          "default-toolchain-selection"
+        ],
+        [
+          "syntax-only-compile-cutoff"
+        ],
+        [
+          "trailing-language-warning"
+        ],
+        [
+          "syntax-only-no-output-action"
+        ],
+        [
+          "frontend-job-construction"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "runtimeSha256": "fafae7b8820d9ced2e4598a5b25ed1297da98b4b8dd1dcc0cf7188071ba27efc"
+  },
+  "candidate": {
+    "total": {
+      "cachedInputTokens": 1950848,
+      "inputTokens": 2092845,
+      "outputTokens": 15787,
+      "reasoningOutputTokens": 10319,
+      "totalTokens": 2108632
+    },
+    "observedInclusiveTokens": 2108632,
+    "hookCount": 81,
+    "hookFailures": [],
+    "terminalStatus": "completed",
+    "answerSha256": "649ab8076560679841871427b1af54c9fb174a0f1a0c27e648efc8060dfc6bd2",
+    "protocolPassed": true,
+    "initialBodyMatched": true,
+    "firstHook": {
+      "bytes": 114636,
+      "elapsedMs": 18226,
+      "event": "userPromptSubmit",
+      "sha256": "ee0cea0c8a566480aadecd01700f0866db8f329bb5b763793936710e52a586e9",
+      "status": "completed"
+    },
+    "initialEvidence": {
+      "delivered": 0,
+      "eligible": 7,
+      "initiallyUnavailable": [],
+      "missing": [
+        [
+          "toolchain-cache-key"
+        ],
+        [
+          "complete-hlsl-branch-scope"
+        ],
+        [
+          "default-toolchain-selection"
+        ],
+        [
+          "syntax-only-compile-cutoff"
+        ],
+        [
+          "trailing-language-warning"
+        ],
+        [
+          "syntax-only-no-output-action"
+        ],
+        [
+          "frontend-job-construction"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "runtimeSha256": "3e97d0ff7aa1716da57fef7a8d9a6d5ef700642fbd2c9fe0d646480d4ea8246e"
+  },
+  "reductionPercent": null,
+  "candidateReductionVsDevelopmentPercent": -9.392199270695144,
+  "developmentReductionVsFreshPercent": null
+}
