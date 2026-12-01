@@ -1,6 +1,7 @@
 import Eggshell.SynapseLive
 import Eggshell.CanonicalSourceCache
 import Eggshell.CanonicalSourceDelivery
+import tools.SourceWindow
 import tools.research.OriginalEvidence
 import tools.research.StudyAccounting
 
@@ -160,7 +161,51 @@ private def fileIndexCoverage (root report : FilePath) : IO Unit := do
     ("payloadSha256",toJson ready.metadata.payload),("topics",toJson topics)]).compress
 
 
-private def fileDeliveryTrace (root report cell : FilePath) : IO Unit := do
+private def traceWindowStage (slots : Array (String × Array Nat)) (docs : Std.HashMap String Document)
+    (ids : Std.HashMap String Original) (registry : CanonicalSource.Registry)
+    (frozen : RequiredDelivery.Frozen) : IO Json := do
+  let mut ranges := #[]
+  for (owner,indices) in slots do
+    let some doc := docs[owner]? | throw (IO.userError "unknown vector-window owner")
+    let prefixChars := (doc.workText.getD "").length+1
+    let sourceLength := (ids[owner]?.map (·.chars)).getD 0
+    let windowCount := (max 1 (sourceLength+prefixChars)+383)/384
+    for index in indices do
+      require (index < windowCount) "window index beyond immutable Work and output"
+      if let some span := SourceWindow.project sourceLength prefixChars index then
+        let some original := ids[owner]? | throw (IO.userError "window has no original bytes")
+        ranges := ranges.push (Range.original original span.first span.last)
+  let raw := compactRanges ranges
+  let touches := fun (r : Range) => raw.any (fun p => p.subject == r.subject && p.first ≤ r.last && r.first ≤ p.last)
+  let mut units := #[]
+  for unit in frozen.units do
+    let mut complete := false
+    let mut touched := false
+    let mut bestRows := 0
+    for r in unit.alternatives do
+      match r.subject with
+      | .original _ =>
+        complete := complete || covered r raw
+        touched := touched || touches r
+      | .file _ =>
+        let some block := registry.resolve? r | continue
+        let mut count := 0
+        for row in block.rows do
+          let mut hasRow := false
+          for origin in row.origins do
+            let some original := ids[origin.binding.owner]? | throw (IO.userError "file row with unknown origin")
+            let path := Range.original original origin.binding.first origin.binding.limit
+            hasRow := hasRow || covered path raw
+            touched := touched || touches path
+          if hasRow then count := count+1
+        bestRows := max bestRows count
+        complete := complete || count == block.rows.size
+    units := units.push (Json.mkObj [("names",toJson unit.names),("touched",toJson touched),
+      ("complete",toJson complete),("completeFileRows",toJson bestRows)])
+  return Json.mkObj [("owners",toJson slots.size),("slots",toJson (slots.map (·.2.size)).sum),
+    ("originalChars",toJson (raw.map (fun r => r.last-r.first+1)).sum),("units",toJson units)]
+
+private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := false) : IO Unit := do
   let source ← DB.PageMap.pin (root / "work.egg")
   let audit ← jsonFile report
   require (audit.getObjValD "head" == toJson source.head) "frozen evidence belongs to another publication"
@@ -172,6 +217,7 @@ private def fileDeliveryTrace (root report cell : FilePath) : IO Unit := do
   let body ← IO.FS.readFile (cell / "body.txt")
   require (toJson (Sha256.hex body.toUTF8) == result.getObjValD "bodySha256") "altered body"
   let mut receipts := #[]
+  let mut windowReceipt := Json.null
   for entry in ← (cell / "reader/receipts").readDir do
     if !(← (entry.path / "synaptic-delivery.json").pathExists) then continue
     let published := (← jsonFile (entry.path / "published.json")).getObjValD "data"
@@ -180,8 +226,12 @@ private def fileDeliveryTrace (root report cell : FilePath) : IO Unit := do
     require (published.getObjValD "sha256" == toJson (Sha256.hex raw.toUTF8) &&
       (stdout.getObjValD "hookSpecificOutput").getObjValD "additionalContext" == toJson body) "foreign published body"
     receipts := receipts.push ((← jsonFile (entry.path / "synaptic-delivery.json")).getObjValD "data")
+    if windows then
+      let logged ← jsonFile (entry.path / "window-evidence.json")
+      require (logged.getObjValD "receipt" == toJson entry.fileName) "foreign window receipt"
+      windowReceipt := logged.getObjValD "data"
   let #[receipt] := receipts | throw (IO.userError "ambiguous traversal receipt")
-  require (receipt.getObjValD "complete" == toJson true) "incomplete traversal"
+  if !windows then require (receipt.getObjValD "complete" == toJson true) "incomplete traversal"
   let mut located := #[]
   for bundle in ← IO.ofExcept (receipt.getObjValAs? (Array Json) "bundles") do
     if bundle.getObjValD "located" == toJson true then
@@ -197,6 +247,23 @@ private def fileDeliveryTrace (root report cell : FilePath) : IO Unit := do
   let delivered := shown.ranges ++ (reads.filter (fun row => shown.coversBinding row.binding)).map (·.source)
   require (toJson (RequiredDelivery.assess frozen delivered) == result.getObjValD "coverage") "delivery replay differs"
   let some ready ← CanonicalSource.Cache.openShared? source | throw (IO.userError "source index unavailable")
+  if windows then
+    require (windowReceipt.getObjValD "publications" == toJson #[source.head.root.map (·.checksum)]) "window receipt belongs to other publications"
+    let documents := Std.HashMap.ofList (docs.toList.map (fun doc => (doc.owner,doc)))
+    let mut stages := #[]
+    for stage in ["initial","numericalFocus","refinedFocus","renderer"] do
+      let field ← IO.ofExcept (windowReceipt.getObjVal? stage)
+      if stage == "numericalFocus" && field == Json.null then
+        stages := stages.push (stage,Json.null)
+      else
+        let slots ← IO.ofExcept (fromJson? (α := Array (String × Array Nat)) field)
+        stages := stages.push (stage,← traceWindowStage slots documents identities ready.registry frozen)
+    require ((← DB.PageMap.pin (root / "work.egg")).head == source.head) "publication changed during window audit"
+    IO.println (Json.mkObj [("topic",result.getObjValD "topic"),("sourceRoot",result.getObjValD "sourceRoot"),
+      ("promptSha256",result.getObjValD "promptSha256"),("bodySha256",result.getObjValD "bodySha256"),
+      ("synapticComplete",receipt.getObjValD "complete"),("delivered",result.getObjValD "coverage"),
+      ("stages",Json.mkObj stages.toList)]).compress
+    return
   let mut items := #[]
   for unit in frozen.units do
     let locatedAlternatives := unit.alternatives.map fun path => Json.mkObj [
@@ -252,6 +319,8 @@ private def fileDeliveryTrace (root report cell : FilePath) : IO Unit := do
   result.set (presented body docs reads)
 
 def main (args : List String) : IO Unit := do
+  if let ["window-trace",trial,report,cell] := args then
+    return ← fileDeliveryTrace (.mk trial) (.mk report) (.mk cell) true
   if let ["packet-witness",trial,cellPath] := args then
     let cell := FilePath.mk cellPath
     let source ← DB.PageMap.pin (FilePath.mk trial / "work.egg")
