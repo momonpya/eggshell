@@ -6,7 +6,9 @@
 
 候補版では1周目が題材順に5/5・6/7・5/5件、2周目が5/5・0/7・0/7件。各チャットの開始時にDBに存在した必要原文を分母とし、実際に渡った本文で21/36件（58.33%）を確認した。所要時間は8.477〜18.226秒で6件すべてが30秒以内だった。最終2チャットのシナプス探索は完走し、それぞれ321件・335件を推薦した。履歴の増えたDBで、推薦から必要原文の配送に至る経路に欠落が残る。[各チャットの配送記録](https://github.com/momonpya/eggshell/blob/6ae6a385/docs/candidates/initial-source-block-delivery/r0-initial-deliveries.json)
 
-同じ出版と質問について、共有原文の行を選択器に渡す場合と渡さない場合を比較する実装と、元の観測内の文字位置を参照するシナプスを共有原文の候補に反映する実装を個別に公開した。どちらも検証中の候補で、採用判定は未了。[比較実装と原文照合器](https://github.com/momonpya/eggshell/commit/d8ced515)・[原文行の候補生成](https://github.com/momonpya/eggshell/commit/5a7db004)
+2周目の題材2の出版115で、凍結した必要原文65行がすべて索引にあった。シナプスは60行を直接参照し、選択器の全候補を合わせると7件全部に届いた。最初の予算付き選択で0/7件になり、最終本文も0/7件だった。DB・質問・推薦321件の順序・入場結果を一致させ、描画で共有ファイル行から元観測の表現に切り替えると、20.164秒で6/7件が実フック本文に入った。元観測の文字区間を共有原文の選択肢に追加するだけの別案は、本文が114,134バイトすべて一致し、0/7件だった。これは1つの出版での切り分け結果で、どちらも本体への採用判定は未了。[選択前後と実フック](https://github.com/momonpya/eggshell/tree/ef5d4040/docs/candidates/canonical-render-ablation)・[追加案の対照](https://github.com/momonpya/eggshell/tree/f9bbb2ea/docs/candidates/source-rows-for-output-spans)
+
+2周目の題材3は両方の記憶あり条件で完走した。候補は2,108,632トークンで、開発版1,927,589に対し9.39%増。freshは5,067,057トークンを観測した時点で実験の上限に達し、最終回答と確定消費を取得できず、fresh比は未確定。[総トークンと盲検評価](https://github.com/momonpya/eggshell/tree/77bdbb26/docs/candidates/initial-source-block-delivery)
 
 ### LLVM 2周目の題材2では、トークン削減と必要原文の配送が乖離（2026-12-01）
 
