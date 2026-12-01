@@ -6,7 +6,9 @@
 
 warm時に保存した原文範囲を、推薦された回答の引用と、すでに原文に現れた質問の識別子から引く候補を実フックに接続した。LLVM seedの出版69を各題材ごとに独立した新規チャット2つから照会し、必要な原文が題材順に5/5・7/7・5/5件、初回本文に入った。元のseedに完全な原文がない2項目は分母に含めていない。6回とも意味検索が完了し、8.415〜9.042秒、同一題材の本文はバイト一致した。[6回の実測](https://github.com/momonpya/eggshell/blob/9e0cbb09/docs/candidates/initial-source-block-delivery/first-hooks.json)
 
-続いて書き込み可能な同じseedのコピーを使い、Luna/xhighで題材1の1周目を実行した。アプリが受け取った初回本文は上の5/5件の本文と一致し、入力と出力の合計は462,758トークン、25フックはすべて期限内だった。両周の対照比較と回答品質、共有DBでのチーム負荷の合格は未確認。[候補の実回答記録](https://github.com/momonpya/eggshell/blob/e68f076b/docs/candidates/initial-source-block-delivery/r0-pass1-topic1-candidate.json)・[固定した比較条件](https://github.com/momonpya/eggshell/tree/f228555b/docs/candidates/initial-source-block-delivery)
+同じseed・質問・Luna/xhighで題材1の1周目を3条件で実行した。cached inputを含む入力と出力の合計は、freshが1,717,494、開発版が746,505、候補が462,758トークン。候補はこの1組でfresh比73.06%、開発版比38.01%少なかった。実際の初回本文に含まれた必要根拠は開発版3/5件、候補5/5件。両条件とも25フックがすべて完了した。両周の反復比較と回答品質、共有DBでのチーム負荷は検証中。[3条件の実測](https://github.com/momonpya/eggshell/blob/97f39fef/docs/candidates/initial-source-block-delivery/r0-pass1-topic1-pair.json)・[事前に固定した比較条件](https://github.com/momonpya/eggshell/tree/f228555b/docs/candidates/initial-source-block-delivery)
+
+題材1の候補の実行後、DB内で11回のツールの開始・終了が対応し、全11件のWorkと出力、最終回答と質問の保存を確認した。元seedからの出版履歴を検査し、題材2用に出版81を固定した。[次の比較に使うDBの監査記録](https://github.com/momonpya/eggshell/blob/26bd4f71/docs/candidates/initial-source-block-delivery/r0-pass1-topic2-input.json)
 
 ### LLVM seedの原文範囲の索引と、実配送との差（2026-12-01）
 
