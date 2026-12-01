@@ -1,0 +1,58 @@
+{
+  "repetition": 0,
+  "pass": 2,
+  "topic": 1,
+  "inputRevision": 104,
+  "sourceRoot": "8a718e4d2ea30ca76b34e5a503bad7fad540dbf4daaefad937e6f6f1d90ac9e3",
+  "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+  "runtimeSha256": "3e97d0ff7aa1716da57fef7a8d9a6d5ef700642fbd2c9fe0d646480d4ea8246e",
+  "coverage": {
+    "delivered": 5,
+    "eligible": 5,
+    "initiallyUnavailable": [],
+    "missing": [],
+    "targetMet": true,
+    "targetPercent": 98
+  },
+  "completedAttempt": {
+    "answerSha256": "386404983a62a4def61a9aba9dfbdd218340a133e6e46c02d23bb26b1e50c278",
+    "errors": [],
+    "finalUsageKnown": true,
+    "hookCount": 23,
+    "hookFailures": [],
+    "initialBodyMatched": true,
+    "issues": [],
+    "observedInclusiveTokens": 199202,
+    "packets": [
+      {
+        "bytes": 113481,
+        "elapsedMs": 12100,
+        "event": "userPromptSubmit",
+        "sha256": "e76c1266325ff2556709968c15d041ec2033cd12235fbd7459d271de4935fbb1",
+        "status": "completed"
+      }
+    ],
+    "protocolPassed": true,
+    "reroutes": [],
+    "terminalStatus": "completed",
+    "total": {
+      "cachedInputTokens": 139264,
+      "inputTokens": 191378,
+      "outputTokens": 7824,
+      "reasoningOutputTokens": 6262,
+      "totalTokens": 199202
+    },
+    "unknownFinalUsage": false,
+    "usageEvents": 4
+  },
+  "resource": {
+    "peakKiB": 2565904,
+    "maxPressure": 1,
+    "reason": "",
+    "code": 0,
+    "signal": null
+  },
+  "interruptedAttemptMinimum": 281845,
+  "allAttemptsMinimum": 481047,
+  "allAttemptsFinalKnown": false
+}
