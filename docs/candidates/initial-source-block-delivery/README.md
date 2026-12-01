@@ -18,6 +18,10 @@ Each row uses one new chat per arm and the same input publication. Previous answ
 
 The candidate delivered 16 of 17 eligible ranges across these three actual first hooks. Topic 2 omitted four implementation lines already stored in the DB. Separate blind checks documented the candidate's incorrect API visibility claim for topic 2 and its correct account of the language and ToolChain interaction for topic 3. [Topic 2 review](r0-pass1-topic2-review.md) · [Topic 3 review](r0-pass1-topic3-review.md)
 
+### Second pass, first repetition
+
+For topic 1 on revision 104, the fresh answer used 3,315,419 tokens (3,295,250 input including cached input, and 20,169 output). The candidate delivered all five eligible ranges on both attempts. The completed answer used 199,202 tokens. The interrupted attempt had already used 281,845 tokens when the resource guard stopped a diagnostic build and the measured job together. Across both attempts the candidate used at least 481,047 tokens, so 85.49% is an upper bound on savings against fresh. The interruption prevented recovery of exact total savings. [Candidate receipt](r0-pass2-topic1-candidate.json) · [Interrupted attempt](r0-pass2-topic1-interrupted.json)
+
 ### Study protocol
 
 Before answer generation, fix two repetitions of the sequence 1, 2, 3, 1, 2, 3. Each stage opens a new chat. Candidate code is `8030cdcf`, the development control is `d7e8cd91`, and the fresh arm has hooks disabled. Use the source, question bytes, model and reasoning effort from the common LLVM seed. Seed generation cost 3,584,131 inclusive tokens.
