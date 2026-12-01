@@ -98,15 +98,23 @@ structure TermEvidence where
   symbolRows : Nat := 0
   optionRows : Nat := 0
   queries : Nat := 0
+  activatedFiles : Nat := 0
   oversized : Nat := 0
   complete : Bool := true
 
 /-- Join requested option spellings and cited identifiers with original rows
 in the named resource. Only options at a recorded block entry expand to its
 body. A quoted name supplies the witnessed line containing that name. -/
+inductive TermRoute where
+  | queryOption
+  | queryName
+  | claimName
+  deriving BEq
+
 def termEvidence (sources : Array Recommend.Prepared) (owners : Owners) (requested : Std.HashSet File)
     (direct : DirectEvidence) (question : String) (delivered : List String) (deadline : Nat) : IO TermEvidence := do
   let options := (QueryLiterals.query question).map fun word => Index.contentKey (Names.SourceTerm.option word)
+  let names := (Names.claimTerms question).flatMap Prod.snd
   let prior := Std.HashSet.ofList delivered
   let known := Std.HashSet.ofArray (direct.rows.map (·.key))
   let limits : Recommend.Limits := {}
@@ -117,11 +125,17 @@ def termEvidence (sources : Array Recommend.Prepared) (owners : Owners) (request
     let some cache := source.canonical | continue
     let db := source.source.head.identity
     let symbols := direct.symbols.toArray.filterMap fun (database,file,tag) =>
-      if database == db then some (file,tag,false) else none
-    let lookups := symbols ++ (requested.toArray.flatMap fun file => options.toArray.map fun tag => (file,tag,true))
-    -- A stable lookup order also makes the witness for a repeated coordinate deterministic.
-    for (file,tag,isOption) in lookups.qsort (fun a b => compare a.1.relative b.1.relative == .lt ||
-        (a.1.relative == b.1.relative && a.2.1 < b.2.1)) do
+      if database == db then some (file,tag,TermRoute.claimName) else none
+    let byResource := fun (a b : File × String × TermRoute) =>
+      a.1.relative < b.1.relative || (a.1.relative == b.1.relative && a.2.1 < b.2.1)
+    let requestedTerms := requested.toArray.flatMap fun file =>
+      options.toArray.map (fun tag => (file,tag,TermRoute.queryOption)) ++
+      names.map (fun tag => (file,tag,TermRoute.queryName))
+    let mut active : Std.HashSet File := {}
+    for (file,tag,route) in requestedTerms.qsort byResource ++ symbols.qsort byResource do
+      -- The prior answer's terms may expand a file only after an independent
+      -- term in this inquiry reaches admitted original bytes in that version.
+      if route == .claimName && !active.contains file then continue
       if (← IO.monoMsNow) ≥ deadline || result.queries ≥ limits.requests then return {result with complete := false}
       result := {result with queries := result.queries+1}
       let some lines ← Names.matchingLines cache.blocks.snapshot (cache.blocks.space ++ ":names") file tag
@@ -135,23 +149,27 @@ def termEvidence (sources : Array Recommend.Prepared) (owners : Owners) (request
         let some atom := cache.registry.atoms[coordinate]? | throw (IO.userError "term has no original row")
         unless (Names.sourceTerms atom.code).any (fun term => Index.contentKey term == tag) do
           throw (IO.userError "term differs from original spelling")
+        let allowed := fun (o : Origin) => o.binding.database == db &&
+          owners[(db,o.binding.owner)]?.any (fun work => work.work == o.binding.work && work.files.contains file)
+        unless atom.origins.any allowed do continue
+        if route != .claimName then active := active.insert file
         let mut last := line
-        if isOption then
+        if route == .queryOption then
           let blocks ← cache.blocks.enclosing file line line
           let starts := blocks.filter (fun p => p.1 == line)
           if starts.isEmpty then continue
           last := starts.foldl (fun n p => max n p.2) line
         let some block := cache.registry.resolve? ⟨.file file,line,last⟩ | continue
         let backed : Array StoredRow := block.rows.filterMap fun row => do
-          let origin ← row.origins.find? (fun o => o.binding.database == db &&
-            owners[(db,o.binding.owner)]?.any (fun work => work.work == o.binding.work && work.files.contains file))
+          let origin ← row.origins.find? allowed
           return {row with origins := #[origin]}
         if backed.size != block.rows.size then continue
         for row in backed do
           if known.contains row.key || added.contains row.key || prior.contains (Delivery.rowKey row.key) then continue
           added := added.insert row.key row
-          if isOption then result := {result with optionRows := result.optionRows+1}
+          if route == .queryOption then result := {result with optionRows := result.optionRows+1}
           else result := {result with symbolRows := result.symbolRows+1}
+    result := {result with activatedFiles := result.activatedFiles+active.size}
   return {result with rows := ← IO.ofExcept (Delivery.merge (added.toArray.map Prod.snd))}
 
 structure EntryScope where

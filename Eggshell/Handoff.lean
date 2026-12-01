@@ -7945,7 +7945,8 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
         ("requestedFiles",toJson requested.size),("rows",toJson rows.size),
         ("directRows",toJson direct.rows.size),("termRows",toJson extra.rows.size),
         ("optionRows",toJson extra.optionRows),("symbolRows",toJson extra.symbolRows),
-        ("queries",toJson extra.queries),("oversized",toJson extra.oversized),("termsComplete",toJson extra.complete),
+        ("queries",toJson extra.queries),("activatedFiles",toJson extra.activatedFiles),
+        ("oversized",toJson extra.oversized),("termsComplete",toJson extra.complete),
         ("directAlreadyInGraph",toJson (direct.rows.size-prior.size)),("termsAlreadyInGraph",toJson (extra.rows.size-additions.size)),
         ("termSupplementIncluded",toJson assisted.isSome),("chars",toJson part.render.length),("fitted",toJson true),
         ("included",toJson joined.isSome)])
