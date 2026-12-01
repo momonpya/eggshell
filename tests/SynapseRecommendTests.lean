@@ -69,8 +69,16 @@ private def scenario (root : System.FilePath) : IO Unit := do
     | .used _ => true | _ => offer.priority == 7)) "original nomination priority was lost"
   let limited ← prepared.collect #[("answer", 7)] query ((← IO.monoMsNow)+3000) {requests := 0}
   let bytes ← prepared.collect #[("answer", 7)] query ((← IO.monoMsNow)+3000) {bytes := 1}
-  check (!limited.complete && limited.admitted.isEmpty && !bytes.complete && bytes.admitted.isEmpty && bytes.bytes == 0)
-    "partial or byte-limited traversal changed the packet"
+  check (!limited.complete && limited.admitted.all (fun offer => !offer.requiresCompleteWalk) &&
+    !bytes.complete && bytes.admitted.isEmpty && bytes.bytes == 0)
+    "partial traversal inferred absence or emitted an unread fact"
+  let prefixResult ← prepared.collect #[("answer", 7)] "" ((← IO.monoMsNow)+3000) {requests := 1}
+  check (!prefixResult.complete && prefixResult.admitted.any (·.kind == "support") &&
+    prefixResult.admitted.all (fun offer => offer.fact.valid && Recommend.carries offer.fact offer.target))
+    "verified support disappeared when further lookups were capped"
+  let cut := {result with complete := false}
+  check (cut.admitted.any (·.kind == "omitted_then_read") && !cut.admitted.any (·.kind == "delivered_then_cited"))
+    "a truncated usage walk relied on absence of a stronger omission label"
   let plan ← Transport.build #[prepared] #[("answer", 7)] owners query ((← IO.monoMsNow)+3000)
   check (plan.complete && plan.owners.all (fun original => !original.located.isEmpty))
     "recommendations were not projected onto all original owner rows"

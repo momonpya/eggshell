@@ -105,13 +105,22 @@ structure Result where
   usage : Option PageMap.Head := none
   failure : Option String := none
 
-/-- A partial walk never changes the original packet. Its receipt still
-reports incompleteness rather than presenting an empty successful search. -/
-def Result.admitted (result : Result) : Array Offer :=
-  if result.complete && result.available && result.failure.isNone then result.offers else #[]
+/-- A delivered-then-cited label is suppressed by an omitted-then-read label for
+the same source. Only a finished walk may use the absence of that stronger label. -/
+def Offer.requiresCompleteWalk (offer : Offer) : Bool :=
+  match offer.fact with
+  | .used use => use.kind == .deliveredThenCited
+  | _ => false
 
-theorem Result.incomplete_not_admitted (result : Result) (incomplete : result.complete = false) :
-    result.admitted = #[] := by simp [admitted, incomplete]
+def Result.admitted (result : Result) : Array Offer :=
+  if !result.available || result.failure.isSome then #[] else
+  if result.complete then result.offers else result.offers.filter (fun offer => !offer.requiresCompleteWalk)
+
+theorem Result.partial_admission_exact (result : Result) (offer : Offer) (incomplete : result.complete = false) :
+    offer ∈ result.admitted ↔ result.available = true ∧ result.failure.isNone = true ∧
+      offer ∈ result.offers ∧ offer.requiresCompleteWalk = false := by
+  cases avail : result.available <;> cases fail : result.failure <;>
+    simp [admitted, incomplete, avail, fail]
 
 theorem Result.failed_not_admitted (result : Result) (failed : result.failure.isSome = true) :
     result.admitted = #[] := by
@@ -181,7 +190,6 @@ def collect (shared : Index.Reader) (usage : Option Index.Reader)
       requests := result.requests+1
       facts := result.facts+found.checked.size
       bytes := result.bytes+found.payloadBytes}
-    if !found.complete then result := {result with complete := false}; break
     for checked in found.checked do
       let fact := checked.fact
       let identity : {value : String // value = Index.contentKey fact} := ⟨Index.contentKey fact, rfl⟩
@@ -207,6 +215,7 @@ def collect (shared : Index.Reader) (usage : Option Index.Reader)
           result := addOffer result (.range value.source) task.priority fact identity
           queue := queue.push ⟨.quoted value.source, task.priority⟩
       | _, _ => pure ()
+    if !found.complete then result := {result with complete := false}; break
   -- A checked omission is the more direct observation. Positive citation
   -- remains useful only where no omission of that same range was observed.
   let missing := result.offers.foldl (fun ranges offer => match offer.fact with

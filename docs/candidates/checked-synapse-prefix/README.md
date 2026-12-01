@@ -1,0 +1,5 @@
+# Checked recommendations after a traversal cutoff
+
+The October prefix experiment already admitted checked partial postings and failed its real delivery test. This variant additionally defers delivered-then-cited feedback on an incomplete walk, because an unread omission can supersede it. A failed or unavailable reader admits nothing. Lean characterizes exactly which offers survive a cutoff. This changes advisory selection only.
+
+Six independent new chats used the two pinned LLVM publications and the same prompts as the prepared-identities experiment. The native fixture passed the one-request cutoff, counterevidence, changed fingerprint and damaged-index cases. On the interrupted publication the three actual hooks delivered 1/5, 4/7 and 2/4 despite admitting 169, 173 and 170 offers. The completed publication delivered 4/4, 7/7 and 7/7 in 17.232, 20.575 and 21.963 seconds with 462, 666 and 695 partial offers. No answer model was called. The candidate is not adopted and the incomplete real traversals do not establish completeness of the rest of the graph.
