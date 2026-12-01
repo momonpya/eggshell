@@ -74,7 +74,9 @@ structure Posting where
 
 def postingName (key : Key) (fact : Fact) : String := postingPrefix key ++ contentKey fact
 
-def eventName (event : Event) : String := "event:" ++ contentKey event
+def usageName (usage : Usage) : String := match usage.key with
+  | .event event => "event:" ++ contentKey event
+  | .citation answer source => "citation:" ++ contentKey (answer,source)
 
 def belongs (database : String) : Fact → Bool
   | .read recorded => recorded.binding.database == database
@@ -167,7 +169,7 @@ def checkedBytes [ToJson α] (value : α) : IO ByteArray := do
 def putImmutable (writer : PageMap.Writer) (name : String) (bytes : ByteArray) : IO Bool := do
   if let some previous ← writer.get name then
     unless previous == bytes do
-      if name.startsWith "event:" then
+      if name.startsWith "event:" || name.startsWith "citation:" then
         let old : Usage ← decode previous
         let newUse : Usage ← decode bytes
         throw (IO.userError s!"conflicting synaptic usage {name}: sameEvent={old.event == newUse.event} sameQuery={old.query == newUse.query} sameRange={old.source == newUse.source} previousKind={old.kind.label} requestedKind={newUse.kind.label}")
@@ -180,7 +182,7 @@ def insert (writer : PageMap.Writer) (database : String) (scope : Scope) (fact :
   unless scope.accepts fact && belongs database fact && fact.valid do
     throw (IO.userError "invalid fact or wrong synaptic privacy/DB scope")
   if let .used usage := fact then
-    let _ ← putImmutable writer (eventName usage.event) (← checkedBytes usage)
+    let _ ← putImmutable writer (usageName usage) (← checkedBytes usage)
   let inserted ← putImmutable writer (factName fact) (← checkedBytes fact)
   for key in addresses fact do
     let posting : Posting := ⟨key, contentKey fact⟩
@@ -213,6 +215,7 @@ def publishDelta (source : PageMap.Snapshot) (storage : Sidecar.Storage) (scope 
   checkDestination storage scope
   checkFacts source.head.identity scope delta.added
   checkFacts source.head.identity scope delta.removed
+  let delta := {removed := delta.removed.map Fact.canonicalUsage, added := delta.added.map Fact.canonicalUsage : Delta}
   Sidecar.withIndexClaim (Sidecar.Owner.ofSnapshot source) (fun _ => do
     let index ← prepare source storage scope
     let previous ← manifest? index
@@ -247,6 +250,7 @@ def replace (source : PageMap.Snapshot) (storage : Sidecar.Storage) (scope : Sco
     (facts : Array Fact) : IO PageMap.Head := do
   checkDestination storage scope
   checkFacts source.head.identity scope facts
+  let facts := if scope == .usage then facts.map Fact.canonicalUsage else facts
   Sidecar.withIndexClaim (Sidecar.Owner.ofSnapshot source) (fun _ => do
     let index ← prepare source storage scope
     if let some previous ← manifest? index then

@@ -265,8 +265,8 @@ def Feedback.answer (feedback : Feedback) (occurrence : Occurrence) (query text 
     (range.file?.map files.insert).getD files) ({} : Std.HashSet File)
   let cited := paragraphCitations text files.toArray
   let mut graph := feedback.graph
-  for index in [:cited.size] do
-    graph ← graph.recordCitation ⟨occurrence, index, none⟩ query cited[index]! feedback.delivered.ranges
+  for range in cited do
+    graph ← graph.recordCitation ⟨occurrence, 0, none⟩ query range feedback.delivered.ranges
   return {feedback with graph}
 
 /-- A native usage label may cover only an actual located consumption witness.
