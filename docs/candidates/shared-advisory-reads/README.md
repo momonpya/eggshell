@@ -1,0 +1,7 @@
+# Reading a project's published advisory indexes
+
+Two fresh read-only clients asked LLVM topic 1 of seed publication 69 before and after the read-path change. Each pair used the same question, session identifier, project DB, source checkout, model assets and delivery allowance. Run `llvm_first_hook TRIAL LLVM SEED-RESULT 1 REP PREFIX SHA256` with the compared executable installed at `PREFIX/libexec/eggshell`. The original DB-present denominator is five. [Frozen seed and references](../llvm-delivery-cohort/seed-result.json)
+
+The control selected the maintenance destination using the profile's write permission. That opened the fresh user's empty sidecar for both the shared synapses and the source registry. Each control receipt recorded zero lookups and no registry. The candidate opens each project's validated registry and shared recommendation index, with the user's overlay available for that publication. Usage feedback continues to come from the reader's private index. Opening these inputs no longer probes writeability or creates a directory.
+
+Both candidate receipts contain 4,940 verified source rows and a nonempty graph walk. The walk exhausted its lookup allowance before closure. The renderer discarded the incomplete walk and also excluded the independently verified source rows. All four responses delivered the same three of five required original ranges. No answer generation or token-savings claim accompanied these probes. [Timed hook results and graph counters](topic1.json)
