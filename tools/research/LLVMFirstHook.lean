@@ -148,10 +148,29 @@ private def primeModel (process : IO.Process.SpawnArgs) (installation privateDir
   require (endpoint.session == config.key && endpoint.compatible config.key) "different numerical service"
   return (endpoint, ← residentModel endpoint)
 
+private def wording (paraphrases : Option (FilePath × String)) (snapshot : DB.PageMap.Snapshot)
+    (n : Nat) (prompt : String) : IO (String × String) := do
+  match paraphrases with
+  | none => pure (prompt,"probe-")
+  | some (path,sha) => do
+    let raw ← IO.FS.readFile path
+    require (Sha256.hex raw.toUTF8 == sha) "different paraphrase study"
+    let plan ← IO.ofExcept (Json.parse raw)
+    require (plan.getObjValD "sourceRoot" == toJson (snapshot.head.root.map (·.checksum)))
+      "paraphrases frozen for a different publication"
+    let rows ← IO.ofExcept (plan.getObjValAs? (Array Json) "prompts")
+    let some row := rows[n-1]? | throw (IO.userError "missing paraphrase")
+    require (row.getObjValD "baseSha256" == toJson (Sha256.hex prompt.toUTF8))
+      "paraphrase paired with a different original question"
+    let replacement ← IO.ofExcept (row.getObjValAs? String "prompt")
+    require (!replacement.trimAscii.isEmpty && replacement != prompt) "expected a different, nonempty prompt"
+    pure (replacement,"paraphrase-" ++ sha ++ "-")
+
 /-- Measure simultaneous first prompts from separate chats at the same warm
 publication. The start barrier excludes session setup. Inspect each actual
 body against the frozen source evidence after all timed requests have finished. -/
-private def burst (trial workspace manifest prefixPath digest count output : String) (interrupted resident : Bool) : IO Unit := do
+private def burst (trial workspace manifest prefixPath digest count output : String) (interrupted resident : Bool)
+    (paraphrases : Option (FilePath × String)) : IO Unit := do
   let some clients := count.toNat? | throw (IO.userError "invalid client count")
   require (0 < clients && clients ≤ 16) "expected 1 through 16 local clients"
   let t ← IO.FS.realPath (.mk trial)
@@ -184,6 +203,7 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
       | throw (IO.userError "missing or ambiguous question")
     let prompt ← IO.FS.readFile (t / "questions" / s!"{n}.txt")
     require (hashes[n-1]? == some (Sha256.hex prompt.toUTF8)) "different question"
+    let (prompt,_) ← wording paraphrases snapshot n prompt
     questions := questions.push (topic,prompt)
   let root := FilePath.mk output
   IO.FS.createDir root
@@ -255,6 +275,38 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
     finally shutdown process
 
 def main (args : List String) : IO Unit := do
+  if let ["audit-burst",trial,manifest,wave,count] := args then
+    let some clients := count.toNat? | throw (IO.userError "invalid client count")
+    require (0 < clients && clients ≤ 16) "invalid local wave size"
+    let t := FilePath.mk trial
+    let db := t / "work.egg"
+    let snapshot ← DB.PageMap.pin db
+    let audit ← frozenAudit (← readJson (.mk manifest)) false
+    require (audit.getObjValD "head" == toJson snapshot.head) "different source publication"
+    checkWarm t db snapshot
+    let (documents,reads) ← loadEvidence snapshot
+    let topics ← IO.ofExcept (audit.getObjValAs? (Array Json) "topics")
+    let root := FilePath.mk wave
+    let mut rows := #[]
+    for i in [:clients] do
+      let session := s!"llvm-client-{i}"
+      let n := i % 3 + 1
+      let #[topic] := topics.filter (fun item => item.getObjValD "topic" == toJson n)
+        | throw (IO.userError "missing or ambiguous topic")
+      let path := root / session / "UserPromptSubmit.json"
+      let base := Json.mkObj [("client",toJson i),("topic",toJson n)]
+      if !(← path.pathExists) then
+        rows := rows.push (base.setObjVal! "stdout" (toJson false))
+        continue
+      let reply ← readJson path
+      let trace ← checkedTrace (root / "reader") session reply (some snapshot.head.identity)
+      let body ← IO.ofExcept ((reply.getObjValD "hookSpecificOutput").getObjValAs? String "additionalContext")
+      rows := rows.push <| Json.mergeObj base (Json.mkObj [("stdout",toJson true),
+        ("semantic",trace.getObjValD "semantic"),("warmRequests",trace.getObjValD "warmRequests"),
+        ("coverage",← coverageOf topic documents reads body),("bodySha256",toJson (Sha256.hex body.toUTF8))])
+    require ((← DB.PageMap.pin db).head == snapshot.head) "source changed during review"
+    IO.println (toJson rows).compress
+    return
   if let ["verify-warm-reader",db,cell] := args then
     let path := FilePath.mk cell
     let some session := path.fileName | throw (IO.userError "expected a probe directory")
@@ -265,12 +317,12 @@ def main (args : List String) : IO Unit := do
   let (interrupted,args) := match args with
     | "interrupted-prefix" :: rest => (true,rest)
     | _ => (false,args)
-  if let [mode,trial,workspace,manifest,installation,digest,count,output] := args then
-    if mode == "burst" || mode == "burst-resident" then
-      return ← burst trial workspace manifest installation digest count output interrupted (mode == "burst-resident")
   let (paraphrases,args) := match args with
     | "paraphrase" :: path :: sha :: rest => (some (FilePath.mk path,sha),rest)
     | _ => (none,args)
+  if let [mode,trial,workspace,manifest,installation,digest,count,output] := args then
+    if mode == "burst" || mode == "burst-resident" then
+      return ← burst trial workspace manifest installation digest count output interrupted (mode == "burst-resident") paraphrases
   let trial :: workspace :: manifest :: number :: rep :: runtime := args |
     throw (IO.userError "llvm_first_hook TRIAL LLVM SEED-RESULT TOPIC REPETITION [PREFIX SHA256]")
   let some n := number.toNat? | throw (IO.userError "topic must be numeric")
@@ -294,21 +346,7 @@ def main (args : List String) : IO Unit := do
   let prompt ← IO.FS.readFile (t / "questions" / (number ++ ".txt"))
   let expected ← IO.ofExcept (frozen.getObjValAs? (Array String) "followupPromptSha256")
   require (expected[n-1]? == some (Sha256.hex prompt.toUTF8)) "different follow-up prompt"
-  let (prompt,sessionPrefix) ← match paraphrases with
-    | none => pure (prompt,"probe-")
-    | some (path,sha) => do
-      let raw ← IO.FS.readFile path
-      require (Sha256.hex raw.toUTF8 == sha) "different paraphrase study"
-      let plan ← IO.ofExcept (Json.parse raw)
-      require (plan.getObjValD "sourceRoot" == toJson (snapshot.head.root.map (·.checksum)))
-        "paraphrases frozen for a different publication"
-      let rows ← IO.ofExcept (plan.getObjValAs? (Array Json) "prompts")
-      let some row := rows[n-1]? | throw (IO.userError "missing paraphrase")
-      require (row.getObjValD "baseSha256" == toJson (Sha256.hex prompt.toUTF8))
-        "paraphrase paired with a different original question"
-      let replacement ← IO.ofExcept (row.getObjValAs? String "prompt")
-      require (!replacement.trimAscii.isEmpty && replacement != prompt) "expected a different, nonempty prompt"
-      pure (replacement,"paraphrase-" ++ sha ++ "-")
+  let (prompt,sessionPrefix) ← wording paraphrases snapshot n prompt
   let session := sessionPrefix ++ number ++ "-" ++ rep
   let results := if runtime.isEmpty then t else t / actualRuntime
   IO.FS.createDirAll results
