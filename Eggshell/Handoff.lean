@@ -8141,14 +8141,17 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
         ("additional",toJson additional.size),("included",toJson joined.isSome)])
       if joined.isSome then return joined
     if (← IO.getEnv "EGGSHELL_OPERATION_SITES") == some "1" then
-      let sites ← Synapses.ConsumerAliasRows.collect source.synaptic synaptic owners .operation
       let known := Std.HashSet.ofArray (rows.map (·.key))
-      let extra := sites.filter (!known.contains ·.key)
-      let joined ← if extra.isEmpty then pure none else
-        fitRows (← IO.ofExcept (Synapses.CanonicalSource.Delivery.merge (rows ++ extra)))
-      Receipt.observe source.receipt "observed-operation-sites" (Json.mkObj [("checked",toJson sites.size),
-        ("additional",toJson extra.size),("included",toJson joined.isSome)])
-      if joined.isSome then return joined
+      let channels : List Synapses.ConsumerAliasRows.Channel :=
+        if (← IO.getEnv "EGGSHELL_OPERATION_USES") == some "1" then [.operationUse,.operation] else [.operation]
+      for channel in channels do
+        let sites ← Synapses.ConsumerAliasRows.collect source.synaptic synaptic owners channel
+        let extra := sites.filter (!known.contains ·.key)
+        let joined ← if extra.isEmpty then pure none else
+          fitRows (← IO.ofExcept (Synapses.CanonicalSource.Delivery.merge (rows ++ extra)))
+        Receipt.observe source.receipt channel.name (Json.mkObj [("checked",toJson sites.size),
+          ("additional",toJson extra.size),("included",toJson joined.isSome)])
+        if joined.isSome then return joined
     fitRows rows
   let aliases ← if advisoryOnly && synaptic.complete && (← IO.getEnv "EGGSHELL_CONSUMER_ALIASES") == some "1" then
       try withAliases () catch error =>

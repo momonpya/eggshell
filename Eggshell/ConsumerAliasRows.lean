@@ -6,13 +6,14 @@ namespace Eggshell.Synapses.ConsumerAliasRows
 open CanonicalSource Lean DB
 
 inductive Channel where
-  | alias | middle | operation
+  | alias | middle | operation | operationUse
   deriving BEq
 
 def Channel.name : Channel → String
   | .alias => "consumer-original-rows"
   | .middle => "middle-observed-rows"
   | .operation => "observed-operation-sites"
+  | .operationUse => "observed-operation-uses"
 
 def directory (source : PageMap.Snapshot) (storage : Sidecar.Storage) (channel := Channel.alias) : IO System.FilePath := do
   return (← Sidecar.locate source storage).directory / channel.name /

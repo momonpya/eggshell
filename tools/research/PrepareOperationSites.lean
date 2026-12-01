@@ -68,11 +68,110 @@ theorem observed_in_request_and_response (asked echoed : Std.HashSet String) (si
     name ∈ asked.toList ∧ echoed.contains name = true ∧ sites.contains name = true := by
   simpa [observed] using h
 
-def prepare (database : FilePath) : IO Json := do
+inductive UseKey where
+  | flag (spelling : String)
+  | chain (first access second : String)
+  deriving Hashable, BEq, DecidableEq
+
+def flags (comment : String) : List UseKey := Id.run do
+  let tokens := comment.splitToList fun c => !(QueryLiterals.nameChar c || c == '-')
+  return tokens.filterMap fun token => do
+    guard (token.startsWith "-")
+    let head ← (token.toList.dropWhile (· == '-')).head?
+    guard (Extraction.nameStart head)
+    return .flag token
+
+/-- Preserve token boundaries and skip quoted text. A member access between
+two complete empty argument lists witnesses a repeated *spelling* of a
+composition. Neither receiver type nor equality of its values is inferred. -/
+def sourceTokens (line : String) : Array String := Id.run do
+  let chars := line.toList.toArray
+  let mut result := #[]
+  let mut i := 0
+  while i < chars.size do
+    let c := chars[i]!
+    if c == '/' && chars[i+1]? == some '/' then break
+    if c.isWhitespace then i := i+1; continue
+    if c == '"' || c == '\'' then
+      i := i+1
+      while i < chars.size do
+        let next := chars[i]!
+        i := i+1
+        if next == '\\' then i := i+1; continue
+        if next == c then break
+      result := result.push "#literal"
+    else if QueryLiterals.nameChar c then
+      let start := i
+      while i < chars.size && QueryLiterals.nameChar chars[i]! do i := i+1
+      result := result.push (String.ofList (chars.extract start i).toList)
+    else if c == '-' && chars[i+1]? == some '>' then
+      result := result.push "->"
+      i := i+2
+    else if c == '<' && chars[i+1]? == some '<' then
+      result := result.push "<<"
+      i := i+2
+    else
+      result := result.push (String.singleton c)
+      i := i+1
+  return result
+
+def chains (tokens : Array String) : List UseKey := Id.run do
+  let mut found := []
+  for i in [:tokens.size-6] do
+    let a := tokens[i]!
+    let access := tokens[i+3]!
+    let b := tokens[i+4]!
+    if (a.toList.head?.any Extraction.nameStart) && (b.toList.head?.any Extraction.nameStart) &&
+        tokens[i+1]! == "(" && tokens[i+2]! == ")" && (access == "." || access == "->") &&
+        tokens[i+5]! == "(" && tokens[i+6]! == ")" then
+      found := .chain a access b :: found
+  return found
+
+/-- One hop within a fingerprint. Only a seed site can initiate the hop.
+Outputs reached this way never add further keys to the lookup. -/
+def resultUses (registry : Registry) (sites : Sites) : Sites := Id.run do
+  let mut files : Std.HashMap File (Array (Nat × String)) := {}
+  for (key,atom) in registry.atoms do
+    files := files.insert key.file ((files.getD key.file #[]).push (key.line,atom.code))
+  let mut anchors : Std.HashMap Passage (Std.HashSet UseKey) := {}
+  let mut sinks : Std.HashMap (File × UseKey) (Std.HashSet Passage) := {}
+  for (file,rows) in files do
+    for g in PrepareObservedOptionState.groups file (rows.qsort fun a b => a.1 < b.1) do
+      let mut literals : Std.HashSet UseKey := {}
+      let mut fromSite : Std.HashSet UseKey := {}
+      let mut atResult : Std.HashSet UseKey := {}
+      let mut emits := false
+      for line in g.text do
+        let prose := PrepareObservedOptionState.comment line
+        if !prose.isEmpty then
+          for key in flags prose do literals := literals.insert key
+        else
+          let tokens := sourceTokens line
+          let boundary := tokens.contains "<<" || tokens.contains "return"
+          emits := emits || boundary
+          for key in chains tokens do
+            fromSite := fromSite.insert key
+            if boundary then atResult := atResult.insert key
+      anchors := anchors.insert g.span (fromSite.union literals)
+      if emits then atResult := atResult.union literals
+      for key in atResult do
+        let id := (file,key)
+        sinks := sinks.insert id ((sinks.getD id {}).insert g.span)
+  let mut expanded := sites
+  for (name,starts) in sites do
+    let mut result := starts
+    for p in starts do
+      for a in anchors.getD p {} do result := result.union (sinks.getD (p.file,a) {})
+    expanded := expanded.insert name result
+  return expanded
+
+def prepare (database : FilePath) (follow : Bool) : IO Json := do
   let db ← PageMap.pin database
   let some cache ← Cache.openShared? db | throw (IO.userError "missing original rows")
   let reader ← Persistence.Store.NodeReader.new db
   let sites := catalogue cache.registry
+  let sites := if follow then resultUses cache.registry sites else sites
+  let channel := if follow then ConsumerAliasRows.Channel.operationUse else .operation
   let mut memberships : Array (Occurrence × Std.HashSet Key) := #[]
   let mut seen : Std.HashSet Occurrence := {}
   let mut names : Std.HashSet String := {}
@@ -99,9 +198,9 @@ def prepare (database : FilePath) : IO Json := do
       if seen.contains occurrence then throw (IO.userError "ambiguous operation occurrence")
       seen := seen.insert occurrence
       if !keys.isEmpty then memberships := memberships.push (occurrence,keys)
-  let path ← ConsumerAliasRows.directory db .database .operation
+  let path ← ConsumerAliasRows.directory db .database channel
   if ← path.pathExists then throw (IO.userError "index already exists")
-  let table ← PageMap.create path (ConsumerAliasRows.authority db .operation)
+  let table ← PageMap.create path (ConsumerAliasRows.authority db channel)
   let _ ← PageMap.withWriter table fun w => do
     for (operation,keys) in memberships do
       let stem := Index.contentKey operation ++ ":"
@@ -116,5 +215,8 @@ def prepare (database : FilePath) : IO Json := do
 end OperationSites
 
 def main (args : List String) : IO Unit := do
-  let [db] := args | throw (IO.userError "prepare_operation_sites STUDY-DB")
-  IO.println (← OperationSites.prepare (.mk db)).compress
+  let (db,follow) ← match args with
+    | [db] => pure (db,false)
+    | ["result-uses",db] => pure (db,true)
+    | _ => throw (IO.userError "prepare_operation_sites [result-uses] STUDY-DB")
+  IO.println (← OperationSites.prepare (.mk db) follow).compress
