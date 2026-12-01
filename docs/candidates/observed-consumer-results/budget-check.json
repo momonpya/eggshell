@@ -1,0 +1,438 @@
+{
+  "nativeHalf": [
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "5ff9197fce85b68b4f6f27a989b5032af5b7530097673fba450f674648ce8f16",
+      "bytes": 59909,
+      "coverage": {
+        "delivered": 2,
+        "eligible": 5,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "input-language-predicate"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "elapsedMs": 16114,
+      "handoffChars": 60000,
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "rep": "4",
+      "runtimeSha256": "64ced07f0572cb59c969224246e8875e98a11173eee49e0edf677a342c82d1c2",
+      "semantic": "completed",
+      "sourceRoot": "3286ff9c1b9cc9e2f0cd5949002c64c58e2f8f8a06f6813e3357c7363a408a92",
+      "topic": 1,
+      "warmRequests": 0,
+      "withinDeadline": true
+    },
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "e2d6e289eb13a97aac097d912f002e4409c49a7f30cdb0e28e846f5c9a82b1af",
+      "bytes": 59945,
+      "coverage": {
+        "delivered": 1,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "mode-before-parse-and-config"
+          ],
+          [
+            "clang-cl-pass-through-reparse"
+          ],
+          [
+            "dumpmachine-reports-toolchain-triple"
+          ],
+          [
+            "default-toolchain-selection"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "elapsedMs": 15786,
+      "handoffChars": 60000,
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "rep": "4",
+      "runtimeSha256": "64ced07f0572cb59c969224246e8875e98a11173eee49e0edf677a342c82d1c2",
+      "semantic": "completed",
+      "sourceRoot": "3286ff9c1b9cc9e2f0cd5949002c64c58e2f8f8a06f6813e3357c7363a408a92",
+      "topic": 2,
+      "warmRequests": 0,
+      "withinDeadline": true
+    },
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "ac9959319efe6b6040d245631faabca5eb1e3af2ed27fcc153f1f6eab44bc82b",
+      "bytes": 59953,
+      "coverage": {
+        "delivered": 2,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action"
+        ],
+        "missing": [
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "default-toolchain-selection"
+          ],
+          [
+            "syntax-only-compile-cutoff"
+          ],
+          [
+            "frontend-job-construction"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "elapsedMs": 16095,
+      "handoffChars": 60000,
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "rep": "4",
+      "runtimeSha256": "64ced07f0572cb59c969224246e8875e98a11173eee49e0edf677a342c82d1c2",
+      "semantic": "completed",
+      "sourceRoot": "3286ff9c1b9cc9e2f0cd5949002c64c58e2f8f8a06f6813e3357c7363a408a92",
+      "topic": 3,
+      "warmRequests": 0,
+      "withinDeadline": true
+    }
+  ],
+  "checkedPairs": [
+    {
+      "topic": 1,
+      "ordinary": {
+        "delivered": 2,
+        "eligible": 5,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "input-language-predicate"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "checkedPair": {
+        "bodySha256": "a74459ea09fa1784ddd01fa025fa4a36dc0e1c9f3eea9bed584c78df5f91e8a9",
+        "bytes": 119842,
+        "chars": 119840,
+        "includingActual": {
+          "delivered": 4,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "input-language-predicate"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "standalone": {
+          "delivered": 4,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "input-language-predicate"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        }
+      },
+      "wholeRegionOracle": {
+        "bodySha256": "981a5cdafc861d119dcb232aeb9b89f886d919a1eae2317cd04222e4745077c3",
+        "bytes": 34175,
+        "chars": 34175,
+        "includingActual": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "regionCount": 3,
+        "standalone": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      "crossBoundaryFit": {
+        "bodySha256": "981a5cdafc861d119dcb232aeb9b89f886d919a1eae2317cd04222e4745077c3",
+        "bytes": 34175,
+        "chars": 34175,
+        "includingActual": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "regionCount": 3,
+        "standalone": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      }
+    },
+    {
+      "topic": 2,
+      "ordinary": {
+        "delivered": 1,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "mode-before-parse-and-config"
+          ],
+          [
+            "clang-cl-pass-through-reparse"
+          ],
+          [
+            "dumpmachine-reports-toolchain-triple"
+          ],
+          [
+            "default-toolchain-selection"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "checkedPair": {
+        "bodySha256": "243b1970b203feaf9e7e287ccfab9b56bdf29c460f59d104da7bff5e3a226b12",
+        "bytes": 119836,
+        "chars": 119830,
+        "includingActual": {
+          "delivered": 2,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "clang-cl-pass-through-reparse"
+            ],
+            [
+              "dumpmachine-reports-toolchain-triple"
+            ],
+            [
+              "default-toolchain-selection"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "standalone": {
+          "delivered": 2,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "clang-cl-pass-through-reparse"
+            ],
+            [
+              "dumpmachine-reports-toolchain-triple"
+            ],
+            [
+              "default-toolchain-selection"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        }
+      },
+      "wholeRegionOracle": {
+        "bodySha256": "c8f55d876f5682fa7519b11ae9120b9cb50bcbad28ff0d8bca67751bf4a96ecd",
+        "bytes": 54137,
+        "chars": 54137,
+        "includingActual": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "regionCount": 5,
+        "standalone": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      "crossBoundaryFit": {
+        "bodySha256": "c8f55d876f5682fa7519b11ae9120b9cb50bcbad28ff0d8bca67751bf4a96ecd",
+        "bytes": 54137,
+        "chars": 54137,
+        "includingActual": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "regionCount": 5,
+        "standalone": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      }
+    },
+    {
+      "topic": 3,
+      "ordinary": {
+        "delivered": 2,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action"
+        ],
+        "missing": [
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "default-toolchain-selection"
+          ],
+          [
+            "syntax-only-compile-cutoff"
+          ],
+          [
+            "frontend-job-construction"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "checkedPair": {
+        "bodySha256": "f076aaf09b0df4c6332804fb308e7325102fe1128390c46e1dc12bf441b8a2af",
+        "bytes": 119950,
+        "chars": 119948,
+        "includingActual": {
+          "delivered": 3,
+          "eligible": 6,
+          "initiallyUnavailable": [
+            "syntax-only-no-output-action"
+          ],
+          "missing": [
+            [
+              "default-toolchain-selection"
+            ],
+            [
+              "syntax-only-compile-cutoff"
+            ],
+            [
+              "frontend-job-construction"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "standalone": {
+          "delivered": 3,
+          "eligible": 6,
+          "initiallyUnavailable": [
+            "syntax-only-no-output-action"
+          ],
+          "missing": [
+            [
+              "default-toolchain-selection"
+            ],
+            [
+              "syntax-only-compile-cutoff"
+            ],
+            [
+              "frontend-job-construction"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        }
+      },
+      "wholeRegionOracle": null,
+      "crossBoundaryFit": {
+        "bodySha256": "c48bbce15052b1e2b7926c579fa8faee043e5f4f15e0d99d3ae362ff63a55d58",
+        "bytes": 46456,
+        "chars": 46456,
+        "includingActual": {
+          "delivered": 6,
+          "eligible": 6,
+          "initiallyUnavailable": [
+            "syntax-only-no-output-action"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "regionCount": 6,
+        "standalone": {
+          "delivered": 6,
+          "eligible": 6,
+          "initiallyUnavailable": [
+            "syntax-only-no-output-action"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      }
+    }
+  ]
+}

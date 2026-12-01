@@ -329,7 +329,8 @@ private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := f
   let delivered := shown.ranges ++ (reads.filter (fun row => shown.coversBinding row.binding)).map (·.source)
   require (toJson (RequiredDelivery.assess frozen delivered) == result.getObjValD "coverage") "delivery replay differs"
   if let some workspace := fileCover then
-    let report ← WitnessedFileCover.audit docs reads delivered frozen workspace
+    require (windowReceipt.getObjValD "publications" == toJson #[source.head.root.map (·.checksum)]) "foreign window publication"
+    let report ← WitnessedFileCover.audit docs reads delivered frozen workspace windowReceipt body
     require ((← DB.PageMap.pin (root / "work.egg")).head == source.head) "source changed during file audit"
     IO.println (Json.mkObj [("topic",result.getObjValD "topic"),("actual",result.getObjValD "coverage"),
       ("sourceRoot",result.getObjValD "sourceRoot"),("bodySha256",result.getObjValD "bodySha256"),("fileCover",report)]).compress

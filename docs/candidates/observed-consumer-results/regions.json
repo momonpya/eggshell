@@ -1,0 +1,371 @@
+[
+  {
+    "actual": {
+      "delivered": 3,
+      "eligible": 5,
+      "initiallyUnavailable": [],
+      "missing": [
+        [
+          "complete-hlsl-branch-scope"
+        ],
+        [
+          "input-language-predicate"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "bodySha256": "127657ee707396d832c9b0da5a62af7d5de8bc4ce76eb604fcc0b3ddaf25683b",
+    "fileCover": {
+      "bodySha256": "bed5ba483975333ddc87f35df92c607765d83575db28b16c8a76bd11119533cf",
+      "bytes": 213112,
+      "chars": 213112,
+      "distinctLines": 4280,
+      "distinctWorks": 11,
+      "file": {
+        "bytes": 303314,
+        "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+        "relative": "clang/lib/Driver/Driver.cpp"
+      },
+      "includingActual": {
+        "delivered": 5,
+        "eligible": 5,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "observedFiles": 20,
+      "ranked": [
+        {
+          "bodySha256": "3564c7b16839a4015a2ca1e629dbdec4c2f1df034a7d56c47f90ffc7e47c67f8",
+          "budget": 60000,
+          "bytes": 59933,
+          "chars": 59933,
+          "includingActual": {
+            "delivered": 4,
+            "eligible": 5,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "input-language-predicate"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "selectedRegions": 7,
+          "standalone": {
+            "delivered": 4,
+            "eligible": 5,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "input-language-predicate"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          }
+        },
+        {
+          "bodySha256": "59aab3c87b650e59372ef4d0fdac227c81731d9b32e9128d6f2505037a3f5d40",
+          "budget": 120000,
+          "bytes": 119950,
+          "chars": 119950,
+          "includingActual": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "selectedRegions": 21,
+          "standalone": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        }
+      ],
+      "regions": 58,
+      "skippedOwners": 0,
+      "standalone": {
+        "delivered": 5,
+        "eligible": 5,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      }
+    },
+    "sourceRoot": "3286ff9c1b9cc9e2f0cd5949002c64c58e2f8f8a06f6813e3357c7363a408a92",
+    "topic": 1
+  },
+  {
+    "actual": {
+      "delivered": 6,
+      "eligible": 7,
+      "initiallyUnavailable": [],
+      "missing": [
+        [
+          "dumpmachine-reports-toolchain-triple"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "bodySha256": "ea429037bbd682841514a445d7022b6f8c036a7f85ce6b4f50456b9be676a41e",
+    "fileCover": {
+      "bodySha256": "bed5ba483975333ddc87f35df92c607765d83575db28b16c8a76bd11119533cf",
+      "bytes": 213112,
+      "chars": 213112,
+      "distinctLines": 4280,
+      "distinctWorks": 11,
+      "file": {
+        "bytes": 303314,
+        "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+        "relative": "clang/lib/Driver/Driver.cpp"
+      },
+      "includingActual": {
+        "delivered": 7,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "observedFiles": 20,
+      "ranked": [
+        {
+          "bodySha256": "70eab174af4d9d892efc72718e89a3ec2b26f9bdf920e9d8c14c2c6f42ff6d9a",
+          "budget": 60000,
+          "bytes": 59891,
+          "chars": 59891,
+          "includingActual": {
+            "delivered": 6,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "dumpmachine-reports-toolchain-triple"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "selectedRegions": 18,
+          "standalone": {
+            "delivered": 2,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "toolchain-cache-key"
+              ],
+              [
+                "complete-hlsl-branch-scope"
+              ],
+              [
+                "clang-cl-pass-through-reparse"
+              ],
+              [
+                "dumpmachine-reports-toolchain-triple"
+              ],
+              [
+                "default-toolchain-selection"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          }
+        },
+        {
+          "bodySha256": "5ca8038922c3dbeee15acfc0b4f33c1db0c1a7cdba8c9695c0e874207b27da6c",
+          "budget": 120000,
+          "bytes": 119962,
+          "chars": 119962,
+          "includingActual": {
+            "delivered": 6,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "dumpmachine-reports-toolchain-triple"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "selectedRegions": 28,
+          "standalone": {
+            "delivered": 4,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "clang-cl-pass-through-reparse"
+              ],
+              [
+                "dumpmachine-reports-toolchain-triple"
+              ],
+              [
+                "default-toolchain-selection"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          }
+        }
+      ],
+      "regions": 58,
+      "skippedOwners": 0,
+      "standalone": {
+        "delivered": 7,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      }
+    },
+    "sourceRoot": "3286ff9c1b9cc9e2f0cd5949002c64c58e2f8f8a06f6813e3357c7363a408a92",
+    "topic": 2
+  },
+  {
+    "actual": {
+      "delivered": 5,
+      "eligible": 6,
+      "initiallyUnavailable": [
+        "syntax-only-no-output-action"
+      ],
+      "missing": [
+        [
+          "frontend-job-construction"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "bodySha256": "d32bb55c875b17e44f38e37f774d4dd019be8f67c7b3cf3ce6b070d557034a0a",
+    "fileCover": {
+      "bodySha256": "bed5ba483975333ddc87f35df92c607765d83575db28b16c8a76bd11119533cf",
+      "bytes": 213112,
+      "chars": 213112,
+      "distinctLines": 4280,
+      "distinctWorks": 11,
+      "file": {
+        "bytes": 303314,
+        "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+        "relative": "clang/lib/Driver/Driver.cpp"
+      },
+      "includingActual": {
+        "delivered": 6,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "observedFiles": 20,
+      "ranked": [
+        {
+          "bodySha256": "828e8bdaa9067b1a937c86bd0dbca825d21d281171d13389fa8c88efc583e97e",
+          "budget": 60000,
+          "bytes": 59997,
+          "chars": 59997,
+          "includingActual": {
+            "delivered": 5,
+            "eligible": 6,
+            "initiallyUnavailable": [
+              "syntax-only-no-output-action"
+            ],
+            "missing": [
+              [
+                "frontend-job-construction"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "selectedRegions": 12,
+          "standalone": {
+            "delivered": 3,
+            "eligible": 6,
+            "initiallyUnavailable": [
+              "syntax-only-no-output-action"
+            ],
+            "missing": [
+              [
+                "default-toolchain-selection"
+              ],
+              [
+                "syntax-only-compile-cutoff"
+              ],
+              [
+                "frontend-job-construction"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          }
+        },
+        {
+          "bodySha256": "c1f844e239b419bb19ad5cc4ee11efad135e1aebfbe6a547a084a7ded385521f",
+          "budget": 120000,
+          "bytes": 119867,
+          "chars": 119867,
+          "includingActual": {
+            "delivered": 5,
+            "eligible": 6,
+            "initiallyUnavailable": [
+              "syntax-only-no-output-action"
+            ],
+            "missing": [
+              [
+                "frontend-job-construction"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "selectedRegions": 31,
+          "standalone": {
+            "delivered": 5,
+            "eligible": 6,
+            "initiallyUnavailable": [
+              "syntax-only-no-output-action"
+            ],
+            "missing": [
+              [
+                "frontend-job-construction"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          }
+        }
+      ],
+      "regions": 58,
+      "skippedOwners": 0,
+      "standalone": {
+        "delivered": 6,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      }
+    },
+    "sourceRoot": "3286ff9c1b9cc9e2f0cd5949002c64c58e2f8f8a06f6813e3357c7363a408a92",
+    "topic": 3
+  }
+]

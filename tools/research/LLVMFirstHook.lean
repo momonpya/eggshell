@@ -24,10 +24,16 @@ private def checkedTrace (root : FilePath) (session : String) (reply : Json) : I
   let #[trace] := traces | throw (IO.userError "expected one native search receipt")
   return trace
 
+private def promptBudget : IO Nat := do
+  match ← IO.getEnv "EGGSHELL_STUDY_HALF_PACKET" with
+  | none => return 120000
+  | some "1" => return 60000
+  | _ => throw (IO.userError "unknown research packet allowance")
+
 private def hookProcess (cell exe installation privateDir db : FilePath) (workspace : String) : IO IO.Process.SpawnArgs := do
   let config := cell / "config.toml"
   IO.FS.writeFile config ("default = \"work\"\n[eggs]\nproject = " ++ (toJson db.toString).compress ++
-    "\n[profiles.work]\nread = [\"project\"]\nhandoff_chars = 120000\n")
+    "\n[profiles.work]\nread = [\"project\"]\nhandoff_chars = " ++ toString (← promptBudget) ++ "\n")
   return {
     cmd := exe.toString, cwd := some (.mk workspace),
     env := #[("EGGSHELL_PREFIX",some installation.toString),("EGGSHELL_CONFIG",some config.toString),
@@ -240,7 +246,7 @@ def main (args : List String) : IO Unit := do
   let coverage ← coverageOf topic documents reads body
   require ((← DB.PageMap.pin db).head == snapshot.head) "read-only probe altered the publication"
   let result := Json.mkObj [("topic",toJson n),("rep",toJson rep),("elapsedMs",toJson ms),("bytes",toJson body.utf8ByteSize),
-    ("runtimeSha256",toJson actualRuntime),
+    ("handoffChars",toJson (← promptBudget)),("runtimeSha256",toJson actualRuntime),
     ("bodySha256",toJson (Sha256.hex body.toUTF8)),("promptSha256",toJson (Sha256.hex prompt.toUTF8)),
     ("sourceRoot",toJson (snapshot.head.root.map (·.checksum))),("semantic",trace.getObjValD "semantic"),
     ("warmRequests",trace.getObjValD "warmRequests"),("coverage",toJson coverage),
