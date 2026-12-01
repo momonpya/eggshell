@@ -286,6 +286,15 @@ structure Usage where
   kind : UsageKind
   deriving Inhabited, Repr, DecidableEq, BEq, ReflBEq, LawfulBEq, Hashable, ToJson, FromJson
 
+inductive UsageKey where
+  | event (event : Event)
+  | citation (answer : Occurrence) (source : Range)
+  deriving BEq, Hashable
+
+def Usage.key (usage : Usage) : UsageKey :=
+  if usage.kind == .deliveredThenCited then .citation usage.event.occurrence usage.source
+  else .event usage.event
+
 def Usage.valid (usage : Usage) : Bool :=
   usage.event.occurrence.valid && digest usage.query && usage.source.valid &&
     usage.event.consumption.all (fun cause => usage.event.ordinal == 0 && cause.consumer.valid &&
@@ -305,6 +314,13 @@ def Fact.valid : Fact → Bool
   | .supports support => support.valid
   | .coquoted group source => group.valid && source.valid
   | .used usage => usage.valid
+
+/-- A given answer can credit a given cited range once. The order in which
+its links resolve on replay is not part of the observation. -/
+def Fact.canonicalUsage : Fact → Fact
+  | .used usage => if usage.kind == .deliveredThenCited then
+      .used {usage with event := {usage.event with ordinal := 0}} else .used usage
+  | fact => fact
 
 /-- Evidence union is the lattice operation; counts are derived after union. -/
 def evidenceJoin [BEq α] [Hashable α] (left right : Std.HashSet α) : Std.HashSet α :=
@@ -340,7 +356,7 @@ structure Graph where
   supported : Std.HashMap Claim (Std.HashSet Support) := {}
   groups : Std.HashMap Group (Std.HashSet Range) := {}
   quotedBy : Std.HashMap Range (Std.HashSet Group) := {}
-  events : Std.HashMap Event Usage := {}
+  events : Std.HashMap UsageKey Usage := {}
   usages : Std.HashMap Range (Std.HashSet Usage) := {}
 
 def Graph.empty : Graph := {}
@@ -351,6 +367,7 @@ def Graph.bind (graph : Graph) (source : Range) (binding : Binding) : Graph :=
 /-- Insertion is transactional. A repeated event cannot acquire a new label. -/
 def Graph.insert (graph : Graph) (fact : Fact) : Except String Graph := do
   unless fact.valid do throw "invalid advisory evidence"
+  let fact := fact.canonicalUsage
   if graph.facts.contains fact then return graph
   let graph := {graph with facts := graph.facts.insert fact}
   match fact with
@@ -365,10 +382,10 @@ def Graph.insert (graph : Graph) (fact : Fact) : Except String Graph := do
       groups := add graph.groups group source
       quotedBy := add graph.quotedBy source group}
   | .used usage =>
-    if let some previous := graph.events[usage.event]? then
+    if let some previous := graph.events[usage.key]? then
       unless previous == usage do throw "conflicting immutable usage event"
     return {graph with
-      events := graph.events.insert usage.event usage
+      events := graph.events.insert usage.key usage
       usages := add graph.usages usage.source usage}
 
 def Graph.ofFacts (facts : Array Fact) : Except String Graph :=
