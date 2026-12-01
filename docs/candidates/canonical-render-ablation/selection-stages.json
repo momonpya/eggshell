@@ -1,0 +1,142 @@
+{"topic": 2,
+ "sourceRoot":
+ "fdc8942fed11895dfd4cadb63a631ced361bbc35677a6b973cf2b431ba4e0ff9",
+ "reachedWorks":
+ {"gaps": [],
+  "coverage":
+  {"targetPercent": 98,
+   "targetMet": true,
+   "missing": [],
+   "initiallyUnavailable": [],
+   "eligible": 7,
+   "delivered": 7}},
+ "promptSha256":
+ "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+ "offered":
+ {"gaps": [],
+  "coverage":
+  {"targetPercent": 98,
+   "targetMet": true,
+   "missing": [],
+   "initiallyUnavailable": [],
+   "eligible": 7,
+   "delivered": 7}},
+ "focusOwners":
+ {"gaps": [],
+  "coverage":
+  {"targetPercent": 98,
+   "targetMet": true,
+   "missing": [],
+   "initiallyUnavailable": [],
+   "eligible": 7,
+   "delivered": 7}},
+ "familyCount": 114,
+ "entryWorks":
+ {"gaps":
+  [{"missingFileLines": [[7101, 7106]], "items": ["toolchain-cache-key"]},
+   {"missingFileLines": [[3097, 3104]], "items": ["tracked-input-language"]},
+   {"missingFileLines": [[7244, 7252]],
+    "items": ["complete-hlsl-branch-scope"]},
+   {"missingFileLines": [[1450, 1466]],
+    "items": ["mode-before-parse-and-config"]},
+   {"missingFileLines": [[1479, 1497]],
+    "items": ["clang-cl-pass-through-reparse"]},
+   {"missingFileLines": [[2570, 2573]],
+    "items": ["dumpmachine-reports-toolchain-triple"]},
+   {"missingFileLines": [[1699, 1700]],
+    "items": ["default-toolchain-selection"]}],
+  "coverage":
+  {"targetPercent": 98,
+   "targetMet": false,
+   "missing":
+   [["toolchain-cache-key"],
+    ["tracked-input-language"],
+    ["complete-hlsl-branch-scope"],
+    ["mode-before-parse-and-config"],
+    ["clang-cl-pass-through-reparse"],
+    ["dumpmachine-reports-toolchain-triple"],
+    ["default-toolchain-selection"]],
+   "initiallyUnavailable": [],
+   "eligible": 7,
+   "delivered": 0}},
+ "delivered":
+ {"gaps":
+  [{"missingFileLines": [[7101, 7106]], "items": ["toolchain-cache-key"]},
+   {"missingFileLines": [[3097, 3104]], "items": ["tracked-input-language"]},
+   {"missingFileLines": [[7244, 7252]],
+    "items": ["complete-hlsl-branch-scope"]},
+   {"missingFileLines": [[1450, 1466]],
+    "items": ["mode-before-parse-and-config"]},
+   {"missingFileLines": [[1479, 1497]],
+    "items": ["clang-cl-pass-through-reparse"]},
+   {"missingFileLines": [[2570, 2573]],
+    "items": ["dumpmachine-reports-toolchain-triple"]},
+   {"missingFileLines": [[1699, 1700]],
+    "items": ["default-toolchain-selection"]}],
+  "coverage":
+  {"targetPercent": 98,
+   "targetMet": false,
+   "missing":
+   [["toolchain-cache-key"],
+    ["tracked-input-language"],
+    ["complete-hlsl-branch-scope"],
+    ["mode-before-parse-and-config"],
+    ["clang-cl-pass-through-reparse"],
+    ["dumpmachine-reports-toolchain-triple"],
+    ["default-toolchain-selection"]],
+   "initiallyUnavailable": [],
+   "eligible": 7,
+   "delivered": 0}},
+ "cited":
+ {"gaps":
+  [{"missingFileLines": [[1463, 1463]],
+    "items": ["mode-before-parse-and-config"]},
+   {"missingFileLines": [[2570, 2573]],
+    "items": ["dumpmachine-reports-toolchain-triple"]}],
+  "coverage":
+  {"targetPercent": 98,
+   "targetMet": false,
+   "missing":
+   [["mode-before-parse-and-config"], ["dumpmachine-reports-toolchain-triple"]],
+   "initiallyUnavailable": [],
+   "eligible": 7,
+   "delivered": 5}},
+ "bodySha256":
+ "c917da8482613dc944739e70f18a4e6efbeb8620c9a96d97c2eec6c88e5ed43c",
+ "beforeFinishOffered":
+ {"gaps":
+  [{"missingFileLines": [[7101, 7106]], "items": ["toolchain-cache-key"]},
+   {"missingFileLines": [[3097, 3104]], "items": ["tracked-input-language"]},
+   {"missingFileLines": [[7244, 7252]],
+    "items": ["complete-hlsl-branch-scope"]},
+   {"missingFileLines": [[1450, 1466]],
+    "items": ["mode-before-parse-and-config"]},
+   {"missingFileLines": [[1479, 1497]],
+    "items": ["clang-cl-pass-through-reparse"]},
+   {"missingFileLines": [[2570, 2573]],
+    "items": ["dumpmachine-reports-toolchain-triple"]},
+   {"missingFileLines": [[1699, 1700]],
+    "items": ["default-toolchain-selection"]}],
+  "coverage":
+  {"targetPercent": 98,
+   "targetMet": false,
+   "missing":
+   [["toolchain-cache-key"],
+    ["tracked-input-language"],
+    ["complete-hlsl-branch-scope"],
+    ["mode-before-parse-and-config"],
+    ["clang-cl-pass-through-reparse"],
+    ["dumpmachine-reports-toolchain-triple"],
+    ["default-toolchain-selection"]],
+   "initiallyUnavailable": [],
+   "eligible": 7,
+   "delivered": 0}},
+ "admitted":
+ {"gaps": [],
+  "coverage":
+  {"targetPercent": 98,
+   "targetMet": true,
+   "missing": [],
+   "initiallyUnavailable": [],
+   "eligible": 7,
+   "delivered": 7}}}
