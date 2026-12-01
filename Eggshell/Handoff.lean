@@ -33,6 +33,7 @@ public import Eggshell.SelectionAudit
 public import Eggshell.CompletedAuthority
 public import Eggshell.SynapseTransport
 public import Eggshell.SynapseBundles
+public import Eggshell.ObservedBlockOffers
 public import Eggshell.CanonicalSourceDelivery
 public import tools.RetrievalIndex
 
@@ -7366,6 +7367,64 @@ theorem sourceSubworks_exact (all : List AllEdge) (outcomes : List OutcomeEdge) 
     sourceSubworks all = ({all, outcomes} : WorkGraph).subworks :=
   HashDistinct.reference _
 
+/-- Append a verified advisory part only when the existing packet, its source
+status envelopes and the complete new part fit. Native control remains with
+the original extraction. A second reconciliation applies ordinary receipts. -/
+def addObservedBlockPart (handoff : Handoff) (packet : DeliveryPacket) (owners : Synapses.ObservedBlocks.Owners)
+    (groups : Array (Array Synapses.CanonicalSource.StoredRow)) (delivered : List String)
+    (chars bytes : Nat) : Option Handoff := do
+  guard (!groups.isEmpty && handoff.controlDeltaChars == 0)
+  let rows ← (Synapses.CanonicalSource.Delivery.merge groups.flatten).toOption
+  let original : Synapses.CanonicalSource.Delivery.Part := {rows}
+  let part ← original.remaining delivered
+  let rendered := part.render
+  let packet := {packet with parts := packet.parts ++ [{keys := part.keys,text := rendered,shared := some part}]}
+  let text := packet.render
+  let reserve := ownerStatusReserve (handoff.sourceUses.map (·.owner) ++ part.owners)
+  guard (text.length+reserve.1 ≤ chars && text.utf8ByteSize+reserve.2 ≤ bytes)
+  let mut records := handoff.sourceRecords
+  let mut uses := handoff.sourceUses
+  for key in hashDistinct (part.rows.toList.flatMap fun row => row.origins.toList.map fun o =>
+      (o.binding.database,o.binding.owner)) do
+    let owner ← owners[key]?
+    let provenance := if owner.provenance.isEmpty then [SourceEvidence.unverified] else owner.provenance
+    records := (records ++ provenance).eraseDups
+    let refs := sourceReferences records provenance
+    if !uses.any (fun use => use.owner == key.2 && use.references == refs) then
+      uses := uses ++ [{owner := key.2,references := refs,completed := false}]
+  let next := {handoff with packet := some packet,text,sourceRecords := records,sourceUses := uses}
+  return (← next.reconcileDelivery delivered chars bytes).handoff
+
+def withObservedBlocks (source : IndexedContext) (selection : Config.Selection) (handoff : Handoff)
+    (originals : Array Synapses.Transport.Owner) (answers : List String) (excluded : List Value)
+    (question : String) (delivered : List String) : IO Handoff := do
+  let some packet := handoff.packet | return handoff
+  if handoff.blocksCurrent || handoff.completed != 0 || handoff.controlDeltaChars != 0 then return handoff
+  let mut owners : Synapses.ObservedBlocks.Owners := {}
+  for original in originals do
+    if excluded.contains original.original.relation then continue
+    let .ok files := Synapses.Extraction.fileMap (original.provenance.toArray.map toJson) | continue
+    if files.isEmpty then continue
+    owners := owners.insert (original.database,relationKey original.original.relation)
+      ⟨relationKey original.original.work,files,original.provenance⟩
+  let fragments := packet.parts.flatMap fun part => match part.context with
+    | none => []
+    | some c => c.fragments.map fun f =>
+      (⟨c.owner,f.first,f.first+f.original.length,f.presentation.1⟩ : Synapses.ObservedBlocks.Fragment)
+  let shown := packet.parts.toArray.flatMap fun part => (part.shared.map (·.rows)).getD #[]
+  let offers ← Synapses.ObservedBlocks.gather source.synaptic owners answers fragments.toArray shown question
+    ((← IO.monoMsNow)+1500)
+  let fit := fun groups => addObservedBlockPart handoff packet owners groups delivered selection.handoffChars
+    (selection.handoffBytes.getD (selection.handoffChars*4))
+  let both := offers.literals ++ offers.citations
+  let proposed := fit both <|> (if !offers.literals.isEmpty && !offers.citations.isEmpty then
+    fit offers.literals <|> fit offers.citations else none)
+  Receipt.observe source.receipt "observed-source-blocks" (Json.mkObj [
+    ("visibleRows",toJson offers.visible),("linkedAnswers",toJson offers.linkedAnswers),
+    ("incompleteAnswers",toJson offers.incompleteAnswers),("literalOffers",toJson offers.literals.size),
+    ("citationOffers",toJson offers.citations.size),("added",toJson proposed.isSome)])
+  return proposed.getD handoff
+
 /-- Multi-pass discovery over a pinned indexed source. Newly exposed Work
 gets its own complete postings; neither unselected bodies nor an archive-sized
 Corpus is reconstructed. Counts and document frequencies remain global. -/
@@ -7774,6 +7833,15 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (outputRanges := synaptic.outputRanges)
     (synapticBundles := synapticBundles)
     (canonicalRows := canonicalRows)
+  let rendered ← if recommendation && evidence.isNone && !enforce then rendered.mapM fun handoff => do
+    try
+      withObservedBlocks source selection handoff synapticOwners
+        ((synapticRoots nominationRanking nominatedOwners).map fun (owner,_) => relationKey owner)
+        advisoryExcluded (meaningQuery.getD current) delivered
+    catch error =>
+      Receipt.observe source.receipt "observed-source-blocks" (Json.mkObj [("error",toJson error.toString)])
+      return handoff
+    else pure rendered
   let rendered := rendered.map fun handoff => {handoff with synapticComplete := synaptic.complete}
   Receipt.observe source.receipt "synaptic-delivery"
     (Synapses.Bundles.receipt synaptic synapticBundles ((rendered.map (·.text)).getD ""))
