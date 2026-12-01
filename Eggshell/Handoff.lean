@@ -1,11 +1,29 @@
 module
 
 public import Eggshell.Deadline
+public import Eggshell.DiscoveryCounters
+public import Eggshell.WorkInference
+public import Eggshell.WorkClassLookup
+public import Eggshell.LexicalReads
 public import Eggshell.Receipt
 
+public import Std.Data.HashSet.Lemmas
+public import Std.Data.TreeMap.Lemmas
 public import Eggshell.PluginModel
+public import tools.ExactMemo
+public import tools.PairDecisions
+public import tools.IndexedCharacters
+public import tools.BudgetPlan
+public import tools.SharedCoverage
+public import tools.DeferredCoverage
+public import Eggshell.CanonicalSourceRecords
+public import tools.ClosedCoverage
+public import tools.FocusWindows
+public import tools.SourceWindow
 public import Eggshell.AdvisoryFrontier
 public import Eggshell.SemanticMatcher
+public import Eggshell.KeyedSearchClient
+public import tools.OwnerProjection
 public import Eggshell.GeometryMemo
 public import Eggshell.SaturationMemo
 public import Eggshell.DiscoveryMemo
@@ -13,6 +31,12 @@ public import Eggshell.DemandMemo
 public import Eggshell.FederatedSearch
 public import Eggshell.SelectionAudit
 public import Eggshell.CompletedAuthority
+public import Eggshell.SynapseTransport
+public import Eggshell.SynapseBundles
+public import Eggshell.CanonicalSourceDelivery
+public import tools.RetrievalIndex
+
+public import tools.QueryLiterals
 
 @[expose] public section
 
@@ -88,6 +112,7 @@ structure DeliveryFragment where
   first : Nat
   original : String
   decoded : Bool := false
+  path : Option (List JsonScalars.Segment) := none
   deriving ToJson, FromJson
 
 structure ContextDelivery where
@@ -114,6 +139,7 @@ structure DeliveryPart where
   keys : List String
   text : String
   context : Option ContextDelivery := none
+  shared : Option Synapses.CanonicalSource.Delivery.Part := none
   deriving ToJson, FromJson
 
 structure DeliveryFrame where
@@ -136,6 +162,7 @@ def DeliveryPacket.render (packet : DeliveryPacket) : String :=
 
 def DeliveryPart.owners (part : DeliveryPart) : List String :=
   (part.context.map (fun context => [context.owner])).getD [] ++
+  (part.shared.map (·.owners)).getD [] ++
     part.keys.filterMap fun key => match key.splitOn ":" with
       | "g" :: owner :: _ | "e" :: owner :: _ => some owner
       | _ => none
@@ -244,7 +271,8 @@ def DeliveryFragment.render (fragment : DeliveryFragment) (compact : Bool := fal
         (if body.2 then " decoded\n" else "\n")
     else s!"  ORIGINAL CHARS [{fragment.first},{fragment.first + fragment.original.length})\n" ++
       (if body.2 then "  DECODED JSON STRING DATA\n" else "")
-  label ++ body.1
+  let address := fragment.path.map (fun path => "  JSON PATH " ++ (JsonScalars.pathJson path).compress ++ "\n") |>.getD ""
+  (address ++ label) ++ body.1
 
 theorem fragment_render_preserves_presented_data (fragment : DeliveryFragment) :
     ∃ label, fragment.render = label ++ fragment.presentation.1 := by
@@ -287,6 +315,7 @@ structure Handoff where
   controlDeltaChars : Nat := 0
   search : Option SearchTrace := none
   equalitySelection : Option SelectionAudit.Reference := none
+  synapticComplete : Bool := true
   deriving Lean.ToJson, Lean.FromJson
 
 /-- A memo decoder may return only the exact canonical captured payload. -/
@@ -622,6 +651,44 @@ def boundedFlexiblePacketSlices (chars bytes : Nat) (cost : List α → Nat × N
             exact Or.inr (List.mem_of_getElem? found)⟩
   else none
 
+/-- Enrichment replaces only an already admitted owner. It cannot admit a
+new owner, remove another owner, or exceed the same complete-packet budget. -/
+def refineOwnedPacket [DecidableEq β] (chars bytes : Nat)
+    (cost : List α → Nat × Nat) (owner : α → β)
+    (accepted : {items : List α // (cost items).1 ≤ chars ∧ (cost items).2 ≤ bytes}) :
+    List α → {items : List α // (cost items).1 ≤ chars ∧ (cost items).2 ≤ bytes}
+  | [] => accepted
+  | offered :: rest =>
+      let next := accepted.val.map fun prior =>
+        if owner prior = owner offered then offered else prior
+      if fits : (cost next).1 ≤ chars ∧ (cost next).2 ≤ bytes then
+        refineOwnedPacket chars bytes cost owner ⟨next, fits⟩ rest
+      else refineOwnedPacket chars bytes cost owner accepted rest
+
+theorem owned_replacement_preserves_domain [DecidableEq β]
+    (owner : α → β) (items : List α) (offered : α) :
+    (items.map (fun prior => if owner prior = owner offered then offered else prior)).map owner =
+      items.map owner := by
+  simp only [List.map_map]
+  apply List.map_congr_left
+  intro prior member
+  dsimp only [Function.comp_def]
+  split <;> simp_all
+
+theorem owned_enrichment_preserves_domain [DecidableEq β]
+    (chars bytes : Nat) (cost : List α → Nat × Nat) (owner : α → β)
+    (accepted : {items : List α // (cost items).1 ≤ chars ∧ (cost items).2 ≤ bytes})
+    (offers : List α) :
+    (refineOwnedPacket chars bytes cost owner accepted offers).val.map owner =
+      accepted.val.map owner := by
+  induction offers generalizing accepted with
+  | nil => rfl
+  | cons offered rest ih =>
+      simp only [refineOwnedPacket]
+      split
+      · exact (ih _).trans (owned_replacement_preserves_domain owner accepted.val offered)
+      · exact ih accepted
+
 theorem fitting_owner_is_complete_when_it_fits (allowance : Nat) (render : α → String)
     (preferred fallback : α) (rest : List (α × α))
     (fits : (render preferred).length ≤ allowance) :
@@ -801,6 +868,8 @@ structure SourceContext where
   delivered : List String := []
   handoffChars : Nat := 160000
   handoffBytes : Option Nat := none
+  /-- Scheduling only: complete checked nominations are not a delivered body. -/
+  onSemanticReady : IO Unit := pure ()
   /-- Queue locators only; observation and indexing belong to the save worker. -/
   onDependencies : List SourceEvidence.File → IO Unit := fun _ => pure ()
 
@@ -1913,17 +1982,23 @@ def renderGraphSlice (staged : List Value) (whole : Bool := false) :
         trace ++ origin ++ provenance ++ "\nEND WORK GRAPH\n"
 
 structure TransportSlice where
+  /-- Original graph ownership is carried as a Value, never recovered from display text. -/
+  owner : Option Value := none
   keys : List String
   text : String
   members : List Selected
   /-- A context excerpt is visible but is not complete-Outcome delivery. -/
   visibleKeys : List String
   context : Option ContextDelivery := none
+  /-- Actual current-question anchor windows; planning metadata, never authority. -/
+  anchors : List Nat := []
+  shared : Option Synapses.CanonicalSource.Delivery.Part := none
 
 def rawSlice (staged : List Value) (whole : Bool := false) :
     (String × List Selected) → Option TransportSlice
   | (_, []) => none
   | (_, first :: rest) => some {
+      owner := some first.matched.edge.relation
       keys := ((if whole then ["g:" ++ ownerKey first ++ ":" ++ relationKey first.matched.edge.outcome] else []) ++
         (first :: rest).map graphKey) |>.eraseDups
       text := renderGraphSlice staged whole (ownerKey first, first :: rest)
@@ -1976,7 +2051,8 @@ def renderSourceSupport (support : SourceSupport roots all unions) : TransportSl
   let provenance := "\n".intercalate (support.provenance.map fun source =>
     "    workspace=" ++ source.workspace ++ " relative=" ++
       ", ".intercalate (source.files.map (·.relative) ++ source.uris))
-  {keys := ["g:" ++ relationKey owner.relation ++ ":" ++ relationKey owner.outcome]
+  {owner := some owner.relation
+   keys := ["g:" ++ relationKey owner.relation ++ ":" ++ relationKey owner.outcome]
    members := [], visibleKeys := []
    text := "WORK GRAPH " ++ relationKey owner.relation ++ "\n  WORK\n" ++ readable owner.work ++
      "\n  SUPPORT OUTCOME " ++ displayKey owner.relation ++ " -> EVIDENCE " ++ displayKey owner.outcome ++
@@ -2028,11 +2104,6 @@ def evidenceSearchWindows (owner : OutcomeEdge) : List String :=
   let workChars := (Matcher.atomText? owner.work).getD "" |>.length
   (SearchRank.windows (Persistence.Store.searchText owner)).zipIdx.map fun (window, index) =>
     (window.drop (workChars + 1 - index * 384)).copy
-
-/-- A numerical view changes only the Work prefix of an existing window.
-The original window slot remains the coordinate used by the graph renderer. -/
-def evidenceWindowText (workChars index : Nat) (window : String) : String :=
-  (window.drop (workChars + 1 - index * 384)).copy
 
 theorem evidence_window_is_original_suffix (workChars index : Nat) (window : String) :
     ∃ first, evidenceWindowText workChars index window = (window.drop first).copy :=
@@ -2093,7 +2164,7 @@ def focusIndexedEvidence (command : List String) (question : String)
     else throw (IO.userError "source-focus request changed original window directory")
   -- Hydration observes the complete body-meaning order. Current-question
   -- lexical weights are applied once, over the actual bounded source pool.
-  let some observed ← SemanticMatcher.nominateIndexed command question requests [] [] repair true receipt "focus" | return none
+  let some observed ← SemanticMatcher.nominateIndexed command question requests [] [] repair false receipt "focus" | return none
   pure (some (observed.ranking.map (·.document.owner),
     observed.ranking.map fun row => (row.document.owner, row.indices)))
 
@@ -2376,6 +2447,27 @@ structure EvidenceRange (source : String) where
   within : stop ≤ source.length
   bounded : stop - start ≤ 2048
 
+theorem EvidenceRange.coordinates_injective (left right : EvidenceRange source)
+    (first : left.start = right.start) (last : left.stop = right.stop) : left = right := by
+  cases left
+  cases right
+  cases first
+  cases last
+  rfl
+
+instance : BEq (EvidenceRange source) where
+  beq left right := left.start == right.start && left.stop == right.stop
+
+instance : LawfulBEq (EvidenceRange source) where
+  eq_of_beq := by
+    intro left right same
+    exact EvidenceRange.coordinates_injective left right
+      (eq_of_beq (Bool.and_eq_true_iff.mp same).1) (eq_of_beq (Bool.and_eq_true_iff.mp same).2)
+  rfl := by intro range; simp [BEq.beq]
+
+instance : Hashable (EvidenceRange source) where
+  hash range := hash (range.start, range.stop)
+
 def EvidenceRange.text (range : EvidenceRange source) : String :=
   ((source.drop range.start).take (range.stop - range.start)).copy
 
@@ -2546,14 +2638,21 @@ termination_by span.stop - span.start
 intervals. No lexical predicate or new search is involved. -/
 def meaningContext? (source : String) (workChars index priority : Nat) :
     Option (RankedContext source) :=
-  let position := index * 384 + 256
-  if position ≤ workChars then none else
-    let center := position - workChars
-    let start := min (center - 256) (source.length - 512)
-    let stop := min source.length (start + 512)
-    if valid : start < stop ∧ stop ≤ source.length then
-      some ⟨⟨start, stop, valid.1, valid.2⟩, priority⟩
-    else none
+  (SourceWindow.project source.length workChars index).map fun span =>
+    ⟨⟨span.first,span.last,span.ordered,span.within⟩,priority⟩
+
+/-- These coordinates describe the real searched source slice, not a
+larger presentation neighborhood. Work characters never become source cues. -/
+theorem meaning_context_covers_exactly (source : String) (workChars index priority position : Nat) :
+    (∃ cue, meaningContext? source workChars index priority = some cue ∧
+      cue.span.covers position) ↔
+    position < source.length ∧ index*384 ≤ workChars+position ∧
+      workChars+position < index*384+512 := by
+  rw [← SourceWindow.projected_covers_iff source.length workChars index position]
+  unfold meaningContext?
+  cases original : SourceWindow.project source.length workChars index with
+  | none => simp
+  | some span => simp [ContextSpan.covers]
 
 def coalesceRankedContexts (contexts : List (RankedContext source)) : List (RankedContext source) :=
   let ordered := contexts.mergeSort fun left right => left.span.start ≤ right.span.start
@@ -2783,6 +2882,19 @@ theorem decoded_evidence_occurrence_bound (evidence : DecodedEvidence source) :
 def encodedCharacterWidths (chars : List Char) : List (Nat × Nat) :=
   chars.zipIdx.map fun (char, index) => (index, (encodedTextBody (String.singleton char)).length)
 
+def scalarPrefixHolds (source content : String) (first second : Nat) : Prop :=
+  (source.take first).copy = "\"" ++ encodedTextBody ((content.take second).copy)
+
+instance : DecidableRel (scalarPrefixHolds source content) := fun first second =>
+  inferInstanceAs (Decidable ((source.take first).copy =
+    "\"" ++ encodedTextBody ((content.take second).copy)))
+
+def scalarPrefixDepth (source content : String) : Nat :=
+  ((source.length + 1) * (content.length + 1)).log2 + 1
+
+abbrev ScalarPrefixMemo (source content : String) :=
+  PairDecisions (scalarPrefixHolds source content) (content.length + 1) (scalarPrefixDepth source content)
+
 /-- Request-local layout of one immutable scalar. The expensive canonical
 encoding of each character is prepared once, not for each budget/range. -/
 structure DecodedLayout (source : String) where
@@ -2791,17 +2903,24 @@ structure DecodedLayout (source : String) where
   charsExact : chars = decoded.text.toList
   widths : List (Nat × Nat)
   widthsExact : widths = encodedCharacterWidths chars
+  original : IndexedCharacters source
+  content : IndexedCharacters decoded.text
+  prefixes : ScalarPrefixMemo source decoded.text
 
 def DecodedLayout.make (decoded : DecodedToolText source) : DecodedLayout source :=
   let chars := decoded.text.toList
-  ⟨decoded, chars, rfl, encodedCharacterWidths chars, rfl⟩
+  ⟨decoded, chars, rfl, encodedCharacterWidths chars, rfl,
+    IndexedCharacters.make source, ⟨chars.toArray, rfl⟩,
+    PairDecisions.make _ (decoded.text.length + 1) (scalarPrefixDepth source decoded.text)⟩
 
 theorem DecodedLayout.is_canonical (layout : DecodedLayout source) :
     layout = make layout.decoded := by
   cases layout with
-  | mk decoded chars charsExact widths widthsExact =>
+  | mk decoded chars charsExact widths widthsExact original content prefixes =>
     subst chars
     subst widths
+    rw [IndexedCharacters.is_canonical original, IndexedCharacters.is_canonical content,
+      PairDecisions.is_canonical prefixes]
     rfl
 
 /-- Recorded line boundaries in the original scalar, including JSON escape
@@ -2890,6 +3009,61 @@ def decodedEvidenceUsing? (layout : DecodedLayout source) (requested : EvidenceR
     else none
   else none
 
+def decodedEvidenceUsingIndexed? (layout : DecodedLayout source) (requested : EvidenceRange source) :
+    Option (DecodedEvidence source) := do
+  let decoded := layout.decoded
+  let mut position := 1
+  let mut first := none
+  let mut last := 0
+  let mut rawStart := 0
+  let mut rawStop := 0
+  for (index, width) in layout.widths do
+    if position ≥ requested.stop then break
+    let next := position + width
+    if requested.start ≤ position && next ≤ requested.stop then
+      if first.isNone then
+        first := some index
+        rawStart := position
+      last := index + 1
+      rawStop := next
+    position := next
+  let start ← first
+  if bounds : start < last ∧ last ≤ decoded.text.length ∧ last - start ≤ 2048 then
+    let content : EvidenceRange decoded.text := ⟨start, last, bounds.1, bounds.2.1, bounds.2.2⟩
+    -- Accumulated positions nominate coordinates only. Bounded reencoding
+    -- and the prefix certificate validate the exact original occurrence.
+    if rawBounds : rawStart < rawStop ∧ rawStop ≤ source.length ∧ rawStop - rawStart ≤ 2048 ∧
+        requested.start ≤ rawStart ∧ rawStop ≤ requested.stop then
+      let original : EvidenceRange source := ⟨rawStart, rawStop, rawBounds.1,
+        rawBounds.2.1, rawBounds.2.2.1⟩
+      layout.content.branch₂ content.start (content.stop - content.start)
+        layout.original original.start (original.stop - original.start)
+        (fun left right => encodedTextBody left = right)
+        (fun reencoded =>
+          layout.prefixes.branch original.start content.start
+            (fun prefixExact =>
+              some ⟨decoded, content, original, reencoded,
+                by
+                  change (source.take original.start).copy = "\"" ++
+                    encodedTextBody ((decoded.text.take content.start).copy) at prefixExact
+                  have samePrefix : (decoded.text.take content.start).copy =
+                      String.ofList (decoded.text.toList.take content.start) := by
+                    apply String.ext
+                    simp
+                  simpa only [samePrefix] using prefixExact⟩)
+            (fun _ => none))
+        (fun _ => none)
+    else none
+  else none
+
+@[csimp] theorem decodedEvidenceUsingIndexed_compiled :
+    @decodedEvidenceUsing? = @decodedEvidenceUsingIndexed? := by
+  funext source layout requested
+  simp only [decodedEvidenceUsing?, decodedEvidenceUsingIndexed?,
+    IndexedCharacters.branch₂_exact, EvidenceRange.text]
+  simp only [PairDecisions.branch_function_eq, scalarPrefixHolds]
+  rfl
+
 def decodedEvidence? (decoded : DecodedToolText source) (requested : EvidenceRange source) :
     Option (DecodedEvidence source) := decodedEvidenceUsing? (DecodedLayout.make decoded) requested
 
@@ -2902,7 +3076,8 @@ theorem decoded_layout_preserves_evidence (layout : DecodedLayout source)
 /-- Original offsets are accumulated while scanning, including canonical
 JSON escape widths. Numbered tool-output gaps reset the structural hint, so
 an earlier file or disjoint read cannot supply the next section's header. -/
-def contextStructureHeads (source : String) (layout : Option (DecodedLayout source)) :
+def contextStructureHeads (source : String) (layout : Option (DecodedLayout source))
+    (scopeLabels : Bool := false) :
     List (Nat × Option Nat) := Id.run do
   let units := match layout with
     | some value => value.chars.zip (value.widths.map Prod.snd)
@@ -2921,6 +3096,7 @@ def contextStructureHeads (source : String) (layout : Option (DecodedLayout sour
   if !line.isEmpty then rows := (first, String.ofList line.reverse) :: rows
   let mut previous : Option Nat := none
   let mut previousDelimiter : Option Char := none
+  let mut scopes : List (Nat × Nat) := []
   let mut heads : List (Nat × Option Nat) := []
   let ordered := rows.reverse
   let mut paragraph : Bool := ordered.length > 1
@@ -2937,6 +3113,7 @@ def contextStructureHeads (source : String) (layout : Option (DecodedLayout sour
     let number := if numbered then (String.ofList digits).toNat? else none
     let body := if numbered then String.ofList (rest.drop 1) else text
     if number.isSome && (number != previous.map (· + 1) || delimiter != previousDelimiter) then
+      scopes := []
       heads := (offset, none) :: heads
       paragraph := true
     let blank := (body.toList.dropWhile (fun char => char == ' ' || char == '\t')).isEmpty
@@ -2945,13 +3122,244 @@ def contextStructureHeads (source : String) (layout : Option (DecodedLayout sour
     -- tool text as well as source code. Shape hints never admit a candidate,
     -- infer a relation or certify syntax/meaning. Single unstructured lines
     -- have no paragraph boundary; their ranked nearby context is sufficient.
-    if paragraphStart || body.startsWith "# " || body.startsWith "##" ||
+    -- Indented scope labels belong to the original record too. Their
+    -- conditions must precede a selected result, just as prose headings do.
+    -- Numbered gaps above still reset this local hint; no relation or
+    -- completion authority is inferred from indentation or punctuation.
+    let label := String.ofList (body.toList.dropWhile (fun char => char == ' ' || char == '\t'))
+    let scopeLabel := scopeLabels && label.endsWith ":" && label.toList.head?.any Char.isAlpha
+    let indentation := (body.toList.takeWhile (fun char => char == ' ' || char == '\t')).length
+    -- A monotone indentation stack prevents an earlier branch from lending
+    -- its label to a following function or sibling record. Retain a still
+    -- enclosing label when only an inner scope ends.
+    if !blank && !scopeLabel then
+      let enclosing := scopes.dropWhile (fun row => indentation <= row.1)
+      if enclosing.length != scopes.length then
+        heads := (offset, enclosing.head?.map Prod.snd) :: heads
+      scopes := enclosing
+    if scopeLabel && 0 < indentation then
+      scopes := (indentation, offset) :: scopes.dropWhile (fun row => indentation <= row.1)
+    if paragraphStart || body.startsWith "# " || body.startsWith "##" || scopeLabel ||
         (body.toList.head?.any Char.isAlpha && (body.contains '(' || body.endsWith ":")) then
       heads := (offset, some offset) :: heads
     paragraph := blank
     previous := number
     previousDelimiter := if numbered then delimiter else none
   return heads.reverse
+
+/-- A locator in historical prose is only a hint into an already loaded
+observation with the same recorded dependency. It is never followed as a path. -/
+def citedLineNumbers (texts : List String) (relative : String) : List Nat :=
+  if !SourceEvidence.safeRelative relative then [] else
+    (texts.flatMap fun text => [relative ++ ":", relative ++ "#L"].flatMap fun marker =>
+      ((text.splitOn marker).drop 1).filterMap fun rest =>
+        (String.ofList (rest.toList.takeWhile Char.isDigit)).toNat?).eraseDups
+
+/-- A closed line interval in a stored citation. Unsupported or conflicting
+Markdown locators are ignored; this parser never opens a path. -/
+def citationBounds? (text : String) : Option (Nat × Nat) := do
+  let chars := text.toList
+  let digits := chars.takeWhile Char.isDigit
+  let first ← (String.ofList digits).toNat?
+  if first == 0 then none else do
+    let rest := chars.drop digits.length
+    if rest.isEmpty then some (first,first) else do
+      let dash ← rest.head?
+      if dash != '-' && dash != '–' && dash != '—' then none else do
+        let tail := rest.drop 1
+        let tail := if tail.head? == some 'L' then tail.drop 1 else tail
+        let last ← (String.ofList tail).toNat?
+        if first ≤ last then some (first,last) else none
+
+def citationTarget? (text relative : String) : Option (Nat × Nat) :=
+  [relative ++ ":",relative ++ "#L"].findSome? fun marker =>
+    match text.splitOn marker with
+    | [leading,bounds] =>
+        if leading.isEmpty || leading.endsWith "/" then citationBounds? bounds else none
+    | _ => none
+
+def citedLineIntervals (text relative : String) : List (Nat × Nat) :=
+  if !SourceEvidence.safeRelative relative then [] else
+    ((text.splitOn "](").drop 1).zipIdx.filterMap fun (tail,index) => do
+      let before ← (text.splitOn "](")[index]?
+      let label ← (before.splitOn "[").getLast?
+      let target ← (tail.splitOn ")").head?
+      let destination ← citationTarget? target relative
+      let explicitRange := [relative ++ ":",relative ++ "#L"].any fun marker =>
+        ((target.splitOn marker).drop 1).any fun bounds =>
+          !(bounds.toList.dropWhile Char.isDigit).isEmpty
+      let basename := (relative.splitOn "/").getLast?.getD relative
+      let displayed := (label.splitOn (basename ++ ":")).drop 1
+      match displayed with
+      | [] => some destination
+      | [bounds] => do
+          let shown ← citationBounds? bounds
+          if shown.1 == destination.1 &&
+              (!explicitRange || shown.2 == destination.2) then
+            some shown else none
+      | _ => none
+
+def observedLineNumber? (text : String) : Option (Nat × Char) := do
+  let chars := text.toList.dropWhile (· == ' ')
+  let digits := chars.takeWhile Char.isDigit
+  if digits.isEmpty then none else do
+    let number ← (String.ofList digits).toNat?
+    let delimiter ← (chars.drop digits.length).head?
+    if delimiter == '\t' || delimiter == ':' then some (number, delimiter) else none
+
+/-- Independent numbered read ranges have explicit discontinuities. Keep a
+short complete companion range when the same original observation supports
+a citation; this also handles multi-file reads without guessing source syntax.
+All offsets remain in the canonical saved scalar, including JSON escapes. -/
+def observedNumberedSegments (source : String) (layout : Option (DecodedLayout source)) :
+    List (ContextSpan source × List Nat) := Id.run do
+  let text := layout.map (·.decoded.text) |>.getD source
+  let rows := (contextRecordSpans source layout).zip (text.splitOn "\n")
+  let mut groups : List (ContextSpan source × List Nat) := []
+  let mut previous : Option (Nat × Char) := none
+  for (span, text) in rows do
+    match observedLineNumber? text with
+    | none => previous := none
+    | some (number, delimiter) =>
+        if previous == some (number - 1, delimiter) && number > 0 then
+          match groups with
+          | (first, numbers) :: rest =>
+              if valid : first.start < span.stop then
+                groups := (⟨first.start, span.stop, valid, span.within⟩, number :: numbers) :: rest
+              else groups := (span, [number]) :: groups
+          | [] => groups := [(span, [number])]
+        else groups := (span, [number]) :: groups
+        previous := some (number, delimiter)
+  return groups.reverse.map fun (span, numbers) => (span,numbers.reverse)
+
+/-- Existing directory positions covering an original observed scalar span. -/
+def observedSpanWindows (workChars : Nat) (span : ContextSpan source) : List Nat :=
+  let first := (workChars + span.start) / 384
+  let last := (workChars + span.stop - 1) / 384
+  (List.range (last + 1 - first)).map (· + first)
+
+/-- Literal native read metadata can locate an unnumbered observation too.
+Only a single fixed numeric print range is understood. Existing shell parsing
+rejects expansions and operators; unsupported output ends the projected prefix.
+This is a data-selection hint, never an equation for external shell behavior. -/
+def literalReadRange? (segment : String) : Option (String × Nat × Nat) := do
+  let words ← SourceEvidence.literalWords? segment
+  match words with
+  | ["sed", "-n", program, file] =>
+      if !program.endsWith "p" then none else do
+        let bounds := (program.dropEnd 1).copy.splitOn ","
+        let (first, last) ← match bounds with
+          | [first, last] => do pure (← first.toNat?, ← last.toNat?)
+          | [line] => do let value ← line.toNat?; pure (value,value)
+          | _ => none
+        if first > 0 && first ≤ last then some (file,first,last) else none
+  | _ => none
+
+def nativeReadPrefix (work : String) : List (String × Nat × Nat) := Id.run do
+  let input := Json.parse ("\n".intercalate ((work.splitOn "\n").drop 1)) |>.toOption
+  let command := input.bind fun input =>
+    (input.getObjValAs? String "command").toOption.orElse
+      (fun _ => (input.getObjValAs? String "cmd").toOption)
+  let segments := command.bind SourceEvidence.sequenceSegments? |>.getD []
+  let mut result := []
+  for segment in segments do
+    let some range := literalReadRange? segment | return result
+    result := result ++ [range]
+  return result
+
+/-- Project the recorded read prefix into existing original scalar rows.
+No file is opened. Every returned range is an actual bounded observation;
+the external command/OS relation remains advisory and freshness is separate. -/
+def nativeReadRows (source : String) (layout : Option (DecodedLayout source))
+    (work : String) (records : List SourceEvidence.Record) :
+    List (ContextSpan source × Nat) := Id.run do
+  let rows := (contextRecordSpans source layout).toArray
+  let files := (records.flatMap (·.files)).map (·.relative)
+  let mut offset := 0
+  let mut result := []
+  for (file, first, last) in nativeReadPrefix work do
+    let count := last + 1 - first
+    if count > rows.size - offset then return result.reverse
+    if files.any (fun relative => file == relative || file.endsWith ("/" ++ relative)) then
+      for i in List.range count do
+        if let some span := rows[offset + i]? then
+          result := (span,first+i) :: result
+    offset := offset + count
+  return result.reverse
+
+/-- A long interpretation cannot hide another admitted interpretation's
+references behind all of its own. No history timestamp or source language is
+needed: visit each original list once per depth. -/
+def balancedReferenceNumbers (rows : List (List Nat)) : List Nat :=
+  let depths := rows.foldl (fun n row => max n row.length) 0
+  ((List.range depths).flatMap fun depth => rows.filterMap (·[depth]?)).eraseDups
+
+/-- Resolve prose citations only against recorded source dependencies and
+original numbered rows. Ambiguous multi-file row numbers can offer multiple
+original ranges, but cannot assert file identity or completion. -/
+def citedObservationCoordinates (texts : List String) (owner : OutcomeEdge)
+    (records : List SourceEvidence.Record) : Option (Nat × List Nat) := Id.run do
+  let numbers := balancedReferenceNumbers (texts.map fun text =>
+    ((records.flatMap (·.files)).flatMap fun file => citedLineNumbers [text] file.relative).eraseDups)
+  if numbers.isEmpty then return none
+  let some source := Matcher.atomText? owner.outcome | return none
+  let some work := Matcher.atomText? owner.work | return none
+  let layout := (decodedToolText? source).map DecodedLayout.make
+  let text := layout.map (·.decoded.text) |>.getD source
+  let rows := (contextRecordSpans source layout).zip (text.splitOn "\n")
+  let native := nativeReadRows source layout work records
+  let indexed := numbers.zipIdx.filterMap fun (number, priority) =>
+    let spans := (rows.filterMap fun (span, row) =>
+      if (observedLineNumber? row).any (·.1 == number) then some span else none) ++
+      (native.filterMap fun (span, line) => if line == number then some span else none)
+    if spans.isEmpty then none else some (priority,spans)
+  let some first := indexed.head? | return none
+  let cited := indexed.flatMap Prod.snd
+  let compact := (observedNumberedSegments source layout).filterMap fun (span, rows) =>
+    if rows.length > 1 && span.stop - span.start ≤ 2048 then some span else none
+  return some (first.1,((cited ++ compact).flatMap (observedSpanWindows (work.length + 1))).eraseDups)
+
+/-- Preserve the producer's actual nomination rank for each projected
+window. Only already admitted, graph-reachable observations are supplied.
+Neither a citation nor its rank adds equality or completion authority. -/
+def rankedCitedObservationCoordinates (texts : List (Nat × String)) (owner : OutcomeEdge)
+    (records : List SourceEvidence.Record) : Option
+      (Nat × List Nat × List (Nat × Nat) × List (Nat × List (Nat × Nat))) := Id.run do
+  let some source := Matcher.atomText? owner.outcome | return none
+  let some work := Matcher.atomText? owner.work | return none
+  let layout := (decodedToolText? source).map DecodedLayout.make
+  let text := layout.map (·.decoded.text) |>.getD source
+  let rows := (contextRecordSpans source layout).zip (text.splitOn "\n")
+  let native := nativeReadRows source layout work records
+  let mut hints : List (Nat × Nat) := []
+  let mut groups : List (Nat × List (Nat × Nat)) := []
+  for (priority,parent) in texts do
+    let intervals := ((records.flatMap (·.files)).flatMap fun file =>
+      citedLineIntervals parent file.relative).eraseDups
+    for (first,last) in intervals do
+      -- Filter finite saved rows, never enumerate an untrusted interval.
+      let numbered := (rows.filterMap fun (span,row) => do
+        let (number,_) ← observedLineNumber? row
+        if first ≤ number && number ≤ last then some (number,span) else none) ++
+        (native.filterMap fun (span,number) =>
+          if first ≤ number && number ≤ last then some (number,span) else none)
+      let spans := numbered.map Prod.snd
+      -- Completeness counts the finite stored row domain; it never expands
+      -- citation-controlled line bounds into a new allocation or file read.
+      if (numbered.map Prod.fst).eraseDups.length == last-first+1 && !spans.isEmpty then
+        let original := (spans.map fun span => (span.start,span.stop)).eraseDups
+        if !groups.contains (priority,original) then groups := groups ++ [(priority,original)]
+      for position in (spans.flatMap (observedSpanWindows (work.length+1))).eraseDups do
+        match hints.find? (·.1 == position) with
+        | none => hints := hints ++ [(position,priority)]
+        | some (_,old) => if priority < old then
+            hints := hints.map fun row => if row.1 == position then (position,priority) else row
+  let some first := hints.head? | return none
+  return some (first.2,hints.map Prod.fst,hints,groups)
+
+def citedObservationWindows (texts : List String) (owner : OutcomeEdge)
+    (records : List SourceEvidence.Record) : List Nat :=
+  (citedObservationCoordinates texts owner records).map Prod.snd |>.getD []
 
 def structureContextRanges (source : String) (workChars : Nat) (windows : List Nat)
     (heads : List (Nat × Option Nat)) : List (Nat × EvidenceRange source) :=
@@ -3016,13 +3424,13 @@ theorem prerequisite_context_keeps_cue (records : List (ContextSpan source))
 neighborhood; adjacent files cannot supply its prerequisites. -/
 def coherentRecordContext (records : List (ContextSpan source))
     (heads : List (Nat × Option Nat)) (range : EvidenceRange source)
-    (allowance : Nat := 2048) : EvidenceRange source :=
+    (allowance : Nat := 2048) (balanced : Bool := false) : EvidenceRange source :=
   let lower := ((heads.filter fun row => row.2.isNone && row.1 ≤ range.start).getLast?).map
     Prod.fst |>.getD 0
   let upper := ((heads.find? fun row => row.2.isNone && range.stop ≤ row.1).map Prod.fst).getD source.length
   let width := max (range.stop - range.start) (min allowance 2048)
   let spare := width - (range.stop - range.start)
-  let initialBefore := min (2 * spare / 3) (range.start - lower)
+  let initialBefore := min (if balanced then spare / 2 else 2 * spare / 3) (range.start - lower)
   let after := min (spare - initialBefore) (upper - range.stop)
   let before := min (spare - after) (range.start - lower)
   let first := max lower (range.start - before)
@@ -3043,21 +3451,36 @@ def coherentRecordContext (records : List (ContextSpan source))
 
 theorem coherent_record_context_keeps_cue (records : List (ContextSpan source))
     (heads : List (Nat × Option Nat)) (range : EvidenceRange source) (position : Nat)
-    (covered : range.covers position) (allowance : Nat := 2048) :
-    (coherentRecordContext records heads range allowance).covers position := by
-  unfold coherentRecordContext
-  dsimp only
-  split
-  · rename_i bounds
-    simp only [EvidenceRange.covers] at *
-    exact ⟨Nat.le_trans bounds.1 covered.1, Nat.lt_of_lt_of_le covered.2 bounds.2.1⟩
-  · exact record_context_retains_original records range position covered
+    (covered : range.covers position) (allowance : Nat := 2048) (balanced : Bool := false) :
+    (coherentRecordContext records heads range allowance balanced).covers position := by
+  cases balanced
+  all_goals
+    unfold coherentRecordContext
+    dsimp only
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    split
+    · rename_i bounds
+      simp only [EvidenceRange.covers] at *
+      exact ⟨Nat.le_trans bounds.1 covered.1, Nat.lt_of_lt_of_le covered.2 bounds.2.1⟩
+    · exact record_context_retains_original records range position covered
 
 def coherentContextRanges (source : String) (ranges : List (EvidenceRange source)) :
     List (EvidenceRange source) :=
   let layout := (decodedToolText? source).map DecodedLayout.make
   ranges.map (coherentRecordContext (contextRecordSpans source layout)
     (contextStructureHeads source layout))
+
+/-- Name source scans before the partially applied function. Its default
+argument otherwise puts those scans inside every range's map iteration. -/
+def coherentContextRangesFast (source : String) (ranges : List (EvidenceRange source)) :
+    List (EvidenceRange source) :=
+  let layout := (decodedToolText? source).map DecodedLayout.make
+  let records := contextRecordSpans source layout
+  let heads := contextStructureHeads source layout
+  ranges.map (coherentRecordContext records heads)
+
+@[csimp] theorem coherentContextRanges_compiled : @coherentContextRanges = @coherentContextRangesFast := by
+  rfl
 
 theorem coherent_context_ranges_keep_cues (source : String)
     (ranges : List (EvidenceRange source)) (position : Nat)
@@ -3210,6 +3633,28 @@ def prepareContextViews (records : List (ContextSpan source))
       | none => some (EvidenceView.original candidate)
       | some value => (decodedEvidenceUsing? value candidate).map EvidenceView.decoded
 
+def prepareContextViewsFast (records : List (ContextSpan source))
+    (heads : List (Nat × Option Nat))
+    (decoded : Option (DecodedLayout source)) (ranges : List (EvidenceRange source)) :
+    List (EvidenceView source) :=
+  let candidates := ranges.flatMap fun range =>
+    let part := prerequisiteContextRange records heads range
+    let coherent := coherentRecordContext records heads part
+    let alternatives := if coherent.start == part.start && coherent.stop == part.stop then [part]
+      else [coherent, part]
+    alternatives
+  ExactMemo.filterMap (fun candidate => match decoded with
+    | none => some (EvidenceView.original candidate)
+    | some value => (decodedEvidenceUsing? value candidate).map EvidenceView.decoded) candidates
+
+@[csimp] theorem prepareContextViews_compiled : @prepareContextViews = @prepareContextViewsFast := by
+  funext source records heads decoded ranges
+  unfold prepareContextViews prepareContextViewsFast
+  rw [ExactMemo.filterMap_exact]
+  induction ranges with
+  | nil => rfl
+  | cons first rest ih => simp only [List.flatMap_cons, List.filterMap_append, ih]
+
 theorem prepared_context_views_bounded
     (records : List (ContextSpan source)) (heads : List (Nat × Option Nat))
     (decoded : Option (DecodedLayout source))
@@ -3273,19 +3718,22 @@ theorem following_context_keeps_cue (records : List (ContextSpan source))
 /-- The strongest cue has one local observation context. The estimator and
 renderer use this same immutable range, including the following consequence
 when the cue starts a section. -/
-def preferredCueContext (records : List (ContextSpan source))
+def cueContextWithBalance (balanced : Bool) (records : List (ContextSpan source))
     (heads : List (Nat × Option Nat)) (range : EvidenceRange source) : EvidenceRange source :=
   let isEntry := heads.any fun head => head.2 == some range.start
   let complete := if isEntry then recordContextRange records range
     else prerequisiteContextRange records heads range
   if isEntry then followingRecordContext records heads complete
-  else coherentRecordContext records heads complete
+  else coherentRecordContext records heads complete 2048 balanced
 
-def prepareCueViews (records : List (ContextSpan source))
-    (heads : List (Nat × Option Nat))
-    (decoded : Option (DecodedLayout source)) (ranges : List (EvidenceRange source)) :
-    List (EvidenceView source) :=
-  let candidates := ranges.map fun range =>
+def preferredCueContext (records : List (ContextSpan source))
+    (heads : List (Nat × Option Nat)) (range : EvidenceRange source) : EvidenceRange source :=
+  cueContextWithBalance false records heads range
+
+def cueContextChoices (records : List (ContextSpan source))
+    (heads scopedHeads : List (Nat × Option Nat)) (ranges : List (EvidenceRange source)) :
+    List (EvidenceRange source × EvidenceRange source × EvidenceRange source) :=
+  ranges.map fun range =>
     -- A section entry is itself the scope boundary. It cannot borrow the
     -- preceding section as if it were a prerequisite.
     let isEntry := heads.any fun head => head.2 == some range.start
@@ -3296,7 +3744,22 @@ def prepareCueViews (records : List (ContextSpan source))
     -- Enlarging only the first cue used to spend the entire owner share on
     -- one declaration, leaving later branch conclusions without conditions.
     let required := if isEntry then complete else coherentRecordContext records heads complete 1024
+    let scope := prerequisiteContextRange records scopedHeads range
+    let required := if bounds : scope.start < required.start ∧ required.stop - scope.start ≤ 2048 then
+      (⟨scope.start, required.stop, Nat.lt_trans bounds.1 required.ordered,
+        required.within, bounds.2⟩ : EvidenceRange source)
+      else required
     (complete, required, coherent)
+
+def cueRequiredRanges (records : List (ContextSpan source))
+    (heads scopedHeads : List (Nat × Option Nat)) (ranges : List (EvidenceRange source)) :
+    List (EvidenceRange source) :=
+  (cueContextChoices records heads scopedHeads ranges).map fun (_,required,_) => required
+
+def cueViewCandidates (records : List (ContextSpan source))
+    (heads scopedHeads : List (Nat × Option Nat)) (ranges : List (EvidenceRange source)) :
+    List (EvidenceRange source) :=
+  let candidates := cueContextChoices records heads scopedHeads ranges
   -- Cover the ranked statements and their prerequisites before enlarging
   -- any one neighborhood. Optional local consequences use only remaining
   -- space and cannot evict an already admitted original cue.
@@ -3308,9 +3771,57 @@ def prepareCueViews (records : List (ContextSpan source))
     if required.start == complete.start && required.stop == complete.stop then none else some complete
   let context := candidates.filterMap fun (_, required, coherent) =>
     if coherent.start == required.start && coherent.stop == required.stop then none else some coherent
-  (coverage ++ fallback ++ context).filterMap fun candidate => match decoded with
+  coverage ++ fallback ++ context
+
+theorem required_cue_is_legacy_candidate (records : List (ContextSpan source))
+    (heads scopedHeads : List (Nat × Option Nat)) (ranges : List (EvidenceRange source))
+    (range : EvidenceRange source) (required : range ∈ cueRequiredRanges records heads scopedHeads ranges) :
+    range ∈ cueViewCandidates records heads scopedHeads ranges := by
+  apply List.mem_append_left
+  apply List.mem_append_left
+  exact required
+
+def prepareRequiredCueViewsUsing (records : List (ContextSpan source))
+    (heads scopedHeads : List (Nat × Option Nat)) (decoded : Option (DecodedLayout source))
+    (ranges : List (EvidenceRange source)) : Option (List (EvidenceView source)) :=
+  (cueRequiredRanges records heads scopedHeads ranges).mapM fun candidate => match decoded with
     | none => some (.original candidate)
     | some layout => (decodedEvidenceUsing? layout candidate).map EvidenceView.decoded
+
+def prepareCueViewsUsing (records : List (ContextSpan source))
+    (heads scopedHeads : List (Nat × Option Nat)) (decoded : Option (DecodedLayout source))
+    (ranges : List (EvidenceRange source)) : List (EvidenceView source) :=
+  (cueViewCandidates records heads scopedHeads ranges).filterMap fun candidate => match decoded with
+    | none => some (.original candidate)
+    | some layout => (decodedEvidenceUsing? layout candidate).map EvidenceView.decoded
+
+def prepareCueViewsUsingFast (records : List (ContextSpan source))
+    (heads scopedHeads : List (Nat × Option Nat)) (decoded : Option (DecodedLayout source))
+    (ranges : List (EvidenceRange source)) : List (EvidenceView source) :=
+  ExactMemo.filterMap (fun candidate => match decoded with
+    | none => some (.original candidate)
+    | some layout => (decodedEvidenceUsing? layout candidate).map EvidenceView.decoded)
+    (cueViewCandidates records heads scopedHeads ranges)
+
+@[csimp] theorem prepareCueViewsUsing_compiled : @prepareCueViewsUsing = @prepareCueViewsUsingFast := by
+  funext source records heads scopedHeads decoded ranges
+  unfold prepareCueViewsUsing prepareCueViewsUsingFast
+  rw [ExactMemo.filterMap_exact]
+
+def prepareCueViews (records : List (ContextSpan source))
+    (heads : List (Nat × Option Nat)) (decoded : Option (DecodedLayout source))
+    (ranges : List (EvidenceRange source)) : List (EvidenceView source) :=
+  prepareCueViewsUsing records heads (contextStructureHeads source decoded true) decoded ranges
+
+def prepareCueViewsFast (records : List (ContextSpan source))
+    (heads : List (Nat × Option Nat)) (decoded : Option (DecodedLayout source))
+    (ranges : List (EvidenceRange source)) : List (EvidenceView source) :=
+  prepareCueViewsUsingFast records heads (contextStructureHeads source decoded true) decoded ranges
+
+@[csimp] theorem prepareCueViews_compiled : @prepareCueViews = @prepareCueViewsFast := by
+  funext source records heads decoded ranges
+  unfold prepareCueViews prepareCueViewsFast
+  rw [prepareCueViewsUsing_compiled]
 
 /-- Overlap removal occurs after budget admission, preserving the smaller
 alternative when the complete local context does not fit. Every residual is
@@ -3399,7 +3910,12 @@ theorem remaining_envelope_preserves_original_fragments (context : ContextDelive
 
 def DeliveryPart.remaining (part : DeliveryPart) (delivered : List String) : Option DeliveryPart :=
   match part.context with
-  | none => if part.keys.any (!delivered.contains ·) then some part else none
+  | none => match part.shared with
+    | none => if part.keys.any (!delivered.contains ·) then some part else none
+    | some shared =>
+      if part.keys != shared.keys || part.text != shared.render then none else do
+        let remaining ← shared.remaining delivered
+        some {keys := remaining.keys,text := remaining.render,shared := some remaining}
   | some context =>
       if part.text != context.render || part.keys != context.keys ||
           !context.fragments.all (fun fragment => 0 < fragment.original.length &&
@@ -3474,6 +3990,47 @@ def growContextAllowance (current limit : Nat) : List Nat :=
   else []
 termination_by limit - current
 decreasing_by omega
+
+/-- Overlapping source windows are one interval union, not interchangeable
+copies. Preserve the complete extent of a chosen cluster before adding local
+context; otherwise a later overlapping window's condition/result disappears. -/
+def anchorCueRanges (ranked : List (RankedContext source)) : List (EvidenceRange source) :=
+  ((coalesceRankedContexts ranked).take 2).flatMap (·.span.ranges)
+
+theorem selected_anchor_cluster_retained (ranked : List (RankedContext source))
+    (group : RankedContext source) (position : Nat)
+    (selected : group ∈ (coalesceRankedContexts ranked).take 2)
+    (covered : group.span.covers position) :
+    ∃ range ∈ anchorCueRanges ranked, range.covers position := by
+  obtain ⟨range, present, contains⟩ := (group.span.ranges_cover position).mpr covered
+  exact ⟨range, List.mem_flatMap.mpr ⟨group, selected, present⟩, contains⟩
+
+/-- A selected region carries every overlapping original cue. Segmentation
+retains the existing per-fragment limit; it cannot truncate the cluster. -/
+def prepareAnchorViews (records : List (ContextSpan source))
+    (heads : List (Nat × Option Nat)) (decoded : Option (DecodedLayout source))
+    (ranked : List (EvidenceRange source)) : List (EvidenceView source) :=
+  let original := ranked.zipIdx.map fun (range, priority) =>
+    ({span := ⟨range.start, range.stop, range.ordered, range.within⟩,
+      priority} : RankedContext source)
+  (anchorCueRanges original).filterMap fun cue =>
+    let context := cueContextWithBalance true records heads cue
+    match decoded with
+    | none => some (.original context)
+    | some layout => (decodedEvidenceUsing? layout context).map EvidenceView.decoded
+
+def ownerAnchorMinimum (owner : OutcomeEdge) (anchors : List Nat) : Nat :=
+  if anchors.isEmpty then 0 else
+    match Matcher.atomText? owner.outcome, Matcher.atomText? owner.work with
+    | some text, some work =>
+        if text.length ≤ 4096 then 0 else
+          let decoded := (decodedToolText? text).map DecodedLayout.make
+          let records := contextRecordSpans text decoded
+          let heads := contextStructureHeads text decoded
+          ((prepareAnchorViews records heads decoded
+            (rankedContextRanges text (work.length + 1) anchors)).map
+              fun view => view.range.stop - view.range.start).sum
+    | _, _ => 0
 
 /-- Reserve the strongest observation and its strongest independent region.
 Overlapping windows of one declaration are one demand, not separate facts.
@@ -3642,6 +4199,22 @@ theorem context_allowance_levels_within_demand (wanted : Nat) (candidates : List
         simpa only [contextAllowanceLevels, List.mem_mergeSort, List.mem_eraseDups] using present
       exact of_decide_eq_true (List.mem_filter.mp filtered).2)
 
+/-- Only actual explicit anchors can increase a source's minimum. Empty
+anchor metadata yields exactly the existing ordinary context levels. -/
+def ownerContextLevels (owner : OutcomeEdge) (windows anchors : List Nat)
+    (share limit : Nat) : List Nat :=
+  let wanted := ownerContextDemand owner windows
+  let ordinary := ownerContextAllowances owner windows share limit
+  if anchors.isEmpty then contextAllowanceLevels wanted ordinary else
+    let minimum := max (ownerAnchorMinimum owner anchors) (ordinary.head?.getD 0)
+    contextAllowanceLevels (max wanted minimum)
+      ((minimum :: ordinary).filter (fun amount => minimum ≤ amount))
+
+theorem ordinary_context_levels_preserved (owner : OutcomeEdge) (windows : List Nat)
+    (share limit : Nat) : ownerContextLevels owner windows [] share limit =
+      contextAllowanceLevels (ownerContextDemand owner windows)
+        (ownerContextAllowances owner windows share limit) := rfl
+
 def contextSlicePlan (slices : List TransportSlice) : Option (TransportSlice × List TransportSlice) := do
   let unique := slices.foldl (fun kept slice =>
     if kept.any (fun old => old.text == slice.text) then kept else kept ++ [slice]) []
@@ -3701,6 +4274,55 @@ def checkedContextExtension (prior offered : ContextDelivery) : Option
       intro fragment present
       simpa only [result, List.mem_mergeSort, List.mem_append] using Or.inl present⟩
   else none
+
+/-- A graph-admitted source without numerical positions still has a
+bounded original-data context when an admitted interpretation cites it.
+Existing numerical positions retain precedence; this creates no Match. -/
+def sourceContextWindows (numerical referenced : List Nat) : List Nat :=
+  if numerical.isEmpty then referenced else numerical
+
+theorem numerical_context_is_retained (numerical referenced : List Nat)
+    (present : numerical.isEmpty = false) :
+    sourceContextWindows numerical referenced = numerical := by
+  simp [sourceContextWindows,present]
+
+/-- Citation context can add original data to an existing owner plan.
+Every alternative retains its preceding fragments and its control fields;
+the original minimum remains the fallback. A pointer never replaces a cue. -/
+def referencedContextPlan (plan : TransportSlice × List TransportSlice)
+    (references : List TransportSlice) : TransportSlice × List TransportSlice := Id.run do
+  let mut current := plan.1
+  let mut alternatives := []
+  for candidate in references ++ plan.2 do
+    if let some before := current.context then
+      if let some offered := candidate.context then
+        if let some checked := checkedContextExtension before offered then
+          current := {current with
+            keys := checked.val.keys
+            text := checked.val.render
+            context := some checked.val}
+          alternatives := alternatives ++ [current]
+  return (plan.1, alternatives)
+
+/-- Unanchored support retains its coupled reference minimum. An explicit
+current-question cue is useful independently; its references remain optional. -/
+def requireReferenceContext (plan : TransportSlice × List TransportSlice) :
+    TransportSlice × List TransportSlice :=
+  if !plan.1.anchors.isEmpty then plan else
+    match plan.2 with
+    | [] => plan
+    | first :: rest => (first,rest)
+
+/-- Current-question source context is already independently useful. Historical
+reference enrichment cannot raise its admission minimum and exclude that cue. -/
+theorem explicit_context_keeps_its_minimum (plan : TransportSlice × List TransportSlice)
+    (explicit : plan.1.anchors.isEmpty = false) : requireReferenceContext plan = plan := by
+  simp [requireReferenceContext, explicit]
+
+theorem ordinary_reference_minimum_preserved (plan : TransportSlice × List TransportSlice)
+    (ordinary : plan.1.anchors.isEmpty = true) :
+    requireReferenceContext plan = (match plan.2 with | [] => plan | first :: rest => (first,rest)) := by
+  simp [requireReferenceContext, ordinary]
 
 /-- Count the union of selected meaning-cue positions. Repeated overlapping
 cues add no utility; graph headers and optional neighboring text add none. -/
@@ -3922,7 +4544,7 @@ search entry or reached through the original All/Union graph. Control fields
 are inherited from the caller; source contexts cannot manufacture Matches. -/
 def prepareContextualOwnerPart (delivered : List String) (windows : List Nat)
     (owner : OutcomeEdge) (connections : String) (sources : List SourceEvidence.Record)
-    (slice : TransportSlice) : Nat → Option DeliveryPart :=
+    (slice : TransportSlice) (anchors : List Nat := []) : Nat → Option DeliveryPart :=
   if windows.isEmpty then fun _ => some {keys := slice.keys, text := slice.text} else
     match Matcher.atomText? owner.outcome with
     | none => fun _ => none
@@ -3940,7 +4562,9 @@ def prepareContextualOwnerPart (delivered : List String) (windows : List Nat)
             (coherentRecordContext records heads)
           let required := prepareCueViews records heads decoded
             (prerequisiteCueRanges source (work.length + 1) windows structural)
-          let fixed := required ++ prepareContextViews records heads decoded
+          let anchorViews := prepareAnchorViews records heads decoded
+            (rankedContextRanges source (work.length + 1) anchors)
+          let fixed := anchorViews ++ required ++ prepareContextViews records heads decoded
             -- Section entries were reserved above. Re-expanding a header
             -- here would cross its own paragraph/function boundary.
             (contextRangesWithStructurePrepared source (work.length + 1) windows 0 [] coherent)
@@ -4015,15 +4639,15 @@ def contextualOwnerData (delivered : List String) (windows : List Nat)
 
 def prepareContextualOwnerSlice (delivered : List String) (windows : List Nat)
     (owner : OutcomeEdge) (connections : String) (sources : List SourceEvidence.Record)
-    (slice : TransportSlice) : Nat → Option TransportSlice :=
-  let body := prepareContextualOwnerPart delivered windows owner connections sources slice
+    (slice : TransportSlice) (anchors : List Nat := []) : Nat → Option TransportSlice :=
+  let body := prepareContextualOwnerPart delivered windows owner connections sources slice anchors
   fun contextBudget => (body contextBudget).map fun data =>
     {slice with keys := data.keys, text := data.text, context := data.context}
 
 def contextualOwnerSlice (delivered : List String) (windows : List Nat)
     (owner : OutcomeEdge) (connections : String) (sources : List SourceEvidence.Record)
     (slice : TransportSlice) (contextBudget : Nat) : Option TransportSlice :=
-  prepareContextualOwnerSlice delivered windows owner connections sources slice contextBudget
+  prepareContextualOwnerSlice delivered windows owner connections sources slice [] contextBudget
 
 theorem contextual_owner_preserves_control (delivered : List String) (windows : List Nat)
     (owner : OutcomeEdge) (connections : String) (sources : List SourceEvidence.Record)
@@ -4039,7 +4663,7 @@ theorem contextual_owner_preserves_control (delivered : List String) (windows : 
 matching line. An already selected projection without positions is preserved;
 it is never enlarged to a whole owner merely because the budget permits it. -/
 def prepareContextualSlice (delivered : List String) (windows : List Nat)
-    (slice : TransportSlice) : Nat → Option TransportSlice :=
+    (slice : TransportSlice) (anchors : List Nat := []) : Nat → Option TransportSlice :=
   match slice.members with
   | [] => fun _ => none
   | first :: _ =>
@@ -4050,23 +4674,169 @@ def prepareContextualSlice (delivered : List String) (windows : List Nat)
         "  PRIOR OUTCOME " ++ displayKey item.matched.projectedEdge.relation ++
           " -> EVIDENCE " ++ displayKey owner.outcome).eraseDups)
       prepareContextualOwnerSlice delivered windows owner connections first.sources
-        {slice with members := selected, visibleKeys := (selected.map graphKey).eraseDups}
+        {slice with members := selected, visibleKeys := (selected.map graphKey).eraseDups} anchors
 
 def contextualSlice (delivered : List String) (windows : List Nat)
     (slice : TransportSlice) (contextBudget : Nat) : Option TransportSlice :=
-  prepareContextualSlice delivered windows slice contextBudget
+  prepareContextualSlice delivered windows slice [] contextBudget
 
 def prepareContextualSupportSlice (delivered : List String) (windows : List Nat)
-    (support : SourceSupport roots all unions) : Nat → Option TransportSlice :=
+    (support : SourceSupport roots all unions) (anchors : List Nat := []) : Nat → Option TransportSlice :=
   prepareContextualOwnerSlice delivered windows support.owner
     ("  SUPPORT OUTCOME " ++ displayKey support.owner.relation ++
       " -> EVIDENCE " ++ displayKey support.owner.outcome ++
       "\n  [Surrounding evidence reached through the saved graph, not a completion judgment.]")
-    support.provenance (renderSourceSupport support)
+    support.provenance (renderSourceSupport support) anchors
 
 def contextualSupportSlice (delivered : List String) (windows : List Nat)
     (support : SourceSupport roots all unions) (contextBudget : Nat) : Option TransportSlice :=
-  prepareContextualSupportSlice delivered windows support contextBudget
+  prepareContextualSupportSlice delivered windows support [] contextBudget
+
+@[noinline] def prepareContextualOwnerPlan (delivered : List String) (windows : List Nat)
+    (owner : OutcomeEdge) (connections : String) (sources : List SourceEvidence.Record)
+    (slice : TransportSlice) (anchors : List Nat := []) : BudgetPlan DeliveryPart :=
+  if windows.isEmpty then .constant (some {keys := slice.keys, text := slice.text}) else
+    match Matcher.atomText? owner.outcome with
+    | none => .constant none
+    | some source =>
+      if source.length ≤ 4096 then .constant (some {keys := slice.keys, text := slice.text}) else
+        match Matcher.atomText? owner.work with
+        | none => .constant none
+        | some work =>
+          let decoded := (decodedToolText? source).map DecodedLayout.make
+          let originalChars := match decoded with
+            | some layout => layout.original
+            | none => IndexedCharacters.make source
+          let records := contextRecordSpans source decoded
+          let heads := contextStructureHeads source decoded
+          let structural := completeStructureContexts records
+            (structureContextRanges source (work.length + 1) windows heads)
+          let coherent := (rankedContextRanges source (work.length + 1) windows).map
+            (coherentRecordContext records heads)
+          let required := prepareCueViews records heads decoded
+            (prerequisiteCueRanges source (work.length + 1) windows structural)
+          let anchorViews := prepareAnchorViews records heads decoded
+            (rankedContextRanges source (work.length + 1) anchors)
+          let fixed := anchorViews ++ required ++ prepareContextViews records heads decoded
+            -- Section entries were reserved above. Re-expanding a header
+            -- here would cross its own paragraph/function boundary.
+            (contextRangesWithStructurePrepared source (work.length + 1) windows 0 [] coherent)
+          let previous := deliveredEvidenceRanges owner source delivered
+          let cues := ((coreContextRanges source (work.length + 1) windows).map
+            (recordContextRange records)).filterMap fun range => match decoded with
+              | none => some range
+              | some value => (decodedEvidenceUsing? value range).map (·.original)
+          let receipt : ContextDelivery := {
+            owner := relationKey owner.relation
+            outcome := relationKey owner.outcome
+            sourceChars := source.length
+            cues := cues.map (fun range => (range.start, range.stop))
+            leading := "", trailing := "", fragments := []}
+          .sized fun contextBudget => do
+              if !receipt.novelCue delivered then none else do
+                  let offered := ((expandedContextRanges source (work.length + 1) windows
+                    contextBudget).flatMap
+                      (·.subtractAll (coreContextRanges source (work.length + 1) windows))).map
+                    (recordContextRange records)
+                  -- Canonical scalar data must contain complete encoded characters.
+                  -- A residual JSON quote or half of an escape is not new tool data.
+                  let selected := offered.foldl (fun selected range =>
+                    let novel := range.subtractAll (selected.views.map EvidenceView.range)
+                    let views := novel.filterMap fun part => match decoded with
+                      | none => some (EvidenceView.original part)
+                      | some value => (decodedEvidenceUsing? value part).map EvidenceView.decoded
+                    views.foldl (fun state view => state.offer owner [] view) selected)
+                    (fixed.foldl (fun state view => offerContextView state owner decoded view)
+                      (ContextSelection.empty : ContextSelection source contextBudget))
+                  -- Plan before subtracting acknowledgements: receipt subtraction
+                  -- must not repeatedly refill the budget from omitted text.
+                  let ranges := sourceOrderedEvidence
+                    ((remainingEvidence selected decoded previous).map (·.view))
+                  let keys := ranges.map fun view => evidenceRangeKey owner view.range
+                  -- A missing cue elsewhere in the owner cannot justify sending
+                  -- only optional context from this fitted plan.
+                  let selectedCues := cues.flatMap fun cue => ranges.filterMap fun view =>
+                    let start := max cue.start view.range.start
+                    let stop := min cue.stop view.range.stop
+                    if start < stop then some (start, stop) else none
+                  if ranges.isEmpty || selectedCues.isEmpty then none else do
+                    let sources := sources.filter (fun record =>
+                      !record.workspace.isEmpty || !record.files.isEmpty || !record.uris.isEmpty)
+                    let provenance := if sources.isEmpty then "" else
+                      "\n  OBSERVED SOURCES\n" ++ "\n".intercalate (sources.map fun record =>
+                        "    workspace=" ++ record.workspace ++ " relative=" ++
+                          ", ".intercalate (record.files.map (·.relative) ++ record.uris))
+                    let context := {receipt with
+                      envelopeKey := "f:outcome:" ++ receipt.owner ++ ":" ++ receipt.outcome
+                      cues := selectedCues
+                      leading := "WORK GRAPH " ++ relationKey owner.relation ++ "\n  WORK\n" ++ work ++
+                      "\n" ++ connections ++ "\n  GROUNDED OUTCOME\n  EVIDENCE " ++ displayKey owner.outcome ++
+                      "\n  [Original result context; omitted ranges remain in memory. This is not the whole Outcome.]\n"
+                      trailing := "\n  TRACE\n" ++ "\n".intercalate (owner.observations.map renderObservation) ++
+                      provenance ++ "\nEND WORK GRAPH\n"
+                      fragments := ranges.map (fun view => {
+                        first := view.range.start, original := originalChars.slice view.range.start (view.range.stop - view.range.start)
+                        decoded := match view with | .decoded _ => true | .original _ => false})}
+                    some {keys, text := context.render, context := some context}
+
+theorem prepareContextualOwnerPlan_exact (delivered : List String) (windows : List Nat)
+    (owner : OutcomeEdge) (connections : String) (sources : List SourceEvidence.Record)
+    (slice : TransportSlice) (anchors : List Nat := []) :
+    (prepareContextualOwnerPlan delivered windows owner connections sources slice anchors).eval =
+      prepareContextualOwnerPart delivered windows owner connections sources slice anchors := by
+  funext budget
+  cases outcome : Matcher.atomText? owner.outcome <;>
+    cases work : Matcher.atomText? owner.work <;>
+    simp only [prepareContextualOwnerPlan, prepareContextualOwnerPart, outcome, work,
+      IndexedCharacters.slice_exact, EvidenceRange.text]
+  all_goals split <;> try rfl
+  all_goals split <;> rfl
+
+@[noinline] def prepareContextualSlicePlan (delivered : List String) (windows : List Nat)
+    (slice : TransportSlice) (anchors : List Nat := []) : BudgetPlan TransportSlice :=
+  match slice.members with
+  | [] => .constant none
+  | first :: _ =>
+    let selected := slice.members.filter (·.matched.retrieved)
+    if windows.isEmpty || selected.isEmpty then .constant (some slice) else
+      let owner := first.matched.edge
+      let connections := "\n".intercalate ((selected.map fun item =>
+        "  PRIOR OUTCOME " ++ displayKey item.matched.projectedEdge.relation ++
+          " -> EVIDENCE " ++ displayKey owner.outcome).eraseDups)
+      let original := {slice with members := selected, visibleKeys := (selected.map graphKey).eraseDups}
+      (prepareContextualOwnerPlan delivered windows owner connections first.sources original anchors).map fun data =>
+        {original with keys := data.keys, text := data.text, context := data.context}
+
+theorem prepareContextualSlicePlan_exact (delivered : List String) (windows : List Nat)
+    (slice : TransportSlice) (anchors : List Nat := []) :
+    (prepareContextualSlicePlan delivered windows slice anchors).eval = prepareContextualSlice delivered windows slice anchors := by
+  funext budget
+  cases members : slice.members with
+  | nil => simp [prepareContextualSlicePlan, prepareContextualSlice, members, BudgetPlan.eval]
+  | cons first rest =>
+    simp only [prepareContextualSlicePlan, prepareContextualSlice, members]
+    split
+    · rfl
+    · rw [BudgetPlan.eval_map, prepareContextualOwnerPlan_exact (anchors := anchors)]
+      rfl
+
+@[noinline] def prepareContextualSupportPlan (delivered : List String) (windows : List Nat)
+    (support : SourceSupport roots all unions) (anchors : List Nat := []) : BudgetPlan TransportSlice :=
+  let original := renderSourceSupport support
+  (prepareContextualOwnerPlan delivered windows support.owner
+    ("  SUPPORT OUTCOME " ++ displayKey support.owner.relation ++
+      " -> EVIDENCE " ++ displayKey support.owner.outcome ++
+      "\n  [Surrounding evidence reached through the saved graph, not a completion judgment.]")
+    support.provenance original anchors).map fun data =>
+      {original with keys := data.keys, text := data.text, context := data.context}
+
+theorem prepareContextualSupportPlan_exact (delivered : List String) (windows : List Nat)
+    (support : SourceSupport roots all unions) (anchors : List Nat := []) :
+    (prepareContextualSupportPlan delivered windows support anchors).eval =
+      prepareContextualSupportSlice delivered windows support anchors := by
+  funext budget
+  unfold prepareContextualSupportPlan prepareContextualSupportSlice prepareContextualOwnerSlice
+  rw [BudgetPlan.eval_map, prepareContextualOwnerPlan_exact (anchors := anchors)]
 
 theorem contextual_support_has_no_control (delivered : List String) (windows : List Nat)
     (support : SourceSupport roots all unions) (contextBudget : Nat) (result : TransportSlice)
@@ -4341,6 +5111,896 @@ theorem primary_interpretation_is_nominated (ranked : List OutcomeEdge)
       nominated.contains returned.val.relation = true :=
   ⟨chosen, accepted, chosen.property.2.1⟩
 
+
+/-- Advisory source context is ranked within original graph children with
+recorded file data. This does not certify their meaning, current freshness,
+operation closure or native completion. Other owners remain eligible. -/
+def contextDataCandidates (all : List AllEdge)
+    (ranked : List (OutcomeEdge × List SourceEvidence.Record)) :
+    List (OutcomeEdge × List SourceEvidence.Record) :=
+  ranked.filter fun row =>
+    (all.any fun edge => edge.children.contains row.1.work) &&
+    row.2.any (fun record => record.valid && record.files.any (·.content.isSome))
+
+theorem context_data_has_original_child (all : List AllEdge)
+    (ranked : List (OutcomeEdge × List SourceEvidence.Record))
+    (row : OutcomeEdge × List SourceEvidence.Record)
+    (present : row ∈ contextDataCandidates all ranked) :
+    row ∈ ranked ∧ (all.any fun edge => edge.children.contains row.1.work) = true := by
+  have kept := List.mem_filter.mp present
+  exact ⟨kept.1, (Bool.and_eq_true_iff.mp kept.2).1⟩
+
+/-- Historical explanations cannot multiply the reserved data-context
+slots. Use the existing nomination allowance for original file observations
+and retain the best nominated interpretation beside them. No owner is pruned
+from the source graph, and these roles never enter native Match selection. -/
+def contextEntryOwners (all : List AllEdge)
+    (ranked : List (OutcomeEdge × List SourceEvidence.Record))
+    (nominated : List Value) (interpretation : Option OutcomeEdge) : List Value :=
+  let data := ((contextDataCandidates all ranked).take nominated.length).map (·.1.relation)
+  if data.isEmpty then nominated else
+    (data ++ interpretation.toList.map (·.relation)).eraseDups
+
+namespace SharedRangeAdapter
+
+/-- Reservation protects actual native-control connections. Intrinsic advisory
+Matches retain ordinary eligibility; provenance alone does not create control. -/
+def mandatorySlices (slices : List TransportSlice) : List TransportSlice :=
+  slices.filter fun slice => slice.members.any (·.blocks)
+
+theorem control_is_reserved (slices : List TransportSlice) (slice : TransportSlice)
+    (present : slice ∈ slices) (member : Selected) (belongs : member ∈ slice.members)
+    (controls : member.blocks = true) : slice ∈ mandatorySlices slices := by
+  apply List.mem_filter.mpr
+  exact ⟨present, List.any_eq_true.mpr ⟨member,belongs,controls⟩⟩
+
+theorem advisory_is_not_reserved (slice : TransportSlice)
+    (advisory : ∀ member ∈ slice.members, member.applicability = .advisory) :
+    slice.members.any (·.blocks) = false := by
+  apply List.any_eq_false.mpr
+  intro member present
+  simp [Selected.advisory_never_blocks (advisory member present)]
+
+theorem advisory_reservation_is_empty (slices : List TransportSlice)
+    (advisory : ∀ slice ∈ slices, ∀ member ∈ slice.members,
+      member.applicability = .advisory) : mandatorySlices slices = [] := by
+  apply List.filter_eq_nil_iff.mpr
+  intro slice present
+  simp [advisory_is_not_reserved slice (advisory slice present)]
+
+structure Family where
+  owner : OutcomeEdge
+  template : TransportSlice
+  windows : List Nat
+  references : List Nat := []
+  referenceRanks : List (Nat × Nat) := []
+  referenceRanges : List (Nat × List (Nat × Nat)) := []
+  synapticRanges : List (Nat × Nat × Nat) := []
+  outputRanges : List Synapses.Transport.OutputRange := []
+  synapticUnits : List (List (Nat × Nat)) := []
+  provenance : List SourceEvidence.Record := []
+  cached : Array Synapses.CanonicalSource.StoredRow := #[]
+
+def Family.outputCues (family : Family) : List (Nat × Nat × Nat) :=
+  family.outputRanges.map fun range => (range.priority,range.first,range.limit)
+
+/-- Whole advisory projections also need an original envelope before their
+output fields can compete. Completed members and shared source packets keep
+their own typed transport. No display text is parsed to recover provenance. -/
+def Family.outputEnvelope? (family : Family) : Option ContextDelivery := do
+  if family.outputRanges.isEmpty || family.template.context.isSome ||
+      family.template.shared.isSome || !family.cached.isEmpty ||
+      !family.template.members.all (·.applicability == .advisory) ||
+      !Matcher.nativeOutcome family.owner then none else do
+    let source ← Matcher.atomText? family.owner.outcome
+    let work ← Matcher.atomText? family.owner.work
+    let owner := relationKey family.owner.relation
+    let outcome := relationKey family.owner.outcome
+    let connections := if family.template.members.isEmpty then
+      "  SUPPORT OUTCOME " ++ displayKey family.owner.relation ++ " -> EVIDENCE " ++ displayKey family.owner.outcome
+      else "\n".intercalate (family.template.members.map fun item =>
+        renderTransportConnection family.owner family.template.members item)
+    let provenance := if family.provenance.isEmpty then "" else
+      "\n  OBSERVED SOURCES\n" ++ "\n".intercalate (family.provenance.map fun record =>
+        "    workspace=" ++ record.workspace ++ " relative=" ++
+          ", ".intercalate (record.files.map (·.relative) ++ record.uris))
+    some {
+      owner,outcome,sourceChars := source.length,envelopeKey := "f:outcome:" ++ owner ++ ":" ++ outcome
+      cues := [],fragments := []
+      leading := "WORK GRAPH " ++ owner ++ "\n  WORK\n" ++ work ++ "\n" ++ connections ++
+        "\n  GROUNDED OUTCOME\n  EVIDENCE " ++ displayKey family.owner.outcome ++
+        "\n  [Original tool excerpts; unselected data remains in memory.]\n"
+      trailing := "\n  TRACE\n" ++ "\n".intercalate (family.owner.observations.map renderObservation) ++
+        provenance ++ "\nEND WORK GRAPH\n"}
+
+def Family.contextualOutputs (family : Family) : Family :=
+  match family.outputEnvelope? with
+  | none => family
+  | some context => {family with template := {family.template with
+      text := context.render,context := some context}}
+
+theorem output_context_preserves_control (family : Family) :
+    family.contextualOutputs.template.members = family.template.members ∧
+      family.contextualOutputs.template.visibleKeys = family.template.visibleKeys := by
+  cases found : family.outputEnvelope? <;> simp [Family.contextualOutputs,found]
+
+structure UnitPlan where
+  family : Nat
+  slice : TransportSlice
+  ranges : List (Nat × Nat)
+
+structure CuePiece where
+  family : Nat
+  first : Nat
+  last : Nat
+  weight : Nat
+  baseWeight : Nat := weight
+  sourceKey : Option Synapses.CanonicalSource.Key := none
+
+def fragmentRanges (fragments : List DeliveryFragment) : List (Nat × Nat) :=
+  fragments.map fun part => (part.first,part.first+part.original.length)
+
+def covers (ranges : List (Nat × Nat)) (first last : Nat) : Bool :=
+  if ordered : first < last then
+    let prior := ranges.filterMap fun (a,b) =>
+      if h : a < b then some (⟨a,b,h⟩ : DeliveryInterval) else none
+    (DeliveryInterval.subtractAll ⟨first,last,ordered⟩ prior).isEmpty
+  else false
+
+/-- A previously admitted complete projection stays atomic. This copies its
+payload and native-control fields exactly; an owner nomination is not a
+fabricated numerical source position. -/
+def atomicUnit (familyIndex sourceChars : Nat) (family : Family) : UnitPlan :=
+  {family := familyIndex,slice := family.template,ranges := [(0,sourceChars)]}
+
+theorem atomic_payload (familyIndex sourceChars : Nat) (family : Family) :
+    (atomicUnit familyIndex sourceChars family).slice = family.template := rfl
+
+/-- A source record keeps its original paragraph and bounded scope entry.
+The fixed-width surrounding display is an enrichment, not a prerequisite of
+this smaller advisory offer. This creates no Match or completion authority. -/
+def recordPrerequisite (records : List (ContextSpan source))
+    (heads scopedHeads : List (Nat × Option Nat)) (record : EvidenceRange source) :
+    EvidenceRange source :=
+  let prior := prerequisiteContextRange records heads record
+  let scope := prerequisiteContextRange records scopedHeads record
+  if valid : scope.start < prior.start ∧ prior.stop-scope.start ≤ 2048 then
+    ⟨scope.start,prior.stop,Nat.lt_trans valid.1 prior.ordered,prior.within,valid.2⟩
+  else prior
+
+theorem record_prerequisite_retains_source (records : List (ContextSpan source))
+    (heads scopedHeads : List (Nat × Option Nat)) (record : EvidenceRange source)
+    (position : Nat) (inside : record.covers position) :
+    (recordPrerequisite records heads scopedHeads record).covers position := by
+  have retained := prerequisite_context_keeps_cue records heads record position inside
+  unfold recordPrerequisite
+  dsimp only
+  split
+  · rename_i valid
+    change _ ≤ position ∧ position < (prerequisiteContextRange records heads record).stop
+    exact ⟨Nat.le_trans (Nat.le_of_lt valid.1) retained.1,retained.2⟩
+  · exact retained
+
+/-- Preserve all finite stored rows of a citation in bounded original
+ranges. Joining adjacent rows adds no surrounding window or unobserved byte. -/
+def citationRecordRanges (source : String) (spans : List (Nat × Nat)) :
+    Option (List (EvidenceRange source)) := do
+  let mut combined : Array (Nat × Nat) := #[]
+  for (first,last) in (spans.eraseDups.mergeSort fun a b => a.1 ≤ b.1) do
+    if first < last ∧ last ≤ source.length ∧ last-first ≤ 2048 then
+      match combined.back? with
+      | some (a,b) =>
+          if first ≤ b && max b last-a ≤ 2048 then
+            combined := combined.pop.push (a,max b last)
+          else combined := combined.push (first,last)
+      | none => combined := combined.push (first,last)
+    else none
+  combined.toList.mapM fun (first,last) =>
+    if valid : first < last ∧ last ≤ source.length ∧ last-first ≤ 2048 then
+      some (⟨first,last,valid.1,valid.2.1,valid.2.2⟩ : EvidenceRange source)
+    else none
+
+/-- Cached original rows carry their scalar bindings only as provenance. The
+payload is the shared file/line key, never an owner-local decoded fragment. -/
+def cachedBindings (owner : String) (rows : Array Synapses.CanonicalSource.StoredRow) : List (Nat × Nat) :=
+  hashDistinct (rows.toList.flatMap fun row => row.origins.toList.filterMap fun origin =>
+    if origin.binding.owner == owner then some (origin.binding.first,origin.binding.limit) else none)
+
+def prepareCached (familyIndex : Nat) (family : Family) : List UnitPlan × List (Nat × Nat) := Id.run do
+  let some source := Matcher.atomText? family.owner.outcome | return ([],[])
+  let some work := Matcher.atomText? family.owner.work | return ([],[])
+  let owner := relationKey family.owner.relation
+  let records := Synapses.CanonicalSource.Records.prepare family.cached
+  let focused := (family.windows ++ family.references).eraseDups.filterMap fun position =>
+    (meaningContext? source (work.length+1) position 0).map fun view => (view.span.start,view.span.stop)
+  let groups := focused.map (fun span => [span]) ++ family.referenceRanges.map Prod.snd ++
+    family.synapticRanges.map (fun (_,a,b) => [(a,b)]) ++ family.synapticUnits
+  let mut seen : Std.HashSet (List (Nat × Nat)) := {}
+  let mut units := []
+  for spans in groups do
+    let requested := (List.finRange family.cached.size).filter fun index =>
+      let row := family.cached[index]
+      row.origins.any fun origin => origin.binding.owner == owner && spans.any fun (a,b) =>
+        a < origin.binding.limit && origin.binding.first < b
+    let rows := Synapses.CanonicalSource.Records.close family.cached records requested
+    if rows.isEmpty then continue
+    let ranges := cachedBindings owner rows
+    if seen.contains ranges then continue
+    seen := seen.insert ranges
+    let shared : Synapses.CanonicalSource.Delivery.Part := {rows}
+    let slice : TransportSlice := {
+      owner := some family.owner.relation,keys := shared.keys,text := "",shared := some shared
+      members := [],visibleKeys := []}
+    units := units ++ [{family := familyIndex,slice,ranges}]
+  return (units,focused ++ family.synapticRanges.map fun (_,a,b) => (a,b))
+
+theorem shared_source_unit_has_no_control (family : Nat)
+    (part : Synapses.CanonicalSource.Delivery.Part) :
+    ({family,slice := {owner := none,keys := part.keys,text := "",shared := some part,members := [],visibleKeys := []},ranges := []} :
+      UnitPlan).slice.members = [] := rfl
+
+/-- Original output fragments are already bounded by their native data-flow
+witness. They do not require source records, a file or a shell decoder. -/
+def prepareOutputs (familyIndex : Nat) (family : Family) : List UnitPlan × List (Nat × Nat) := Id.run do
+  if !Matcher.nativeOutcome family.owner then return ([],[])
+  let some source := Matcher.atomText? family.owner.outcome | return ([],[])
+  let some envelope := family.template.context | return ([],[])
+  let original := IndexedCharacters.make source
+  let mut units := []
+  let mut cues := []
+  for range in family.outputRanges do
+    let first := range.first
+    let last := range.limit
+    if valid : first < last ∧ last ≤ source.length then
+      let span : ContextSpan source := ⟨first,last,valid.1,valid.2⟩
+      let fragments := span.ranges.map fun part => ({
+        first := part.start
+        original := original.slice part.start (part.stop-part.start)
+        decoded := false,path := range.path} : DeliveryFragment)
+      let context := {envelope with fragments,cues := [(first,last)]}
+      let slice := {family.template with context := some context,keys := context.keys,text := context.render}
+      units := units ++ [{family := familyIndex,slice,ranges := [(first,last)]}]
+      cues := cues ++ [(first,last)]
+  return (units,cues)
+
+/-- Prepare the immutable record/structure index once per owner. Each query
+window gets its own complete local dependency closure, not a prefix of the
+other windows of this owner. This creates no control Match. -/
+def prepare (familyIndex : Nat) (family : Family) : List UnitPlan × List (Nat × Nat) := Id.run do
+  let outputs := prepareOutputs familyIndex family
+  if !family.cached.isEmpty then
+    let source := prepareCached familyIndex family
+    return (source.1 ++ outputs.1,source.2 ++ outputs.2)
+  let some source := Matcher.atomText? family.owner.outcome | return ([],[])
+  if family.template.context.isNone then
+    return ([atomicUnit familyIndex source.length family],[])
+  let some work := Matcher.atomText? family.owner.work | return ([],[])
+  let positions := (family.windows ++ family.references).eraseDups
+  if positions.isEmpty && family.synapticRanges.isEmpty && family.outputRanges.isEmpty then return ([],[])
+  let decoded := (decodedToolText? source).map DecodedLayout.make
+  let original := decoded.map (·.original) |>.getD (IndexedCharacters.make source)
+  let records := contextRecordSpans source decoded
+  let heads := contextStructureHeads source decoded
+  let scopedHeads := contextStructureHeads source decoded true
+  let aligned := fun range => match decoded with
+    | none => some range
+    | some layout => (decodedEvidenceUsing? layout range).map (·.original)
+  let cues := ((rankedContextRanges source (work.length+1) positions).map fun range =>
+    (range.start,range.stop)) ++ (family.synapticRanges ++ family.outputCues).map (fun (_,a,b) => (a,b))
+  if cues.isEmpty then return ([],[])
+  let some envelope := family.template.context |
+    return ([{family := familyIndex,slice := family.template,ranges := [(0,source.length)]}],cues)
+  let mut units := outputs.1
+  let mut seen : Std.HashSet (List (Nat × Nat)) := {}
+  for position in positions do
+    let structural := (completeStructureContexts records
+      (structureContextRanges source (work.length+1) [position] heads)).filterMap fun (priority,range) =>
+        (aligned range).map fun original => (priority,original)
+    -- Decode-safe data coordinates precede context expansion. JSON framing
+    -- quotes and partial escapes are not mandatory presented source records.
+    let requested := (rankedContextRanges source (work.length+1) [position]).filterMap aligned
+    let dependencies := requested ++ structural.map Prod.snd
+    let requirements := cueRequiredRanges records heads scopedHeads dependencies
+    let some required := prepareRequiredCueViewsUsing records heads scopedHeads decoded dependencies | continue
+    let richer := prepareCueViewsUsing records heads scopedHeads decoded dependencies
+    for views in [required,required ++ richer] do
+      let limit := (views.map fun view => view.range.stop-view.range.start).sum
+      let selected := views.foldl (fun selected view =>
+        offerContextView selected family.owner decoded view)
+        (ContextSelection.empty : ContextSelection source limit)
+      let fragments := (sourceOrderedEvidence selected.views).map fun view => ({
+        first := view.range.start
+        original := original.slice view.range.start (view.range.stop-view.range.start)
+        decoded := match view with | .decoded _ => true | .original _ => false} : DeliveryFragment)
+      let ranges := fragmentRanges fragments
+      let demanded := requested.filterMap fun range => aligned (recordContextRange records range)
+      if ranges.isEmpty || demanded.isEmpty ||
+          !demanded.all (fun range => covers ranges range.start range.stop) ||
+          !requirements.all (fun range => covers ranges range.start range.stop) then continue
+      if seen.contains ranges then continue
+      seen := seen.insert ranges
+      let selectedCues := cues.flatMap fun (a,b) => ranges.filterMap fun (c,d) =>
+        let first := max a c
+        let last := min b d
+        if first < last then some (first,last) else none
+      let context := {envelope with fragments,cues := selectedCues}
+      let slice := {family.template with context := some context,keys := context.keys,text := context.render}
+      units := units ++ [{family := familyIndex,slice,ranges}]
+  -- A complete citation names stored source rows, not all windows that
+  -- intersect them. Offer that exact bounded data with its original scope;
+  -- the unchanged selector still decides its value against current focus.
+  if Matcher.nativeOutcome family.owner then
+    for (_,spans) in family.referenceRanges ++ family.synapticRanges.map (fun (priority,a,b) => (priority,[(a,b)])) ++
+        family.synapticUnits.map (fun spans => (0,spans)) do
+      let some quoted := citationRecordRanges source spans | continue
+      let requested := quoted.filterMap aligned
+      if requested.length != quoted.length || requested.isEmpty then continue
+      let requirements := requested.map (recordPrerequisite records heads scopedHeads)
+      let views := requirements.filterMap fun range => match decoded with
+        | none => some (EvidenceView.original range)
+        | some layout => (decodedEvidenceUsing? layout range).map EvidenceView.decoded
+      if views.length != requirements.length then continue
+      let limit := (views.map fun view => view.range.stop-view.range.start).sum
+      let selected := views.foldl (fun selected view =>
+        offerContextView selected family.owner decoded view)
+        (ContextSelection.empty : ContextSelection source limit)
+      let fragments := (sourceOrderedEvidence selected.views).map fun view => ({
+        first := view.range.start
+        original := original.slice view.range.start (view.range.stop-view.range.start)
+        decoded := match view with | .decoded _ => true | .original _ => false} : DeliveryFragment)
+      let ranges := fragmentRanges fragments
+      if !requested.all (fun range => covers ranges range.start range.stop) then continue
+      let required := requirements.filterMap aligned
+      if required.length != requirements.length ||
+          !required.all (fun range => covers ranges range.start range.stop) then continue
+      if seen.contains ranges then continue
+      seen := seen.insert ranges
+      let selectedCues := cues.flatMap fun (a,b) => ranges.filterMap fun (c,d) =>
+        let first := max a c
+        let last := min b d
+        if first < last then some (first,last) else none
+      let context := {envelope with fragments,cues := selectedCues}
+      let slice := {family.template with context := some context,keys := context.keys,text := context.render}
+      units := units ++ [{family := familyIndex,slice,ranges}]
+  return (units,cues)
+
+def join (prior next : TransportSlice) : Option TransportSlice := do
+  match prior.context,next.context with
+  | some left,some right =>
+    let checked ← checkedContextExtension left right
+    pure {prior with context := some checked.val,keys := checked.val.keys,text := checked.val.render}
+  | none,none => if prior.text == next.text then some prior else none
+  | _,_ => none
+
+/-- A numerical window keeps its producer's original priority. Display
+coalescing and record completion cannot promote the rest of a merged span. -/
+structure RankedCue where
+  priority : Nat
+  first : Nat
+  last : Nat
+  deriving BEq
+
+/-- Vector focus and admitted graph citations are independent hints into the
+same original source. Neither hint can create a Match or completion authority. -/
+def rankedCues (family : Family) : List RankedCue :=
+  match Matcher.atomText? family.owner.outcome,Matcher.atomText? family.owner.work with
+  | some source,some work =>
+    let focus := family.windows.zipIdx
+    let references := if family.referenceRanks.isEmpty then family.references.zipIdx
+      else family.referenceRanks
+    ((focus ++ references).filterMap fun (position,priority) =>
+      (meaningContext? source (work.length+1) position priority).map fun context =>
+        {priority,first := context.span.start,last := context.span.stop}) ++
+      (family.synapticRanges ++ family.outputCues).map (fun (priority,first,last) => {priority,first,last})
+  | _,_ => []
+
+def coveringCue? (cues : List RankedCue) (first last : Nat) : Option RankedCue :=
+  cues.foldl (fun found cue =>
+    if cue.first ≤ first && last ≤ cue.last then match found with
+      | none => some cue
+      | some previous => if cue.priority < previous.priority then some cue else found
+    else found) none
+
+def cachedCuePieces (scale familyIndex : Nat) (family : Family) : List CuePiece :=
+  let owner := relationKey family.owner.relation
+  let base := rankedCues {family with synapticRanges := []}
+  let all := rankedCues family
+  family.cached.toList.flatMap fun row =>
+    let ranges := cachedBindings owner #[row]
+    ranges.filterMap fun (first,last) =>
+      let value := fun cues => cues.foldl (fun weight (cue : RankedCue) =>
+        let overlap := min last cue.last - max first cue.first
+        max weight (overlap*(scale/(61+familyIndex)+scale/(61+cue.priority)))) 0
+      let baseWeight := value base
+      let weight := max baseWeight (value all)
+      if weight == 0 then none else
+        some {family := familyIndex,first,last,weight,baseWeight,sourceKey := some row.key}
+
+/-- Rank coefficients depend on the producer rank, not on the source row.
+Prepare them once; do not divide large normalization integers for every
+row/cue pair, including pairs whose original ranges do not overlap. -/
+def rankCoefficients (scale familyIndex : Nat) (cues : List RankedCue) : List (RankedCue × Nat) :=
+  let ownerWeight := scale/(61+familyIndex)
+  cues.map fun cue => (cue,ownerWeight+scale/(61+cue.priority))
+
+def evaluateCoefficients (first last : Nat) (weighted : List (RankedCue × Nat)) : Nat :=
+  weighted.foldl (fun weight pair =>
+    let overlap := min last pair.1.last - max first pair.1.first
+    if overlap = 0 then weight else max weight (overlap*pair.2)) 0
+
+theorem evaluateCoefficients_exact (scale familyIndex first last : Nat) (cues : List RankedCue) :
+    evaluateCoefficients first last (rankCoefficients scale familyIndex cues) =
+      cues.foldl (fun weight cue =>
+        let overlap := min last cue.last - max first cue.first
+        max weight (overlap*(scale/(61+familyIndex)+scale/(61+cue.priority)))) 0 := by
+  simp only [evaluateCoefficients,rankCoefficients,List.foldl_map]
+  apply congrArg (fun update : Nat → RankedCue → Nat => cues.foldl update 0)
+  funext weight cue
+  split
+  · rename_i noOverlap
+    simp [noOverlap]
+  · rfl
+
+def cachedCuePiecesPrepared (scale familyIndex : Nat) (family : Family) : List CuePiece :=
+  let owner := relationKey family.owner.relation
+  let base := rankCoefficients scale familyIndex (rankedCues {family with synapticRanges := []})
+  let all := rankCoefficients scale familyIndex (rankedCues family)
+  family.cached.toList.flatMap fun row =>
+    let ranges := cachedBindings owner #[row]
+    ranges.filterMap fun (first,last) =>
+      let baseWeight := evaluateCoefficients first last base
+      let weight := max baseWeight (evaluateCoefficients first last all)
+      if weight == 0 then none else
+        some {family := familyIndex,first,last,weight,baseWeight,sourceKey := some row.key}
+
+@[csimp] theorem cached_cue_coefficients_compiled : @cachedCuePieces = @cachedCuePiecesPrepared := by
+  funext scale familyIndex family
+  simp only [cachedCuePieces,cachedCuePiecesPrepared,evaluateCoefficients_exact]
+
+/-- Complete projections receive one owner-level demand. Disjoint original
+position cells receive the best producer window rank covering that cell.
+Context expansion and overlapping windows cannot create duplicate votes. -/
+def cuePieces (scale : Nat) (families : List Family)
+    (units : List UnitPlan) : List CuePiece :=
+  families.zipIdx.flatMap fun (family,familyIndex) =>
+    if !family.cached.isEmpty then cachedCuePieces scale familyIndex family else
+    -- A complete projection has one owner-level demand, independent of
+    -- its length and of absent numerical positions. No cue is added to the
+    -- transported metadata. Context fragments retain positioned demands.
+    if family.template.context.isNone then
+      match Matcher.atomText? family.owner.outcome with
+      | some source => if source.isEmpty then [] else
+          [{family := familyIndex,first := 0,last := source.length,weight := scale/(61+familyIndex)}]
+      | none => []
+    else
+    let ownerCues := rankedCues family
+    let baseCues := rankedCues {family with synapticRanges := []}
+    let endpoints := ((units.filter (·.family == familyIndex)).flatMap (fun unit =>
+        unit.ranges.flatMap fun (a,b) => [a,b]) ++
+      ownerCues.flatMap (fun cue => [cue.first,cue.last])).eraseDups.mergeSort (· ≤ ·)
+    (endpoints.zip (endpoints.drop 1)).filterMap fun (first,last) => do
+      if first ≥ last then none else do
+        let cue ← coveringCue? ownerCues first last
+        let baseWeight := (coveringCue? baseCues first last).map (fun hint =>
+          (last-first)*(scale/(61+familyIndex)+scale/(61+hint.priority))) |>.getD 0
+        let graphWeight := (last-first)*(scale/(61+familyIndex)+scale/(61+cue.priority))
+        pure {family := familyIndex,first,last,weight := max baseWeight graphWeight,baseWeight}
+
+/-- Multiple original witnesses of one source row share one relevance cell.
+The strongest existing producer weight survives; duplicating an observation
+does not manufacture another vote. -/
+def cueDirectory (pieces : List CuePiece) : Array Nat × Array (Nat × Nat) := Id.run do
+  let mut sources : Std.HashMap Synapses.CanonicalSource.Key Nat := {}
+  let mut ids := #[]
+  let mut weights : Array (Nat × Nat) := #[]
+  for piece in pieces do
+    let index := piece.sourceKey.bind (sources[·]?) |>.getD weights.size
+    if index == weights.size then
+      weights := weights.push (piece.baseWeight,piece.weight)
+      if let some key := piece.sourceKey then sources := sources.insert key index
+    else
+      weights := weights.modify index fun previous =>
+        (max previous.1 piece.baseWeight,max previous.2 piece.weight)
+    ids := ids.push index
+  return (ids,weights)
+
+def problem (families : List Family) (units : List UnitPlan) (pieces : List CuePiece)
+    (fixed ceiling : Nat × Nat) : Option SharedCoverage.Problem := do
+  let frames : List (Nat × Nat) := families.map fun family => match family.template.context with
+    | none => (0,0)
+    | some context =>
+      let text := context.leading ++ context.sourceNotice ++ context.trailing
+      (text.length,text.utf8ByteSize)
+  let mut costs := frames.toArray
+  let mut payloads : Std.HashMap (Nat × Option (Nat × String × Bool)) Nat := {}
+  let allRows ← (Synapses.CanonicalSource.Delivery.merge
+    (families.toArray.flatMap (·.cached))).toOption
+  let mut sourceIds : Std.HashMap Synapses.CanonicalSource.Key Nat := {}
+  let mut fileIds : Std.HashMap Synapses.File Nat := {}
+  for row in allRows do
+    unless fileIds.contains row.key.file do
+      let frame := Synapses.CanonicalSource.Packet.fileFrame row.key.file
+        (allRows.filter (·.key.file == row.key.file))
+      let text := frame.leading ++ frame.trailing
+      fileIds := fileIds.insert row.key.file costs.size
+      costs := costs.push (text.length,text.utf8ByteSize)
+    let text := Synapses.CanonicalSource.Packet.rowText row
+    sourceIds := sourceIds.insert row.key costs.size
+    costs := costs.push (text.length,text.utf8ByteSize)
+  let mut closures : List (List Nat) := []
+  for unit in units do
+    if let some shared := unit.slice.shared then
+      let mut closure := [unit.family]
+      for row in shared.rows do
+        let file ← fileIds[row.key.file]?
+        let payload ← sourceIds[row.key]?
+        closure := file :: payload :: closure
+      closures := closures ++ [closure]
+      continue
+    let parts := match unit.slice.context with
+      | none => [(none,unit.slice.text)]
+      | some context => context.fragments.map fun (fragment : DeliveryFragment) =>
+          (some (fragment.first,fragment.original,fragment.decoded),
+            fragment.render context.compactCaptions)
+    let mut closure := [unit.family]
+    for (fragment,text) in parts do
+      let key := (unit.family,fragment)
+      let index := payloads[key]?.getD costs.size
+      if index == costs.size then
+        costs := costs.push (text.length+1,text.utf8ByteSize+1)
+        payloads := payloads.insert key index
+      closure := closure ++ [index]
+    closures := closures ++ [closure]
+
+  let directory := cueDirectory pieces
+  let weights := directory.2.flatMap fun (base,total) => #[base,total-base]
+  let offers ← units.zipIdx.mapM fun (unit,index) => do
+    let closure ← (closures[index]?.getD []).mapM fun id =>
+      if h : id < costs.size then some (⟨id,h⟩ : Fin costs.size) else none
+    let covers ← (pieces.zipIdx.filter fun (piece,_) => piece.baseWeight > 0 && piece.family == unit.family &&
+        unit.ranges.any (fun (a,b) => a ≤ piece.first && piece.last ≤ b)).mapM fun (_,id) => do
+      let cue ← directory.1[id]?
+      if h : cue*2 < weights.size then some (⟨cue*2,h⟩ : Fin weights.size) else none
+    pure ({closure,covers} : SharedCoverage.Offer costs.size weights.size)
+  pure {costs,weights,offers := offers.toArray,fixed,limit := ceiling}
+
+def problemHoisted (families : List Family) (units : List UnitPlan) (pieces : List CuePiece)
+    (fixed ceiling : Nat × Nat) : Option SharedCoverage.Problem := do
+  let frames : List (Nat × Nat) := families.map fun family => match family.template.context with
+    | none => (0,0)
+    | some context =>
+      let text := context.leading ++ context.sourceNotice ++ context.trailing
+      (text.length,text.utf8ByteSize)
+  let mut costs := frames.toArray
+  let mut payloads : Std.HashMap (Nat × Option (Nat × String × Bool)) Nat := {}
+  let allRows ← (Synapses.CanonicalSource.Delivery.merge
+    (families.toArray.flatMap (·.cached))).toOption
+  let mut sourceIds : Std.HashMap Synapses.CanonicalSource.Key Nat := {}
+  let mut fileIds : Std.HashMap Synapses.File Nat := {}
+  for row in allRows do
+    unless fileIds.contains row.key.file do
+      let frame := Synapses.CanonicalSource.Packet.fileFrame row.key.file
+        (allRows.filter (·.key.file == row.key.file))
+      let text := frame.leading ++ frame.trailing
+      fileIds := fileIds.insert row.key.file costs.size
+      costs := costs.push (text.length,text.utf8ByteSize)
+    let text := Synapses.CanonicalSource.Packet.rowText row
+    sourceIds := sourceIds.insert row.key costs.size
+    costs := costs.push (text.length,text.utf8ByteSize)
+  let mut closures : List (List Nat) := []
+  for unit in units do
+    if let some shared := unit.slice.shared then
+      let mut closure := [unit.family]
+      for row in shared.rows do
+        let file ← fileIds[row.key.file]?
+        let payload ← sourceIds[row.key]?
+        closure := file :: payload :: closure
+      closures := closures ++ [closure]
+      continue
+    let parts := match unit.slice.context with
+      | none => [(none,unit.slice.text)]
+      | some context => context.fragments.map fun (fragment : DeliveryFragment) =>
+          (some (fragment.first,fragment.original,fragment.decoded),
+            fragment.render context.compactCaptions)
+    let mut closure := [unit.family]
+    for (fragment,text) in parts do
+      let key := (unit.family,fragment)
+      let index := payloads[key]?.getD costs.size
+      if index == costs.size then
+        costs := costs.push (text.length+1,text.utf8ByteSize+1)
+        payloads := payloads.insert key index
+      closure := closure ++ [index]
+    closures := closures ++ [closure]
+
+  let directory := cueDirectory pieces
+  let weights := directory.2.flatMap fun (base,total) => #[base,total-base]
+  let indexedPieces := pieces.zipIdx
+  let offers ← units.zipIdx.mapM fun (unit,index) => do
+    let closure ← (closures[index]?.getD []).mapM fun id =>
+      if h : id < costs.size then some (⟨id,h⟩ : Fin costs.size) else none
+    let covers ← (indexedPieces.filter fun (piece,_) => piece.baseWeight > 0 && piece.family == unit.family &&
+        unit.ranges.any (fun (a,b) => a ≤ piece.first && piece.last ≤ b)).mapM fun (_,id) => do
+      let cue ← directory.1[id]?
+      if h : cue*2 < weights.size then some (⟨cue*2,h⟩ : Fin weights.size) else none
+    pure ({closure,covers} : SharedCoverage.Offer costs.size weights.size)
+  pure {costs,weights,offers := offers.toArray,fixed,limit := ceiling}
+
+@[csimp] theorem problem_hoisted_compiled : @problem = @problemHoisted := by
+  rfl
+
+def memberCovered (keys : Array String) (units : Array UnitPlan)
+    (indices : List (Fin units.size)) (member : Synapses.Bundles.Member) : Bool :=
+  indices.any fun index =>
+    let unit := units[index]
+    member.choices.any fun bound => keys[unit.family]? == some bound.owner &&
+      bound.spans.all (fun (a,b) => covers unit.ranges a b)
+
+structure BundlePlan (keys : Array String) (units : Array UnitPlan) where
+  projected : Synapses.Bundles.Projected
+  indices : List (Fin units.size)
+  complete : projected.members.all (memberCovered keys units indices) = true
+
+theorem BundlePlan.members_kept (plan : BundlePlan keys units)
+    (member : Synapses.Bundles.Member) (present : member ∈ plan.projected.members) :
+    memberCovered keys units plan.indices member = true := by
+  exact (Array.all_eq_true'.mp plan.complete) member present
+
+def unitCharge (p : SharedCoverage.Problem) (known : Std.HashSet (Fin p.costs.size))
+    (index : Nat) : Nat :=
+  let atoms := (p.offers[index]?).map (·.closure) |>.getD []
+  let fresh := atoms.eraseDups.filter (!known.contains ·)
+  let cost := fresh.foldl (fun total atom =>
+    (total.1+p.costs[atom].1,total.2+p.costs[atom].2)) (0,0)
+  max (cost.1*p.limit.2) (cost.2*p.limit.1)
+
+/-- Every member has a complete original binding. Choose among its original
+unit alternatives using the actual shared marginal wire cost, never gold. -/
+def bundlePlan? (keys : Array String) (units : Array UnitPlan) (p : SharedCoverage.Problem)
+    (candidates : Std.HashMap Synapses.Range (List (Fin units.size)))
+    (projected : Synapses.Bundles.Projected) : Option (BundlePlan keys units) := do
+  let mut indices := []
+  let mut known : Std.HashSet (Fin p.costs.size) := {}
+  for member in projected.members do
+    let choices := candidates[member.source]?.getD []
+    let chosen ← choices.foldl (fun found index => match found with
+      | none => some index
+      | some previous => if unitCharge p known index.val < unitCharge p known previous.val then some index else found) none
+    indices := indices ++ [chosen]
+    for atom in (p.offers[chosen.val]?).map (·.closure) |>.getD [] do known := known.insert atom
+  let selected := indices.eraseDups
+  if complete : projected.members.all (memberCovered keys units selected) = true then
+    some ⟨projected,selected,complete⟩ else none
+
+def bundleRecipe? (keys : Array String) (units : Array UnitPlan) (pieces : List CuePiece)
+    (p : SharedCoverage.Problem) (plan : BundlePlan keys units) : Option (ClosedCoverage.Recipe p) := do
+  let parts ← plan.indices.mapM fun index =>
+    if h : index.val < p.offers.size then some (⟨index.val,h⟩ : Fin p.offers.size) else none
+  let directory := cueDirectory pieces
+  let bonus ← (pieces.zipIdx.filter fun (piece,_) => piece.baseWeight < piece.weight &&
+    plan.indices.any fun index =>
+      let unit := units[index]
+      unit.family == piece.family && covers unit.ranges piece.first piece.last &&
+        plan.projected.members.any fun member => member.choices.any fun bound =>
+          keys[unit.family]? == some bound.owner && covers bound.spans piece.first piece.last).mapM fun (_,id) => do
+    let cue ← directory.1[id]?
+    if h : cue*2+1 < p.weights.size then some (⟨cue*2+1,h⟩ : Fin p.weights.size) else none
+  pure {parts,bonus}
+
+def materialize (units : Array UnitPlan) (indices : List Nat) : Option (List TransportSlice) := do
+  let mut rows : List (Nat × TransportSlice) := []
+  let mut sharedRows := #[]
+  for index in indices do
+    let unit ← units[index]?
+    if let some shared := unit.slice.shared then
+      sharedRows := sharedRows ++ shared.rows
+      continue
+    match rows.find? (·.1 == unit.family) with
+    | none => rows := rows ++ [(unit.family,unit.slice)]
+    | some (_,prior) =>
+      let merged ← join prior unit.slice
+      rows := rows.map fun row => if row.1 == unit.family then (row.1,merged) else row
+  let legacy := (rows.mergeSort fun a b => a.1 ≤ b.1).map Prod.snd
+  if sharedRows.isEmpty then return legacy
+  let mergedRows ← (Synapses.CanonicalSource.Delivery.merge sharedRows).toOption
+  let shared : Synapses.CanonicalSource.Delivery.Part := {rows := mergedRows}
+  return legacy ++ [{owner := none,keys := shared.keys,text := shared.render,shared := some shared,members := [],visibleKeys := []}]
+
+/-- The serialized graph frame and all source-status rows are reserved once.
+Source ranges and their owner frames compete globally. Intrinsic control is
+carried unchanged outside this selector. The real final packet is checked.
+The node-cost model is an admission aid, never permission to exceed the wire.
+-/
+def fit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
+    (families : List Family) (mandatory : List TransportSlice := [])
+    (bundles : Array Synapses.Bundles.Projected := #[]) : Option
+      {slices : List TransportSlice //
+        (cost slices).1 ≤ ceiling.1 ∧ (cost slices).2 ≤ ceiling.2 ∧
+        ∃ suffix, slices = mandatory ++ suffix} := do
+  let families := families.map Family.contextualOutputs
+  let templates := families.map (·.template) ++ mandatory
+  let allCost := cost templates
+  let dataCost := templates.foldl (fun total slice =>
+    (total.1+slice.text.length+1,total.2+slice.text.utf8ByteSize+1)) (0,0)
+  if allCost.1 < dataCost.1 || allCost.2 < dataCost.2 then none else do
+    let fixedData := mandatory.foldl (fun total slice =>
+      (total.1+slice.text.length+1,total.2+slice.text.utf8ByteSize+1)) (0,0)
+    let sharedFrame := if families.any (fun family => !family.cached.isEmpty) then
+      Synapses.CanonicalSource.Packet.wrapper ++ Synapses.CanonicalSource.Packet.footer ++ "\n" else ""
+    let fixed := (allCost.1-dataCost.1+fixedData.1+sharedFrame.length,
+      allCost.2-dataCost.2+fixedData.2+sharedFrame.utf8ByteSize)
+    let prepared := families.zipIdx.map fun (family,index) => prepare index family
+    let units := prepared.flatMap (·.1)
+    let depth := max families.length (families.foldl (fun n family => max n (max family.windows.length family.references.length)) 0)
+    let scale := (List.range depth).foldl (fun value rank => Nat.lcm value (61+rank)) 1
+    let pieces := cuePieces scale families units
+    let p ← problem families units pieces fixed ceiling
+    let keys := (families.map fun family => relationKey family.owner.relation).toArray
+    let mut candidates : Std.HashMap Synapses.Range (List (Fin units.toArray.size)) := {}
+    for projected in bundles do
+      for member in projected.members do
+        if candidates.contains member.source then continue
+        let choices := (List.finRange units.toArray.size).filter fun index =>
+          memberCovered keys units.toArray [index] member
+        candidates := candidates.insert member.source choices
+    let recipes := ClosedCoverage.original p ++ (bundles.filterMap fun projected =>
+      (bundlePlan? keys units.toArray p candidates projected).bind (bundleRecipe? keys units.toArray pieces p))
+    let compiled := ClosedCoverage.compile p recipes
+    let chosen ← SharedCoverage.choose? compiled
+    let expanded := (ClosedCoverage.expand p recipes chosen.selected).map (·.val) |>.eraseDups
+    let selected ← materialize units.toArray expanded
+    let result := mandatory ++ selected
+    if fits : (cost result).1 ≤ ceiling.1 ∧ (cost result).2 ≤ ceiling.2 then
+      some ⟨result,fits.1,fits.2,⟨selected,rfl⟩⟩
+    else none
+
+def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
+    (families : List Family) (mandatory : List TransportSlice := [])
+    (bundles : Array Synapses.Bundles.Projected := #[]) : Option
+      {slices : List TransportSlice //
+        (cost slices).1 ≤ ceiling.1 ∧ (cost slices).2 ≤ ceiling.2 ∧
+        ∃ suffix, slices = mandatory ++ suffix} := do
+  let families := families.map Family.contextualOutputs
+  let templates := families.map (·.template) ++ mandatory
+  let allCost := cost templates
+  let dataCost := templates.foldl (fun total slice =>
+    (total.1+slice.text.length+1,total.2+slice.text.utf8ByteSize+1)) (0,0)
+  if allCost.1 < dataCost.1 || allCost.2 < dataCost.2 then none else do
+    let fixedData := mandatory.foldl (fun total slice =>
+      (total.1+slice.text.length+1,total.2+slice.text.utf8ByteSize+1)) (0,0)
+    let sharedFrame := if families.any (fun family => !family.cached.isEmpty) then
+      Synapses.CanonicalSource.Packet.wrapper ++ Synapses.CanonicalSource.Packet.footer ++ "\n" else ""
+    let fixed := (allCost.1-dataCost.1+fixedData.1+sharedFrame.length,
+      allCost.2-dataCost.2+fixedData.2+sharedFrame.utf8ByteSize)
+    let prepared := families.zipIdx.map fun (family,index) => prepare index family
+    let units := prepared.flatMap (·.1)
+    let unitArray := units.toArray
+    let depth := max families.length (families.foldl (fun n family => max n (max family.windows.length family.references.length)) 0)
+    let scale := (List.range depth).foldl (fun value rank => Nat.lcm value (61+rank)) 1
+    let pieces := cuePieces scale families units
+    let p ← problem families units pieces fixed ceiling
+    let keys := (families.map fun family => relationKey family.owner.relation).toArray
+    let mut candidates : Std.HashMap Synapses.Range (List (Fin unitArray.size)) := {}
+    for projected in bundles do
+      for member in projected.members do
+        if candidates.contains member.source then continue
+        let choices := (List.finRange unitArray.size).filter fun index =>
+          memberCovered keys unitArray [index] member
+        candidates := candidates.insert member.source choices
+    let recipes := ClosedCoverage.original p ++ (bundles.filterMap fun projected =>
+      (bundlePlan? keys unitArray p candidates projected).bind (bundleRecipe? keys unitArray pieces p))
+    let compiled := ClosedCoverage.compile p recipes
+    let chosen ← SharedCoverage.choose? compiled
+    let expanded := (ClosedCoverage.expand p recipes chosen.selected).map (·.val) |>.eraseDups
+    let selected ← materialize unitArray expanded
+    let result := mandatory ++ selected
+    if fits : (cost result).1 ≤ ceiling.1 ∧ (cost result).2 ≤ ceiling.2 then
+      some ⟨result,fits.1,fits.2,⟨selected,rfl⟩⟩
+    else none
+
+@[csimp] theorem fit_hoisted_compiled : @fit = @fitHoisted := by
+  rfl
+
+namespace RangeLocators
+
+/-- A location is advisory metadata into an already admitted observation.
+It records no delivered evidence and supplies no native-control member. -/
+structure Binding where
+  owner : String
+  ranges : List (Nat × Nat)
+  deriving BEq
+
+structure Entry where
+  file : SourceEvidence.File
+  first : Nat
+  last : Nat
+  bindings : List Binding
+
+/-- Never attribute anonymous multi-file line numbers to an arbitrary file.
+Only one unambiguous recorded content fingerprint can locate these rows. -/
+def locatedRows (family : Family) : List (SourceEvidence.File × Nat × Nat × Nat) := Id.run do
+  let files := (family.provenance.flatMap (·.files)).eraseDups
+  let [file] := files | return []
+  let some fingerprint := file.content | return []
+  if !SourceEvidence.safeRelative file.relative || fingerprint.root.length != 64 ||
+      !fingerprint.root.toList.all (fun c => c.isDigit || ('a' ≤ c && c ≤ 'f')) then return []
+  let some source := Matcher.atomText? family.owner.outcome | return []
+  let some work := Matcher.atomText? family.owner.work | return []
+  let decoded := (decodedToolText? source).map DecodedLayout.make
+  let text := decoded.map (·.decoded.text) |>.getD source
+  let numbered := ((contextRecordSpans source decoded).zip (text.splitOn "\n")).filterMap fun (span,row) => do
+    let (number,_) ← observedLineNumber? row
+    if number > 0 then some (span,number) else none
+  let rows := numbered ++ nativeReadRows source decoded work family.provenance
+  return rows.map fun (span,number) => (file,number,span.start,span.stop)
+
+/-- Query-nominated windows and explicit citation ranges remain finite source
+coordinates. A location includes only actually stored contiguous line numbers. -/
+def prepare (family : Family) : List Entry := Id.run do
+  if !Matcher.nativeOutcome family.owner then return []
+  let some source := Matcher.atomText? family.owner.outcome | return []
+  let some work := Matcher.atomText? family.owner.work | return []
+  let rows := locatedRows family
+  let requested := ((rankedContextRanges source (work.length+1)
+    ((family.windows ++ family.references).eraseDups)).map fun range => (range.start,range.stop)) ++
+      family.referenceRanges.flatMap (·.2) ++ family.synapticRanges.map (fun (_,a,b) => (a,b))
+  let owner := relationKey family.owner.relation
+  let mut result : List Entry := []
+  for (a,b) in requested do
+    let found := (rows.filter fun (_,_,c,d) => c < b && a < d).mergeSort fun x y => x.2.1 ≤ y.2.1
+    let mut pending : Option Entry := none
+    for (file,number,c,d) in found do
+      match pending with
+      | some entry =>
+          if number == entry.last then continue
+          else if number == entry.last+1 && file == entry.file then
+            pending := some {entry with last := number,bindings := [{owner,ranges := (entry.bindings.flatMap (·.ranges)) ++ [(c,d)]}]}
+          else
+            result := entry :: result
+            pending := some {file,first := number,last := number,bindings := [{owner,ranges := [(c,d)]}]}
+      | none => pending := some {file,first := number,last := number,bindings := [{owner,ranges := [(c,d)]}]}
+    if let some entry := pending then result := entry :: result
+  return result.reverse
+
+def combine (entries : List Entry) : List Entry :=
+  entries.foldl (fun combined entry =>
+    match combined.find? (fun prior => prior.file == entry.file && prior.first == entry.first && prior.last == entry.last) with
+    | none => combined ++ [entry]
+    | some _ => combined.map fun prior =>
+        if prior.file == entry.file && prior.first == entry.first && prior.last == entry.last then
+          {prior with bindings := (prior.bindings ++ entry.bindings).eraseDups} else prior) []
+
+def bindingDelivered (fitted : List TransportSlice) (binding : Binding) : Bool :=
+  fitted.any fun slice => match slice.owner with
+    | none => false
+    | some owner => if relationKey owner != binding.owner then false else
+      match slice.context with
+      | none => true
+      | some context => binding.ranges.all fun (a,b) => covers (fragmentRanges context.fragments) a b
+
+def remaining (entries : List Entry) (fitted : List TransportSlice) : List Entry :=
+  entries.filter fun entry => !entry.bindings.any (bindingDelivered fitted)
+
+/-- Keep original candidate intervals rather than joining neighboring windows
+into a whole-file reading demand. Partly presented intervals stay explicit;
+fully presented intervals disappear. Removing entries never expands the index. -/
+def render (entries : List Entry) : String :=
+  if entries.isEmpty then "" else
+    let files := (entries.map (·.file)).eraseDups
+    let body := files.map fun file =>
+      let ranges := (entries.filter (fun entry => entry.file == file)).map fun entry =>
+        if entry.first == entry.last then toString entry.first else s!"{entry.first}-{entry.last}"
+      let fingerprint := file.content.map (fun content => s!"{content.root} bytes={content.bytes}") |>.getD "unknown"
+      "  " ++ file.relative ++ " recorded-blake3=" ++ fingerprint ++ "\n    lines=" ++ ",".intercalate ranges
+    "EGGSHELL SOURCE LOCATIONS\n" ++
+      "Partly or wholly omitted original ranges, not delivered evidence or certified conclusions. " ++
+      "These are recorded fingerprints, not a current-file check. If a missing range is needed to answer, read it in the current workspace before relying on its contents. " ++
+      "Locations are optional leads, not a requirement to reread every range.\n" ++
+      "\n".intercalate body ++ "\nEND EGGSHELL SOURCE LOCATIONS\n"
+
+end RangeLocators
+
+end SharedRangeAdapter
+
 def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     (deliveredGraphs : List String) (enforce : Bool)
     (stagedVisible : Bool)
@@ -4355,7 +6015,15 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     (support : List (SourceSupport entryWorks sourceAll sourceUnions) := [])
     (byteBudget : Option Nat := none) (evidenceRanking : List Value := [])
     (requestQuestion : Option String := none) (nativeObserved : Bool := false)
-    (advisoryExcluded : List Value := []) : Option Handoff :=
+    (advisoryExcluded : List Value := [])
+    (referenceEvidence : List (Value × List Nat) := [])
+    (referencePriorities : List (Value × Nat) := [])
+    (referenceRanks : List (Value × List (Nat × Nat)) := [])
+    (referenceRanges : List (Value × List (Nat × List (Nat × Nat))) := [])
+    (synapticRanges : List (Value × List (Nat × Nat × Nat)) := [])
+    (outputRanges : List (Value × List Synapses.Transport.OutputRange) := [])
+    (synapticBundles : Array Synapses.Bundles.Projected := #[])
+    (canonicalRows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow) := {}) : Option Handoff :=
   let extraction := prepared.val
   let attach := fun selected : Selected => {
     selected with
@@ -4441,23 +6109,57 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
       else rawSlices.filterMap fun slice => do
       let first ← slice.members.head?
       let positions := (semanticEvidence.find? (·.1 == first.matched.edge.relation)).map Prod.snd
-      let windows := positions.getD []
+      let referenced := (referenceEvidence.find? (·.1 == first.matched.edge.relation)).map Prod.snd |>.getD []
+      let hint := QueryLiterals.focus (requestQuestion.getD current)
+        (evidenceSearchWindows first.matched.edge) (sourceContextWindows (positions.getD []) referenced)
+      let windows := hint.windows
+      let anchors := hint.anchors
       if !lookupContextAllowed (enforce && requestQuestion.isSome) meaningSelected first.blocks positions then none else do
-      let render := prepareContextualSlice planningReceipts windows slice
-      let wanted := ownerContextDemand first.matched.edge windows
-      let levels := contextAllowanceLevels wanted (ownerContextAllowances first.matched.edge windows share allowance)
+      if meaningSelected && first.applicability == .advisory then
+        if let some rows := canonicalRows[relationKey first.matched.edge.relation]? then
+          let shared : Synapses.CanonicalSource.Delivery.Part := {rows}
+          return ({slice with keys := [],text := "",context := none,shared := some shared},[])
+      let prepared := prepareContextualSlicePlan planningReceipts windows slice anchors
+      let render := fun amount => (prepared.eval amount).map fun slice => {slice with anchors}
+      let levels := ownerContextLevels first.matched.edge windows anchors share allowance
       let plan ← contextSlicePlan (levels.filterMap render)
-      pure plan
+      if referenced.isEmpty then pure plan else do
+        let extra := (prepareContextualSlicePlan planningReceipts referenced slice).eval
+        let demand := ownerContextDemand first.matched.edge referenced
+        let offers := contextAllowanceLevels demand
+          (ownerContextAllowances first.matched.edge referenced share allowance) |>.filterMap extra
+        pure (referencedContextPlan plan offers)
     let entries := slices.filterMap fun choice =>
       choice.1.members.head?.map fun first => (first.matched.edge.relation, choice)
+    -- Omit a duplicate root only when an actual entry view represents it.
+    let surrounding := surrounding.filter fun source =>
+      !entries.any (·.1 == source.owner.relation)
     let neighbors := surrounding.filterMap fun source => do
       let positions := (semanticEvidence.find? (·.1 == source.owner.relation)).map Prod.snd
-      let windows := positions.getD []
+      let referenced := (referenceEvidence.find? (·.1 == source.owner.relation)).map Prod.snd |>.getD []
+      let hint := QueryLiterals.focus (requestQuestion.getD current)
+        (evidenceSearchWindows source.owner) (sourceContextWindows (positions.getD []) referenced)
+      let windows := hint.windows
+      let anchors := hint.anchors
       if !lookupContextAllowed (enforce && requestQuestion.isSome) meaningSelected false positions then none else do
-      let render := prepareContextualSupportSlice planningReceipts windows source
-      let wanted := ownerContextDemand source.owner windows
-      let levels := contextAllowanceLevels wanted (ownerContextAllowances source.owner windows share allowance)
+      if meaningSelected then
+        if let some rows := canonicalRows[relationKey source.owner.relation]? then
+          let shared : Synapses.CanonicalSource.Delivery.Part := {rows}
+          let slice : TransportSlice := {
+            owner := some source.owner.relation,keys := [],text := "",shared := some shared
+            members := [],visibleKeys := []}
+          return (source.owner.relation,(slice,[]))
+      let prepared := prepareContextualSupportPlan planningReceipts windows source anchors
+      let render := fun amount => (prepared.eval amount).map fun slice => {slice with anchors}
+      let levels := ownerContextLevels source.owner windows anchors share allowance
       let plan ← contextSlicePlan (levels.filterMap render)
+      let plan := if referenced.isEmpty then plan else
+        let extra := (prepareContextualSupportPlan planningReceipts referenced source).eval
+        let demand := ownerContextDemand source.owner referenced
+        let offers := contextAllowanceLevels demand
+          (ownerContextAllowances source.owner referenced share allowance) |>.filterMap extra
+        let coupled := referencedContextPlan plan offers
+        if nominated.contains source.owner.relation then coupled else requireReferenceContext coupled
       pure (source.owner.relation, plan)
     let choices := entries ++ neighbors
     let choices := if meaningSelected && !evidenceRanking.isEmpty then
@@ -4465,8 +6167,23 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
       -- family is a provenance association, not permission to outrank a
       -- better current-request context from another family.
       rankEvidenceChoices evidenceRanking choices else choices
+    let originals := selectedAll.map (·.matched.edge) ++ surrounding.map (·.owner)
+    let rankedOriginals := choices.filterMap fun choice =>
+      originals.find? (fun owner => owner.relation == choice.1)
+    let interpretation := primaryInterpretation rankedOriginals nominated sourceAll
+    let contextRows := rankedOriginals.map fun owner =>
+      let direct := (selectedAll.find? (·.matched.edge.relation == owner.relation)).map
+        (·.provenance) |>.getD []
+      let linked := (support.find? (·.owner.relation == owner.relation)).map
+        (·.provenance) |>.getD []
+      (owner, direct ++ linked)
+    let contextEntries := if meaningSelected then
+      contextEntryOwners sourceAll contextRows nominated (interpretation.map (·.val))
+      else nominated
+    let packetEntry := fun relation slice => if meaningSelected then contextEntries.contains relation
+      else meaningPacketEntry nominated relation slice
     let centralPlans := choices.filterMap fun choice =>
-      if meaningPacketEntry nominated choice.1 choice.2.1 then some choice.2 else none
+      if packetEntry choice.1 choice.2.1 then some choice.2 else none
     let centralEntries := centralPlans.map Prod.fst
     let slices := choices.map (·.2)
     let graphVisibleFor := fun (fitted : List TransportSlice) (selected : Selected) =>
@@ -4484,11 +6201,51 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
       (source, "g:" ++ owner ++ ":" ++ outcome, "e:" ++ owner ++ ":" ++ outcome ++ ":")
     let visibleFor := fun (fitted : List TransportSlice) =>
       let keys := fitted.flatMap (·.visibleKeys)
-      selectPreparedKeys visibility fun (known, key) => known || keys.contains key
+      let shared := fitted.flatMap fun slice => (slice.shared.map (·.owners)).getD []
+      visibility.filterMap fun (selected,known,key) =>
+        if known || keys.contains key || (selected.applicability == .advisory &&
+          shared.contains (relationKey selected.matched.edge.relation)) then some selected else none
     let supportFor := fun (fitted : List TransportSlice) =>
       let keys := fitted.flatMap (·.keys) |>.eraseDups
-      selectPreparedKeys sourceKeys fun (whole, prefixKey) =>
-        keys.contains whole || keys.any (·.startsWith prefixKey)
+      let shared := fitted.flatMap fun slice => (slice.shared.map (·.owners)).getD []
+      sourceKeys.filterMap fun (source,whole,prefixKey) =>
+        if keys.contains whole || keys.any (·.startsWith prefixKey) ||
+            shared.contains (relationKey source.owner.relation) then some source else none
+    let mandatory := SharedRangeAdapter.mandatorySlices (choices.map (·.2.1))
+    let families := if meaningSelected && !enforce then choices.filterMap fun choice => do
+        if mandatory.any (fun slice => slice.owner == choice.2.1.owner) then none else do
+          let owner ← originals.find? (fun owner => owner.relation == choice.1)
+          let positions := (semanticEvidence.find? (·.1 == owner.relation)).map Prod.snd |>.getD []
+          let referenced := (referenceEvidence.find? (·.1 == owner.relation)).map Prod.snd |>.getD []
+          let hint := QueryLiterals.focus (requestQuestion.getD current)
+            (evidenceSearchWindows owner) (sourceContextWindows positions referenced)
+          let ranks := (referenceRanks.find? (·.1 == owner.relation)).map Prod.snd |>.getD []
+          let ranges := (referenceRanges.find? (·.1 == owner.relation)).map Prod.snd |>.getD []
+          let originalKey := relationKey owner.relation
+          pure ({
+            owner := owner
+            template := choice.2.1
+            windows := hint.windows
+            references := referenced
+            referenceRanks := ranks
+            referenceRanges := ranges
+            synapticRanges := (synapticRanges.find? (·.1 == owner.relation)).map Prod.snd |>.getD []
+            outputRanges := (outputRanges.find? (·.1 == owner.relation)).map Prod.snd |>.getD []
+            synapticUnits := synapticBundles.toList.flatMap fun bundle =>
+              bundle.members.toList.flatMap fun member => member.choices.toList.filterMap fun bound =>
+                if bound.owner == originalKey then some bound.spans else none
+            provenance := (contextRows.find? (·.1.relation == owner.relation)).map Prod.snd |>.getD []
+            cached := canonicalRows[originalKey]?.getD #[]} : SharedRangeAdapter.Family) else []
+    let locations := SharedRangeAdapter.RangeLocators.combine
+      ((families.filter (·.cached.isEmpty)).flatMap SharedRangeAdapter.RangeLocators.prepare)
+    let sharedDomain := (Synapses.CanonicalSource.Delivery.merge
+      (families.toArray.flatMap (·.cached))).toOption.getD #[]
+    let sharedLocations := Synapses.CanonicalSource.Delivery.locators sharedDomain
+    let locationText := SharedRangeAdapter.RangeLocators.render locations ++ sharedLocations
+    let sharedPlan := "p:shared:" ++ Synapses.Index.contentKey
+      (requestQuestion.getD current,sharedDomain.map (·.key))
+    let locationKey := "f:locations:" ++ relationKey (.text locationText)
+    let locationFrame : DeliveryFrame := {key := locationKey,text := locationText}
     let framesFor := fun (fitted : List TransportSlice) =>
       let visible := visibleFor fitted
       let support := supportFor fitted
@@ -4498,12 +6255,18 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
       let policyFrame : DeliveryFrame := {
         key := policyKey, text := fixedHeader ++ tree ++ "\n" ++ evidenceGapGuidance ++ "\n"}
       let owners := (visible.map (·.matched.edge) ++ support.map (·.owner)).eraseDups
-      let sourceFrames := if !meaningSelected then [] else owners.map fun owner =>
-        ({key := "f:links:" ++ relationKey owner.relation ++ ":" ++ relationKey owner.outcome
-          owners := [relationKey owner.relation]
-          text := renderSourceNeighborhood sourceAll sourceUnions nominated [owner]
-            ((support.filter (·.owner.relation == owner.relation)).flatMap (·.route.works)) true} : DeliveryFrame)
-      policyFrame :: sourceFrames
+      -- One original graph has one transport frame. Repeating a parent
+      -- All/Union once per child adds no information and cannot consume the
+      -- budget intended for original observations. This is display sharing,
+      -- never a new equivalence or completion judgment.
+      let sourceText := renderSourceNeighborhood sourceAll sourceUnions nominated owners
+        (support.flatMap (·.route.works)) true
+      let sourceFrame : DeliveryFrame := {
+        key := "f:links:" ++ relationKey (.text sourceText)
+        owners := owners.map (fun owner => relationKey owner.relation)
+        text := sourceText }
+      let sourceFrames := if !meaningSelected || owners.isEmpty then [] else [sourceFrame]
+      policyFrame :: (sourceFrames ++ if locationText.isEmpty then [] else [locationFrame])
     let packetCost := fun (fitted : List TransportSlice) =>
       let visible := visibleFor fitted
       let support := supportFor fitted
@@ -4530,21 +6293,25 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     let reserved := fixedHeader.length + maximalTree.length + maximalSource.length + footer.length + statusReserve.1
     let reservedBytes := fixedHeader.utf8ByteSize + maximalTree.utf8ByteSize +
       maximalSource.utf8ByteSize + footer.utf8ByteSize + statusReserve.2
-    let fittedSlices := if meaningSelected then
-      -- Cover the current meaning entries across all original families before
-      -- enriching any one of them. Provenance is retained by packetCost and
-      -- rendering; it must not turn the first past answer into a scope gate.
+    let fittedSlices := if meaningSelected && !enforce then
+      match SharedRangeAdapter.fit (budget,byteBudget.getD (budget*4)) packetCost families mandatory synapticBundles with
+      | some fitted => fitted.val
+      | none => []
+      else if meaningSelected then
+      -- Fund the current original-data contexts and the selected interpretation.
+      -- Other source-graph owners still compete within the same packet; native
+      -- selection and the original nomination certificates are unchanged.
       let isEntry := fun (slice : TransportSlice) => centralEntries.any (·.text == slice.text)
-      let originals := selectedAll.map (·.matched.edge) ++ surrounding.map (·.owner)
-      let rankedOriginals := choices.filterMap fun choice =>
-        originals.find? (fun owner => owner.relation == choice.1)
       -- Retain the best nominated interpretation beside original data. It
       -- records conclusions and unavailable validation conditions that raw
       -- excerpts alone cannot convey. The subtype binds it to this admitted
       -- graph; other old explanations cannot crowd out original evidence.
-      let interpretation := primaryInterpretation rankedOriginals nominated sourceAll
       let priority := fun (slice : TransportSlice) =>
-        match choices.find? (fun choice => choice.2.1.text == slice.text) >>= fun choice =>
+        if isEntry slice then evidenceAdmissionPriority 0 true else if !slice.anchors.isEmpty then 1 else
+        match slice.owner.bind (fun owner => (referencePriorities.find? (·.1 == owner)).map Prod.snd) with
+        | some _ => 1 + slice.text.utf8ByteSize
+        | none => 2 + byteBudget.getD (budget * 4) +
+          match choices.find? (fun choice => choice.2.1.text == slice.text) >>= fun choice =>
             originals.find? (fun owner => owner.relation == choice.1) with
         | none => evidenceAdmissionPriority 0 (isEntry slice)
         | some owner =>
@@ -4564,15 +6331,15 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
       -- exactly zero space for a useful result that was not a search hit.
       -- This is capacity planning, not a count limit on admitted neighbors.
       let rankedSupportPlans := (choices.filter fun choice =>
-          !(meaningPacketEntry nominated choice.1 choice.2.1)).map (·.2)
+          !(packetEntry choice.1 choice.2.1)).map (·.2)
       let rankedSupport := rankedSupportPlans.map Prod.fst
       -- Additional reachable leaves compete within the same coherent
       -- allowance. Their number and aggregate size do not create demand.
       let available := coherentEntryPacketBudget (budget, byteBudget.getD (budget * 4))
         packetCost demandedEntries rankedSupport
-      -- All current-question-ranked, graph-admitted minimum observations
-      -- compete before any old explanation is enlarged. Being outside the
-      -- initial nomination is not evidence that a source is peripheral.
+      -- Original data-context entries share their minima before enrichment.
+      -- Remaining graph neighbors then compete in rank order; a repeated old
+      -- explanation cannot occupy another original-data reservation.
       -- The entry-derived envelope stays independent of neighborhood size.
       -- Reserve useful entry coverage from the actual envelope before adding
       -- more neighbors. Reachable leaf count cannot reduce this reservation.
@@ -4582,27 +6349,50 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
       let entryShare := (available.1 / max 1 coreCount, available.2 / max 1 coreCount)
       let preference := fun (slice : TransportSlice) =>
         (choices.find? (fun choice => choice.2.1.text == slice.text)).map
-            (fun choice => preferredContextLevel choice.2 entryShare) |>.getD 0
-      match boundedFlexiblePacketSlices available.1 available.2 packetCost slices priority preference with
-      | some fitted =>
-          -- The existing meaning nomination and its source-graph certificate
-          -- choose the primary interpretation. Do not promote an explanation
-          -- found only in its surrounding graph. Its raw observations remain
-          -- admitted exactly as before; no extra text creates completion authority.
-          match interpretation.map (·.val) with
-          | none => fitted.val
-          | some owner =>
-              let alternatives := (choices.find? (·.1 == owner.relation)).map
-                (fun choice => choice.2.1 :: choice.2.2) |>.getD []
-              let compact := fitted.val.map (·.compactContext)
-              let compactCost := packetCost compact
-              if fits : compactCost.1 ≤ available.1 ∧ compactCost.2 ≤ available.2 then
-                let refined := extendPacketContext available.1 available.2 packetCost
-                  ⟨compact, fits⟩ (relationKey owner.relation) alternatives
-                (preferContextGain available.1 available.2 packetCost
-                  (relationKey owner.relation) ⟨fitted.val, fitted.property.1⟩ refined).val
-              else fitted.val
-      | none => []
+            (fun choice => max (preferredContextLevel choice.2 entryShare)
+              (if referenceEvidence.any (·.1 == choice.1) && !choice.2.2.isEmpty then 1 else 0)) |>.getD 0
+      -- Admission minima share one packet before any discretionary
+      -- enlargement. Historical citations locate original context; they
+      -- cannot reserve an enrichment group ahead of other observations.
+      let ordinary :=
+        match boundedFlexiblePacketSlices available.1 available.2 packetCost slices priority preference
+          (fun slice => if priority slice == 0 then 0 else 1) with
+        | some fitted =>
+            -- The existing meaning nomination and its source-graph certificate
+            -- choose the primary interpretation. Do not promote an explanation
+            -- found only in its surrounding graph. Its raw observations remain
+            -- admitted exactly as before; no extra text creates completion authority.
+            match interpretation.map (·.val) with
+            | none => fitted.val
+            | some owner =>
+                let alternatives := (choices.find? (·.1 == owner.relation)).map
+                  (fun choice => choice.2.1 :: choice.2.2) |>.getD []
+                let compact := fitted.val.map (·.compactContext)
+                let compactCost := packetCost compact
+                if fits : compactCost.1 ≤ available.1 ∧ compactCost.2 ≤ available.2 then
+                  let refined := extendPacketContext available.1 available.2 packetCost
+                    ⟨compact, fits⟩ (relationKey owner.relation) alternatives
+                  (preferContextGain available.1 available.2 packetCost
+                    (relationKey owner.relation) ⟨fitted.val, fitted.property.1⟩ refined).val
+                else fitted.val
+        | none => []
+
+      -- Whole original data can refine its already admitted owner, under
+      -- the same actual packet budget. No second allocator may replace the
+      -- nominated/ordinary packet, and no filename or language is an oracle.
+      let wholeEntries := if enforce then [] else rawSlices.filterMap fun slice => do
+        let first ← slice.members.head?
+        if !entries.any (·.1 == first.matched.edge.relation) then none else do
+        let members := slice.members.filter (·.matched.retrieved)
+        if members.isEmpty then none else
+          rawSlice (if stagedVisible then staged else []) true (ownerKey first, members)
+      let wholeSupport := if enforce then [] else surrounding.map renderSourceSupport
+      let originals := wholeEntries ++ wholeSupport
+      let offers := choices.filterMap fun choice =>
+        originals.find? (fun slice => slice.owner == some choice.1)
+      if fits : (packetCost ordinary).1 ≤ available.1 ∧ (packetCost ordinary).2 ≤ available.2 then
+        (refineOwnedPacket available.1 available.2 packetCost (·.owner) ⟨ordinary, fits⟩ offers).val
+      else ordinary
       else if reserved > budget || byteBudget.any (reservedBytes > ·) then [] else
       -- Assembly adds one separator per slice, including the first. Charge
       -- those characters now; a full packet must not fail the final hook cap.
@@ -4613,7 +6403,11 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
           let cost := fun slice => ((slice.text ++ "\n").length, (slice.text ++ "\n").utf8ByteSize)
           (boundedDualSlices (budget - reserved) (bytes - reservedBytes) cost alternatives).val
     let fittedSlices := fittedSlices.map fun slice => match slice.context with
-      | none => slice
+      | none => match slice.shared with
+        | none => slice
+        | some original =>
+          let shared := {original with plan := sharedPlan}
+          {slice with shared := some shared,keys := shared.keys,text := shared.render}
       | some context =>
           let question := contextPlanQuestion (requestQuestion.getD current) current enforce
             (slice.members.any (·.blocks))
@@ -4624,7 +6418,11 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     let visible := visibleFor fittedSlices
     let newlyCovered := checkpointed.filter (graphVisibleFor fittedSlices)
     let visibleSupport := supportFor fittedSlices
-    let frames := framesFor fittedSlices
+    let remainingLocations := SharedRangeAdapter.RangeLocators.render
+      (SharedRangeAdapter.RangeLocators.remaining locations fittedSlices) ++ sharedLocations
+    let frames := (framesFor fittedSlices).filter (·.key != locationKey)
+    let frames := frames ++ if remainingLocations.isEmpty then [] else
+      [{locationFrame with text := remainingLocations}]
     let header := "".intercalate (frames.map (·.text))
     let deliveredNow :=
       (fittedKeys ++ newlyCovered.map deliveryKey).eraseDups
@@ -4673,7 +6471,8 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
         blocksCurrent
         packet := if fittedSlices.isEmpty then none else some {
           header := "", footer, frames
-          parts := fittedSlices.map (fun slice => {keys := slice.keys, text := slice.text, context := slice.context})}
+          parts := fittedSlices.map (fun slice => {
+            keys := slice.keys,text := slice.text,context := slice.context,shared := slice.shared})}
         sourceRecords := records
         sourceUses := visible.map (·.sourceUse records) ++ visibleSupport.map (fun item =>
           {owner := relationKey item.owner.relation, references := sourceReferences records item.provenance,
@@ -4698,9 +6497,10 @@ theorem renderAutomatic_empty_terminal (staged : List Value) (budget : Nat) (tex
     (noParent : view.graph.decompositionsFor view.quotient.toEquality (.text text) = [])
     (persistent : List UnionEdge)
     (generated : QuotientBuilder.CongruenceSound.QuotientSound
-      (persistent ++ view.localUnions) view.quotient) :
+      (persistent ++ view.localUnions) view.quotient)
+    (origins : Matcher.LocalUnionOrigins view.localUnions) :
     renderAutomatic staged budget text delivered enforce stagedVisible
-      ((Matcher.TerminalRoot.empty view (.text text) text fresh noParent).discovery persistent generated) = none := by
+      ((Matcher.TerminalRoot.empty view (.text text) text fresh noParent).discovery persistent generated origins) = none := by
   apply renderAutomatic_no_hits
   rfl
 
@@ -4804,6 +6604,7 @@ def indexedTerminalRoot (selection : Config.Selection)
     let records ← try reader.sources entry.1 catch _ => pure [SourceEvidence.unverified]
     pure (owner.relation, if records.isEmpty then [SourceEvidence.unverified] else records)
   let discovery := terminal.discovery persistent (by simpa [view] using certified.property)
+    (by simpa [view] using Matcher.LocalUnionOrigins.empty)
   let prepared : { extraction : Extraction // extraction = Matcher.extraction discovery } :=
     ⟨Matcher.extraction discovery, rfl⟩
   let rendered := renderAutomatic [] selection.handoffChars current delivered enforce true discovery prepared
@@ -4814,15 +6615,93 @@ def indexedTerminalRoot (selection : Config.Selection)
   let trail : DiscoveryAudit.Trail := {current := some 0, schedules := [DiscoveryAudit.Schedule.terminal terminal]}
   pure (some (← auditRenderedSelection receipt discovery prepared rendered observed trail))
 
+/-- A positive whole-Work child can be reused before lexical or numerical
+discovery. Negative child reads are not a complete global miss: they fall
+through, including structured aliases absent from the finite edge domain. -/
+def indexedIdentifiedRoot (selection : Config.Selection)
+    (snapshots : List (Option Persistence.Store.Snapshot)) (current : String)
+    (delivered : List String) (refreshSources : Bool := false)
+    (receipt : Option String := none) (staged : List Value := []) (stagedVisible : Bool := true) :
+    IO (Option (Option Handoff)) := do
+  let started ← IO.monoMsNow
+  let sources := (snapshots.filterMap id).toArray
+  if sources.isEmpty then return none
+  let readers ← Persistence.Store.NodeReaders.new sources
+  let mut persistent : List UnionEdge := []
+  for source in List.finRange sources.size do
+    let edges ← (readers.at source).unions (← Persistence.Store.authority sources[source])
+    persistent := persistent ++ edges.map (·.edge)
+  let some classes := WorkClassLookup.prepare? persistent [] |
+    throw (IO.userError "current original Work class is invalid")
+  let originals ← readers.classOwners classes current.toUTF8
+  if originals.isEmpty then return none
+  let currentValue := Value.text current
+  let emptyView : RunView := {graph := {}, quotient := classes.checked.quotient, localUnions := []}
+  let children ← IO.mkRef ({} : Std.HashMap Value Persistence.Store.ChildObservation)
+  let lookups ← (List.finRange sources.size).mapM fun source => do
+    let demand ← Persistence.Store.DemandTopology.new (readers.at source)
+    demand.childLookup emptyView (some fun observed => children.modify (·.insert observed.requested observed))
+  let mut hits : List Matcher.Match := []
+  let mut provenance : List (Value × List SourceEvidence.Record) := []
+  let mut observed : List SelectionAudit.Admission := []
+  for (source, original) in originals do
+    let mut child := false
+    for lookup in lookups do
+      if ← lookup original.edge.work then
+        child := true
+        break
+    unless child do continue
+    let matched := Matcher.Match.identified currentValue original.edge persistent
+      (by simpa only [currentValue, Value.text, List.append_nil] using original.generated) true
+    hits := hits ++ [matched]
+    let some childObservation := (← children.get)[original.edge.work]? |
+      throw (IO.userError "recognized child has no original indexed witness")
+    let admission : SelectionAudit.Admission := {
+      matched
+      runLocal := []
+      child := childObservation.encode
+      inquiry := currentValue
+      nomination := none
+      schedule := some 0}
+    observed := admission :: observed
+    let some id ← Persistence.Store.findNode? sources[source] original.edge.relation |
+      throw (IO.userError "recognized owner lost its original source")
+    let records ← (readers.at source).sources id
+    let records := if records.isEmpty then [SourceEvidence.unverified] else records
+    let previous := (provenance.find? (·.1 == original.edge.relation)).map Prod.snd |>.getD []
+    provenance := (original.edge.relation, (previous ++ records).eraseDups) ::
+      provenance.filter (·.1 != original.edge.relation)
+  if hits.isEmpty then return none
+  let graph : WorkGraph := {outcomes := hits.map (·.edge)}
+  let view : RunView := {graph, quotient := classes.checked.quotient, localUnions := []}
+  let some terminal := Matcher.TerminalRoot.check? view currentValue current hits | return none
+  let discovery := terminal.discovery persistent classes.checked.generated Matcher.LocalUnionOrigins.empty
+  let prepared : {extraction : Extraction // extraction = Matcher.extraction discovery} :=
+    ⟨Matcher.extraction discovery, rfl⟩
+  let rendered := renderAutomatic staged selection.handoffChars current delivered true stagedVisible discovery prepared
+    (provenance := provenance) (refreshSources := refreshSources) (byteBudget := selection.handoffBytes)
+  let rendered := rendered.map fun handoff => {handoff with reason := handoff.reason ++ " producer=work-class"}
+  let trail : DiscoveryAudit.Trail := {current := some 0, schedules := [DiscoveryAudit.Schedule.terminal terminal]}
+  let result ← auditRenderedSelection receipt discovery prepared rendered observed trail
+  Receipt.observe receipt "work-class-root" (Json.mkObj [
+    ("sourceCount",toJson sources.size),("originalOwners",toJson originals.length),
+    ("recognizedChildren",toJson hits.length),("semanticRequested",toJson false),
+    ("elapsedMs",toJson ((← IO.monoMsNow)-started)),
+    ("completed",toJson (result.map (·.completed) |>.getD 0)),
+    ("blocksBeforeFreshness",toJson (result.any (·.blocksCurrent)))])
+  return some result
+
 /-- A loaded row carries the production compiler certificate with its owner.
 There is no second map which can omit or substitute the row's candidate. -/
 structure IndexedOwner where
-  ordinal : Nat
   candidate : Matcher.Candidate
   compiled : Matcher.Corpus.compileCandidate LogicalText.logicalNormalizer candidate.edge = some candidate
 
 structure IndexedOwners where
-  owners : List IndexedOwner := []
+  owners : Std.TreeMap Nat IndexedOwner := {}
+  /-- Every raw-admitted Work keeps its original ordinal even when its result
+  is deferred. This is the quotient/topology domain, not Outcome authority. -/
+  works : Std.TreeMap Nat Value := {}
   frequencies : Std.HashMap String Nat := {}
   coverage : Matcher.GeometryMemo.Cache := {}
   ranks : Matcher.RankMemo.Prepared := {}
@@ -4830,11 +6709,22 @@ structure IndexedOwners where
   topology : Option (List AllEdge) := none
   subworks : List Value := []
 
+def IndexedOwners.rows (state : IndexedOwners) : List IndexedOwner :=
+  state.owners.values
+
+/-- The original publication ordinal is the sole key. Its checked tree
+supplies stable original order without a second list or an ordinal field. -/
+theorem IndexedOwners.original_order (state : IndexedOwners) :
+    state.owners.toList.Pairwise (fun a b => compare a.1 b.1 = .lt) :=
+  Std.TreeMap.ordered_keys_toList
+
 def IndexedOwners.graph (owners : IndexedOwners) (all : List AllEdge) : WorkGraph :=
-  { all, outcomes := owners.owners.map (·.candidate.edge) }
+  { all, outcomes := owners.rows.map (·.candidate.edge) }
 
 def IndexedOwners.candidates (owners : IndexedOwners) : List Matcher.Candidate :=
-  owners.owners.map (·.candidate)
+  owners.rows.map (·.candidate)
+
+def IndexedOwners.workRoots (state : IndexedOwners) : List Value := state.works.values
 
 /-- Equality compares Work and topology, not each owner's result bytes.
 Explicit Union endpoints are added by the kernel itself. Keep original
@@ -4851,7 +6741,7 @@ theorem quotientWorkRoots_contains_work (all : List AllEdge) (outcomes : List Ou
 /-- The exact list supplied to scoring is the compiler output for all loaded
 owners, in the same order. This follows from each row's dependent certificate. -/
 theorem IndexedOwners.candidates_exact (owners : IndexedOwners) :
-    owners.candidates = (owners.owners.map (·.candidate.edge)).filterMap
+    owners.candidates = (owners.rows.map (·.candidate.edge)).filterMap
       (Matcher.Corpus.compileCandidate LogicalText.logicalNormalizer) := by
   have exactRows (rows : List IndexedOwner) :
       rows.map (·.candidate) = (rows.map (·.candidate.edge)).filterMap
@@ -4859,7 +6749,7 @@ theorem IndexedOwners.candidates_exact (owners : IndexedOwners) :
     induction rows with
     | nil => rfl
     | cons row rest ih => simp [row.compiled, ih]
-  exact exactRows owners.owners
+  exact exactRows owners.rows
 
 theorem IndexedOwners.atom_outcomes (owners : IndexedOwners) (all : List AllEdge) :
     ∀ edge ∈ (owners.graph all).outcomes,
@@ -4877,14 +6767,15 @@ def IndexedOwners.retain (state : IndexedOwners) (ordinal : Nat) (work : Matcher
   let preparedBody := Matcher.Corpus.OutcomeMemo.prepare state.outcomePatterns work.edge.outcome
   let candidate := Matcher.Corpus.OutcomeMemo.finish work preparedBody.compiled
   let row : IndexedOwner := {
-    ordinal, candidate
+    candidate
     compiled := by
       have accepted := Matcher.Corpus.finishCandidate_compiled prepared
       rw [← Matcher.Corpus.OutcomeMemo.finish_exact work preparedBody.compiled] at accepted
       rw [Matcher.Corpus.compileCandidate_owner accepted]
       exact accepted }
   {state with
-    owners := (row :: state.owners).mergeSort (fun a b => a.ordinal ≤ b.ordinal)
+    owners := state.owners.insert ordinal row
+    works := state.works.insert ordinal work.edge.work
     outcomePatterns := preparedBody.cache}
 
 /-- Required original projection owners have already been selected by Match.
@@ -4892,7 +6783,7 @@ They are resolved directly and retain the complete compiler certificate. -/
 def IndexedOwners.load (ordinalOf : Nat → IO Nat) (readOwner : Nat → IO OutcomeEdge)
     (state : IndexedOwners) (id : Nat) : IO IndexedOwners := do
   let ordinal ← ordinalOf id
-  if state.owners.any (fun row => row.ordinal == ordinal) then return state
+  if state.owners.contains ordinal then return state
   let owner ← readOwner id
   match prepared : Matcher.Corpus.compileWorkCandidate LogicalText.logicalNormalizer owner with
   | none => throw (IO.userError "indexed candidate has no textual Work")
@@ -4903,29 +6794,40 @@ def IndexedOwners.load (ordinalOf : Nat → IO Nat) (readOwner : Nat → IO Outc
 /-- The rejected path reads only original Work/occurrence metadata. Accepted
 owners are hydrated and must agree before the shallow compilation can acquire
 any Outcome authority; there is no fake edge or unchecked candidate flag. -/
+structure CompiledWork where
+  origin : Persistence.Store.WorkOrigin
+  view : Matcher.WorkView
+  compiled : Matcher.WorkView.compile LogicalText.logicalNormalizer origin.work origin.native = some view
+
 def IndexedOwners.loadWork (ordinalOf : Nat → IO Nat)
-    (readWork : Nat → IO Persistence.Store.WorkOrigin) (readOwner : Nat → IO OutcomeEdge)
-    (state : IndexedOwners) (id : Nat) (admit : Nat → Matcher.WorkView → IO Bool) :
+    (readWork : Nat → IO CompiledWork) (readOwner : Nat → IO OutcomeEdge)
+    (confirm : List UnionEdge → IO Unit)
+    (state : IndexedOwners) (id : Nat)
+    (admit : Nat → Matcher.WorkView → IO WorkInference.Decision) :
     IO IndexedOwners := do
   let ordinal ← ordinalOf id
-  if state.owners.any (fun row => row.ordinal == ordinal) then return state
-  let origin ← readWork id
-  match prepared : Matcher.WorkView.compile LogicalText.logicalNormalizer origin.work origin.native with
-  | none => throw (IO.userError "indexed candidate has no textual Work")
-  | some view =>
-      unless (← admit ordinal view) do return state
+  if state.owners.contains ordinal then return state
+  let loaded ← readWork id
+  let origin := loaded.origin
+  let view := loaded.view
+  match ← admit ordinal view with
+  | .reject => return state
+  | .defer => return {state with works := state.works.insert ordinal origin.work}
+  | .hydrate proposals =>
       let owner ← readOwner id
       if agrees : owner.work = origin.work ∧ Matcher.nativeOutcome owner = origin.native then
         have compiled : Matcher.WorkView.compile LogicalText.logicalNormalizer owner.work
             (Matcher.nativeOutcome owner) = some view := by
           rw [agrees.1, agrees.2]
-          exact prepared
+          exact loaded.compiled
         let work : Matcher.Candidate := {
           edge := owner, work := view.pattern, workPatterns := view.patterns,
           outcome := none, native := view.native }
         have accepted : Matcher.Corpus.compileWorkCandidate LogicalText.logicalNormalizer work.edge = some work :=
           Matcher.Corpus.compiled_work_view_candidate compiled
-        pure (state.retain ordinal work accepted)
+        let retained := state.retain ordinal work accepted
+        confirm proposals
+        pure retained
       else throw (IO.userError "Work origin disagrees with its original owner")
 
 /-- Preserve the semantic provider's summary-first, then child ordering using
@@ -5047,6 +6949,35 @@ def fenceAdvisoryReuse (frontiers : List AdvisoryFrontier) (question : String)
         frontiers.map (advisoryFrontierKey question)).eraseDups}
     else handoff)
 
+def IndexedSemanticNominations.fromProjection (result : OwnerProjection.Result Nat Value) :
+    IndexedSemanticNominations := {
+  durable := result.durable, staged := result.staged
+  durableWindows := result.durableWindows, stagedWindows := result.stagedWindows
+  durableRanking := result.durableRanking, stagedRanking := result.stagedRanking
+  presentationOrder := result.presentationOrder, focused := result.focused }
+
+def IndexedSemanticNominations.toProjection (result : IndexedSemanticNominations) :
+    OwnerProjection.Result Nat Value := {
+  durable := result.durable, staged := result.staged
+  durableWindows := result.durableWindows, stagedWindows := result.stagedWindows
+  durableRanking := result.durableRanking, stagedRanking := result.stagedRanking
+  presentationOrder := result.presentationOrder, focused := result.focused }
+
+theorem IndexedSemanticNominations.projection_roundtrip (result : IndexedSemanticNominations) :
+    fromProjection (toProjection result) = result := by cases result; rfl
+
+theorem IndexedSemanticNominations.projection_preserved (result : OwnerProjection.Result Nat Value) :
+    toProjection (fromProjection result) = result := by cases result; rfl
+
+/-- Resolve the same checked request document through its closed source
+array. The accumulator cannot make a foreign source or window authoritative. -/
+def resolveSemanticOwner {σ : Type} (owner : σ → Sum Nat Value) (table : Array σ)
+    (missing : String) {documents : List Persistence.Store.SearchDocument}
+    (nomination : SemanticMatcher.IndexedNomination documents) :
+    IO (OwnerProjection.Choice Nat Value) := do
+  let some source := table[nomination.document.owner]? | throw (IO.userError missing)
+  pure (owner source, nomination.indices)
+
 /-- Unpublished owners participate in the same ordered provider corpus, but
 are not persisted as shared evidence or mistaken for a DB owner. Request
 ordinals resolve through this closed source table, including bounded repairs. -/
@@ -5055,6 +6986,8 @@ def indexedSemanticNominationsUsing (snapshot : Persistence.Store.Snapshot)
     (stagedChildren : Std.HashSet Value) (command : List String) (current : String)
     (staged : List Matcher.Candidate := []) (receipt : Option String := none) :
     IO (Option IndexedSemanticNominations) := do
+  let lexicalPosting ← if documents.isEmpty then pure (fun _ => pure ([],0))
+    else LexicalReads.strictLookup snapshot receipt
   let stagedSources := staged.map fun candidate =>
     let text := SemanticMatcher.candidateText candidate
     IndexedSemanticSource.staged candidate (SearchRank.windows text).toArray
@@ -5076,7 +7009,7 @@ def indexedSemanticNominationsUsing (snapshot : Persistence.Store.Snapshot)
   let mut postings : Std.HashMap String (Std.HashSet Nat) := {}
   let mut frequencies : Std.HashMap String Nat := {}
   for unit in SearchRank.terms current do
-    let (owners, count) ← Persistence.Store.searchPosting snapshot unit
+    let (owners, count) ← lexicalPosting unit
     postings := postings.insert unit (Std.HashSet.ofList owners)
     let added := stagedSources.filter fun source => match source with
       | .staged _ _ terms => terms.contains unit
@@ -5100,31 +7033,13 @@ def indexedSemanticNominationsUsing (snapshot : Persistence.Store.Snapshot)
         pure text
   let some indices ← SemanticMatcher.nominateIndexed command current requestDocuments lexical anchors readWindow false receipt |
     return none
-  let mut found : IndexedSemanticNominations := {}
-  for nomination in indices.related do
-    let some source := sourceTable[nomination.document.owner]? | throw (IO.userError "foreign staged semantic nomination")
-    match source with
-    | .stored document => found := {found with
-        durable := found.durable ++ [document.owner]
-        durableWindows := found.durableWindows ++ [(document.owner, nomination.indices)]}
-    | .staged candidate .. => found := {found with
-        staged := found.staged ++ [candidate.edge.relation]
-        stagedWindows := found.stagedWindows ++ [(candidate.edge.relation, nomination.indices)]}
-  for nomination in indices.ranking do
-    let some source := sourceTable[nomination.document.owner]? |
-      throw (IO.userError "foreign ranked semantic source")
-    match source with
-    | .stored document => found := {found with
-        durableRanking := found.durableRanking ++ [document.owner]
-        durableWindows := if found.durableWindows.any (·.1 == document.owner) || nomination.indices.isEmpty
-          then found.durableWindows else found.durableWindows ++ [(document.owner, nomination.indices)]
-        presentationOrder := found.presentationOrder ++ [.inl document.owner]}
-    | .staged candidate .. => found := {found with
-        stagedRanking := found.stagedRanking ++ [candidate.edge.relation]
-        stagedWindows := if found.stagedWindows.any (·.1 == candidate.edge.relation) || nomination.indices.isEmpty
-          then found.stagedWindows else found.stagedWindows ++ [(candidate.edge.relation, nomination.indices)]
-        presentationOrder := found.presentationOrder ++ [.inr candidate.edge.relation]}
-  pure (some found)
+  let owner : IndexedSemanticSource → Sum Nat Value := fun source => match source with
+    | .stored document => .inl document.owner
+    | .staged candidate .. => .inr candidate.edge.relation
+  (some ∘ IndexedSemanticNominations.fromProjection) <$>
+    OwnerProjection.legacyIO {} indices.related indices.ranking
+    (resolveSemanticOwner owner sourceTable "foreign staged semantic nomination")
+    (resolveSemanticOwner owner sourceTable "foreign ranked semantic source")
 
 def semanticChildIds (workIds : Std.HashSet Nat) (links : List (Nat × List Nat)) : Std.HashSet Nat :=
   Std.HashSet.ofList ((links.filter fun link => workIds.contains link.1).flatMap Prod.snd)
@@ -5180,16 +7095,56 @@ def headerSemanticNominations (snapshot : Persistence.Store.Snapshot)
   let childIds ← savedSemanticChildren snapshot workIds
   indexedSemanticNominationsUsing snapshot documents childIds {} command current [] receipt
 
+/-- The normal stored producer sends one closed source scope, not every owner
+or window. Original admission checks happen in the client and normal reader;
+the bounded numerical ranking remains advisory throughout. -/
+def keyedSemanticNominations (snapshot : Persistence.Store.Snapshot)
+    (command : List String) (current : String) (staged : List Matcher.Candidate := [])
+    (receipt : Option String := none) : IO (Option IndexedSemanticNominations) := do
+  let some nominated ← KeyedSearchClient.nominate command #[snapshot] current receipt | return none
+  let choice := fun row : KeyedProtocol.ScopedChoice #[snapshot] => row.choice
+  let stored : IndexedSemanticNominations := {
+    durable := nominated.related.map (fun row => (choice row).owner)
+    durableRanking := nominated.ranked.map (fun row => (choice row).owner)
+    durableWindows := nominated.ranked.filterMap fun row =>
+      let original := choice row
+      if original.windows.isEmpty then none else some (original.owner,original.windows.map (·.position))
+    presentationOrder := nominated.ranked.map (fun row => .inl (choice row).owner) }
+  if staged.isEmpty then return some stored
+  -- Unpublished text is a separate, already bounded local domain. No stored
+  -- catalogue is reopened to combine it with the persistent nominations.
+  let some unpublished ← indexedSemanticNominationsUsing snapshot [] {} {} command current staged receipt | return none
+  Receipt.observe receipt "keyed-staged" (Json.mkObj [
+    ("candidates",toJson staged.length),("related",toJson unpublished.staged.length)])
+  return some { stored with
+    staged := unpublished.staged
+    stagedRanking := unpublished.stagedRanking
+    stagedWindows := unpublished.stagedWindows
+    presentationOrder := stored.presentationOrder ++ unpublished.presentationOrder }
+
 def indexedSemanticOwners (snapshot : Persistence.Store.Snapshot) (all : List AllEdge)
     (command : List String) (current : String) : IO (Option (List Nat)) := do
   pure ((← indexedSemanticNominations snapshot all command current).map (·.durable))
 
 /-- Adapters supply only pinned source readers and exact global statistics.
 One discovery controller is shared by single and overlapping source sets. -/
+def synapticRoots (ranking : List Value) (nominated : List OutcomeEdge) : List (Value × Nat) :=
+  ranking.zipIdx.filter fun (owner, _) => nominated.any (·.relation == owner)
+
+theorem synaptic_roots_are_nominated (ranking : List Value) (nominated : List OutcomeEdge)
+    (root : Value × Nat) (present : root ∈ synapticRoots ranking nominated) :
+    nominated.any (·.relation == root.1) = true :=
+  (List.mem_filter.mp present).2
+
 structure IndexedContext where
+  synaptic : Array Synapses.Recommend.Prepared := #[]
   receipt : Option String := none
+  onSemanticReady : IO Unit := pure ()
   all : List AllEdge
   persistent : List UnionEdge
+  identityOwners : Option ((runLocal : List UnionEdge) →
+    (prepared : WorkClassLookup.Prepared persistent runLocal) → (query : ByteArray) →
+      IO (List (WorkClassLookup.Owner prepared query))) := none
   outcomeCount : Nat
   population : Nat
   semanticPopulation : Nat
@@ -5320,14 +7275,14 @@ structure MembershipDemand (saved staged : List Matcher.Candidate) where
   stagedCovered : ∀ candidate ∈ staged, candidate.edge.work ∈ works
 
 def membershipDemand (saved staged : List Matcher.Candidate) : MembershipDemand saved staged := {
-  works := ((saved ++ staged).map (·.edge.work)).eraseDups
+  works := hashDistinct ((saved ++ staged).map (·.edge.work))
   savedCovered := by
     intro candidate present
-    exact List.mem_eraseDups.mpr (List.mem_map.mpr
+    exact (HashDistinct.mem _ _).mpr (List.mem_map.mpr
       ⟨candidate, List.mem_append_left _ present, rfl⟩)
   stagedCovered := by
     intro candidate present
-    exact List.mem_eraseDups.mpr (List.mem_map.mpr
+    exact (HashDistinct.mem _ _).mpr (List.mem_map.mpr
       ⟨candidate, List.mem_append_right _ present, rfl⟩)
 }
 
@@ -5335,6 +7290,33 @@ theorem membership_demand_covers_staged (saved staged : List Matcher.Candidate)
     (candidate : Matcher.Candidate) (present : candidate ∈ staged) :
     candidate.edge.work ∈ (membershipDemand saved staged).works :=
   (membershipDemand saved staged).stagedCovered candidate present
+
+/-- A full relation value decides membership after the hash lookup.
+This counts projected owners only; it does not filter the matching domain. -/
+def projectedOutcomeCount (original projected : List OutcomeEdge) : Nat :=
+  let known := Std.HashSet.ofList (original.map (·.relation))
+  (projected.filter fun edge => !known.contains edge.relation).length
+
+theorem projectedOutcomeCount_exact (original projected : List OutcomeEdge) :
+    projectedOutcomeCount original projected =
+      (projected.filter fun edge =>
+        !(original.any fun saved => saved.relation == edge.relation)).length := by
+  unfold projectedOutcomeCount
+  dsimp only
+  apply congrArg List.length
+  apply List.filter_congr
+  intro edge _
+  rw [Std.HashSet.contains_ofList, List.contains_map]
+  exact congrArg Bool.not (List.any_congr rfl (fun _ => BEq.comm))
+
+/-- Child membership depends on All edges alone. Do not materialize
+every loaded Outcome merely to project this independent topology field. -/
+def sourceSubworks (all : List AllEdge) : List Value :=
+  hashDistinct (all.flatMap (·.children))
+
+theorem sourceSubworks_exact (all : List AllEdge) (outcomes : List OutcomeEdge) :
+    sourceSubworks all = ({all, outcomes} : WorkGraph).subworks :=
+  HashDistinct.reference _
 
 /-- Multi-pass discovery over a pinned indexed source. Newly exposed Work
 gets its own complete postings; neither unselected bodies nor an archive-sized
@@ -5348,6 +7330,13 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (reuseSemantic : SemanticReuse := fun _ => pure none) (meaningQuery : Option String := none)
     (recommendLexical : Bool := false) :
     IO (Option Handoff) := do
+  let counters ← DiscoveryCounters.create source.receipt
+  let _ := savedRanks
+  let _ := rankReader
+  let some classOwners := source.identityOwners |
+    throw (IO.userError "discovery requires an original Work-class reader")
+  let countedOwner := fun id => DiscoveryCounters.timed counters "owner" (source.readOwner id)
+  let countedOrdinal := fun id => DiscoveryCounters.timed counters "ordinal" (source.ordinal id)
   let tracePath ← IO.getEnv "EGGSHELL_HANDOFF_TRACE"
   let traceStart ← IO.monoMsNow
   let trace := fun (label : String) => do
@@ -5381,8 +7370,10 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       | some command =>
           let some owners ← source.semantic all command referenceQuery stagedCandidates |
             return some pendingSearch
+          source.onSemanticReady
           if !owners.hasSourcePositions then
-            if let some reused ← reuseSemantic owners then return reused
+            if source.synaptic.all (·.shared.isNone) then
+              if let some reused ← reuseSemantic owners then return reused
           pure owners
       | none =>
           -- A proposed native probe alone is not a new advisory question.
@@ -5396,39 +7387,20 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   trace "semantic nominations"
   let matchedNominations := discoveryNominations native semanticOwners
   let matchingIds := matchedNominations.durable
-  let semanticOrdinals ← matchingIds.mapM fun id => do
-    source.ordinal id
-  let retainedRanks ← IO.mkRef ([] : Matcher.RankMemo.Saved)
-  let selectionReader ← rankReader.mapM (fun reader =>
-    Matcher.RankMemo.Reader.new reader.snapshot .selection)
-  let retainedSelections ← IO.mkRef ({ prepared := ⟨{}, 0, 0⟩ } : Matcher.GeometryMemo.Persistent)
-  let contextReader ← rankReader.mapM (fun reader =>
-    Matcher.RankMemo.Reader.new reader.snapshot .context)
-  let retainedContext ← IO.mkRef ({} : Matcher.GeometryMemo.Context.Prepared)
-  let checkpoint ← if staged.isEmpty then
-    selection.write.mapM (fun writable => DiscoveryMemo.Publisher.new writable.path)
-    else pure none
-  let retainedSaturation ← IO.mkRef (none : Option SaturationMemo.Saved)
   let admissionAudit ← source.receipt.mapM fun _ => IO.mkRef ([] : List SelectionAudit.Admission)
   let traceAudit ← source.receipt.mapM fun _ => IO.mkRef ({} : DiscoveryAudit.Trail)
-  let saveBoundary := do
-    if let some checkpoint := checkpoint then
-      checkpoint.checkpoint {
-        ranks := ← retainedRanks.get
-        selections := (← retainedSelections.get).saved
-        contexts := (← retainedContext.get).saved
-        saturation := ← retainedSaturation.get }
   let sourceOutcomes := fun state : IndexedOwners =>
-    state.owners.map (·.candidate.edge) ++ stagedGraph.outcomes
+    state.rows.map (·.candidate.edge) ++ stagedGraph.outcomes
   let sourceAll := fun state : IndexedOwners => state.topology.getD all
-  let graph := fun state : IndexedOwners => ({ all := sourceAll state, outcomes := sourceOutcomes state } : WorkGraph)
-  let corpusSubworks := fun state : IndexedOwners => (graph state).subworks ++ state.subworks
+  let sourceWorkRoots := fun state : IndexedOwners =>
+    state.workRoots ++ stagedGraph.outcomes.map (·.work)
+  let corpusSubworks := fun state : IndexedOwners => sourceSubworks (sourceAll state) ++ state.subworks
   let prepare := fun (state : IndexedOwners) (runLocal : List UnionEdge) (runAll : List AllEdge) => do
     match source.prepareTopology with
     | none => pure state
     | some read =>
         let requested := topologyDemand
-          (currentValue :: (sourceOutcomes state).map (·.work) ++
+          (currentValue :: sourceWorkRoots state ++
             runLocal.flatMap (fun edge => [edge.left, edge.right]))
           (stagedGraph.all ++ runAll)
         let topology ← read (persistent ++ runLocal) requested.works
@@ -5437,138 +7409,83 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     some (projected.all.length - (sourceAll state).length +
       (source.allCount.map (· + stagedGraph.all.length)).getD (sourceAll state).length +
       outcomeCount + stagedGraph.outcomes.length +
-      (projected.outcomes.filter fun edge =>
-        !((sourceOutcomes state).any fun original => original.relation == edge.relation)).length + 1)
+      projectedOutcomeCount (sourceOutcomes state) projected.outcomes + 1)
   let evaluate := fun (state : IndexedOwners) (view : RunView) (tasks : List Value) => do
     let mut state := state
-    let mut hits := []
+    let mut hits : List Matcher.Match := []
     let children ← IO.mkRef ({} : Std.HashMap Value Persistence.Store.ChildObservation)
-    let observe := admissionAudit.map fun _ observation =>
-      children.modify (·.insert observation.requested observation)
-    let membership ← source.childMembership.mapM (fun prepare => prepare view observe)
+    let originalMembership ← source.childMembership.mapM (fun prepare =>
+      prepare view (some fun observed => children.modify (·.insert observed.requested observed)))
+    let some classes := WorkClassLookup.prepare? persistent view.localUnions |
+      throw (IO.userError "current generated Work class is invalid")
     for task in tasks do
-      let some text := Matcher.atomText? task | continue
-      let taskNative := task == currentValue && native
-      let query := Matcher.CompiledDemand.make LogicalText.logicalNormalizer text taskNative
-      let ids ← source.surfaces query.pattern.surfaces.toList
-      let knownFrequencies ← IO.mkRef state.frequencies
-      let knownCoverage ← IO.mkRef state.coverage
-      let knownRanks ← IO.mkRef state.ranks
-      let admit := fun (ordinal : Nat) (work : Matcher.WorkView) => do
-        -- Independent semantic nominations retain their complete payload,
-        -- including owners without an intrinsic Work surface alignment.
-        if task == currentValue && semanticOrdinals.contains ordinal then return true
-        let known ← knownFrequencies.get
-        let units := Matcher.Corpus.workScoringTerms work query
-        let read ← readDemandFrequencies source.frequencies known units
-        let known := read.table
-        knownFrequencies.set known
-        let durable : Matcher.Corpus := {
-          candidates := [], population, frequency := fun unit => known.getD unit 0
-          subworks := corpusSubworks state, parents := sourceAll state }
-        let corpus := durable.appendCandidates stagedCandidates
-        let previousCoverage ← knownCoverage.get
-        let requested := Matcher.GeometryMemo.inputsWork corpus work text taskNative query
-        let ranks ← Matcher.GeometryMemo.prepareRanksFromM rankReader (← knownRanks.get)
-          previousCoverage savedRanks requested
-        let selection ← Matcher.GeometryMemo.prepareUsingM previousCoverage ranks.cache
-          selectionReader (← retainedSelections.get) requested
-        retainedSelections.set {selection with prepared := ⟨{}, 0, 0⟩}
-        let prepared := selection.prepared
-        let coverage := prepared.cache.fold (fun known key entry => known.insert key entry) previousCoverage
-        knownCoverage.set coverage
-        knownRanks.set ranks
-        pure (!(work.alignments (Matcher.GeometryMemo.provider coverage)
-          view.quotient corpus task query.pattern query.workPatterns false taskNative).isEmpty)
-      for id in (ids ++ if task == currentValue then matchingIds else []).eraseDups do
-        state ← IndexedOwners.loadWork source.ordinal source.readWork source.readOwner state id admit
-      if let some membership := membership then
-        let mut subworks := state.subworks
-        let requested := membershipDemand state.candidates stagedCandidates
-        for work in requested.works do
-          -- A new alias may grant membership after an earlier negative read.
-          if ← membership work then
-            unless subworks.contains work do
-              subworks := work :: subworks
-        state := {state with subworks}
-      let frequencies ← knownFrequencies.get
-      let coverage ← knownCoverage.get
-      let ranks ← knownRanks.get
-      state := { state with frequencies, coverage, ranks }
-      let candidates := state.candidates
-      let semantic : Matcher.SemanticNominations := {
-        related := if task == currentValue then state.owners.filterMap (fun row =>
-          if semanticOrdinals.contains row.ordinal then some row.candidate.edge.relation else none) ++ matchedNominations.staged else [] }
-      -- All Work comparisons, including decoded native clauses, precede
-      -- context grounding. Result words do not expand this read domain.
-      let units := Matcher.Corpus.workTerms (candidates ++ stagedCandidates) query
-      let read ← readDemandFrequencies source.frequencies state.frequencies units
-      state := { state with frequencies := read.table }
-      let durableCorpus : Matcher.Corpus := {
-        candidates, population, frequency := fun unit => state.frequencies.getD unit 0
-        subworks := corpusSubworks state, parents := sourceAll state }
-      let corpus := durableCorpus.appendCandidates stagedCandidates
-      let requested := Matcher.GeometryMemo.inputsPrepared corpus text semantic taskNative query
-      let ranks ← Matcher.GeometryMemo.prepareRanksFromM rankReader state.ranks state.coverage savedRanks requested
-      let selection ← Matcher.GeometryMemo.prepareUsingM state.coverage ranks.cache
-        selectionReader (← retainedSelections.get) requested
-      retainedSelections.set {selection with prepared := ⟨{}, 0, 0⟩}
-      let coverage := selection.prepared
-      state := { state with coverage := coverage.cache, ranks }
-      let prepared := Matcher.prepareInUsing LogicalText.logicalNormalizer
-        (Matcher.GeometryMemo.provider coverage.cache) view.quotient corpus task text taskNative query semantic
-      let effectiveEvidence := if task == currentValue then evidence else none
-      let contextUnits := Matcher.contextTerms prepared effectiveEvidence.isSome
-      let contextRead ← readDemandFrequencies source.frequencies state.frequencies contextUnits
-      state := { state with frequencies := contextRead.table }
-      let groundedCorpus := ({ durableCorpus with
-        frequency := fun unit => contextRead.table.getD unit 0 } : Matcher.Corpus).appendCandidates stagedCandidates
-      let (grounded, context) ← Matcher.GeometryMemo.Context.groundM prepared groundedCorpus
-        taskNative effectiveEvidence contextReader (← retainedContext.get)
-      retainedContext.set context
-      -- Carry the equality certificate on the actual returned matches. The
-      -- full matcher is a proof specification here and is erased at runtime.
-      let found : { rows : List Matcher.Match // rows =
-          Matcher.findInUsing LogicalText.logicalNormalizer
-            (Matcher.demandProvider LogicalText.logicalNormalizer text taskNative query)
-            (Matcher.GeometryMemo.provider coverage.cache) view.quotient groundedCorpus task text
-            effectiveEvidence semantic taskNative } := ⟨
-        grounded.val, by
-          rw [grounded.property]
-          refine Matcher.prepareAndGround_exact LogicalText.logicalNormalizer
-            (Matcher.GeometryMemo.provider coverage.cache) view.quotient corpus groundedCorpus task text
-            taskNative query effectiveEvidence semantic rfl rfl rfl ?_
-          intro unit member
-          change read.table.getD unit 0 + _ = contextRead.table.getD unit 0 + _
-          rw [contextRead.preserves unit (read.complete unit member)]⟩
-      hits := hits ++ found.val
+      let .atom bytes := task | continue
+      -- Relatedness enters only this advisory constructor. It does not need
+      -- a Work alignment, a coverage score, or a proposed equality.
+      let mut taskHits : List Matcher.Match := []
+      if task == currentValue && evidence.isNone then
+        let nominated ← matchingIds.mapM fun id => do pure (← countedOrdinal id, id)
+        for (_, id) in nominated.mergeSort (fun left right => left.1 ≤ right.1) do
+          state ← IndexedOwners.load countedOrdinal countedOwner state id
+          taskHits := taskHits ++ [Matcher.Match.nominated task (← countedOwner id)]
+        for candidate in stagedCandidates do
+          if matchedNominations.staged.contains candidate.edge.relation then
+            taskHits := taskHits ++ [Matcher.Match.nominated task candidate.edge]
+      if evidence.isNone then
+        -- This query has no recommendation K. Every original owner in the
+        -- generated class remains eligible for source/child verification.
+        for original in ← DiscoveryCounters.timed counters "work-class-owners"
+            (classOwners view.localUnions classes bytes) do
+          match compiled : Matcher.Corpus.compileWorkCandidate LogicalText.logicalNormalizer original.edge with
+          | none => throw (IO.userError "class owner has no textual Work")
+          | some candidate =>
+              have ownerSame := Matcher.Corpus.compileWorkCandidate_owner compiled
+              state := state.retain original.ordinal candidate (by rw [ownerSame]; exact compiled)
+          let savedChild ← match originalMembership with
+            | some lookup => lookup original.edge.work
+            | none => pure false
+          let child := savedChild || (corpusSubworks state).any
+            (view.quotient.toEquality.same original.edge.work)
+          if child && !state.subworks.contains original.edge.work then
+            state := {state with subworks := original.edge.work :: state.subworks}
+          let identified := Matcher.Match.identified (.atom bytes) original.edge
+            (persistent ++ view.localUnions) original.generated child
+          taskHits := taskHits ++ [identified]
+        -- Pending observations are actual source rows in this chat. They
+        -- use the same generated class and the actual staged All relation.
+        for candidate in stagedCandidates do
+          if same : classes.checked.quotient.toEquality.same task candidate.edge.work = true then
+            let savedChild ← match originalMembership with
+              | some lookup => lookup candidate.edge.work
+              | none => pure false
+            let child := savedChild || (corpusSubworks state).any
+              (view.quotient.toEquality.same candidate.edge.work)
+            if child && !state.subworks.contains candidate.edge.work then
+              state := {state with subworks := candidate.edge.work :: state.subworks}
+            taskHits := taskHits ++ [Matcher.Match.identified task candidate.edge
+              (persistent ++ view.localUnions) (classes.checked.generated _ _ same) child]
+      taskHits := if enableLocalUnion then taskHits else
+        taskHits.map fun matched => {matched with retrieved := true}
       if let some audit := admissionAudit then
-        let children ← children.get
+        let corpus : Matcher.Corpus := {
+          candidates := state.candidates, population,
+          frequency := fun _ => 0,
+          subworks := corpusSubworks state, parents := sourceAll state}
+        let observed ← children.get
         let schedule := ((← traceAudit.mapM (·.get)).getD {}).current
-        audit.modify fun previous => found.val.foldl (fun previous matched =>
-          let matched := if enableLocalUnion then matched else {matched with retrieved := true}
-          {(SelectionAudit.Admission.observe view currentValue groundedCorpus children matched) with schedule} :: previous) previous
-      retainedRanks.set state.ranks.saved
-      saveBoundary
-    for matched in hits do
-      if matched.automatic then
-        if let some id ← source.liveOwner matched.projectedEdge.relation then
-          state ← IndexedOwners.load source.ordinal source.readOwner state id
-    retainedRanks.set state.ranks.saved
+        for matched in taskHits do
+          audit.modify ({(SelectionAudit.Admission.observe view currentValue corpus observed matched)
+            with schedule} :: ·)
+      hits := hits ++ taskHits
     pure (state, hits)
   let result ← Matcher.discoverUsingM? ({} : IndexedOwners) all
     sourceOutcomes (fun state =>
-      quotientWorkRoots (sourceAll state) (sourceOutcomes state) staged) depth evaluate
+      (sourceAll state).map (·.relation) ++ sourceWorkRoots state ++ staged) depth evaluate
     currentValue persistent current
     ((semanticBound + 1) * (outcomeCount + stagedGraph.outcomes.length + 1) + 1) enableLocalUnion
     (SaturationMemo.viewProvider savedSaturation)
     (fun _ _ => pure ())
-    (fun roots view plan => do
-      if checkpoint.isSome then
-        let packet := ({} : DiscoveryMemo.Packet).withPlan roots
-          (persistent ++ view.localUnions) plan
-        retainedSaturation.set packet.saturation
-        saveBoundary)
+    (fun _ _ _ => pure ())
     sourceAll prepare (fun event => do
       if let some audit := traceAudit then
         let history := (← admissionAudit.mapM (·.get)).getD []
@@ -5578,10 +7495,14 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let some discovery := result | return some pendingSearch
   let extraction := Matcher.extraction discovery
   trace "discovery"
+  DiscoveryCounters.emit counters discovery.view.graph.outcomes.length
+  let nominated ← semanticIds.mapM countedOwner
+  let nominatedOwners := nominated ++
+    (stagedGraph.outcomes.filter (fun owner => semanticOwners.staged.contains owner.relation))
   let mut provenance := []
-  for selected in selectedMatches discovery extraction ++
-      boundaryMatches discovery extraction do
-    let owner := selected.matched.edge.relation
+  for edge in ((selectedMatches discovery extraction ++ boundaryMatches discovery extraction).map
+      (·.matched.edge) ++ nominatedOwners) do
+    let owner := edge.relation
     if provenance.any (fun row => row.1 == owner) then continue
     let stagedSources := staged.filterMap (SourceEvidence.receiptRecord? owner)
     let stored ← match ← source.liveOwner owner with
@@ -5589,10 +7510,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       | some id => try source.readSources id catch _ => pure [SourceEvidence.unverified]
     let records := (stagedSources ++ stored).eraseDups
     provenance := provenance ++ [(owner, if records.isEmpty then [SourceEvidence.unverified] else records)]
-  let nominated ← semanticIds.mapM source.readOwner
   let selected := selectedMatches discovery extraction
-  let nominatedOwners := nominated ++
-    (stagedGraph.outcomes.filter (fun owner => semanticOwners.staged.contains owner.relation))
   let entries := sourceEntryOwners nominatedOwners selected
   let nominationIds := Std.HashMap.ofList (semanticIds.zip (nominated.map (·.relation)))
   let nominationRanking := semanticOwners.presentationOrder.filterMap fun row => match row with
@@ -5635,9 +7553,10 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
           -- are different budgets. A raw body can be larger than its needed
           -- context; wire-size admission was losing lower-ranked evidence
           -- before the context fitter could consider it. Hydration remains
-          -- one bounded pool (192000 bytes for the native 48000-byte allowance).
-          (4 * min (selection.handoffChars * 4)
-            (selection.handoffBytes.getD (selection.handoffChars * 4)))
+          -- one independently bounded source-memory pool.
+          -- Source working memory is independent of the final wire limit.
+          -- The renderer still pays each transmitted slice in both units.
+          (16 * 1024 * 1024)
           (indexedFocus.map Prod.fst |>.getD semanticOwners.durableRanking)
           (reached.map fun row => (row.work, sourceFamilyPriority evidenceRoots sourceAll row.work)) do
         let some row := reached.find? (fun row => row.work == owner.work) |
@@ -5698,6 +7617,51 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
          let owner ← (entries ++ support.map (·.owner)).find? (·.relation == relation)
          pure (relation, focusedEvidenceWindows focusQuestion (evidenceSearchWindows owner) positions)
      focusedRows := focusedWindows
+  -- Historical locators choose positions only inside original hydrated
+  -- graph owners. Preserve the independent numerical focus unchanged.
+  let parents := nominationRanking.zipIdx.filterMap fun (relation,rank) => do
+    let owner ← nominatedOwners.find? (·.relation == relation)
+    let text ← Matcher.atomText? owner.outcome
+    if sourceAll.any (·.parent == owner.work) then some (rank,owner.work,text) else none
+  let referenced := if evidence.isSome then [] else focusDomain.filterMap fun item =>
+    let admitted := parents.filterMap fun (rank,work,text) =>
+      if (sourceNeighborhood [work] sourceAll persistent).any (·.work == item.owner.work) then
+        some (rank,text) else none
+    (rankedCitedObservationCoordinates admitted item.owner item.provenance).map
+      (fun (priority,positions,ranks,ranges) => (item.owner.relation,priority,positions,ranks,ranges))
+  let referencedEvidence := referenced.map fun (owner,_,positions,_,_) => (owner,positions)
+  let referencePriorities := referenced.map fun (owner,priority,_,_,_) => (owner,priority)
+  let referenceRanks := referenced.map fun (owner,_,_,ranks,_) => (owner,ranks)
+  let referenceRanges := referenced.map fun (owner,_,_,_,ranges) => (owner,ranges)
+  let mut synapticOwners := #[]
+  for item in focusDomain do
+    for position in ← source.advisoryPositions item.owner.relation do
+      let original : Synapses.Transport.Owner := {
+        database := position.frontier.identity
+        original := item.owner
+        provenance := item.provenance}
+      synapticOwners := synapticOwners.push original
+  let synaptic ← if recommendation && evidence.isNone then
+    Synapses.Transport.build source.synaptic
+      ((synapticRoots nominationRanking nominatedOwners).toArray.map fun (owner,priority) =>
+        (relationKey owner,priority))
+      synapticOwners (Sha256.hex (meaningQuery.getD current).toUTF8) ((← IO.monoMsNow)+500)
+    else pure ({} : Synapses.Transport.Plan)
+  let synapticBundles := Synapses.Bundles.project synaptic
+  let allowed := synapticOwners.foldl (fun found owner =>
+    found.insert (owner.database,relationKey owner.original.relation))
+    ({} : Std.HashSet (String × String))
+  let mut canonicalRows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow) := {}
+  if recommendation && evidence.isNone && synaptic.complete then
+    for prepared in source.synaptic do
+      if let some ready := prepared.canonical then
+        let rows := Synapses.CanonicalSource.Delivery.byOwner ready.registry allowed
+        for (owner,part) in rows do
+          match Synapses.CanonicalSource.Delivery.merge (canonicalRows[owner]?.getD #[] ++ part) with
+          | .ok merged => canonicalRows := canonicalRows.insert owner merged
+          | .error _ => canonicalRows := canonicalRows.erase owner
+  Receipt.observe source.receipt "canonical-source-input" (toJson (source.synaptic.map fun prepared =>
+    (prepared.source.head.identity,prepared.canonical.map (fun ready => ready.metadata.rows),prepared.canonicalFailure)))
   -- The focused provider is an independent observation. Include its exact
   -- durable owner/order/window reply before asking the memo to reuse a packet.
   -- An unchanged first nomination alone cannot certify an unchanged focus.
@@ -5712,7 +7676,23 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       | some id => observed := {observed with
           focused := observed.focused ++ [id, windows.length] ++ windows}
       | none => observed := {observed with stagedRanking := observed.stagedRanking ++ [relation]}
-    if let some reused ← reuseSemantic observed then return reused
+    observed := {observed with focused := observed.focused ++ [referencedEvidence.length]}
+    for (relation, windows) in referencedEvidence do
+      if let some id ← source.liveOwner relation then
+        observed := {observed with focused := observed.focused ++ [id, windows.length] ++ windows}
+    observed := {observed with focused := observed.focused ++ [referenceRanks.length]}
+    for (relation,ranks) in referenceRanks do
+      if let some id ← source.liveOwner relation then
+        observed := {observed with focused := observed.focused ++
+          [id,ranks.length] ++ ranks.flatMap (fun (position,priority) => [position,priority])}
+    observed := {observed with focused := observed.focused ++ [referenceRanges.length]}
+    for (relation,groups) in referenceRanges do
+      if let some id ← source.liveOwner relation then
+        let encoded := groups.flatMap fun (priority,ranges) =>
+          [priority,ranges.length] ++ ranges.flatMap (fun (first,last) => [first,last])
+        observed := {observed with focused := observed.focused ++ [id,groups.length] ++ encoded}
+    if synaptic.complete then
+      if let some reused ← reuseSemantic observed then return reused
   let evidenceRanking := semanticOwners.presentationOrder.filterMap fun row => match row with
     | .inl id => rankedOwners[id]?
     | .inr relation => some relation
@@ -5730,11 +7710,25 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (nominated := nominated.map (·.relation) ++ semanticOwners.staged)
     (semanticEvidence := prioritizedEvidence originalEvidence focusedWindows)
     (meaningSelected := recommendation)
-    (sourceAll := sourceAll) (sourceUnions := persistent) (entryWorks := entryWorks) (support := support)
+    (sourceAll := sourceAll) (sourceUnions := persistent) (entryWorks := entryWorks)
+    -- Every nomination is an original source root, even when the Match
+    -- renderer cannot represent it. Its zero-hop route creates no control.
+    (support := focusDomain)
     (byteBudget := selection.handoffBytes)
     (evidenceRanking := (focusedRanking ++ evidenceRanking).eraseDups)
     (requestQuestion := meaningQuery) (nativeObserved := evidence.isSome)
     (advisoryExcluded := advisoryExcluded)
+    (referenceEvidence := referencedEvidence)
+    (referencePriorities := referencePriorities)
+    (referenceRanks := referenceRanks)
+    (referenceRanges := referenceRanges)
+    (synapticRanges := synaptic.ranges)
+    (outputRanges := synaptic.outputRanges)
+    (synapticBundles := synapticBundles)
+    (canonicalRows := canonicalRows)
+  let rendered := rendered.map fun handoff => {handoff with synapticComplete := synaptic.complete}
+  Receipt.observe source.receipt "synaptic-delivery"
+    (Synapses.Bundles.receipt synaptic synapticBundles ((rendered.map (·.text)).getD ""))
   let rendered := rendered.map fun handoff =>
     if recommendation && handoff.packet.isSome then
       {handoff with deliveredGraphs := (handoff.deliveredGraphs ++
@@ -5769,7 +7763,7 @@ def indexedDiscovery (selection : Config.Selection)
     (savedSaturation : SaturationMemo.Saved := [])
     (rankReader : Option Matcher.RankMemo.Reader := none) (refreshSources : Bool := false)
     (reuseSemantic : SemanticReuse := fun _ => pure none) (meaningQuery : Option String := none)
-    (receipt : Option String := none) :
+    (receipt : Option String := none) (onSemanticReady : IO Unit := pure ()) (synaptic : Array Synapses.Recommend.Prepared := #[]) :
     IO (Option (Option Handoff)) := do
   let some single := SingleSource.find? snapshots | return none
   let snapshot := single.snapshot
@@ -5782,13 +7776,14 @@ def indexedDiscovery (selection : Config.Selection)
   -- consumes this same observation once, then follows the complete kernel.
   let referenceQuery := meaningQuery.getD current
   let preparedSemantic ← if staged.isEmpty && evidence.isNone then
-      selection.semanticMatcher.mapM (fun command => headerSemanticNominations snapshot command referenceQuery receipt)
+      selection.semanticMatcher.mapM (fun command => keyedSemanticNominations snapshot command referenceQuery [] receipt)
     else pure none
   match preparedSemantic with
   | some none => return some (some pendingSearch)
   | some (some nominated) =>
       if !nominated.hasSourcePositions then
-        if let some reused ← reuseSemantic nominated then return some reused
+        if synaptic.all (·.shared.isNone) then
+          if let some reused ← reuseSemantic nominated then return some reused
   | none => pure ()
   let outcomeCount ← Persistence.Store.getNat snapshot.get "liveOutcomes"
   let population ← Persistence.Store.getNat snapshot.get "candidates"
@@ -5800,8 +7795,10 @@ def indexedDiscovery (selection : Config.Selection)
   let allCount := some (← Persistence.Store.getNat snapshot.get "alls")
   let unions ← reader.unions (← Persistence.Store.authority snapshot)
   let source : IndexedContext := {
-    receipt
+    synaptic
+    receipt, onSemanticReady
     all := [], persistent := unions.map (·.edge), outcomeCount
+    identityOwners := some fun _ prepared query => reader.classOwners prepared query
     advisoryFrontiers := [frontier]
     advisoryPositions := fun owner => do
       let some (ordinal, _) ← Persistence.Store.liveRoot? snapshot owner | return []
@@ -5834,12 +7831,19 @@ def indexedDiscovery (selection : Config.Selection)
     semantic := fun all command query candidates => do
       if command == selection.semanticMatcher.getD [] && query == referenceQuery && candidates.isEmpty then
         if let some nominated := preparedSemantic.join then return some nominated
-      indexedSemanticNominations snapshot all command query candidates receipt
-    lexical := lexicalNominations population (Persistence.Store.searchPosting snapshot)
-      (fun id => Persistence.Store.getNat snapshot.get (Persistence.Store.key "member" id))
+      let _ := all
+      keyedSemanticNominations snapshot command query candidates receipt
+    lexical := fun current staged => do
+      let query ← LexicalReads.coarseQuery snapshot receipt
+      let nominations ← lexicalNominations population query.posting query.ordinal current staged
+      query.report
+      return nominations
     ordinal := fun id => do
       IO.ofExcept (Persistence.Store.payloadSize (← snapshot.get (Persistence.Store.key "member" id)))
     readWork := fun id => do
+      -- A deferred result cannot perform the old hydrated-owner agreement
+      -- check. Obtain Work/native orientation from the original live frame;
+      -- the prepared domain remains nomination metadata only.
       reader.workOrigin (← reader.locateOutcome id)
     readOwner := fun id => do
       reader.outcome (← reader.locateOutcome id)
@@ -5863,6 +7867,7 @@ def federatedSemanticNominations
     (command : List String) (current : String) (staged : List Matcher.Candidate)
     (receipt : Option String := none) :
     IO (Option IndexedSemanticNominations) := do
+  let lexicalPosting ← Persistence.Store.Federated.retrievalLookup catalogue true receipt
   let workIds := Std.HashSet.ofList (catalogue.documents.map (·.work))
   let stagedWorks := Std.HashSet.ofList (staged.map (·.edge.work))
   let mut childIds : Std.HashSet Nat := {}
@@ -5895,7 +7900,7 @@ def federatedSemanticNominations
   let mut postings : Std.HashMap String Persistence.Store.Federated.PostingSet := {}
   let mut frequencies : Std.HashMap String Nat := {}
   for unit in SearchRank.terms current do
-    let owners ← Persistence.Store.Federated.postings catalogue unit true
+    let owners ← lexicalPosting unit
     postings := postings.insert unit owners
     let extra := entries.filter fun entry => match entry with
       | .stored _ => false
@@ -5921,31 +7926,13 @@ def federatedSemanticNominations
         pure text
   let some nominated ← SemanticMatcher.nominateIndexed command current requests lexical anchors readWindow false receipt |
     return none
-  let mut found : IndexedSemanticNominations := {}
-  for nomination in nominated.related do
-    let some entry := table[nomination.document.owner]? | throw (IO.userError "foreign federated semantic nomination")
-    match entry with
-    | .stored document => found := {found with
-        durable := found.durable ++ [document.owner]
-        durableWindows := found.durableWindows ++ [(document.owner, nomination.indices)]}
-    | .staged candidate .. => found := {found with
-        staged := found.staged ++ [candidate.edge.relation]
-        stagedWindows := found.stagedWindows ++ [(candidate.edge.relation, nomination.indices)]}
-  for nomination in nominated.ranking do
-    let some entry := table[nomination.document.owner]? |
-      throw (IO.userError "foreign federated ranked semantic source")
-    match entry with
-    | .stored document => found := {found with
-        durableRanking := found.durableRanking ++ [document.owner]
-        durableWindows := if found.durableWindows.any (·.1 == document.owner) || nomination.indices.isEmpty
-          then found.durableWindows else found.durableWindows ++ [(document.owner, nomination.indices)]
-        presentationOrder := found.presentationOrder ++ [.inl document.owner]}
-    | .staged candidate .. => found := {found with
-        stagedRanking := found.stagedRanking ++ [candidate.edge.relation]
-        stagedWindows := if found.stagedWindows.any (·.1 == candidate.edge.relation) || nomination.indices.isEmpty
-          then found.stagedWindows else found.stagedWindows ++ [(candidate.edge.relation, nomination.indices)]
-        presentationOrder := found.presentationOrder ++ [.inr candidate.edge.relation]}
-  pure (some found)
+  let owner : FederatedSemanticSource sources → Sum Nat Value := fun source => match source with
+    | .stored document => .inl document.owner
+    | .staged candidate .. => .inr candidate.edge.relation
+  (some ∘ IndexedSemanticNominations.fromProjection) <$>
+    OwnerProjection.legacyIO {} nominated.related nominated.ranking
+    (resolveSemanticOwner owner table "foreign federated semantic nomination")
+    (resolveSemanticOwner owner table "foreign federated ranked semantic source")
 
 def federatedDiscovery (selection : Config.Selection)
     (snapshots : List (Option Persistence.Store.Snapshot)) (current : String)
@@ -5955,7 +7942,7 @@ def federatedDiscovery (selection : Config.Selection)
     (savedSaturation : SaturationMemo.Saved := [])
     (rankReader : Option Matcher.RankMemo.Reader := none) (refreshSources : Bool := false)
     (reuseSemantic : SemanticReuse := fun _ => pure none) (meaningQuery : Option String := none)
-    (receipt : Option String := none) :
+    (receipt : Option String := none) (onSemanticReady : IO Unit := pure ()) (synaptic : Array Synapses.Recommend.Prepared := #[]) :
     IO (Option Handoff) := do
   let sources := (snapshots.filterMap id).toArray
   let catalogue ← Persistence.Store.Federated.prepare sources
@@ -5964,7 +7951,8 @@ def federatedDiscovery (selection : Config.Selection)
     let nextRoot ← Persistence.Store.getNat snapshot.get "roots"
     pure ({identity := snapshot.head.identity, nextRoot} : AdvisoryFrontier)
   let source : IndexedContext := {
-    receipt
+    synaptic
+    receipt, onSemanticReady
     all := catalogue.all
     advisoryFrontiers := frontiers
     advisoryPositions := fun owner => do
@@ -5979,6 +7967,17 @@ def federatedDiscovery (selection : Config.Selection)
         else throw (IO.userError "federated advisory root exceeds its pinned publication")
       pure found
     persistent := catalogue.unions
+    identityOwners := some fun _ prepared query => do
+      let mut found := []
+      for source in List.finRange sources.size do
+        for original in ← (readers.at source).classOwners prepared query do
+          let some id ← Persistence.Store.findNode? sources[source] original.edge.relation |
+            throw (IO.userError "class owner lost its original source identity")
+          let canonical ← catalogue.identity.lookup source id
+          let some ordinal := catalogue.orders[canonical]? |
+            throw (IO.userError "class owner lost its global source order")
+          found := {original with ordinal} :: found
+      pure (found.mergeSort fun left right => left.ordinal ≤ right.ordinal)
     focusSupport := some fun works command question => do
       let mut wanted : Std.HashSet Nat := {}
       for work in works do
@@ -6026,13 +8025,15 @@ def federatedDiscovery (selection : Config.Selection)
     live := Persistence.Store.Federated.live? sources
     semanticPresent := Persistence.Store.Federated.semanticPresent sources
     semantic := fun all command query staged => federatedSemanticNominations catalogue all command query staged receipt
-    lexical := lexicalNominations catalogue.documents.length
-      (fun unit => do
-        let owners ← Persistence.Store.Federated.postings catalogue unit true
-        pure (owners.toList, owners.size))
-      (fun id => do
-        let some order := catalogue.orders[id]? | throw (IO.userError "foreign federated lexical owner")
-        pure order)
+    lexical := fun current staged => do
+      let posting ← Persistence.Store.Federated.retrievalLookup catalogue false receipt
+      lexicalNominations catalogue.documents.length
+        (fun unit => do
+          let owners ← posting unit
+          pure (owners.toList, owners.size))
+        (fun id => do
+          let some order := catalogue.orders[id]? | throw (IO.userError "foreign federated lexical owner")
+          pure order) current staged
     ordinal := fun id => do
       let some order := catalogue.orders[id]? | throw (IO.userError "foreign federated owner order")
       pure order
@@ -6081,19 +8082,23 @@ def computeAutomaticHandoff (selection : Config.Selection)
     (savedSaturation : SaturationMemo.Saved := [])
     (rankReader : Option Matcher.RankMemo.Reader := none) (refreshSources : Bool := false)
     (reuseSemantic : SemanticReuse := fun _ => pure none) (meaningQuery : Option String := none)
-    (receipt : Option String := none) : IO (Option Handoff) := do
+    (receipt : Option String := none) (onSemanticReady : IO Unit := pure ()) (synaptic : Array Synapses.Recommend.Prepared := #[]) : IO (Option Handoff) := do
   if selection.read.isEmpty then return none
   unless selection.read.length == snapshots.length do
     throw (IO.userError "source snapshot arity mismatch")
   try
+    if enforce && evidenceText.isNone && enableLocalUnion then
+      if let some result ← indexedIdentifiedRoot selection snapshots current deliveredGraphs refreshSources receipt
+          staged stagedVisible then
+        return result
     if staged.isEmpty && (enforce || evidenceText.isSome) &&
         (selection.semanticMatcher.isNone || evidenceText.isSome) then
       if let some result ← indexedTerminalRoot selection snapshots current deliveredGraphs
           enforce evidenceText enableLocalUnion refreshSources receipt then return result
     if let some result ← indexedDiscovery selection snapshots current deliveredGraphs
-        enforce evidenceText enableLocalUnion savedRanks staged stagedVisible savedSaturation rankReader refreshSources reuseSemantic meaningQuery receipt then return result
+        enforce evidenceText enableLocalUnion savedRanks staged stagedVisible savedSaturation rankReader refreshSources reuseSemantic meaningQuery receipt onSemanticReady synaptic then return result
     return ← federatedDiscovery selection snapshots current deliveredGraphs
-      enforce evidenceText enableLocalUnion savedRanks staged stagedVisible savedSaturation rankReader refreshSources reuseSemantic meaningQuery receipt
+      enforce evidenceText enableLocalUnion savedRanks staged stagedVisible savedSaturation rankReader refreshSources reuseSemantic meaningQuery receipt onSemanticReady synaptic
   catch error =>
     IO.eprintln s!"eggshell: indexed search unavailable: {error}"
     return some pendingSearch
@@ -6133,7 +8138,7 @@ def demandResponse? (writable : Persistence.Store.Snapshot) (request : String)
         let parsed : Option Handoff ← IO.ofExcept (Lean.Json.parse record.response >>= fromJson?)
         let some replayed := checkedMemoResponse? record.response parsed | return none
         let found := replayed.val
-        if found.all (fun h => h.reason != "search-incomplete") && accepts found then
+        if found.all (fun h => h.reason != "search-incomplete" && h.synapticComplete) && accepts found then
           Receipt.observe receipt "memo-replay" (memoReplayTrace request record.response found)
           return some found
   catch _ => pure () -- Damaged optional data is a miss, never evidence.
@@ -6170,6 +8175,11 @@ def automaticHandoff (selection : Config.Selection) (current : String)
   if selection.read.isEmpty then return none
   let paths := selection.read.map (·.path)
   let snapshots ← paths.mapM DB.PageMap.open?
+  let synaptic ← (snapshots.filterMap id).toArray.mapM fun snapshot => do
+    let writable := selection.write.any (fun target => target.path.normalize == snapshot.directory.normalize)
+    try Synapses.Recommend.prepare snapshot writable
+    catch _ => pure ({source := snapshot, shared := none, usage := none} : Synapses.Recommend.Prepared)
+  let synapticIdentity := (toJson (synaptic.map Synapses.Recommend.Prepared.identity)).compress
   let cacheable := demandCacheable staged
   let externalSemantic := evidenceText.isNone && selection.semanticMatcher.isSome
   -- The human request defines advisory relevance. A proposed probe is not a
@@ -6188,7 +8198,7 @@ def automaticHandoff (selection : Config.Selection) (current : String)
     try
       let engine ← FileSystem.readVersion (← FileSystem.openRead (← IO.appPath).toString)
       pure (some (demandRequest engine selection current deliveredGraphs enforce evidenceText
-        staged stagedVisible enableLocalUnion sourceContext.isSome meaningQuery))
+        staged stagedVisible enableLocalUnion sourceContext.isSome meaningQuery ++ "\nsynaptic-input=" ++ synapticIdentity))
     catch _ => pure none
     else pure none
   let lookup := fun (nominations : Option (List Nat)) => do
@@ -6216,17 +8226,12 @@ def automaticHandoff (selection : Config.Selection) (current : String)
     let found ← lookup (some nominations.memoIdentity)
     if found.isSome then reused.set true
     pure found
-  -- Derived rank rows are optional hints, not semantic read dependencies.
-  -- Read them before enabling capture, using the same pinned publication.
-  let rankReader ← writable.mapM Matcher.RankMemo.Reader.new
-  let savedSaturation ← match writable with
-    | some writable => try SaturationMemo.read writable catch _ => pure []
-    | none => pure []
   if request.isSome then
     for snapshot in snapshots.filterMap id do snapshot.trace.set (some {})
   let result ← computeAutomaticHandoff selection snapshots current deliveredGraphs enforce
-    evidenceText staged stagedVisible enableLocalUnion [] savedSaturation rankReader sourceContext.isSome reuseSemantic meaningQuery
+    evidenceText staged stagedVisible enableLocalUnion [] [] none sourceContext.isSome reuseSemantic meaningQuery
     (sourceContext.bind (·.receipt))
+    (sourceContext.map (·.onSemanticReady) |>.getD (pure ())) (synaptic := synaptic)
   -- Only a genuinely overflowing complete rendering needs a reduced graph
   -- budget. Both passes retain the same immutable source capabilities; the
   -- dependency trace conservatively includes every read from either pass.
@@ -6235,11 +8240,12 @@ def automaticHandoff (selection : Config.Selection) (current : String)
       handoffChars := selection.handoffChars - sourceStatusReserve
       handoffBytes := selection.handoffBytes.map (· - sourceStatusByteReserve)}
       snapshots current deliveredGraphs enforce evidenceText staged stagedVisible enableLocalUnion
-      [] savedSaturation rankReader sourceContext.isSome reuseSemantic meaningQuery (sourceContext.bind (·.receipt))
+      [] [] none sourceContext.isSome reuseSemantic meaningQuery (sourceContext.bind (·.receipt))
+      (sourceContext.map (·.onSemanticReady) |>.getD (pure ())) (synaptic := synaptic)
   if let some request := request then
     if let some writable := writable then
       if !(← reused.get) && (← publishable.get) &&
-          result.all (fun h => h.reason != "search-incomplete") then
+          result.all (fun h => h.reason != "search-incomplete" && h.synapticComplete) then
         let sources := paths.zip snapshots |>.map fun (path, snapshot) =>
           (path.normalize.toString, snapshot.map (·.head))
         let mut observations := []

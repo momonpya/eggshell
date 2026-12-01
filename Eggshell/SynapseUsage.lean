@@ -28,6 +28,87 @@ def scalarSlice (raw : String) (first limit : Nat) : Option String :=
   if first < limit && limit ≤ raw.length then
     some (String.ofList ((raw.toList.drop first).take (limit-first))) else none
 
+structure SharedSpelling where
+  file : File
+  number : Nat
+  code : String
+  origins : Array (String × String × String × Occurrence)
+
+/-- Decode only complete shared frames. This grants no original-byte status;
+callers must bind each spelling to their saved original rows. -/
+def sharedSpellings (body : String) : Array SharedSpelling := Id.run do
+  let wrapper := "EGGSHELL SHARED SOURCE DATA\nOriginal recorded file data; advisory, not a completed operation.\n"
+  let mut found : Array SharedSpelling := #[]
+  for packet in (body.splitOn wrapper).tail do
+    let parts := packet.splitOn "END EGGSHELL SHARED SOURCE DATA\n"
+    if parts.length < 2 then continue
+    for block in (("\n" ++ parts.head!).splitOn "\nSOURCE ").tail do
+      let parts := block.splitOn "\nEND SOURCE"
+      if parts.length < 2 then continue
+      let suffix := parts[1]!
+      if !suffix.isEmpty && !suffix.startsWith "\n" then continue
+      let fileLine :: originsLine :: "CODE" :: codeLines := parts.head!.splitOn "\n" | continue
+      let some file := (Json.parse fileLine >>= fromJson? (α := File)).toOption | continue
+      if !file.valid || !originsLine.startsWith "ORIGINAL READS " then continue
+      let encoded := String.ofList (originsLine.toList.drop "ORIGINAL READS ".length)
+      let some origins := (Json.parse encoded >>= fromJson? (α := Array String)).toOption | continue
+      let origins := origins.filterMap fun origin =>
+        (Json.parse origin >>= fromJson? (α := String × String × String × Occurrence)).toOption
+      for line in codeLines do
+        let some (number,code) := numbered line | continue
+        found := found.push ⟨file,number,code,origins⟩
+  return found
+
+/-- A shared spelling can report only a range belonging to an original saved
+row. Sharing the payload never manufactures another execution witness. -/
+structure SharedWitness (reads : Array Read) where
+  row : Read
+  original : row ∈ reads
+  file : File
+  number : Nat
+  code : String
+  sourceExact : row.source = ⟨file,number,number⟩
+
+theorem SharedWitness.original_range (witness : SharedWitness reads) :
+    ∃ row ∈ reads, row.source = ⟨witness.file,witness.number,witness.number⟩ :=
+  ⟨witness.row,witness.original,witness.sourceExact⟩
+
+/-- Recognize the producer's shared file frame, then compare every displayed
+code row with its raw scalar coordinates and declared DB/owner/Work/occurrence.
+Location-only notices and arbitrary matching prose cannot label delivery. -/
+def sharedPresented (body : String) (docs : Array Document) (reads : Array Read) :
+    Array (SharedWitness reads) := Id.run do
+  let displayed := sharedSpellings body
+  if displayed.isEmpty || reads.isEmpty then return #[]
+  let mut index : Std.HashMap (File × Nat × String) (Array (SharedWitness reads)) := {}
+  let byOwner := reads.attach.foldl (fun found saved =>
+    found.insert saved.val.binding.owner
+      ((found.getD saved.val.binding.owner #[]).push saved))
+    ({} : Std.HashMap String (Array {row // row ∈ reads}))
+  for doc in docs do
+    if !doc.native then continue
+    let some raw := doc.source | continue
+    let .ok decoded := layout raw | continue
+    for line in textLines decoded.text do
+      let some (number,code) := numbered line.text | continue
+      for saved in byOwner.getD doc.owner #[] do
+        let row := saved.val
+        if !row.valid || row.binding.work != doc.work ||
+            row.binding.first != decoded.offsets[line.first]! ||
+            row.binding.limit != decoded.offsets[line.limit]! then continue
+        let .file file := row.source.subject | continue
+        if same : row.source = ⟨file,number,number⟩ then
+          let witness : SharedWitness reads := ⟨row,saved.property,file,number,code,same⟩
+          let key := (file,number,code)
+          index := index.insert key ((index.getD key #[]).push witness)
+  let mut found := #[]
+  for spelling in displayed do
+    for witness in index.getD (spelling.file,spelling.number,spelling.code) #[] do
+      let row := witness.row
+      if spelling.origins.contains (row.binding.database,row.binding.owner,row.binding.work,row.occurrence) then
+        found := found.push witness
+  return found
+
 /-- Verify actual packet bytes against immutable raw coordinates before labelling. -/
 def presented (body : String) (docs : Array Document) (reads : Array Read) : Presentation := Id.run do
   let mut result : Presentation := {}
@@ -89,6 +170,11 @@ def presented (body : String) (docs : Array Document) (reads : Array Read) : Pre
       if row.binding.owner == owner && spans.any (fun (first, limit) =>
           first ≤ row.binding.first && row.binding.limit ≤ limit) then
         result := {result with ranges := result.ranges.push row.source}
+  for witness in sharedPresented body docs reads do
+    result := {result with
+      ranges := result.ranges.push witness.row.source
+      bindings := result.bindings.push
+        (witness.row.binding.owner,witness.row.binding.first,witness.row.binding.limit)}
   return result
 
 def Presentation.coversBinding (shown : Presentation) (binding : Binding) : Bool := Id.run do

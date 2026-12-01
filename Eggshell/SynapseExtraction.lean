@@ -291,16 +291,16 @@ def supportCitations (graph : Graph) (claim : Claim) (cited : Array Range) (read
     (original : Array Read := #[]) :
     Except String Graph := do
   let mut graph := graph
-  for source in cited do
+  for citation in cited do
     for recorded in reads do
-      if recorded.source.contains source then
+      if let some source := citation.intersection? recorded.source then
         let rows := CitationRows.forCitation recorded source original
         let binding ← if source == recorded.source then pure recorded.binding else do
           unless covered source (rows.map (·.source)) do continue
           let first := rows.foldl (fun first row => min first row.binding.first) recorded.binding.limit
           let limit := rows.foldl (fun limit row => max limit row.binding.limit) recorded.binding.first
           pure {recorded.binding with first, limit}
-        let support ← Support.checked recorded source claim binding
+        let support ← Support.checked recorded source claim binding citation
         graph ← graph.insert (.supports support)
         graph ← graph.insert (.coquoted (.answer claim.database claim.answer) source)
         graph ← graph.insert (.coquoted (.claim claim) source)

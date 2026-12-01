@@ -1,6 +1,7 @@
 module
 
 public import Eggshell.SemanticMatcher
+public import tools.RetrievalIndex
 
 @[expose] public section
 namespace Eggshell.Persistence.Store.Federated
@@ -297,7 +298,7 @@ def postings (catalogue : Catalogue sources) (unit : String) (semantic : Bool) :
   let mut owners : PostingSet := {}
   for source in List.finRange sources.size do
     let snapshot := sources[source]
-    let ids ← if semantic then pure (← searchPosting snapshot unit).1 else do
+    let ids ← if semantic then pure (← RetrievalResearch.Index.strictPosting snapshot unit).1 else do
       let ids ← Store.postings snapshot unit
       unless ids.length == (← frequency snapshot unit) do
         throw (IO.userError "federated term frequency disagrees with its complete posting")
@@ -308,6 +309,23 @@ def postings (catalogue : Catalogue sources) (unit : String) (semantic : Bool) :
         throw (IO.userError "federated posting refers to a foreign Outcome")
       owners := owners.add canonical
   pure owners
+
+def retrievalLookup (catalogue : Catalogue sources) (strict : Bool)
+    (receipt : Option String) : IO (String → IO PostingSet) := do
+  let lookups ← (List.finRange sources.size).mapM fun source => do
+    let read ← if strict then RetrievalResearch.Index.strictLookup sources[source]
+      else RetrievalResearch.Index.coarseLookup sources[source] receipt
+    pure (source, read)
+  pure fun unit => do
+    let mut owners : PostingSet := {}
+    for (source, read) in lookups do
+      let (ids, _) ← read unit
+      for id in ids do
+        let canonical ← catalogue.identity.lookup source id
+        unless catalogue.owners.contains canonical do
+          throw (IO.userError "lexical posting names a foreign canonical owner")
+        owners := owners.add canonical
+    pure owners
 
 def frequency (catalogue : Catalogue sources) (unit : String) : IO Nat :=
   (·.size) <$> postings catalogue unit false

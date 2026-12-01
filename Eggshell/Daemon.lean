@@ -125,13 +125,14 @@ where
         indexes := [← IO.asTask (flushIndexes session (now + 60000)) .dedicated]
         nextIndex := now + 1000
       if saves.isEmpty && indexes.isEmpty && now > lastActivity + 300000 then stopping.set true
-    Worker.shutdown
-    removeEndpointIfOwned endpoint
     pure 0
   catch error =>
-    removeEndpointIfOwned endpoint
     IO.eprintln s!"eggshelld: {error}"
     pure 1
+  finally
+    for task in clients ++ saves ++ indexes do IO.cancel task
+    Worker.shutdown
+    removeEndpointIfOwned endpoint
 
 
 def loadEndpoint (session : String) : IO Endpoint := do
@@ -298,8 +299,8 @@ theorem invalid_hook_reply_is_incomplete (reply : Option Json) (text : String)
   simp [decodeHookReply, field, invalid]
 
 def hookRequest (input : Json) (deadline : Nat) (receipt : String) : IO Json := do
-  let observedNanos ← IO.monoNanosNow
   let receivedUnixMs ← ObservationAge.now
+  let observedNanos ← IO.monoNanosNow
   let event := (optionalString input "hook_event_name").getD ""
   try
     let input := attachClientConfig input (← IO.getEnv "EGGSHELL_CONFIG")

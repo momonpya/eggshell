@@ -76,7 +76,8 @@ def acquireLock (handle : IO.FS.Handle) (path : System.FilePath) : Nat → IO Un
         IO.sleep 5
         acquireLock handle path retries
 
-def withLockWithin (path : System.FilePath) (waitMs : Nat) (action : IO α) : IO α := do
+def withLockAcquisition (path : System.FilePath)
+    (acquire : IO.FS.Handle → IO Unit) (action : IO α) : IO α := do
   rejectSymlinkAncestors path
   -- A kernel-owned lock is released even if its owner is killed. Never unlink
   -- this file: doing so would create two independent lock inodes.
@@ -86,11 +87,28 @@ def withLockWithin (path : System.FilePath) (waitMs : Nat) (action : IO α) : IO
     if !(← parent.pathExists) then privateDirectory parent
   let handle ← IO.FS.Handle.mk guard .append
   privateFile guard
-  acquireLock handle path (waitMs / 5 + 1)
+  acquire handle
   try
     action
   finally
     handle.unlock
+
+def withLockWithin (path : System.FilePath) (waitMs : Nat) (action : IO α) : IO α :=
+  withLockAcquisition path (fun handle => acquireLock handle path (waitMs / 5 + 1)) action
+
+/-- A native request spends its existing absolute deadline while waiting for
+metadata. A busy sibling must not turn a 100ms admission cutoff into lost
+ingress. An expired request cannot start its protected action. -/
+partial def acquireLockUntil (handle : IO.FS.Handle) (path : System.FilePath)
+    (deadline : Nat) : IO Unit := do
+  let now ← IO.monoMsNow
+  unless now < deadline do throw (IO.userError s!"timed out waiting for {lockPath path}")
+  if ← handle.tryLock then return
+  IO.sleep (UInt32.ofNat (min 5 (deadline-now)))
+  acquireLockUntil handle path deadline
+
+def withLockUntil (path : System.FilePath) (deadline : Nat) (action : IO α) : IO α :=
+  withLockAcquisition path (fun handle => acquireLockUntil handle path deadline) action
 
 def withLock (path : System.FilePath) (action : IO α) : IO α :=
   withLockWithin path 1000 action
@@ -101,12 +119,19 @@ def create (path : System.FilePath) : IO Graph :=
       throw (IO.userError "memory DB already exists")
     Store.header (← ensureSnapshot path)
 
+/-- Returned only after the page extent and its root have been durably published. -/
+structure Publication (α : Type) where
+  graph : Graph
+  value : α
+  head : DB.PageMap.Head
+
 /-- The turn compiler receives only the current authority/revision. Existing
 root membership and frequency updates are resolved by point lookup, rather
 than loading the old graph to filter a newly compiled turn. The returned view
 contains the submitted, now-published roots; it is not the entire database. -/
 def appendPrepared (path : System.FilePath)
-    (prepare : Graph → Except String (Transaction × α)) : IO (Graph × α) :=
+    (prepare : Graph → Except String (Transaction × α))
+    (stage : Store.Intern → α → IO Bool := fun _ _ => pure false) : IO (Publication α) :=
   withLock path do
     let snapshot ← ensureSnapshot path
     let header ← Store.header snapshot
@@ -123,7 +148,9 @@ def appendPrepared (path : System.FilePath)
       let oldUnions ← Store.getNat writer.get "unions"
       Store.addUnions intern (transaction.stagedUnions.map (·.edge))
       let unionsChanged := (← Store.getNat writer.get "unions") != oldUnions
-      if !added.isEmpty || unionsChanged then Store.writeChange writer ⟨added.reverse, [], unionsChanged⟩
+      let metadataChanged ← stage intern result
+      if !added.isEmpty || unionsChanged || metadataChanged then
+        Store.writeChange writer ⟨added.reverse, [], unionsChanged⟩
     let values := transaction.stagedValues
     let publication : Graph := {
       authority := header.authority
@@ -131,7 +158,7 @@ def appendPrepared (path : System.FilePath)
       values := values
       unions := []
       values_wellFormed := transaction.stagedValues_wellFormed }
-    pure (publication, result)
+    pure ⟨publication,result,head⟩
 
 structure Composite where
   values : List Value

@@ -1502,10 +1502,28 @@ theorem Change.authoritative_neutral_rejected (change : Change)
 theorem CheckedChange.neutral_derived (checked : CheckedChange onlyDerived)
     (neutral : checked.change.neutral = true) : onlyDerived = true := checked.exact neutral
 
+/-- Source changes invalidate prepared nomination data; memo-only commits keep
+the existing source marker. This is a publication counter, not authority. -/
+def Change.sourceMarker (change : Change) (revision previous : Nat) : Nat :=
+  if change.neutral then previous else revision + 1
+
+theorem Change.neutral_keeps_marker (change : Change) (revision previous : Nat)
+    (neutral : change.neutral = true) : change.sourceMarker revision previous = previous := by
+  simp [sourceMarker, neutral]
+
+theorem Change.changed_advances_marker (change : Change) (revision previous : Nat)
+    (changed : change.neutral = false) (within : previous ≤ revision) :
+    previous < change.sourceMarker revision previous := by
+  simp [sourceMarker, changed]
+  omega
+
 def writeChange (writer : Writer) (change : Change) : IO Unit := do
   if ← writer.journalSealed.get then throw (IO.userError "change journal was already sealed")
   let some checked := change.check? (← writer.onlyDerived.get) |
     throw (IO.userError "authoritative writes cannot publish an empty graph delta")
+  unless checked.change.neutral do
+    putNat writer "sourceChange" (checked.change.sourceMarker writer.base.head.revision
+      (← getNat writer.get "sourceChange"))
   putChunks writer "change" (writer.base.head.revision + 1)
     (publicationCodec.encode ⟨writer.base.head, checked.change⟩).toByteArray
   writer.journalSealed.set true

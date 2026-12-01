@@ -3,6 +3,7 @@ module
 public import Eggshell.Blake3
 public import Eggshell.Matcher
 public import Eggshell.Paths
+public import tools.OwnedRows
 public import Lean.Data.Json.FromToJson
 
 @[expose] public section
@@ -418,6 +419,67 @@ def indexedNominations (documents : List Persistence.Store.SearchDocument)
           let some pull := WindowPull.check? document indices |
             throw "semantic evidence window lies outside its document"
           pure (nominations ++ [⟨document, owned, pull.handles, pull.handles_bounded⟩])) []
+
+/-- Common original window validation; a directory cannot grant ownership
+or accept an out-of-range, repeated or oversized window choice. -/
+def resolveIndexedNomination (found : Option {row // row ∈ documents})
+    (indices : List Nat) : Except String (Option (IndexedNomination documents)) := do
+  let some document := found | return none
+  if indices.isEmpty then
+    return some ⟨document.val, document.property, [], by simp⟩
+  let some pull := WindowPull.check? document.val indices |
+    throw "semantic evidence window lies outside its document"
+  return some ⟨document.val, document.property, pull.handles, pull.handles_bounded⟩
+
+def indexedNominationsUsing (documents : List Persistence.Store.SearchDocument)
+    (response : IndexedResponse) : Except String (List (IndexedNomination documents)) :=
+  let directory := OwnedRows.make documents
+  let choices := FirstIndex.make WindowChoice.document response.evidence
+  (hashDistinct response.related).filterMapM fun index =>
+    resolveIndexedNomination (directory.get index)
+      ((choices.read index).map (·.indices) |>.getD [])
+
+@[csimp] theorem indexed_nominations_compiled : indexedNominations = indexedNominationsUsing := by
+  funext documents response
+  unfold indexedNominationsUsing
+  simp only [HashDistinct.reference, OwnedRows.get_exact, FirstIndex.read_exact]
+  have same := append_fold_filterMapM
+    (fun index => resolveIndexedNomination (OwnedRows.reference documents index)
+      ((response.evidence.find? (·.document == index)).map (·.indices) |>.getD []))
+    response.related.eraseDups []
+  simp only [List.nil_append, bind_pure] at same
+  rw [← same]
+  clear same
+  unfold indexedNominations
+  congr 1
+  funext nominations index
+  have originalValue := OwnedRows.reference_value documents index
+  cases original : OwnedRows.reference documents index with
+  | none =>
+      rw [original] at originalValue
+      have missing : documents[index]? = none := by simpa using originalValue.symm
+      unfold resolveIndexedNomination
+      split
+      · rfl
+      · rename_i row present
+        rw [missing] at present
+        contradiction
+  | some document =>
+      rw [original] at originalValue
+      have found : documents[index]? = some document.val := by simpa using originalValue.symm
+      unfold resolveIndexedNomination
+      split
+      · rename_i missing
+        rw [found] at missing
+        contradiction
+      · rename_i row present
+        have same : row = document.val := Option.some.inj (present.symm.trans found)
+        cases same
+        dsimp only
+        split
+        · rfl
+        · cases checked : WindowPull.check? document.val
+            ((response.evidence.find? (·.document == index)).map (·.indices) |>.getD []) <;> rfl
 
 def documentOwners (documents : List Persistence.Store.SearchDocument)
     (indices : List Nat) : List Nat :=

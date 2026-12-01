@@ -40,12 +40,14 @@ def uncertain (files : Plugin.SessionFiles) (state : Plugin.ThreadState) : IO Bo
   return !state.offers.isEmpty || (← (confidencePath files).pathExists)
 
 def observe (pending : Plugin.PendingTurn) (make : DB.PageMap.Snapshot → IO Journal.Entry) : IO Unit := do
-  for path in pending.read.eraseDups do
+  for path in (pending.write.toList ++ pending.read).eraseDups do
     try
       let some source ← DB.PageMap.open? (.mk path) | continue
       let _ ← Journal.append source (← make source)
       Journal.register source (pending.write == some path)
-    catch error => IO.eprintln s!"Eggshell retained unknown synaptic ingress: {error}"
+    catch error =>
+      if pending.write == some path then throw error
+      IO.eprintln s!"Eggshell retained unknown synaptic ingress: {error}"
 
 def start (input : Json) (files : Plugin.SessionFiles) (pending : Plugin.PendingTurn)
     (state : Plugin.ThreadState) (tool : Plugin.ToolEvent) : IO Unit := do

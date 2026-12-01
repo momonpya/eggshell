@@ -59,6 +59,9 @@ structure ThreadState where
   lastHandoff : String := ""
   lastReason : String := ""
   lastSearch : Option SearchTrace := none
+  /-- Record first versus subsequent eligible searches, including failed or empty results.
+  This diagnostic marker is independent of acknowledgement, compaction and deadline allocation. -/
+  searchStarted : Bool := false
   epoch : Nat := 0
   offers : List DeliveryOffer := []
   deriving Repr, ToJson, FromJson
@@ -185,7 +188,7 @@ def sessionFiles (session : String) : IO SessionFiles := do
   }
 
 def stateJsonDefaults : List (String × Json) :=
-  [("epoch", toJson (0 : Nat)), ("offers", toJson ([] : List DeliveryOffer))]
+  [("searchStarted", toJson false), ("epoch", toJson (0 : Nat)), ("offers", toJson ([] : List DeliveryOffer))]
 
 def pendingJsonDefaults : List (String × Json) := [("closed", toJson false)]
 
@@ -772,12 +775,6 @@ theorem compiled_values_are_well_formed {graph : Graph}
       Relation.wellFormed value :=
   compiled.transaction.stagedValues_wellFormed
 
-def promote (pending : PendingTurn) (target : System.FilePath) : IO CommittedPromotion := do
-  let (snapshot, promotion) ← Persistence.appendPrepared target fun graph => do
-    let compiled ← compile graph pending target.toString
-    pure (compiled.transaction, compiled.promotion)
-  prepareCommitted snapshot promotion
-
 /-- Outcome roots in a live checkpoint come only from observed native operations. -/
 def observedRoots (pending : PendingTurn) : List Value :=
   pending.tools.map fun tool =>
@@ -793,15 +790,5 @@ theorem checkpoint_has_only_observed_roots (pending : PendingTurn) (root : Value
     ∃ tool ∈ pending.tools,
       (compileOperationOutcomes (.text pending.sessionId) (.text pending.turnId) tool).2 = root := by
   simpa [observedRoots] using present
-
-def promoteObservations (pending : PendingTurn) (target : System.FilePath) : IO CommittedPromotion := do
-  -- Persist precisely the existing staged graph, including its open All edge.
-  -- This makes operations reusable children without completing the parent.
-  let roots ← IO.ofExcept (stagedGraphValues pending)
-  let (snapshot, _) ← Persistence.appendPrepared target fun graph => do
-    let some transaction := (Transaction.begin graph).stageValues? (roots.filter (!graph.values.contains ·)) |
-      throw "observation compiler produced an invalid Value"
-    pure (transaction, ())
-  prepareCommitted snapshot { outcomeRelations := observedRoots pending }
 
 end Eggshell.Plugin

@@ -78,10 +78,7 @@ static int egg_open_fd(b_lean_obj_arg path, int access, int directory, int *fail
     return fd;
 }
 
-static lean_obj_res egg_open_regular(b_lean_obj_arg path, int access) {
-    int error = 0;
-    int fd = egg_open_fd(path, access, 0, &error);
-    if (fd < 0) return egg_read_error(error);
+static lean_obj_res egg_read_adopt(int fd) {
     egg_read_handle *handle = malloc(sizeof(*handle));
     if (!handle) { close(fd); return egg_read_error(ENOMEM); }
     handle->fd = fd;
@@ -89,9 +86,45 @@ static lean_obj_res egg_open_regular(b_lean_obj_arg path, int access) {
     return lean_io_result_mk_ok(lean_alloc_external(egg_read_class, handle));
 }
 
+static lean_obj_res egg_open_regular(b_lean_obj_arg path, int access) {
+    int error = 0;
+    int fd = egg_open_fd(path, access, 0, &error);
+    if (fd < 0) return egg_read_error(error);
+    return egg_read_adopt(fd);
+}
+
 LEAN_EXPORT lean_obj_res eggshell_read_open(b_lean_obj_arg path, lean_obj_arg world) {
     (void)world;
     return egg_open_regular(path, O_RDONLY);
+}
+
+LEAN_EXPORT lean_obj_res eggshell_read_directory_open(b_lean_obj_arg path, lean_obj_arg world) {
+    (void)world;
+    const char *text = lean_string_cstr(path);
+    if (lean_string_size(path) == 2 && text[0] == '/' && text[1] == 0) {
+        int root = open("/", O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+        return root < 0 ? egg_read_error(errno) : egg_read_adopt(root);
+    }
+    int error = 0;
+    int fd = egg_open_fd(path, O_RDONLY | O_DIRECTORY, 1, &error);
+    if (fd < 0) return egg_read_error(error);
+    return egg_read_adopt(fd);
+}
+
+LEAN_EXPORT lean_obj_res eggshell_read_open_at(b_lean_obj_arg directory, b_lean_obj_arg name,
+        lean_obj_arg world) {
+    (void)world;
+    const char *leaf = lean_string_cstr(name);
+    if (!leaf[0] || strlen(leaf) + 1 != lean_string_size(name) || strchr(leaf, '/') ||
+            !strcmp(leaf, ".") || !strcmp(leaf, "..")) return egg_read_error(EINVAL);
+    egg_read_handle *parent = lean_get_external_data(directory);
+    int fd = openat(parent->fd, leaf, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK);
+    if (fd < 0) return egg_read_error(errno);
+    struct stat info;
+    int error = fstat(fd, &info) < 0 ? errno : 0;
+    if (!error && (!S_ISREG(info.st_mode) || info.st_size < 0)) error = EINVAL;
+    if (error) { close(fd); return egg_read_error(error); }
+    return egg_read_adopt(fd);
 }
 
 LEAN_EXPORT lean_obj_res eggshell_read_try_lock(b_lean_obj_arg object, uint8_t exclusive,

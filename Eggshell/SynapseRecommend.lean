@@ -3,6 +3,8 @@ module
 public import Eggshell.SynapseIndex
 public import Eggshell.SynapseUsage
 public import Eggshell.ObservationContext
+public import Eggshell.CanonicalSourceCache
+public import Eggshell.CanonicalSourceDelivery
 
 @[expose] public section
 
@@ -221,16 +223,25 @@ structure Prepared where
   shared : Option Index.Reader
   usage : Option Index.Reader
   failure : Option String := none
+  canonical : Option CanonicalSource.Cache.Ready := none
+  canonicalFailure : Option String := none
 
 def prepare (source : PageMap.Snapshot) (writable : Bool) : IO Prepared := do
   try
     let (storage, _) ← Sidecar.destination (Sidecar.Owner.ofSnapshot source) writable
-    return ⟨source, ← Index.open? source storage .shared, ← Index.open? source .user .usage, none⟩
-  catch error => return ⟨source, none, none, some s!"index-open: {error}"⟩
+    let (canonical,canonicalFailure) ← try
+      pure (← CanonicalSource.Cache.open? source storage,none)
+      catch error => pure (none,some s!"canonical-open: {error}")
+    return {
+      source := source,shared := ← Index.open? source storage .shared
+      usage := ← Index.open? source .user .usage,canonical,canonicalFailure}
+  catch error => return {
+    source := source,shared := none,usage := none,failure := some s!"index-open: {error}"}
 
 def Prepared.identity (prepared : Prepared) : Json :=
   toJson (implementation,prepared.source.head.identity, prepared.source.head.authority,
-    prepared.shared.map (·.index.head), prepared.usage.map (·.index.head), prepared.failure)
+    prepared.shared.map (·.index.head), prepared.usage.map (·.index.head), prepared.failure,
+    prepared.canonical.map (·.metadata),prepared.canonicalFailure,CanonicalSource.Delivery.implementation)
 
 def Prepared.collect (prepared : Prepared) (answers : Array (String × Nat)) (query : String)
     (deadline : Nat) (limits : Limits := {}) (consumers : Array (Occurrence × Nat) := #[]) : IO Result := do

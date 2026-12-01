@@ -20,14 +20,14 @@ def iv : Array UInt32 := #[
 
 def permutation : Array Nat := #[2, 6, 3, 10, 7, 0, 4, 13, 1, 11, 12, 5, 9, 14, 15, 8]
 
-def rotateRight (word : UInt32) (count : Nat) : UInt32 :=
+@[inline] def rotateRight (word : UInt32) (count : Nat) : UInt32 :=
   (word >>> count.toUInt32) ||| (word <<< (32 - count).toUInt32)
 
-def modifyAt (words : Array UInt32) (index : Nat) (change : UInt32 → UInt32) :
+@[inline] def modifyAt (words : Array UInt32) (index : Nat) (change : UInt32 → UInt32) :
     Array UInt32 :=
   words.set! index (change words[index]!)
 
-def g (state : Array UInt32) (a b c d mx my : Nat) : Array UInt32 :=
+@[inline] def g (state : Array UInt32) (a b c d mx my : Nat) : Array UInt32 :=
   let state := modifyAt state a fun value => value + state[b]! + state[mx]!
   let state := state.set! d (rotateRight (state[d]! ^^^ state[a]!) 16)
   let state := modifyAt state c fun value => value + state[d]!
@@ -37,7 +37,7 @@ def g (state : Array UInt32) (a b c d mx my : Nat) : Array UInt32 :=
   let state := modifyAt state c fun value => value + state[d]!
   state.set! b (rotateRight (state[b]! ^^^ state[c]!) 7)
 
-def round (state : Array UInt32) (message : Array UInt32) : Array UInt32 :=
+@[inline] def round (state : Array UInt32) (message : Array UInt32) : Array UInt32 :=
   let words := state ++ message
   let words := g words 0 4 8 12 16 17
   let words := g words 1 5 9 13 18 19
@@ -49,10 +49,10 @@ def round (state : Array UInt32) (message : Array UInt32) : Array UInt32 :=
   let words := g words 3 4 9 14 30 31
   words.extract 0 16
 
-def permute (message : Array UInt32) : Array UInt32 :=
+@[inline] def permute (message : Array UInt32) : Array UInt32 :=
   permutation.map fun index => message[index]!
 
-def sevenRounds (state message : Array UInt32) : Array UInt32 :=
+@[inline] def sevenRounds (state message : Array UInt32) : Array UInt32 :=
   let first := round state message
   let secondMessage := permute message
   let second := round first secondMessage

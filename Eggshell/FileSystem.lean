@@ -56,6 +56,13 @@ structure ReadVersion where
 reads use explicit offsets and share neither a cursor nor a global lock. -/
 opaque ReadHandle : Type
 @[extern "eggshell_read_open"] opaque openRead (path : @& String) : IO ReadHandle
+/-- A directory reached without following any symbolic-link ancestor. Its
+native descriptor is owned until this request-local object is released. -/
+opaque ReadDirectory : Type
+@[extern "eggshell_read_directory_open"] opaque openReadDirectory (path : @& String) : IO ReadDirectory
+@[extern "eggshell_read_open_at"] opaque openReadAt (directory : @& ReadDirectory)
+    (name : @& String) : IO ReadHandle
+
 @[extern "eggshell_read_version"] opaque readVersion (handle : @& ReadHandle) : IO ReadVersion
 @[extern "eggshell_read_page"] private opaque readPageRaw (handle : @& ReadHandle)
     (offset : UInt64) (count : USize) : IO ByteArray
@@ -302,6 +309,22 @@ def boundedBytes (path : System.FilePath) (limit : Nat) : IO ByteArray := do
     bytes := bytes ++ part
   unless (← readVersion handle) == before do throw (IO.userError "storage object mutated during read")
   pure bytes
+
+def boundedRead (handle : ReadHandle) (limit : Nat) : IO ByteArray := do
+  let before ← readVersion handle
+  if before.bytes > limit then throw (IO.userError "storage object exceeds byte budget")
+  let mut bytes := ByteArray.empty
+  while bytes.size < before.bytes do
+    let count := min 4096 (before.bytes - bytes.size)
+    let part ← readPage handle bytes.size.toUInt64 ⟨count, Nat.min_le_left _ _⟩
+    unless part.size == count do throw (IO.userError "truncated storage object")
+    bytes := bytes ++ part
+  unless (← readVersion handle) == before do throw (IO.userError "storage object mutated during read")
+  pure bytes
+
+theorem bounded_read_original (path : System.FilePath) (limit : Nat) :
+    boundedBytes path limit = (do boundedRead (← openRead path.toString) limit) := by
+  rfl
 
 /-- Atomic create-if-absent: concurrent publishers can agree on existing bytes,
 but cannot overwrite them after a failed existence check. -/

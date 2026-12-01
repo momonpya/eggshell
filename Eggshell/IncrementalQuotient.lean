@@ -370,6 +370,20 @@ def ProducedView.certified (produced : ProducedView graph roots persistent runLo
       rw [make_localUnions _ _ _ _ _ _ built]
       exact make_generated _ _ _ _ _ _ built⟩
 
+/-- Attach ancestry to the exact local generator list without rebuilding a view. -/
+theorem ProducedView.certified_localUnions
+    (produced : ProducedView graph roots persistent runLocal index)
+    (final : {view : RunView // CongruenceSound.QuotientSound
+      (persistent ++ view.localUnions) view.quotient})
+    (found : produced.certified = some final) : final.val.localUnions = runLocal := by
+  unfold ProducedView.certified at found
+  split at found
+  · contradiction
+  · rename_i view built
+    have same := congrArg Subtype.val (Option.some.inj found)
+    rw [← same]
+    exact make_localUnions _ _ _ _ _ _ (produced.property.symm.trans built)
+
 def makeCertified? (graph : WorkGraph) (roots : List Value) (persistent runLocal : List UnionEdge)
     (index : Option (Index (persistent ++ runLocal))) :=
   (ProducedView.mk (make? graph roots persistent runLocal index) rfl none).certified

@@ -1,34 +1,23 @@
 module
 
 public import Eggshell.SearchUnicode
+public import Eggshell.HashDistinct
+public import tools.RetrievalGrams
 public import Eggshell.Frequency
+public import tools.FirstIndex
 public import Lean.Data.Json
 
 @[expose] public section
 
 namespace Eggshell.SearchRank
 
-@[extern "log1p"] opaque log1p (x : Float) : Float
+def log1p (x : Float) : Float := RetrievalResearch.log1p x
 
-def asciiTerm (c : Char) : Bool :=
-  ('a' ≤ c && c ≤ 'z') || ('0' ≤ c && c ≤ '9') || "_./:-".contains c
+def asciiTerm (c : Char) : Bool := RetrievalResearch.asciiTerm c
 
-def singleTerm (c : Char) : Bool :=
-  (0x3040 ≤ c.toNat && c.toNat ≤ 0x30ff) || (0x3400 ≤ c.toNat && c.toNat ≤ 0x9fff)
+def rawTerms (text : String) : List String := RetrievalResearch.tokens text
 
-def rawTerms (text : String) : List String := Id.run do
-  let folded := text.toList.flatMap (SearchUnicode.fold · |>.toList)
-  let mut result := []
-  let mut current := ""
-  for c in folded do
-    if asciiTerm c then current := current.push c
-    else
-      if !current.isEmpty then result := result ++ [current]; current := ""
-      if singleTerm c then result := result ++ [String.singleton c]
-  if !current.isEmpty then result := result ++ [current]
-  return result
-
-def terms (text : String) : List String := (rawTerms text).eraseDups
+def terms (text : String) : List String := hashDistinct (rawTerms text)
 
 theorem deduplicated_nodup [BEq α] [LawfulBEq α] (xs : List α) : xs.eraseDups.Nodup := by
   match xs with
@@ -45,25 +34,16 @@ decreasing_by
   omega
 
 theorem terms_nodup (text : String) : (terms text).Nodup :=
-  deduplicated_nodup (rawTerms text)
+  HashDistinct.nodup (rawTerms text)
 
-def anchor (term : String) : Bool :=
-  term.toList.any fun c => "_/:.".contains c || SearchUnicode.isDigit c
+def anchor (term : String) : Bool := RetrievalResearch.anchor term
 
 def scoreOrder (a b : Float × Nat) : Bool :=
   a.1 > b.1 || (a.1 == b.1 && a.2 ≤ b.2)
 
 def rankRows (query : String) (rows : List α) (contains : α → String → Bool)
     (frequency : String → Nat) (anchors : Bool) (population : Nat := rows.length) : List Nat :=
-  let wanted := (terms query).filter fun term => !anchors || anchor term
-  let scores := rows.zipIdx.filterMap fun (row, index) =>
-    let score := wanted.foldl (fun total term =>
-      if contains row term then
-        let count := frequency term
-        total + log1p (population.toFloat / count.toFloat)
-      else total) (0 : Float)
-    if score > 0 then some (score, index) else none
-  (scores.mergeSort scoreOrder).map (·.2)
+  RetrievalResearch.rankRows query rows contains frequency anchors population
 
 def rankDocuments (query : String) (documents : List (List String))
     (frequency : String → Nat) (anchors : Bool) : List Nat :=
@@ -76,7 +56,7 @@ theorem rankRows_map (query : String) (rows : List α) (project : α → β)
     (contains : β → String → Bool) (frequency : String → Nat) (anchors : Bool) :
     rankRows query (rows.map project) contains frequency anchors =
       rankRows query rows (fun row term => contains (project row) term) frequency anchors := by
-  simp only [rankRows, List.length_map, List.zipIdx_map, List.filterMap_map]
+  simp only [rankRows, RetrievalResearch.rankRows, List.length_map, List.zipIdx_map, List.filterMap_map]
   rfl
 
 /-- The oracle preserves query-term order, floating-point operations and the
@@ -168,10 +148,34 @@ def fused (rankings : List (List Nat)) : List Nat :=
       | none => score) (0 : Float), id)
   (scores.mergeSort scoreOrder).map (·.2)
 
+/-- Build each first-position directory once. Floating-point additions keep
+their original ranking order, including duplicated ids within a ranking. -/
+def fusedIndexed (rankings : List (List Nat)) : List Nat :=
+  let directories := rankings.map fun ranking => firstTable Prod.fst ranking.zipIdx
+  let ids := hashDistinct rankings.flatten
+  let scores := ids.map fun id =>
+    (directories.foldl (fun score directory =>
+      match directory[id]? with
+      | some (_, rank) => score + 1 / (61 + rank).toFloat
+      | none => score) (0 : Float), id)
+  (scores.mergeSort scoreOrder).map (·.2)
+
+@[csimp] theorem fused_compiled : fused = fusedIndexed := by
+  funext rankings
+  simp only [fused, fusedIndexed, HashDistinct.reference, List.foldl_map,
+    firstTable_exact]
+
 /-- All provider output goes through this constructor. It cannot invent an
     index, duplicate an outcome, or exceed the selected context budget. -/
 def select (count limit : Nat) (anchors ranking : List Nat) : List Nat :=
   ((anchors ++ ranking).eraseDups.filter (· < count)).take limit
+
+def selectIndexed (count limit : Nat) (anchors ranking : List Nat) : List Nat :=
+  ((hashDistinct (anchors ++ ranking)).filter (· < count)).take limit
+
+@[csimp] theorem select_compiled : select = selectIndexed := by
+  funext count limit anchors ranking
+  simp only [select, selectIndexed, HashDistinct.reference]
 
 theorem selected_no_duplicates (n k : Nat) (a r : List Nat) : (select n k a r).Nodup := by
   exact (List.take_sublist k _).nodup (List.filter_sublist.nodup (deduplicated_nodup (a ++ r)))

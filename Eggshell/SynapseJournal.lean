@@ -197,6 +197,18 @@ def append (source : PageMap.Snapshot) (value : Entry) : IO Bool := do
       putNat writer ("latest:" ++ turn.name) (ordinal+1)
     return true
 
+def lookup? (journal : PageMap.Snapshot) (kind : String)
+    (occurrence : Occurrence) : IO (Option Entry) := do
+  let name := Index.contentKey (kind, occurrence)
+  let some encoded ← journal.get ("event:" ++ name) | return none
+  let ordinal ← IO.ofExcept (payloadSize (some encoded))
+  unless ordinal < (← getNat journal.get "count") do
+    throw (IO.userError "native event point is outside its committed journal")
+  let value ← entry journal ordinal
+  unless value.name == name && value.payload.kind == kind && value.payload.occurrence == occurrence do
+    throw (IO.userError "native event point lookup changed its identity")
+  return some value
+
 def turnEntries (journal : PageMap.Snapshot) (turn : Turn) : IO (Array Entry) := do
   let mut values := #[]
   for (ordinal, indexed) in ← Persistence.Store.directory journal ("posting:" ++ turn.name) do
@@ -549,7 +561,6 @@ def refresh (source : PageMap.Snapshot) (storage : Sidecar.Storage) (deadline : 
     unless row.1 == "turn:" ++ turn.name do throw (IO.userError "foreign event turn directory")
     return turns.push turn) #[]
   let mut result : Result := {}
-  let mut current := source
   for turn in turns do
     let checkpoint : Checkpoint := ⟨source.head, reader.index.head.identity, ← getNat journal.get ("latest:" ++ turn.name), implementation⟩
     let turnKey := "processed:" ++ lane storage ++ ":" ++ turn.name
@@ -558,21 +569,16 @@ def refresh (source : PageMap.Snapshot) (storage : Sidecar.Storage) (deadline : 
     if result.turns ≥ limit || (← IO.monoMsNow) ≥ deadline then
       result := {result with complete := false}
       break
-    let replayed ← replay current (← turnEntries journal turn) deadline
-    if storage == .database && !replayed.origins.isEmpty then
-      let updated ← Provenance.publish current replayed.origins
-      if updated.head != current.head then
-        current := updated
-        let _ ← Build.refresh current storage
-        pure ()
-    publish current storage replayed deadline
-    if replayed.pending == 0 then mark current turnKey checkpoint
+    let replayed ← replay source (← turnEntries journal turn) deadline
+    if storage == .database then Provenance.requirePublished source replayed.origins
+    publish source storage replayed deadline
+    if replayed.pending == 0 then mark source turnKey checkpoint
     else result := {result with complete := false}
     result := {result with
       turns := result.turns+1, consumed := result.consumed+replayed.consumed.size
       usage := result.usage+replayed.usage.size, pending := result.pending+replayed.pending, unknown := result.unknown+replayed.unknown,
       ambiguousNativeUses := result.ambiguousNativeUses+replayed.ambiguousNativeUses}
-  if result.complete then mark current checkpointKey expected
+  if result.complete then mark source checkpointKey expected
   return result
 
 /-- Native maintenance has no executable or numerical-provider configuration. -/

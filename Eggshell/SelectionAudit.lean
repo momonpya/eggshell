@@ -138,6 +138,7 @@ def unionOrigins (runLocal : List UnionEdge) (history : List Admission) : List U
     let admission ← nominated[GeneratorKey.ofEdge edge]?
     unless admission.runLocal.length ≤ index do none
     let matched := admission.matched
+    let aligned ← matched.work.alignment?
     pure {
       generator := index, localCount := admission.runLocal.length
       inquiry := Persistence.valueToJson admission.inquiry
@@ -147,10 +148,10 @@ def unionOrigins (runLocal : List UnionEdge) (history : List Admission) : List U
       pastFragment := Persistence.valueToJson matched.work.pastFragment
       wholeIdentity := matched.work.wholeWorkIdentity
       fragmentIdentity := matched.work.fragmentIdentity
-      priorComplete := matched.work.priorInDemand.complete
-      demandComplete := matched.work.demandInPrior.complete
-      priorWeight := matched.work.priorInDemand.coveredWeight
-      demandWeight := matched.work.demandInPrior.coveredWeight
+      priorComplete := aligned.priorInDemand.complete
+      demandComplete := aligned.demandInPrior.complete
+      priorWeight := aligned.priorInDemand.coveredWeight
+      demandWeight := aligned.demandInPrior.coveredWeight
       retrieved := matched.retrieved, schedule := admission.schedule }
 
 structure AdmissionSnapshot where
@@ -164,8 +165,9 @@ structure AdmissionSnapshot where
   wholeIdentity : Bool
   fragmentIdentity : Bool
   subwork : Bool
-  priorComplete : Bool
-  demandComplete : Bool
+  classIdentity : Bool
+  priorComplete : Option Bool
+  demandComplete : Option Bool
   pastWhole : Bool
   groundedFragment : Bool
   retrieved : Bool
@@ -191,8 +193,9 @@ def Admission.snapshot? (runLocal : List UnionEdge) (branches : List CompletedBr
     wholeIdentity := matched.work.wholeWorkIdentity
     fragmentIdentity := matched.work.fragmentIdentity
     subwork := matched.work.subwork
-    priorComplete := matched.work.priorInDemand.complete
-    demandComplete := matched.work.demandInPrior.complete
+    classIdentity := matched.work.isIdentity
+    priorComplete := matched.work.priorCoverage.map (·.complete)
+    demandComplete := matched.work.demandCoverage.map (·.complete)
     pastWhole := matched.work.pastWholeWork
     groundedFragment := matched.groundedOutcomeFragment
     retrieved := matched.retrieved
@@ -348,24 +351,34 @@ def analyzeAdmission (persistent runLocal : List UnionEdge) (branches : List Com
   let work ← Persistence.valueFromJson 4096 admission.work
   let current ← Persistence.valueFromJson 4096 admission.currentFragment
   let past ← Persistence.valueFromJson 4096 admission.pastFragment
-  unless !admission.retrieved && admission.subwork && admission.fragmentIdentity &&
-      ((admission.pastWhole && admission.priorComplete) ||
-        (admission.groundedFragment && (admission.priorComplete || admission.demandComplete))) do
+  let basis := if admission.classIdentity then
+      admission.wholeIdentity && admission.pastWhole &&
+        admission.priorComplete.isNone && admission.demandComplete.isNone &&
+        current == demand && past == work
+    else match admission.priorComplete, admission.demandComplete with
+      | some prior, some present => (admission.pastWhole && prior) ||
+          (admission.groundedFragment && (prior || present))
+      | _, _ => false
+  unless !admission.retrieved && admission.subwork && admission.fragmentIdentity && basis do
     throw "recorded Match did not pass the completed admission gate"
   for position in admission.branches do
     let some branch := branches[position]? | throw "admission branch is outside the selection"
     unless branch.owner == admission.owner do throw "admission crossed source owners"
     let value ← Persistence.valueFromJson 4096 branch.projectedOutcome
     let some edge := OutcomeEdge.fromValue? value | throw "admission branch is not an Outcome"
-    unless edge.work == current && branch.demand == admission.currentFragment do
+    let originalWork := if admission.classIdentity then work else current
+    unless edge.work == originalWork && branch.demand == admission.currentFragment do
       throw "admission changed the projected Work fragment or admitted demand"
   let child ← admissionChild admission.child
+  if admission.classIdentity && child.isNone then
+    throw "class identity completion has no original child witness"
   let pairs := [("wholeWorkIdentity", demand, work, admission.wholeIdentity),
     ("fragmentIdentity", current, past, admission.fragmentIdentity)] ++
     (child.toList.flatMap fun (requested, original) =>
       [("subworkAlias", work, requested, true), ("originalChildAlias", requested, original, true)])
   let comparisons ← replayComparisons persistent runLocal admission.localCount pairs
   pure (Json.mkObj [("owner", toJson admission.owner), ("branches", toJson admission.branches),
+    ("classIdentity", toJson admission.classIdentity),
     ("localCount", toJson admission.localCount), ("status", toJson "replayed"),
     ("sourceChild", toJson (if child.isSome then "recorded-source-boundary" else "untracked")),
     ("childEvidence", admission.child), ("comparisons", toJson comparisons),

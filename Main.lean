@@ -2,8 +2,10 @@ module
 
 public import Eggshell.Install
 public import Eggshell.SearchProvider
+public import Eggshell.KeyedSearchProvider
 public import Eggshell.Numerical
 public import Eggshell.Setup
+public import Eggshell.PublicationService
 
 @[expose] public section
 
@@ -12,6 +14,8 @@ def usage : String :=
 
 def main (arguments : List String) : IO UInt32 := do
   match arguments with
+  | ["codex-publication-daemon"] => Eggshell.Plugin.Publication.Service.run
+  | ["publication-control",kind] => Eggshell.Install.runCommand (Eggshell.Plugin.Publication.Client.control kind)
   | ["codex-numerical-daemon",model,models,python] =>
       Eggshell.Numerical.serve ⟨model,.mk models,.mk python⟩
   | ["codex-numerical-client",model,models,python] =>
@@ -31,6 +35,7 @@ def main (arguments : List String) : IO UInt32 := do
             let graph ← Eggshell.Persistence.load (.mk source)
             IO.ofExcept (Eggshell.Persistence.encode graph)
       | "search-provider" :: options => Eggshell.SearchProvider.run options
+      | "keyed-search-provider" :: options => Eggshell.KeyedSearchProvider.run options
       | "setup" :: options => Eggshell.Setup.command options
       | ["codex-hook"] => Eggshell.Plugin.Daemon.hookClient
       | ["codex-hook", "fast"] => Eggshell.Plugin.Daemon.hookClient true

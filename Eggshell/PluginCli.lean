@@ -1,6 +1,7 @@
 module
 
 public import Eggshell.PluginHooks
+public import Eggshell.PublicationClient
 public import Eggshell.Warm
 
 @[expose] public section
@@ -261,9 +262,7 @@ def control (arguments : List String) : IO String := do
         -- The foreground command publishes; its indexing runs in the same
         -- durable background lane as native terminal observations.
         queueCheckpoint files { pending with write := some target.toString }
-        state := addDeliveredGraphs state
-          (promotion.outcomeRelations.map nativeHistoryKey)
-        writeJson files.state state
+        let _sourceReceipt := promotion.source
         removeIfExists files.pending
         pure s!"egg kept {pending.turnId.take 8} → {target}"
     | ["graph"] =>

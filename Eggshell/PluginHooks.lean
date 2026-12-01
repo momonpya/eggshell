@@ -5,6 +5,7 @@ public import Eggshell.DB.CacheReclaim
 public import Eggshell.Worker
 public import Eggshell.MiniLM
 public import Eggshell.SynapseLive
+public import Eggshell.HashDistinct
 
 @[expose] public section
 
@@ -63,6 +64,19 @@ def replaceSourceStatus (keys : List String) (key : String) : List String :=
   | none => (keys ++ [key]).eraseDups
   | some scope =>
       (keys.filter (fun old => SourceEvidence.deliveryScope? old != some scope) ++ [key]).eraseDups
+
+/-- Preserve the ordered delivery ledger while avoiding a quadratic scan for
+every prefix of a large source packet. Hashes nominate; full strings decide. -/
+def replaceSourceStatusFast (keys : List String) (key : String) : List String :=
+  match SourceEvidence.deliveryScope? key with
+  | none => hashDistinct (keys ++ [key])
+  | some scope =>
+      hashDistinct (keys.filter (fun old => SourceEvidence.deliveryScope? old != some scope) ++ [key])
+
+@[csimp] theorem replace_source_status_compiled :
+    replaceSourceStatus = replaceSourceStatusFast := by
+  funext keys key
+  simp only [replaceSourceStatus, replaceSourceStatusFast, HashDistinct.reference]
 
 theorem replace_source_status_preserves_other_keys (keys : List String) (key previous : String)
     (present : previous ∈ keys) (ordinary : SourceEvidence.deliveryScope? previous = none) :
@@ -123,6 +137,14 @@ def hookDeadline (input : Json) (budget : Nat := 29000) : IO Nat := do
   let now ← IO.monoMsNow
   pure <| boundedHookDeadline now budget
     (input.getObjValAs? Nat "_eggshell_deadline").toOption
+
+/-- Native ingress and delivery publication share the hook's absolute deadline.
+Background polling retains its short, independently retryable admission. -/
+def withHookSession (input : Json) (session : String)
+    (action : SessionFiles → IO α) : IO α := do
+  let files ← sessionFiles session
+  Persistence.privateDirectory files.directory
+  Persistence.withLockUntil files.lock (← hookDeadline input) (action files)
 
 /-- Closing with no message cannot erase a final answer already received. -/
 def sealPending (pending : PendingTurn) (message : Option String) : PendingTurn :=
@@ -193,18 +215,13 @@ def flushDeferred (session : String) (deadline : Nat)
       if !entry.fileName.endsWith ".json" then continue
       let state ← withSession session fun files => readState? files
       if state.any (! ·.enabled) then return
-      let epoch := state.map (·.epoch)
       let payload := Json.mkObj [("session", session), ("path", entry.path.toString)]
       let some result ← Worker.exchange session "save" payload deadline | return
-      let .ok keys := (fromJson? result : Except String (List String)) |
+      let .ok _saved := NativePublication.SaveReply.check? result |
         IO.eprintln s!"Eggshell retained uncommitted work in {session} from {entry.path}: {result.compress}"
         continue
-      -- A save can finish after compaction. Its graph remains valid on disk,
-      -- but is not thereby evidence that the new native context contains it.
-      withSession session fun files => do
-        if let some state ← readState? files then
-          if state.enabled && !state.afterCompaction && epoch == some state.epoch then
-            writeJson files.state (addDeliveredGraphs state keys)
+      -- Source persistence acknowledges no delivery to a model context.
+      -- Only native observation or a separate delivery ACK may add such claims.
   catch error => IO.eprintln s!"Eggshell retained queued work: {error}"
 
 def drainIndexTarget (session : String) (deadline : Nat)
@@ -305,14 +322,14 @@ def sessionStart (input : Json) : IO String := do
   let session ← IO.ofExcept (requiredString input "session_id")
   if optionalString input "source" = some "compact" then
     Worker.cancel session "search"
-    withSession session fun files => do
+    withHookSession input session fun files => do
       if let some state ← readState? files then
         if state.enabled then writeJson files.state (compactState state)
     return emptyHook
   else
     let cwd := System.FilePath.mk ((optionalString input "cwd").getD ".")
     let config ← configFromHook input cwd
-    let state ← withSession session fun files => do
+    let state ← withHookSession input session fun files => do
       let state ← readState? files
       if state.isNone then
         if let some config := config then
@@ -361,10 +378,31 @@ def acknowledge (session id : String) : IO Bool := withSession session fun files
   pure (state.enabled && offer.stamp.accepts pending.turnId state.epoch now)
 
 /-- Semantic discovery gets the first window; DB delivery retains the rest. -/
-def semanticSearchBudgetMs : Nat := 4500
+def semanticSearchBudgetMs : Nat := 15000
 
 def semanticSearchDeadline (now deadline : Nat) : Nat :=
   min deadline (now + min semanticSearchBudgetMs ((deadline - now) / 2))
+
+theorem semantic_deadline_preserves_upstream (now deadline : Nat) :
+    semanticSearchDeadline now deadline ≤ deadline := Nat.min_le_left _ _
+
+theorem semantic_deadline_reserves_fallback (now deadline : Nat) :
+    semanticSearchDeadline now deadline ≤ now + (deadline - now) / 2 := by
+  exact Nat.le_trans (Nat.min_le_right _ _) (Nat.add_le_add_left (Nat.min_le_right _ _) _)
+
+
+/-- Once checked nominations are ready, status uses the same overall deadline
+as the transport. A later pending result is not a discovery timeout. -/
+def configuredSearchDeadline (finishReady ready : Bool) (phaseDeadline deadline : Nat) : Nat :=
+  if finishReady && ready then deadline else min phaseDeadline deadline
+
+theorem configured_deadline_preserves_upstream (finishReady ready : Bool)
+    (phaseDeadline deadline : Nat) :
+    configuredSearchDeadline finishReady ready phaseDeadline deadline ≤ deadline := by
+  unfold configuredSearchDeadline
+  split
+  · exact Nat.le_refl _
+  · exact Nat.min_le_right _ _
 
 def searchIncomplete (reply : Option Json) : Bool :=
   match reply with
@@ -382,8 +420,28 @@ def incompleteSemanticStatus (reply : Option Json) (now deadline : Nat) : Semant
       | .ok (some handoff) => if handoff.reason == "search-incomplete" then .pending else .failed
       | _ => .failed
 
+/-- A valid empty worker reply adds no memory or completion authority. Retain
+the observed search status even when its fallback has no new body to publish. -/
+def emptySearchResult (trace : SearchTrace) : Handoff := {
+  text := "", reason := "no-new-memory"
+  deliveredGraphs := [], completed := 0, advisory := 0, localUnions := 0
+  coveredFragments := [], blocksCurrent := false, search := some trace }
+
+theorem empty_search_has_no_authority (trace : SearchTrace) :
+    (emptySearchResult trace).text = "" ∧
+    (emptySearchResult trace).deliveredGraphs = [] ∧
+    (emptySearchResult trace).completed = 0 ∧
+    (emptySearchResult trace).localUnions = 0 ∧
+    (emptySearchResult trace).coveredFragments = [] ∧
+    (emptySearchResult trace).blocksCurrent = false := by
+  exact ⟨rfl,rfl,rfl,rfl,rfl,rfl⟩
+
+theorem empty_search_preserves_status (trace : SearchTrace) :
+    (emptySearchResult trace).search = some trace := rfl
+
 /-- Constant metadata per DB, never a scan or embedding job in the hook.
-The installation registry and invalidated DB checkpoint persist the warm debt. -/
+The registry retains unavailable indexes. Actual numerical cache observations
+persist typed private repair debt; a deadline never invalidates a checkpoint. -/
 def requestBackgroundWarm (pending : PendingTurn) (deadline : Nat) : IO Nat := do
   let some command := pending.semanticMatcher | return 0
   let _ :: "search-provider" :: _ := command | return 0
@@ -392,8 +450,9 @@ def requestBackgroundWarm (pending : PendingTurn) (deadline : Nat) : IO Nat := d
     if (← IO.monoMsNow) ≥ deadline then break
     try
       if let some snapshot ← DB.PageMap.open? (.mk path) then
-        let target ← registerIndexTarget snapshot command (pending.write == some path)
-        Warm.invalidate target snapshot
+        let _ ← registerIndexTarget snapshot command (pending.write == some path)
+        -- Retain a background re-evaluation request. Do not inspect complete
+        -- prepared domains or invalidate a checkpoint on the foreground path.
         count := count + 1
     catch error => IO.eprintln s!"Eggshell retained an unavailable warm target: {error}"
   pure count
@@ -404,14 +463,15 @@ def deliverForWork (input : Json) (pending : PendingTurn) (work : String)
     IO (Option Handoff) := do
   let session := pending.sessionId
   let deadline ← hookDeadline input
-  let snapshot ← withSession session fun files => do
+  let snapshot ← withHookSession input session fun files => do
     let some state ← readState? files | return none
     let some current ← readPendingBase? files | return none
     if !state.enabled || current.turnId != pending.turnId || (current.closed || current.finalMessage.isSome) then
       return none
+    if pending.projection == .none || pending.read.isEmpty then return none
+    writeJson files.state {state with searchStarted := true}
     pure (some state)
   let some initial := snapshot | return none
-  if pending.projection == .none || pending.read.isEmpty then return none
   let stamp : RequestStamp := { turn := pending.turnId, epoch := initial.epoch, deadline }
   let query : Worker.Search := {
     pending, state := initial, work, enforce, evidence := evidenceText, staged, deadline
@@ -419,16 +479,24 @@ def deliverForWork (input : Json) (pending : PendingTurn) (work : String)
   let semantic := pending.projection == .automatic && pending.semanticMatcher.isSome && evidenceText.isNone
   let started ← IO.monoMsNow
   let firstDeadline := if semantic then semanticSearchDeadline started deadline else deadline
-  let first ← Worker.exchange session "search" (toJson {query with deadline := firstDeadline}) firstDeadline
+  let readyAt ← IO.mkRef (none : Option Nat)
+  let policy : Worker.SearchPolicy := {
+    identity := query.identity
+    finishReady := semantic
+    onReady := fun now => do
+      if (← readyAt.get).isNone then readyAt.set (some now) }
+  let first ← Worker.exchange session "search" (toJson query) firstDeadline (some policy)
   let observed ← IO.monoMsNow
+  let finishDeadline := configuredSearchDeadline policy.finishReady (← readyAt.get).isSome firstDeadline deadline
   let (result, trace) ← if semantic && searchIncomplete first then do
       let warmRequests ← requestBackgroundWarm pending
         (min deadline (observed + (deadline - observed) / 4))
       let lexical := {query with route := .lexical}
       let lexicalStarted ← IO.monoMsNow
       let result ← Worker.exchange session "search" (toJson lexical) deadline
+        (some {identity := lexical.identity})
       let trace : SearchTrace := {
-        semantic := incompleteSemanticStatus first observed firstDeadline, route := .lexical
+        semantic := incompleteSemanticStatus first observed finishDeadline, route := .lexical
         semanticMs := observed - started, lexicalMs := (← IO.monoMsNow) - lexicalStarted
         warmMs := lexicalStarted - observed, warmRequests }
       pure (result, trace)
@@ -438,7 +506,7 @@ def deliverForWork (input : Json) (pending : PendingTurn) (work : String)
         semanticMs := if semantic then observed - started else 0
         lexicalMs := if semantic then 0 else observed - started }
       pure (first, trace)
-  let (handoff, disposition) ← withSession session fun files => do
+  let (handoff, disposition) ← withHookSession input session fun files => do
     let some state ← readState? files | return (none, "missing-state")
     let some current ← readPendingBase? files | return (none, "missing-turn")
     let now ← IO.monoMsNow
@@ -447,9 +515,7 @@ def deliverForWork (input : Json) (pending : PendingTurn) (work : String)
     match Worker.SearchDelivery.ofReply stamp current.turnId state.epoch now
         pending.handoffChars result with
     | .obsolete => return (none, "obsolete")
-    | .empty _ =>
-        if trace.route == .lexical then return (some {pendingSearch with search := some trace}, "empty")
-        return (none, "empty")
+    | .empty _ => return (some (emptySearchResult trace), "empty")
     | .incomplete _ _ => return (some {pendingSearch with search := some trace}, "incomplete")
     | .found _ handoff _ _ => do
         -- Linearize only publication, never the search or semantic matcher.
@@ -473,7 +539,12 @@ def deliverForWork (input : Json) (pending : PendingTurn) (work : String)
         pure (some handoff, "offered")
   Receipt.observe (optionalString input "_eggshell_receipt") "search" (Json.mkObj [
     ("turn", toJson pending.turnId), ("epoch", toJson initial.epoch),
-    ("deadlineMs", toJson deadline), ("trace", toJson trace), ("disposition", toJson disposition),
+    ("deadlineMs", toJson deadline), ("initialSearch", toJson (!initial.searchStarted)),
+    ("semanticDeadlineMs", toJson firstDeadline), ("searchStartedMs", toJson started),
+    ("semanticReadyMs", toJson (← readyAt.get)),
+    ("semanticFinishDeadlineMs", toJson finishDeadline),
+    ("finishReadyWithinHook", toJson policy.finishReady),
+    ("trace", toJson trace), ("disposition", toJson disposition),
     ("reason", toJson (handoff.map (·.reason))),
     ("completed", toJson (handoff.map (·.completed))),
     ("localUnions", toJson (handoff.map (·.localUnions))),
@@ -490,7 +561,7 @@ def userPromptSubmit (input : Json) : IO String := do
   let cwd := System.FilePath.mk (← IO.ofExcept (requiredString input "cwd"))
   let prompt ← IO.ofExcept (requiredString input "prompt")
   let some config ← configFromHook input cwd | return emptyHook
-  let prepared ← withSession session fun files => do
+  let prepared ← withHookSession input session fun files => do
     let mut state := (← readState? files).getD (defaultState config)
     if !state.enabled then return none
     if let some pending ← readPendingBase? files then
@@ -575,7 +646,7 @@ def preToolUse (input : Json) : IO String := do
       | none => pure none
     catch _ => pure none
   let tool := {initial with source := captured.map (·.2)}
-  let preflight ← withSession session fun files => do
+  let preflight ← withHookSession input session fun files => do
     let some state ← readState? files |
       pure PreToolState.ignore
     if !state.enabled then
@@ -592,7 +663,7 @@ def preToolUse (input : Json) : IO String := do
           {tool with source := none} else tool
         let reserved := reserveTool pending tool
         writeJson files.pending reserved
-        Synapses.Live.attempt (Synapses.Live.start input files reserved state tool)
+        Synapses.Live.start input files reserved state tool
         pure (.reserved reserved)
   match preflight with
   | .ignore => pure emptyHook
@@ -601,7 +672,7 @@ def preToolUse (input : Json) : IO String := do
         let handoff ← deliverForWork input pending
           (canonicalToolWork tool) true none true
         if handoff.any (·.blocksCurrent) then
-          withSession session fun files => do
+          withHookSession input session fun files => do
             if let some current ← readPendingBase? files then
               if current.turnId = turn then
                 writeJson files.pending (cancelTool current tool.useId)
@@ -627,7 +698,7 @@ def preToolUse (input : Json) : IO String := do
           let text := handoff.map (·.text) |>.getD ""
           pure <| withSearchNotice handoff (if text = "" then emptyHook else hookContext "PreToolUse" text)
       catch error =>
-        withSession session fun files => do
+        withHookSession input session fun files => do
           if let some current ← readPendingBase? files then
             if current.turnId = turn then
               writeJson files.pending (cancelTool current tool.useId)
@@ -693,14 +764,14 @@ def postToolUse (input : Json) : IO String := do
   let initial ← IO.ofExcept (toolFromHook input true)
   let files ← sessionFiles session
   let tool := (← recordedTool? files turn initial).getD initial
-  let postflight ← withSession session fun files => do
+  let postflight ← withHookSession input session fun files => do
     let some state ← readState? files |
       pure PostToolState.ignore
     if state.enabled then
       let active ← readPendingBase? files
       let recorded ← if active.any (·.turnId == turn) then pure active else readClosedTurn? files turn
       if let some pending := recorded then
-        Synapses.Live.attempt (Synapses.Live.finish input pending tool)
+        Synapses.Live.finish input pending tool
     if !state.enabled then
       do
         removeIfExists files.pending
@@ -733,7 +804,7 @@ def postToolUse (input : Json) : IO String := do
 
 def postCompact (input : Json) : IO String := do
   let session ← IO.ofExcept (requiredString input "session_id")
-  withSession session fun files => do
+  withHookSession input session fun files => do
     if let some state ← readState? files then
       if state.enabled then
         writeJson files.state (compactState state)
@@ -745,7 +816,7 @@ def stop (input : Json) : IO String := do
   let session ← IO.ofExcept (requiredString input "session_id")
   let turn := optionalString input "turn_id"
   let finalMessage := optionalString input "last_assistant_message"
-  let current ← withSession session fun files => do
+  let current ← withHookSession input session fun files => do
     let some state ← readState? files | return false
     if !state.enabled then return false
     let active ← readPendingBase? files
@@ -758,7 +829,7 @@ def stop (input : Json) : IO String := do
     -- Queue first. A crash while updating lifecycle metadata cannot discard
     -- the already durable final answer, and replay is idempotent in the DB.
     queueCheckpoint files sealed
-    Synapses.Live.attempt (Synapses.Live.answer input files sealed state)
+    Synapses.Live.answer input files sealed state
     if current then
       writeJson files.pending sealed
       writeJson files.state { state with epoch := state.epoch + 1, offers := [] }
@@ -769,7 +840,7 @@ def stop (input : Json) : IO String := do
 
 def interrupt (input : Json) : IO String := do
   let session ← IO.ofExcept (requiredString input "session_id")
-  withSession session fun files => do
+  withHookSession input session fun files => do
     if let some state ← readState? files then
       writeJson files.state { state with epoch := state.epoch + 1, offers := [] }
   Worker.cancel session "search"
@@ -777,7 +848,7 @@ def interrupt (input : Json) : IO String := do
 
 def sessionEnd (input : Json) : IO String := do
   let session ← IO.ofExcept (requiredString input "session_id")
-  withSession session fun files => do
+  withHookSession input session fun files => do
     if let some pending ← readPendingBase? files then deferPending files pending
     if let some state ← readState? files then
       writeJson files.state { state with epoch := state.epoch + 1, offers := [] }

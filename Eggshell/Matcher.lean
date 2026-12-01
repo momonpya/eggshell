@@ -1,8 +1,11 @@
 module
 
 public import Eggshell.LogicalText
+public import tools.KeyedOverride
 public import Eggshell.Persistence
 public import Eggshell.IncrementalQuotient
+public import Eggshell.OutcomePolicyIndex
+public import Eggshell.AppendUnique
 public import Eggshell.Frequency
 public import Eggshell.TextParts
 
@@ -1125,16 +1128,106 @@ structure ContextAlignment where
   outcomeFragment : Option Value := none
   alreadyVisible : Bool := false
 
+/-- Text alignment and generated whole-Work identity are different evidence.
+An identity carries its actual generators, not invented lexical Coverage.
+Extraction checks it again against the current generated quotient. -/
+inductive WorkEvidence (demand : Value) (owner : OutcomeEdge) where
+  | aligned (value : WorkAlignment)
+  | identified (generators : List UnionEdge)
+      (generated : Equivalent generators demand owner.work) (subwork : Bool)
+  /-- Related original data carries neither lexical coverage nor equality. -/
+  | nominated
+
+namespace WorkEvidence
+
+instance : Coe WorkAlignment (WorkEvidence demand owner) := ⟨.aligned⟩
+
+def alignment? : WorkEvidence demand owner → Option WorkAlignment
+  | .aligned value => some value
+  | .identified .. => none
+  | .nominated => none
+
+def isIdentity : WorkEvidence demand owner → Bool
+  | .aligned _ => false
+  | .identified .. => true
+  | .nominated => false
+
+def subwork : WorkEvidence demand owner → Bool
+  | .aligned value => value.subwork
+  | .identified _ _ child => child
+  | .nominated => false
+
+def wholeWorkIdentity : WorkEvidence demand owner → Bool
+  | .aligned value => value.wholeWorkIdentity
+  | .identified .. => true
+  | .nominated => false
+
+def fragmentIdentity : WorkEvidence demand owner → Bool
+  | .aligned value => value.fragmentIdentity
+  | .identified .. => true
+  | .nominated => false
+
+def pastWholeWork : WorkEvidence demand owner → Bool
+  | .aligned value => value.pastWholeWork
+  | .identified .. => true
+  | .nominated => true
+
+def currentFragment : WorkEvidence demand owner → Value
+  | .aligned value => value.currentFragment
+  | .identified .. => demand
+  | .nominated => demand
+
+def pastFragment : WorkEvidence demand owner → Value
+  | .aligned value => value.pastFragment
+  | .identified .. => owner.work
+  | .nominated => owner.work
+
+def priorCoverage (work : WorkEvidence demand owner) : Option Coverage :=
+  work.alignment?.map (·.priorInDemand)
+
+def demandCoverage (work : WorkEvidence demand owner) : Option Coverage :=
+  work.alignment?.map (·.demandInPrior)
+
+def priorComplete (work : WorkEvidence demand owner) : Bool :=
+  work.priorCoverage.any (·.complete)
+
+def demandComplete (work : WorkEvidence demand owner) : Bool :=
+  work.demandCoverage.any (·.complete)
+
+def priorAnchors (work : WorkEvidence demand owner) : Nat :=
+  (work.priorCoverage.map (·.distinctiveAnchors)).getD 0
+
+def demandAnchors (work : WorkEvidence demand owner) : Nat :=
+  (work.demandCoverage.map (·.distinctiveAnchors)).getD 0
+
+def completionBasis (work : WorkEvidence demand owner) (grounded : Bool) : Prop :=
+  match work with
+  | .aligned value =>
+      (value.pastWholeWork = true ∧ value.priorInDemand.complete = true) ∨
+      (grounded = true ∧
+        (value.priorInDemand.complete = true ∨ value.demandInPrior.complete = true))
+  | .identified generators _ _ => Equivalent generators demand owner.work
+  | .nominated => False
+
+end WorkEvidence
+
 /-- One Outcome owner with independent Work-identity and positive-result lanes. -/
 structure Match where
   demand : Value
   edge : OutcomeEdge
-  work : WorkAlignment
+  work : WorkEvidence demand edge
   context : Option ContextAlignment := none
   /-- External relatedness is deliverable context, never equality authority. -/
   retrieved : Bool := false
 
 namespace Match
+
+def identified (demand : Value) (edge : OutcomeEdge) (generators : List UnionEdge)
+    (generated : Equivalent generators demand edge.work) (subwork : Bool) : Match :=
+  {demand, edge, work := .identified generators generated subwork}
+
+def nominated (demand : Value) (edge : OutcomeEdge) : Match :=
+  {demand, edge, work := .nominated, retrieved := true}
 
 def groundedContext (matched : Match) : Bool :=
   matched.context.any fun context =>
@@ -1161,9 +1254,12 @@ def groundedOutcomeFragment (matched : Match) : Bool :=
       context.outcomeFragment.isSome
 
 def workJudgment (matched : Match) : ApplicabilityJudgment :=
-  fragmentJudgment matched.work.priorInDemand matched.work.demandInPrior
-    matched.work.fragmentIdentity matched.work.subwork matched.work.pastWholeWork
-    matched.groundedOutcomeFragment
+  match matched.work with
+  | .aligned value => fragmentJudgment value.priorInDemand value.demandInPrior
+      value.fragmentIdentity value.subwork value.pastWholeWork matched.groundedOutcomeFragment
+  | .identified _ _ child =>
+      {direction := .pastWorkInsideCurrentDemand, reusableOutcome := child}
+  | .nominated => {direction := .overlapping, reusableOutcome := false}
 
 def judgment (matched : Match) : ApplicabilityJudgment :=
   if matched.retrieved then
@@ -1198,7 +1294,7 @@ def projectionOutcome (matched : Match) : Value :=
   -/
   if matched.retrieved || !matched.work.subwork || matched.work.wholeWorkIdentity ||
       (matched.workJudgment.delivery = .completed &&
-        matched.work.pastWholeWork && matched.work.priorInDemand.complete) then
+        matched.work.pastWholeWork && matched.work.priorComplete) then
     matched.edge.outcome
   else
     (matched.context.bind (·.outcomeFragment)).getD matched.edge.outcome
@@ -1239,6 +1335,7 @@ observation is the durable Outcome relation that supplied the result, so the
 derived edge neither invents an outcome nor becomes persistent authority.
 -/
 def projectedEdge (matched : Match) : OutcomeEdge :=
+  if matched.work.isIdentity then matched.edge else
   if matched.projectionWork == matched.edge.work &&
       matched.projectionOutcome == matched.edge.outcome then matched.edge else
     .make matched.projectionWork matched.projectionOutcome [matched.edge.relation]
@@ -1247,12 +1344,24 @@ def projectedEdge (matched : Match) : OutcomeEdge :=
 @[simp]
 theorem projectedEdge_outcome (matched : Match) :
     matched.projectedEdge.outcome = matched.projectionOutcome := by
-  unfold projectedEdge
-  split
-  · rename_i accepted
-    simp only [Bool.and_eq_true, beq_iff_eq] at accepted
-    exact accepted.2.symm
-  · rfl
+  cases work : matched.work with
+  | identified generators generated child =>
+      simp [projectedEdge, projectionOutcome, work, WorkEvidence.isIdentity,
+        WorkEvidence.wholeWorkIdentity, Bool.or_true]
+  | aligned aligned =>
+      simp only [projectedEdge, work, WorkEvidence.isIdentity, Bool.false_eq_true, ↓reduceIte]
+      split
+      · rename_i accepted
+        simp only [Bool.and_eq_true, beq_iff_eq] at accepted
+        exact accepted.2.symm
+      · rfl
+  | nominated =>
+      simp only [projectedEdge, work, WorkEvidence.isIdentity, Bool.false_eq_true, ↓reduceIte]
+      split
+      · rename_i accepted
+        simp only [Bool.and_eq_true, beq_iff_eq] at accepted
+        exact accepted.2.symm
+      · rfl
 
 /-- A fragment projection either is its durable owner or cites that owner exactly. -/
 theorem projectedEdge_has_owner_provenance (matched : Match) :
@@ -1261,10 +1370,12 @@ theorem projectedEdge_has_owner_provenance (matched : Match) :
   unfold projectedEdge
   split
   · exact Or.inl rfl
-  · exact Or.inr (by simp [OutcomeEdge.make])
+  · split
+    · exact Or.inl rfl
+    · exact Or.inr (by simp [OutcomeEdge.make])
 
 def demandCoverage (matched : Match) : Option Coverage :=
-  some matched.work.demandInPrior
+  matched.work.demandCoverage
 
 /--
 Work identity nominates automatic handoff. Outcome text never creates Union;
@@ -1272,6 +1383,7 @@ it only proves that an already-Unioned Work fragment has an observed owner.
 -/
 def automatic (matched : Match) : Bool :=
   if matched.retrieved then true else
+  if matched.work.isIdentity then true else
   /-
   Completion and delivery are separate. A complete subwork may control one
   replan; one positive-weight result match may still connect fallible advice.
@@ -1282,10 +1394,10 @@ def automatic (matched : Match) : Bool :=
       (matched.workJudgment.delivery = .completed ||
         matched.transportGroundedContext ||
         (matched.groundedContext &&
-          (matched.work.priorInDemand.complete ||
-            matched.work.demandInPrior.complete ||
-            matched.work.priorInDemand.distinctiveAnchors != 0 ||
-            matched.work.demandInPrior.distinctiveAnchors != 0)))
+          (matched.work.priorComplete ||
+            matched.work.demandComplete ||
+            matched.work.priorAnchors != 0 ||
+            matched.work.demandAnchors != 0)))
   else
     /-
     A parent Turn is never completed by this lane. Intent verbs normally do
@@ -1296,16 +1408,16 @@ def automatic (matched : Match) : Bool :=
     -/
     matched.work.wholeWorkIdentity ||
       (matched.work.fragmentIdentity && matched.groundedContext &&
-        (matched.work.priorInDemand.distinctiveAnchors > 1 ||
-          matched.work.demandInPrior.distinctiveAnchors > 1))
+        (matched.work.priorAnchors > 1 ||
+          matched.work.demandAnchors > 1))
 
 /-- Grounded parent synthesis is deliverable advice without becoming Work completion. -/
 theorem grounded_parent_context_is_automatic (matched : Match)
     (parent : matched.work.subwork = false)
     (identity : matched.work.fragmentIdentity = true)
     (grounded : matched.groundedContext = true)
-    (anchors : matched.work.priorInDemand.distinctiveAnchors > 1 ∨
-      matched.work.demandInPrior.distinctiveAnchors > 1) :
+    (anchors : matched.work.priorAnchors > 1 ∨
+      matched.work.demandAnchors > 1) :
     matched.automatic = true := by
   simp [automatic, parent, identity, grounded, anchors]
 
@@ -1316,10 +1428,17 @@ theorem advisory_subwork_automatic_requires_grounded_context (matched : Match)
     (advisory : matched.workJudgment.delivery ≠ .completed)
     (automatic : matched.automatic = true) :
   matched.groundedContext = true := by
-  simp [Match.automatic, intrinsic, subwork, advisory] at automatic
-  rcases automatic.2 with transported | grounded
-  · exact transportGroundedContext_is_grounded transported
-  · exact grounded.1
+  cases work : matched.work with
+  | identified generators generated child =>
+      simp [work, WorkEvidence.subwork] at subwork
+      simp [workJudgment, work, subwork, ApplicabilityJudgment.delivery] at advisory
+  | nominated => simp [work, WorkEvidence.subwork] at subwork
+  | aligned aligned =>
+      have notIdentity : matched.work.isIdentity = false := by simp [work, WorkEvidence.isIdentity]
+      simp [Match.automatic, intrinsic, notIdentity, subwork, advisory] at automatic
+      rcases automatic.2 with transported | grounded
+      · exact transportGroundedContext_is_grounded transported
+      · exact grounded.1
 
 end Match
 
@@ -2217,9 +2336,8 @@ theorem WorkView.alignments_weights_congr (candidate : WorkView) (cover : Covera
 
 /-- The Work phase returns an original alignment without inspecting or
 normalizing its Outcome. It is also the producer of the exact context query. -/
-def Candidate.prepareWork (candidate : Candidate) (quotient : Quotient) (corpus : Corpus)
+def WorkView.prepare (candidate : WorkView) (quotient : Quotient) (corpus : Corpus)
     (current : Value) (alignment : PatternPair × Coverage × Coverage) : Option WorkAlignment := do
-  let edge := candidate.edge
   let (pair, priorInDemand, demandInPrior) := alignment
   let pastComplete := priorInDemand.complete
   let currentComplete := demandInPrior.complete
@@ -2240,8 +2358,8 @@ def Candidate.prepareWork (candidate : Candidate) (quotient : Quotient) (corpus 
   let currentFragment := if demandInPrior.coveredUnits.length =
       pair.current.logical.units.length then pair.currentValue else
     (materializeFragment pair.current.logical currentSpans).map (·.1) |>.getD pair.currentValue
-  let subwork := corpus.subworks.any (quotient.toEquality.same edge.work)
-  let wholeWorkIdentity := quotient.toEquality.same current edge.work
+  let subwork := corpus.subworks.any (quotient.toEquality.same candidate.value)
+  let wholeWorkIdentity := quotient.toEquality.same current candidate.value
   let preliminaryWork : WorkAlignment := {
     priorInDemand
     demandInPrior
@@ -2256,6 +2374,10 @@ def Candidate.prepareWork (candidate : Candidate) (quotient : Quotient) (corpus 
   }
   pure preliminaryWork
 
+def Candidate.prepareWork (candidate : Candidate) (quotient : Quotient) (corpus : Corpus)
+    (current : Value) (alignment : PatternPair × Coverage × Coverage) : Option WorkAlignment :=
+  candidate.workView.prepare quotient corpus current alignment
+
 /-- Subwork storage is a membership dependency. Keeping the exact answer
 for this owner preserves the complete WorkAlignment, including completion
 authority, rather than merely its score or selected id. -/
@@ -2266,8 +2388,8 @@ theorem Candidate.prepareWork_subworks_exact (candidate : Candidate) (quotient :
       corpus.subworks.any (quotient.toEquality.same candidate.edge.work)) :
     candidate.prepareWork quotient {corpus with subworks, parents} current alignment =
       candidate.prepareWork quotient corpus current alignment := by
-  unfold prepareWork
-  simp only [same]
+  unfold prepareWork WorkView.prepare
+  simp only [Candidate.workView, same]
 
 /-- Query actually used by context grounding, including a derived child
 fragment. Its terms cannot be guessed from the original serialized demand. -/
@@ -2346,6 +2468,14 @@ def Candidate.groundContext (candidate : Candidate) (normalize : Normalizer)
     (contextPattern normalize current currentText work)
 
 /-- Ordered Work projection, independent of all Outcome context weights. -/
+def WorkView.preparedWorks (candidate : WorkView) (cover : CoverageProvider)
+    (quotient : Quotient) (corpus : Corpus) (current : Value)
+    (pattern : Pattern) (patterns : List WorkPattern) (retrieved native : Bool) :
+    List (WorkAlignment × Bool) :=
+  (candidate.alignments cover quotient corpus current pattern patterns retrieved native).filterMap
+    fun alignment => (candidate.prepare quotient corpus current alignment).map
+      fun work => (work, alignment.1.retrieved)
+
 def Candidate.preparedWorks (candidate : Candidate) (cover : CoverageProvider)
     (quotient : Quotient) (corpus : Corpus) (current : Value)
     (pattern : Pattern) (patterns : List WorkPattern) (semantic : SemanticNominations)
@@ -2353,6 +2483,15 @@ def Candidate.preparedWorks (candidate : Candidate) (cover : CoverageProvider)
   (candidate.workAlignments cover quotient corpus current pattern patterns semantic native).filterMap
     fun alignment => (candidate.prepareWork quotient corpus current alignment).map
       fun work => (work, alignment.1.retrieved)
+
+/-- Every ordered Work comparison, not only a score, is independent of the
+result payload. Native clauses, Exact footprints and subwork membership remain. -/
+theorem Candidate.preparedWorks_work_only (candidate : Candidate) (cover : CoverageProvider)
+    (quotient : Quotient) (corpus : Corpus) (current : Value) (pattern : Pattern)
+    (patterns : List WorkPattern) (semantic : SemanticNominations) (native : Bool) :
+    candidate.preparedWorks cover quotient corpus current pattern patterns semantic native =
+      candidate.workView.preparedWorks cover quotient corpus current pattern patterns
+        (externallyNominated semantic.related candidate) native := rfl
 
 /-- Grounding is evaluated only after an actual Work alignment exists.
 Failed grounding leaves the same original Match with context absent. -/
@@ -2537,7 +2676,7 @@ theorem prepareInUsing_frequency_congr (normalize : Normalizer) (cover : Coverag
   have work : candidate.prepareWork quotient left current =
       candidate.prepareWork quotient right current := by
     funext alignment
-    unfold Candidate.prepareWork
+    unfold Candidate.prepareWork WorkView.prepare
     rw [subworks]
   simp only [work]
 
@@ -2741,10 +2880,9 @@ def find (normalize : Normalizer) (quotient : Quotient)
   findIn normalize quotient (Corpus.build normalize graph)
     current currentText none {}
 
-def localUnion? (quotient : Quotient) (inquiry : Value)
-    (matched : Match) : Option UnionEdge := do
-  if matched.retrieved then none
-  let aligned := matched.work
+def WorkAlignment.localUnion? (aligned : WorkAlignment) (quotient : Quotient) (inquiry : Value)
+    (retrieved : Bool) : Option UnionEdge := do
+  if retrieved then none
   /-
   Surface and configured semantic matching nominate only reversible
   Inquiry-local equality. Applicability separately proves whether the selected
@@ -2765,26 +2903,92 @@ def localUnion? (quotient : Quotient) (inquiry : Value)
     }
   else none
 
+def localUnion? (quotient : Quotient) (inquiry : Value)
+    (matched : Match) : Option UnionEdge :=
+  match matched.work with
+  | .aligned value => value.localUnion? quotient inquiry matched.retrieved
+  | .identified .. => none
+  | .nominated => none
+
+theorem localUnion_work_only (quotient : Quotient) (inquiry : Value) (matched : Match) :
+    localUnion? quotient inquiry matched =
+      matched.work.alignment?.bind (fun value => value.localUnion? quotient inquiry matched.retrieved) := by
+  cases work : matched.work <;> simp [localUnion?, work, WorkEvidence.alignment?]
+
+theorem identified_never_unions (quotient : Quotient) (inquiry demand : Value)
+    (edge : OutcomeEdge) (generators : List UnionEdge)
+    (generated : Equivalent generators demand edge.work) (child : Bool) :
+    localUnion? quotient inquiry (Match.identified demand edge generators generated child) = none := rfl
+
+theorem identified_keeps_original_owner (demand : Value) (edge : OutcomeEdge)
+    (generators : List UnionEdge) (generated : Equivalent generators demand edge.work) (child : Bool) :
+    (Match.identified demand edge generators generated child).projectedEdge = edge := rfl
+
+theorem identified_has_no_lexical_coverage (demand : Value) (edge : OutcomeEdge)
+    (generators : List UnionEdge) (generated : Equivalent generators demand edge.work) (child : Bool) :
+    (Match.identified demand edge generators generated child).demandCoverage = none := rfl
+
+theorem nominated_never_unions (quotient : Quotient) (inquiry demand : Value)
+    (edge : OutcomeEdge) :
+    localUnion? quotient inquiry (Match.nominated demand edge) = none := rfl
+
+theorem nominated_never_completes (demand : Value) (edge : OutcomeEdge) :
+    (Match.nominated demand edge).judgment.delivery = .advisory := rfl
+
+theorem nominated_has_no_coverage (demand : Value) (edge : OutcomeEdge) :
+    (Match.nominated demand edge).demandCoverage = none := rfl
+
 /-- A matcher nomination can only produce reversible Inquiry-local equality. -/
 theorem localUnion_is_run_scoped {quotient : Quotient} {inquiry : Value}
     {matched : Match} {edge : UnionEdge}
     (created : localUnion? quotient inquiry matched = some edge) :
     edge.scope = .run inquiry := by
-  simp only [localUnion?] at created
-  split at created <;> try contradiction
-  split at created <;> try contradiction
-  split at created <;> try contradiction
-  split at created <;> try contradiction
-  next =>
-    have equality := Option.some.inj created
-    subst edge
-    rfl
+  cases work : matched.work with
+  | identified generators generated child => simp [localUnion?, work] at created
+  | nominated => simp [localUnion?, work] at created
+  | aligned aligned =>
+    simp only [localUnion?, work, WorkAlignment.localUnion?] at created
+    split at created <;> try contradiction
+    split at created <;> try contradiction
+    split at created <;> try contradiction
+    split at created <;> try contradiction
+    next =>
+      have equality := Option.some.inj created
+      subst edge
+      rfl
 
 /-- Broad semantic retrieval can expose an Outcome but cannot assert identity. -/
 theorem retrieved_never_unions (quotient : Quotient) (inquiry : Value)
     (matched : Match) (retrieved : matched.retrieved = true) :
     localUnion? quotient inquiry matched = none := by
-  simp [localUnion?, retrieved]
+  cases work : matched.work <;> simp [localUnion?, work, WorkAlignment.localUnion?, retrieved]
+
+/-- The actual Local Union constructor cannot have used a retrieval-only Match. -/
+theorem localUnion_not_retrieved {quotient : Quotient} {inquiry : Value}
+    {matched : Match} {edge : UnionEdge}
+    (created : localUnion? quotient inquiry matched = some edge) :
+    matched.retrieved = false := by
+  cases retrieved : matched.retrieved with
+  | false => rfl
+  | true => rw [retrieved_never_unions quotient inquiry matched retrieved] at created; contradiction
+
+/-- A proof-only trace of actual constructor calls. Each witness is the Match
+at generation time, not a guess reconstructed from final ranking or equality.
+Persistent generators are supplied separately at the trusted input boundary. -/
+def LocalUnionOrigins (edges : List UnionEdge) : Prop :=
+  ∀ edge ∈ edges, ∃ quotient inquiry matched,
+    localUnion? quotient inquiry matched = some edge ∧ matched.retrieved = false
+
+theorem LocalUnionOrigins.empty : LocalUnionOrigins [] := by
+  intro edge present
+  cases present
+
+theorem LocalUnionOrigins.append (first : LocalUnionOrigins left)
+    (second : LocalUnionOrigins right) : LocalUnionOrigins (left ++ right) := by
+  intro edge present
+  rcases List.mem_append.mp present with before | after
+  · exact first edge before
+  · exact second edge after
 
 /-- Broad semantic retrieval is always advisory, independent of its score. -/
 theorem retrieved_is_advisory (matched : Match)
@@ -2795,20 +2999,20 @@ theorem retrieved_is_advisory (matched : Match)
 /-- Transport-only overlap cannot nominate fragment identity. -/
 theorem no_complete_or_informative_fragment_no_local_union {quotient : Quotient}
     {inquiry : Value} {matched : Match} {aligned : WorkAlignment}
-    (work : matched.work = aligned)
+    (work : matched.work = .aligned aligned)
     (pastIncomplete : aligned.priorInDemand.complete = false)
     (currentIncomplete : aligned.demandInPrior.complete = false)
     (past : aligned.priorInDemand.coveredWeight = 0)
     (current : aligned.demandInPrior.coveredWeight = 0) :
     localUnion? quotient inquiry matched = none := by
-  simp [localUnion?, work, pastIncomplete, currentIncomplete, past, current]
+  simp [localUnion?, WorkAlignment.localUnion?, work, pastIncomplete, currentIncomplete, past, current]
 
 /-- Advisory result evidence cannot create or change a Local Union. -/
 theorem localUnion_ignores_context (quotient : Quotient) (inquiry : Value)
     (matched : Match) :
     localUnion? quotient inquiry { matched with context := none } =
       localUnion? quotient inquiry matched := by
-  rfl
+  cases work : matched.work <;> simp [localUnion?, work]
 
 def distinctLocalUnions (edges : List UnionEdge) : List UnionEdge :=
   edges.foldl (fun accepted edge =>
@@ -2908,6 +3112,67 @@ theorem continuation_child_origin {current child : Value} {text : String}
       · contradiction
     · exact False.elim (different (List.mem_singleton.mp remainder))
 
+/-- Attach proof-only ancestry to the already computed view. This performs
+no second quotient build and leaves the ordinary controller match nondependent. -/
+def originCertified (produced : IncrementalQuotient.ProducedView graph roots persistent runLocal index)
+    (origins : LocalUnionOrigins runLocal) :
+    Option {view : RunView // QuotientBuilder.CongruenceSound.QuotientSound
+      (persistent ++ view.localUnions) view.quotient ∧ LocalUnionOrigins view.localUnions} :=
+  match found : produced.certified with
+  | none => none
+  | some final => some ⟨final.val, final.property, by
+      rw [IncrementalQuotient.ProducedView.certified_localUnions produced final found]
+      exact origins⟩
+
+theorem originCertified_erases
+    (produced : IncrementalQuotient.ProducedView graph roots persistent runLocal index)
+    (origins : LocalUnionOrigins runLocal) :
+    (originCertified produced origins).map (fun view => view.val) = produced.val := by
+  rcases produced with ⟨value, property, plan⟩
+  cases value <;> rfl
+
+def makeOriginCertified? (graph : WorkGraph) (roots : List Value) (persistent runLocal : List UnionEdge)
+    (index : Option (QuotientBuilder.AtomQuotient.Index (persistent ++ runLocal)))
+    (origins : LocalUnionOrigins runLocal) :=
+  originCertified (IncrementalQuotient.ProducedView.mk
+    (IncrementalQuotient.make? graph roots persistent runLocal index) rfl none) origins
+
+theorem originCertified_exact
+    (produced : IncrementalQuotient.ProducedView graph roots persistent runLocal index)
+    (origins : LocalUnionOrigins runLocal) :
+    originCertified produced origins = makeOriginCertified? graph roots persistent runLocal index origins := by
+  rcases produced with ⟨value, property, plan⟩
+  cases property
+  rfl
+
+theorem originCertified_found
+    (produced : IncrementalQuotient.ProducedView graph roots persistent runLocal index)
+    (origins : LocalUnionOrigins runLocal) (view : RunView)
+    (found : produced.val = some view)
+    (generated : QuotientBuilder.CongruenceSound.QuotientSound
+      (persistent ++ view.localUnions) view.quotient)
+    (currentOrigins : LocalUnionOrigins view.localUnions) :
+    originCertified produced origins = some ⟨view, generated, currentOrigins⟩ := by
+  rcases produced with ⟨value, property, plan⟩
+  change value = some view at found
+  cases found
+  rfl
+
+theorem makeOriginCertified_found (graph : WorkGraph) (roots : List Value)
+    (persistent runLocal : List UnionEdge)
+    (index : Option (QuotientBuilder.AtomQuotient.Index (persistent ++ runLocal)))
+    (origins : LocalUnionOrigins runLocal) (view : RunView)
+    (found : IncrementalQuotient.make? graph roots persistent runLocal index = some view)
+    (generated : QuotientBuilder.CongruenceSound.QuotientSound
+      (persistent ++ view.localUnions) view.quotient) :
+    makeOriginCertified? graph roots persistent runLocal index origins =
+      some ⟨view, generated, by
+        rw [IncrementalQuotient.make_localUnions _ _ _ _ _ _ found]
+        exact origins⟩ := by
+  exact originCertified_found _ origins view found generated (by
+    rw [IncrementalQuotient.make_localUnions _ _ _ _ _ _ found]
+    exact origins)
+
 structure Discovery where
   view : RunView
   /-- The actual durable generators supplied to this discovery run. -/
@@ -2916,6 +3181,9 @@ structure Discovery where
   This proof erases and does not rerun a solver during delivery. -/
   generated : QuotientBuilder.CongruenceSound.QuotientSound
     (persistentUnions ++ view.localUnions) view.quotient
+  /-- Every local generator retains its actual non-retrieved generating Match.
+  Required proof, with no default or caller-supplied historical-origin premise. -/
+  localOrigins : LocalUnionOrigins view.localUnions
   hits : List Match
   current : Value
   passes : Nat
@@ -2965,6 +3233,43 @@ def upsertMatch (previous : List Match) (matched : Match) : List Match :=
 def addMatches (previous newMatches : List Match) : List Match :=
   newMatches.foldl upsertMatch previous
 
+/-- This is precisely the existing duplicate key, including both original
+fragment Values. The selected Match payload is never reconstructed from it. -/
+def matchKey (matched : Match) : Value × Value × Value × Value :=
+  (matched.demand, matched.edge.relation, matched.work.currentFragment, matched.work.pastFragment)
+
+theorem sameMatch_key (left right : Match) :
+    sameMatch left right = (matchKey left == matchKey right) := by
+  change (((left.demand == right.demand && left.edge.relation == right.edge.relation) &&
+    left.work.currentFragment == right.work.currentFragment) &&
+    left.work.pastFragment == right.work.pastFragment) =
+    (left.demand == right.demand && (left.edge.relation == right.edge.relation &&
+      (left.work.currentFragment == right.work.currentFragment &&
+        left.work.pastFragment == right.work.pastFragment)))
+  simp only [Bool.and_assoc]
+
+def addMatchesFast (previous added : List Match) : List Match :=
+  KeyedOverride.merge matchKey previous added
+
+theorem addMatchesFast_exact (previous added : List Match) :
+    addMatchesFast previous added = addMatches previous added := by
+  have step : KeyedOverride.put matchKey = upsertMatch := by
+    funext rows item
+    unfold KeyedOverride.put upsertMatch
+    congr 1
+    apply List.filter_congr
+    intro old _
+    rw [← sameMatch_key]
+  unfold addMatchesFast
+  rw [KeyedOverride.merge_exact]
+  simp only [KeyedOverride.reference, addMatches, step]
+
+/-- The kernel keeps the original fold specification. The compiler may use
+the tail-recursive membership implementation only through this equality. -/
+@[csimp] theorem addMatches_compiled : @addMatches = @addMatchesFast := by
+  funext previous added
+  exact (addMatchesFast_exact previous added).symm
+
 def projectMatches (base : WorkGraph) (hits : List Match) : WorkGraph :=
   let outcomes := hits.foldl (fun current matched =>
     if !matched.automatic then current
@@ -2973,6 +3278,43 @@ def projectMatches (base : WorkGraph) (hits : List Match) : WorkGraph :=
       if current.any (fun existing => existing.relation == edge.relation) then current
       else current ++ [edge]) base.outcomes
   { base with outcomes }
+
+/-- The original edges are retained in the same order. A membership table
+suppresses only additions the original fold would have skipped. -/
+def projectMatchesFast (base : WorkGraph) (hits : List Match) : WorkGraph :=
+  let added := hits.filterMap fun matched =>
+    if matched.automatic then some matched.projectedEdge else none
+  let outcomes := AppendUnique.merge (·.relation) base.outcomes added
+  { base with outcomes }
+
+theorem projectMatchesFast_exact (base : WorkGraph) (hits : List Match) :
+    projectMatchesFast base hits = projectMatches base hits := by
+  have fold (rows : List OutcomeEdge) (addedMatches : List Match) :
+      AppendUnique.reference (·.relation) rows
+        (addedMatches.filterMap fun matched =>
+          if matched.automatic then some matched.projectedEdge else none) =
+      addedMatches.foldl (fun current matched =>
+        if !matched.automatic then current
+        else
+          let edge := matched.projectedEdge
+          if current.any (fun existing => existing.relation == edge.relation) then current
+          else current ++ [edge]) rows := by
+    induction addedMatches generalizing rows with
+    | nil => rfl
+    | cons matched rest ih =>
+        cases automatic : matched.automatic with
+        | false => simpa [AppendUnique.reference, automatic] using ih rows
+        | true =>
+            simpa [AppendUnique.reference, automatic] using
+              ih (if rows.any (fun existing => existing.relation == matched.projectedEdge.relation)
+                then rows else rows ++ [matched.projectedEdge])
+  unfold projectMatchesFast projectMatches
+  dsimp only
+  rw [AppendUnique.merge_exact, fold]
+
+@[csimp] theorem projectMatches_compiled : projectMatches = projectMatchesFast := by
+  funext base hits
+  exact (projectMatchesFast_exact base hits).symm
 
 def demandedMatchesUsing (normalize : Normalizer) (demands : DemandProvider normalize)
     (cover : CoverageProvider)
@@ -3020,6 +3362,12 @@ theorem newLocalUnions_origin {view : RunView} {inquiry : Value} {hits : List Ma
       edge.scope = .run inquiry := by
   obtain ⟨matched, member, generated⟩ := List.mem_filterMap.mp (distinctLocalUnions_mem present)
   exact ⟨matched, member, generated, localUnion_is_run_scoped generated⟩
+
+theorem newLocalUnions_origins (view : RunView) (inquiry : Value) (hits : List Match) :
+    LocalUnionOrigins (newLocalUnions view inquiry hits) := by
+  intro edge present
+  obtain ⟨matched, member, created, scope⟩ := newLocalUnions_origin present
+  exact ⟨view.quotient, inquiry, matched, created, localUnion_not_retrieved created⟩
 
 def rootContinuation? (graph : WorkGraph) (equality : Equality)
     (current : Value) (currentText : String) (hits : List Match) : Option AllEdge := do
@@ -3084,8 +3432,9 @@ def TerminalRoot.check? (view : RunView) (current : Value) (text : String)
 def TerminalRoot.discovery (terminal : TerminalRoot view current text)
     (persistentUnions : List UnionEdge)
     (generated : QuotientBuilder.CongruenceSound.QuotientSound
-      (persistentUnions ++ view.localUnions) view.quotient) : Discovery := {
-  view, persistentUnions, generated
+      (persistentUnions ++ view.localUnions) view.quotient)
+    (localOrigins : LocalUnionOrigins view.localUnions) : Discovery := {
+  view, persistentUnions, generated, localOrigins
   hits := addMatches [] terminal.hits, current, passes := 0 }
 
 /-- The empty native boundary is a genuine fixed point even when unrelated
@@ -3199,9 +3548,10 @@ def discoverUsingM? {m : Type → Type} [Monad m] {σ : Type}
       [edge.left, edge.right]) ++ runAll.map (·.relation)
   let rec saturate : IncrementalQuotient.ViewProvider → Nat → Nat → σ → (localUnions : List UnionEdge) → List AllEdge →
       List Match →
-      Option (QuotientBuilder.AtomQuotient.Index (persistent ++ localUnions)) → m (Option Discovery)
-    | _, 0, _, _, _, _, _, _ => pure none
-    | views, fuel + 1, passes, state, localUnions, runAll, accumulated, index => do
+      Option (QuotientBuilder.AtomQuotient.Index (persistent ++ localUnions)) →
+      LocalUnionOrigins localUnions → m (Option Discovery)
+    | _, 0, _, _, _, _, _, _, _ => pure none
+    | views, fuel + 1, passes, state, localUnions, runAll, accumulated, index, origins => do
         let state ← prepare state localUnions runAll
         let base := sourceGraph state
         let graph := projectMatches { base with all := runAll ++ base.all } accumulated
@@ -3231,10 +3581,16 @@ def discoverUsingM? {m : Type → Type} [Monad m] {σ : Type}
         let accumulated := addMatches accumulated passHits
         let proposed := if enableLocalUnion then
           newLocalUnions view inquiry passHits else []
+        have proposedOrigins : LocalUnionOrigins proposed := by
+          dsimp [proposed]
+          split
+          · exact newLocalUnions_origins view inquiry passHits
+          · exact LocalUnionOrigins.empty
         if !proposed.isEmpty then
           let nextIndex := index.bind fun previous => by
             simpa only [List.append_assoc] using previous.append? proposed
           saturate nextViews fuel (passes + 1) state (localUnions ++ proposed) runAll accumulated nextIndex
+            (origins.append proposedOrigins)
         else
           let proposedAll ← match created : rootContinuation? graph view.quotient.toEquality
               current currentText accumulated with
@@ -3253,7 +3609,7 @@ def discoverUsingM? {m : Type → Type} [Monad m] {σ : Type}
           let nextRunAll := addContinuations runAll bridges
           let newAll := nextRunAll.length != runAll.length
           if newAll then
-            saturate nextViews fuel (passes + 1) state localUnions nextRunAll accumulated index
+            saturate nextViews fuel (passes + 1) state localUnions nextRunAll accumulated index origins
           else
             let finalRunAll := addContinuations runAll proposedAll
             let state ← prepare state localUnions finalRunAll
@@ -3262,14 +3618,15 @@ def discoverUsingM? {m : Type → Type} [Monad m] {σ : Type}
               { finalBase with all := finalRunAll ++ finalBase.all } accumulated
             let finalRoots := roots state localUnions finalRunAll
             let produced := nextViews finalGraph finalRoots persistent localUnions index
-            let some final := produced.certified | return none
+            let some final := originCertified produced origins | return none
             let finalView := final.val
             recordView finalRoots finalView
             recordPlan finalRoots finalView produced.plan
             pure (some {
               view := finalView
               persistentUnions := persistent
-              generated := final.property
+              generated := final.property.1
+              localOrigins := final.property.2
               hits := accumulated
               current
               passes
@@ -3277,7 +3634,7 @@ def discoverUsingM? {m : Type → Type} [Monad m] {σ : Type}
               extractionFuel := depth state finalGraph
             })
   saturate views iterations 0 initial [] [] []
-    ((QuotientBuilder.AtomQuotient.prepare persistent).map (·.beginRun))
+    ((QuotientBuilder.AtomQuotient.prepare persistent).map (·.beginRun)) LocalUnionOrigins.empty
 
 /-- The whole production loop, not just sampled representatives, is unchanged
 by a certified view provider. Includes every pass and final extraction view. -/
@@ -3304,20 +3661,19 @@ theorem discoverUsingM_views_exact {m : Type → Type} [Monad m] {σ : Type}
       runAll.map (·.relation)
   have loop (views : IncrementalQuotient.ViewProvider) (fuel passes : Nat) (state : σ) (localUnions : List UnionEdge)
       (runAll : List AllEdge) (accumulated : List Match)
-      (index : Option (QuotientBuilder.AtomQuotient.Index (persistent ++ localUnions))) :
+      (index : Option (QuotientBuilder.AtomQuotient.Index (persistent ++ localUnions)))
+      (origins : LocalUnionOrigins localUnions) :
       discoverUsingM?.saturate depth evaluate inquiry persistent currentText enableLocalUnion
-        recordView (fun _ _ _ => pure ()) prepare recordTrace
-        sourceGraph current roots views fuel passes state localUnions runAll accumulated index =
+        recordView (fun _ _ _ => pure ()) prepare recordTrace sourceGraph current roots views fuel passes state localUnions runAll accumulated index origins =
       discoverUsingM?.saturate depth evaluate inquiry persistent currentText enableLocalUnion
-        recordView (fun _ _ _ => pure ()) prepare recordTrace sourceGraph current roots
-        IncrementalQuotient.ViewProvider.reference fuel passes state localUnions runAll accumulated index := by
+        recordView (fun _ _ _ => pure ()) prepare recordTrace sourceGraph current roots IncrementalQuotient.ViewProvider.reference fuel passes state localUnions runAll accumulated index origins := by
     induction fuel generalizing views passes state localUnions runAll accumulated index with
     | zero => rfl
     | succ fuel ih =>
         simp only [discoverUsingM?.saturate, IncrementalQuotient.ViewProvider.result_exact,
-          IncrementalQuotient.ProducedView.certified_exact,
+          originCertified_exact,
           IncrementalQuotient.ViewProvider.reference_plan, IncrementalQuotient.ViewProvider.advance_none, ih]
-  exact loop views iterations 0 initial [] [] [] _
+  exact loop views iterations 0 initial [] [] [] _ LocalUnionOrigins.empty
 
 def discoverInUsing? (normalize : Normalizer) (demands : DemandProvider normalize)
     (cover : CoverageProvider) (inquiry : Value)
@@ -3374,15 +3730,18 @@ theorem TerminalRoot.discovery_exact (normalize : Normalizer)
     (generated : QuotientBuilder.CongruenceSound.QuotientSound
       (persistent ++ view.localUnions) view.quotient) :
     discoverInUsing? normalize demands cover (.text text) storedValues persistent view.graph
-      corpus text evidence {} true native = some (terminal.discovery persistent generated) := by
-  have certified := IncrementalQuotient.makeCertified_found view.graph (.text text :: storedValues)
-    persistent [] ((QuotientBuilder.AtomQuotient.prepare persistent).map (·.beginRun)) view initial generated
+      corpus text evidence {} true native = some (terminal.discovery persistent generated (by
+        rw [IncrementalQuotient.make_localUnions _ _ _ _ _ _ initial]
+        exact LocalUnionOrigins.empty)) := by
+  have certified := makeOriginCertified_found view.graph (.text text :: storedValues)
+    persistent [] ((QuotientBuilder.AtomQuotient.prepare persistent).map (·.beginRun))
+    LocalUnionOrigins.empty view initial generated
   have root := Extract.runWithPolicy_unadmitted_root view.graph view.quotient.toEquality
     (.text text) terminal.rootUnchanged
   have projectEmpty (graph : WorkGraph) : projectMatches graph [] = graph := rfl
   have one : [Value.text text].eraseDups = [Value.text text] := rfl
   simp [discoverInUsing?, discoverUsingM?, discoverUsingM?.saturate, bind, pure, extractAt, projectEmpty,
-    IncrementalQuotient.ViewProvider.result_exact, IncrementalQuotient.ProducedView.certified_exact,
+    IncrementalQuotient.ViewProvider.result_exact, originCertified_exact,
     certified, initial, admissions, RunView.extractWith, root, one,
     Extraction.fromSelection, Extraction.finalize, Selection.openWork,
     freshDemand, terminal.fresh, matchedExact, terminal.unionsUnchanged,
@@ -3435,20 +3794,29 @@ theorem completed_match_is_forward_and_reusable {matched : Match}
 theorem completed_match_has_local_subwork {matched : Match}
     (completed : matched.judgment.delivery = .completed) :
     matched.work.fragmentIdentity = true ∧ matched.work.subwork = true ∧
-      ((matched.work.pastWholeWork = true ∧
-          matched.work.priorInDemand.complete = true) ∨
-        (matched.groundedOutcomeFragment = true ∧
-          (matched.work.priorInDemand.complete = true ∨
-            matched.work.demandInPrior.complete = true))) ∧
+      matched.work.completionBasis matched.groundedOutcomeFragment ∧
       (matched.projectedEdge = matched.edge ∨
         matched.edge.relation ∈ matched.projectedEdge.observations) := by
   unfold Match.judgment at completed
   split at completed
   · simp [ApplicabilityJudgment.delivery] at completed
-  · unfold Match.workJudgment at completed
-    have reusable := fragment_completion_requires_local_identity _ _ _ _ _ _ completed
-    exact ⟨reusable.1, reusable.2.1, reusable.2.2,
-      Match.projectedEdge_has_owner_provenance matched⟩
+  · cases work : matched.work with
+    | aligned aligned =>
+        have completed := completed
+        simp only [Match.workJudgment, work] at completed
+        have reusable := fragment_completion_requires_local_identity _ _ _ _ _ _ completed
+        simp only [WorkEvidence.fragmentIdentity, WorkEvidence.subwork,
+          WorkEvidence.completionBasis]
+        exact ⟨reusable.1, reusable.2.1, reusable.2.2,
+          Match.projectedEdge_has_owner_provenance matched⟩
+    | identified generators generated child =>
+        have childTrue : child = true := by
+          simpa [Match.workJudgment, work, ApplicabilityJudgment.delivery] using completed
+        simp only [WorkEvidence.fragmentIdentity, WorkEvidence.subwork,
+          WorkEvidence.completionBasis]
+        exact ⟨trivial, childTrue, generated, Match.projectedEdge_has_owner_provenance matched⟩
+    | nominated =>
+        simp [Match.workJudgment, work, ApplicabilityJudgment.delivery] at completed
 
 /--
 End-to-end connection theorem: every Work erased by Matcher→Extract comes from
@@ -3466,11 +3834,7 @@ theorem extraction_completed_has_match {discovery : Discovery} {demand : Value}
       matched.judgment.reusableOutcome = true ∧
       matched.work.fragmentIdentity = true ∧
       matched.work.subwork = true ∧
-      ((matched.work.pastWholeWork = true ∧
-          matched.work.priorInDemand.complete = true) ∨
-        (matched.groundedOutcomeFragment = true ∧
-          (matched.work.priorInDemand.complete = true ∨
-            matched.work.demandInPrior.complete = true))) ∧
+      matched.work.completionBasis matched.groundedOutcomeFragment ∧
       (matched.projectedEdge = matched.edge ∨
         matched.edge.relation ∈ matched.projectedEdge.observations) ∧
       edge.outcome ∈ (extraction discovery).priorOutcomes := by

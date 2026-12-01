@@ -157,35 +157,72 @@ def lookup? (source : PageMap.Snapshot) (owner : OutcomeEdge)
     throw (IO.userError "native observation metadata has another owner")
   return some stored.origin
 
-/-- Only an explicitly writable native source may call this publisher. It
-writes the existing non-authoritative namespace, never roots or Union rows. -/
-def publish (source : PageMap.Snapshot) (origins : Array Origin) : IO PageMap.Snapshot := do
-  if origins.isEmpty then return source
+/-- One checked native observation, still bound to its complete original edge. -/
+structure Binding where
+  edge : OutcomeEdge
+  checked : Checked
+  observed : (identities edge).contains checked.origin.occurrence = true
+
+def Binding.check? (edge : OutcomeEdge) (origin : Origin) : Option Binding := do
+  let checked ← origin.check?
+  if observed : (identities edge).contains checked.origin.occurrence = true then
+    some ⟨edge,checked,observed⟩ else none
+
+theorem binding_has_observed_interval (binding : Binding) :
+    binding.checked.origin.valid = true ∧
+      (identities binding.edge).contains binding.checked.origin.occurrence = true :=
+  ⟨binding.checked.valid,binding.observed⟩
+
+def appendRows (writer : PageMap.Writer) (origins : Array Origin) : IO Bool := do
+  let initial ← match ← writer.get stateKey with
+    | none => pure ({} : State)
+    | some encoded => decode encoded
+  unless Synapses.digest initial.digest do throw (IO.userError "invalid synaptic provenance root")
+  let mut current := initial
+  for origin in origins do
+    let key := name origin.occurrence
+    unless PageMap.derivedKey key do throw (IO.userError "provenance key escaped the non-authoritative namespace")
+    if let some encoded ← writer.get key then
+      let old ← decode (α := Stored) encoded
+      unless old.origin == origin && old.ordinal < current.count do
+        throw (IO.userError "conflicting immutable native provenance")
+    else
+      let value : Stored := ⟨current.count,current.digest,origin⟩
+      let row := originRow origin.occurrence (← bytes value)
+      writer.put row.1 row.2
+      current := ⟨current.count+1,contentKey value⟩
+  if current == initial then return false
+  let row := stateRow (← bytes current)
+  writer.put row.1 row.2
+  return true
+
+/-- Stage after the same transaction's original roots. No source ACK can be
+returned between body publication and this metadata publication. -/
+def stage (intern : Persistence.Store.Intern) (bindings : Array Binding) : IO Bool := do
+  for binding in bindings do
+    let id ← intern.value binding.edge.relation
+    unless id == binding.checked.origin.owner &&
+        (← intern.writer.get (key "member" id)).isSome do
+      throw (IO.userError "native interval is not bound to its live original root")
+  appendRows intern.writer (bindings.map (·.checked.origin))
+
+/-- Background preparation consumes source-published originals. It never
+republishes source metadata, even when every proposed row is already present.
+Missing intervals remain source-publication debt; only `stage` may create them. -/
+def requirePublished (source : PageMap.Snapshot) (origins : Array Origin) : IO Unit := do
+  if origins.isEmpty then return
+  let some encoded ← source.get stateKey |
+    throw (IO.userError "original intervals have not been source-published")
+  let state ← decode (α := State) encoded
+  unless digest state.digest do throw (IO.userError "invalid native provenance root")
   let reader ← NodeReader.new source
   for origin in origins do
     let _ ← checkedDocument reader origin
-    pure ()
-  let initial ← state source
-  let (_, head, _) ← PageMap.withWriter source fun writer => do
-    let mut current := initial
-    for origin in origins do
-      let key := name origin.occurrence
-      unless PageMap.derivedKey key do throw (IO.userError "provenance key escaped the non-authoritative namespace")
-      if let some encoded ← writer.get key then
-        let old ← decode (α := Stored) encoded
-        unless old.origin == origin && old.ordinal < current.count do
-          throw (IO.userError "conflicting immutable native provenance")
-      else
-        let value : Stored := ⟨current.count, current.digest, origin⟩
-        let row := originRow origin.occurrence (← bytes value)
-        writer.put row.1 row.2
-        current := ⟨current.count+1, contentKey value⟩
-    if current != initial then
-      let row := stateRow (← bytes current)
-      writer.put row.1 row.2
-      writeChange writer ⟨[], [], false⟩
-  if head == source.head then return source
-  return {source with head}
+    let some encoded ← source.get (name origin.occurrence) |
+      throw (IO.userError "original interval awaits its source publication")
+    let stored ← decode (α := Stored) encoded
+    unless stored.origin == origin && stored.ordinal < state.count do
+      throw (IO.userError "source-published original interval disagrees with native replay")
 
 structure Event where
   origin : Origin

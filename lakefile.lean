@@ -17,6 +17,9 @@ extern_lib storage_sync pkg := do
 target embeddingSource pkg : System.FilePath :=
   inputFile (pkg.dir / "runtime" / "embedding.py") true
 
+target blockScoreSource pkg : System.FilePath :=
+  inputFile (pkg.dir / "runtime" / "block_score.py") true
+
 -- The index embeds its producer's bytes without importing that producer.
 -- Track the file explicitly so a normal build cannot retain an old key.
 target synapseBuildSource pkg : System.FilePath :=
@@ -26,7 +29,19 @@ target synapseLiveSource pkg : System.FilePath :=
   inputFile (pkg.dir / "Eggshell" / "SynapseLive.lean") true
 
 lean_lib Eggshell where
-  extraDepTargets := #[`embeddingSource, `synapseBuildSource, `synapseLiveSource]
+  extraDepTargets := #[`embeddingSource, `blockScoreSource, `synapseBuildSource, `synapseLiveSource]
+
+lean_lib RetrievalSupport where
+  roots := #[`BoundedSample, `PartitionBuild, `PartitionDelta,
+    `ProjectionCache, `ProjectionCursor, `ProjectionRetention,
+    `SourceCatalogue, `VectorPartition, `tools.BudgetPlan,
+    `tools.ClosedCoverage, `tools.DeferredCoverage, `tools.DirectoryReads,
+    `tools.ExactLazyMemo, `tools.ExactMemo, `tools.FirstIndex,
+    `tools.FocusWindows, `tools.IdentifierParts, `tools.IndexedCharacters,
+    `tools.KeyedOverride, `tools.OwnedRows, `tools.OwnerProjection,
+    `tools.PairDecisions, `tools.QueryLiterals, `tools.RetrievalGrams,
+    `tools.RetrievalIndex, `tools.SharedCoverage, `tools.SourceWindow,
+    `tools.WindowCentroid]
 
 lean_lib PageDBTestSupport where
   roots := #[`tests.PageDBTests, `tests.FullSearchOracle, `tests.SearchMemo, `tests.CorpusCache,

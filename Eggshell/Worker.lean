@@ -3,6 +3,8 @@ module
 public import Eggshell.Handoff
 public import Eggshell.Warm
 public import Std.Sync.Mutex
+public import Eggshell.WorkerLifetime
+public import Eggshell.PublicationClient
 
 @[expose] public section
 
@@ -14,16 +16,19 @@ abbrev Child := IO.Process.Child { stdin := .piped, stdout := .piped, stderr := 
 
 structure Slot where
   gate : Std.Mutex Unit
-  child : Std.Mutex (Option Child)
+  child : Std.Mutex (Lifetime.Cell (Option Child))
 
-initialize slots : Std.Mutex (List (String × Slot)) ← Std.Mutex.new []
+initialize slots : Std.Mutex (Lifetime.Cell (List (String × Slot))) ← Std.Mutex.new (.open [])
 
 def slotFor (session role : String) : IO Slot := slots.atomically do
   let key := session ++ ":" ++ role
-  if let some (_, slot) := (← get).find? (·.1 == key) then return slot
-  let slot := { gate := ← Std.Mutex.new (), child := ← Std.Mutex.new none }
-  modify ((key, slot) :: ·)
-  pure slot
+  match ← get with
+  | .closed => pure {gate := ← Std.Mutex.new (), child := ← Std.Mutex.new .closed}
+  | .open current =>
+      if let some (_, slot) := current.find? (·.1 == key) then return slot
+      let slot := { gate := ← Std.Mutex.new (), child := ← Std.Mutex.new (.open none) }
+      set (Lifetime.Cell.open ((key, slot) :: current))
+      pure slot
 
 /-- Call only for a child spawned with `setsid := true`. -/
 def killGroup {cfg : IO.Process.StdioConfig} (child : IO.Process.Child cfg) : IO Unit := do
@@ -37,7 +42,9 @@ def cancelSlot (slot : Slot) : IO Unit := do
   let idle ← slot.gate.tryAtomically (pure ())
   if idle.isSome then return
   slot.child.atomically do
-    if let some child ← get then killGroup child
+    match Lifetime.admit (← get) with
+    | .reuse child => killGroup child
+    | _ => pure ()
 
 /-- Independent pipes permit overlapping reads without sharing a reply or
 request cancellation. This is a per-manager concurrency bound, not a limit on
@@ -67,12 +74,15 @@ def cancel (session role : String) : IO Unit := do
     for lane in readLanes readLaneCount do cancelSlot (pool.slot lane)
   else cancelSlot (← slotFor session role)
 
-def retire (slot : Slot) (child : Child) : IO Unit := slot.child.atomically do
-  if let some current ← get then
-    if current.pid == child.pid then
-      killGroup child
-      let _ ← child.wait
-      set (none : Option Child)
+def retire (slot : Slot) (child : Child) : IO Unit := do
+  let owned ← slot.child.atomically do
+    let (state, owned) := Lifetime.release (fun current => current.pid == child.pid) (← get)
+    set state
+    pure owned
+  if let some owned := owned then
+    killGroup owned
+    let _ ← owned.wait
+    pure ()
 
 partial def awaitUntil (task : Task (Except IO.Error α)) (deadline : Nat) : IO (Option α) := do
   if ← IO.hasFinished task then
@@ -82,6 +92,101 @@ partial def awaitUntil (task : Task (Except IO.Error α)) (deadline : Nat) : IO 
   if (← IO.monoMsNow) ≥ deadline then return none
   IO.sleep 5
   awaitUntil task deadline
+
+structure Search where
+  pending : PendingTurn
+  state : ThreadState
+  work : String
+  enforce : Bool
+  evidence : Option String := none
+  staged : Bool := false
+  deadline : Nat := 0
+  route : SearchRoute := .configured
+  receipt : Option String := none
+  deriving ToJson, FromJson
+
+/-- Every search frame belongs to one native invocation, including its original
+deadline. Progress changes scheduling only; it has no Handoff payload. -/
+structure SearchIdentity where
+  turn : String
+  epoch : Nat
+  deadline : Nat
+  receipt : Option String
+  deriving BEq, Repr, ToJson, FromJson
+
+inductive SearchFrame where
+  | ready (identity : SearchIdentity)
+  | reply (identity : SearchIdentity) (handoff : Option Handoff)
+  deriving ToJson, FromJson
+
+structure SearchPolicy where
+  identity : SearchIdentity
+  finishReady : Bool := false
+  onReady : Nat → IO Unit := fun _ => pure ()
+
+def Search.identity (request : Search) : SearchIdentity :=
+  { turn := request.pending.turnId, epoch := request.state.epoch,
+    deadline := request.deadline, receipt := request.receipt }
+
+def readyDeadline (expected actual : SearchIdentity) (finishReady : Bool)
+    (cutoff arrived : Nat) : Nat :=
+  min expected.deadline (if finishReady && expected == actual && arrived < cutoff then
+    expected.deadline else cutoff)
+
+theorem ready_preserves_upstream (expected actual : SearchIdentity) (finishReady : Bool)
+    (cutoff arrived : Nat) :
+    readyDeadline expected actual finishReady cutoff arrived ≤ expected.deadline :=
+  Nat.min_le_left _ _
+
+theorem unready_preserves_cutoff (expected actual : SearchIdentity) (cutoff arrived : Nat) :
+    readyDeadline expected actual false cutoff arrived ≤ cutoff := by
+  simpa [readyDeadline] using (Nat.min_le_right expected.deadline cutoff)
+
+theorem late_ready_preserves_cutoff (expected actual : SearchIdentity) (finishReady : Bool)
+    (cutoff arrived : Nat) (late : cutoff ≤ arrived) :
+    readyDeadline expected actual finishReady cutoff arrived ≤ cutoff := by
+  simpa [readyDeadline, Nat.not_lt.mpr late] using (Nat.min_le_right expected.deadline cutoff)
+
+theorem foreign_ready_preserves_cutoff (expected actual : SearchIdentity) (finishReady : Bool)
+    (cutoff arrived : Nat) (foreign : (expected == actual) = false) :
+    readyDeadline expected actual finishReady cutoff arrived ≤ cutoff := by
+  simpa [readyDeadline, foreign] using (Nat.min_le_right expected.deadline cutoff)
+
+/-- One optional ready frame followed by one final reply. Repeated, foreign or
+late progress cannot restart or extend the upstream deadline. -/
+def readSearchReply (input : IO.FS.Handle) (policy : SearchPolicy)
+    (window : Std.Mutex Nat) : IO Json := do
+  let readFrame : IO SearchFrame := do
+    IO.ofExcept (Json.parse (← input.getLine) >>= fromJson? (α := SearchFrame))
+  let frame ← readFrame
+  let reply ← match frame with
+    | .ready identity => do
+        let arrived ← window.atomically do
+          let cutoff ← get
+          let arrived ← IO.monoMsNow
+          unless identity == policy.identity && arrived < cutoff do
+            throw (IO.userError "foreign or expired search progress")
+          set (readyDeadline policy.identity identity policy.finishReady cutoff arrived)
+          pure arrived
+        policy.onReady arrived
+        readFrame
+    | other => pure other
+  match reply with
+  | .reply identity result =>
+      unless identity == policy.identity do throw (IO.userError "foreign search reply")
+      unless (← IO.monoMsNow) < (← window.atomically get) do
+        throw (IO.userError "expired search reply")
+      return toJson result
+  | .ready _ => throw (IO.userError "repeated search progress")
+
+partial def awaitSearch (task : Task (Except IO.Error α)) (window : Std.Mutex Nat) : IO (Option α) := do
+  if ← IO.hasFinished task then
+    match ← IO.wait task with
+    | .ok value => return some value
+    | .error error => throw error
+  if (← IO.monoMsNow) ≥ (← window.atomically get) then return none
+  IO.sleep 5
+  awaitSearch task window
 
 /-- Execution permission is constructed from a fresh monotonic-clock sample
 inside the worker gate, after any contention wait. -/
@@ -122,6 +227,7 @@ blocking mutex acquisition. Contention consumes the same deadline as execution.
 The second clock check prevents an expired waiter from starting a pipe request. -/
 partial def withGateWithin (gate : Std.Mutex Unit) (deadline : Nat)
     (action : OpenWindow deadline → IO α) : IO (Option α) := do
+  if ← IO.checkCanceled then return none
   let now ← IO.monoMsNow
   if now ≥ deadline then return none
   let probe ← gate.tryAtomically do
@@ -161,6 +267,7 @@ def probeReadPool (pool : ReadPool count) (deadline : Nat)
 
 partial def withReadPoolWithin (pool : ReadPool count) (deadline : Nat)
     (action : ReadAdmission deadline count → IO α) : IO (Option α) := do
+  if ← IO.checkCanceled then return none
   let now ← IO.monoMsNow
   if now ≥ deadline then return none
   match gateDecision deadline now (← probeReadPool pool deadline action) with
@@ -173,27 +280,41 @@ partial def withReadPoolWithin (pool : ReadPool count) (deadline : Nat)
 /-- Search contention waits within the hook's own deadline rather than dropping
 the request. Saving and indexing remain separate, independently scheduled lanes.
 Pipe writes and reads use the remaining deadline after admission. -/
-def exchange (session role : String) (payload : Json) (deadline : Nat) : IO (Option Json) := do
+def exchange (session role : String) (payload : Json) (deadline : Nat)
+    (searchPolicy : Option SearchPolicy := none) : IO (Option Json) := do
+  let searchPolicy ← if role == "search" then
+      match searchPolicy with
+      | some policy => pure (some policy)
+      | none => do
+          let request ← IO.ofExcept (fromJson? payload : Except String Search)
+          pure (some {identity := request.identity})
+    else pure none
+  let deadline := searchPolicy.map (fun policy => min deadline policy.identity.deadline) |>.getD deadline
   let execute := fun (slot : Slot) (_window : OpenWindow deadline) => do
     let child ← slot.child.atomically do
-      match ← get with
-      | some child => pure child
-      | none =>
+      match Lifetime.admit (← get) with
+      | .refused => pure none
+      | .reuse child => pure (some child)
+      | .spawn =>
           let child ← IO.Process.spawn {
             cmd := (← IO.appPath).toString, args := #["codex-worker", role]
             stdin := .piped, stdout := .piped, stderr := .null, setsid := true }
-          set (some child)
-          pure child
+          set (Lifetime.Cell.open (some child))
+          pure (some child)
+    let some child := child | return none
     try
+      let window ← Std.Mutex.new deadline
       let task ← IO.asTask (do
         child.stdin.putStr (payload.compress ++ "\n")
         child.stdin.flush
-        let line ← child.stdout.getLine
-        IO.ofExcept (Json.parse line)) .dedicated
+        match searchPolicy with
+        | some policy => readSearchReply child.stdout policy window
+        | none => IO.ofExcept (Json.parse (← child.stdout.getLine))) .dedicated
       let result ← if role == "save" then do
         match ← IO.wait task with
         | .ok json => pure (some json)
         | .error error => throw error
+        else if searchPolicy.isSome then awaitSearch task window
         else awaitUntil task deadline
       match result with
       | some json => return some json
@@ -202,8 +323,14 @@ def exchange (session role : String) (payload : Json) (deadline : Nat) : IO (Opt
           let _ ← IO.wait task
           return none
     catch error =>
+      let closed ← slot.child.atomically do
+        match ← get with
+        | .closed => pure true
+        | .open _ => pure false
       retire slot child
-      IO.eprintln s!"Eggshell {role} worker stopped: {error}"
+      -- Terminal shutdown intentionally closes these pipes. An unexpected
+      -- EOF in an open lane remains an error and keeps its durable ticket.
+      unless closed do IO.eprintln s!"Eggshell {role} worker stopped: {error}"
       return none
   let result ← if role == "search" then do
       let pool ← readPoolFor session
@@ -299,23 +426,22 @@ theorem missing_search_reply_is_incomplete (stamp : RequestStamp) (turn : String
   by_cases accepted : stamp.accepts turn epoch now = true <;>
     simp [SearchDelivery.ofReply, SearchDelivery.handoff, currentTurn, currentEpoch, accepted]
 
-def shutdown : IO Unit := slots.atomically do
-  for (_, slot) in ← get do
-    let child ← slot.child.atomically get
-    if let some child := child then retire slot child
-  set ([] : List (String × Slot))
-
-structure Search where
-  pending : PendingTurn
-  state : ThreadState
-  work : String
-  enforce : Bool
-  evidence : Option String := none
-  staged : Bool := false
-  deadline : Nat := 0
-  route : SearchRoute := .configured
-  receipt : Option String := none
-  deriving ToJson, FromJson
+/-- Seal admission before waiting for any process. Old slots and late callers
+can no longer create a child; each existing child has one retiring owner. -/
+def shutdown : IO Unit := do
+  let owned ← slots.atomically do
+    let (state, owned) := Lifetime.close (← get)
+    set state
+    pure (owned.getD [])
+  for (_, slot) in owned do
+    let child ← slot.child.atomically do
+      let (state, owned) := Lifetime.close (← get)
+      set state
+      pure (owned.bind id)
+    if let some child := child then
+      killGroup child
+      let _ ← child.wait
+      pure ()
 
 /-- A waiting search must refresh acknowledged deliveries in its own live
 context before rendering. The captured pre-wait state cannot admit execution. -/
@@ -342,7 +468,7 @@ theorem changed_waiter_context_cannot_start (request : Search) (state : ThreadSt
     currentSearch? request state pending = none := by
   simp [currentSearch?, changed]
 
-def search (request : Search) : IO (Option Handoff) := do
+def search (request : Search) (onSemanticReady : IO Unit := pure ()) : IO (Option Handoff) := do
   let files ← sessionFiles request.pending.sessionId
   -- Metadata is atomically published by the manager. A search may read it but
   -- must not quarantine or rewrite control state outside the manager's lock.
@@ -391,6 +517,7 @@ def search (request : Search) : IO (Option Handoff) := do
           targets := SourceEvidence.workTargets? (System.FilePath.mk request.pending.cwd) request.work
           native := request.enforce || request.evidence.isSome
           receipt := request.receipt
+          onSemanticReady
           onDependencies := fun sources =>
             queueCheckpoint files {request.pending with tools := [], sources := sources, inFlight := [], finalMessage := none, closed := false} })
         (request.route != .lexical)
@@ -399,8 +526,9 @@ def search (request : Search) : IO (Option Handoff) := do
     retains every ticket; indexing never republishes or locks the graph writer. -/
 def indexQueued (target : IndexTarget) (paths : List System.FilePath) : IO Nat := do
   let pinned ← target.owner.pin
-  -- A failed native update must leave every numerical ticket replayable.
-  let _ ← Synapses.Journal.refresh pinned target.storage ((← IO.monoMsNow) + 60000)
+  let (pinned,_) ← Warm.refreshSource pinned target.storage ((← IO.monoMsNow)+60000)
+  let _ ← Synapses.CanonicalSource.Cache.refresh pinned target.storage
+  let _ ← RetrievalResearch.Index.warm pinned target.storage
   let directory ← target.indexes pinned
   DB.Sidecar.withIndexClaim target.owner (fun _ => indexOwned pinned directory) target.storage
 where
@@ -444,7 +572,13 @@ def run (role : String) : IO UInt32 := do
       let json ← IO.ofExcept (Json.parse line)
       if role == "search" then
         let request ← IO.ofExcept (fromJson? json : Except String Search)
-        pure (toJson (← search request))
+        let announced ← IO.mkRef false
+        let ready := do
+          unless ← announced.get do
+            announced.set true
+            output.putStrLn (toJson (SearchFrame.ready request.identity)).compress
+            output.flush
+        pure (toJson (SearchFrame.reply request.identity (← search request ready)))
       else if role == "save" then
         let session ← IO.ofExcept (json.getObjValAs? String "session")
         let path := System.FilePath.mk (← IO.ofExcept (json.getObjValAs? String "path"))
@@ -454,25 +588,35 @@ def run (role : String) : IO UInt32 := do
         let checkpoint := path.parent.bind (·.fileName) == some "checkpoints"
         let pending ← if checkpoint && base.finalMessage.isNone then pure base
           else loadToolReceipts files base
-        let keys ← if let some target := pending.write then do
-          if pending.finalMessage.isNone && pending.tools.isEmpty then pure []
+        let saved ← if let some target := pending.write then do
+          if pending.finalMessage.isNone && pending.tools.isEmpty then pure none
           else
             let promotion ← if checkpoint && pending.finalMessage.isNone then
                 promoteObservations pending (.mk target)
               else promote pending (.mk target)
-            if let some command := pending.semanticMatcher then
-              -- Persist the ticket before consuming the replayable save job.
-              -- The writer never waits for model initialization or encoding.
-              queueIndex target command promotion
-            pure (promotion.outcomeRelations.map nativeHistoryKey)
-          else pure []
+            let command := pending.semanticMatcher.getD
+              [(← IO.appPath).toString, "search-provider", "--mode", "lexical"]
+            -- Lexical maintenance also survives a saving chat without an encoder.
+            let queued ← try
+              queueIndex target command promotion.promotion
+              pure true
+              catch error =>
+                IO.eprintln s!"Eggshell published source; derived preparation remains pending: {error}"
+                pure false
+            pure (some ({publication := promotion.source, preparationQueued := queued} : NativePublication.Saved))
+          else pure none
         let finished ← observeRelatedFiles files pending ((← IO.monoMsNow) + 5000)
-        if finished then removeIfExists path
-        pure (toJson keys)
+        if finished && saved.all (·.publication.awaiting == 0) then removeIfExists path
+        match saved with
+        | some saved => pure (toJson (NativePublication.SaveReply.published saved))
+        | none => pure (toJson NativePublication.SaveReply.noWrite)
       else if role == "index" then
         if (json.getObjValAs? String "kind").toOption == some "synapses" then
           let target ← IO.ofExcept (json.getObjVal? "target" >>= fromJson? (α := Synapses.Journal.Target))
-          pure (toJson (← Synapses.Journal.refresh (← target.owner.pin) target.storage ((← IO.monoMsNow)+60000)))
+          let pinned ← target.owner.pin
+          let (pinned,indexed) ← Warm.refreshSource pinned target.storage ((← IO.monoMsNow)+60000)
+          let _ ← Synapses.CanonicalSource.Cache.refresh pinned target.storage
+          pure (toJson indexed)
         else
           let target ← IO.ofExcept (json.getObjVal? "target" >>= fromJson? (α := IndexTarget))
           let paths ← IO.ofExcept (json.getObjValAs? (List String) "paths")
