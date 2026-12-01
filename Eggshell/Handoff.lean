@@ -5568,7 +5568,8 @@ def cueDirectory (pieces : List CuePiece) : Array Nat × Array (Nat × Nat) := I
     ids := ids.push index
   return (ids,weights)
 
-def problem (families : List Family) (units : List UnitPlan) (pieces : List CuePiece)
+def problemUsingCues (families : List Family) (units : List UnitPlan)
+    (indexedPieces : List (CuePiece × Nat)) (directory : Array Nat × Array (Nat × Nat))
     (fixed ceiling : Nat × Nat) : Option SharedCoverage.Problem := do
   let frames : List (Nat × Nat) := families.map fun family => match family.template.context with
     | none => (0,0)
@@ -5622,9 +5623,7 @@ def problem (families : List Family) (units : List UnitPlan) (pieces : List CueP
       closure := closure ++ [index]
     closures := closures ++ [closure]
 
-  let directory := cueDirectory pieces
   let weights := directory.2.flatMap fun (base,total) => #[base,total-base]
-  let indexedPieces := pieces.zipIdx
   let scopes := (families.map (·.entryScopes)).toArray
   let offers ← units.zipIdx.mapM fun (unit,index) => do
     let closure ← (closures[index]?.getD []).mapM fun id =>
@@ -5651,6 +5650,10 @@ def problem (families : List Family) (units : List UnitPlan) (pieces : List CueP
             if h : cue*2+1 < weights.size then credited := ⟨cue*2+1,h⟩ :: credited
     pure ({closure,covers := credited} : SharedCoverage.Offer costs.size weights.size)
   pure {costs,weights,offers := offers.toArray,fixed,limit := ceiling}
+
+def problem (families : List Family) (units : List UnitPlan) (pieces : List CuePiece)
+    (fixed ceiling : Nat × Nat) : Option SharedCoverage.Problem :=
+  problemUsingCues families units pieces.zipIdx (cueDirectory pieces) fixed ceiling
 
 def memberCovered (keys : Array String) (units : Array UnitPlan)
     (indices : List (Fin units.size)) (member : Synapses.Bundles.Member) : Bool :=
@@ -5695,7 +5698,7 @@ def bundlePlan? (keys : Array String) (units : Array UnitPlan) (p : SharedCovera
   if complete : projected.members.all (memberCovered keys units selected) = true then
     some ⟨projected,selected,complete⟩ else none
 
-def bundleRecipe? (keys : Array String) (units : Array UnitPlan) (pieces : List CuePiece)
+def bundleRecipeReference? (keys : Array String) (units : Array UnitPlan) (pieces : List CuePiece)
     (p : SharedCoverage.Problem) (plan : BundlePlan keys units) : Option (ClosedCoverage.Recipe p) := do
   let parts ← plan.indices.mapM fun index =>
     if h : index.val < p.offers.size then some (⟨index.val,h⟩ : Fin p.offers.size) else none
@@ -5709,6 +5712,37 @@ def bundleRecipe? (keys : Array String) (units : Array UnitPlan) (pieces : List 
     let cue ← directory.1[id]?
     if h : cue*2+1 < p.weights.size then some (⟨cue*2+1,h⟩ : Fin p.weights.size) else none
   pure {parts,bonus}
+
+/-- Eligibility for a graph bonus is independent of which bundle is
+being priced. Keep the original indices and order for every witness. -/
+def eligibleBonuses (entries : List (CuePiece × Nat)) : List (CuePiece × Nat) :=
+  entries.filter fun (piece,_) => decide (piece.baseWeight < piece.weight)
+
+def bundleWithBonuses? (keys : Array String) (units : Array UnitPlan)
+    (cueIds : Array Nat) (eligible : List (CuePiece × Nat))
+    (p : SharedCoverage.Problem) (plan : BundlePlan keys units) : Option (ClosedCoverage.Recipe p) := do
+  let parts ← plan.indices.mapM fun index =>
+    if h : index.val < p.offers.size then some (⟨index.val,h⟩ : Fin p.offers.size) else none
+  let bonus ← (eligible.filter fun (piece,_) =>
+    plan.indices.any fun index =>
+      let unit := units[index]
+      unit.family == piece.family && covers unit.ranges piece.first piece.last &&
+        plan.projected.members.any fun member => member.choices.any fun bound =>
+          keys[unit.family]? == some bound.owner && covers bound.spans piece.first piece.last).mapM fun (_,id) => do
+    let cue ← cueIds[id]?
+    if h : cue*2+1 < p.weights.size then some (⟨cue*2+1,h⟩ : Fin p.weights.size) else none
+  pure {parts,bonus}
+
+theorem bundleWithBonuses_exact (keys : Array String) (units : Array UnitPlan)
+    (pieces : List CuePiece) (p : SharedCoverage.Problem) :
+    bundleWithBonuses? keys units (cueDirectory pieces).1 (eligibleBonuses pieces.zipIdx) p =
+      bundleRecipeReference? keys units pieces p := by
+  funext plan
+  simp only [bundleWithBonuses?,bundleRecipeReference?,eligibleBonuses,List.filter_filter,Bool.and_comm]
+
+def bundleRecipe? (keys : Array String) (units : Array UnitPlan) (pieces : List CuePiece)
+    (p : SharedCoverage.Problem) : BundlePlan keys units → Option (ClosedCoverage.Recipe p) :=
+  bundleWithBonuses? keys units (cueDirectory pieces).1 (eligibleBonuses pieces.zipIdx) p
 
 def materialize (units : Array UnitPlan) (indices : List Nat) : Option (List TransportSlice) := do
   let mut rows : List (Nat × TransportSlice) := []
@@ -5873,7 +5907,9 @@ def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat
     let depth := max families.length (families.foldl (fun n family => max n (max family.windows.length family.references.length)) 0)
     let scale := (List.range depth).foldl (fun value rank => Nat.lcm value (61+rank)) 1
     let pieces := cuePieces scale families units
-    let p ← problem families units pieces fixed ceiling
+    let directory := cueDirectory pieces
+    let entries := pieces.zipIdx
+    let p ← problemUsingCues families units entries directory fixed ceiling
     let keys := (families.map fun family => relationKey family.owner.relation).toArray
     let mut candidates : Std.HashMap Synapses.Range (List (Fin unitArray.size)) := {}
     for projected in bundles do
@@ -5882,8 +5918,10 @@ def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat
         let choices := (List.finRange unitArray.size).filter fun index =>
           memberCovered keys unitArray [index] member
         candidates := candidates.insert member.source choices
+    let bonuses := eligibleBonuses entries
+    let makeRecipe := bundleWithBonuses? keys unitArray directory.1 bonuses p
     let recipes := ClosedCoverage.original p ++ (bundles.filterMap fun projected =>
-      (bundlePlan? keys unitArray p candidates projected).bind (bundleRecipe? keys unitArray pieces p))
+      (bundlePlan? keys unitArray p candidates projected).bind makeRecipe)
     let compiled := ClosedCoverage.compile p recipes
     let chosen ← SharedCoverage.choose? compiled
     let expanded := (ClosedCoverage.expand p recipes chosen.selected).map (·.val) |>.eraseDups
