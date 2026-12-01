@@ -30,7 +30,7 @@ def bucket (pair : Phrase) : String :=
   let b := (pair.2.take 3).toString
   (toJson (if a < b then (a,b) else (b,a))).compress
 
-def branchKey (file : File) (op : String) := "branch:" ++ (toJson (file,op)).compress
+def branchKey (file : File) (op : String) := "branch:" ++ Index.contentKey (file,op)
 
 def prepare (source : PageMap.Snapshot) (storage : Sidecar.Storage) (workspace : FilePath) : IO Json := do
   if (← openAt? source storage).isSome then return Json.mkObj [("ready",toJson true)]

@@ -443,6 +443,22 @@ def IndexTarget.indexes (target : IndexTarget) (snapshot : DB.PageMap.Snapshot) 
 
 def indexRegistry : IO System.FilePath := do pure ((← dataRoot) / "index-targets")
 
+/-- Local workspace hints belong to the installation. Shared project state
+contains only checked file identities and original observation ranges. -/
+def rememberIndexWorkspace (target : IndexTarget) (workspace : System.FilePath) : IO Unit := do
+  let location ← IO.FS.realPath workspace
+  let root ← DB.Sidecar.childDirectory (← dataRoot) "index-workspaces"
+  let file := root / target.key
+  let value := location.toString
+  if ← file.pathExists then
+    if (← readBoundedJson (α := String) file 16384) == value then return
+  writeJson file value
+
+def indexWorkspace? (target : IndexTarget) : IO (Option System.FilePath) := do
+  let file := (← dataRoot) / "index-workspaces" / target.key
+  if !(← file.pathExists) then return none
+  return some (.mk (← readBoundedJson file 16384))
+
 def registerIndexTarget (snapshot : DB.PageMap.Snapshot) (command : List String)
     (writable : Bool := true) : IO IndexTarget := do
   if command.isEmpty then throw (IO.userError "index provider must name an executable")
@@ -508,11 +524,12 @@ theorem index_ticket_root_is_published (database provider : String)
   exact ⟨owner, promotion.owners_in_snapshot owner member, equal⟩
 
 def queueIndex (target : String) (command : List String)
-    (promotion : CommittedPromotion) : IO Unit := do
+    (promotion : CommittedPromotion) (workspace : Option System.FilePath := none) : IO Unit := do
   let snapshot ← DB.PageMap.pin (.mk target)
   unless snapshot.head.authority == valueEncoding promotion.snapshot.authority do
     throw (IO.userError "index publication belongs to another authority")
   let target ← registerIndexTarget snapshot command
+  for root in workspace do rememberIndexWorkspace target root
   let sidecar ← DB.Sidecar.prepare target.owner target.storage
   let directory ← DB.Sidecar.childDirectory sidecar.indexes (indexProviderKey command)
   let ticket := indexTicket snapshot.head.identity (indexProviderKey command) promotion

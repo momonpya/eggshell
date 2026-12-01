@@ -52,8 +52,8 @@ structure Row where
 
 abbrev Windows := Std.HashMap Subject (Array Range)
 
-def runs (docs : Array Document) (registry : Option Registry) (workspace : FilePath) :
-    IO (Array (Array Row) × Nat) := do
+def collect (docs : Array Document) (registry : Option Registry) (workspace : FilePath) :
+    IO (Array (Array Row) × Array String) := do
   let distinct := Std.HashSet.ofArray (docs.flatMap (·.files))
   let mut images : Std.HashMap File Lines := {}
   for file in distinct do
@@ -62,11 +62,11 @@ def runs (docs : Array Document) (registry : Option Registry) (workspace : FileP
   let ids := Std.HashMap.ofList (docs.toList.filterMap fun d => d.source.map fun raw =>
     (d.owner,ObservationContext.originalSubject d.work raw))
   let mut result := #[]
-  let mut skipped := 0
+  let mut skipped := #[]
   for doc in docs do
     if !doc.native || doc.files.isEmpty then continue
     let files := (Std.HashSet.ofArray doc.files).toArray
-    let some references := files.mapM (fun f => images[f]?.map (f,·)) | skipped := skipped+1; continue
+    let some references := files.mapM (fun f => images[f]?.map (f,·)) | skipped := skipped.push doc.owner; continue
     let some view := ObservationContext.prepare? doc | continue
     let mut views := #[(view.lines,view.view.offsets)]
     if let some json := view.json then
@@ -112,5 +112,10 @@ def runs (docs : Array Document) (registry : Option Registry) (workspace : FileP
         if let some row := backed then run := run.push row
       if !run.isEmpty then result := result.push run
   return (result,skipped)
+
+def runs (docs : Array Document) (registry : Option Registry) (workspace : FilePath) :
+    IO (Array (Array Row) × Nat) := do
+  let (rows,missing) ← collect docs registry workspace
+  return (rows,missing.size)
 
 end Eggshell.Synapses.ObservedFileRuns

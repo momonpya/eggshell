@@ -3,6 +3,7 @@ public import Eggshell.CanonicalSourceCache
 public import SourceCatalogue
 public import Eggshell.SourceDelta
 public import Eggshell.WindowOwners
+public import Eggshell.ObservedOperationCache
 public import PartitionBuild
 
 public import Eggshell.PluginModel
@@ -90,6 +91,7 @@ def lexicalOnly (command : List String) : Bool :=
 /-- A rebuildable scheduling hint only. Actual numerical reads validate their
 inputs and record private repair events; search deadlines leave it intact. -/
 def required (target : Plugin.IndexTarget) (snapshot : DB.PageMap.Snapshot) : IO Bool := do
+  if (← Plugin.indexWorkspace? target).isSome && (← Synapses.ObservedOperationCache.shared? snapshot).isNone then return true
   unless ← Synapses.CanonicalSource.Cache.ready snapshot do return true
   unless (← WindowOwners.openShared? snapshot).isSome do return true
   unless ← RetrievalResearch.Index.ready snapshot do return true
@@ -305,6 +307,7 @@ structure Result where
   elapsedMs : Nat
   lexical : RetrievalResearch.Index.Result
   canonical : Synapses.CanonicalSource.Cache.Result
+  operations : Option Synapses.ObservedOperationCache.Result := none
   scope : String := "full-source"
   planReason : String := "full-source"
   changedOwners : Nat := 0
@@ -327,9 +330,13 @@ inspects the complete source. Neither runs inside a cold search hook.
 Hydrate missing original windows in bounded batches and require exact ACKs. A
 failed batch leaves completed cache writes for a subsequent invocation. -/
 def runTarget (snapshot : DB.PageMap.Snapshot) (target : Plugin.IndexTarget)
-    (verify : Bool := false) : IO Result := do
+    (verify : Bool := false) (workspace : Option System.FilePath := none) : IO Result := do
   let started ← IO.monoMsNow
   let (snapshot,_) ← refreshSource snapshot target.storage ((← IO.monoMsNow)+60000)
+  let location ← match workspace with
+    | some root => pure (some root)
+    | none => Plugin.indexWorkspace? target
+  let operations ← location.mapM (Synapses.ObservedOperationCache.refresh snapshot target.storage)
   let canonical ← Synapses.CanonicalSource.Cache.refresh snapshot target.storage
   let windowOwners ← WindowOwners.refresh snapshot target.storage
   let lexical ← RetrievalResearch.Index.warm snapshot target.storage
@@ -349,7 +356,7 @@ def runTarget (snapshot : DB.PageMap.Snapshot) (target : Plugin.IndexTarget)
       lexical := lexical
       canonical := canonical
       windowOwners := some windowOwners
-      scope := "lexical-only" }
+      scope := "lexical-only", operations }
   let settings ← options snapshot target.command target.storage
   DB.Sidecar.withIndexClaim (DB.Sidecar.Owner.ofSnapshot snapshot) (fun _ => do
     let debt ← PreparationDebt.capture target.owner settings.model SearchProvider.encoderContract
@@ -396,7 +403,7 @@ def runTarget (snapshot : DB.PageMap.Snapshot) (target : Plugin.IndexTarget)
       canonical := canonical
       scope := selected.scope
       planReason := selected.reason
-      changedOwners := selected.owners
+      changedOwners := selected.owners, operations
       publications := selected.publications
       projections := some projections
       windowOwners := some windowOwners
@@ -404,6 +411,8 @@ def runTarget (snapshot : DB.PageMap.Snapshot) (target : Plugin.IndexTarget)
 
 def run (snapshot : DB.PageMap.Snapshot) (command : List String) (writable : Bool := true) : IO Result := do
   let target ← Plugin.registerIndexTarget snapshot command writable
-  runTarget snapshot target
+  let workspace ← IO.currentDir
+  Plugin.rememberIndexWorkspace target workspace
+  runTarget snapshot target false (some workspace)
 
 end Eggshell.Warm

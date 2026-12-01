@@ -1,0 +1,7 @@
+# Prepare observed operations with the project
+
+This candidate connects the observed-definition, named-call and conditional-branch lookups to ordinary project preparation. The preceding first-hook comparison prepared two experimental tables by hand. A new chat could only reproduce it if those tables and the feature switches were already present.
+
+`egg warm` builds the three posting families in one PageMap in the existing configured project cache or private read cache. Queries open a pinned index. A later source publication updates the affected original owners, including owners referenced by added or retracted source receipts. The previous index head is retained for readers of its source publication. File dependencies that cannot be verified in the local workspace leave their owners pending. Explicit preparation in the matching workspace retries them. Source fingerprints, owner identity, raw offsets and eligibility checks still apply at delivery.
+
+Use an independently captured LLVM source-only DB with its signed-off evidence list and published prompt hashes. First warm from an empty workspace, retry in the checked LLVM workspace, and warm again. Then run the three real first hooks from separate new chats with ordinary selector settings. Compare the native bytes and frozen evidence with the preceding manually prepared candidate. Check incremental additions, retractions, historical and read-only readers against a fresh scan. Measure ten simultaneous prompts on this Mac after single-client checks. Report answering-token experiments separately.

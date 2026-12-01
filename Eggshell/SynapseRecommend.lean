@@ -7,7 +7,7 @@ public import Eggshell.CanonicalSourceCache
 public import Eggshell.CanonicalSourceDelivery
 public import Eggshell.ObservedLineIndex
 public import Eggshell.ObservedDefinitions
-public import Eggshell.InquiryCallIndex
+public import Eggshell.ObservedOperationCache
 
 @[expose] public section
 
@@ -249,28 +249,17 @@ def prepare (source : PageMap.Snapshot) : IO Prepared := do
       pure (← CanonicalSource.Cache.openShared? source,none)
       catch error => pure (none,some s!"canonical-open: {error}")
     let mut observedLines := none
-    let mut definitions := none
-    let mut inquiryCalls := none
-    if (← IO.getEnv "EGGSHELL_INQUIRY_CALLS") == some "1" then
-      for storage in [Sidecar.Storage.database,.user] do
-        if let some table ← InquiryCallIndex.openAt? source storage then
-          inquiryCalls := some table
-          break
-    if (← IO.getEnv "EGGSHELL_OBSERVED_DEFINITIONS") == some "1" then
-      for storage in [Sidecar.Storage.database,.user] do
-        if let some table ← ObservedDefinitions.openAt? source storage then
-          definitions := some table
-          break
+    let operations ← ObservedOperationCache.shared? source
+    let table := operations.map (·.index)
     if (← IO.getEnv "EGGSHELL_OBSERVED_LINE_BINDINGS") == some "1" then
       for storage in [Sidecar.Storage.database,.user] do
         if let some table ← ObservedLineIndex.openAt? source storage then
           observedLines := some table
           break
-    let includeSiblingEffects := inquiryCalls.isSome && (← IO.getEnv "EGGSHELL_SIBLING_EFFECTS") == some "1"
     return {
       source := source,shared := ← Index.openShared? source
-      usage := ← Index.open? source .user .usage,canonical,canonicalFailure,observedLines,definitions,inquiryCalls,
-      includeSiblingEffects}
+      usage := ← Index.open? source .user .usage,canonical,canonicalFailure,observedLines,
+      definitions := table, inquiryCalls := table, includeSiblingEffects := table.isSome}
   catch error => return {
     source := source,shared := none,usage := none,failure := some s!"index-open: {error}"}
 

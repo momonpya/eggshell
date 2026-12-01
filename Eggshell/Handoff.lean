@@ -8171,7 +8171,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     found.insert (owner.database,relationKey owner.original.relation))
     ({} : Std.HashSet (String × String))
   let mut canonicalRows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow) := {}
-  let independentSourceRows := (← IO.getEnv "EGGSHELL_INDEPENDENT_SOURCE_ROWS") == some "1"
+  let independentSourceRows := source.synaptic.any (·.inquiryCalls.isSome)
   let mut observedLineCount := 0
   if recommendation && evidence.isNone && (synaptic.complete || independentSourceRows) then
     for prepared in source.synaptic do
@@ -8397,20 +8397,18 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       Receipt.observe source.receipt "witnessed-middle-ranges" (Json.mkObj [("observed",toJson middle.size),
         ("additional",toJson additional.size),("included",toJson joined.isSome)])
       if joined.isSome then return joined
-    if (← IO.getEnv "EGGSHELL_OPERATION_SITES") == some "1" then
-      let known := Std.HashSet.ofArray (rows.map (·.key))
-      let channels : List Synapses.ConsumerAliasRows.Channel :=
-        if (← IO.getEnv "EGGSHELL_OPERATION_USES") == some "1" then [.operationUse,.operation] else [.operation]
-      for channel in channels do
-        let sites ← Synapses.ConsumerAliasRows.collect source.synaptic synaptic owners channel
-        let extra := sites.filter (!known.contains ·.key)
-        let joined ← if extra.isEmpty then pure none else
-          fitRows (← IO.ofExcept (Synapses.CanonicalSource.Delivery.merge (rows ++ extra)))
-        Receipt.observe source.receipt channel.name (Json.mkObj [("checked",toJson sites.size),
-          ("additional",toJson extra.size),("included",toJson joined.isSome)])
-        if joined.isSome then return joined
+    let known := Std.HashSet.ofArray (rows.map (·.key))
+    let channels : List Synapses.ConsumerAliasRows.Channel := [.operationUse,.operation]
+    for channel in channels do
+      let sites ← Synapses.ConsumerAliasRows.collect source.synaptic synaptic owners channel
+      let extra := sites.filter (!known.contains ·.key)
+      let joined ← if extra.isEmpty then pure none else
+        fitRows (← IO.ofExcept (Synapses.CanonicalSource.Delivery.merge (rows ++ extra)))
+      Receipt.observe source.receipt channel.name (Json.mkObj [("checked",toJson sites.size),
+        ("additional",toJson extra.size),("included",toJson joined.isSome)])
+      if joined.isSome then return joined
     fitRows rows
-  let aliases ← if advisoryOnly && synaptic.complete && (← IO.getEnv "EGGSHELL_CONSUMER_ALIASES") == some "1" then
+  let aliases ← if advisoryOnly && synaptic.complete && independentSourceRows then
       try withAliases () catch error =>
         Receipt.observe source.receipt "consumer-alias-rows" (Json.mkObj [("error",toJson error.toString)])
         pure none
@@ -8434,44 +8432,30 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       let parts ← observedDefinitionParts source packet synapticOwners (advisoryExcluded.map relationKey) delivered
       if parts.isEmpty then return first
       let bytes := selection.handoffBytes.getD (chars*4)
-      if (← IO.getEnv "EGGSHELL_PRESERVE_DEFINITION_BASE") == some "1" then
-        let compact := {packet with joinShared := true}
-        let text := compact.render
-        let sites := compact.printedCallSites
-        let measured := fun (p : ObservedDefinitionPart) =>
-          ((sites.getD (p.database,p.file,p.name) {}).filter (fun n => n < p.first || p.last < n)).size
-        let ranked := (parts.map fun p => (measured p,p)).qsort fun (a,p) (b,q) =>
-          if a != b then a > b else if p.part.text.length != q.part.text.length then p.part.text.length < q.part.text.length
-          else (p.file.relative ++ "|" ++ p.name) < (q.file.relative ++ "|" ++ q.name)
-        let mut kept := #[]
-        let mut owners := first.sourceUses.map (·.owner)
-        let mut spent := (text.length,text.utf8ByteSize)
-        for (_,p) in ranked do
-          let next := if owners.contains p.owner then owners else p.owner :: owners
-          let reserve := ownerStatusReserve next
-          let required := (spent.1+p.part.text.length+1,spent.2+p.part.text.utf8ByteSize+1)
-          if required.1+reserve.1 ≤ chars && required.2+reserve.2 ≤ bytes then
-            owners := next
-            spent := required
-            kept := kept.push p
-        let bounded := attachDefinitionParts {first with packet := some compact,text} kept delivered chars bytes
-        Receipt.observe source.receipt "observed-definitions" (Json.mkObj [
-          ("proposed",toJson parts.size),("savedChars",toJson (packet.render.length-text.length)),
-          ("selected",toJson (kept.map (·.name))),("included",toJson bounded.isSome)])
-        return bounded.getD first
-      if let some added := attachDefinitionParts first parts delivered chars bytes then return added
-      let status := ownerStatusReserve (first.sourceUses.map (·.owner) ++ parts.toList.map (·.owner))
-      let cost := parts.foldl (fun (n : Nat × Nat) p =>
-        (n.1+p.part.text.length+1,n.2+p.part.text.utf8ByteSize+1)) status
-      if cost.1 ≥ chars || cost.2 ≥ bytes then return first
-      let smaller := {selection with handoffChars := chars-cost.1,handoffBytes := some (bytes-cost.2)}
-      let some base ← ordinary smaller.handoffChars smaller.handoffBytes | return first
-      let base ← withObservedBlocks source smaller base synapticOwners answers advisoryExcluded entryWorks
-        (meaningQuery.getD current) delivered
-      let attached := attachDefinitionParts base parts delivered chars bytes
+      let compact := {packet with joinShared := true}
+      let text := compact.render
+      let sites := compact.printedCallSites
+      let measured := fun (p : ObservedDefinitionPart) =>
+        ((sites.getD (p.database,p.file,p.name) {}).filter (fun n => n < p.first || p.last < n)).size
+      let ranked := (parts.map fun p => (measured p,p)).qsort fun (a,p) (b,q) =>
+        if a != b then a > b else if p.part.text.length != q.part.text.length then p.part.text.length < q.part.text.length
+        else (p.file.relative ++ "|" ++ p.name) < (q.file.relative ++ "|" ++ q.name)
+      let mut kept := #[]
+      let mut owners := first.sourceUses.map (·.owner)
+      let mut spent := (text.length,text.utf8ByteSize)
+      for (_,p) in ranked do
+        let next := if owners.contains p.owner then owners else p.owner :: owners
+        let reserve := ownerStatusReserve next
+        let required := (spent.1+p.part.text.length+1,spent.2+p.part.text.utf8ByteSize+1)
+        if required.1+reserve.1 ≤ chars && required.2+reserve.2 ≤ bytes then
+          owners := next
+          spent := required
+          kept := kept.push p
+      let bounded := attachDefinitionParts {first with packet := some compact,text} kept delivered chars bytes
       Receipt.observe source.receipt "observed-definitions" (Json.mkObj [
-        ("proposed",toJson parts.size),("reservedChars",toJson cost.1),("included",toJson attached.isSome)])
-      return attached.getD first
+        ("proposed",toJson parts.size),("savedChars",toJson (packet.render.length-text.length)),
+        ("selected",toJson (kept.map (·.name))),("included",toJson bounded.isSome)])
+      return bounded.getD first
     catch error =>
       Receipt.observe source.receipt "observed-definitions" (Json.mkObj [("error",toJson error.toString)])
       return first
@@ -8949,8 +8933,7 @@ def automaticHandoff (selection : Config.Selection) (current : String)
         match (paths.zip snapshots).find? (fun (path, _) => path.normalize == writable.path.normalize) with
         | some (_, snapshot) => pure snapshot
         | none => DB.PageMap.open? writable.path
-  let experimentalAliases := (← IO.getEnv "EGGSHELL_CONSUMER_ALIASES") == some "1"
-  let request ← if cacheable && writable.isSome && !experimentalAliases then do
+  let request ← if cacheable && writable.isSome then do
     try
       let engine ← FileSystem.readVersion (← FileSystem.openRead (← IO.appPath).toString)
       pure (some (demandRequest engine selection current deliveredGraphs enforce evidenceText

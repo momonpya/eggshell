@@ -27,7 +27,9 @@ def databaseCacheStatus (egg : Config.Egg) (command : Option (List String)) : IO
     let prepared ← Synapses.Recommend.prepare snapshot
     let graphReady := prepared.shared.isSome && prepared.failure.isNone
     let sourceReady := prepared.canonical.isSome && prepared.canonicalFailure.isNone
+    let operations ← Synapses.ObservedOperationCache.shared? snapshot
     let fields := fields ++ [("publication",toJson (snapshot.head.root.map (·.checksum))),
+      ("operationPendingOwners",toJson (operations.map (·.manifest.pending))),
       ("graphIndex", toJson graphReady), ("sourceRowIndex", toJson sourceReady)] ++
       prepared.failure.toList.map (fun error => ("graphError",toJson error)) ++
       prepared.canonicalFailure.toList.map (fun error => ("sourceRowError",toJson error))
@@ -37,7 +39,7 @@ def databaseCacheStatus (egg : Config.Egg) (command : Option (List String)) : IO
     let inspected ← Warm.inspect snapshot options
     let state := if inspected.coverage.invalid > 0 then "invalid"
       else if inspected.coverage.missing > 0 then "cold"
-      else if graphReady && sourceReady then "warm" else "partial"
+      else if graphReady && sourceReady && operations.any (·.manifest.pending == 0) then "warm" else "partial"
     pure (Json.mkObj (fields ++ [("state", toJson state), ("coverage", toJson inspected.coverage)]))
   catch error => pure (Json.mkObj (fields ++ [("state", toJson "error"), ("reason", toJson error.toString)]))
 

@@ -118,6 +118,9 @@ lean_exe observed_call_study where
 lean_exe inquiry_call_checks where
   root := `tools.research.InquiryCallChecks
 
+lean_exe project_operation_checks where
+  root := `tools.research.ProjectOperationChecks
+
 lean_exe preserved_first_packet where
   root := `tools.research.PreservedFirstPacket
 

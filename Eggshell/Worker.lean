@@ -598,7 +598,7 @@ def run (role : String) : IO UInt32 := do
               [(← IO.appPath).toString, "search-provider", "--mode", "lexical"]
             -- Lexical maintenance also survives a saving chat without an encoder.
             let queued ← try
-              queueIndex target command promotion.promotion
+              queueIndex target command promotion.promotion (some (.mk pending.cwd))
               pure true
               catch error =>
                 IO.eprintln s!"Eggshell published source; derived preparation remains pending: {error}"
