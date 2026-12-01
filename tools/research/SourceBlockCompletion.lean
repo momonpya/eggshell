@@ -44,7 +44,9 @@ def main (args : List String) : IO Unit := do
   let visible := compactRanges (shown.ranges ++ (reads.filter (fun r => shown.coversBinding r.binding)).map (·.source))
   let claims := (supports.filter fun s => covered s.source visible || shown.coversBinding s.binding).foldl
     (fun set s => set.insert s.claim) ({} : Std.HashSet Claim)
-  let citations := supports.filterMap fun s => if claims.contains s.claim && s.source.file?.isSome then some s.source else none
+  let parents := claims.fold (fun set c => set.insert (c.database,c.answer)) ({} : Std.HashSet (String × String))
+  let citations := supports.filterMap fun s =>
+    if parents.contains (s.claim.database,s.claim.answer) && s.cited.file?.isSome then some s.cited else none
   let rows := cache.registry.store
   let literals := QueryLiterals.query prompt
   let visibleKeys := rows.foldl (fun found r => if covered (fileRow r.key) visible then found.insert r.key else found)
@@ -53,25 +55,34 @@ def main (args : List String) : IO Unit := do
     if visibleKeys.contains r.key && !literals.isEmpty &&
         (QueryLiterals.identifiers r.code).any (fun name => literals.any (fun q => QueryLiterals.suffix q name)) then found.insert r.key
     else found) ({} : Std.HashSet Key)
-  let mut nominated : Std.HashSet Key := {}
-  let mut claimRecords := 0
-  let mut literalRecords := 0
-  for block in Records.prepare rows do
+  let dark := citations.filter fun r => !(visible.any fun v => (r.intersection? v).isSome)
+  let mut unseenBlocks : Std.HashSet Key := {}
+  let mut literalBlocks : Std.HashSet Key := {}
+  let mut direct : Std.HashSet Key := {}
+  for citation in dark do
+    if let some witness := cache.registry.resolve? citation then
+      for row in witness.rows do direct := direct.insert row.key
+  let records := Records.prepare rows
+  for block in records do
     let ids := block.indices
     let some first := ids.head? | continue
     let some last := ids.getLast? | continue
     let source : Range := ⟨.file rows[first].key.file,rows[first].key.line,rows[last].key.line⟩
-    let quoted := citations.any fun r => r.subject == source.subject && source.first ≤ r.first && r.last ≤ source.last
+    let quoted := dark.any (fun r => source.contains r)
     let literal := ids.any fun i => lexicalKeys.contains rows[i].key
     if !quoted && !literal then continue
-    if quoted then claimRecords := claimRecords + 1
-    if literal then literalRecords := literalRecords + 1
     for i in ids do
-      if !visibleKeys.contains rows[i].key then nominated := nominated.insert rows[i].key
-  let additions := rows.filter fun r => nominated.contains r.key
-  let appendix := if additions.isEmpty then "" else (Delivery.Part.mk additions "").render
-  let signed := sharedPresented appendix documents reads
-  let credited := compactRanges (signed.map (·.row.source))
+      if visibleKeys.contains rows[i].key then continue
+      if quoted then unseenBlocks := unseenBlocks.insert rows[i].key
+      if literal then literalBlocks := literalBlocks.insert rows[i].key
+  let branches := [("cited", direct),("citedBlocks",unseenBlocks),("literalBlocks",literalBlocks),
+    ("either",unseenBlocks.union literalBlocks)]
+  let mut packets : Array (String × Array StoredRow × String × Array Range) := #[]
+  for (name,keys) in branches do
+    let additions := rows.filter fun r => keys.contains r.key
+    let appendix := if additions.isEmpty then "" else (Delivery.Part.mk additions "").render
+    let credited := compactRanges ((sharedPresented appendix documents reads).map (·.row.source))
+    packets := packets.push (name,additions,appendix,credited)
   -- Evaluate only after freezing all additions, including their wire framing.
   let topics ← IO.ofExcept (audit.getObjValAs? (Array Json) "topics")
   let #[topic] := topics.filter (fun t => t.getObjValD "topic" == result.getObjValD "topic") |
@@ -82,8 +93,21 @@ def main (args : List String) : IO Unit := do
   let verified := presented body documents reads
   let actual := verified.ranges ++ (reads.filter (fun r => verified.coversBinding r.binding)).map (·.source)
   unless toJson (RequiredDelivery.assess frozen actual) == result.getObjValD "coverage" do throw (IO.userError "delivery differs")
+  let report := packets.map fun (name,additions,appendix,credited) => Json.mkObj [
+    ("channel",toJson name),("rows",toJson additions.size),("appendixBytes",toJson appendix.utf8ByteSize),
+    ("verified",toJson (additions.filter (fun (r : StoredRow) => covered (fileRow r.key) credited)).size),
+    ("combinedChars",toJson (body.length+appendix.length)),("coverage",toJson (RequiredDelivery.assess frozen (actual ++ credited)))]
+  let missing := frozen.units.filter (fun u => !u.alternatives.any (covered · actual))
+  let detail := missing.map fun u =>
+    let fs := u.alternatives.filter (·.file?.isSome)
+    Json.mkObj [("items",toJson u.names),("lines",toJson (fs.map fun r => Json.mkObj [
+      ("first",toJson r.first),("last",toJson r.last),("nearestCitations",toJson ((citations.filter fun c =>
+        c.subject == r.subject && (c.intersection? r).isSome).toList.eraseDups.map fun c => (c.first,c.last))),
+      ("records",toJson (records.filterMap fun block => do
+        let first ← block.indices.head?
+        let last ← block.indices.getLast?
+        let span : Range := ⟨.file rows[first].key.file,rows[first].key.line,rows[last].key.line⟩
+        if span.subject == r.subject && (span.intersection? r).isSome then some (span.first,span.last) else none))]))]
   IO.FS.writeFile (.mk output) (Json.mkObj [("topic",result.getObjValD "topic"),("bodySha256",result.getObjValD "bodySha256"),
-    ("claimRecords",toJson claimRecords),("literalRecords",toJson literalRecords),("nominatedOriginalRows",toJson additions.size),
-    ("verifiedRows",toJson (additions.filter (fun r => covered (fileRow r.key) credited)).size),
-    ("appendixBytes",toJson appendix.utf8ByteSize),("combinedChars",toJson (body.length+appendix.length)),
-    ("actual",result.getObjValD "coverage"),("offlineWithVerifiedAppendix",toJson (RequiredDelivery.assess frozen (actual ++ credited)))]).pretty
+    ("actual",result.getObjValD "coverage"),("parents",toJson parents.size),("unseenCitations",toJson dark.toList.eraseDups.length),
+    ("packets",toJson report),("missingDetail",toJson detail)]).pretty
