@@ -1,0 +1,27 @@
+{
+  "stage": "new seed, before first topic",
+  "runtimeSource": "f5c2862b",
+  "seedRevision": 66,
+  "seedIdentity": "d8767608f915d29a533f9e7b758c4bb6cf1813b4073b3cdee9e82af2594b507d",
+  "ordinaryReplay": {
+    "budgetMs": 60000,
+    "result": "egg: synaptic replay deadline"
+  },
+  "maintenanceReplay": {
+    "budgetMs": 300000,
+    "elapsedMs": 86271,
+    "sourceUnchanged": true,
+    "remainingDebt": false,
+    "result": {
+      "ambiguousNativeUses": 1043,
+      "complete": true,
+      "consumed": 1973,
+      "pending": 0,
+      "turns": 1,
+      "unknown": 45,
+      "usage": 59
+    },
+    "peakKiB": 264624
+  },
+  "answeringModelCalls": 0
+}
