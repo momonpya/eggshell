@@ -1,0 +1,231 @@
+{
+  "requirement": "dumpmachine-reports-toolchain-triple",
+  "seed": {
+    "id": 419,
+    "name": "dumpmachine-reports-toolchain-triple",
+    "nominationDistances": [
+      [
+        {
+          "hops": 1,
+          "owner": 495,
+          "work": 7
+        },
+        {
+          "hops": 2,
+          "owner": 6,
+          "work": 0
+        },
+        {
+          "hops": 2,
+          "owner": 225,
+          "work": 221
+        },
+        {
+          "hops": 2,
+          "owner": 347,
+          "work": 343
+        },
+        {
+          "hops": 2,
+          "owner": 143,
+          "work": 139
+        },
+        {
+          "hops": 2,
+          "owner": 30,
+          "work": 26
+        },
+        {
+          "hops": 2,
+          "owner": 315,
+          "work": 311
+        },
+        {
+          "hops": 2,
+          "owner": 44,
+          "work": 40
+        }
+      ],
+      [
+        {
+          "hops": 1,
+          "owner": 495,
+          "work": 7
+        },
+        {
+          "hops": 2,
+          "owner": 355,
+          "work": 351
+        },
+        {
+          "hops": 2,
+          "owner": 58,
+          "work": 54
+        },
+        {
+          "hops": 2,
+          "owner": 14,
+          "work": 10
+        },
+        {
+          "hops": 2,
+          "owner": 189,
+          "work": 185
+        },
+        {
+          "hops": 2,
+          "owner": 143,
+          "work": 139
+        },
+        {
+          "hops": 2,
+          "owner": 181,
+          "work": 177
+        },
+        {
+          "hops": 2,
+          "owner": 99,
+          "work": 95
+        }
+      ]
+    ],
+    "owner": "v10725348201689276602",
+    "ranks": [
+      {
+        "anchor_rank": 20,
+        "candidateIndex": 56,
+        "candidates": 68,
+        "hybrid_rank": null,
+        "lexical_rank": 12,
+        "selected": null,
+        "semantic_rank": 55
+      },
+      {
+        "anchor_rank": null,
+        "candidateIndex": 56,
+        "candidates": 68,
+        "hybrid_rank": null,
+        "lexical_rank": null,
+        "selected": null,
+        "semantic_rank": 54
+      }
+    ],
+    "renderedWorkGraph": true,
+    "work": 415
+  },
+  "afterTopic1": {
+    "id": 419,
+    "name": "dumpmachine-reports-toolchain-triple",
+    "nominationDistances": [
+      [
+        {
+          "hops": 1,
+          "owner": 495,
+          "work": 7
+        },
+        {
+          "hops": null,
+          "owner": 583,
+          "work": 508
+        },
+        {
+          "hops": null,
+          "owner": 528,
+          "work": 524
+        },
+        {
+          "hops": 2,
+          "owner": 225,
+          "work": 221
+        },
+        {
+          "hops": 2,
+          "owner": 143,
+          "work": 139
+        },
+        {
+          "hops": 2,
+          "owner": 347,
+          "work": 343
+        },
+        {
+          "hops": null,
+          "owner": 565,
+          "work": 561
+        },
+        {
+          "hops": 2,
+          "owner": 315,
+          "work": 311
+        }
+      ],
+      [
+        {
+          "hops": 1,
+          "owner": 495,
+          "work": 7
+        },
+        {
+          "hops": null,
+          "owner": 565,
+          "work": 561
+        },
+        {
+          "hops": null,
+          "owner": 528,
+          "work": 524
+        },
+        {
+          "hops": 2,
+          "owner": 355,
+          "work": 351
+        },
+        {
+          "hops": null,
+          "owner": 507,
+          "work": 501
+        },
+        {
+          "hops": 2,
+          "owner": 58,
+          "work": 54
+        },
+        {
+          "hops": 2,
+          "owner": 14,
+          "work": 10
+        },
+        {
+          "hops": 2,
+          "owner": 189,
+          "work": 185
+        }
+      ]
+    ],
+    "owner": "v10725348201689276602",
+    "ranks": [
+      {
+        "anchor_rank": 22,
+        "candidateIndex": 56,
+        "candidates": 80,
+        "hybrid_rank": null,
+        "lexical_rank": 14,
+        "selected": null,
+        "semantic_rank": 64
+      },
+      {
+        "anchor_rank": null,
+        "candidateIndex": 56,
+        "candidates": 80,
+        "hybrid_rank": null,
+        "lexical_rank": null,
+        "selected": null,
+        "semantic_rank": 63
+      }
+    ],
+    "renderedWorkGraph": false,
+    "work": 415
+  },
+  "scope": "Shortest path over original Work IDs, using stored All membership in both directions and persistent Union edges. Nominations are from each recorded provider call, in order. A path witnesses reachability and does not assert hydration or selection.",
+  "finding": "The top nominated original owner 495, Work 7, is one edge from the missing observation Work 415 on both roots in both provider calls. Three of eight first-pass nominations on revision 81 are in a different component. The graph retains the root-to-evidence connection on the failing input."
+}

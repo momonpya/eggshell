@@ -1,0 +1,71 @@
+{
+  "repetition": 0,
+  "pass": 2,
+  "topic": 1,
+  "arm": "candidate",
+  "attempt": 1,
+  "runtimeSha256": "3e97d0ff7aa1716da57fef7a8d9a6d5ef700642fbd2c9fe0d646480d4ea8246e",
+  "sourceRoot": "8a718e4d2ea30ca76b34e5a503bad7fad540dbf4daaefad937e6f6f1d90ac9e3",
+  "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+  "firstDelivery": {
+    "delivered": 5,
+    "eligible": 5,
+    "initiallyUnavailable": [],
+    "missing": [],
+    "targetMet": true,
+    "targetPercent": 98
+  },
+  "receipt": {
+    "answerSha256": null,
+    "errors": [],
+    "finalUsageKnown": false,
+    "hookCount": 12,
+    "hookFailures": [],
+    "initialBodyMatched": true,
+    "issues": [],
+    "observedInclusiveTokens": 281845,
+    "packets": [
+      {
+        "bytes": 113481,
+        "elapsedMs": 12033,
+        "event": "userPromptSubmit",
+        "sha256": "e76c1266325ff2556709968c15d041ec2033cd12235fbd7459d271de4935fbb1",
+        "status": "completed"
+      }
+    ],
+    "protocolPassed": false,
+    "reroutes": [],
+    "terminalStatus": null,
+    "total": {
+      "cachedInputTokens": 202624,
+      "inputTokens": 278178,
+      "outputTokens": 3667,
+      "reasoningOutputTokens": 2612,
+      "totalTokens": 281845
+    },
+    "unknownFinalUsage": true,
+    "usageEvents": 5
+  },
+  "modelProcess": {
+    "peakKiB": 3920912,
+    "maxPressure": 1,
+    "reason": "RSS or macOS pressure",
+    "code": null,
+    "signal": "SIGTERM"
+  },
+  "initialWarm": {
+    "peakKiB": 100448,
+    "maxPressure": 1,
+    "reason": "",
+    "code": 1,
+    "signal": null
+  },
+  "successfulWarm": {
+    "scope": "publication-delta",
+    "requested": 664,
+    "elapsedMs": 41109
+  },
+  "warmFailure": "incomplete consumer retirement evidence; journal head advanced from revision 127 to 129, then the same binary finished on retry",
+  "stopReason": "A diagnostic build overlapped answer generation within the monitored experiment family. The guard stopped the job at 3920912 KiB with normal macOS pressure. Remaining runs serialize builds and model calls.",
+  "accounting": "Include the observed cost in the stage. Terminal cost for this attempt is unknown; inclusive candidate totals are lower bounds and token reduction is an upper bound."
+}

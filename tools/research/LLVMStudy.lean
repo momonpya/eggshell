@@ -171,6 +171,18 @@ private def admit (root source : FilePath) (generate : Bool) (follow : Option Fo
     discard <| StudyTransport.request client (.run .unsubscribe) (Json.mkObj [("threadId",toJson threadId)])
 
 def main (args : List String) : IO Unit := do
+  if let ["replay-usage",run] := args then
+    let directory := FilePath.mk run
+    let cell ← IO.ofExcept (Json.parse (← IO.FS.readFile (directory / "cell.json")) >>= fromJson? (α := Followup))
+    let exchange := directory / "exchange.jsonl"
+    let #[(thread,turn)] ← StudyAccounting.discover exchange | throw (IO.userError "ambiguous generating turn")
+    let metadata ← IO.ofExcept (Json.parse (← IO.FS.readFile (directory / "thread.json")))
+    check ((metadata.getObjValD "thread").getObjValD "id" == toJson thread) "different captured thread"
+    let scope : StudyAccounting.Scope := ⟨thread,turn,cell.bodySha256⟩
+    let state ← StudyAccounting.replay scope exchange
+    let report := if cell.fresh then StudyAccounting.acquisitionReport scope state .fresh
+      (state.packets.any (·.event == "userPromptSubmit")) else StudyAccounting.report scope state
+    return ← IO.println report.compress
   if let ["answer",trial,llvmSource,cellPath] := args then
     let cell ← IO.ofExcept (Json.parse (← IO.FS.readFile (.mk cellPath)) >>= fromJson? (α := Followup))
     return ← admit (← IO.FS.realPath (.mk trial)) (← IO.FS.realPath (.mk llvmSource)) true (some cell)
