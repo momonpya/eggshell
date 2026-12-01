@@ -2,6 +2,12 @@
 
 ## 現在地
 
+### LLVM 2周目の題材2では、トークン削減と必要原文の配送が乖離（2026-12-01）
+
+出版115の候補は実フック17.780秒で114,134バイトを渡し、完全な必要原文は0/7件。開発版も0/7件だった。候補は52,753トークン、freshは3,062,855で98.28%削減。候補はツールを使わず、既存のlitテストを重ねて提案した。freshは設定ファイルのtargetがcc1に反映される別の境界を調べた。開発版の完走は363,095トークン。最初の事前検査の不整合で中断した開発版試行は消費不明で、開発版の全試行合計は確定しない。次の題材3に使う出版116では最終回答と質問が保存されており、必要原文は7件。[総トークンと受領記録](https://github.com/momonpya/eggshell/blob/b800a486/docs/candidates/initial-source-block-delivery/r0-pass2-topic2-pair.json)・[盲検評価](https://github.com/momonpya/eggshell/blob/b800a486/docs/candidates/initial-source-block-delivery/r0-pass2-topic2-review.md)・[次の出版の検査](https://github.com/momonpya/eggshell/blob/5d2fb6c2/docs/candidates/initial-source-block-delivery/r0-pass2-topic3-input.json)
+
+この候補の実チャットではシナプス探索が完走し、321件の提案と145組の根拠の束を得た。同じ索引・推薦順・質問・文字数枠で、これらの探索結果を描画へ渡す3引数だけを取り外した隔離版を実行した。原文行の索引と直接引用の経路は両方で利用でき、初回本文は114,134バイトすべて一致した。この条件で引数の有無による配送差は0。原文行の表現と選択の影響は未分離。[比較の入力と結果](https://github.com/momonpya/eggshell/tree/f59878ab/docs/candidates/synaptic-render-ablation)
+
 ### 履歴追加後の題材2で原文が落ちた段階（2026-12-01）
 
 1周目の題材2について、seedの出版69と、題材1の履歴が加わった出版81で、実際に渡した初回本文を再現した。どちらも必要な7件すべてが候補の原文範囲にあった。出版81では最初の予算付き選択で `Driver.cpp` の2570〜2573行が落ち、最終本文は6/7件だった。どの候補との競合で落ちたかは未確定。完走した候補4チャットでは、シナプス探索が608〜684件の事実を読んで打ち切られ、この経路から採用された提案はすべて0件だった。引用から原文を足す別の経路は動作していた。[選択前後の原文](https://github.com/momonpya/eggshell/blob/41db16e5/docs/candidates/initial-source-selection-receipts/topic2.json)・[4チャットの受領記録](https://github.com/momonpya/eggshell/blob/41db16e5/docs/candidates/initial-source-selection-receipts/actual-synapses.json)
