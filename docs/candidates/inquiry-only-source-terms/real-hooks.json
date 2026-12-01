@@ -1,0 +1,324 @@
+{
+  "scope": "Read-only, six independent first hooks across two fixed original LLVM databases. The experimental reservation accepts complete source-term hits even without a cited prior answer. No answering model.",
+  "result": "Rejected. Three option queries in the interrupted third question matched 340 rows. 243 new rows displaced a previously complete cache-key excerpt. The other five bodies matched the parent.",
+  "cells": [
+    {
+      "cohort": "completed",
+      "topic": 1,
+      "sourceRoot": "ffa5cecbb4afc34c9ce78e44a5aea587605485375c4a2f29b9aa48fcbc665cb5",
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "parentRuntime": "0d9b1cd54692ffa1f24d740eae6ff5dec978f026ced8f424f27f919ddcd85a65",
+      "candidateRuntime": "7f027315f562d2715f1eed71078b488cf0703de99b2404444626034a0a2608d0",
+      "parentBody": "686a5a6f012134e9aa12248dc1b3b1112bc02524705c95519575c47cbd64b5e5",
+      "candidateBody": "686a5a6f012134e9aa12248dc1b3b1112bc02524705c95519575c47cbd64b5e5",
+      "parentCoverage": {
+        "delivered": 4,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "candidateCoverage": {
+        "delivered": 4,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "parentMs": 14213,
+      "candidateMs": 14160,
+      "inquiryWithoutPriorAnswer": null,
+      "directEvidence": null
+    },
+    {
+      "cohort": "completed",
+      "topic": 2,
+      "sourceRoot": "ffa5cecbb4afc34c9ce78e44a5aea587605485375c4a2f29b9aa48fcbc665cb5",
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "parentRuntime": "0d9b1cd54692ffa1f24d740eae6ff5dec978f026ced8f424f27f919ddcd85a65",
+      "candidateRuntime": "7f027315f562d2715f1eed71078b488cf0703de99b2404444626034a0a2608d0",
+      "parentBody": "f86ee5e7a85cd44929530eaf337b44141afc0873f5f4f0af3217ac6a615ce237",
+      "candidateBody": "f86ee5e7a85cd44929530eaf337b44141afc0873f5f4f0af3217ac6a615ce237",
+      "parentCoverage": {
+        "delivered": 7,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "candidateCoverage": {
+        "delivered": 7,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "parentMs": 14810,
+      "candidateMs": 14813,
+      "inquiryWithoutPriorAnswer": null,
+      "directEvidence": {
+        "activatedFiles": 0,
+        "chars": 69251,
+        "directAlreadyInGraph": 27,
+        "directRows": 1474,
+        "fitted": true,
+        "included": true,
+        "optionRows": 0,
+        "oversized": 0,
+        "queries": 0,
+        "requestedFiles": 1,
+        "rows": 1447,
+        "symbolRows": 0,
+        "termRows": 0,
+        "termSupplementIncluded": false,
+        "termsAlreadyInGraph": 0,
+        "termsComplete": true
+      }
+    },
+    {
+      "cohort": "completed",
+      "topic": 3,
+      "sourceRoot": "ffa5cecbb4afc34c9ce78e44a5aea587605485375c4a2f29b9aa48fcbc665cb5",
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "parentRuntime": "0d9b1cd54692ffa1f24d740eae6ff5dec978f026ced8f424f27f919ddcd85a65",
+      "candidateRuntime": "7f027315f562d2715f1eed71078b488cf0703de99b2404444626034a0a2608d0",
+      "parentBody": "7abe96131eee095003a17c939364cb7683aef3081fabf4d73cb0887c9297905b",
+      "candidateBody": "7abe96131eee095003a17c939364cb7683aef3081fabf4d73cb0887c9297905b",
+      "parentCoverage": {
+        "delivered": 7,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "candidateCoverage": {
+        "delivered": 7,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "parentMs": 15419,
+      "candidateMs": 15574,
+      "inquiryWithoutPriorAnswer": null,
+      "directEvidence": {
+        "activatedFiles": 1,
+        "chars": 82079,
+        "directAlreadyInGraph": 27,
+        "directRows": 1474,
+        "fitted": true,
+        "included": true,
+        "optionRows": 97,
+        "oversized": 0,
+        "queries": 24,
+        "requestedFiles": 1,
+        "rows": 1635,
+        "symbolRows": 95,
+        "termRows": 192,
+        "termSupplementIncluded": true,
+        "termsAlreadyInGraph": 4,
+        "termsComplete": true
+      }
+    },
+    {
+      "cohort": "interrupted",
+      "topic": 1,
+      "sourceRoot": "0987add415e8b14ce683b51bb5740d091c599fdcc471969bfe0b13152a93cec0",
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "parentRuntime": "0d9b1cd54692ffa1f24d740eae6ff5dec978f026ced8f424f27f919ddcd85a65",
+      "candidateRuntime": "7f027315f562d2715f1eed71078b488cf0703de99b2404444626034a0a2608d0",
+      "parentBody": "469520dfc076714f0be65053570560054f21abc51cc00a86893c94e300ae0ad4",
+      "candidateBody": "469520dfc076714f0be65053570560054f21abc51cc00a86893c94e300ae0ad4",
+      "parentCoverage": {
+        "delivered": 1,
+        "eligible": 5,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "tracked-input-language"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "trailing-language-warning"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "candidateCoverage": {
+        "delivered": 1,
+        "eligible": 5,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "tracked-input-language"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "trailing-language-warning"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "parentMs": 11953,
+      "candidateMs": 11832,
+      "inquiryWithoutPriorAnswer": null,
+      "directEvidence": null
+    },
+    {
+      "cohort": "interrupted",
+      "topic": 2,
+      "sourceRoot": "0987add415e8b14ce683b51bb5740d091c599fdcc471969bfe0b13152a93cec0",
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "parentRuntime": "0d9b1cd54692ffa1f24d740eae6ff5dec978f026ced8f424f27f919ddcd85a65",
+      "candidateRuntime": "7f027315f562d2715f1eed71078b488cf0703de99b2404444626034a0a2608d0",
+      "parentBody": "98975e6af02ab06e98f026a8e752a45f81328fecafb4d7285c0b3b358498b789",
+      "candidateBody": "98975e6af02ab06e98f026a8e752a45f81328fecafb4d7285c0b3b358498b789",
+      "parentCoverage": {
+        "delivered": 4,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "dumpmachine-reports-toolchain-triple"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "candidateCoverage": {
+        "delivered": 4,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "dumpmachine-reports-toolchain-triple"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "parentMs": 11004,
+      "candidateMs": 11022,
+      "inquiryWithoutPriorAnswer": {
+        "activatedFiles": 0,
+        "complete": true,
+        "queries": 0,
+        "requestedFiles": 1,
+        "rows": 0
+      },
+      "directEvidence": null
+    },
+    {
+      "cohort": "interrupted",
+      "topic": 3,
+      "sourceRoot": "0987add415e8b14ce683b51bb5740d091c599fdcc471969bfe0b13152a93cec0",
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "parentRuntime": "0d9b1cd54692ffa1f24d740eae6ff5dec978f026ced8f424f27f919ddcd85a65",
+      "candidateRuntime": "7f027315f562d2715f1eed71078b488cf0703de99b2404444626034a0a2608d0",
+      "parentBody": "58b5d3f09a527cb9ba5beeca4318045a8ae59a61caedae98d44b16a903c879b6",
+      "candidateBody": "5aaf0a8e889648a15c82e4e4e4d01b3692a25bf4a5e0a9bfef30bbfe5446cd7f",
+      "parentCoverage": {
+        "delivered": 2,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "syntax-only-compile-cutoff",
+          "syntax-only-no-output-action",
+          "frontend-job-construction"
+        ],
+        "missing": [
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "default-toolchain-selection"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "candidateCoverage": {
+        "delivered": 1,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "syntax-only-compile-cutoff",
+          "syntax-only-no-output-action",
+          "frontend-job-construction"
+        ],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "default-toolchain-selection"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "parentMs": 11505,
+      "candidateMs": 11495,
+      "inquiryWithoutPriorAnswer": {
+        "activatedFiles": 1,
+        "complete": true,
+        "queries": 3,
+        "requestedFiles": 1,
+        "rows": 340
+      },
+      "directEvidence": {
+        "activatedFiles": 1,
+        "chars": 13985,
+        "directAlreadyInGraph": 0,
+        "directRows": 0,
+        "fitted": true,
+        "included": true,
+        "optionRows": 340,
+        "oversized": 0,
+        "queries": 3,
+        "requestedFiles": 1,
+        "rows": 243,
+        "symbolRows": 0,
+        "termRows": 340,
+        "termSupplementIncluded": true,
+        "termsAlreadyInGraph": 97,
+        "termsComplete": true
+      }
+    }
+  ]
+}
