@@ -1,0 +1,83 @@
+{
+  "sourceRevision": 69,
+  "sourceHeadFileSha256": "002c39956bf1f2afee5312222d7d4b0ebf4183d1ba08d6619cdec4c227712a1f",
+  "sourceRoot": "473e37fe59ba05e814fdc2cf4622ade44ce6fa972f587c05503ea9c18ad18a76",
+  "conflict": {
+    "diagnosticExit": 1,
+    "sameEvent": true,
+    "sameQuery": true,
+    "sameRange": false,
+    "previousUsage": "delivered_then_cited",
+    "attemptedUsage": "delivered_then_cited"
+  },
+  "warm": [
+    {
+      "exit": 0,
+      "elapsedMs": 39881
+    },
+    {
+      "exit": 0,
+      "elapsedMs": 123
+    }
+  ],
+  "doctor": {
+    "state": "warm",
+    "coverage": {
+      "revision": 69,
+      "windows": 1639,
+      "valid": 1639,
+      "missing": 0,
+      "invalid": 0
+    }
+  },
+  "previousProbe": {
+    "answerModelCalls": 0,
+    "bodySha256": "791b2090c873faacfe0349329caea340a5a5c79513cbf09a370d0289bdaf7f97",
+    "bytes": 110615,
+    "coverage": {
+      "delivered": 4,
+      "eligible": 5,
+      "initiallyUnavailable": [],
+      "missing": [
+        [
+          "input-language-predicate"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "elapsedMs": 8524,
+    "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+    "rep": "0",
+    "runtimeSha256": "3e97d0ff7aa1716da57fef7a8d9a6d5ef700642fbd2c9fe0d646480d4ea8246e",
+    "semantic": "completed",
+    "sourceRoot": "473e37fe59ba05e814fdc2cf4622ade44ce6fa972f587c05503ea9c18ad18a76",
+    "topic": 1,
+    "warmRequests": 0,
+    "withinDeadline": true
+  },
+  "repairedProbe": {
+    "answerModelCalls": 0,
+    "bodySha256": "648fce1663d8d8b2fe3656541f75257802e8300f159639d122d636b51663fda8",
+    "bytes": 119924,
+    "coverage": {
+      "delivered": 5,
+      "eligible": 5,
+      "initiallyUnavailable": [],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "elapsedMs": 8583,
+    "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+    "rep": "8",
+    "runtimeSha256": "83e161b568598e76a0dde1a2eef040a049206034c3a341e61b9e9b23ac3707d7",
+    "semantic": "completed",
+    "sourceRoot": "473e37fe59ba05e814fdc2cf4622ade44ce6fa972f587c05503ea9c18ad18a76",
+    "topic": 1,
+    "warmRequests": 0,
+    "withinDeadline": true
+  },
+  "matchedPriorAnswerBody": true,
+  "priorAnswerBodySha256": "648fce1663d8d8b2fe3656541f75257802e8300f159639d122d636b51663fda8"
+}
