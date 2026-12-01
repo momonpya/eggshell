@@ -18,9 +18,11 @@ public import Eggshell.PluginModel
 public import Eggshell.Usage
 public import Eggshell.Evidence
 public import Eggshell.Validity
+public import Eggshell.WorkValidity
 public import Eggshell.SemanticMatcher
 public import Eggshell.Handoff
 public import Eggshell.Continuation
+public import Eggshell.Episode
 public import Eggshell.PluginHooks
 public import Eggshell.PluginCli
 public import Eggshell.Daemon

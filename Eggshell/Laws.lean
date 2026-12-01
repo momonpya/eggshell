@@ -212,4 +212,24 @@ theorem extraction_chooses_smallest_saturated_graph :
       some ([compactAll.relation], [sharedResult], [sharedOpen]) := by
   native_decide
 
+def receiptChoiceWork : Value := .atom (.mk #[30])
+def receiptChoiceSmall : Value := .atom (.mk #[31])
+def receiptChoiceLarge : Value := .atom (.mk #[31, 32, 33, 34, 35, 36])
+
+def smallReceipt : OutcomeEdge :=
+  .make receiptChoiceWork receiptChoiceSmall []
+    (by simp) (by simp [maxOutcomeObservations])
+
+def largeReceipt : OutcomeEdge :=
+  .make receiptChoiceWork receiptChoiceLarge []
+    (by simp) (by simp [maxOutcomeObservations])
+
+/-- Completed Outcome relations in one e-class are alternative receipts. -/
+theorem extraction_chooses_one_minimum_outcome_receipt :
+    let graph : WorkGraph := { outcomes := [largeReceipt, smallReceipt] }
+    let extraction := Extract.run graph Equality.exact receiptChoiceWork
+    extraction.priorOutcomes = [receiptChoiceSmall] ∧
+      extraction.selection.completedEdges.map (·.relation) = [smallReceipt.relation] := by
+  native_decide
+
 end Eggshell.Laws

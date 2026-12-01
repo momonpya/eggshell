@@ -89,6 +89,13 @@ structure Event where
 structure State where
   baseline : Option Baseline := none
   recent : List Event := []
+  /-- Positive usage observed since this physical episode was attached. -/
+  episodeTokens : Nat := 0
+  episodeModelSteps : Nat := 0
+  /-- Input cost of the first observed request in this physical episode. -/
+  episodeBaseInputTokens : Option Nat := none
+  /-- Input cost of the most recently observed request. -/
+  episodeLastInputTokens : Nat := 0
   counterResets : Nat := 0
   deriving Repr, DecidableEq, ToJson, FromJson
 
@@ -115,14 +122,30 @@ def update (now : Nat) (notification : Notification) (state : State) : State :=
     total := notification.total
   }
   match state.baseline with
-  | none => { state with baseline := some nextBaseline, recent }
+  | none => { state with
+      baseline := some nextBaseline
+      recent
+      episodeBaseInputTokens := some notification.last.inputTokens
+      episodeLastInputTokens := notification.last.inputTokens
+    }
   | some baseline =>
       if baseline.threadId != notification.threadId then
-        { state with baseline := some nextBaseline, recent }
+        { state with
+          baseline := some nextBaseline
+          recent
+          episodeTokens := 0
+          episodeModelSteps := 0
+          episodeBaseInputTokens := some notification.last.inputTokens
+          episodeLastInputTokens := notification.last.inputTokens
+        }
       else if !baseline.total.componentwiseLE notification.total then
         { state with
           baseline := some nextBaseline
           recent
+          episodeTokens := 0
+          episodeModelSteps := 0
+          episodeBaseInputTokens := some notification.last.inputTokens
+          episodeLastInputTokens := notification.last.inputTokens
           counterResets := state.counterResets + 1
         }
       else
@@ -139,6 +162,11 @@ def update (now : Nat) (notification : Notification) (state : State) : State :=
               delta
               last := notification.last
             }]
+            episodeTokens := state.episodeTokens + delta.totalTokens
+            episodeModelSteps := state.episodeModelSteps + 1
+            episodeBaseInputTokens := state.episodeBaseInputTokens.orElse fun _ =>
+              some notification.last.inputTokens
+            episodeLastInputTokens := notification.last.inputTokens
           }
 
 @[simp] theorem repeated_cumulative_sample_adds_no_event
@@ -151,6 +179,10 @@ def update (now : Nat) (notification : Notification) (state : State) : State :=
         total := notification.total
       }
       recent
+      episodeTokens := 0
+      episodeModelSteps := 0
+      episodeBaseInputTokens := some notification.last.inputTokens
+      episodeLastInputTokens := notification.last.inputTokens
       counterResets := resets
     }).recent = prune now recent := by
   simp [update, Counts.componentwiseLE, Counts.isZero]
@@ -163,6 +195,16 @@ Stable App Server notifications expose accumulated usage updates, not exact
 upstream request starts.  This count is therefore deliberately not named RPM.
 -/
 def rollingUpdates (state : State) : Nat := state.recent.length
+
+theorem update_never_decreases_episode_without_counter_boundary
+    {now : Nat} {notification : Notification} {state : State}
+    {baseline : Baseline}
+    (present : state.baseline = some baseline)
+    (sameThread : baseline.threadId = notification.threadId)
+    (monotone : baseline.total.componentwiseLE notification.total = true) :
+    state.episodeTokens ≤ (update now notification state).episodeTokens := by
+  simp [update, present, sameThread, monotone]
+  split <;> simp_all
 
 @[simp] theorem rollingTokens_eq (state : State) :
     rollingTokens state = (state.recent.map (·.delta.totalTokens)).sum := rfl

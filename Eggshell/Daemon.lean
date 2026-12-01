@@ -286,15 +286,12 @@ def call (kind : String) (payload : Json := Json.null) : IO String := do
   exchange (← ensure) kind payload
 
 def attachClientEnvironment (input : Json)
-    (config appServer thread : Option String) : Json :=
+    (config appServer : Option String) : Json :=
   let input := match config with
     | some path => input.setObjVal! "_eggshell_config" path
     | none => input
-  let input := match appServer with
+  match appServer with
   | some endpoint => input.setObjVal! "_eggshell_app_server_url" endpoint
-  | none => input
-  match thread with
-  | some id => input.setObjVal! "_eggshell_thread_id" id
   | none => input
 
 def hookClient : IO UInt32 := do
@@ -309,7 +306,6 @@ def hookClient : IO UInt32 := do
         let input := attachClientEnvironment input
           (← IO.getEnv "EGGSHELL_CONFIG")
           (← IO.getEnv "EGGSHELL_APP_SERVER_URL")
-          (← IO.getEnv "CODEX_THREAD_ID")
         IO.println (← call "hook" input)
         pure 0
       catch error =>

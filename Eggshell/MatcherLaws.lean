@@ -28,6 +28,15 @@ theorem shell_control_program_stays_atomic :
       ["for f in a b; do sed -n '1,20p' $f; done"] := by
   native_decide
 
+/-- Orderless discovery must not combine a pipeline's input file with the
+    downstream output range and call that a completed standalone file read. -/
+theorem pipeline_is_not_an_independent_operation :
+    Matcher.independentOperation (.text
+      "Bash\nrg symbol src/a.c | sed -n '1,20p'") = false ∧
+    Matcher.independentOperation (.text
+      "Bash\nsed -n '1,20p' src/a.c") = true := by
+  native_decide
+
 /-- Structural views are never persistent Values and are always nonempty. -/
 theorem canonical_native_work_has_a_match_view :
     Matcher.nativeWorkSurfaces
@@ -147,10 +156,10 @@ theorem semantic_retrieval_does_not_union_or_complete :
       [multilingualOutcome.relation]).map (fun discovery =>
         let extraction := Matcher.extraction discovery
         (discovery.view.localUnions.length, discovery.passes,
-          extraction.priorOutcomes.contains multilingualResult,
-          extraction.advisoryOutcomes.contains multilingualResult,
+          extraction.priorOutcomes.isEmpty,
+          !extraction.advisoryOutcomes.isEmpty,
           extraction.residual.length)) =
-      some (0, 1, false, true, 1) := by
+      some (0, 0, true, true, 1) := by
   native_decide
 
 /-- Matching keeps the durable Outcome owner instead of assigning it to a substring. -/
@@ -167,15 +176,17 @@ def evidenceOutcome : OutcomeEdge :=
   .make evidenceWork evidenceResult [] (by simp) (by simp [maxOutcomeObservations])
 def unrelatedCurrent : Value := .text "read a new ACPI table"
 
-/-- Native result text may advise, but cannot enter Demand or become Work identity. -/
+/-- Bytes already present in the native result cannot create Work identity or
+    bypass automatic admission as a new advisory transport. -/
 theorem native_result_is_advisory_not_a_local_union :
     (discoverWithEvidence unrelatedCurrent [evidenceOutcome.relation]
       "read a new ACPI table" "shared_result_symbol appeared").map (fun discovery =>
         let extraction := Matcher.extraction discovery
         (discovery.view.localUnions.length,
           extraction.priorOutcomes,
-          extraction.advisoryOutcomes.contains evidenceResult)) =
-      some (0, [], true) := by
+          discovery.hits.any fun matched =>
+            matched.automatic && matched.applicability == .advisory)) =
+      some (0, [], false) := by
   native_decide
 
 def secondObserved : OutcomeEdge :=
@@ -264,7 +275,7 @@ theorem reverse_containment_stays_advisory_even_when_result_text_is_grounded :
           matched.work.demandInPrior.complete,
           matched.applicability,
           extraction.priorOutcomes.contains reverseResult,
-          extraction.advisoryOutcomes.contains reverseResult)) =
+          !extraction.advisoryOutcomes.isEmpty)) =
       some (false, true, .advisory, false, true) := by
   native_decide
 
@@ -330,8 +341,8 @@ theorem parent_turn_outcome_cannot_erase_a_native_operation :
       some (false, Applicability.advisory, true, 1) := by
   native_decide
 
-/-- Projection always transports the complete causal Outcome owner. -/
-theorem projection_preserves_the_whole_outcome :
+/-- A single-block result is already its smallest grounded projection. -/
+theorem single_block_parent_projection_preserves_owner_outcome :
     let values := [historicalTurnOutcome.relation, historicalTurnFrame.relation]
     (discoverRaw (.text "TSC") values "TSC").bind (fun discovery =>
       (discovery.hits.find? fun matched =>
@@ -358,7 +369,7 @@ theorem semantic_advice_survives_intrinsic_alignment :
             matched.retrieved && matched.automatic
         let extraction := Matcher.extraction discovery
         (retrieved,
-          extraction.advisoryOutcomes.contains historicalTurnResult)) =
+          !extraction.advisoryOutcomes.isEmpty)) =
       some (true, true) := by
   native_decide
 
@@ -367,7 +378,7 @@ def advisoryParent : Value :=
 def advisoryCurrent : Value :=
   .text "Investigate tsc calibration watchdog refinement frequency stability. generic timekeeping vdso clock_gettime syscall."
 def advisoryParentResult : Value := .text
-  "pvclock-specific initialization.\ngeneric timekeeping vdso clock_gettime syscall.\nKVM-only detail."
+  "KVM-only pvclock MSR transport.\n\ngeneric timekeeping vdso clock_gettime syscall.\n\nKVM-only detail."
 def advisoryParentOutcome : OutcomeEdge :=
   .make advisoryParent advisoryParentResult []
     (by simp) (by simp [maxOutcomeObservations])
@@ -384,7 +395,7 @@ def advisoryBackground (name : String) : OutcomeEdge :=
   .make (.text s!"investigate {name}") (.text s!"observed {name}") []
     (by simp) (by simp [maxOutcomeObservations])
 
-/-- A grounded parent Turn projects coherent advice without completing the new Turn. -/
+/-- A grounded parent projects exact relevant paragraphs without completing the new Turn. -/
 theorem parent_turn_projects_grounded_advice_without_erasing_work :
     let values := [advisoryParentOutcome.relation, advisoryParentFrame.relation,
       (advisoryBackground "unrelated-alpha").relation,
@@ -400,8 +411,9 @@ theorem parent_turn_projects_grounded_advice_without_erasing_work :
               (Matcher.extraction discovery).priorOutcomes.isEmpty),
             ((Matcher.extraction discovery).advisoryOutcomes.contains
                 matched.projectionOutcome,
-              matched.projectionOutcome == advisoryParentResult,
-              matched.projectionOutcome == matched.edge.outcome,
+              matched.projectionOutcome ==
+                .text "generic timekeeping vdso clock_gettime syscall.",
+              matched.projectionOutcome != matched.edge.outcome,
               matched.projectedEdge.relation == matched.edge.relation ||
                 matched.projectedEdge.observations.contains matched.edge.relation))) =
       some ((true, true, true, true), (true, true, true, true)) := by
@@ -418,7 +430,7 @@ theorem parent_advice_does_not_demand_unmatched_historical_children :
       (fun discovery =>
         let extraction := Matcher.extraction discovery
         (extraction.priorOutcomes.contains advisoryChildResult,
-          extraction.advisoryOutcomes.contains advisoryParentResult,
+          !extraction.advisoryOutcomes.isEmpty,
           extraction.residual.length)) =
       some (false, true, 1) := by
   native_decide

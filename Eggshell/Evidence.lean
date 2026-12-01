@@ -22,6 +22,8 @@ structure Assumption where
 structure Snapshot where
   artifacts : List Artifact := []
   assumptions : List Assumption := []
+  /-- Whole native input files, not occurrences of their bytes inside a larger file. -/
+  inputs : List Artifact := []
   deriving Repr, DecidableEq, ToJson, FromJson
 
 /-- Locator text is a search hint; exact content is the evidence identity. -/
@@ -38,6 +40,8 @@ structure AssumptionWitness where
 structure Receipt where
   evidence : List ContentWitness
   assumptions : List AssumptionWitness := []
+  /-- Exact finite native input footprint; empty means unobserved, not input-free. -/
+  inputs : List ContentWitness := []
   deriving Repr, DecidableEq, ToJson, FromJson
 
 inductive Resolution where
@@ -124,6 +128,29 @@ def Receipt.current (receipt : Receipt) (snapshot : Snapshot) : Bool :=
   !receipt.evidence.isEmpty &&
     (receipt.evidence.all fun witness => (resolve snapshot witness).reusable) &&
     receipt.assumptions.all (assumptionCurrent snapshot)
+
+/-- Relocatable evidence alone does not establish applicability of a native operation. -/
+def Receipt.nativeCurrent (receipt : Receipt) (snapshot : Snapshot) : Bool :=
+  receipt.current snapshot &&
+    (!receipt.inputs.isEmpty && receipt.inputs.all fun witness =>
+      (resolve { artifacts := snapshot.inputs } witness).reusable)
+
+theorem nativeCurrent_requires_content_and_inputs {receipt : Receipt} {snapshot : Snapshot}
+    (current : receipt.nativeCurrent snapshot = true) :
+    receipt.current snapshot = true ∧ receipt.inputs.isEmpty = false ∧
+      receipt.inputs.all (fun witness =>
+        (resolve { artifacts := snapshot.inputs } witness).reusable) = true := by
+  simpa [Receipt.nativeCurrent] using current
+
+@[simp] theorem nativeCurrent_without_inputs (receipt : Receipt) (snapshot : Snapshot) :
+    ({ receipt with inputs := [] }).nativeCurrent snapshot = false := by
+  simp [Receipt.nativeCurrent]
+
+/-- Input validation cannot remove a still-reusable content observation. -/
+@[simp] theorem content_current_ignores_input_scope (receipt : Receipt)
+    (snapshot : Snapshot) (inputs : List ContentWitness) (currentInputs : List Artifact) :
+    ({ receipt with inputs }).current { snapshot with inputs := currentInputs } =
+      receipt.current snapshot := rfl
 
 theorem empty_evidence_not_current (snapshot : Snapshot)
     (assumptions : List AssumptionWitness) :

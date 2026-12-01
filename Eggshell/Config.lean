@@ -19,6 +19,14 @@ structure Profile where
   handoffChars : Nat := 120000
   /-- False retains advisory retrieval while disabling automatic operation reuse. -/
   localUnion : Bool := true
+  /-- `observe` reports pressure; `controller` allows an explicit App Server driver. -/
+  episodeMode : String := "observe"
+  rollingRpmLimit : Nat := 100
+  rollingTpmLimit : Nat := 20000000
+  softLimitPercent : Nat := 90
+  maxEpisodeTokens : Nat := 16000000
+  maxEpisodeModelSteps : Nat := 80
+  continuationHandoffChars : Nat := 48000
   deriving Repr, DecidableEq
 
 structure Config where
@@ -40,6 +48,13 @@ structure Selection where
   write : Option Egg
   handoffChars : Nat
   localUnion : Bool := true
+  episodeMode : String := "observe"
+  rollingRpmLimit : Nat := 100
+  rollingTpmLimit : Nat := 20000000
+  softLimitPercent : Nat := 90
+  maxEpisodeTokens : Nat := 16000000
+  maxEpisodeModelSteps : Nat := 80
+  continuationHandoffChars : Nat := 48000
   deriving Repr, DecidableEq
 
 inductive Section where
@@ -159,6 +174,45 @@ def parseLine (state : ParseState) (raw : String) : Except String ParseState := 
           let enabled ← boolean value
           pure (alterProfile state name fun profile =>
             { profile with localUnion := enabled })
+        else if key = "episode_mode" then
+          let mode ← unquote value
+          if !["off", "observe", "controller"].contains mode then
+            throw s!"invalid episode_mode {mode}"
+          pure (alterProfile state name fun profile =>
+            { profile with episodeMode := mode })
+        else if key = "rolling_rpm_limit" then
+          match value.toNat? with
+          | some limit => pure (alterProfile state name fun profile =>
+              { profile with rollingRpmLimit := limit })
+          | none => throw s!"invalid rolling_rpm_limit {value}"
+        else if key = "rolling_tpm_limit" then
+          match value.toNat? with
+          | some limit => pure (alterProfile state name fun profile =>
+              { profile with rollingTpmLimit := limit })
+          | none => throw s!"invalid rolling_tpm_limit {value}"
+        else if key = "soft_limit_percent" then
+          match value.toNat? with
+          | some percent =>
+              if percent = 0 || 100 < percent then
+                throw "soft_limit_percent must be between 1 and 100"
+              pure (alterProfile state name fun profile =>
+                { profile with softLimitPercent := percent })
+          | none => throw s!"invalid soft_limit_percent {value}"
+        else if key = "max_episode_tokens" then
+          match value.toNat? with
+          | some limit => pure (alterProfile state name fun profile =>
+              { profile with maxEpisodeTokens := limit })
+          | none => throw s!"invalid max_episode_tokens {value}"
+        else if key = "max_episode_model_steps" then
+          match value.toNat? with
+          | some limit => pure (alterProfile state name fun profile =>
+              { profile with maxEpisodeModelSteps := limit })
+          | none => throw s!"invalid max_episode_model_steps {value}"
+        else if key = "continuation_handoff_chars" then
+          match value.toNat? with
+          | some limit => pure (alterProfile state name fun profile =>
+              { profile with continuationHandoffChars := limit })
+          | none => throw s!"invalid continuation_handoff_chars {value}"
         else throw s!"unknown profile key {key}"
 
 def logicalLines (text : String) : List String :=
@@ -318,6 +372,13 @@ def resolve (config : Config) (profileName : String) : Except String Selection :
     write
     handoffChars := profile.handoffChars
     localUnion := profile.localUnion
+    episodeMode := profile.episodeMode
+    rollingRpmLimit := profile.rollingRpmLimit
+    rollingTpmLimit := profile.rollingTpmLimit
+    softLimitPercent := profile.softLimitPercent
+    maxEpisodeTokens := profile.maxEpisodeTokens
+    maxEpisodeModelSteps := profile.maxEpisodeModelSteps
+    continuationHandoffChars := profile.continuationHandoffChars
   }
 
 end Eggshell.Config

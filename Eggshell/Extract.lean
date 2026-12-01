@@ -581,6 +581,115 @@ theorem chooseBest_minimal {solutions : List Solution} {best candidate : Solutio
               exact Cost.le_trans (chooseBetter_le_right head tailBest)
                 (induction tailFound inTail)
 
+/-- Completed Outcome relations for one Work/e-class are alternative receipts.
+    The structurally smallest one suffices to justify that same completed Work. -/
+def chooseOutcome : List OutcomeEdge → Option OutcomeEdge
+  | [] => none
+  | head :: tail =>
+      match chooseOutcome tail with
+      | none => some head
+      | some best =>
+          if head.relation.structuralSize ≤ best.relation.structuralSize then
+            some head
+          else some best
+
+@[simp] theorem chooseOutcome_eq_none_iff (edges : List OutcomeEdge) :
+    chooseOutcome edges = none ↔ edges = [] := by
+  cases edges with
+  | nil => simp [chooseOutcome]
+  | cons head tail =>
+      cases tailChosen : chooseOutcome tail with
+      | none => simp [chooseOutcome, tailChosen]
+      | some best =>
+          by_cases smaller :
+              head.relation.structuralSize ≤ best.relation.structuralSize
+          · simp [chooseOutcome, tailChosen, smaller]
+          · simp [chooseOutcome, tailChosen, smaller]
+
+theorem chooseOutcome_mem {edges : List OutcomeEdge} {best : OutcomeEdge}
+    (chosen : chooseOutcome edges = some best) :
+    best ∈ edges := by
+  induction edges generalizing best with
+  | nil => simp [chooseOutcome] at chosen
+  | cons head tail induction =>
+      cases tailChosen : chooseOutcome tail with
+      | none =>
+          simp only [chooseOutcome, tailChosen] at chosen
+          have equal : head = best := Option.some.inj chosen
+          subst best
+          simp
+      | some tailBest =>
+          by_cases smaller :
+              head.relation.structuralSize ≤ tailBest.relation.structuralSize
+          · simp only [chooseOutcome, tailChosen, if_pos smaller] at chosen
+            have equal : head = best := Option.some.inj chosen
+            subst best
+            simp
+          · simp only [chooseOutcome, tailChosen, if_neg smaller] at chosen
+            have equal : tailBest = best := Option.some.inj chosen
+            subst best
+            exact List.mem_cons_of_mem head (induction tailChosen)
+
+theorem chooseOutcome_minimal {edges : List OutcomeEdge}
+    {best candidate : OutcomeEdge}
+    (chosen : chooseOutcome edges = some best)
+    (present : candidate ∈ edges) :
+    best.relation.structuralSize ≤ candidate.relation.structuralSize := by
+  induction edges generalizing best candidate with
+  | nil => simp at present
+  | cons head tail induction =>
+      cases tailChosen : chooseOutcome tail with
+      | none =>
+          simp only [chooseOutcome, tailChosen] at chosen
+          have empty : tail = [] := (chooseOutcome_eq_none_iff tail).mp tailChosen
+          subst tail
+          have equal : head = best := Option.some.inj chosen
+          subst best
+          simp only [List.mem_singleton] at present
+          subst candidate
+          exact Nat.le_refl _
+      | some tailBest =>
+          by_cases headSmaller :
+              head.relation.structuralSize ≤ tailBest.relation.structuralSize
+          · simp only [chooseOutcome, tailChosen, if_pos headSmaller] at chosen
+            have bestIsHead : head = best := Option.some.inj chosen
+            subst best
+            cases present with
+            | head => exact Nat.le_refl _
+            | tail _ inTail =>
+                exact Nat.le_trans headSmaller (induction tailChosen inTail)
+          · simp only [chooseOutcome, tailChosen, if_neg headSmaller] at chosen
+            have bestIsTail : tailBest = best := Option.some.inj chosen
+            subst best
+            cases present with
+            | head => exact Nat.le_of_lt (Nat.lt_of_not_ge headSmaller)
+            | tail _ inTail => exact induction tailChosen inTail
+
+/-- One completed receipt suffices for one Work. Advisory Outcomes are not
+    interchangeable proofs: absent completion, preserve their complementary
+    evidence rather than selecting the shortest text and calling it sufficient. -/
+def minimumEvidence (completed advisory : List OutcomeEdge) :
+    List OutcomeEdge × List OutcomeEdge :=
+  match chooseOutcome completed with
+  | some edge => ([edge], [])
+  | none => ([], advisory)
+
+theorem minimumEvidence_one_completed_receipt (completed advisory : List OutcomeEdge) :
+    (minimumEvidence completed advisory).1.length ≤ 1 := by
+  unfold minimumEvidence
+  cases chosen : chooseOutcome completed with
+  | none => simp
+  | some edge => simp
+
+theorem minimumEvidence_preserves_advisory (advisory : List OutcomeEdge) :
+    minimumEvidence [] advisory = ([], advisory) := by
+  simp [minimumEvidence, chooseOutcome]
+
+theorem minimumEvidence_completed_dominates {completed advisory : List OutcomeEdge}
+    {edge : OutcomeEdge} (chosen : chooseOutcome completed = some edge) :
+    minimumEvidence completed advisory = ([edge], []) := by
+  simp [minimumEvidence, chosen]
+
 /--
 Fuel is a totality witness only. Cycles are cut by `active`; quotient-equivalent
 children are visited once before the existing recursive extractor is reused.
@@ -592,8 +701,13 @@ def solve (graph : WorkGraph) (equality : Equality) (policy : OutcomePolicy) :
       if active.contains work then none
       else
         let outcomes := graph.outcomesFor equality work
-        let completed := outcomes.filter fun edge => policy.classify work edge == .completed
-        let advisory := outcomes.filter fun edge => policy.classify work edge == .advisory
+        let completedCandidates := outcomes.filter fun edge =>
+          policy.classify work edge == .completed
+        let advisoryCandidates := outcomes.filter fun edge =>
+          policy.classify work edge == .advisory
+        let evidence := minimumEvidence completedCandidates advisoryCandidates
+        let completed := evidence.1
+        let advisory := evidence.2
         let candidates := (graph.decompositionsFor equality work).filterMap fun edge =>
           match (graph.childrenFor equality edge).mapM
               (solve graph equality policy fuel (work :: active)) with

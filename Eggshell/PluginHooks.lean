@@ -4,6 +4,7 @@ public import Eggshell.Handoff
 public import Eggshell.Continuation
 public import Eggshell.MiniLM
 public import Eggshell.Recovery
+public import Eggshell.WorkValidity
 
 @[expose] public section
 
@@ -54,6 +55,13 @@ def pendingSelection (pending : PendingTurn) : Config.Selection :=
     }
     handoffChars := pending.handoffChars
     localUnion := pending.localUnion
+    episodeMode := pending.episodeMode
+    rollingRpmLimit := pending.rollingRpmLimit
+    rollingTpmLimit := pending.rollingTpmLimit
+    softLimitPercent := pending.softLimitPercent
+    maxEpisodeTokens := pending.maxEpisodeTokens
+    maxEpisodeModelSteps := pending.maxEpisodeModelSteps
+    continuationHandoffChars := pending.continuationHandoffChars
   }
 
 def addDeliveredGraphs (state : ThreadState) (keys : List String) : ThreadState :=
@@ -94,6 +102,14 @@ theorem recordHandoffWithin_is_per_delta (limit : Nat) (state : ThreadState)
       decide (handoff.text.length ≤ limit) := by
   unfold recordHandoffWithin
   split <;> simp_all
+
+/-- The current stage is native history, not an imported dependency of itself. -/
+def importedRoots (staged roots : List Value) : List Value :=
+  roots.filter fun root => !staged.contains root
+
+theorem importedRoot_is_external {staged roots : List Value} {root : Value}
+    (imported : root ∈ importedRoots staged roots) : root ∉ staged := by
+  simpa [importedRoots] using (List.mem_filter.mp imported).2
 
 def resolveDefault (files : SessionFiles) (state : ThreadState)
     (pending : PendingTurn) : IO ThreadState := do
@@ -173,13 +189,19 @@ def userPromptSubmit (input : Json) : IO String := do
     let some config := config? | pure emptyHook
     let mut state := (← (readJson? files.state : IO (Option ThreadState))).getD
       (defaultState config)
+    let episodeInvestigation := state.nextInvestigationId
+    let episodeGeneration := state.nextEpisodeGeneration.getD 0
+    let inheritedPriorContext := state.nextPriorContext
+    let inheritedProjectedRoots := state.nextProjectedRoots
+    let inheritedProgress := state.nextProgressMessages
     let previous ← (readJson? files.pending : IO (Option PendingTurn))
     let recovery ← Recovery.readStatus files
     let continuation := previous.any fun pending =>
       recovery.ticket.any fun ticket => ticket.acceptsContinuation pending prompt
-    let investigation := if continuation then
-      previous.map (fun pending => pending.investigationId) |>.filter (!·.isEmpty)
-    else none
+    let investigation := episodeInvestigation.orElse fun _ =>
+      if continuation then
+        previous.map (fun pending => pending.investigationId) |>.filter (!·.isEmpty)
+      else none
     if let some pending := previous then
       /-
       A repeated hook for the same turn is idempotent. A distinct turn proves
@@ -208,11 +230,18 @@ def userPromptSubmit (input : Json) : IO String := do
       (recordHandoffWithin selection.handoffChars state candidate).map fun next =>
         (candidate, next)
     let context := handoff.map (·.1.text) |>.getD ""
+    let contextRoots := handoff.map (fun selected =>
+      selected.1.roots.map valueEncoding) |>.getD []
     if let some (_, next) := handoff then state := next
     state := {
       state with
       nextProfile := none
       nextProjection := none
+      nextInvestigationId := none
+      nextEpisodeGeneration := none
+      nextPriorContext := none
+      nextProjectedRoots := []
+      nextProgressMessages := []
       afterCompaction := false
       lastReason := handoff.map (·.1.reason) |>.getD "no graph matched"
     }
@@ -222,6 +251,7 @@ def userPromptSubmit (input : Json) : IO String := do
       investigationId := investigation.getD
         (Continuation.investigationId session turn)
       episodeId := session
+      episodeGeneration
       cwd := cwd.toString
       prompt := workPrompt
       profile := selection.label
@@ -230,8 +260,23 @@ def userPromptSubmit (input : Json) : IO String := do
       write := selection.write.map (·.path.toString)
       handoffChars := selection.handoffChars
       localUnion := selection.localUnion
+      episodeMode := selection.episodeMode
+      rollingRpmLimit := selection.rollingRpmLimit
+      rollingTpmLimit := selection.rollingTpmLimit
+      softLimitPercent := selection.softLimitPercent
+      maxEpisodeTokens := selection.maxEpisodeTokens
+      maxEpisodeModelSteps := selection.maxEpisodeModelSteps
+      continuationHandoffChars := selection.continuationHandoffChars
       projection
-      upstreamRoots := state.visibleRoots
+      priorContext := inheritedPriorContext.getD context
+      projectedRoots := match inheritedPriorContext with
+        | some _ => inheritedProjectedRoots
+        | none => contextRoots
+      progressMessages := inheritedProgress
+      /- Unknown evidence remains advisory across a fresh episode; it is not
+         erased merely because it cannot block current Work. -/
+      upstreamRoots := state.visibleRoots.filter
+        (Continuation.operatorIs .outcome)
     }
     writeJson files.state state
     writeJson files.pending pending
@@ -248,7 +293,8 @@ def toolFromHook (input : Json) (withResponse : Bool) : Except String ToolEvent 
 
 def deliverForWork (session : String) (pending : PendingTurn)
     (work : String) (enforce : Bool)
-    (evidenceText : Option String := none) (staged : List Value := []) :
+    (evidenceText : Option String := none) (staged : List Value := [])
+    (currentTool : Option ToolEvent := none) :
     IO (Option Handoff) :=
   /-
   Matching may be expensive, but the lock is per Codex session. This makes
@@ -262,7 +308,11 @@ def deliverForWork (session : String) (pending : PendingTurn)
     else
       let handoff ← automaticHandoff (pendingSelection pending) work
         initial.deliveredGraphs enforce evidenceText staged (!initial.afterCompaction)
-        pending.localUnion
+        pending.localUnion (validateCurrent := fun edge =>
+          match currentTool with
+          | some tool => WorkValidity.completedCurrent
+              (System.FilePath.mk pending.cwd) tool edge
+          | none => pure false)
       match handoff with
       | none => pure none
       | some handoff =>
@@ -273,9 +323,12 @@ def deliverForWork (session : String) (pending : PendingTurn)
               if let some current ←
                   (readJson? files.pending : IO (Option PendingTurn)) then
                 if current.turnId = pending.turnId then
+                  let imported := (importedRoots staged handoff.roots).map valueEncoding
+                    |>.filter (Continuation.operatorIs .outcome) |>.eraseDups
                   writeJson files.pending {
-                    current with upstreamRoots :=
-                      (current.upstreamRoots ++ handoff.roots.map valueEncoding).eraseDups
+                    current with
+                    upstreamRoots := current.upstreamRoots ++
+                      imported.filter (fun root => !current.upstreamRoots.contains root)
                   }
               pure (some handoff)
 
@@ -306,7 +359,7 @@ def preToolUse (input : Json) : IO String := do
       try
         let staged ← IO.ofExcept (stagedGraphValues pending)
         let handoff ← deliverForWork session pending
-          (canonicalToolWork tool) true none staged
+          (canonicalToolWork tool) true none staged (some tool)
         if handoff.any (·.blocksCurrent) then
           withSession session fun files => do
             if let some current ← (readJson? files.pending : IO (Option PendingTurn)) then
@@ -350,7 +403,8 @@ def postToolUse (input : Json) : IO String := do
     if pending.turnId != turn || pending.finalMessage.isSome then
       pure PostToolState.ignore
     else
-      let pending := finishTool pending tool
+      let evidence ← WorkValidity.capture (System.FilePath.mk pending.cwd) tool
+      let pending := finishTool pending { tool with evidence }
       writeJson files.pending pending
       pure (.completed pending)
   match postflight with

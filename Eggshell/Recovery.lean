@@ -3,6 +3,7 @@ module
 public import Eggshell.PluginModel
 public import Eggshell.Blake3
 public import Eggshell.Usage
+public import Eggshell.Episode
 public import Std.Async.Process
 public import Std.Async.TCP
 public import Std.Sync.Mutex
@@ -349,6 +350,13 @@ structure Status where
   handledFailure : Option String := none
   ticket : Option Ticket := none
   forceNow : Bool := false
+  /-- Advisory control-plane signal; only an explicit App Server controller may act. -/
+  episodeRolloverRecommended : Bool := false
+  episodeReason : String := "below episode limits"
+  /-- An oversized frame cannot become smaller within the same interpreted episode. -/
+  episodeOversizedGeneration : Option Nat := none
+  /-- Exact fresh-episode protocol state; absent in observe-only mode. -/
+  episode : Option Episode.Control := none
   message : String := "App Server is not connected"
   deriving Repr, ToJson, FromJson
 
@@ -402,7 +410,26 @@ def readUsage (files : SessionFiles) : IO Usage.State := do
 def recordUsage (files : SessionFiles) (notification : Usage.Notification) : IO Unit := do
   let now ← IO.monoMsNow
   let current ← readUsage files
-  writeJson files.usage (Usage.update now notification current)
+  let updated := Usage.update now notification current
+  writeJson files.usage updated
+  if let some pending ← (readJson? files.pending : IO (Option PendingTurn)) then
+    let status ← readStatus files
+    let recommendation := Episode.recommend pending updated
+    let oversized := status.episodeOversizedGeneration = some pending.episodeGeneration
+    let prepareFresh := recommendation = .prepareFresh && !oversized
+    writeStatus files {
+      status with
+      /- A usage notification is an authoritative active-turn observation.
+         This also closes the race where the observer attaches between
+         `thread/start` and `turn/started`. Completion later clears it. -/
+      threadActive := pending.finalMessage.isNone
+      episodeRolloverRecommended := prepareFresh
+      episodeReason := if oversized then
+        "continuation frame exceeded its budget for this physical episode"
+      else if recommendation = .prepareFresh then
+        "usage pressure reached; seal a Continuation Head before a fresh episode"
+      else "below episode limits"
+    }
 
 def cancelWaiting (files : SessionFiles) (reason : String) : IO Unit := do
   let status ← readStatus files
@@ -436,6 +463,7 @@ def noteUserWork (files : SessionFiles) : IO Unit := do
     ticket := none
     threadActive := false
     forceNow := false
+    episodeOversizedGeneration := none
     message := if status.connection = "ready" then
       "automatic retry is available" else status.message
   }
@@ -507,6 +535,41 @@ def completedTurn? (message : Json) : Option (String × String) := do
   let turnId ← optionalString (message.getObjValD "params" |>.getObjValD "turn") "id"
   pure (threadId, turnId)
 
+def interruptedTurn? (message : Json) : Option (String × String) := do
+  guard (optionalString message "method" = some "turn/completed")
+  let params := message.getObjValD "params"
+  let threadId ← optionalString params "threadId"
+  let turn := params.getObjValD "turn"
+  guard (optionalString turn "status" = some "interrupted")
+  let turnId ← optionalString turn "id"
+  pure (threadId, turnId)
+
+/--
+The App Server terminal item stream closes the transient reservation even when
+Codex does not emit `PostToolUse` for that operation.  This is only lifecycle
+bookkeeping: without a PostToolUse receipt the operation is never promoted as
+observed Work.
+-/
+def completedItem? (message : Json) : Option (String × String) := do
+  guard (optionalString message "method" = some "item/completed")
+  let params := message.getObjValD "params"
+  let threadId ← optionalString params "threadId"
+  let itemId ← optionalString (params.getObjValD "item") "id"
+  pure (threadId, itemId)
+
+/-- Only model-visible agent prose is transported. Reasoning and delta streams
+    remain outside Eggshell. -/
+def completedAgentMessage? (message : Json) : Option (String × String × String) := do
+  guard (optionalString message "method" = some "item/completed")
+  let params := message.getObjValD "params"
+  let threadId ← optionalString params "threadId"
+  let turnId ← optionalString params "turnId"
+  let item := params.getObjValD "item"
+  guard (optionalString item "type" = some "agentMessage")
+  let text ← optionalString item "text"
+  guard (!text.isEmpty)
+  pure (threadId, turnId, text)
+
 def startedTurn? (message : Json) : Option (String × String × List String) := do
   guard (optionalString message "method" = some "turn/started")
   let params := message.getObjValD "params"
@@ -536,6 +599,9 @@ structure Endpoint where
   port : Nat
   path : String := "/"
   deriving Repr, DecidableEq
+
+def Endpoint.url (endpoint : Endpoint) : String :=
+  s!"ws://{endpoint.host}:{endpoint.port}{endpoint.path}"
 
 /-- Recovery connects only to an explicitly selected loopback App Server. -/
 def parseEndpoint (raw : String) : Except String Endpoint := do
@@ -705,7 +771,7 @@ def notification (method : String) (params : Json := Json.mkObj []) : Json :=
   Json.mkObj [("method", method), ("params", params)]
 
 def noisyNotificationMethods : Array Json := #[
-  "item/started", "item/completed",
+  "item/started",
   "item/agentMessage/delta", "item/plan/delta",
   "item/reasoning/textDelta", "item/reasoning/summaryTextDelta",
   "item/reasoning/summaryPartAdded", "item/commandExecution/outputDelta",
@@ -910,6 +976,8 @@ def initializeConnection (connection : Connection) (thread : String) :
     ("clientInfo", Json.mkObj [
       ("name", "eggshell-recovery"), ("version", "0.1.0")]),
     ("capabilities", Json.mkObj [
+      /- Bounded `thread/resume` pages are an experimental protocol feature. -/
+      ("experimentalApi", true),
       ("optOutNotificationMethods", Json.arr noisyNotificationMethods)])]
   let (_, beforeInitialized) ← awaitResponse connection 1
   sendJson connection (notification "initialized")
@@ -932,6 +1000,32 @@ def retryRequestWithKey (id : Nat) (thread original key : String) : Json :=
 
 def compactRequest (id : Nat) (thread : String) : Json :=
   request id "thread/compact/start" <| Json.mkObj [("threadId", thread)]
+
+def episodeInterruptRequest (id : Nat) (thread turn : String) : Json :=
+  request id "turn/interrupt" <| Json.mkObj [
+    ("threadId", thread), ("turnId", turn)]
+
+def episodeThreadRequest (id : Nat) (source : Episode.Source) : Json :=
+  request id "thread/start" <| Json.mkObj [
+    ("cwd", source.cwd), ("serviceName", "eggshell-episode")]
+
+def episodeKey (promoted : Episode.Promoted) : String :=
+  "eggshell-episode-" ++ Blake3.hex (Blake3.digest
+    "eggshell.episode.turn".toUTF8
+    [promoted.source.investigationId.toUTF8,
+      promoted.source.turnId.toUTF8, promoted.head.receipt.toUTF8])
+
+def episodeTurnRequest (id : Nat) (thread : String)
+    (promoted : Episode.Promoted) : Json :=
+  request id "turn/start" <| Json.mkObj [
+    ("threadId", thread),
+    ("clientUserMessageId", episodeKey promoted),
+    ("cwd", promoted.source.cwd),
+    ("additionalContext", Json.mkObj [
+      ("eggshell.continuation", Json.mkObj [
+        ("kind", "application"), ("value", promoted.frame)])]),
+    ("input", Json.arr #[Json.mkObj [
+      ("type", "text"), ("text", promoted.source.prompt)]])]
 
 def Status.ownedBy (status : Status) (owner : String) : Bool :=
   status.owner == some owner
@@ -1064,6 +1158,90 @@ def dispatchDue (connection : Connection) (session thread owner : String)
         (originalPrompt pending.prompt) key)
       pure (requestId + 1)
 
+def episodeBoundaryReady (pending : PendingTurn) (status : Status) : Bool :=
+  Episode.Mode.parse pending.episodeMode = .controller &&
+    status.episodeRolloverRecommended && status.threadActive &&
+    status.ticket.isNone && pending.finalMessage.isNone &&
+    pending.write.isSome && !pending.tools.isEmpty && pending.inFlight.isEmpty &&
+    status.episodeOversizedGeneration != some pending.episodeGeneration
+
+def previewEpisode (pending : PendingTurn) (source : Episode.Source)
+    (target : System.FilePath) : IO Episode.Promoted := do
+  let graph := (← Persistence.loadExisting? target).getD
+    (Graph.empty (Persistence.authorityForPath target))
+  let compiled ← IO.ofExcept (compile graph pending target.toString)
+  let head := Continuation.fromPromotion pending compiled.promotion
+  let frame ← match head.minimumFrame with
+    | .ok frame => pure frame
+    | .error message => throw (IO.userError message)
+  pure { source, head, frame }
+
+/--
+Issue only the next RPC justified by the persisted episode state.  Promotion is
+handled after Codex confirms interruption, never speculatively on a usage event.
+-/
+def dispatchEpisodeDue (connection : Connection) (session thread owner : String)
+    (requestId : Nat) : IO Nat :=
+  withSession session fun files => do
+    let status ← readStatus files
+    if !status.ownedBy owner then return requestId
+    match status.episode with
+    | none =>
+        let some pending ← (readJson? files.pending : IO (Option PendingTurn)) |
+          return requestId
+        if !episodeBoundaryReady pending status then return requestId
+        let some target := pending.write | return requestId
+        let source : Episode.Source := {
+          sessionId := session
+          threadId := thread
+          turnId := pending.turnId
+          investigationId := pending.investigationId
+          episodeGeneration := pending.episodeGeneration
+          cwd := pending.cwd
+          prompt := pending.prompt
+          profile := pending.profile
+          retryAutomatically :=
+            ((← (readJson? files.state : IO (Option ThreadState))).map
+              (·.retryAutomatically)).getD true
+        }
+        let promoted ← previewEpisode pending source (System.FilePath.mk target)
+        let usage ← readUsage files
+        if !promoted.head.fits pending.continuationHandoffChars then
+          writeStatus files {
+            status with
+            episodeRolloverRecommended := false
+            episodeOversizedGeneration := some pending.episodeGeneration
+            message := "fresh episode skipped: Continuation Head exceeds its budget"
+          }
+          return requestId
+        if !Episode.shouldRollover pending usage promoted.frame.length then
+          writeStatus files {
+            status with
+            episodeRolloverRecommended := false
+            message := "fresh episode skipped: native history is still cheaper than transport"
+          }
+          return requestId
+        writeStatus files {
+          status with
+          episode := some (.interrupting source requestId)
+          message := "interrupting at a terminal tool boundary for fresh transport"
+        }
+        sendJson connection (episodeInterruptRequest requestId thread pending.turnId)
+        pure (requestId + 1)
+    | some control =>
+        let now ← IO.monoMsNow
+        match control.beginThread now requestId with
+        | none => pure requestId
+        | some next@(.startingThread promoted _) =>
+            writeStatus files {
+              status with
+              episode := some next
+              message := "starting a fresh physical Codex thread"
+            }
+            sendJson connection (episodeThreadRequest requestId promoted.source)
+            pure (requestId + 1)
+        | some _ => pure requestId
+
 def rescheduleRequest (session owner : String) (failureId : Option String := none) : IO Unit := do
   withSession session fun files => do
     let status ← readStatus files
@@ -1152,6 +1330,25 @@ def noteRequestAccepted (session owner : String) (turnId : Option String) : IO U
     else if ticket.phase = .compacting then
       writeStatus files { status with message := "context compaction accepted" }
 
+def releaseTerminalReservation (session owner itemId : String) : IO Unit := do
+  withSession session fun files => do
+    let status ← readStatus files
+    if !status.ownedBy owner then return
+    if let some pending ← (readJson? files.pending : IO (Option PendingTurn)) then
+      if pending.inFlight.any (fun tool => tool.useId = itemId) then
+        writeJson files.pending (cancelTool pending itemId)
+
+def rememberVisibleProgress (session owner turnId text : String) : IO Unit := do
+  withSession session fun files => do
+    let status ← readStatus files
+    if !status.ownedBy owner then return
+    if let some pending ← (readJson? files.pending : IO (Option PendingTurn)) then
+      if pending.turnId = turnId && pending.finalMessage.isNone then
+        writeJson files.pending {
+          pending with
+          progressMessages := (pending.progressMessages ++ [text]).eraseDups
+        }
+
 def noteCompletedTurn (session owner turnId : String) : IO Unit := do
   withSession session fun files => do
     let status ← readStatus files
@@ -1184,6 +1381,207 @@ def noteCompletedTurn (session owner turnId : String) : IO Unit := do
               "unacknowledged recovery may be retried" else status.message
           }
     | none => writeStatus files { status with threadActive := false }
+
+def pauseEpisode (files : SessionFiles) (status : Status)
+    (promoted : Episode.Promoted) (reason : String) : IO Unit :=
+  writeStatus files {
+    status with
+    episode := some (.paused promoted reason)
+    episodeRolloverRecommended := false
+    threadActive := false
+    message := reason
+  }
+
+/-- Interruption is the authority boundary: only completed native Outcomes are promoted. -/
+def promoteInterruptedEpisode (session thread owner turnId : String) : IO Unit := do
+  withSession session fun files => do
+    let status ← readStatus files
+    if !status.ownedBy owner then return
+    let some (.interrupting source _) := status.episode | return
+    if source.threadId != thread || source.turnId != turnId then return
+    let some pending ← (readJson? files.pending : IO (Option PendingTurn)) | return
+    if pending.turnId != turnId then return
+    let some target := pending.write | return
+    /- Anything still in flight has no terminal observation and is omitted. -/
+    let pending := { pending with inFlight := [] }
+    let promotion ← promote pending (System.FilePath.mk target)
+    let head ← Continuation.write files pending promotion
+    let frame ← match head.minimumFrame with
+      | .ok frame => pure frame
+      | .error message => throw (IO.userError message)
+    let promoted : Episode.Promoted := { source, head, frame }
+    removeIfExists files.pending
+    let gate : Episode.StartGate := {
+      terminalToolBoundary := true
+      interruptedConfirmed := true
+      promotionCommitted := true
+      head
+      budget := pending.continuationHandoffChars
+    }
+    if !gate.ready then
+      pauseEpisode files status promoted
+        "fresh episode paused: Continuation Head is unresolved or over budget"
+      return
+    let usage ← readUsage files
+    let now ← IO.monoMsNow
+    let dueAt := Episode.cooldownDueAt now pending usage
+    writeStatus files {
+      status with
+      episode := some (.cooling promoted dueAt)
+      episodeRolloverRecommended := false
+      threadActive := false
+      message := if dueAt ≤ now then
+        "verified Continuation Head ready for a fresh thread"
+      else s!"verified Continuation Head cooling until {dueAt}"
+    }
+
+def startedThreadIdentity? (response : Json) : Option (String × String) := do
+  let thread := response.getObjValD "result" |>.getObjValD "thread"
+  let threadId ← optionalString thread "id"
+  let sessionId := (optionalString thread "sessionId").getD threadId
+  pure (sessionId, threadId)
+
+def startedTurnIdentity? (response : Json) : Option String :=
+  optionalString (response.getObjValD "result" |>.getObjValD "turn") "id"
+
+def episodeVisibleRoots (promoted : Episode.Promoted) : List String :=
+  (promoted.head.transportRoots ++ promoted.head.upstreamRoots).eraseDups
+
+def episodeDeliveredKeys (promoted : Episode.Promoted) : List String :=
+  (episodeVisibleRoots promoted).filterMap valueFromEncoding?
+    |>.map nativeHistoryKey |>.eraseDups
+
+def prepareFreshSession (connection : Connection) (owner : String)
+    (promoted : Episode.Promoted) (session thread : String) : IO Unit := do
+  let now ← IO.monoMsNow
+  let pid := (← IO.Process.getId).toUInt64.toNat
+  withSession session fun files => do
+    let existing ← (readJson? files.state : IO (Option ThreadState))
+    let state : ThreadState := {
+      profile := promoted.source.profile
+      nextProjection := some .none
+      nextInvestigationId := some promoted.source.investigationId
+      nextEpisodeGeneration := some (promoted.source.episodeGeneration + 1)
+      nextPriorContext := some promoted.head.priorContext
+      nextProjectedRoots := promoted.head.projectedRoots
+      nextProgressMessages := promoted.head.progressMessages
+      deliveredGraphs := episodeDeliveredKeys promoted
+      visibleRoots := episodeVisibleRoots promoted
+      retryAutomatically := promoted.source.retryAutomatically
+      retryGeneration := existing.map (·.retryGeneration) |>.getD 0
+    }
+    writeJson files.state state
+    writeJson files.usage ({
+      baseline := some { threadId := thread, turnId := "", total := Usage.Counts.zero }
+    } : Usage.State)
+    writeStatus files {
+      connection := "ready"
+      endpoint := some connection.endpoint.url
+      threadId := some thread
+      owner := some owner
+      ownerPid := some pid
+      ownerStartedAt := some now
+      ownerHeartbeat := some now
+      threadActive := false
+      message := "fresh physical episode is starting"
+    }
+
+structure ProcessState where
+  requestId : Nat
+  session : String
+  thread : String
+
+def ProcessState.same (requestId : Nat) (session thread : String) : ProcessState :=
+  { requestId, session, thread }
+
+def spawnObserverProcess (session thread endpoint owner : String) : IO Unit := do
+  let _ ← IO.Process.spawn {
+    cmd := (← IO.appPath).toString
+    args := #["codex-recovery", session, thread, endpoint, owner]
+    stdin := .null
+    stdout := .null
+    stderr := .null
+    setsid := true
+  }
+  pure ()
+
+/-- Handle one controller response; request failure pauses instead of replaying it. -/
+def processEpisodeResponse (connection : Connection) (session thread owner : String)
+    (requestId : Nat) (response : Json) : IO (Option ProcessState) := do
+  let some id := responseId? response | return none
+  let control ← withSession session fun files => do
+    let status ← readStatus files
+    if !status.ownedBy owner then return none
+    pure status.episode
+  let some control := control | return none
+  if control.requestId? != some id then return none
+  if (response.getObjVal? "error").isOk then
+    withSession session fun files => do
+      let status ← readStatus files
+      match control.promoted? with
+      | some promoted =>
+          pauseEpisode files status promoted
+            (s!"fresh episode paused after App Server rejected request {id}")
+      | none => writeStatus files {
+          status with
+          episode := none
+          episodeRolloverRecommended := false
+          message := s!"fresh episode interruption was rejected ({id})"
+        }
+    return some (.same requestId session thread)
+  match control with
+  | .interrupting _ _ =>
+      withSession session fun files => do
+        let status ← readStatus files
+        writeStatus files { status with message := "waiting for interrupted turn completion" }
+      pure (some (.same requestId session thread))
+  | .startingThread promoted _ =>
+      let some (nextSession, nextThread) := startedThreadIdentity? response |
+        throw (IO.userError "thread/start response omitted fresh thread identity")
+      prepareFreshSession connection owner promoted nextSession nextThread
+      withSession session fun files => do
+        let status ← readStatus files
+        let next := control.beginTurn nextSession nextThread requestId
+        let some next := next |
+          throw (IO.userError "episode state could not begin a turn")
+        writeStatus files {
+          status with
+          episode := some next
+          message := "starting the verified continuation in the fresh thread"
+        }
+      sendJson connection (episodeTurnRequest requestId nextThread promoted)
+      pure (some { requestId := requestId + 1, session, thread })
+  | .startingTurn _ nextSession nextThread _ =>
+      let some _turnId := startedTurnIdentity? response |
+        throw (IO.userError "turn/start response omitted fresh turn identity")
+      /-
+      The connection which created the fresh thread already owns its event
+      stream. Transfer that observer to the new session instead of attaching a
+      second process after `turn/start`; the latter can miss the start event and
+      falsely classify an active episode as idle.
+      -/
+      withSession nextSession fun files => do
+        let status ← readStatus files
+        writeStatus files {
+          status with
+          connection := "ready"
+          owner := some owner
+          threadActive := true
+          message := "verified continuation is running in the fresh thread"
+        }
+      withSession session fun files => do
+        let status ← readStatus files
+        writeStatus files {
+          status with
+          owner := none
+          ownerPid := none
+          ownerStartedAt := none
+          ownerHeartbeat := none
+          episode := none
+          message := s!"continued in fresh thread {nextThread}"
+        }
+      pure (some (.same requestId nextSession nextThread))
+  | .cooling _ _ | .paused _ _ => pure none
 
 inductive ReconcileEffect where
   | none
@@ -1242,12 +1640,13 @@ def reconcileSnapshot (session thread owner : String)
       let _ ← admitFailure session owner failure
       pure ()
 
-def processMessage (_connection : Connection) (session thread owner : String)
-    (requestId : Nat) (json : Json) : IO Nat := do
+def processMessage (connection : Connection) (session thread owner : String)
+    (requestId : Nat) (json : Json) : IO ProcessState := do
+  let same := ProcessState.same requestId session thread
   if let some usage := Usage.notification? json then
     if usage.threadId = thread then
       withSession session fun files => recordUsage files usage
-    pure requestId
+    pure same
   else if let some failure := failedTurn? json then
     if failure.threadId = thread then
       let compacting ← withSession session fun files => do
@@ -1260,31 +1659,48 @@ def processMessage (_connection : Connection) (session thread owner : String)
         rescheduleRequest session owner (some failure.turnId)
       else
         let _ ← admitFailure session owner failure
-      pure requestId
-    else pure requestId
+      pure same
+    else pure same
+  else if let some (interruptedThread, turnId) := interruptedTurn? json then
+    if interruptedThread = thread then
+      promoteInterruptedEpisode session thread owner turnId
+    pure same
   else if legacyCompactedThread? json = some thread then
     markCompactionCompleted session owner
-    pure requestId
+    pure same
   else if let some (startedThread, turnId, clientIds) := startedTurn? json then
     if startedThread = thread then noteTurnStarted session owner turnId clientIds
-    pure requestId
+    pure same
   else if let some (completedThread, turnId) := completedTurn? json then
     if completedThread = thread then noteCompletedTurn session owner turnId
-    pure requestId
+    pure same
+  else if let some (completedThread, itemId) := completedItem? json then
+    if completedThread = thread then do
+      if let some (_, turnId, text) := completedAgentMessage? json then
+        rememberVisibleProgress session owner turnId text
+      releaseTerminalReservation session owner itemId
+      /- Dispatch on the terminal event itself. Waiting for the one-second
+         timer lets the model enqueue its next parallel batch first, so the
+         exact quiescent boundary can otherwise disappear indefinitely. -/
+      let nextRequest ← dispatchEpisodeDue connection session thread owner requestId
+      pure (.same nextRequest session thread)
+    else pure same
   else if optionalString json "method" |>.isSome then
     /- Approval and user-input requests are broadcast to every client attached
        to the thread. The interactive Codex client remains their reviewer; this
        observer neither accepts nor rejects them. -/
-    pure requestId
+    pure same
   else if let some id := responseId? json then
-    if id ≥ 100 && (json.getObjVal? "error").isOk then
+    if let some state ← processEpisodeResponse connection session thread owner requestId json then
+      pure state
+    else if id ≥ 100 && (json.getObjVal? "error").isOk then
       rescheduleRequest session owner
-      pure requestId
+      pure same
     else
       if id ≥ 100 then
         noteRequestAccepted session owner (responseTurnId? json)
-      pure requestId
-  else pure requestId
+      pure same
+  else pure same
 
 inductive LoopEvent where
   | message (json : Json)
@@ -1319,10 +1735,11 @@ partial def observe (connection : Connection) (session thread owner : String)
   match result with
   | .error error => throw error
   | .ok (.message json) =>
-      let requestId ← processMessage connection session thread owner requestId json
-      observe connection session thread owner requestId none
+      let state ← processMessage connection session thread owner requestId json
+      observe connection state.session state.thread owner state.requestId none
   | .ok .tick =>
       touchOwner session owner
+      let requestId ← dispatchEpisodeDue connection session thread owner requestId
       let requestId ← dispatchDue connection session thread owner requestId
       let receiving := remaining.head?
       observe connection session thread owner requestId receiving
@@ -1355,11 +1772,13 @@ partial def supervise (session thread owner : String)
     markConnection session owner "ready"
       (if snapshot.active then "Codex turn is already active" else
         "automatic retry is available")
-    let mut requestId := 100
+    let mut processState := ProcessState.same 100 session thread
     for message in deferred do
-      requestId ← processMessage connection session thread owner requestId message
-    reconcileSnapshot session thread owner snapshot
-    observe connection session thread owner requestId
+      processState ← processMessage connection processState.session
+        processState.thread owner processState.requestId message
+    if processState.session = session && processState.thread = thread then
+      reconcileSnapshot session thread owner snapshot
+    observe connection processState.session processState.thread owner processState.requestId
     pure 0
   catch error =>
     if !(← ownerCurrent session owner) then return 0
@@ -1395,15 +1814,6 @@ def observer (session thread rawEndpoint owner : String) : IO UInt32 := do
 def endpointFromHook (input : Json) : Option String :=
   optionalString input "_eggshell_app_server_url"
 
-def threadFromHook (input : Json) (fallback : String) : String :=
-  (optionalString input "_eggshell_thread_id").getD fallback
-
-def compatibleIdentity (session thread : String) : Bool := session == thread
-
-@[simp] theorem different_identity_rejected {session thread : String}
-    (different : session ≠ thread) : compatibleIdentity session thread = false := by
-  simp [compatibleIdentity, different]
-
 def startObserverLocked (files : SessionFiles) (session thread endpoint : String)
     (force : Bool := false) : IO Bool := do
   let status ← readStatus files
@@ -1429,14 +1839,7 @@ def startObserverLocked (files : SessionFiles) (session thread endpoint : String
     message := "starting App Server observer"
   }
   try
-    let _ ← IO.Process.spawn {
-      cmd := (← IO.appPath).toString
-      args := #["codex-recovery", session, thread, endpoint, owner]
-      stdin := .null
-      stdout := .null
-      stderr := .null
-      setsid := true
-    }
+    spawnObserverProcess session thread endpoint owner
     pure true
   catch error =>
     let current ← readStatus files
@@ -1460,11 +1863,13 @@ def register (session : String) (input : Json) : IO Unit := do
       return
     match endpointFromHook input with
     | some endpoint =>
-      let thread := threadFromHook input session
-      if !compatibleIdentity session thread then
-        invalidateObserver files "Codex hook session/thread identity mismatch"
-        return
-      let _ ← startObserverLocked files session thread endpoint
+      /-
+      Hook `session_id` is generated from Codex's native Session and is the
+      authoritative App Server thread identity. `CODEX_THREAD_ID` belongs to
+      the shell-command environment and can name an enclosing Codex process
+      when Codex is nested, so it must not override a hook-owned session.
+      -/
+      let _ ← startObserverLocked files session session endpoint
       pure ()
     | none =>
       let status ← readStatus files
