@@ -13,6 +13,7 @@ public import Eggshell.PluginModel
 public import tools.ExactMemo
 public import tools.PairDecisions
 public import tools.IndexedCharacters
+public import tools.ScalarWidthIndex
 public import tools.BudgetPlan
 public import tools.SharedCoverage
 public import tools.DeferredCoverage
@@ -2969,22 +2970,28 @@ structure DecodedLayout (source : String) where
   charsExact : chars = decoded.text.toList
   widths : List (Nat × Nat)
   widthsExact : widths = encodedCharacterWidths chars
+  pages : Thunk (ScalarWidthIndex.Pages widths)
+  pagesExact : pages.get = ScalarWidthIndex.build widths
   original : IndexedCharacters source
   content : IndexedCharacters decoded.text
   prefixes : ScalarPrefixMemo source decoded.text
 
 def DecodedLayout.make (decoded : DecodedToolText source) : DecodedLayout source :=
   let chars := decoded.text.toList
-  ⟨decoded, chars, rfl, encodedCharacterWidths chars, rfl,
+  let widths := encodedCharacterWidths chars
+  ⟨decoded, chars, rfl, widths, rfl, ⟨fun _ => ScalarWidthIndex.build widths⟩, rfl,
     IndexedCharacters.make source, ⟨chars.toArray, rfl⟩,
     PairDecisions.make _ (decoded.text.length + 1) (scalarPrefixDepth source decoded.text)⟩
 
 theorem DecodedLayout.is_canonical (layout : DecodedLayout source) :
     layout = make layout.decoded := by
   cases layout with
-  | mk decoded chars charsExact widths widthsExact original content prefixes =>
+  | mk decoded chars charsExact widths widthsExact pages pagesExact original content prefixes =>
     subst chars
     subst widths
+    have same : pages = ⟨fun _ => ScalarWidthIndex.build (encodedCharacterWidths decoded.text.toList)⟩ :=
+      Thunk.ext pagesExact
+    subst pages
     rw [IndexedCharacters.is_canonical original, IndexedCharacters.is_canonical content,
       PairDecisions.is_canonical prefixes]
     rfl
@@ -3075,15 +3082,16 @@ def decodedEvidenceUsing? (layout : DecodedLayout source) (requested : EvidenceR
     else none
   else none
 
-def decodedEvidenceUsingIndexed? (layout : DecodedLayout source) (requested : EvidenceRange source) :
+def decodedEvidenceFrom? (layout : DecodedLayout source) (requested : EvidenceRange source)
+    (pos : Nat) (widths : List ScalarWidthIndex.Width) :
     Option (DecodedEvidence source) := do
   let decoded := layout.decoded
-  let mut position := 1
+  let mut position := pos
   let mut first := none
   let mut last := 0
   let mut rawStart := 0
   let mut rawStop := 0
-  for (index, width) in layout.widths do
+  for (index, width) in widths do
     if position ≥ requested.stop then break
     let next := position + width
     if requested.start ≤ position && next ≤ requested.stop then
@@ -3122,10 +3130,24 @@ def decodedEvidenceUsingIndexed? (layout : DecodedLayout source) (requested : Ev
     else none
   else none
 
+theorem decodedEvidenceFrom_skip (layout : DecodedLayout source) (requested : EvidenceRange source)
+    (pos i w : Nat) (rest : List ScalarWidthIndex.Width) (before : pos < requested.start) :
+    decodedEvidenceFrom? layout requested pos ((i,w)::rest) =
+      decodedEvidenceFrom? layout requested (pos+w) rest := by
+  have inside := Nat.lt_trans before requested.ordered
+  simp [decodedEvidenceFrom?, List.forIn_cons, Nat.not_le_of_lt inside,
+    Nat.not_le_of_lt before]
+
+def decodedEvidenceUsingIndexed? (layout : DecodedLayout source) (requested : EvidenceRange source) :
+    Option (DecodedEvidence source) :=
+  ScalarWidthIndex.lookup layout.pages.get requested.start (decodedEvidenceFrom? layout requested)
+
 @[csimp] theorem decodedEvidenceUsingIndexed_compiled :
     @decodedEvidenceUsing? = @decodedEvidenceUsingIndexed? := by
   funext source layout requested
-  simp only [decodedEvidenceUsing?, decodedEvidenceUsingIndexed?,
+  unfold decodedEvidenceUsingIndexed?
+  rw [ScalarWidthIndex.lookup_exact _ _ _ (decodedEvidenceFrom_skip layout requested)]
+  simp only [decodedEvidenceUsing?, decodedEvidenceFrom?,
     IndexedCharacters.branch₂_exact, EvidenceRange.text]
   simp only [PairDecisions.branch_function_eq, scalarPrefixHolds]
   rfl
