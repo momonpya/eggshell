@@ -1,0 +1,923 @@
+{
+  "runtimeSha256": "8ac4164c712e41821fee8c699eb76357169440a385e1e2752f47c84ccdd69f66",
+  "source": {
+    "root": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+    "revision": 20,
+    "verifiedToolOutputs": 19,
+    "indices": {
+      "discovery": 27,
+      "focus": 26
+    }
+  },
+  "pkgConfigVersion": "2.5.1",
+  "questions": [
+    "For libpng16, what changed in the link libraries when switching from shared to static linking? Include both original link lines and identify dependencies added in the second run.",
+    "For libtiff-4, what changed in the link libraries when switching from shared to static linking? Include both original link lines and identify dependencies added in the second run.",
+    "For freetype2, what changed in the link libraries when switching from shared to static linking? Include both original link lines and identify dependencies added in the second run."
+  ],
+  "hiddenAxisTemplate": "For {package}, our application builds on the workstation but needs more libraries for a standalone deployment. Which two recorded link lines would help explain the difference?",
+  "requiredOriginals": [
+    {
+      "args": [
+        "--shared",
+        "--libs-only-l",
+        "libpng16"
+      ],
+      "stdout": "-lpng16\n"
+    },
+    {
+      "args": [
+        "--shared",
+        "--libs-only-l",
+        "libtiff-4"
+      ],
+      "stdout": "-ltiff\n"
+    },
+    {
+      "args": [
+        "--shared",
+        "--libs-only-l",
+        "freetype2"
+      ],
+      "stdout": "-lfreetype\n"
+    },
+    {
+      "args": [
+        "--static",
+        "--libs-only-l",
+        "libpng16"
+      ],
+      "stdout": "-lpng16 -lz\n"
+    },
+    {
+      "args": [
+        "--static",
+        "--libs-only-l",
+        "libtiff-4"
+      ],
+      "stdout": "-ltiff -lwebp -lsharpyuv -lzstd -llzma -lpthread -ljpeg -lz\n"
+    },
+    {
+      "args": [
+        "--static",
+        "--libs-only-l",
+        "freetype2"
+      ],
+      "stdout": "-lfreetype -lhvf -lbz2 -lpng16 -lz -lbrotlidec -lbrotlicommon\n"
+    }
+  ],
+  "preparedContrastFamilies": 8,
+  "answerModelCalls": 0,
+  "repetitions": {
+    "explicit": 2,
+    "implicit": 1
+  },
+  "cells": [
+    {
+      "arm": "control-low",
+      "package": "libpng16",
+      "budget": 6500,
+      "questionSha256": "fae45f625f82b8a4901956769fcde0b95d692d54fbe8eee54a9e8ecdb2ef3b66",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 2212,
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bodyBytes": 0,
+      "required": [
+        "pkg-config --shared --libs-only-l libpng16",
+        "pkg-config --static --libs-only-l libpng16"
+      ],
+      "delivered": [],
+      "otherCompleteOperations": 0,
+      "decision": null,
+      "publishedSha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "semantic": "completed"
+    },
+    {
+      "arm": "control-low",
+      "package": "libtiff-4",
+      "budget": 6500,
+      "questionSha256": "f5b7bf06d86023bdbf26c9122f6f19aeee20a789cd7acd7ee2caf8c3c2fdd475",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 929,
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bodyBytes": 0,
+      "required": [
+        "pkg-config --shared --libs-only-l libtiff-4",
+        "pkg-config --static --libs-only-l libtiff-4"
+      ],
+      "delivered": [],
+      "otherCompleteOperations": 0,
+      "decision": null,
+      "publishedSha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "semantic": "completed"
+    },
+    {
+      "arm": "control-low",
+      "package": "freetype2",
+      "budget": 6500,
+      "questionSha256": "4a5a71f67944dc8cabe0599a664c2d2482798e3ad13c24e6673200e64eb6699a",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 902,
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bodyBytes": 0,
+      "required": [
+        "pkg-config --shared --libs-only-l freetype2",
+        "pkg-config --static --libs-only-l freetype2"
+      ],
+      "delivered": [],
+      "otherCompleteOperations": 0,
+      "decision": null,
+      "publishedSha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "semantic": "completed"
+    },
+    {
+      "arm": "contrast-low",
+      "package": "libpng16",
+      "budget": 6500,
+      "questionSha256": "fae45f625f82b8a4901956769fcde0b95d692d54fbe8eee54a9e8ecdb2ef3b66",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 1949,
+      "bodySha256": "7593007fdf9f3920731e595c8905ebb0d15d34ccf020b6b73f97c92de97ffb8a",
+      "bodyBytes": 5981,
+      "required": [
+        "pkg-config --shared --libs-only-l libpng16",
+        "pkg-config --static --libs-only-l libpng16"
+      ],
+      "delivered": [
+        "pkg-config --shared --libs-only-l libpng16",
+        "pkg-config --static --libs-only-l libpng16"
+      ],
+      "otherCompleteOperations": 0,
+      "decision": {
+        "admittedOwners": 19,
+        "pair": [
+          "v10422628375469020571",
+          "v7696142028668181561"
+        ]
+      },
+      "publishedSha256": "a5c5c2d4c0d29ef8b4f25a66637bf4deefa9484d1de6793091696a0c709b62c8",
+      "semantic": "completed"
+    },
+    {
+      "arm": "contrast-low",
+      "package": "libtiff-4",
+      "budget": 6500,
+      "questionSha256": "f5b7bf06d86023bdbf26c9122f6f19aeee20a789cd7acd7ee2caf8c3c2fdd475",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 926,
+      "bodySha256": "a3fad167469de196795a8bf84dfff3fc33f2027e4d78b6a65f14d39812108b0c",
+      "bodyBytes": 6035,
+      "required": [
+        "pkg-config --shared --libs-only-l libtiff-4",
+        "pkg-config --static --libs-only-l libtiff-4"
+      ],
+      "delivered": [
+        "pkg-config --shared --libs-only-l libtiff-4",
+        "pkg-config --static --libs-only-l libtiff-4"
+      ],
+      "otherCompleteOperations": 0,
+      "decision": {
+        "admittedOwners": 19,
+        "pair": [
+          "v9237604626425082528",
+          "v11722391540081199053"
+        ]
+      },
+      "publishedSha256": "59d2ab08f6b32324c6d1ad548d3b854e91a364c2b4a3964ef837227b4d1ab19f",
+      "semantic": "completed"
+    },
+    {
+      "arm": "contrast-low",
+      "package": "freetype2",
+      "budget": 6500,
+      "questionSha256": "4a5a71f67944dc8cabe0599a664c2d2482798e3ad13c24e6673200e64eb6699a",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 904,
+      "bodySha256": "be26aa1e1b6abb17ea08b6e29478852f0d386247a8729d40bd57cef0eb038ba8",
+      "bodyBytes": 6042,
+      "required": [
+        "pkg-config --shared --libs-only-l freetype2",
+        "pkg-config --static --libs-only-l freetype2"
+      ],
+      "delivered": [
+        "pkg-config --shared --libs-only-l freetype2",
+        "pkg-config --static --libs-only-l freetype2"
+      ],
+      "otherCompleteOperations": 0,
+      "decision": {
+        "admittedOwners": 19,
+        "pair": [
+          "v15824611385216684985",
+          "v4637829208129566309"
+        ]
+      },
+      "publishedSha256": "f4f547d67f430524e019880f5de5cbbc3d6ae7dd542355058ecf961badae30c7",
+      "semantic": "completed"
+    },
+    {
+      "arm": "contrast-full",
+      "package": "libpng16",
+      "budget": 120000,
+      "questionSha256": "fae45f625f82b8a4901956769fcde0b95d692d54fbe8eee54a9e8ecdb2ef3b66",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 1937,
+      "bodySha256": "7593007fdf9f3920731e595c8905ebb0d15d34ccf020b6b73f97c92de97ffb8a",
+      "bodyBytes": 5981,
+      "required": [
+        "pkg-config --shared --libs-only-l libpng16",
+        "pkg-config --static --libs-only-l libpng16"
+      ],
+      "delivered": [
+        "pkg-config --shared --libs-only-l libpng16",
+        "pkg-config --static --libs-only-l libpng16"
+      ],
+      "otherCompleteOperations": 0,
+      "decision": {
+        "admittedOwners": 19,
+        "pair": [
+          "v10422628375469020571",
+          "v7696142028668181561"
+        ]
+      },
+      "publishedSha256": "a5c5c2d4c0d29ef8b4f25a66637bf4deefa9484d1de6793091696a0c709b62c8",
+      "semantic": "completed"
+    },
+    {
+      "arm": "contrast-full",
+      "package": "libtiff-4",
+      "budget": 120000,
+      "questionSha256": "f5b7bf06d86023bdbf26c9122f6f19aeee20a789cd7acd7ee2caf8c3c2fdd475",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 938,
+      "bodySha256": "a3fad167469de196795a8bf84dfff3fc33f2027e4d78b6a65f14d39812108b0c",
+      "bodyBytes": 6035,
+      "required": [
+        "pkg-config --shared --libs-only-l libtiff-4",
+        "pkg-config --static --libs-only-l libtiff-4"
+      ],
+      "delivered": [
+        "pkg-config --shared --libs-only-l libtiff-4",
+        "pkg-config --static --libs-only-l libtiff-4"
+      ],
+      "otherCompleteOperations": 0,
+      "decision": {
+        "admittedOwners": 19,
+        "pair": [
+          "v9237604626425082528",
+          "v11722391540081199053"
+        ]
+      },
+      "publishedSha256": "59d2ab08f6b32324c6d1ad548d3b854e91a364c2b4a3964ef837227b4d1ab19f",
+      "semantic": "completed"
+    },
+    {
+      "arm": "contrast-full",
+      "package": "freetype2",
+      "budget": 120000,
+      "questionSha256": "4a5a71f67944dc8cabe0599a664c2d2482798e3ad13c24e6673200e64eb6699a",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 926,
+      "bodySha256": "be26aa1e1b6abb17ea08b6e29478852f0d386247a8729d40bd57cef0eb038ba8",
+      "bodyBytes": 6042,
+      "required": [
+        "pkg-config --shared --libs-only-l freetype2",
+        "pkg-config --static --libs-only-l freetype2"
+      ],
+      "delivered": [
+        "pkg-config --shared --libs-only-l freetype2",
+        "pkg-config --static --libs-only-l freetype2"
+      ],
+      "otherCompleteOperations": 0,
+      "decision": {
+        "admittedOwners": 19,
+        "pair": [
+          "v15824611385216684985",
+          "v4637829208129566309"
+        ]
+      },
+      "publishedSha256": "f4f547d67f430524e019880f5de5cbbc3d6ae7dd542355058ecf961badae30c7",
+      "semantic": "completed"
+    },
+    {
+      "arm": "control-full",
+      "package": "libpng16",
+      "budget": 120000,
+      "questionSha256": "fae45f625f82b8a4901956769fcde0b95d692d54fbe8eee54a9e8ecdb2ef3b66",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 1962,
+      "bodySha256": "e51834bbd213e3225df8d6e15c6242a835e5ad3c2746af8ea76b9088d572a3c6",
+      "bodyBytes": 22333,
+      "required": [
+        "pkg-config --shared --libs-only-l libpng16",
+        "pkg-config --static --libs-only-l libpng16"
+      ],
+      "delivered": [
+        "pkg-config --shared --libs-only-l libpng16",
+        "pkg-config --static --libs-only-l libpng16"
+      ],
+      "otherCompleteOperations": 16,
+      "decision": null,
+      "publishedSha256": "46b4da8023619b6cb82c9ec13eef981d8b0d5ea639993afdd700a1c87234f140",
+      "semantic": "completed"
+    },
+    {
+      "arm": "control-full",
+      "package": "libtiff-4",
+      "budget": 120000,
+      "questionSha256": "f5b7bf06d86023bdbf26c9122f6f19aeee20a789cd7acd7ee2caf8c3c2fdd475",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 924,
+      "bodySha256": "3ec2ca045d87a235b4e491addcfc091fccb2bb0436428d2cb341a758d774a5ad",
+      "bodyBytes": 22344,
+      "required": [
+        "pkg-config --shared --libs-only-l libtiff-4",
+        "pkg-config --static --libs-only-l libtiff-4"
+      ],
+      "delivered": [
+        "pkg-config --shared --libs-only-l libtiff-4",
+        "pkg-config --static --libs-only-l libtiff-4"
+      ],
+      "otherCompleteOperations": 16,
+      "decision": null,
+      "publishedSha256": "8fd25359ef83609bf8bbe8f63a87f74b741f998c38bbeb99779b8cfc6615e3f2",
+      "semantic": "completed"
+    },
+    {
+      "arm": "control-full",
+      "package": "freetype2",
+      "budget": 120000,
+      "questionSha256": "4a5a71f67944dc8cabe0599a664c2d2482798e3ad13c24e6673200e64eb6699a",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 914,
+      "bodySha256": "7e1c1ca48f1343d5239999f723524d2a40edfa8a5a6248b1b5c318bb8351a48d",
+      "bodyBytes": 20399,
+      "required": [
+        "pkg-config --shared --libs-only-l freetype2",
+        "pkg-config --static --libs-only-l freetype2"
+      ],
+      "delivered": [
+        "pkg-config --shared --libs-only-l freetype2",
+        "pkg-config --static --libs-only-l freetype2"
+      ],
+      "otherCompleteOperations": 16,
+      "decision": null,
+      "publishedSha256": "53b1357fb339ff6e267bec4cfb8a949dc56ff9e55996a48f548832031bcb2ae8",
+      "semantic": "completed"
+    },
+    {
+      "arm": "control-implicit",
+      "package": "libpng16",
+      "budget": 6500,
+      "questionSha256": "519097d9a03248ef31299be2642368c76980e7c220ff35cd5f5db385da9f1fcf",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 1942,
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bodyBytes": 0,
+      "required": [
+        "pkg-config --shared --libs-only-l libpng16",
+        "pkg-config --static --libs-only-l libpng16"
+      ],
+      "delivered": [],
+      "otherCompleteOperations": 0,
+      "decision": null,
+      "publishedSha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "semantic": "completed"
+    },
+    {
+      "arm": "control-implicit",
+      "package": "libtiff-4",
+      "budget": 6500,
+      "questionSha256": "90cbab269bda18d67d31a9308d5070864a4d7714d950859217aebf9eab5bae47",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 903,
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bodyBytes": 0,
+      "required": [
+        "pkg-config --shared --libs-only-l libtiff-4",
+        "pkg-config --static --libs-only-l libtiff-4"
+      ],
+      "delivered": [],
+      "otherCompleteOperations": 0,
+      "decision": null,
+      "publishedSha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "semantic": "completed"
+    },
+    {
+      "arm": "control-implicit",
+      "package": "freetype2",
+      "budget": 6500,
+      "questionSha256": "856e9ffac6e4e09ae9f86529881e837af987224a51140c0aa898fbe0a5145768",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 902,
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bodyBytes": 0,
+      "required": [
+        "pkg-config --shared --libs-only-l freetype2",
+        "pkg-config --static --libs-only-l freetype2"
+      ],
+      "delivered": [],
+      "otherCompleteOperations": 0,
+      "decision": null,
+      "publishedSha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "semantic": "completed"
+    },
+    {
+      "arm": "contrast-implicit",
+      "package": "libpng16",
+      "budget": 6500,
+      "questionSha256": "519097d9a03248ef31299be2642368c76980e7c220ff35cd5f5db385da9f1fcf",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 1892,
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bodyBytes": 0,
+      "required": [
+        "pkg-config --shared --libs-only-l libpng16",
+        "pkg-config --static --libs-only-l libpng16"
+      ],
+      "delivered": [],
+      "otherCompleteOperations": 0,
+      "decision": {
+        "admittedOwners": 19,
+        "pair": null
+      },
+      "publishedSha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "semantic": "completed"
+    },
+    {
+      "arm": "contrast-implicit",
+      "package": "libtiff-4",
+      "budget": 6500,
+      "questionSha256": "90cbab269bda18d67d31a9308d5070864a4d7714d950859217aebf9eab5bae47",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 902,
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bodyBytes": 0,
+      "required": [
+        "pkg-config --shared --libs-only-l libtiff-4",
+        "pkg-config --static --libs-only-l libtiff-4"
+      ],
+      "delivered": [],
+      "otherCompleteOperations": 0,
+      "decision": {
+        "admittedOwners": 19,
+        "pair": null
+      },
+      "publishedSha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "semantic": "completed"
+    },
+    {
+      "arm": "contrast-implicit",
+      "package": "freetype2",
+      "budget": 6500,
+      "questionSha256": "856e9ffac6e4e09ae9f86529881e837af987224a51140c0aa898fbe0a5145768",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 918,
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bodyBytes": 0,
+      "required": [
+        "pkg-config --shared --libs-only-l freetype2",
+        "pkg-config --static --libs-only-l freetype2"
+      ],
+      "delivered": [],
+      "otherCompleteOperations": 0,
+      "decision": {
+        "admittedOwners": 19,
+        "pair": null
+      },
+      "publishedSha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "semantic": "completed"
+    },
+    {
+      "arm": "contrast-low2",
+      "package": "libpng16",
+      "budget": 6500,
+      "questionSha256": "fae45f625f82b8a4901956769fcde0b95d692d54fbe8eee54a9e8ecdb2ef3b66",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 1960,
+      "bodySha256": "7593007fdf9f3920731e595c8905ebb0d15d34ccf020b6b73f97c92de97ffb8a",
+      "bodyBytes": 5981,
+      "required": [
+        "pkg-config --shared --libs-only-l libpng16",
+        "pkg-config --static --libs-only-l libpng16"
+      ],
+      "delivered": [
+        "pkg-config --shared --libs-only-l libpng16",
+        "pkg-config --static --libs-only-l libpng16"
+      ],
+      "otherCompleteOperations": 0,
+      "decision": {
+        "admittedOwners": 19,
+        "pair": [
+          "v10422628375469020571",
+          "v7696142028668181561"
+        ]
+      },
+      "publishedSha256": "a5c5c2d4c0d29ef8b4f25a66637bf4deefa9484d1de6793091696a0c709b62c8",
+      "semantic": "completed"
+    },
+    {
+      "arm": "contrast-low2",
+      "package": "libtiff-4",
+      "budget": 6500,
+      "questionSha256": "f5b7bf06d86023bdbf26c9122f6f19aeee20a789cd7acd7ee2caf8c3c2fdd475",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 915,
+      "bodySha256": "a3fad167469de196795a8bf84dfff3fc33f2027e4d78b6a65f14d39812108b0c",
+      "bodyBytes": 6035,
+      "required": [
+        "pkg-config --shared --libs-only-l libtiff-4",
+        "pkg-config --static --libs-only-l libtiff-4"
+      ],
+      "delivered": [
+        "pkg-config --shared --libs-only-l libtiff-4",
+        "pkg-config --static --libs-only-l libtiff-4"
+      ],
+      "otherCompleteOperations": 0,
+      "decision": {
+        "admittedOwners": 19,
+        "pair": [
+          "v9237604626425082528",
+          "v11722391540081199053"
+        ]
+      },
+      "publishedSha256": "59d2ab08f6b32324c6d1ad548d3b854e91a364c2b4a3964ef837227b4d1ab19f",
+      "semantic": "completed"
+    },
+    {
+      "arm": "contrast-low2",
+      "package": "freetype2",
+      "budget": 6500,
+      "questionSha256": "4a5a71f67944dc8cabe0599a664c2d2482798e3ad13c24e6673200e64eb6699a",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 955,
+      "bodySha256": "be26aa1e1b6abb17ea08b6e29478852f0d386247a8729d40bd57cef0eb038ba8",
+      "bodyBytes": 6042,
+      "required": [
+        "pkg-config --shared --libs-only-l freetype2",
+        "pkg-config --static --libs-only-l freetype2"
+      ],
+      "delivered": [
+        "pkg-config --shared --libs-only-l freetype2",
+        "pkg-config --static --libs-only-l freetype2"
+      ],
+      "otherCompleteOperations": 0,
+      "decision": {
+        "admittedOwners": 19,
+        "pair": [
+          "v15824611385216684985",
+          "v4637829208129566309"
+        ]
+      },
+      "publishedSha256": "f4f547d67f430524e019880f5de5cbbc3d6ae7dd542355058ecf961badae30c7",
+      "semantic": "completed"
+    },
+    {
+      "arm": "control-low2",
+      "package": "libpng16",
+      "budget": 6500,
+      "questionSha256": "fae45f625f82b8a4901956769fcde0b95d692d54fbe8eee54a9e8ecdb2ef3b66",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 2074,
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bodyBytes": 0,
+      "required": [
+        "pkg-config --shared --libs-only-l libpng16",
+        "pkg-config --static --libs-only-l libpng16"
+      ],
+      "delivered": [],
+      "otherCompleteOperations": 0,
+      "decision": null,
+      "publishedSha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "semantic": "completed"
+    },
+    {
+      "arm": "control-low2",
+      "package": "libtiff-4",
+      "budget": 6500,
+      "questionSha256": "f5b7bf06d86023bdbf26c9122f6f19aeee20a789cd7acd7ee2caf8c3c2fdd475",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 931,
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bodyBytes": 0,
+      "required": [
+        "pkg-config --shared --libs-only-l libtiff-4",
+        "pkg-config --static --libs-only-l libtiff-4"
+      ],
+      "delivered": [],
+      "otherCompleteOperations": 0,
+      "decision": null,
+      "publishedSha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "semantic": "completed"
+    },
+    {
+      "arm": "control-low2",
+      "package": "freetype2",
+      "budget": 6500,
+      "questionSha256": "4a5a71f67944dc8cabe0599a664c2d2482798e3ad13c24e6673200e64eb6699a",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 902,
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bodyBytes": 0,
+      "required": [
+        "pkg-config --shared --libs-only-l freetype2",
+        "pkg-config --static --libs-only-l freetype2"
+      ],
+      "delivered": [],
+      "otherCompleteOperations": 0,
+      "decision": null,
+      "publishedSha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "semantic": "completed"
+    },
+    {
+      "arm": "control-full2",
+      "package": "libpng16",
+      "budget": 120000,
+      "questionSha256": "fae45f625f82b8a4901956769fcde0b95d692d54fbe8eee54a9e8ecdb2ef3b66",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 1939,
+      "bodySha256": "e51834bbd213e3225df8d6e15c6242a835e5ad3c2746af8ea76b9088d572a3c6",
+      "bodyBytes": 22333,
+      "required": [
+        "pkg-config --shared --libs-only-l libpng16",
+        "pkg-config --static --libs-only-l libpng16"
+      ],
+      "delivered": [
+        "pkg-config --shared --libs-only-l libpng16",
+        "pkg-config --static --libs-only-l libpng16"
+      ],
+      "otherCompleteOperations": 16,
+      "decision": null,
+      "publishedSha256": "46b4da8023619b6cb82c9ec13eef981d8b0d5ea639993afdd700a1c87234f140",
+      "semantic": "completed"
+    },
+    {
+      "arm": "control-full2",
+      "package": "libtiff-4",
+      "budget": 120000,
+      "questionSha256": "f5b7bf06d86023bdbf26c9122f6f19aeee20a789cd7acd7ee2caf8c3c2fdd475",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 926,
+      "bodySha256": "3ec2ca045d87a235b4e491addcfc091fccb2bb0436428d2cb341a758d774a5ad",
+      "bodyBytes": 22344,
+      "required": [
+        "pkg-config --shared --libs-only-l libtiff-4",
+        "pkg-config --static --libs-only-l libtiff-4"
+      ],
+      "delivered": [
+        "pkg-config --shared --libs-only-l libtiff-4",
+        "pkg-config --static --libs-only-l libtiff-4"
+      ],
+      "otherCompleteOperations": 16,
+      "decision": null,
+      "publishedSha256": "8fd25359ef83609bf8bbe8f63a87f74b741f998c38bbeb99779b8cfc6615e3f2",
+      "semantic": "completed"
+    },
+    {
+      "arm": "control-full2",
+      "package": "freetype2",
+      "budget": 120000,
+      "questionSha256": "4a5a71f67944dc8cabe0599a664c2d2482798e3ad13c24e6673200e64eb6699a",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 918,
+      "bodySha256": "7e1c1ca48f1343d5239999f723524d2a40edfa8a5a6248b1b5c318bb8351a48d",
+      "bodyBytes": 20399,
+      "required": [
+        "pkg-config --shared --libs-only-l freetype2",
+        "pkg-config --static --libs-only-l freetype2"
+      ],
+      "delivered": [
+        "pkg-config --shared --libs-only-l freetype2",
+        "pkg-config --static --libs-only-l freetype2"
+      ],
+      "otherCompleteOperations": 16,
+      "decision": null,
+      "publishedSha256": "53b1357fb339ff6e267bec4cfb8a949dc56ff9e55996a48f548832031bcb2ae8",
+      "semantic": "completed"
+    },
+    {
+      "arm": "contrast-full2",
+      "package": "libpng16",
+      "budget": 120000,
+      "questionSha256": "fae45f625f82b8a4901956769fcde0b95d692d54fbe8eee54a9e8ecdb2ef3b66",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 1912,
+      "bodySha256": "7593007fdf9f3920731e595c8905ebb0d15d34ccf020b6b73f97c92de97ffb8a",
+      "bodyBytes": 5981,
+      "required": [
+        "pkg-config --shared --libs-only-l libpng16",
+        "pkg-config --static --libs-only-l libpng16"
+      ],
+      "delivered": [
+        "pkg-config --shared --libs-only-l libpng16",
+        "pkg-config --static --libs-only-l libpng16"
+      ],
+      "otherCompleteOperations": 0,
+      "decision": {
+        "admittedOwners": 19,
+        "pair": [
+          "v10422628375469020571",
+          "v7696142028668181561"
+        ]
+      },
+      "publishedSha256": "a5c5c2d4c0d29ef8b4f25a66637bf4deefa9484d1de6793091696a0c709b62c8",
+      "semantic": "completed"
+    },
+    {
+      "arm": "contrast-full2",
+      "package": "libtiff-4",
+      "budget": 120000,
+      "questionSha256": "f5b7bf06d86023bdbf26c9122f6f19aeee20a789cd7acd7ee2caf8c3c2fdd475",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 922,
+      "bodySha256": "a3fad167469de196795a8bf84dfff3fc33f2027e4d78b6a65f14d39812108b0c",
+      "bodyBytes": 6035,
+      "required": [
+        "pkg-config --shared --libs-only-l libtiff-4",
+        "pkg-config --static --libs-only-l libtiff-4"
+      ],
+      "delivered": [
+        "pkg-config --shared --libs-only-l libtiff-4",
+        "pkg-config --static --libs-only-l libtiff-4"
+      ],
+      "otherCompleteOperations": 0,
+      "decision": {
+        "admittedOwners": 19,
+        "pair": [
+          "v9237604626425082528",
+          "v11722391540081199053"
+        ]
+      },
+      "publishedSha256": "59d2ab08f6b32324c6d1ad548d3b854e91a364c2b4a3964ef837227b4d1ab19f",
+      "semantic": "completed"
+    },
+    {
+      "arm": "contrast-full2",
+      "package": "freetype2",
+      "budget": 120000,
+      "questionSha256": "4a5a71f67944dc8cabe0599a664c2d2482798e3ad13c24e6673200e64eb6699a",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 914,
+      "bodySha256": "be26aa1e1b6abb17ea08b6e29478852f0d386247a8729d40bd57cef0eb038ba8",
+      "bodyBytes": 6042,
+      "required": [
+        "pkg-config --shared --libs-only-l freetype2",
+        "pkg-config --static --libs-only-l freetype2"
+      ],
+      "delivered": [
+        "pkg-config --shared --libs-only-l freetype2",
+        "pkg-config --static --libs-only-l freetype2"
+      ],
+      "otherCompleteOperations": 0,
+      "decision": {
+        "admittedOwners": 19,
+        "pair": [
+          "v15824611385216684985",
+          "v4637829208129566309"
+        ]
+      },
+      "publishedSha256": "f4f547d67f430524e019880f5de5cbbc3d6ae7dd542355058ecf961badae30c7",
+      "semantic": "completed"
+    },
+    {
+      "arm": "contrast-full-implicit",
+      "package": "libpng16",
+      "budget": 120000,
+      "questionSha256": "519097d9a03248ef31299be2642368c76980e7c220ff35cd5f5db385da9f1fcf",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 1921,
+      "bodySha256": "a1c6291ca68ec8d9dd8605e0e8db0405f0560306375332a36cb2f1611380c146",
+      "bodyBytes": 22434,
+      "required": [
+        "pkg-config --shared --libs-only-l libpng16",
+        "pkg-config --static --libs-only-l libpng16"
+      ],
+      "delivered": [
+        "pkg-config --shared --libs-only-l libpng16",
+        "pkg-config --static --libs-only-l libpng16"
+      ],
+      "otherCompleteOperations": 16,
+      "decision": {
+        "admittedOwners": 19,
+        "pair": null
+      },
+      "publishedSha256": "989b5302b9efb160aff88d1880ece1dd57315fa459d428b0727c66f3dd4a5c8b",
+      "semantic": "completed"
+    },
+    {
+      "arm": "contrast-full-implicit",
+      "package": "libtiff-4",
+      "budget": 120000,
+      "questionSha256": "90cbab269bda18d67d31a9308d5070864a4d7714d950859217aebf9eab5bae47",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 925,
+      "bodySha256": "e62a027309b4f8babad578e43ebde7bf28055a8ec69ac45147a1dd1c9ec48c99",
+      "bodyBytes": 22447,
+      "required": [
+        "pkg-config --shared --libs-only-l libtiff-4",
+        "pkg-config --static --libs-only-l libtiff-4"
+      ],
+      "delivered": [
+        "pkg-config --shared --libs-only-l libtiff-4",
+        "pkg-config --static --libs-only-l libtiff-4"
+      ],
+      "otherCompleteOperations": 16,
+      "decision": {
+        "admittedOwners": 19,
+        "pair": null
+      },
+      "publishedSha256": "f8c0c225647e7c67b7fd62da078da4035593b237b8536173663df3fec3e16ded",
+      "semantic": "completed"
+    },
+    {
+      "arm": "contrast-full-implicit",
+      "package": "freetype2",
+      "budget": 120000,
+      "questionSha256": "856e9ffac6e4e09ae9f86529881e837af987224a51140c0aa898fbe0a5145768",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 928,
+      "bodySha256": "8083ffe919aa408a67b898a466a5d668aa87d9f915dbb9e843ee9d1f9cdb26e2",
+      "bodyBytes": 20846,
+      "required": [
+        "pkg-config --shared --libs-only-l freetype2",
+        "pkg-config --static --libs-only-l freetype2"
+      ],
+      "delivered": [
+        "pkg-config --shared --libs-only-l freetype2",
+        "pkg-config --static --libs-only-l freetype2"
+      ],
+      "otherCompleteOperations": 16,
+      "decision": {
+        "admittedOwners": 19,
+        "pair": null
+      },
+      "publishedSha256": "f132569f191e8f2fca0dff9cc58391a3aa142ac417389120adab77c97df4b839",
+      "semantic": "completed"
+    },
+    {
+      "arm": "control-full-implicit",
+      "package": "libpng16",
+      "budget": 120000,
+      "questionSha256": "519097d9a03248ef31299be2642368c76980e7c220ff35cd5f5db385da9f1fcf",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 1926,
+      "bodySha256": "a1c6291ca68ec8d9dd8605e0e8db0405f0560306375332a36cb2f1611380c146",
+      "bodyBytes": 22434,
+      "required": [
+        "pkg-config --shared --libs-only-l libpng16",
+        "pkg-config --static --libs-only-l libpng16"
+      ],
+      "delivered": [
+        "pkg-config --shared --libs-only-l libpng16",
+        "pkg-config --static --libs-only-l libpng16"
+      ],
+      "otherCompleteOperations": 16,
+      "decision": null,
+      "publishedSha256": "989b5302b9efb160aff88d1880ece1dd57315fa459d428b0727c66f3dd4a5c8b",
+      "semantic": "completed"
+    },
+    {
+      "arm": "control-full-implicit",
+      "package": "libtiff-4",
+      "budget": 120000,
+      "questionSha256": "90cbab269bda18d67d31a9308d5070864a4d7714d950859217aebf9eab5bae47",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 930,
+      "bodySha256": "e62a027309b4f8babad578e43ebde7bf28055a8ec69ac45147a1dd1c9ec48c99",
+      "bodyBytes": 22447,
+      "required": [
+        "pkg-config --shared --libs-only-l libtiff-4",
+        "pkg-config --static --libs-only-l libtiff-4"
+      ],
+      "delivered": [
+        "pkg-config --shared --libs-only-l libtiff-4",
+        "pkg-config --static --libs-only-l libtiff-4"
+      ],
+      "otherCompleteOperations": 16,
+      "decision": null,
+      "publishedSha256": "f8c0c225647e7c67b7fd62da078da4035593b237b8536173663df3fec3e16ded",
+      "semantic": "completed"
+    },
+    {
+      "arm": "control-full-implicit",
+      "package": "freetype2",
+      "budget": 120000,
+      "questionSha256": "856e9ffac6e4e09ae9f86529881e837af987224a51140c0aa898fbe0a5145768",
+      "sourceRoot": "88309e8bdacf1158a1c2b17d5e2e50ceaeb8c207ebc26f49a62f2cac8fc4cafa",
+      "hookMs": 905,
+      "bodySha256": "8083ffe919aa408a67b898a466a5d668aa87d9f915dbb9e843ee9d1f9cdb26e2",
+      "bodyBytes": 20846,
+      "required": [
+        "pkg-config --shared --libs-only-l freetype2",
+        "pkg-config --static --libs-only-l freetype2"
+      ],
+      "delivered": [
+        "pkg-config --shared --libs-only-l freetype2",
+        "pkg-config --static --libs-only-l freetype2"
+      ],
+      "otherCompleteOperations": 16,
+      "decision": null,
+      "publishedSha256": "f132569f191e8f2fca0dff9cc58391a3aa142ac417389120adab77c97df4b839",
+      "semantic": "completed"
+    }
+  ]
+}
