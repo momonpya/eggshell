@@ -303,7 +303,13 @@ private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := f
       require (logged.getObjValD "receipt" == toJson entry.fileName) "foreign window receipt"
       windowReceipt := logged.getObjValD "data"
   let #[receipt] := receipts | throw (IO.userError "ambiguous traversal receipt")
-  if !windows then require (receipt.getObjValD "complete" == toJson true) "incomplete traversal"
+  let complete ← IO.ofExcept (receipt.getObjValAs? Bool "complete")
+  if !windows && !complete then
+    -- A truncated walk can still bound what every stored operation could
+    -- supply. Keep the admitted set tied to the actual, empty receipt.
+    require (operationChannel.isSome &&
+      receipt.getObjValD "offers" == Json.arr #[] && receipt.getObjValD "bundles" == Json.arr #[])
+      "incomplete traversal"
   let mut located := #[]
   for bundle in ← IO.ofExcept (receipt.getObjValAs? (Array Json) "bundles") do
     if bundle.getObjValD "located" == toJson true then
@@ -329,7 +335,7 @@ private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := f
     require ((← DB.PageMap.pin (root / "work.egg")).head == source.head) "publication moved during source audit"
     IO.println (Json.mkObj [("topic",result.getObjValD "topic"),("sourceRoot",result.getObjValD "sourceRoot"),
       ("promptSha256",result.getObjValD "promptSha256"),("bodySha256",result.getObjValD "bodySha256"),
-      ("actual",result.getObjValD "coverage"),("measures",measures)]).compress
+      ("actual",result.getObjValD "coverage"),("completeGraph",toJson complete),("measures",measures)]).compress
     return
   if alignment then
     let domain ← alignmentDomain source receipt docs identities ready.registry reads frozen
