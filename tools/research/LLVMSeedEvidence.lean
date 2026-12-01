@@ -1,4 +1,5 @@
 import Eggshell.SynapseLive
+import Eggshell.ConsumedWindows
 import Eggshell.CanonicalSourceCache
 import Eggshell.CanonicalSourceDelivery
 import tools.SourceWindow
@@ -210,7 +211,70 @@ private def traceWindowStage (slots : Array (String × Array Nat)) (docs : Std.H
   return Json.mkObj [("owners",toJson slots.size),("slots",toJson (slots.map (·.2.size)).sum),
     ("originalChars",toJson (raw.map (fun r => r.last-r.first+1)).sum),("units",toJson units)]
 
-private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := false) : IO Unit := do
+private def consumerSourcePacket (consumers : Std.HashSet Occurrence) (registry : CanonicalSource.Registry)
+    (database : String) (docs : Array Document) (reads : Array Read) (frozen : RequiredDelivery.Frozen) : IO Json := do
+  let mut rows := #[]
+  for row in registry.store do
+    let origins := row.origins.filter (fun o => o.binding.database == database && consumers.contains o.occurrence)
+    unless origins.isEmpty do rows := rows.push {row with origins}
+  let part : CanonicalSource.Delivery.Part := {rows := ← IO.ofExcept (CanonicalSource.Delivery.merge rows)}
+  let body := part.render
+  let seen := presented body docs reads
+  let complete := seen.ranges ++ (reads.filter (fun r => seen.coversBinding r.binding)).map (·.source)
+  let fileRanges := part.rows.map fun row => Range.mk (.file row.key.file) row.key.line row.key.line
+  return Json.mkObj [("rows",toJson part.rows.size),("chars",toJson body.length),("bytes",toJson body.utf8ByteSize),
+    ("bodySha256",toJson (Sha256.hex body.toUTF8)),("coverage",toJson (RequiredDelivery.assess frozen complete)),
+    ("fileRangeCoverage",toJson (RequiredDelivery.assess frozen fileRanges))]
+
+private def alignmentDomain (source : DB.PageMap.Snapshot) (receipt : Json)
+    (docs : Array Document) (ids : Std.HashMap String Original)
+    (registry : CanonicalSource.Registry) (reads : Array Read) (frozen : RequiredDelivery.Frozen) : IO Json := do
+  let some links ← ConsumedWindows.openAt? source | throw (IO.userError "no matching alignment index")
+  let some graph ← Index.openShared? source | throw (IO.userError "no matching consumption index")
+  let mut evidence : Std.HashSet String := {}
+  for entry in ← IO.ofExcept (receipt.getObjValAs? (Array Json) "offers") do
+    let offer := entry.getObjValD "offer"
+    if offer.getObjValD "kind" != toJson "consumption" then continue
+    let id ← IO.ofExcept (offer.getObjValAs? String "evidence")
+    evidence := evidence.insert id
+  let tables ← links.foldRange ⟨"0","g"⟩ (fun (admitted,total) (id,value) => do
+    let some bytes := value | return (admitted,total)
+    let some text := String.fromUTF8? bytes | throw (IO.userError "invalid alignment posting")
+    let mut admitted := admitted
+    let mut total := total
+    for link in ← IO.ofExcept (Json.parse text >>= fromJson? (α := Array ConsumedWindows.Link)) do
+      total := total.insert link.consumer (link.toSlot :: total.getD link.consumer [])
+      if evidence.contains id then
+        admitted := admitted.insert link.consumer (link.toSlot :: admitted.getD link.consumer [])
+    return (admitted,total)) (({} : Std.HashMap String (List Nat)),({} : Std.HashMap String (List Nat)))
+  let docsById := Std.HashMap.ofList (docs.toList.map fun d => (d.owner,d))
+  let mut producers : Std.HashSet Occurrence := {}
+  let mut consumers : Std.HashSet Occurrence := {}
+  let mut resolved : Std.HashSet String := {}
+  for doc in docs do
+    for occurrence in doc.occurrences do
+      let found ← graph.lookup (.consumer occurrence) 65536 ((← IO.monoMsNow)+30000)
+      require found.complete "incomplete consumer audit"
+      for e in found.checked do
+        if !evidence.contains e.identity then continue
+        let .consumed edge := e.fact | throw (IO.userError "unwitnessed consumption")
+        producers := producers.insert edge.producer
+        consumers := consumers.insert edge.consumer
+        resolved := resolved.insert e.identity
+  require (resolved.size == evidence.size) "admitted edge missing from immutable graph"
+  let allWindows := fun (occurrences : Std.HashSet Occurrence) => docs.filterMap fun d => do
+    guard (d.occurrences.any occurrences.contains)
+    let count := (max 1 ((d.workText.getD "").length+1+(d.source.getD "").length)+383)/384
+    return (d.owner,Array.range count)
+  let assess := fun slots => traceWindowStage slots docsById ids registry frozen
+  let selected := fun (table : Std.HashMap String (List Nat)) =>
+    table.toArray.map fun (owner,ns) => (owner,(hashDistinct ns).toArray)
+  return Json.mkObj [("facts",toJson resolved.size),
+    ("consumerSourcePacket",← consumerSourcePacket consumers registry source.head.identity docs reads frozen),
+    ("allAlignedWindows",← assess (selected tables.1)),("allPublishedLinks",← assess (selected tables.2)),
+    ("allProducerWindows",← assess (allWindows producers)),("allConsumerWindows",← assess (allWindows consumers))]
+
+private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := false) (alignment : Bool := false) : IO Unit := do
   let source ← DB.PageMap.pin (root / "work.egg")
   let audit ← jsonFile report
   require (audit.getObjValD "head" == toJson source.head) "frozen evidence belongs to another publication"
@@ -252,6 +316,12 @@ private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := f
   let delivered := shown.ranges ++ (reads.filter (fun row => shown.coversBinding row.binding)).map (·.source)
   require (toJson (RequiredDelivery.assess frozen delivered) == result.getObjValD "coverage") "delivery replay differs"
   let some ready ← CanonicalSource.Cache.openShared? source | throw (IO.userError "source index unavailable")
+  if alignment then
+    let domain ← alignmentDomain source receipt docs identities ready.registry reads frozen
+    require ((← DB.PageMap.pin (root / "work.egg")).head == source.head) "source changed during audit"
+    IO.println (Json.mkObj [("topic",result.getObjValD "topic"),("sourceRoot",result.getObjValD "sourceRoot"),
+      ("bodySha256",result.getObjValD "bodySha256"),("actual",result.getObjValD "coverage"),("domain",domain)]).compress
+    return
   if windows then
     require (windowReceipt.getObjValD "publications" == toJson #[source.head.root.map (·.checksum)]) "window receipt belongs to other publications"
     let documents := Std.HashMap.ofList (docs.toList.map (fun doc => (doc.owner,doc)))
@@ -372,6 +442,8 @@ def main (args : List String) : IO Unit := do
     return
   if let ["window-trace",trial,report,cell] := args then
     return ← fileDeliveryTrace (.mk trial) (.mk report) (.mk cell) true
+  if let ["alignment-domain",trial,report,cell] := args then
+    return ← fileDeliveryTrace (.mk trial) (.mk report) (.mk cell) false true
   if let ["packet-witness",trial,cellPath] := args then
     let cell := FilePath.mk cellPath
     let source ← DB.PageMap.pin (FilePath.mk trial / "work.egg")
