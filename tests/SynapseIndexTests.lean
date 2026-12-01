@@ -88,6 +88,36 @@ private def bounded (root : System.FilePath) : IO Unit := do
   check (complete.complete && complete.facts.size == 1000) "complete lookup lost coquotation incidence"
   IO.println s!"bounded posting scan pages={result.postingPages}; full posting scan pages={complete.postingPages}"
 
+private def citationReplay (root : System.FilePath) : IO Unit := do
+  let db ← DB.PageMap.create (root / "citations.egg") "project"
+  let query := String.ofList (List.replicate 64 'b')
+  let cited := fun (ordinal : Nat) (range : Range) => Fact.used
+    {event := ⟨occurrence "answer",ordinal,none⟩,query,source := range,kind := .deliveredThenCited}
+  let a := source 1 2
+  let b := source 9 10
+  let old := cited 3 a
+  let cache ← Index.prepare db .user .usage
+  let _ ← DB.PageMap.withWriter cache fun writer => do
+    let .used usage := old | throw (IO.userError "expected usage")
+    writer.put ("event:" ++ Index.contentKey usage.event) (some (← Index.checkedBytes usage))
+    writer.put (Index.factName old) (some (← Index.checkedBytes old))
+    for key in Index.addresses old do
+      let posting : Index.Posting := ⟨key,Index.contentKey old⟩
+      writer.put (Index.postingName key old) (some (← Index.checkedBytes posting))
+  let pinned ← DB.PageMap.pin cache.directory
+  let previous ← Index.allFacts pinned
+  let _ ← Index.replace db .user .usage (previous ++ #[cited 0 b,cited 1 a])
+  let once ← needReader db .user .usage
+  let _ ← Index.publishDelta db .user .usage (some db.head) {added := #[cited 1 b,cited 0 a]}
+  let twice ← needReader db .user .usage
+  let result ← lookup twice (.query query)
+  let graph ← IO.ofExcept (Graph.ofFacts (previous ++ result.facts))
+  check (result.complete && result.facts.size == 2 && once.index.head == twice.index.head &&
+    (graph.usageCounts a).deliveredThenCited == 1 && (graph.usageCounts b).deliveredThenCited == 1)
+    "citation enumeration order changed the published votes"
+  check ((← Index.allFacts pinned) == #[old] && (← Index.allFacts twice.index).size == 2)
+    "replacement damaged the pinned generation or kept duplicate legacy votes"
+
 private def privacy (root : System.FilePath) : IO Unit := do
   let snapshot ← DB.PageMap.create (root / "readonly.egg") "source-authority"
   let usage : Fact := .used {
@@ -158,5 +188,6 @@ def main (args : List String) : IO Unit := do
   basics root
   bounded root
   privacy root
+  citationReplay root
   filesystemReadOnly root
   IO.println "native synaptic index checks passed: atomic delta, idempotence, bounded reads, source invalidation, private usage and cross-chat reuse"
