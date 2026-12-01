@@ -2,6 +2,12 @@
 
 ## 現在地
 
+### 新規チャットの初回本文でLLVMの保存済み原文17/17件を確認（2026-12-01）
+
+warm時に保存した原文範囲を、推薦された回答の引用と、すでに原文に現れた質問の識別子から引く候補を実フックに接続した。LLVM seedの出版69を各題材ごとに独立した新規チャット2つから照会し、必要な原文が題材順に5/5・7/7・5/5件、初回本文に入った。元のseedに完全な原文がない2項目は分母に含めていない。6回とも意味検索が完了し、8.415〜9.042秒、同一題材の本文はバイト一致した。[6回の実測](https://github.com/momonpya/eggshell/blob/9e0cbb09/docs/candidates/initial-source-block-delivery/first-hooks.json)
+
+続いて書き込み可能な同じseedのコピーを使い、Luna/xhighで題材1の1周目を実行した。アプリが受け取った初回本文は上の5/5件の本文と一致し、入力と出力の合計は462,758トークン、25フックはすべて期限内だった。両周の対照比較と回答品質、共有DBでのチーム負荷の合格は未確認。[候補の実回答記録](https://github.com/momonpya/eggshell/blob/e68f076b/docs/candidates/initial-source-block-delivery/r0-pass1-topic1-candidate.json)・[固定した比較条件](https://github.com/momonpya/eggshell/tree/f228555b/docs/candidates/initial-source-block-delivery)
+
 ### LLVM seedの原文範囲の索引と、実配送との差（2026-12-01）
 
 プロジェクトDBの warm 時に、指紋付きのファイルで連続して観測した原文のまとまりを索引に保存する候補をpushした。読み手は同じ出版に固定した索引から、引用や質問の手掛かりを含む範囲を引ける。4,940行のLLVM seedで索引は34,807バイト、原文キャッシュの構築は425 ms、再warmは99 msだった。3題材とも引用・質問の各経路で独立した全走査と同じ行集合を取得した。小規模な試験では更新前からの読み手、別の指紋、更新中断後の再構築も検査した。[候補実装・取得結果](https://github.com/momonpya/eggshell/tree/b957f8e8/docs/candidates/prepared-source-blocks)
