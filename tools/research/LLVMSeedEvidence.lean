@@ -1,5 +1,6 @@
 import Eggshell.SynapseLive
 import Eggshell.CanonicalSourceCache
+import Eggshell.CanonicalSourceDelivery
 import tools.research.OriginalEvidence
 import tools.research.StudyAccounting
 
@@ -158,7 +159,97 @@ private def fileIndexCoverage (root report : FilePath) : IO Unit := do
   IO.println (Json.mkObj [("sourceRoot",toJson (source.head.root.map (·.checksum))),("rows",toJson ranges.size),
     ("payloadSha256",toJson ready.metadata.payload),("topics",toJson topics)]).compress
 
+
+private def fileDeliveryTrace (root report cell : FilePath) : IO Unit := do
+  let source ← DB.PageMap.pin (root / "work.egg")
+  let audit ← jsonFile report
+  require (audit.getObjValD "head" == toJson source.head) "frozen evidence belongs to another publication"
+  let result ← jsonFile (cell / "result.json")
+  require (result.getObjValD "sourceRoot" == toJson (source.head.root.map (·.checksum))) "foreign hook result"
+  let some topic := (← IO.ofExcept (audit.getObjValAs? (Array Json) "topics")).find?
+    (fun t => t.getObjValD "topic" == result.getObjValD "topic") | throw (IO.userError "unknown topic")
+  let frozen ← IO.ofExcept (topic.getObjValAs? RequiredDelivery.Frozen "items")
+  let body ← IO.FS.readFile (cell / "body.txt")
+  require (toJson (Sha256.hex body.toUTF8) == result.getObjValD "bodySha256") "altered body"
+  let mut receipts := #[]
+  for entry in ← (cell / "reader/receipts").readDir do
+    if !(← (entry.path / "synaptic-delivery.json").pathExists) then continue
+    let published := (← jsonFile (entry.path / "published.json")).getObjValD "data"
+    let raw ← IO.ofExcept (published.getObjValAs? String "output")
+    let stdout ← IO.ofExcept (Json.parse raw)
+    require (published.getObjValD "sha256" == toJson (Sha256.hex raw.toUTF8) &&
+      (stdout.getObjValD "hookSpecificOutput").getObjValD "additionalContext" == toJson body) "foreign published body"
+    receipts := receipts.push ((← jsonFile (entry.path / "synaptic-delivery.json")).getObjValD "data")
+  let #[receipt] := receipts | throw (IO.userError "ambiguous traversal receipt")
+  require (receipt.getObjValD "complete" == toJson true) "incomplete traversal"
+  let mut located := #[]
+  for bundle in ← IO.ofExcept (receipt.getObjValAs? (Array Json) "bundles") do
+    if bundle.getObjValD "located" == toJson true then
+      located := located ++ (← IO.ofExcept (bundle.getObjValAs? (Array Range) "members"))
+  let (docs,reads) ← originalDocuments source
+  let identities := docs.foldl (fun found doc => match doc.source with
+    | some raw => found.insert doc.owner (ObservationContext.originalSubject doc.work raw)
+    | none => found) ({} : Std.HashMap String Original)
+  let mut reads := reads
+  for binding in ← IO.ofExcept (topic.getObjValAs? (Array Json) "bindings") do
+    reads := reads.push (← IO.ofExcept (binding.getObjValAs? Read "read"))
+  let shown := presented body docs reads
+  let delivered := shown.ranges ++ (reads.filter (fun row => shown.coversBinding row.binding)).map (·.source)
+  require (toJson (RequiredDelivery.assess frozen delivered) == result.getObjValD "coverage") "delivery replay differs"
+  let some ready ← CanonicalSource.Cache.openShared? source | throw (IO.userError "source index unavailable")
+  let mut items := #[]
+  for unit in frozen.units do
+    let locatedAlternatives := unit.alternatives.map fun path => Json.mkObj [
+      ("subject",toJson (if path.file?.isSome then "file" else "original-output")),
+      ("touched",toJson (located.any (fun q => path.subject == q.subject && path.first ≤ q.last && q.first ≤ path.last))),
+      ("complete",toJson (covered path located))]
+    let mut alternatives := #[]
+    for target in unit.alternatives do
+      let some file := target.file? | continue
+      let some block := ready.registry.resolve? target | throw (IO.userError "frozen file interval missing from registry")
+      let mut owned := #[]
+      let mut reached := #[]
+      let mut touched := #[]
+      let mut inBody := #[]
+      let mut owners : Std.HashSet String := {}
+      for row in block.rows do
+        let atFile := Range.mk (.file file) row.key.line row.key.line
+        let mut paths := #[atFile]
+        for origin in row.origins do
+          let some id := identities[origin.binding.owner]? | throw (IO.userError "unknown row origin")
+          paths := paths.push (Range.original id origin.binding.first origin.binding.limit)
+          owners := owners.insert origin.binding.owner
+        if row.origins.any (fun o => shown.bindings.any (fun (owner,_,_) => owner == o.binding.owner)) then
+          owned := owned.push row.key.line
+        if paths.any (fun path => covered path located) then reached := reached.push row.key.line
+        if paths.any (fun p => located.any (fun q => p.subject == q.subject && p.first ≤ q.last && q.first ≤ p.last)) then
+          touched := touched.push row.key.line
+        if covered atFile delivered || row.origins.any (fun o => shown.coversBinding o.binding) then
+          inBody := inBody.push row.key.line
+      alternatives := alternatives.push (Json.mkObj [("file",toJson file),("first",toJson target.first),("last",toJson target.last),
+        ("owners",toJson owners.toArray.qsortOrd),("linesFromRepresentedOwners",toJson owned),
+        ("linesTouchedByLocatedBundles",toJson touched),("wholeLinesInLocatedBundles",toJson reached),
+        ("wholeFileLinesInBody",toJson inBody)])
+    items := items.push (Json.mkObj [("names",toJson unit.names),("delivered",toJson (unit.alternatives.any (fun r => covered r delivered))),
+      ("locatedAlternatives",toJson locatedAlternatives),("fileAlternatives",toJson alternatives)])
+  let witnessed := Std.HashSet.ofArray (shown.bindings.map (·.1))
+  let mut pool := #[]
+  for row in ready.registry.store do
+    let some origin := row.origins.find? (fun o => witnessed.contains o.binding.owner) | continue
+    pool := pool.push {row with origins := #[origin]}
+  let frame : CanonicalSource.Delivery.Part := {rows := ← IO.ofExcept (CanonicalSource.Delivery.merge pool)}
+  let rendered := frame.render
+  let poolRanges := pool.map fun row => Range.mk (.file row.key.file) row.key.line row.key.line
+  let fullReads := Json.mkObj [("verifiedBodyOwners",toJson witnessed.size),("rows",toJson pool.size),
+    ("frameChars",toJson rendered.length),("frameBytes",toJson rendered.utf8ByteSize),
+    ("representedUnits",toJson (frozen.units.countP fun unit => unit.alternatives.any (fun r => covered r poolRanges)))]
+  require ((← DB.PageMap.pin (root / "work.egg")).head == source.head) "publication changed during replay"
+  IO.println (Json.mkObj [("topic",result.getObjValD "topic"),("sourceRoot",result.getObjValD "sourceRoot"),
+    ("bodySha256",result.getObjValD "bodySha256"),("allFileRowsOfRepresentedOwners",fullReads),("items",toJson items)]).compress
+
 def main (args : List String) : IO Unit := do
+  if let ["file-delivery-trace",trial,report,cell] := args then
+    return ← fileDeliveryTrace (.mk trial) (.mk report) (.mk cell)
   if let ["file-index-coverage",trial,report] := args then
     return ← fileIndexCoverage (.mk trial) (.mk report)
   if let ["interrupted-prefix",trial,workspace,references] := args then
