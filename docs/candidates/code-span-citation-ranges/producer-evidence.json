@@ -1,0 +1,302 @@
+{
+  "design": "Native offline source frames. Names, options, citations and consumption were resolved before opening frozen labels. Source-only costs exclude control and Work text.",
+  "topics": [
+    {
+      "topic": 2,
+      "bodySha256": "45e92ecf605a185e332f7f30267ec5932a4dc265feb184c71a9829043b65363b",
+      "actual": {
+        "targetPercent": 98,
+        "targetMet": false,
+        "missing": [
+          [
+            "dumpmachine-reports-toolchain-triple"
+          ]
+        ],
+        "initiallyUnavailable": [],
+        "eligible": 7,
+        "delivered": 6
+      },
+      "sourceFrames": [
+        {
+          "verified": 1816,
+          "sourceOnlyCoverage": {
+            "targetPercent": 98,
+            "targetMet": false,
+            "missing": [
+              [
+                "dumpmachine-reports-toolchain-triple"
+              ]
+            ],
+            "initiallyUnavailable": [],
+            "eligible": 7,
+            "delivered": 6
+          },
+          "sourceChars": 91010,
+          "rows": 1816,
+          "coverage": {
+            "targetPercent": 98,
+            "targetMet": false,
+            "missing": [
+              [
+                "dumpmachine-reports-toolchain-triple"
+              ]
+            ],
+            "initiallyUnavailable": [],
+            "eligible": 7,
+            "delivered": 6
+          },
+          "combinedChars": 210472,
+          "channel": "standalone",
+          "appendixBytes": 91010
+        },
+        {
+          "verified": 1060,
+          "sourceOnlyCoverage": {
+            "targetPercent": 98,
+            "targetMet": false,
+            "missing": [
+              [
+                "toolchain-cache-key"
+              ],
+              [
+                "tracked-input-language"
+              ],
+              [
+                "complete-hlsl-branch-scope"
+              ],
+              [
+                "mode-before-parse-and-config"
+              ],
+              [
+                "clang-cl-pass-through-reparse"
+              ],
+              [
+                "default-toolchain-selection"
+              ]
+            ],
+            "initiallyUnavailable": [],
+            "eligible": 7,
+            "delivered": 1
+          },
+          "sourceChars": 61241,
+          "rows": 1060,
+          "coverage": {
+            "targetPercent": 98,
+            "targetMet": true,
+            "missing": [],
+            "initiallyUnavailable": [],
+            "eligible": 7,
+            "delivered": 7
+          },
+          "combinedChars": 180703,
+          "channel": "rowsUsedFromDisplayedWork",
+          "appendixBytes": 61241
+        },
+        {
+          "verified": 2737,
+          "sourceOnlyCoverage": {
+            "targetPercent": 98,
+            "targetMet": true,
+            "missing": [],
+            "initiallyUnavailable": [],
+            "eligible": 7,
+            "delivered": 7
+          },
+          "sourceChars": 139682,
+          "rows": 2737,
+          "coverage": {
+            "targetPercent": 98,
+            "targetMet": true,
+            "missing": [],
+            "initiallyUnavailable": [],
+            "eligible": 7,
+            "delivered": 7
+          },
+          "combinedChars": 259144,
+          "channel": "standaloneWithObservedUses",
+          "appendixBytes": 139682
+        }
+      ],
+      "witnesses": [
+        {
+          "items": [
+            "dumpmachine-reports-toolchain-triple"
+          ],
+          "observedUses": [
+            {
+              "producerShown": true,
+              "kind": "identifier",
+              "coordinates": [
+                [
+                  2571,
+                  2571
+                ]
+              ],
+              "consumerShown": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "topic": 3,
+      "bodySha256": "310ee4844e0ae49373e697cd68636f2addf1375e0551ace26eedc7bc5c66267a",
+      "actual": {
+        "targetPercent": 98,
+        "targetMet": false,
+        "missing": [
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "syntax-only-compile-cutoff"
+          ],
+          [
+            "syntax-only-no-output-action"
+          ],
+          [
+            "frontend-job-construction"
+          ]
+        ],
+        "initiallyUnavailable": [],
+        "eligible": 7,
+        "delivered": 3
+      },
+      "sourceFrames": [
+        {
+          "verified": 1947,
+          "sourceOnlyCoverage": {
+            "targetPercent": 98,
+            "targetMet": true,
+            "missing": [],
+            "initiallyUnavailable": [],
+            "eligible": 7,
+            "delivered": 7
+          },
+          "sourceChars": 98127,
+          "rows": 1947,
+          "coverage": {
+            "targetPercent": 98,
+            "targetMet": true,
+            "missing": [],
+            "initiallyUnavailable": [],
+            "eligible": 7,
+            "delivered": 7
+          },
+          "combinedChars": 216679,
+          "channel": "standalone",
+          "appendixBytes": 98127
+        },
+        {
+          "verified": 1054,
+          "sourceOnlyCoverage": {
+            "targetPercent": 98,
+            "targetMet": false,
+            "missing": [
+              [
+                "toolchain-cache-key"
+              ],
+              [
+                "complete-hlsl-branch-scope"
+              ],
+              [
+                "default-toolchain-selection"
+              ],
+              [
+                "syntax-only-compile-cutoff"
+              ],
+              [
+                "trailing-language-warning"
+              ],
+              [
+                "syntax-only-no-output-action"
+              ],
+              [
+                "frontend-job-construction"
+              ]
+            ],
+            "initiallyUnavailable": [],
+            "eligible": 7,
+            "delivered": 0
+          },
+          "sourceChars": 61674,
+          "rows": 1054,
+          "coverage": {
+            "targetPercent": 98,
+            "targetMet": false,
+            "missing": [
+              [
+                "complete-hlsl-branch-scope"
+              ],
+              [
+                "syntax-only-compile-cutoff"
+              ],
+              [
+                "syntax-only-no-output-action"
+              ],
+              [
+                "frontend-job-construction"
+              ]
+            ],
+            "initiallyUnavailable": [],
+            "eligible": 7,
+            "delivered": 3
+          },
+          "combinedChars": 180226,
+          "channel": "rowsUsedFromDisplayedWork",
+          "appendixBytes": 61674
+        },
+        {
+          "verified": 2713,
+          "sourceOnlyCoverage": {
+            "targetPercent": 98,
+            "targetMet": true,
+            "missing": [],
+            "initiallyUnavailable": [],
+            "eligible": 7,
+            "delivered": 7
+          },
+          "sourceChars": 137975,
+          "rows": 2713,
+          "coverage": {
+            "targetPercent": 98,
+            "targetMet": true,
+            "missing": [],
+            "initiallyUnavailable": [],
+            "eligible": 7,
+            "delivered": 7
+          },
+          "combinedChars": 256527,
+          "channel": "standaloneWithObservedUses",
+          "appendixBytes": 137975
+        }
+      ],
+      "witnesses": [
+        {
+          "items": [
+            "complete-hlsl-branch-scope"
+          ],
+          "observedUses": []
+        },
+        {
+          "items": [
+            "syntax-only-compile-cutoff"
+          ],
+          "observedUses": []
+        },
+        {
+          "items": [
+            "syntax-only-no-output-action"
+          ],
+          "observedUses": []
+        },
+        {
+          "items": [
+            "frontend-job-construction"
+          ],
+          "observedUses": []
+        }
+      ]
+    }
+  ]
+}
