@@ -160,3 +160,6 @@ lean_exe source_block_publication_tests where
 
 lean_exe source_name_index_tests where
   root := `tests.SourceNameIndexTests
+
+lean_exe compare_shared_packets where
+  root := `tools.research.CompareSharedPackets
