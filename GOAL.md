@@ -2,6 +2,12 @@
 
 ## 現在地
 
+### 同じLLVM seedでの引用範囲の修正と実配送（2026-12-01）
+
+新しいチャットで、題材ごとに対照と候補の実フックを各2回動かした。出版と配送で同じ引用範囲を読む候補では、DBにある原文の初回配送が題材順に3/5・4/7・1/5から4/5・5/7・3/5へ改善した。合計は8/17から12/17（70.6%）。全12回で意味検索が完了し、候補は8.139〜8.729秒。題材2でclang-clの再解析、題材3でCompile境界が新たに落ちており、全体の目標98%には届いていない。[比較の実測とフック本文の指紋](https://github.com/momonpya/eggshell/blob/ee75099550e0c03a121dd315d22d8ad154d681cb/docs/candidates/citation-label-ranges/initial-delivery.json)
+
+同じグラフの支持辺を全件検査すると、保存した引用が必要範囲全体を覆う項目は0/17から13/17へ増えた。実際に届いた原文と同じ主張を支える他の全範囲を無料で追加できたと仮定しても、上限は14/17だった。2周にわたる回答品質・総トークン削減率は未測定。候補は隔離したまま保管する。[候補コードとオフライン診断](https://github.com/momonpya/eggshell/tree/ee75099550e0c03a121dd315d22d8ad154d681cb/docs/candidates/citation-label-ranges)
+
 ### 新しいLLVM seedの保存と題材1の初回配送（2026-12-01）
 
 空のプロジェクトDBから `gpt-5.6-luna / xhigh` でseedを取得した。取得費用は入力＋出力3,584,131トークン、フック137回、失敗0件。67件のツール呼び出しについて入力とフックが受け取った出力が保存済みWorkと原文に一致した。配送前に照合した実装上の根拠は題材順に5/5、7/7、5/7件。題材3の2範囲は完全な原文を確認できず、このseedの配送分母は17件となった。[保存監査と固定した根拠](https://github.com/momonpya/eggshell/blob/a04ff6f8b40aa1aa26a949baf27fd6d06ffab84b/docs/candidates/llvm-delivery-cohort/seed-result.json)
