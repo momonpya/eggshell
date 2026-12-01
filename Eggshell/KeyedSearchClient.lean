@@ -1,5 +1,6 @@
 module
 public import Eggshell.KeyedProtocol
+public import Eggshell.KeyedSearchProvider
 public import Eggshell.SemanticMatcher
 
 @[expose] public section
@@ -14,8 +15,30 @@ def command (configured : List String) : Except String (List String) := do
     return executable :: "keyed-search-provider" :: arguments
   | _ => throw "keyed search requires the built-in source-scoped provider"
 
+/-- A worker whose parent already enforces the response window can run the installed
+provider locally. Other executables retain their own protocol and deadline. -/
+def withReply (argv : List String) (request : KeyedProtocol.Request) (inWorker : IO Bool)
+    (accept : Json → IO α) : IO α := do
+  let receipt := request.receipt
+  if let exe :: "keyed-search-provider" :: args := argv then
+    if exe == (← IO.appPath).toString && (← inWorker) then
+      Receipt.observe receipt "keyed-request" (Json.mkObj [
+        ("sources",toJson request.sources.size),("requestBytes",toJson (0 : Nat)),
+        ("transport",toJson "worker"),("allDocumentMetadataTransferred",toJson false)])
+      return ← KeyedSearchProvider.withProvider args fun options encoder => do
+        accept (← KeyedSearchProvider.handle options encoder request)
+  SemanticMatcher.withProvider argv fun running => SemanticMatcher.withResponseDeadline do
+    let bytes := (toJson request).compress
+    Receipt.observe receipt "keyed-request" (Json.mkObj [
+      ("sources",toJson request.sources.size),("requestBytes",toJson bytes.utf8ByteSize),
+      ("transport",toJson "pipe"),("allDocumentMetadataTransferred",toJson false)])
+    running.child.stdin.putStrLn bytes
+    running.child.stdin.flush
+    accept (← IO.ofExcept (Json.parse (← running.child.stdout.getLine)))
+
 def nominate (configured : List String) (sources : Array Snapshot) (query : String)
-    (receipt : Option String := none) : IO (Option (KeyedProtocol.Checked sources)) := do
+    (receipt : Option String := none) (inWorker : IO Bool := pure false) :
+    IO (Option (KeyedProtocol.Checked sources)) := do
   try
     let counts ← sources.mapM (fun source => getNat source.get "candidates")
     if counts.all (· == 0) then
@@ -27,15 +50,8 @@ def nominate (configured : List String) (sources : Array Snapshot) (query : Stri
         ("status",toJson "empty-source-domain"),("sources",toJson sources.size)])
       return some empty
     let command ← IO.ofExcept (command configured)
-    SemanticMatcher.withProvider command fun running => SemanticMatcher.withResponseDeadline do
-      let request : KeyedProtocol.Request := ⟨query,sources.map KeyedProtocol.Scope.ofSnapshot,4096,8192,receipt⟩
-      let bytes := (toJson request).compress
-      Receipt.observe receipt "keyed-request" (Json.mkObj [
-        ("sources",toJson sources.size),("requestBytes",toJson bytes.utf8ByteSize),
-        ("allDocumentMetadataTransferred",toJson false)])
-      running.child.stdin.putStrLn bytes
-      running.child.stdin.flush
-      let json ← IO.ofExcept (Json.parse (← running.child.stdout.getLine))
+    let request : KeyedProtocol.Request := ⟨query,sources.map KeyedProtocol.Scope.ofSnapshot,4096,8192,receipt⟩
+    withReply command request inWorker fun json => do
       if let .ok error := json.getObjValAs? String "error" then throw (IO.userError error)
       let response ← IO.ofExcept (fromJson? json : Except String KeyedProtocol.Response)
       let checked ← IO.ofExcept (KeyedProtocol.check sources response)

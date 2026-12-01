@@ -193,11 +193,15 @@ def handle (options : SearchProvider.Options) (child : Option Encoder) (request 
   Receipt.observe request.receipt "keyed-coverage" (toJson output.coverage)
   return toJson output
 
-def run (arguments : List String) : IO UInt32 := IO.FS.withTempDir fun scratch => do
+def withProvider (arguments : List String) (action : SearchProvider.Options → Option Encoder → IO α) : IO α :=
+  IO.FS.withTempDir fun scratch => do
   let layout := MiniLM.layout (← Paths.installRoot)
   let options ← IO.ofExcept (SearchProvider.parse {cache := scratch,models := layout.models} arguments)
   let child ← if options.mode == "lexical" then pure none else some <$> encoder options
-  try
+  try action options child finally
+    if let some child := child then stopEncoder child
+
+def run (arguments : List String) : IO UInt32 := withProvider arguments fun options child => do
     let stdin ← IO.getStdin
     let stdout ← IO.getStdout
     repeat
@@ -211,7 +215,5 @@ def run (arguments : List String) : IO UInt32 := IO.FS.withTempDir fun scratch =
         stdout.putStrLn (Json.mkObj [("error",toJson error.toString)]).compress
         stdout.flush
     return 0
-  finally
-    if let some child := child then stopEncoder child
 
 end Eggshell.KeyedSearchProvider

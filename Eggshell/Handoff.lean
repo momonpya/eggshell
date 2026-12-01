@@ -917,6 +917,8 @@ structure SourceContext where
   handoffBytes : Option Nat := none
   /-- Scheduling only: complete checked nominations are not a delivered body. -/
   onSemanticReady : IO Unit := pure ()
+  /-- True while the search worker's parent owns a bounded, unextended response window. -/
+  supervisedNomination : IO Bool := pure false
   /-- Queue locators only; observation and indexing belong to the save worker. -/
   onDependencies : List SourceEvidence.File → IO Unit := fun _ => pure ()
 
@@ -7310,8 +7312,8 @@ or window. Original admission checks happen in the client and normal reader;
 the bounded numerical ranking remains advisory throughout. -/
 def keyedSemanticNominations (snapshot : Persistence.Store.Snapshot)
     (command : List String) (current : String) (staged : List Matcher.Candidate := [])
-    (receipt : Option String := none) : IO (Option IndexedSemanticNominations) := do
-  let some nominated ← KeyedSearchClient.nominate command #[snapshot] current receipt | return none
+    (receipt : Option String := none) (supervised : IO Bool := pure false) : IO (Option IndexedSemanticNominations) := do
+  let some nominated ← KeyedSearchClient.nominate command #[snapshot] current receipt supervised | return none
   let choice := fun row : KeyedProtocol.ScopedChoice #[snapshot] => row.choice
   let stored : IndexedSemanticNominations := {
     durable := nominated.related.map (fun row => (choice row).owner)
@@ -8506,8 +8508,8 @@ def indexedDiscovery (selection : Config.Selection)
     (savedSaturation : SaturationMemo.Saved := [])
     (rankReader : Option Matcher.RankMemo.Reader := none) (refreshSources : Bool := false)
     (reuseSemantic : SemanticReuse := fun _ => pure none) (meaningQuery : Option String := none)
-    (receipt : Option String := none) (onSemanticReady : IO Unit := pure ()) (synaptic : Array Synapses.Recommend.Prepared := #[]) :
-    IO (Option (Option Handoff)) := do
+    (receipt : Option String := none) (onSemanticReady : IO Unit := pure ()) (synaptic : Array Synapses.Recommend.Prepared := #[])
+    (supervisedNomination : IO Bool := pure false) : IO (Option (Option Handoff)) := do
   let some single := SingleSource.find? snapshots | return none
   let snapshot := single.snapshot
   let reader ← Persistence.Store.NodeReader.new snapshot
@@ -8519,7 +8521,7 @@ def indexedDiscovery (selection : Config.Selection)
   -- consumes this same observation once, then follows the complete kernel.
   let referenceQuery := meaningQuery.getD current
   let preparedSemantic ← if staged.isEmpty && evidence.isNone then
-      selection.semanticMatcher.mapM (fun command => keyedSemanticNominations snapshot command referenceQuery [] receipt)
+      selection.semanticMatcher.mapM (fun command => keyedSemanticNominations snapshot command referenceQuery [] receipt supervisedNomination)
     else pure none
   match preparedSemantic with
   | some none => return some (some pendingSearch)
@@ -8575,7 +8577,7 @@ def indexedDiscovery (selection : Config.Selection)
       if command == selection.semanticMatcher.getD [] && query == referenceQuery && candidates.isEmpty then
         if let some nominated := preparedSemantic.join then return some nominated
       let _ := all
-      keyedSemanticNominations snapshot command query candidates receipt
+      keyedSemanticNominations snapshot command query candidates receipt supervisedNomination
     lexical := fun current staged => do
       let query ← LexicalReads.coarseQuery snapshot receipt
       let nominations ← lexicalNominations population query.posting query.ordinal current staged
@@ -8825,7 +8827,8 @@ def computeAutomaticHandoff (selection : Config.Selection)
     (savedSaturation : SaturationMemo.Saved := [])
     (rankReader : Option Matcher.RankMemo.Reader := none) (refreshSources : Bool := false)
     (reuseSemantic : SemanticReuse := fun _ => pure none) (meaningQuery : Option String := none)
-    (receipt : Option String := none) (onSemanticReady : IO Unit := pure ()) (synaptic : Array Synapses.Recommend.Prepared := #[]) : IO (Option Handoff) := do
+    (receipt : Option String := none) (onSemanticReady : IO Unit := pure ()) (synaptic : Array Synapses.Recommend.Prepared := #[])
+    (supervisedNomination : IO Bool := pure false) : IO (Option Handoff) := do
   if selection.read.isEmpty then return none
   unless selection.read.length == snapshots.length do
     throw (IO.userError "source snapshot arity mismatch")
@@ -8839,7 +8842,7 @@ def computeAutomaticHandoff (selection : Config.Selection)
       if let some result ← indexedTerminalRoot selection snapshots current deliveredGraphs
           enforce evidenceText enableLocalUnion refreshSources receipt then return result
     if let some result ← indexedDiscovery selection snapshots current deliveredGraphs
-        enforce evidenceText enableLocalUnion savedRanks staged stagedVisible savedSaturation rankReader refreshSources reuseSemantic meaningQuery receipt onSemanticReady synaptic then return result
+        enforce evidenceText enableLocalUnion savedRanks staged stagedVisible savedSaturation rankReader refreshSources reuseSemantic meaningQuery receipt onSemanticReady synaptic supervisedNomination then return result
     return ← federatedDiscovery selection snapshots current deliveredGraphs
       enforce evidenceText enableLocalUnion savedRanks staged stagedVisible savedSaturation rankReader refreshSources reuseSemantic meaningQuery receipt onSemanticReady synaptic
   catch error =>
@@ -8972,6 +8975,7 @@ def automaticHandoff (selection : Config.Selection) (current : String)
     evidenceText staged stagedVisible enableLocalUnion [] [] none sourceContext.isSome reuseSemantic meaningQuery
     (sourceContext.bind (·.receipt))
     (sourceContext.map (·.onSemanticReady) |>.getD (pure ())) (synaptic := synaptic)
+    (supervisedNomination := sourceContext.map (·.supervisedNomination) |>.getD (pure false))
   -- Only a genuinely overflowing complete rendering needs a reduced graph
   -- budget. Both passes retain the same immutable source capabilities; the
   -- dependency trace conservatively includes every read from either pass.
@@ -8982,6 +8986,7 @@ def automaticHandoff (selection : Config.Selection) (current : String)
       snapshots current deliveredGraphs enforce evidenceText staged stagedVisible enableLocalUnion
       [] [] none sourceContext.isSome reuseSemantic meaningQuery (sourceContext.bind (·.receipt))
       (sourceContext.map (·.onSemanticReady) |>.getD (pure ())) (synaptic := synaptic)
+      (supervisedNomination := sourceContext.map (·.supervisedNomination) |>.getD (pure false))
   if let some request := request then
     if let some writable := writable then
       if !(← reused.get) && (← publishable.get) &&

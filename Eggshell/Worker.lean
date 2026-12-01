@@ -305,7 +305,8 @@ def exchange (session role : String) (payload : Json) (deadline : Nat)
     try
       let window ← Std.Mutex.new deadline
       let task ← IO.asTask (do
-        child.stdin.putStr (payload.compress ++ "\n")
+        let wire := if role == "search" then payload.setObjVal! "workerCutoff" (toJson deadline) else payload
+        child.stdin.putStr (wire.compress ++ "\n")
         child.stdin.flush
         match searchPolicy with
         | some policy => readSearchReply child.stdout policy window
@@ -468,7 +469,8 @@ theorem changed_waiter_context_cannot_start (request : Search) (state : ThreadSt
     currentSearch? request state pending = none := by
   simp [currentSearch?, changed]
 
-def search (request : Search) (onSemanticReady : IO Unit := pure ()) : IO (Option Handoff) := do
+def search (request : Search) (onSemanticReady : IO Unit := pure ())
+    (supervisedNomination : IO Bool := pure false) : IO (Option Handoff) := do
   let files ← sessionFiles request.pending.sessionId
   -- Metadata is atomically published by the manager. A search may read it but
   -- must not quarantine or rewrite control state outside the manager's lock.
@@ -517,7 +519,7 @@ def search (request : Search) (onSemanticReady : IO Unit := pure ()) : IO (Optio
           targets := SourceEvidence.workTargets? (System.FilePath.mk request.pending.cwd) request.work
           native := request.enforce || request.evidence.isSome
           receipt := request.receipt
-          onSemanticReady
+          onSemanticReady, supervisedNomination
           onDependencies := fun sources =>
             queueCheckpoint files {request.pending with tools := [], sources := sources, inFlight := [], finalMessage := none, closed := false} })
         (request.route != .lexical)
@@ -562,6 +564,16 @@ where
   for path in tickets do removeIfExists path
   pure tickets.length
 
+/-- The parent may extend its deadline only after this worker sends ready.
+A custom or unbounded caller therefore keeps the provider's own deadline. -/
+def insideResponseWindow (ready : Bool) (now cutoff : Nat) : Bool :=
+  !ready && decide (now < cutoff ∧ cutoff ≤ now + 15000)
+
+theorem supervised_before_cutoff {ready : Bool} {now cutoff : Nat}
+    (admitted : insideResponseWindow ready now cutoff = true) :
+    ready = false ∧ now < cutoff ∧ cutoff ≤ now + 15000 := by
+  simpa [insideResponseWindow] using admitted
+
 def run (role : String) : IO UInt32 := do
   let input ← IO.getStdin
   let output ← IO.getStdout
@@ -578,7 +590,9 @@ def run (role : String) : IO UInt32 := do
             announced.set true
             output.putStrLn (toJson (SearchFrame.ready request.identity)).compress
             output.flush
-        pure (toJson (SearchFrame.reply request.identity (← search request ready)))
+        let cutoff := (json.getObjValAs? Nat "workerCutoff").toOption.getD 0
+        let supervised := do pure (insideResponseWindow (← announced.get) (← IO.monoMsNow) cutoff)
+        pure (toJson (SearchFrame.reply request.identity (← search request ready supervised)))
       else if role == "save" then
         let session ← IO.ofExcept (json.getObjValAs? String "session")
         let path := System.FilePath.mk (← IO.ofExcept (json.getObjValAs? String "path"))
