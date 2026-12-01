@@ -163,3 +163,6 @@ lean_exe source_block_publication_tests where
 
 lean_exe canonical_evidence_audit where
   root := `tools.research.CanonicalEvidenceAudit
+
+lean_exe observed_option_links where
+  root := `tools.research.ObservedOptionLinks

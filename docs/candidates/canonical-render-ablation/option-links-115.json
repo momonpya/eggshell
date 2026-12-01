@@ -1,0 +1,59 @@
+{"sourceRoot":
+ "fdc8942fed11895dfd4cadb63a631ced361bbc35677a6b973cf2b431ba4e0ff9",
+ "revision": 115,
+ "results":
+ [{"witnessesAtRequiredEntries": [],
+   "standaloneBytes": 1791,
+   "spellings": 35,
+   "sourceScopeCoverage":
+   {"targetPercent": 98,
+    "targetMet": false,
+    "missing":
+    [["toolchain-cache-key"],
+     ["tracked-input-language"],
+     ["complete-hlsl-branch-scope"],
+     ["mode-before-parse-and-config"],
+     ["clang-cl-pass-through-reparse"],
+     ["dumpmachine-reports-toolchain-triple"],
+     ["default-toolchain-selection"]],
+    "initiallyUnavailable": [],
+    "eligible": 7,
+    "delivered": 0},
+   "sourceRows": 10,
+   "requirementsWithEntry": [],
+   "input": "entry",
+   "distinctHeads": 3},
+  {"witnessesAtRequiredEntries":
+   [{"words": ["dumpmachine"],
+     "key":
+     {"line": 2570,
+      "file":
+      {"relative": "clang/lib/Driver/Driver.cpp",
+       "fingerprint":
+       "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+       "bytes": 303314}},
+     "distinctWorks": 2}],
+   "standaloneBytes": 9931,
+   "spellings": 440,
+   "sourceScopeCoverage":
+   {"targetPercent": 98,
+    "targetMet": false,
+    "missing":
+    [["toolchain-cache-key"],
+     ["tracked-input-language"],
+     ["complete-hlsl-branch-scope"],
+     ["mode-before-parse-and-config"],
+     ["clang-cl-pass-through-reparse"],
+     ["default-toolchain-selection"]],
+    "initiallyUnavailable": [],
+    "eligible": 7,
+    "delivered": 1},
+   "sourceRows": 58,
+   "requirementsWithEntry": [["dumpmachine-reports-toolchain-triple"]],
+   "input": "admitted",
+   "distinctHeads": 31}],
+ "promptSha256":
+ "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+ "parentBodySha256":
+ "c917da8482613dc944739e70f18a4e6efbeb8620c9a96d97c2eec6c88e5ed43c",
+ "authorizedOwners": 114}

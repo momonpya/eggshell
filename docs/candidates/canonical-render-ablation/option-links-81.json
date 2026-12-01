@@ -1,0 +1,67 @@
+{"sourceRoot":
+ "47b961c5f42631dc5ad7ddceff7559585fd75ca809b8f145b7c78e59b1fe52d6",
+ "revision": 81,
+ "results":
+ [{"witnessesAtRequiredEntries":
+   [{"words": ["dumpmachine"],
+     "key":
+     {"line": 2570,
+      "file":
+      {"relative": "clang/lib/Driver/Driver.cpp",
+       "fingerprint":
+       "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+       "bytes": 303314}},
+     "distinctWorks": 1}],
+   "standaloneBytes": 3870,
+   "spellings": 107,
+   "sourceScopeCoverage":
+   {"targetPercent": 98,
+    "targetMet": false,
+    "missing":
+    [["toolchain-cache-key"],
+     ["tracked-input-language"],
+     ["complete-hlsl-branch-scope"],
+     ["mode-before-parse-and-config"],
+     ["clang-cl-pass-through-reparse"],
+     ["default-toolchain-selection"]],
+    "initiallyUnavailable": [],
+    "eligible": 7,
+    "delivered": 1},
+   "sourceRows": 24,
+   "requirementsWithEntry": [["dumpmachine-reports-toolchain-triple"]],
+   "input": "entry",
+   "distinctHeads": 12},
+  {"witnessesAtRequiredEntries":
+   [{"words": ["dumpmachine"],
+     "key":
+     {"line": 2570,
+      "file":
+      {"relative": "clang/lib/Driver/Driver.cpp",
+       "fingerprint":
+       "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+       "bytes": 303314}},
+     "distinctWorks": 2}],
+   "standaloneBytes": 8139,
+   "spellings": 385,
+   "sourceScopeCoverage":
+   {"targetPercent": 98,
+    "targetMet": false,
+    "missing":
+    [["toolchain-cache-key"],
+     ["tracked-input-language"],
+     ["complete-hlsl-branch-scope"],
+     ["mode-before-parse-and-config"],
+     ["clang-cl-pass-through-reparse"],
+     ["default-toolchain-selection"]],
+    "initiallyUnavailable": [],
+    "eligible": 7,
+    "delivered": 1},
+   "sourceRows": 47,
+   "requirementsWithEntry": [["dumpmachine-reports-toolchain-triple"]],
+   "input": "admitted",
+   "distinctHeads": 26}],
+ "promptSha256":
+ "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+ "parentBodySha256":
+ "7bd49d5e41a98ad5b6aac0cec16c246228ae242598d8c38aceb9478ad128db09",
+ "authorizedOwners": 80}
