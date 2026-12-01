@@ -10,6 +10,42 @@ private def readJson (p : FilePath) : IO Json := do IO.ofExcept (Json.parse (←
 
 private def fileRow (key : Key) : Range := ⟨.file key.file,key.line,key.line⟩
 
+private abbrev WorkParents := Std.HashMap String (Array Nat)
+private abbrev Operand := Nat × List String
+
+private def rowParents (parents : WorkParents) (row : StoredRow) : Std.HashSet Nat :=
+  row.origins.foldl (fun found origin =>
+    (parents[origin.binding.owner]?.getD #[]).foldl (·.insert ·) found) {}
+
+/-- An operand on a delivered, cited line may also name an identifier in another
+file observed under the same original All parent. Keep only unambiguous line
+coordinates. This offline test supplies no completion authority. -/
+private def operandDestinations (rows : Array StoredRow) (parents : WorkParents)
+    (visible : Std.HashSet Key) (citations : Array Range) : Nat × Std.HashSet Key := Id.run do
+  let mut operands : Std.HashMap Operand (Std.HashSet File) := {}
+  for row in rows do
+    if !visible.contains row.key || !citations.any (·.contains (fileRow row.key)) then continue
+    let tokens := QueryLiterals.query row.code
+    unless tokens.isEmpty do
+      for parent in rowParents parents row do
+        for token in tokens do
+          let key := (parent,token)
+          operands := operands.insert key ((operands[key]?.getD {}).insert row.key.file)
+  let mut destinations : Std.HashMap Operand (Std.HashSet Key) := {}
+  for row in rows do
+    let words := QueryLiterals.identifiers row.code
+    for parent in rowParents parents row do
+      for word in words do
+        for start in [1:word.length] do
+          let key := (parent,word.drop start)
+          let some files := operands[key]? | continue
+          if files.any (fun origin => origin.relative != row.key.file.relative) then
+            destinations := destinations.insert key ((destinations[key]?.getD {}).insert row.key)
+  let unique := destinations.fold (fun found _ coords => match coords.toList with
+    | [key] => if visible.contains key then found else found.insert key
+    | _ => found) ({} : Std.HashSet Key)
+  return (operands.size,unique)
+
 /-- Measure a source-only adjunct before giving it any runtime authority or
 budget. Recover published record boundaries without using evaluation labels. -/
 def main (args : List String) : IO Unit := do
@@ -34,10 +70,13 @@ def main (args : List String) : IO Unit := do
   Index.checkFacts snapshot.head.identity .shared facts
   let supports := facts.filterMap fun | .supports support => some support | _ => none
   let reader ← Persistence.Store.NodeReader.new snapshot
+  let parentIds := Build.reverse (← Build.topology snapshot)
+  let mut parentsByOwner : WorkParents := {}
   let mut documents := #[]
   let mut reads := #[]
   for entry in ← Build.entries snapshot do
     let doc ← Build.document reader entry.id
+    parentsByOwner := parentsByOwner.insert doc.owner (parentIds[entry.work]?.getD #[])
     documents := documents.push doc
     if let .ok rs := recordedRows snapshot.head.identity doc then reads := reads ++ rs
   let shown := presented body documents reads
@@ -56,6 +95,7 @@ def main (args : List String) : IO Unit := do
         (QueryLiterals.identifiers r.code).any (fun name => literals.any (fun q => QueryLiterals.suffix q name)) then found.insert r.key
     else found) ({} : Std.HashSet Key)
   let dark := citations.filter fun r => !(visible.any fun v => (r.intersection? v).isSome)
+  let (operandCount,targets) := operandDestinations rows parentsByOwner visibleKeys citations
   let mut unseenBlocks : Std.HashSet Key := {}
   let mut literalBlocks : Std.HashSet Key := {}
   let mut direct : Std.HashSet Key := {}
@@ -75,8 +115,6 @@ def main (args : List String) : IO Unit := do
       if visibleKeys.contains rows[i].key then continue
       if quoted then unseenBlocks := unseenBlocks.insert rows[i].key
       if literal then literalBlocks := literalBlocks.insert rows[i].key
-  let branches := [("cited", direct),("citedBlocks",unseenBlocks),("literalBlocks",literalBlocks),
-    ("either",unseenBlocks.union literalBlocks)]
   -- Independently replay the production point lookups before opening the
   -- frozen labels. Both channels must return exactly the full-scan row keys.
   let fromPages := fun (hints : Array Range) => do
@@ -91,6 +129,9 @@ def main (args : List String) : IO Unit := do
     return result
   let citedPageRows ← fromPages dark
   let literalPageRows ← fromPages (lexicalKeys.toArray.map fileRow)
+  let linkedRows ← fromPages (targets.toArray.map fileRow)
+  let branches := [("cited", direct),("citedBlocks",unseenBlocks),("literalBlocks",literalBlocks),
+    ("either",unseenBlocks.union literalBlocks),("citedWorkOperands",linkedRows)]
   unless citedPageRows == unseenBlocks && literalPageRows == literalBlocks do
     throw (IO.userError "prepared source block query differs from the independent complete scan")
   let mut packets : Array (String × Array StoredRow × String × Array Range) := #[]
@@ -126,6 +167,7 @@ def main (args : List String) : IO Unit := do
         if span.subject == r.subject && (span.intersection? r).isSome then some (span.first,span.last) else none))]))]
   IO.FS.writeFile (.mk output) (Json.mkObj [("topic",result.getObjValD "topic"),("bodySha256",result.getObjValD "bodySha256"),
     ("actual",result.getObjValD "coverage"),("parents",toJson parents.size),("unseenCitations",toJson dark.toList.eraseDups.length),
+    ("citedWorkOperands",toJson operandCount),("uniqueUnseenOperandRows",toJson targets.size),
     ("preparedBlocks",Json.mkObj [("root",toJson cache.metadata.blocks),("matchesFullScan",toJson true),
       ("citationRows",toJson citedPageRows.size),("literalRows",toJson literalPageRows.size)]),
     ("packets",toJson report),("missingDetail",toJson detail)]).pretty
