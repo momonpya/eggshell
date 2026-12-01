@@ -1,0 +1,69 @@
+{
+  "answerModelCalls": 0,
+  "bodySha256": "65bc1785a4f2ff5eb9b2fe5ebae3b611b678f5d2be320c00708f1fcc0dd0e77c",
+  "bytes": 114790,
+  "coverage": {
+    "delivered": 6,
+    "eligible": 7,
+    "initiallyUnavailable": [],
+    "missing": [
+      [
+        "dumpmachine-reports-toolchain-triple"
+      ]
+    ],
+    "targetMet": false,
+    "targetPercent": 98
+  },
+  "elapsedMs": 20164,
+  "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+  "rep": "0",
+  "runtimeSha256": "8ead039a91cdd53de74d82628228ade1d33363d7cbeb74feb2c22d3511fbcd87",
+  "semantic": "completed",
+  "sourceRoot": "fdc8942fed11895dfd4cadb63a631ced361bbc35677a6b973cf2b431ba4e0ff9",
+  "topic": 2,
+  "warmRequests": 0,
+  "withinDeadline": true,
+  "publishedSha256": "06ae0afb59518827c397ad19a9108fe1401c9b013a08ad51df71f1e5778377a7",
+  "sourceMatched": true,
+  "promptMatched": true,
+  "orderedOffersSha256": "177d12c5c885b8d0fd84cdb6cfd943a62abe1f4b44911f1d5cad421d08667327",
+  "orderedOffersMatched": true,
+  "canonicalInputSha256": "4b2f06be0decedd3f632ed36bbcb872fba7e62bbe36e572af53dccf682a019b1",
+  "canonicalInputMatched": true,
+  "nominationSha256": "e759d65b0ed2a9d698c9fc4adfee51c64836d638466d3241edcd0312c8f7f6b1",
+  "nominationMatched": true,
+  "offers": 321,
+  "bundles": 145,
+  "traversalComplete": true,
+  "referenceCoverage": {
+    "delivered": 0,
+    "eligible": 7,
+    "initiallyUnavailable": [],
+    "missing": [
+      [
+        "toolchain-cache-key"
+      ],
+      [
+        "tracked-input-language"
+      ],
+      [
+        "complete-hlsl-branch-scope"
+      ],
+      [
+        "mode-before-parse-and-config"
+      ],
+      [
+        "clang-cl-pass-through-reparse"
+      ],
+      [
+        "dumpmachine-reports-toolchain-triple"
+      ],
+      [
+        "default-toolchain-selection"
+      ]
+    ],
+    "targetMet": false,
+    "targetPercent": 98
+  },
+  "referenceBodySha256": "c917da8482613dc944739e70f18a4e6efbeb8620c9a96d97c2eec6c88e5ed43c"
+}
