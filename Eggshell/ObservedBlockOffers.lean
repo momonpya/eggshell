@@ -76,6 +76,7 @@ structure Offers where
 
 structure NamedRows where
   rows : Array StoredRow := #[]
+  entryRows : Std.HashSet Key := {}
   terms : Nat := 0
   entries : Nat := 0
   complete : Bool := true
@@ -107,7 +108,7 @@ def selectedFileAdditions (shown linked : Array StoredRow) (acknowledged : List 
 only the name postings in this project publication. A different Work must
 supply the spelling. Every body line still needs a live, admitted origin. -/
 def namedRows (sources : Array Recommend.Prepared) (originals : Array Transport.Owner)
-    (excluded : List Value) (deadline : Nat) : IO NamedRows := do
+    (excluded : List Value) (entryWorks : Std.HashSet String) (deadline : Nat) : IO NamedRows := do
   let mut result : NamedRows := {}
   for source in sources do
     let some cache := source.canonical | continue
@@ -126,21 +127,26 @@ def namedRows (sources : Array Recommend.Prepared) (originals : Array Transport.
         witnesses := witnesses.insert tag ((witnesses.getD tag {}).insert work)
     result := {result with terms := result.terms+witnesses.size}
     let admitted := fun (o : Origin) => o.binding.database == db && owners[o.binding.owner]? == some o.binding.work
-    let mut seen : Std.HashSet Key := {}
+    let mut starts : Std.HashMap Key Bool := {}
     for (tag,works) in witnesses.toArray do
       if (← IO.monoMsNow) ≥ deadline then return {complete := false}
       let some entry ← Names.resolve? index nameSpace tag | continue
-      if seen.contains entry then continue
       let some atom := cache.registry.atoms[entry]? | continue
       unless atom.origins.any (fun o => admitted o && works.any (· != o.binding.work)) &&
           (Names.suffixes atom.code).contains tag do continue
-      seen := seen.insert entry
+      let fromEntry := atom.origins.any fun o => admitted o &&
+        works.any (fun work => work != o.binding.work && entryWorks.contains work)
+      starts := starts.insert entry (fromEntry || starts.getD entry false)
+    for (entry,fromEntry) in starts.toArray do
+      if (← IO.monoMsNow) ≥ deadline then return {complete := false}
       let blocks ← cache.blocks.enclosing entry.file entry.line entry.line
       let last := blocks.foldl (fun n (lo,hi) => if lo == entry.line then max n hi else n) entry.line
       let some block := cache.registry.resolve? ⟨.file entry.file,entry.line,last⟩ | continue
       let rows := block.rows.map fun row => {row with origins := row.origins.filter admitted}
       if rows.all (fun row => !row.origins.isEmpty) then
-        result := {result with entries := result.entries+1,rows := result.rows ++ rows}
+        let primary := if fromEntry then rows.foldl (fun keys row => keys.insert row.key) result.entryRows
+          else result.entryRows
+        result := {result with entries := result.entries+1,rows := result.rows ++ rows,entryRows := primary}
   return {result with rows := ← IO.ofExcept (Delivery.merge result.rows)}
 
 /-- Only a row with the same bytes and a binding inside the actual transported

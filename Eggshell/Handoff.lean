@@ -7362,7 +7362,7 @@ def addObservedBlockPart (handoff : Handoff) (packet : DeliveryPacket) (owners :
 
 def withObservedBlocks (source : IndexedContext) (selection : Config.Selection) (handoff : Handoff)
     (originals : Array Synapses.Transport.Owner) (answers : List String) (excluded : List Value)
-    (question : String) (delivered : List String) : IO Handoff := do
+    (entryWorks : List Value) (question : String) (delivered : List String) : IO Handoff := do
   let some packet := handoff.packet | return handoff
   if handoff.blocksCurrent || handoff.completed != 0 || handoff.controlDeltaChars != 0 then return handoff
   let mut owners : Synapses.ObservedBlocks.Owners := {}
@@ -7391,7 +7391,8 @@ def withObservedBlocks (source : IndexedContext) (selection : Config.Selection) 
   let base := proposed.getD handoff
   let some packet := base.packet | return base
   try
-    let links ← Synapses.ObservedBlocks.namedRows source.synaptic originals excluded ((← IO.monoMsNow)+1500)
+    let links ← Synapses.ObservedBlocks.namedRows source.synaptic originals excluded
+      (Std.HashSet.ofList (entryWorks.map relationKey)) ((← IO.monoMsNow)+1500)
     let shown := packet.parts.toArray.flatMap fun part => (part.shared.map (·.rows)).getD #[]
     let groups := Synapses.ObservedBlocks.selectedFileAdditions shown links.rows delivered
     let chars := selection.handoffChars
@@ -7401,20 +7402,29 @@ def withObservedBlocks (source : IndexedContext) (selection : Config.Selection) 
     let frame := Synapses.CanonicalSource.Packet.wrapper ++ Synapses.CanonicalSource.Packet.footer
     let mut spent := (base.text.length+frame.length+1,base.text.utf8ByteSize+frame.utf8ByteSize+1)
     let mut accepted := #[]
-    for rows in groups do
+    let charge := fun spent ownersSoFar rows => Id.run do
       let part : Synapses.CanonicalSource.Delivery.Part := {rows}
       let text := part.render
-      let nextOwners := (part.owners ++ ownersUsed).eraseDups
+      let nextOwners := (part.owners ++ ownersSoFar).eraseDups
       let reserve := ownerStatusReserve nextOwners
-      let next := (spent.1 + (text.length-frame.length),spent.2 + (text.utf8ByteSize-frame.utf8ByteSize))
+      let next := ((spent : Nat × Nat).1 + (text.length-frame.length),spent.2 + (text.utf8ByteSize-frame.utf8ByteSize))
       if next.1 + reserve.1 ≤ chars && next.2 + reserve.2 ≤ bytes then
+        return some (next,nextOwners,rows)
+      return none
+    for rows in groups do
+      let choice := charge spent ownersUsed rows <|> (do
+        let primary := rows.filter fun row => links.entryRows.contains row.key
+        guard (!primary.isEmpty && primary.size < rows.size)
+        charge spent ownersUsed primary)
+      if let some (next,nextOwners,chosenRows) := choice then
         spent := next
         ownersUsed := nextOwners
-        accepted := accepted.push rows
+        accepted := accepted.push chosenRows
     let supplement := addObservedBlockPart base packet owners accepted delivered chars bytes
     Receipt.observe source.receipt "observed-name-links" (Json.mkObj [
       ("complete",toJson links.complete),("entries",toJson links.entries),("rows",toJson links.rows.size),
-      ("eligibleFileRows",toJson (groups.map (·.size))),("acceptedFileRows",toJson (accepted.map (·.size))),
+      ("eligibleFileRows",toJson (groups.map (·.size))),("entryRows",toJson links.entryRows.size),
+      ("acceptedFileRows",toJson (accepted.map (·.size))),
       ("added",toJson supplement.isSome)])
     return supplement.getD base
   catch error =>
@@ -7851,7 +7861,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     try
       withObservedBlocks source selection handoff synapticOwners
         ((synapticRoots nominationRanking nominatedOwners).map fun (owner,_) => relationKey owner)
-        advisoryExcluded (meaningQuery.getD current) delivered
+        advisoryExcluded entryWorks (meaningQuery.getD current) delivered
     catch error =>
       Receipt.observe source.receipt "observed-source-blocks" (Json.mkObj [("error",toJson error.toString)])
       return handoff
