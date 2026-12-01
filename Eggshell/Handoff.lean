@@ -316,6 +316,7 @@ structure Handoff where
   controlDeltaChars : Nat := 0
   search : Option SearchTrace := none
   equalitySelection : Option SelectionAudit.Reference := none
+  exchangeAudit : Option Json := none
   synapticComplete : Bool := true
   deriving Lean.ToJson, Lean.FromJson
 
@@ -5848,13 +5849,44 @@ def fit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
       some ⟨result,fits.1,fits.2,⟨selected,rfl⟩⟩
     else none
 
-def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
+def exchangeTrace (families : List Family) (units : Array UnitPlan) (p : SharedCoverage.Problem)
+    (recipes : Array (ClosedCoverage.Recipe p)) (selected : List Nat) : Json := Id.run do
+  let files := hashDistinct ((families.flatMap fun f => f.cached.toList.map (·.key.file)))
+  let ids := Std.HashMap.ofList files.zipIdx
+  let provenance := units.map fun unit => Id.run do
+    let mut keys : Std.HashMap Nat (Array Nat) := {}
+    if let some part := unit.slice.shared then
+      for row in part.rows do
+        if let some file := ids[row.key.file]? then keys := keys.insert file ((keys.getD file #[]).push row.key.line)
+    let atomic := unit.slice.shared.isNone && unit.slice.context.isNone
+    let whole := do
+      guard atomic
+      let family ← families[unit.family]?
+      let source ← Matcher.atomText? family.owner.outcome
+      let tail ← (unit.slice.text.splitOn "\n  GROUNDED OUTCOME\n")[1]?
+      let grounded := (tail.splitOn "\n  TRACE\n").head!
+      guard (!source.isEmpty && (grounded.contains source ||
+        (decodedToolText? source).any fun (d : DecodedToolText source) => !d.text.isEmpty && grounded.contains d.text))
+      pure (0,source.length)
+    let spans := (unit.slice.context.map fun c => fragmentRanges c.fragments).getD whole.toList
+    return Json.mkObj [("family",toJson unit.family),("rows",toJson keys.toArray),("original",toJson spans),
+      ("unverifiedAtomic",toJson (atomic && whole.isNone))]
+  return Json.mkObj [("fixed",toJson p.fixed),("limit",toJson p.limit),("costs",toJson p.costs),
+    ("weights",toJson (p.weights.map toString)),("units",toJson provenance),("files",toJson files),
+    ("owners",toJson (families.map fun f => relationKey f.owner.relation)),
+    ("offers",toJson (p.offers.map fun o => (o.closure.map Fin.val,o.covers.map Fin.val))),
+    ("recipes",toJson (recipes.map fun r => (r.parts.map Fin.val,r.bonus.map Fin.val))),
+    ("selected",toJson selected)]
+
+def fitHoistedWith {α : Type} (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
     (families : List Family) (mandatory : List TransportSlice := [])
     (bundles : Array Synapses.Bundles.Projected := #[])
-    (planningCost : Option (List TransportSlice → Nat × Nat) := none) : Option
+    (planningCost : Option (List TransportSlice → Nat × Nat) := none)
+    (finish : Array UnitPlan → (p : SharedCoverage.Problem) → (recipes : Array (ClosedCoverage.Recipe p)) →
+      List (Fin (ClosedCoverage.compile p recipes).offers.size) →
       {slices : List TransportSlice //
         (cost slices).1 ≤ ceiling.1 ∧ (cost slices).2 ≤ ceiling.2 ∧
-        ∃ suffix, slices = mandatory ++ suffix} := do
+        ∃ suffix, slices = mandatory ++ suffix} → α) : Option α := do
   let families := families.map Family.contextualOutputs
   let templates := families.map (·.template) ++ mandatory
   let allCost := (planningCost.getD cost) templates
@@ -5895,11 +5927,16 @@ def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat
       charge.1 ≤ ceiling.1 && charge.2 ≤ ceiling.2
     let result := mandatory ++ selected
     if fits : (cost result).1 ≤ ceiling.1 ∧ (cost result).2 ≤ ceiling.2 then
-      some ⟨result,fits.1,fits.2,⟨selected,rfl⟩⟩
+      some (finish unitArray p recipes chosen.selected ⟨result,fits.1,fits.2,⟨selected,rfl⟩⟩)
     else none
 
-@[csimp] theorem fit_hoisted_compiled : @fit = @fitHoisted := by
-  rfl
+def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
+    (families : List Family) (mandatory : List TransportSlice := [])
+    (bundles : Array Synapses.Bundles.Projected := #[])
+    (planningCost : Option (List TransportSlice → Nat × Nat) := none) :=
+  fitHoistedWith ceiling cost families mandatory bundles planningCost (fun _ _ _ _ result => result)
+
+@[csimp] theorem fit_hoisted_compiled : @fit = @fitHoisted := by rfl
 
 namespace RangeLocators
 
@@ -6048,7 +6085,8 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     (entryScopes : Std.HashMap Value (List Synapses.Range) := {})
     (outputRanges : List (Value × List Synapses.Transport.OutputRange) := [])
     (synapticBundles : Array Synapses.Bundles.Projected := #[])
-    (canonicalRows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow) := {}) : Option Handoff :=
+    (canonicalRows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow) := {})
+    (captureExchange : Bool := false) : Option Handoff :=
   let extraction := prepared.val
   let attach := fun selected : Selected => {
     selected with
@@ -6325,7 +6363,12 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     let reserved := fixedHeader.length + maximalTree.length + maximalSource.length + footer.length + statusReserve.1
     let reservedBytes := fixedHeader.utf8ByteSize + maximalTree.utf8ByteSize +
       maximalSource.utf8ByteSize + footer.utf8ByteSize + statusReserve.2
-    let fittedSlices := if meaningSelected && !enforce then
+    let observedFit : Option (List TransportSlice × Json) := if captureExchange && meaningSelected && !enforce then
+      SharedRangeAdapter.fitHoistedWith (budget,byteBudget.getD (budget*4))
+        (packetCostWith true) families mandatory synapticBundles (some packetCost)
+        (fun units p recipes chosen result => (result.val,SharedRangeAdapter.exchangeTrace families units p recipes (chosen.map Fin.val)))
+      else none
+    let fittedSlices : List TransportSlice := if let some (checked,_) := observedFit then checked else if meaningSelected && !enforce then
       match SharedRangeAdapter.fit (budget,byteBudget.getD (budget*4)) (packetCostWith true) families mandatory synapticBundles (some packetCost) with
       | some fitted => fitted.val
       | none => []
@@ -6492,6 +6535,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
         (controlDeltaSelection staged stagedVisible transportable newlyCovered)
       let records := (sourceTable (visible ++ newlyCovered) ++ visibleSupport.flatMap (·.provenance)).eraseDups
       let result : Handoff := {
+        exchangeAudit := observedFit.map Prod.snd
         text := if fullText = "" then deltaText else if deltaText = "" then fullText
           else fullText ++ "\n\n" ++ deltaText
         reason := s!"selected={selectedAll.length} visible={visible.length} " ++
@@ -7886,6 +7930,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
         (relation,ranges ++ extra)
     Receipt.observe source.receipt "cited-block-entries" (Json.mkObj [
       ("owners",toJson scopes.size),("extents",toJson (scopes.toArray.foldl (fun n p => n+p.2.length) 0))])
+  let captureExchange := (← IO.getEnv "EGGSHELL_EXCHANGE_AUDIT") == some "1"
   let render := fun chars byteBudget => renderAutomatic staged chars current delivered enforce stagedVisible discovery
     ⟨extraction, rfl⟩
     (provenance := provenance) (refreshSources := refreshSources)
@@ -7908,7 +7953,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (entryScopes := entryScopes)
     (outputRanges := synaptic.outputRanges)
     (synapticBundles := synapticBundles)
-    (canonicalRows := canonicalRows)
+    (canonicalRows := canonicalRows) (captureExchange := captureExchange)
   let answers := (synapticRoots nominationRanking nominatedOwners).map fun (owner,_) => relationKey owner
   let advisoryOnly := recommendation && evidence.isNone && !enforce &&
     selected.all (fun item => item.applicability != .completed)
@@ -7965,6 +8010,10 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       pure none
   let primary ← if advisoryOnly then choosePrimary () else pure none
   let rendered := primary <|> render selection.handoffChars selection.handoffBytes
+  if let some audit := rendered.bind (·.exchangeAudit) then
+    Receipt.observe source.receipt "selector-exchange" (Json.mkObj [
+      ("publications",toJson (source.synaptic.map fun db => db.source.head.root.map (·.checksum))),("plan",audit)])
+  let rendered := rendered.map fun h => {h with exchangeAudit := none}
   let rendered ← if recommendation && evidence.isNone && !enforce then rendered.mapM fun handoff => do
     try
       withObservedBlocks source selection handoff synapticOwners

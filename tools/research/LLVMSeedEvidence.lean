@@ -4,6 +4,7 @@ import Eggshell.CanonicalSourceDelivery
 import tools.SourceWindow
 import tools.research.RepeatedSourceRuns
 import tools.research.OriginalEvidence
+import tools.research.SelectionExchange
 import tools.research.StudyAccounting
 
 open Lean System Eggshell Eggshell.Synapses Eggshell.Synapses.Extraction Eggshell.Research
@@ -210,7 +211,7 @@ private def traceWindowStage (slots : Array (String × Array Nat)) (docs : Std.H
   return Json.mkObj [("owners",toJson slots.size),("slots",toJson (slots.map (·.2.size)).sum),
     ("originalChars",toJson (raw.map (fun r => r.last-r.first+1)).sum),("units",toJson units)]
 
-private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := false) : IO Unit := do
+private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := false) (exchange : Bool := false) : IO Unit := do
   let source ← DB.PageMap.pin (root / "work.egg")
   let audit ← jsonFile report
   require (audit.getObjValD "head" == toJson source.head) "frozen evidence belongs to another publication"
@@ -223,6 +224,7 @@ private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := f
   require (toJson (Sha256.hex body.toUTF8) == result.getObjValD "bodySha256") "altered body"
   let mut receipts := #[]
   let mut windowReceipt := Json.null
+  let mut exchangeReceipt := Json.null
   for entry in ← (cell / "reader/receipts").readDir do
     if !(← (entry.path / "synaptic-delivery.json").pathExists) then continue
     let published := (← jsonFile (entry.path / "published.json")).getObjValD "data"
@@ -231,12 +233,16 @@ private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := f
     require (published.getObjValD "sha256" == toJson (Sha256.hex raw.toUTF8) &&
       (stdout.getObjValD "hookSpecificOutput").getObjValD "additionalContext" == toJson body) "foreign published body"
     receipts := receipts.push ((← jsonFile (entry.path / "synaptic-delivery.json")).getObjValD "data")
+    if exchange then
+      let logged ← jsonFile (entry.path / "selector-exchange.json")
+      require (logged.getObjValD "receipt" == toJson entry.fileName) "foreign selector receipt"
+      exchangeReceipt := logged.getObjValD "data"
     if windows then
       let logged ← jsonFile (entry.path / "window-evidence.json")
       require (logged.getObjValD "receipt" == toJson entry.fileName) "foreign window receipt"
       windowReceipt := logged.getObjValD "data"
   let #[receipt] := receipts | throw (IO.userError "ambiguous traversal receipt")
-  if !windows then require (receipt.getObjValD "complete" == toJson true) "incomplete traversal"
+  if !windows && !exchange then require (receipt.getObjValD "complete" == toJson true) "incomplete traversal"
   let mut located := #[]
   for bundle in ← IO.ofExcept (receipt.getObjValAs? (Array Json) "bundles") do
     if bundle.getObjValD "located" == toJson true then
@@ -252,6 +258,16 @@ private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := f
   let delivered := shown.ranges ++ (reads.filter (fun row => shown.coversBinding row.binding)).map (·.source)
   require (toJson (RequiredDelivery.assess frozen delivered) == result.getObjValD "coverage") "delivery replay differs"
   let some ready ← CanonicalSource.Cache.openShared? source | throw (IO.userError "source index unavailable")
+  if exchange then
+    require (exchangeReceipt.getObjValD "publications" == toJson #[source.head.root.map (·.checksum)]) "foreign selector inputs"
+    let plan := exchangeReceipt.getObjValD "plan"
+    let outcome ← IO.ofExcept (SelectionExchange.audit plan ready.registry identities frozen)
+    require ((← DB.PageMap.pin (root / "work.egg")).head == source.head) "publication changed during exchange audit"
+    IO.println (Json.mkObj [("topic",result.getObjValD "topic"),("bodySha256",result.getObjValD "bodySha256"),
+      ("sourceRoot",result.getObjValD "sourceRoot"),("promptSha256",result.getObjValD "promptSha256"),
+      ("runtimeSha256",result.getObjValD "runtimeSha256"),("elapsedMs",result.getObjValD "elapsedMs"),
+      ("planSha256",toJson (Sha256.hex plan.compress.toUTF8)),("actual",result.getObjValD "coverage"),("plan",outcome)]).compress
+    return
   if windows then
     require (windowReceipt.getObjValD "publications" == toJson #[source.head.root.map (·.checksum)]) "window receipt belongs to other publications"
     let documents := Std.HashMap.ofList (docs.toList.map (fun doc => (doc.owner,doc)))
@@ -324,6 +340,7 @@ private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := f
   result.set (presented body docs reads)
 
 def main (args : List String) : IO Unit := do
+  if let ["exchanges",root,report,cell] := args then return ← fileDeliveryTrace (.mk root) (.mk report) (.mk cell) (exchange := true)
   if let ["repeated-runs",trial,report,workspace] := args then
     let root := FilePath.mk trial
     let source ← DB.PageMap.pin (root / "work.egg")
