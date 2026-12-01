@@ -170,6 +170,127 @@ def shownRows (registry : Registry) (database : String) (owners : Owners)
           seen := seen.insert key
   return seen
 
+structure UsedBlock where
+  rows : Array StoredRow
+  consumers : Nat
+  queryMatch : Bool
+  chars : Nat
+  order : String
+
+structure ProducerBlocks where
+  blocks : Array UsedBlock := #[]
+  queries : Nat := 0
+  facts : Nat := 0
+  bytes : Nat := 0
+  complete : Bool := true
+
+/-- Follow only the published outgoing use postings of actually displayed Work.
+Each returned block is an original read containing the observed producer span.
+The elapsed-time, byte and fact limits apply to the whole request. -/
+def producerBlocks (sources : Array Recommend.Prepared) (originals : Array Transport.Owner)
+    (owners : Owners) (fragments : Array Fragment) (shared : Array StoredRow)
+    (visible : Std.HashSet String) (delivered : List String) (question : String)
+    (deadline : Nat) : IO ProducerBlocks := do
+  let limits : Recommend.Limits := {}
+  let accepted := Std.HashSet.ofList delivered
+  let literals := QueryLiterals.query question
+  let mut result : ProducerBlocks := {}
+  for source in sources do
+    let some cache := source.canonical | continue
+    let some index := source.shared | continue
+    let db := source.source.head.identity
+    let seen := shownRows cache.registry db owners fragments shared
+    let mut visited : Std.HashSet Occurrence := {}
+    for original in originals do
+      let name := Persistence.selectionKey original.original.relation
+      unless original.database == db && visible.contains name do continue
+      let some owner := owners[(db,name)]? | continue
+      for producer in Provenance.identities original.original do
+        if visited.contains producer then continue
+        visited := visited.insert producer
+        if (← IO.monoMsNow) ≥ deadline || result.queries ≥ limits.requests ||
+            result.facts ≥ limits.facts || result.bytes ≥ limits.bytes then return {result with complete := false}
+        let lookup ← index.lookup (.producer producer) (limits.facts-result.facts) deadline (some (limits.bytes-result.bytes))
+        result := {result with
+          queries := result.queries+1
+          facts := result.facts+lookup.checked.size
+          bytes := result.bytes+lookup.payloadBytes}
+        unless lookup.complete do return {result with complete := false}
+        let mut refs : Std.HashMap Range (Std.HashSet Occurrence) := {}
+        for witness in lookup.checked do
+          let .consumed edge := witness.fact | continue
+          for ref in edge.rows do
+            if ref.file?.any owner.files.contains then
+              refs := refs.insert ref ((refs.getD ref {}).insert edge.consumer)
+        let mut extents : Std.HashMap Range (Std.HashSet Occurrence) := {}
+        let fromProducer := fun (o : Origin) =>
+          o.occurrence == producer && o.binding.database == db && o.binding.owner == name && o.binding.work == owner.work
+        for (ref,uses) in refs.toArray do
+          if (← IO.monoMsNow) ≥ deadline then return {result with complete := false}
+          let some file := ref.file? | continue
+          let some anchor := cache.registry.resolve? ref | continue
+          unless anchor.rows.all (fun row => row.origins.any fromProducer) do continue
+          let blocks ← cache.blocks.enclosing file ref.first ref.last
+          let shortest := blocks.qsort fun (a,b) (c,d) => b-a < d-c || (b-a == d-c && a < c)
+          let first := shortest[0]?.map Prod.fst |>.getD ref.first
+          let last := blocks.foldl (fun n (a,b) => if a == first then max n b else n) ref.last
+          let span : Range := ⟨.file file,first,last⟩
+          extents := extents.insert span (uses.fold (fun set u => set.insert u) (extents.getD span {}))
+        for (span,uses) in extents.toArray do
+          if (← IO.monoMsNow) ≥ deadline then return {result with complete := false}
+          let some block := cache.registry.resolve? span | continue
+          let all := block.rows.map fun row => {row with origins := row.origins.filter fromProducer}
+          unless all.all (fun row => !row.origins.isEmpty) do continue
+          let rows := all.filter fun row => !seen.contains row.key && !accepted.contains (Delivery.rowKey row.key)
+          if rows.isEmpty then continue
+          let queryMatch := !literals.isEmpty && all.any fun row =>
+            (QueryLiterals.identifiers row.code).any fun id => literals.any (fun lit => QueryLiterals.suffix lit id)
+          let chars := rows.foldl (fun n row => n+(Packet.rowText row).length) 0
+          let order := (Lean.toJson (span,db,name,producer)).compress
+          result := {result with blocks := result.blocks.push ⟨rows,uses.size,queryMatch,chars,order⟩}
+  return {result with blocks := result.blocks.qsort fun a b =>
+    if a.queryMatch != b.queryMatch then a.queryMatch else
+    let left := a.consumers*b.chars
+    let right := b.consumers*a.chars
+    left > right || (left == right && a.order < b.order)}
+
+/-- Price each new file, read and line exactly once, using the renderer's
+cost functions. Commit the additions only if the entire block fits. -/
+def fitProducerBlocks (blocks : Array UsedBlock) (chars bytes : Nat) : Array (Array StoredRow) := Id.run do
+  let frame := Packet.wrapper ++ Packet.footer
+  let mut spent := (frame.length,frame.utf8ByteSize)
+  let mut files : Std.HashSet File := {}
+  let mut reads : Std.HashSet (File × Packet.ReadOrigin) := {}
+  let mut seen : Std.HashSet Key := {}
+  let mut accepted := #[]
+  for block in blocks do
+    let rows := block.rows.filter fun row => !seen.contains row.key
+    if rows.isEmpty then continue
+    let mut next := spent
+    let mut newFiles := files
+    let mut newReads := reads
+    for row in rows do
+      let text := Packet.rowText row
+      next := (next.1+text.length,next.2+text.utf8ByteSize)
+      let file := row.key.file
+      unless newFiles.contains file do
+        let cost := Packet.fileBaseCost file
+        next := (next.1+cost.1,next.2+cost.2)
+        newFiles := newFiles.insert file
+      for origin in row.origins do
+        let read := Packet.readOrigin origin
+        unless newReads.contains (file,read) do
+          let cost := Packet.readCost read
+          next := (next.1+cost.1,next.2+cost.2)
+          newReads := newReads.insert (file,read)
+    if next.1 ≤ chars && next.2 ≤ bytes then
+      spent := next
+      files := newFiles
+      reads := newReads
+      seen := rows.foldl (fun keys row => keys.insert row.key) seen
+      accepted := accepted.push rows
+  return accepted
+
 /-- All emitted rows must resolve on this pinned publication and have an
 origin among the eligible Work owners in the same DB and file lineage. -/
 def expand (cache : Cache.Ready) (owners : Owners) (seen : Std.HashSet Key)

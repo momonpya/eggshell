@@ -5981,15 +5981,38 @@ def bindingDelivered (fitted : List TransportSlice) (binding : Binding) : Bool :
 def remaining (entries : List Entry) (fitted : List TransportSlice) : List Entry :=
   entries.filter fun entry => !entry.bindings.any (bindingDelivered fitted)
 
+/-- In start order, earlier overlapping intervals already display the prefix
+through the previous high-water mark. Every emitted interval stays inside
+one original candidate. -/
+def unseenLocation (through first last : Nat) : Option (Nat × Nat) :=
+  let start := max (through+1) first
+  if start ≤ last then some (start,last) else none
+
+theorem unseenLocation_exact (through first last line : Nat) :
+    (∃ span, unseenLocation through first last = some span ∧ span.1 ≤ line ∧ line ≤ span.2) ↔
+      first ≤ line ∧ line ≤ last ∧ through < line := by
+  by_cases h : max (through+1) first ≤ last <;> simp [unseenLocation,h] <;> omega
+
+def distinctLocations (ranges : List (Nat × Nat)) : List (Nat × Nat) := Id.run do
+  let sorted := ranges.mergeSort fun a b => a.1 < b.1 || (a.1 == b.1 && a.2 ≥ b.2)
+  let mut result := #[]
+  let mut through := 0
+  for (first,last) in sorted do
+    if let some span := unseenLocation through first last then result := result.push span
+    through := max through last
+  return result.toList
+
 /-- Keep original candidate intervals rather than joining neighboring windows
 into a whole-file reading demand. Partly presented intervals stay explicit;
 fully presented intervals disappear. Removing entries never expands the index. -/
-def render (entries : List Entry) : String :=
+def render (entries : List Entry) (deduplicate : Bool := false) : String :=
   if entries.isEmpty then "" else
     let files := (entries.map (·.file)).eraseDups
     let body := files.map fun file =>
-      let ranges := (entries.filter (fun entry => entry.file == file)).map fun entry =>
-        if entry.first == entry.last then toString entry.first else s!"{entry.first}-{entry.last}"
+      let bounds := (entries.filter (fun entry => entry.file == file)).map fun e => (e.first,e.last)
+      let bounds := if deduplicate then distinctLocations bounds else bounds
+      let ranges := bounds.map fun (first,last) =>
+        if first == last then toString first else s!"{first}-{last}"
       let fingerprint := file.content.map (fun content => s!"{content.root} bytes={content.bytes}") |>.getD "unknown"
       "  " ++ file.relative ++ " recorded-blake3=" ++ fingerprint ++ "\n    lines=" ++ ",".intercalate ranges
     "EGGSHELL SOURCE LOCATIONS\n" ++
@@ -6432,7 +6455,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     let newlyCovered := checkpointed.filter (graphVisibleFor fittedSlices)
     let visibleSupport := supportFor fittedSlices
     let remainingLocations := SharedRangeAdapter.RangeLocators.render
-      (SharedRangeAdapter.RangeLocators.remaining locations fittedSlices) ++
+      (SharedRangeAdapter.RangeLocators.remaining locations fittedSlices) true ++
       Synapses.CanonicalSource.Delivery.renderLocators locationRanges true
     let frames := (framesFor fittedSlices).filter (·.key != locationKey)
     let frames := frames ++ if remainingLocations.isEmpty then [] else
@@ -7390,7 +7413,7 @@ def withObservedBlocks (source : IndexedContext) (selection : Config.Selection) 
     ("citationOffers",toJson offers.citations.size),("added",toJson proposed.isSome)])
   let base := proposed.getD handoff
   let some packet := base.packet | return base
-  try
+  let prior ← try
     let links ← Synapses.ObservedBlocks.namedRows source.synaptic originals excluded
       (Std.HashSet.ofList (entryWorks.map relationKey)) ((← IO.monoMsNow)+1500)
     let shown := packet.parts.toArray.flatMap fun part => (part.shared.map (·.rows)).getD #[]
@@ -7426,10 +7449,32 @@ def withObservedBlocks (source : IndexedContext) (selection : Config.Selection) 
       ("eligibleFileRows",toJson (groups.map (·.size))),("entryRows",toJson links.entryRows.size),
       ("acceptedFileRows",toJson (accepted.map (·.size))),
       ("added",toJson supplement.isSome)])
-    return supplement.getD base
+    pure (supplement.getD base)
   catch error =>
     Receipt.observe source.receipt "observed-name-links" (Json.mkObj [("error",toJson error.toString)])
-    return base
+    pure base
+  let some packet := prior.packet | return prior
+  try
+    let visible := Std.HashSet.ofList (packet.parts.flatMap DeliveryPart.owners)
+    let shared := packet.parts.toArray.flatMap fun part => (part.shared.map (·.rows)).getD #[]
+    let uses ← Synapses.ObservedBlocks.producerBlocks source.synaptic originals owners
+      fragments.toArray shared visible delivered question ((← IO.monoMsNow)+1500)
+    let reserve := ownerStatusReserve (prior.sourceUses.map (·.owner))
+    let chars := selection.handoffChars
+    let bytes := selection.handoffBytes.getD (chars*4)
+    let additions := if uses.complete then
+      Synapses.ObservedBlocks.fitProducerBlocks uses.blocks
+        (chars-prior.text.length-reserve.1-1) (bytes-prior.text.utf8ByteSize-reserve.2-1)
+      else #[]
+    let result := addObservedBlockPart prior packet owners additions delivered chars bytes
+    Receipt.observe source.receipt "observed-producer-use" (Json.mkObj [
+      ("complete",toJson uses.complete),("queries",toJson uses.queries),("facts",toJson uses.facts),
+      ("blocks",toJson uses.blocks.size),("accepted",toJson additions.size),
+      ("rows",toJson (additions.map Array.size).sum),("added",toJson result.isSome)])
+    return result.getD prior
+  catch error =>
+    Receipt.observe source.receipt "observed-producer-use" (Json.mkObj [("error",toJson error.toString)])
+    return prior
 
 /-- Multi-pass discovery over a pinned indexed source. Newly exposed Work
 gets its own complete postings; neither unselected bodies nor an archive-sized

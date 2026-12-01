@@ -46,4 +46,15 @@ def main (args : List String) : IO Unit := do
   let result := ObservedBlocks.selectedFileAdditions shown links [Delivery.rowKey ⟨a,4⟩]
   check (result.map (·.map (·.key)) == #[#[⟨a,3⟩],#[⟨b,2⟩]])
     "supplement included a different version or repeated an already delivered row"
+  let unicode := {row b 8 with code := "観測"}
+  let offers : Array ObservedBlocks.UsedBlock := #[⟨#[row a 2,row a 3],1,false,8,"a"⟩,
+    ⟨#[row a 3,unicode],1,false,9,"b"⟩]
+  let part : Delivery.Part := {rows := #[row a 2,row a 3,unicode]}
+  let text := part.render
+  let fit := ObservedBlocks.fitProducerBlocks offers
+  check ((fit text.length text.utf8ByteSize).flatten == part.rows)
+    "the exact byte and character limit did not admit both complete original blocks"
+  check ((fit (text.length-1) text.utf8ByteSize).size == 1 &&
+      (fit text.length (text.utf8ByteSize-1)).size == 1)
+    "a partial source block was admitted at the byte or character boundary"
   IO.println "Source name postings passed duplicate, ambiguity, replacement, deletion and snapshot checks."

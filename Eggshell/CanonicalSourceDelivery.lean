@@ -8,7 +8,7 @@ open Lean
 def implementation : String := Blake3.hex (Blake3.digest "eggshell.shared-source-delivery".toUTF8 [
   (include_str "CanonicalSourceDelivery.lean").toUTF8,(include_str "CanonicalSourcePacket.lean").toUTF8,
   (include_str "Handoff.lean").toUTF8,(include_str "../tools/DeferredCoverage.lean").toUTF8,
-  (include_str "CanonicalSourceRecords.lean").toUTF8])
+  (include_str "CanonicalSourceRecords.lean").toUTF8,(include_str "ObservedBlockOffers.lean").toUTF8])
 
 def rowKey (key : Key) : String := "c:" ++ Index.contentKey key.file ++ ":" ++ toString key.line
 
