@@ -24,7 +24,160 @@ private def checkedTrace (root : FilePath) (session : String) (reply : Json) : I
   let #[trace] := traces | throw (IO.userError "expected one native search receipt")
   return trace
 
+private def hookProcess (cell exe installation privateDir db : FilePath) (workspace : String) : IO IO.Process.SpawnArgs := do
+  let config := cell / "config.toml"
+  IO.FS.writeFile config ("default = \"work\"\n[eggs]\nproject = " ++ (toJson db.toString).compress ++
+    "\n[profiles.work]\nread = [\"project\"]\nhandoff_chars = 120000\n")
+  return {
+    cmd := exe.toString, cwd := some (.mk workspace),
+    env := #[("EGGSHELL_PREFIX",some installation.toString),("EGGSHELL_CONFIG",some config.toString),
+      ("EGGSHELL_DATA_ROOT",some privateDir.toString),("EGGSHELL_PROFILE",some "work"),
+      ("HF_HUB_OFFLINE",some "1"),("PLUGIN_ROOT",none),("CODEX_THREAD_ID",none),("CODEX_TURN_ID",none)] }
+
+private def nativeHook (process : IO.Process.SpawnArgs) (workspace session : String) (cell : FilePath)
+    (event : String) (fields : List (String × Json)) : IO (Json × Nat) := do
+  let request := Json.mkObj ([("session_id",toJson session),("turn_id",toJson "first"),
+    ("hook_event_name",toJson event),("cwd",toJson workspace)] ++ fields)
+  let begin ← IO.monoMsNow
+  let proc ← IO.Process.output {process with args := #["codex-hook"]} (some request.compress)
+  let ms := (← IO.monoMsNow)-begin
+  IO.FS.writeFile (cell / (event ++ ".json")) proc.stdout
+  require (proc.exitCode == 0) s!"native {event} failed: {proc.stderr}"
+  return (← IO.ofExcept (Json.parse proc.stdout),ms)
+
+private def shutdown (process : IO.Process.SpawnArgs) : IO Unit := do
+  let daemon ← IO.Process.output {process with args := #["codex-daemon","shutdown"]}
+  let publisher ← IO.Process.output {process with args := #["publication-control","shutdown"]}
+  require (daemon.exitCode == 0 && publisher.exitCode == 0) "could not close the probe services"
+
+private def checkWarm (t db : FilePath) (snapshot : DB.PageMap.Snapshot) : IO Unit := do
+  let warm ← readJson (t / "warm.json")
+  let #[row] ← IO.ofExcept (warm.getObjValAs? (Array Json) "databases") | throw (IO.userError "expected one warm DB")
+  let after ← if row.getObjValD "planReason" == toJson "source-unchanged" then do
+      let doctor ← readJson (t / "doctor.json")
+      let #[checked] ← IO.ofExcept (doctor.getObjValAs? (Array Json) "databases") |
+        throw (IO.userError "expected a full inventory of the warmed project")
+      require (checked.getObjValD "state" == toJson "warm" && checked.getObjValD "path" == toJson db.toString)
+        "project doctor did not verify the complete unchanged inventory"
+      pure (checked.getObjValD "coverage")
+    else pure (row.getObjValD "after")
+  require ((after.getObjValD "database").getObjValD "database" == toJson snapshot.head.identity &&
+    after.getObjValD "revision" == toJson snapshot.head.revision) "warm receipt belongs to a different publication"
+  for kind in ["discovery","focus"] do
+    let projection := after.getObjValD kind
+    let valid ← IO.ofExcept (projection.getObjValAs? Nat "valid")
+    require (valid > 0 && projection.getObjValD "windows" == toJson valid) s!"cold {kind} projection"
+
+private def loadEvidence (snapshot : DB.PageMap.Snapshot) : IO (Array Document × Array Read) := do
+  let reader ← Persistence.Store.NodeReader.new snapshot
+  let mut documents := #[]
+  let mut reads := #[]
+  for entry in ← Build.entries snapshot do
+    let doc ← Build.document reader entry.id
+    documents := documents.push doc
+    if let .ok rs := recordedRows snapshot.head.identity doc then reads := reads ++ rs
+  return (documents,reads)
+
+private def coverageOf (topic : Json) (documents : Array Document) (base : Array Read) (body : String) : IO Json := do
+  let targets ← IO.ofExcept (topic.getObjValAs? RequiredDelivery.Frozen "items")
+  let mut reads := base
+  for binding in ← IO.ofExcept (topic.getObjValAs? (Array Json) "bindings") do
+    reads := reads.push (← IO.ofExcept (binding.getObjValAs? Read "read"))
+  let shown := presented body documents reads
+  let ranges := shown.ranges ++ (reads.filter (fun row => shown.coversBinding row.binding)).map (·.source)
+  return toJson (RequiredDelivery.assess targets ranges)
+
+
+/-- Measure simultaneous first prompts from separate chats at the same warm
+publication. The start barrier excludes session setup. Inspect each actual
+body against the frozen source evidence after all timed requests have finished. -/
+private def burst (trial workspace manifest prefixPath digest count output : String) : IO Unit := do
+  let some clients := count.toNat? | throw (IO.userError "invalid client count")
+  require (0 < clients && clients ≤ 16) "expected 1 through 16 local clients"
+  let t ← IO.FS.realPath (.mk trial)
+  let db := t / "work.egg"
+  let snapshot ← DB.PageMap.pin db
+  let frozen ← readJson (.mk manifest)
+  let audit := frozen.getObjValD "audit"
+  let checkout ← IO.Process.output {cmd := "git", args := #["rev-parse","HEAD"], cwd := some (.mk workspace)}
+  let changes ← IO.Process.output {cmd := "git", args := #["status","--porcelain"], cwd := some (.mk workspace)}
+  require (checkout.exitCode == 0 && changes.exitCode == 0 && changes.stdout.isEmpty &&
+    frozen.getObjValD "llvm" == toJson checkout.stdout.trimAscii.toString) "different LLVM checkout"
+  require (audit.getObjValD "accepted" == toJson true && audit.getObjValD "head" == toJson snapshot.head)
+    "different source publication"
+  checkWarm t db snapshot
+  let installation ← IO.FS.realPath (.mk prefixPath)
+  let exe := installation / "libexec/eggshell"
+  require ((← ArtifactHash.hex exe) == digest) "different native runtime"
+  let topics ← IO.ofExcept (audit.getObjValAs? (Array Json) "topics")
+  let hashes ← IO.ofExcept (frozen.getObjValAs? (Array String) "followupPromptSha256")
+  let mut questions := #[]
+  for n in [1,2,3] do
+    let #[topic] := topics.filter (fun item => item.getObjValD "topic" == toJson n)
+      | throw (IO.userError "missing or ambiguous question")
+    let prompt ← IO.FS.readFile (t / "questions" / s!"{n}.txt")
+    require (hashes[n-1]? == some (Sha256.hex prompt.toUTF8)) "different question"
+    questions := questions.push (topic,prompt)
+  let root := FilePath.mk output
+  IO.FS.createDir root
+  let privateDir := root / "reader"
+  let process ← hookProcess root exe installation privateDir db workspace
+  let mut sessions := #[]
+  let mut results := #[]
+  let release : IO.Promise Unit ← IO.Promise.new
+  try
+    for i in [:clients] do
+      let session := s!"llvm-client-{i}"
+      let cell := root / session
+      IO.FS.createDir cell
+      discard <| nativeHook process workspace session cell "SessionStart" []
+      sessions := sessions.push (session,cell)
+    let mut tasks := #[]
+    for (session,cell) in sessions do
+      let (_,prompt) := questions[tasks.size % 3]!
+      let ready : IO.Promise Unit ← IO.Promise.new
+      let task ← IO.asTask (do
+        ready.resolve ()
+        discard <| IO.wait release.result!
+        nativeHook process workspace session cell "UserPromptSubmit" [("prompt",toJson prompt)]) .dedicated
+      tasks := tasks.push task
+      discard <| IO.wait ready.result!
+    let start ← IO.monoMsNow
+    release.resolve ()
+    let replies : Array (Except IO.Error (Json × Nat)) ← tasks.mapM fun task => do
+      return ← IO.wait task
+    let elapsed := (← IO.monoMsNow)-start
+    let (documents,reads) ← loadEvidence snapshot
+    for i in [:clients] do
+      let (session,_) := sessions[i]!
+      let (topic,prompt) := questions[i%3]!
+      let info := Json.mkObj [("client",toJson i),("topic",topic.getObjValD "topic"),
+        ("promptSha256",toJson (Sha256.hex prompt.toUTF8))]
+      let row ← try
+          let (reply,ms) ← IO.ofExcept replies[i]!
+          let body := (reply.getObjVal? "hookSpecificOutput" >>= (·.getObjValAs? String "additionalContext")).toOption.getD ""
+          let trace ← checkedTrace privateDir session reply
+          let covered ← coverageOf topic documents reads body
+          pure <| Json.mergeObj info (Json.mkObj [("elapsedMs",toJson ms),("semantic",trace.getObjValD "semantic"),
+            ("warmRequests",trace.getObjValD "warmRequests"),("bytes",toJson body.utf8ByteSize),
+            ("bodySha256",toJson (Sha256.hex body.toUTF8)),("coverage",covered),("withinDeadline",toJson (decide (ms < 30000)))])
+        catch e => pure (info.setObjVal! "error" (toJson e.toString))
+      results := results.push row
+    require ((← DB.PageMap.pin db).head == snapshot.head) "pinned publication changed while measuring"
+    let report := Json.mkObj [("clients",toJson clients),("sourceRoot",toJson (snapshot.head.root.map (·.checksum))),
+      ("runtimeSha256",toJson digest),("waveMs",toJson elapsed),("results",toJson results)]
+    IO.FS.writeFile (root / "result.json") report.compress
+    IO.println report.compress
+  finally
+    release.resolve ()
+    try
+      for (session,cell) in sessions do
+        discard <| nativeHook process workspace session cell "SessionEnd" []
+    finally shutdown process
+
 def main (args : List String) : IO Unit := do
+  if let ["burst",trial,workspace,manifest,installation,digest,count,output] := args then
+    return ← burst trial workspace manifest installation digest count output
   let trial :: workspace :: manifest :: number :: rep :: runtime := args |
     throw (IO.userError "llvm_first_hook TRIAL LLVM SEED-RESULT TOPIC REPETITION [PREFIX SHA256]")
   let some n := number.toNat? | throw (IO.userError "topic must be numeric")
@@ -43,25 +196,9 @@ def main (args : List String) : IO Unit := do
   let db := t / "work.egg"
   let snapshot ← DB.PageMap.pin db
   require (audit.getObjValD "head" == toJson snapshot.head) "different seed snapshot"
-  let warm ← readJson (t / "warm.json")
-  let #[row] ← IO.ofExcept (warm.getObjValAs? (Array Json) "databases") | throw (IO.userError "expected one warm DB")
-  let after ← if row.getObjValD "planReason" == toJson "source-unchanged" then do
-      let doctor ← readJson (t / "doctor.json")
-      let #[checked] ← IO.ofExcept (doctor.getObjValAs? (Array Json) "databases") |
-        throw (IO.userError "expected a full inventory of the warmed project")
-      require (checked.getObjValD "state" == toJson "warm" && checked.getObjValD "path" == toJson db.toString)
-        "project doctor did not verify the complete unchanged inventory"
-      pure (checked.getObjValD "coverage")
-    else pure (row.getObjValD "after")
-  require ((after.getObjValD "database").getObjValD "database" == toJson snapshot.head.identity &&
-    after.getObjValD "revision" == toJson snapshot.head.revision) "warm receipt belongs to a different publication"
-  for kind in ["discovery","focus"] do
-    let projection := after.getObjValD kind
-    let valid ← IO.ofExcept (projection.getObjValAs? Nat "valid")
-    require (valid > 0 && projection.getObjValD "windows" == toJson valid) s!"cold {kind} projection"
+  checkWarm t db snapshot
   let topics ← IO.ofExcept (audit.getObjValAs? (Array Json) "topics")
   let #[topic] := topics.filter (fun v => v.getObjValD "topic" == toJson n) | throw (IO.userError "ambiguous topic")
-  let targets ← IO.ofExcept (topic.getObjValAs? RequiredDelivery.Frozen "items")
   let prompt ← IO.FS.readFile (t / "questions" / (number ++ ".txt"))
   let expected ← IO.ofExcept (frozen.getObjValAs? (Array String) "followupPromptSha256")
   require (expected[n-1]? == some (Sha256.hex prompt.toUTF8)) "different follow-up prompt"
@@ -71,46 +208,19 @@ def main (args : List String) : IO Unit := do
   let cell := results / session
   IO.FS.createDir cell
   let privateDir := cell / "reader"
-  let config := cell / "config.toml"
-  IO.FS.writeFile config ("default = \"work\"\n[eggs]\nproject = " ++ (toJson db.toString).compress ++
-    "\n[profiles.work]\nread = [\"project\"]\nhandoff_chars = 120000\n")
-  let process : IO.Process.SpawnArgs := {
-    cmd := exe.toString, cwd := some (.mk workspace),
-    env := #[("EGGSHELL_PREFIX",some installation.toString),("EGGSHELL_CONFIG",some config.toString),
-      ("EGGSHELL_DATA_ROOT",some privateDir.toString),("EGGSHELL_PROFILE",some "work"),
-      ("HF_HUB_OFFLINE",some "1"),("PLUGIN_ROOT",none),("CODEX_THREAD_ID",none),("CODEX_TURN_ID",none)] }
-  let call := fun (event : String) (fields : List (String × Json)) => do
-    let request := Json.mkObj ([("session_id",toJson session),("turn_id",toJson "first"),
-      ("hook_event_name",toJson event),("cwd",toJson workspace)] ++ fields)
-    let begin ← IO.monoMsNow
-    let proc ← IO.Process.output {process with args := #["codex-hook"]} (some request.compress)
-    let ms := (← IO.monoMsNow)-begin
-    IO.FS.writeFile (cell / (event ++ ".json")) proc.stdout
-    require (proc.exitCode == 0) s!"native {event} failed: {proc.stderr}"
-    return (← IO.ofExcept (Json.parse proc.stdout),ms)
+  let process ← hookProcess cell exe installation privateDir db workspace
+  let call := nativeHook process workspace session cell
   let (reply,ms) ← try
       discard <| call "SessionStart" []
       try call "UserPromptSubmit" [("prompt",toJson prompt)]
       finally discard <| call "SessionEnd" []
     finally
-      let daemon ← IO.Process.output {process with args := #["codex-daemon","shutdown"]}
-      let publisher ← IO.Process.output {process with args := #["publication-control","shutdown"]}
-      require (daemon.exitCode == 0 && publisher.exitCode == 0) "could not close the probe services"
+      shutdown process
   let trace ← checkedTrace privateDir session reply
   let body := (reply.getObjVal? "hookSpecificOutput" >>= (·.getObjValAs? String "additionalContext")).toOption.getD ""
   IO.FS.writeFile (cell / "body.txt") body
-  let reader ← Persistence.Store.NodeReader.new snapshot
-  let mut documents := #[]
-  let mut reads := #[]
-  for entry in ← Build.entries snapshot do
-    let doc ← Build.document reader entry.id
-    documents := documents.push doc
-    if let .ok rs := recordedRows snapshot.head.identity doc then reads := reads ++ rs
-  for binding in ← IO.ofExcept (topic.getObjValAs? (Array Json) "bindings") do
-    reads := reads.push (← IO.ofExcept (binding.getObjValAs? Read "read"))
-  let shown := presented body documents reads
-  let ranges := shown.ranges ++ (reads.filter (fun row => shown.coversBinding row.binding)).map (·.source)
-  let coverage := RequiredDelivery.assess targets ranges
+  let (documents,reads) ← loadEvidence snapshot
+  let coverage ← coverageOf topic documents reads body
   require ((← DB.PageMap.pin db).head == snapshot.head) "read-only probe altered the publication"
   let result := Json.mkObj [("topic",toJson n),("rep",toJson rep),("elapsedMs",toJson ms),("bytes",toJson body.utf8ByteSize),
     ("runtimeSha256",toJson actualRuntime),
