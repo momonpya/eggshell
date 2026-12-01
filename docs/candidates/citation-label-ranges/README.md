@@ -1,0 +1,5 @@
+# Preserving the interval in a Markdown file link
+
+The unchanged LLVM seed contains labels such as `Driver.cpp 3097–3189` linked to line 3097. The historical parser kept only line 3097. The candidate accepts a whitespace-separated range following the exact basename or relative path and checks it against the destination. The tests cover percent-encoded paths, non-ASCII filenames, contradictory endpoints and another path with the same basename.
+
+On a copy of the identical publication, rebuilding the derived indexes changed the number of frozen topic requirements fully covered by explicit support citations from 0/17 to 13/17. In topic 1 the trailing warning gained all five lines. The input predicate gained lines 128–136, exactly as cited; the requirement also includes 137. Two real topic 1 probes on this build still yielded the control's 3/5 and byte-identical output. The full doctor inventory had 1,571 discovery and 1,568 focus windows warmed. [Publication and hook results](publication.json)

@@ -45,7 +45,14 @@ def main (args : List String) : IO Unit := do
   require (audit.getObjValD "head" == toJson snapshot.head) "different seed snapshot"
   let warm ← readJson (t / "warm.json")
   let #[row] ← IO.ofExcept (warm.getObjValAs? (Array Json) "databases") | throw (IO.userError "expected one warm DB")
-  let after := row.getObjValD "after"
+  let after ← if row.getObjValD "planReason" == toJson "source-unchanged" then do
+      let doctor ← readJson (t / "doctor.json")
+      let #[checked] ← IO.ofExcept (doctor.getObjValAs? (Array Json) "databases") |
+        throw (IO.userError "expected a full inventory of the warmed project")
+      require (checked.getObjValD "state" == toJson "warm" && checked.getObjValD "path" == toJson db.toString)
+        "project doctor did not verify the complete unchanged inventory"
+      pure (checked.getObjValD "coverage")
+    else pure (row.getObjValD "after")
   require ((after.getObjValD "database").getObjValD "database" == toJson snapshot.head.identity &&
     after.getObjValD "revision" == toJson snapshot.head.revision) "warm receipt belongs to a different publication"
   for kind in ["discovery","focus"] do
