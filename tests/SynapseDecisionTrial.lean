@@ -130,4 +130,5 @@ def main (args : List String) : IO Unit := do
   try
     if arm == "seed" then t.seed else t.read
   finally
-    discard <| t.call #["codex-daemon","shutdown"]
+    try discard <| t.call #["codex-daemon","shutdown"]
+    finally discard <| t.call #["publication-control","shutdown"]
