@@ -1,6 +1,9 @@
-import Eggshell.ObservedDefinitions
+module
+public import Eggshell.ObservedDefinitions
 
-namespace Eggshell.Research.ObservedSiblingEffects
+@[expose] public section
+
+namespace Eggshell.Synapses.ObservedSiblingEffects
 open Eggshell.Synapses CanonicalSource ObservedFileRuns
 
 structure Branch where
@@ -14,9 +17,9 @@ structure Branch where
   destination : String
   exitText : String
   valueCalls : List String
-  deriving BEq, Hashable, Lean.ToJson
+  deriving BEq, Hashable, Lean.ToJson, Lean.FromJson
 
-private def guardOperator? (text : String) : Option String := do
+def guardOperator? (text : String) : Option String := do
   guard (text.startsWith "if" && text.endsWith "{")
   let condition := ((text.drop 2).dropEnd 1).toString.trimAscii.toString
   guard (condition.startsWith "(" && condition.endsWith ")")
@@ -25,7 +28,7 @@ private def guardOperator? (text : String) : Option String := do
   guard (calls.length > 1 && body.endsWith ")")
   return "(".intercalate calls.dropLast
 
-private def branch? (run : Array Row) (i : Nat) : Option Branch := do
+def branch? (run : Array Row) (i : Nat) : Option Branch := do
   let start ← run[i]?
   let #[a] := start.sources | none
   let head := start.code.trimAscii.toString
@@ -76,4 +79,4 @@ def propose (all : Array Branch) (seen : Std.HashSet Key)
     else if a.first != b.first then a.first < b.first else if a.owner != b.owner then a.owner < b.owner
     else a.extent.first < b.extent.first
 
-end Eggshell.Research.ObservedSiblingEffects
+end Eggshell.Synapses.ObservedSiblingEffects

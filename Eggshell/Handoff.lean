@@ -7630,6 +7630,14 @@ def attachDefinitionParts (base : Handoff) (parts : Array ObservedDefinitionPart
   let next := {base with packet := some packet,text,sourceRecords := records,sourceUses := uses}
   return (← next.reconcileDelivery delivered chars bytes).handoff
 
+structure NativeCallExcerpt where
+  name : String
+  file : Synapses.File
+  line : Nat
+  owner : String
+  extent : Synapses.Range
+  sibling : Bool
+
 def withInquiryCalls (source : IndexedContext) (base : Handoff) (originals : Array Synapses.Transport.Owner)
     (question : String) (excluded delivered : List String) (chars bytes : Nat) : IO Handoff := do
   let some packet := base.packet | return base
@@ -7641,8 +7649,9 @@ def withInquiryCalls (source : IndexedContext) (base : Handoff) (originals : Arr
   let text := packet.render
   let mut usedChars := text.length + reserve.1 + sourceStatusReserve
   let mut usedBytes := text.utf8ByteSize + reserve.2 + sourceStatusByteReserve
-  let mut extra := #[]
+  let mut extra : Array DeliveryPart := #[]
   let mut labels := #[]
+  let mut effects := #[]
   let shared := packet.sharedRows.flatMap (·.origins) |>.map (·.binding)
   let fragments := packet.observedFragments
   for prepared in source.synaptic do
@@ -7655,16 +7664,23 @@ def withInquiryCalls (source : IndexedContext) (base : Handoff) (originals : Arr
           resolveSourceReferences? base.sourceRecords u.references == some
             (if item.provenance.isEmpty then [SourceEvidence.unverified] else item.provenance))
     let byOwner := Std.HashMap.ofList (eligible.toList.map fun o => (relationKey o.original.relation,o))
-    let hits ← Synapses.InquiryCallIndex.lookup table (Std.HashSet.ofList byOwner.keys) query
+    let allowed := Std.HashSet.ofList byOwner.keys
+    let hits ← Synapses.InquiryCallIndex.lookup table allowed query
     let frequencies := hits.foldl (fun (m : Std.HashMap String (Std.HashSet (Synapses.File × Nat))) h =>
       m.insert h.name ((m.getD h.name {}).insert (h.file,h.line))) {}
     let ordered := hits.qsort fun a b =>
       let n := (frequencies.getD a.name {}).size
       let m := (frequencies.getD b.name {}).size
       if n == m then Synapses.InquiryCalls.before a b else n < m
+    let siblings ← if prepared.includeSiblingEffects then
+      Synapses.InquiryCallIndex.siblingEffects table database allowed packet.sharedRows else pure #[]
+    let proposals : Array NativeCallExcerpt := (siblings.map fun b =>
+      ⟨b.guardOperator,b.file,b.first,b.owner,b.extent,true⟩) ++ ordered.map fun h =>
+      ⟨h.name,h.file,h.line,h.owner,h.extent,false⟩
+    let mut addedByOwner : Std.HashMap String Nat := {}
     let mut images : Std.HashMap String (Synapses.Extraction.Document × Synapses.Original × Array Char) := {}
     let mut taken : Std.HashSet (String × Nat × Nat) := {}
-    for h in ordered do
+    for h in proposals do
       let first := h.extent.first - 1
       let limit := h.extent.last
       if taken.contains (h.owner,first,limit) ||
@@ -7684,13 +7700,24 @@ def withInquiryCalls (source : IndexedContext) (base : Handoff) (originals : Arr
         cues := [(first,limit)], fragments := [fragment], compactCaptions := true,
         leading := "\nWORK GRAPH " ++ h.owner ++ "\n  GROUNDED OUTCOME\n", trailing := "\n  TRACE\n"}
       if context.keys.all delivered.contains then continue
-      let part : DeliveryPart := {text := context.render,keys := context.keys,context := some context}
-      let nextChars := usedChars + part.text.length + 1
-      let nextBytes := usedBytes + part.text.utf8ByteSize + 1
+      let index := addedByOwner[h.owner]?
+      let oldPart := index.bind fun i => extra[i]?
+      let joined := match oldPart.bind (·.context) with
+        | none => context
+        | some prior => {prior with cues := prior.cues ++ context.cues,
+                                    fragments := prior.fragments ++ context.fragments}
+      let part : DeliveryPart := {text := joined.render,keys := joined.keys,context := some joined}
+      let nextChars := usedChars + part.text.length + 1 - (oldPart.map (fun p => p.text.length+1)).getD 0
+      let nextBytes := usedBytes + part.text.utf8ByteSize + 1 - (oldPart.map (fun p => p.text.utf8ByteSize+1)).getD 0
       if nextChars > chars || nextBytes > bytes then continue
       usedChars := nextChars
       usedBytes := nextBytes
-      extra := extra.push part
+      if let some i := index then
+        extra := extra.set! i part
+      else
+        if !siblings.isEmpty then addedByOwner := addedByOwner.insert h.owner extra.size
+        extra := extra.push part
+      if h.sibling then effects := effects.push (h.owner,h.file.relative,h.line,first,limit)
       labels := labels.push (h.name,h.file.relative,h.line)
       taken := taken.insert (h.owner,first,limit)
   if extra.isEmpty then return base
@@ -7700,7 +7727,7 @@ def withInquiryCalls (source : IndexedContext) (base : Handoff) (originals : Arr
     h.text.length + reserve.1 + sourceStatusReserve ≤ chars &&
       h.text.utf8ByteSize + reserve.2 + sourceStatusByteReserve ≤ bytes
   Receipt.observe source.receipt "inquiry-calls" (Json.mkObj [
-    ("added",toJson labels),("included",toJson result.isSome)])
+    ("added",toJson labels),("siblingEffects",toJson effects),("included",toJson result.isSome)])
   return result.getD base
 
 def withObservedBlocks (source : IndexedContext) (selection : Config.Selection) (handoff : Handoff)

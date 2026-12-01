@@ -241,6 +241,7 @@ structure Prepared where
   observedLines : Option PageMap.Snapshot := none
   definitions : Option PageMap.Snapshot := none
   inquiryCalls : Option PageMap.Snapshot := none
+  includeSiblingEffects : Bool := false
 
 def prepare (source : PageMap.Snapshot) : IO Prepared := do
   try
@@ -265,9 +266,11 @@ def prepare (source : PageMap.Snapshot) : IO Prepared := do
         if let some table ← ObservedLineIndex.openAt? source storage then
           observedLines := some table
           break
+    let includeSiblingEffects := inquiryCalls.isSome && (← IO.getEnv "EGGSHELL_SIBLING_EFFECTS") == some "1"
     return {
       source := source,shared := ← Index.openShared? source
-      usage := ← Index.open? source .user .usage,canonical,canonicalFailure,observedLines,definitions,inquiryCalls}
+      usage := ← Index.open? source .user .usage,canonical,canonicalFailure,observedLines,definitions,inquiryCalls,
+      includeSiblingEffects}
   catch error => return {
     source := source,shared := none,usage := none,failure := some s!"index-open: {error}"}
 
@@ -275,7 +278,8 @@ def Prepared.identity (prepared : Prepared) : Json :=
   toJson (implementation,prepared.source.head.identity, prepared.source.head.authority,
     prepared.shared.map (·.index.head), prepared.usage.map (·.index.head), prepared.failure,
     prepared.canonical.map (·.metadata),prepared.canonicalFailure,CanonicalSource.Delivery.implementation,
-    prepared.observedLines.map (·.head),prepared.definitions.map (·.head),prepared.inquiryCalls.map (·.head))
+    prepared.observedLines.map (·.head),prepared.definitions.map (·.head),prepared.inquiryCalls.map (·.head),
+    prepared.includeSiblingEffects)
 
 def Prepared.collect (prepared : Prepared) (answers : Array (String × Nat)) (query : String)
     (deadline : Nat) (limits : Limits := {}) (consumers : Array (Occurrence × Nat) := #[]) : IO Result := do

@@ -2,7 +2,7 @@ import Eggshell.ObservedDefinitions
 import Eggshell.ObservedFileRuns
 import Eggshell.InquiryCalls
 import tools.research.RawPacketFit
-import tools.research.ObservedSiblingEffects
+import Eggshell.ObservedSiblingEffects
 
 namespace ObservedCallStudy
 open Lean System Eggshell Eggshell.Synapses Eggshell.Synapses.CanonicalSource Eggshell.Synapses.Extraction
