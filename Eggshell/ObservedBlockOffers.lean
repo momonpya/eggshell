@@ -74,6 +74,52 @@ structure Offers where
   linkedAnswers : Nat := 0
   incompleteAnswers : Nat := 0
 
+structure NamedRows where
+  rows : Array StoredRow := #[]
+  terms : Nat := 0
+  entries : Nat := 0
+  complete : Bool := true
+
+/-- Join admitted Work outputs to unique saved identifier coordinates using
+only the name postings in this project publication. A different Work must
+supply the spelling. Every body line still needs a live, admitted origin. -/
+def namedRows (sources : Array Recommend.Prepared) (originals : Array Transport.Owner)
+    (excluded : List Value) (deadline : Nat) : IO NamedRows := do
+  let mut result : NamedRows := {}
+  for source in sources do
+    let some cache := source.canonical | continue
+    let db := source.source.head.identity
+    let nameSpace := cache.blocks.space ++ ":names"
+    let index := cache.blocks.snapshot
+    let mut owners : Std.HashMap String String := {}
+    let mut witnesses : Std.HashMap String (Std.HashSet String) := {}
+    for original in originals do
+      if (← IO.monoMsNow) ≥ deadline then return {complete := false}
+      unless original.database == db && !excluded.contains original.original.relation do continue
+      let owner := Persistence.selectionKey original.original.relation
+      let work := Persistence.selectionKey original.original.work
+      owners := owners.insert owner work
+      for tag in ← Names.forOwner index nameSpace owner do
+        witnesses := witnesses.insert tag ((witnesses.getD tag {}).insert work)
+    result := {result with terms := result.terms+witnesses.size}
+    let admitted := fun (o : Origin) => o.binding.database == db && owners[o.binding.owner]? == some o.binding.work
+    let mut seen : Std.HashSet Key := {}
+    for (tag,works) in witnesses.toArray do
+      if (← IO.monoMsNow) ≥ deadline then return {complete := false}
+      let some entry ← Names.resolve? index nameSpace tag | continue
+      if seen.contains entry then continue
+      let some atom := cache.registry.atoms[entry]? | continue
+      unless atom.origins.any (fun o => admitted o && works.any (· != o.binding.work)) &&
+          (Names.suffixes atom.code).contains tag do continue
+      seen := seen.insert entry
+      let blocks ← cache.blocks.enclosing entry.file entry.line entry.line
+      let last := blocks.foldl (fun n (lo,hi) => if lo == entry.line then max n hi else n) entry.line
+      let some block := cache.registry.resolve? ⟨.file entry.file,entry.line,last⟩ | continue
+      let rows := block.rows.map fun row => {row with origins := row.origins.filter admitted}
+      if rows.all (fun row => !row.origins.isEmpty) then
+        result := {result with entries := result.entries+1,rows := result.rows ++ rows}
+  return {result with rows := ← IO.ofExcept (Delivery.merge result.rows)}
+
 /-- Only a row with the same bytes and a binding inside the actual transported
 fragment can open another source block. Printed paths and locators supply no
 such witness. All positions are offsets in the original stored scalar. -/

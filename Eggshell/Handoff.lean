@@ -6023,6 +6023,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     (referenceRanges : List (Value × List (Nat × List (Nat × Nat))) := [])
     (synapticRanges : List (Value × List (Nat × Nat × Nat)) := [])
     (entryScopes : Std.HashMap Value (List Synapses.Range) := {})
+    (namedEvidence : Option Synapses.CanonicalSource.Delivery.Part := none)
     (outputRanges : List (Value × List Synapses.Transport.OutputRange) := [])
     (synapticBundles : Array Synapses.Bundles.Projected := #[])
     (canonicalRows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow) := {}) : Option Handoff :=
@@ -6302,9 +6303,24 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     let reservedBytes := fixedHeader.utf8ByteSize + maximalTree.utf8ByteSize +
       maximalSource.utf8ByteSize + footer.utf8ByteSize + statusReserve.2
     let fittedSlices := if meaningSelected && !enforce then
-      match SharedRangeAdapter.fit (budget,byteBudget.getD (budget*4)) (packetCostWith true) families mandatory synapticBundles (some packetCost) with
-      | some fitted => fitted.val
-      | none => []
+      let ceiling := (budget,byteBudget.getD (budget*4))
+      let fit := fun (prefix : List TransportSlice) =>
+        SharedRangeAdapter.fit ceiling (fun parts => packetCostWith true (prefix ++ parts)) families
+          mandatory synapticBundles (some (fun parts => packetCost (prefix ++ parts)))
+      let withNames := do
+        guard mandatory.isEmpty
+        let group ← namedEvidence
+        let part ← group.remaining deliveredGraphs
+        let extra : TransportSlice := {keys := part.keys,text := part.render,shared := some part,
+          members := [],visibleKeys := []}
+        let cost := packetCostWith true [extra]
+        guard (cost.1 ≤ ceiling.1 && cost.2 ≤ ceiling.2)
+        let rest ← fit [extra]
+        guard (!rest.val.isEmpty)
+        return extra :: rest.val
+      match withNames with
+      | some fitted => fitted
+      | none => match fit [] with | some fitted => fitted.val | none => []
       else if meaningSelected then
       -- Fund the current original-data contexts and the selected interpretation.
       -- Other source-graph owners still compete within the same packet; native
@@ -6418,7 +6434,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
       | none => match slice.shared with
         | none => slice
         | some original =>
-          let shared := {original with plan := sharedPlan}
+          let shared := if original.plan.isEmpty then {original with plan := sharedPlan} else original
           {slice with shared := some shared,keys := shared.keys,text := shared.render}
       | some context =>
           let question := contextPlanQuestion (requestQuestion.getD current) current enforce
@@ -7776,6 +7792,17 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     else pure []
   let mut graphRanges := synaptic.ranges
   let mut entryScopes : Std.HashMap Value (List Synapses.Range) := {}
+  let mut namedEvidence : Option Synapses.CanonicalSource.Delivery.Part := none
+  if recommendation && evidence.isNone && !enforce then
+    try
+      let links ← Synapses.ObservedBlocks.namedRows source.synaptic synapticOwners advisoryExcluded ((← IO.monoMsNow)+1500)
+      Receipt.observe source.receipt "observed-name-links" (Json.mkObj [
+        ("complete",toJson links.complete),("terms",toJson links.terms),
+        ("entries",toJson links.entries),("rows",toJson links.rows.size)])
+      unless links.rows.isEmpty do
+        let key := "p:names:" ++ Synapses.Index.contentKey (meaningQuery.getD current,links.rows.map (·.key))
+        namedEvidence := some {rows := links.rows,plan := key}
+    catch err => Receipt.observe source.receipt "observed-name-links" (Json.mkObj [("error",toJson err.toString)])
   if recommendation && evidence.isNone && !enforce && synaptic.complete then
     let scopes ← Synapses.ObservedBlocks.citedEntries source.synaptic synaptic allowed
     if !scopes.isEmpty then
@@ -7811,6 +7838,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (referenceRanges := referenceRanges)
     (synapticRanges := graphRanges)
     (entryScopes := entryScopes)
+    (namedEvidence := namedEvidence)
     (outputRanges := synaptic.outputRanges)
     (synapticBundles := synapticBundles)
     (canonicalRows := canonicalRows)
