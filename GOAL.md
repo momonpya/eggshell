@@ -2,6 +2,12 @@
 
 ## 現在地
 
+### 履歴追加後の題材2で原文が落ちた段階（2026-12-01）
+
+1周目の題材2について、seedの出版69と、題材1の履歴が加わった出版81で、実際に渡した初回本文を再現した。どちらも必要な7件すべてが候補の原文範囲にあった。出版81では最初の予算付き選択で `Driver.cpp` の2570〜2573行が落ち、最終本文は6/7件だった。どの候補との競合で落ちたかは未確定。完走した候補4チャットでは、シナプス探索が608〜684件の事実を読んで打ち切られ、この経路から採用された提案はすべて0件だった。引用から原文を足す別の経路は動作していた。[選択前後の原文](https://github.com/momonpya/eggshell/blob/41db16e5/docs/candidates/initial-source-selection-receipts/topic2.json)・[4チャットの受領記録](https://github.com/momonpya/eggshell/blob/41db16e5/docs/candidates/initial-source-selection-receipts/actual-synapses.json)
+
+2周目の題材2で、旧事前検査が読み取り専用プロファイルと空の私有索引を使い、実チャットと異なる本文を予測した。この比較を中断した最初の試行では最終トークン数が不明。DBの書き込み権限と準備済みの私有索引を複製した事前検査では、開発版の実チャット本文94,364バイトが独立した2回とも一致した。実際の開発版の初回配送は0/7件。既決の4段階については両条件計8件の初回本文に相違はなかった。[プロファイルと本文の照合](https://github.com/momonpya/eggshell/blob/fb179f9d/docs/candidates/initial-source-block-delivery/r0-reader-comparison.json)
+
 ### LLVM 2周目の題材1と、1周目の題材2で残った欠落（2026-12-01）
 
 出版104を使った2周目の題材1は、実チャットの初回本文に候補が5/5件、開発版が3/5件を配送した。候補の完走時は12.10秒、199,202トークン。診断ビルドを同時に走らせて中断した試行で少なくとも281,845トークンを消費しており、合計は481,047以上。freshは3,315,419、開発版は223,966トークンだった。候補のfresh比削減率は最大85.49%。ブラインド評価では、候補と開発版のどちらもfreshが指摘した引数順序の問題を追究しなかった。次の題材2に使う出版115には必要項目が7件ある。[3条件の実測](https://github.com/momonpya/eggshell/blob/8d41b141/docs/candidates/initial-source-block-delivery/r0-pass2-topic1-pair.json)・[回答評価](https://github.com/momonpya/eggshell/blob/d3f97a79/docs/candidates/initial-source-block-delivery/r0-pass2-topic1-review.md)・[出版の検査](https://github.com/momonpya/eggshell/blob/cc80ff6d/docs/candidates/initial-source-block-delivery/r0-pass2-topic2-input.json)
