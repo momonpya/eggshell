@@ -1,0 +1,63 @@
+{
+  "probe": {
+    "answerModelCalls": 0,
+    "bodySha256": "c8d7f05ff03e7c9da84b656af14e4e9e27e4488681211203c4c88355a7b7e887",
+    "bytes": 106553,
+    "coverage": {
+      "delivered": 0,
+      "eligible": 5,
+      "initiallyUnavailable": [],
+      "missing": [
+        [
+          "toolchain-cache-key"
+        ],
+        [
+          "tracked-input-language"
+        ],
+        [
+          "complete-hlsl-branch-scope"
+        ],
+        [
+          "input-language-predicate"
+        ],
+        [
+          "trailing-language-warning"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "elapsedMs": 7353,
+    "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+    "rep": "0",
+    "runtimeSha256": "ec215b74494a3d60a589630d802122713bec31c4715c5e8ea8af0a9b48730966",
+    "semantic": "completed",
+    "sourceRoot": "473e37fe59ba05e814fdc2cf4622ade44ce6fa972f587c05503ea9c18ad18a76",
+    "topic": 1,
+    "warmRequests": 0,
+    "withinDeadline": true
+  },
+  "sourceRows": [
+    [
+      "a76841f3c76f2ed87b5b24704a7f71ce7bbe269d5f492477147da9cd3336eadc",
+      [
+        4940,
+        null
+      ]
+    ]
+  ],
+  "synapses": {
+    "complete": false,
+    "offers": 0,
+    "inputs": [
+      {
+        "available": true,
+        "complete": false,
+        "facts": 592,
+        "requests": 256,
+        "bytes": 413067,
+        "failure": null
+      }
+    ]
+  }
+}

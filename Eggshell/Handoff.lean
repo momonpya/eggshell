@@ -7652,7 +7652,9 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     found.insert (owner.database,relationKey owner.original.relation))
     ({} : Std.HashSet (String × String))
   let mut canonicalRows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow) := {}
-  if recommendation && evidence.isNone && synaptic.complete then
+  -- Registry rows already carry their checked original bindings. Their use
+  -- by an admitted owner is independent of the optional traversal budget.
+  if recommendation && evidence.isNone then
     for prepared in source.synaptic do
       if let some ready := prepared.canonical then
         let rows := Synapses.CanonicalSource.Delivery.byOwner ready.registry allowed
