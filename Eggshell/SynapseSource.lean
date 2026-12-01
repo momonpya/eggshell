@@ -40,7 +40,7 @@ def layout (raw : String) : Except String Layout := do
   let mut position := base + if encoded then 1 else 0
   for char in text.toList do
     offsets := offsets.push position
-    position := position + if encoded then (toJson (String.singleton char)).compress.length - 2 else 1
+    position := position + if encoded then JsonScalars.singletonLength char - 2 else 1
   offsets := offsets.push position
   unless position + (if encoded then 1 else 0) == base + fragment.length do throw "scalar layout mismatch"
   return ⟨text, raw, offsets⟩

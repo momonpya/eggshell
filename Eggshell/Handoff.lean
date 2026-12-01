@@ -2949,6 +2949,16 @@ theorem decoded_evidence_occurrence_bound (evidence : DecodedEvidence source) :
 def encodedCharacterWidths (chars : List Char) : List (Nat × Nat) :=
   chars.zipIdx.map fun (char, index) => (index, (encodedTextBody (String.singleton char)).length)
 
+def tableCharacterWidths (chars : List Char) : List (Nat × Nat) :=
+  chars.zipIdx.map fun (char,index) => (index, JsonScalars.singletonLength char - 2)
+
+@[csimp] theorem encodedCharacterWidths_compiled : encodedCharacterWidths = tableCharacterWidths := by
+  funext chars
+  unfold encodedCharacterWidths tableCharacterWidths
+  congr 1
+  funext entry
+  simp [encoded_text_body_exact, JsonScalars.singletonLength, Nat.sub_sub, toJson, String.length_toList]
+
 def scalarPrefixHolds (source content : String) (first second : Nat) : Prop :=
   (source.take first).copy = "\"" ++ encodedTextBody ((content.take second).copy)
 

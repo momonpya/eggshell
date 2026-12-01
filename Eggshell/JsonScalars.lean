@@ -8,6 +8,23 @@ public import Lean.Data.Json.FromToJson
 namespace Eggshell.JsonScalars
 open Lean
 
+/-- Number of serialized characters, including both JSON quotes. -/
+def singletonLength (c : Char) : Nat :=
+  (toJson (String.singleton c)).compress.length
+
+@[noinline] def asciiLengths : Vector Nat 128 :=
+  Vector.ofFn fun i => (toJson (String.singleton (Char.ofNat i.val))).compress.length
+
+def tableLength (c : Char) : Nat :=
+  if h : c.toNat < 128 then asciiLengths[c.toNat] else (toJson (String.singleton c)).compress.length
+
+@[csimp] theorem singletonLength_compiled : singletonLength = tableLength := by
+  funext c
+  unfold tableLength
+  split
+  · simp [asciiLengths, singletonLength]
+  · rfl
+
 inductive Segment where
   | key (name : String)
   | index (position : Nat)
@@ -102,7 +119,7 @@ def scan (json : Json) (raw : String) : Except String (Array Scalar) := do
       let mut original := first+1
       for char in text.toList do
         offsets := offsets.push original
-        original := original+(toJson (String.singleton char)).compress.length-2
+        original := original+singletonLength char-2
       offsets := offsets.push original
       unless original+1 == limit do throw "structured scalar coordinates differ"
       result := result.push ⟨first,limit,literal,some text,offsets,path,contextFirst⟩

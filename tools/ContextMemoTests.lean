@@ -25,7 +25,7 @@ private def referenceViews (records : List (ContextSpan source)) (heads : List (
     let alternatives := if coherent.start == part.start && coherent.stop == part.stop then [part] else [coherent, part]
     alternatives.filterMap fun candidate => match decoded with
       | none => some (.original candidate)
-      | some value => (decodedEvidenceUsing? value candidate).map EvidenceView.decoded
+      | some value => (decodedEvidenceFrom? value candidate 1 value.widths).map EvidenceView.decoded
 
 private def signature (views : List (EvidenceView source)) : Json :=
   toJson (views.map fun view => match view with
@@ -39,6 +39,10 @@ private def range? (source : String) (first width : Nat) : Option (EvidenceRange
     some ⟨first, last, h.1, h.2.1, h.2.2⟩ else none
 
 def main : IO UInt32 := do
+  let chars := (List.range 128).map Char.ofNat ++ ['é','漢','🐣']
+  for c in chars do
+    check (JsonScalars.tableLength c == (Json.str (String.singleton c)).compress.length)
+      "JSON character width differs from the serializer"
   let mut checks := 0
   for items in sequences [0, 1, 2, 3] 5 do
     let f := fun n => if n % 2 == 0 then some (n * n) else none
@@ -60,7 +64,7 @@ def main : IO UInt32 := do
     let layout := (decodedToolText? source).map DecodedLayout.make
     let records := contextRecordSpans source layout
     let heads := contextStructureHeads source layout
-    let ranges := ([0, 1, 3, 10, 400, 1300, 2100, 4000, 5000] : List Nat).flatMap fun first =>
+    let ranges := ([0, 1, 3, 10, 255, 256, 257, 400, 511, 512, 513, 1300, 2100, 4000, 5000] : List Nat).flatMap fun first =>
       ([1, 16, 128, 512, 2048] : List Nat).filterMap (range? source first)
     let ranges := ranges ++ ranges.reverse ++ ranges
     check (signature (prepareContextViewsFast records heads layout ranges) ==
