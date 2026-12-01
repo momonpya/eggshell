@@ -5767,6 +5767,57 @@ def materialize (units : Array UnitPlan) (indices : List Nat) : Option (List Tra
   let shared : Synapses.CanonicalSource.Delivery.Part := {rows := mergedRows}
   return legacy ++ [{owner := none,keys := shared.keys,text := shared.render,shared := some shared,members := [],visibleKeys := []}]
 
+/-- A fitted packet may have room for an entire source dependency. Complete
+one already offered original unit at a time, starting with units that finish
+a citation. The original fitted members and mandatory control are retained.
+Neither a locator nor a partially rendered citation earns a completion. -/
+def finishOffered (families : List Family) (units : Array UnitPlan) (chosen : List Nat)
+    (base : List TransportSlice) (space : Nat × Nat) : List TransportSlice := Id.run do
+  let byOwner := base.foldl (fun found slice => match slice.context with
+    | some context => found.insert context.owner slice
+    | none => found) ({} : Std.HashMap String TransportSlice)
+  let known := Std.HashSet.ofList chosen
+  let familyTable := families.toArray
+  let mut options : Array (Nat × Nat × Nat) := #[]
+  for (unit,index) in units.zipIdx do
+    if known.contains index then continue
+    let some ctx := unit.slice.context | continue
+    let some family := familyTable[unit.family]? | continue
+    let present := ((byOwner[ctx.owner]?.bind (·.context)).map fun c => fragmentRanges c.fragments).getD []
+    let cites := family.referenceRanges.any fun (_,group) => !group.isEmpty &&
+      group.all (fun (a,b) => covers unit.ranges a b) && !group.all (fun (a,b) => covers present a b)
+    let overlaps := unit.ranges.any fun (a,b) => present.any fun (c,d) => a < d && c < b
+    if !cites && !overlaps then continue
+    let paid := present.filterMap fun (a,b) => if h : a < b then some (DeliveryInterval.mk a b h) else none
+    let added := unit.ranges.foldl (fun total (a,b) => if h : a < b then
+      total + ((DeliveryInterval.subtractAll ⟨a,b,h⟩ paid).map (fun x => x.stop-x.start)).sum else total) 0
+    if added > 0 then options := options.push (if cites then 0 else 1,added,index)
+  let ordered := options.qsort fun a b => compare a b == .lt
+  let mut active := byOwner
+  let mut fresh := #[]
+  let mut left := space
+  for (_,_,index) in ordered do
+    if left.1 == 0 || left.2 == 0 then break
+    let some unit := units[index]? | continue
+    let some ctx := unit.slice.context | continue
+    let old := active[ctx.owner]?
+    let next ← match old with
+      | some prior => match join prior unit.slice with
+        | none => continue
+        | some union => pure union
+      | none =>
+        if !unit.slice.members.all (·.applicability == .advisory) then continue
+        pure unit.slice
+    let before := old.map (·.text) |>.getD ""
+    let chars := next.text.length-before.length + (if old.isNone then 1 else 0)
+    let bytes := next.text.utf8ByteSize-before.utf8ByteSize + (if old.isNone then 1 else 0)
+    if chars == 0 || chars > left.1 || bytes > left.2 then continue
+    left := (left.1-chars,left.2-bytes)
+    active := active.insert ctx.owner next
+    if old.isNone then fresh := fresh.push ctx.owner
+  return (base.map fun slice => (slice.context.bind fun ctx => active[ctx.owner]?).getD slice) ++
+    fresh.toList.filterMap fun key => active[key]?
+
 /-- The serialized graph frame and all source-status rows are reserved once.
 Source ranges and their owner frames compete globally. Intrinsic control is
 carried unchanged outside this selector. The real final packet is checked.
@@ -5810,6 +5861,12 @@ def fit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
     let chosen ← SharedCoverage.choose? compiled
     let expanded := (ClosedCoverage.expand p recipes chosen.selected).map (·.val) |>.eraseDups
     let selected ← materialize units.toArray expanded
+    let baseline := mandatory ++ selected
+    let spent := cost baseline
+    let extra := finishOffered families units.toArray expanded selected (ceiling.1-spent.1,ceiling.2-spent.2)
+    let proposed := mandatory ++ extra
+    let charge := cost proposed
+    let selected := if charge.1 ≤ ceiling.1 && charge.2 ≤ ceiling.2 then extra else selected
     let result := mandatory ++ selected
     if fits : (cost result).1 ≤ ceiling.1 ∧ (cost result).2 ≤ ceiling.2 then
       some ⟨result,fits.1,fits.2,⟨selected,rfl⟩⟩
@@ -5854,6 +5911,12 @@ def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat
     let chosen ← SharedCoverage.choose? compiled
     let expanded := (ClosedCoverage.expand p recipes chosen.selected).map (·.val) |>.eraseDups
     let selected ← materialize unitArray expanded
+    let baseline := mandatory ++ selected
+    let spent := cost baseline
+    let extra := finishOffered families units.toArray expanded selected (ceiling.1-spent.1,ceiling.2-spent.2)
+    let proposed := mandatory ++ extra
+    let charge := cost proposed
+    let selected := if charge.1 ≤ ceiling.1 && charge.2 ≤ ceiling.2 then extra else selected
     let result := mandatory ++ selected
     if fits : (cost result).1 ≤ ceiling.1 ∧ (cost result).2 ≤ ceiling.2 then
       some ⟨result,fits.1,fits.2,⟨selected,rfl⟩⟩
