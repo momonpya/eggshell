@@ -11,14 +11,16 @@ structure Passage where
 def Passage.key (r : Passage) : String :=
   Sha256.hex (toJson (r.first,r.last,Sha256.hex r.text.toUTF8)).compress.toUTF8
 
-private def request (child : SearchProvider.Encoder) (input : Json) : IO Json := do
+private abbrev PipeEncoder := IO.Process.Child { stdin := .piped, stdout := .piped, stderr := .inherit }
+
+private def request (child : PipeEncoder) (input : Json) : IO Json := do
   child.stdin.putStrLn input.compress
   child.stdin.flush
   let response ← IO.ofExcept (Json.parse (← child.stdout.getLine))
   if let .ok e := response.getObjValAs? String "error" then throw (IO.userError e)
   return response
 
-private def encode (child : SearchProvider.Encoder) (text : String) : IO (Array String) := do
+private def encode (child : PipeEncoder) (text : String) : IO (Array String) := do
   let response ← request child (Json.mkObj [("texts",toJson #[text])])
   let #[group] ← IO.ofExcept (response.getObjValAs? (Array (Array Json)) "vectors")
     | throw (IO.userError "missing encoded passage")
@@ -38,7 +40,7 @@ def score (installation lease : FilePath) (rows : Array Passage) (queries : Arra
   let some runtime ← MiniLM.runtimePython? layout | throw (IO.userError "missing installed MiniLM runtime")
   unless (← IO.FS.readFile layout.provider) == MiniLM.embeddingSource do
     throw (IO.userError "installed encoder differs from the study contract")
-  let child : SearchProvider.Encoder ← IO.Process.spawn {
+  let child : PipeEncoder ← IO.Process.spawn {
     cmd := runtime.toString
     args := #[layout.provider.toString,MiniLM.model,layout.models.toString,"1",lease.toString,"shared"]
     stdin := .piped, stdout := .piped, stderr := .inherit }

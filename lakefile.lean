@@ -230,3 +230,6 @@ lean_exe observed_option_reach where
 
 lean_exe prepare_operation_sites where
   root := `tools.research.PrepareOperationSites
+
+lean_exe semantic_operation_rank where
+  root := `tools.research.SemanticOperationRank
