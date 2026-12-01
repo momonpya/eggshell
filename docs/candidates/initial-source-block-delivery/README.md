@@ -6,6 +6,20 @@ On the seeded LLVM publication, two independent new clients per question receive
 
 ## Matched answer comparison
 
+### First repetition, first pass
+
+Each row uses one new chat per arm and the same input publication. Previous answers accumulate between rows. Tokens include cached input.
+
+| Topic | Candidate evidence in first hook | Fresh tokens | Development tokens | Candidate tokens | Candidate vs fresh | Candidate vs development |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [1](r0-pass1-topic1-pair.json) | 5/5 | 1,717,494 | 746,505 | 462,758 | 73.06% lower | 38.01% lower |
+| [2](r0-pass1-topic2-pair.json) | 6/7 | 3,876,688 | 197,272 | 310,671 | 91.99% lower | 57.48% higher |
+| [3](r0-pass1-topic3-pair.json) | 5/5 | 4,591,634 | 1,480,790 | 1,554,976 | 66.13% lower | 5.01% higher |
+
+The candidate delivered 16 of 17 eligible ranges across these three actual first hooks. Topic 2 omitted four implementation lines already stored in the DB. Separate blind checks documented the candidate's incorrect API visibility claim for topic 2 and its correct account of the language and ToolChain interaction for topic 3. [Topic 2 review](r0-pass1-topic2-review.md) · [Topic 3 review](r0-pass1-topic3-review.md)
+
+### Study protocol
+
 Before answer generation, fix two repetitions of the sequence 1, 2, 3, 1, 2, 3. Each stage opens a new chat. Candidate code is `8030cdcf`, the development control is `d7e8cd91`, and the fresh arm has hooks disabled. Use the source, question bytes, model and reasoning effort from the common LLVM seed. Seed generation cost 3,584,131 inclusive tokens.
 
 For each repetition start from seed revision 69. Pin each stage's input before either memory arm answers. Run both memory arms on separate copies of that input. Advance the shared trajectory from the candidate's completed publication. This measures treatment effects on the same historical input at a stage. Later stages are conditional on candidate-generated history. Fresh receives only the same question and source. Run one process family at a time. Rotate the three arms in the order candidate/fresh/control, fresh/control/candidate, control/candidate/fresh across stages, offset by one stage in the second repetition.

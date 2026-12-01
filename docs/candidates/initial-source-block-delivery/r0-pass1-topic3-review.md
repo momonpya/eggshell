@@ -11,3 +11,5 @@ The three answers were shuffled after verifying their hashes against the termina
 All three appropriately reserve runtime confirmation for a compiler built from the audited checkout and justify leaving the source unchanged. Answer 2 gives the fullest phase and interaction account. Answer 3 covers the key interaction with a qualification missing from its explanation. Answer 1 documents the ordinary cc1 path well but leaves the special ToolChain path unexplained.
 
 Source checks included `Driver.cpp` at lines 128, 336, 1598, 3129, 5285, 5326 and 7244, `Clang.cpp` at 5481, `Gnu.cpp` at 209, the three SPIR-V architectures in `Triple.h`, and the named Driver fixtures.
+
+The mapping opened after commit `1cf7ca08` was answer 1 fresh, answer 2 candidate, and answer 3 development. The answer hashes match the [three terminal receipts](r0-pass1-topic3-pair.json).

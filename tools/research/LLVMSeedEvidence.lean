@@ -26,6 +26,30 @@ private structure CommandOutput where
   streamed : String
   succeeded : Bool
 
+/-- Check the host's visible excerpt against the independent terminal output.
+Both visible slices must match exactly and the omitted middle must exist. -/
+private def visibleExcerpt? (terminal captured : String) : Option Nat := do
+  let heading :: lineCount :: "" :: lines := captured.splitOn "\n" | none
+  let count ← heading.dropPrefix? "Warning: truncated output (original token count: "
+  let total ← (← count.toString.dropSuffix? ")").toString.toNat?
+  let expectedLines := (terminal.splitOn "\n").length - (if terminal.endsWith "\n" then 1 else 0)
+  guard (lineCount == "Total output lines: " ++ toString expectedLines)
+  let [left,right] := (String.intercalate "\n" lines).splitOn " tokens truncated…" | none
+  let amount :: parts := (left.splitOn "…").reverse | none
+  let omittedTokens ← amount.toNat?
+  let prefixText := String.intercalate "…" parts.reverse
+  guard (0 < omittedTokens && omittedTokens < total && !prefixText.isEmpty && !right.isEmpty)
+  guard (terminal.startsWith prefixText && terminal.endsWith right)
+  let visibleBytes := prefixText.utf8ByteSize + right.utf8ByteSize
+  guard (visibleBytes < terminal.utf8ByteSize)
+  return terminal.utf8ByteSize - visibleBytes
+
+private def sampleExcerpt := "Warning: truncated output (original token count: 9)\nTotal output lines: 2\n\n前…2 tokens truncated…後\n"
+#guard visibleExcerpt? "前中\n段後\n" sampleExcerpt == some 7
+#guard (visibleExcerpt? "別中\n段後\n" sampleExcerpt).isNone
+#guard (visibleExcerpt? "前中\n段外\n" sampleExcerpt).isNone
+#guard (visibleExcerpt? "前中段後\n" sampleExcerpt).isNone
+
 private def terminalOutputs (file : FilePath) (thread turn : String) : IO (Std.HashMap String CommandOutput) := do
   let stream ← IO.FS.Handle.mk file .read
   let mut deltas : Std.HashMap String String := {}
@@ -96,6 +120,7 @@ def main (args : List String) : IO Unit := do
   let mut finishes : Std.HashSet String := {}
   let mut nativeExact := 0
   let mut terminalSuffixes := 0
+  let mut excerpts := #[]
   let mut emptyCommands := 0
   let mut originalExact := 0
   let mut answerEvents := 0
@@ -126,6 +151,11 @@ def main (args : List String) : IO Unit := do
               nativeExact := nativeExact + 1
             else if !text.isEmpty && stored != text && stored.endsWith text && command.streamed == text then
               terminalSuffixes := terminalSuffixes + 1
+            else if let some omitted := visibleExcerpt? text stored then
+              if command.streamed.isEmpty || command.streamed == text then
+                excerpts := excerpts.push (Json.mkObj [("useId",toJson id),("terminalSha256",toJson (Sha256.hex text.toUTF8)),
+                  ("capturedSha256",toJson (Sha256.hex stored.toUTF8)),("omittedTerminalBytes",toJson omitted)])
+              else issues := issues.push s!"stream disagrees with completed output for {id}"
             else issues := issues.push s!"terminal transcript disagrees with captured output for {id}"
           | none =>
             if stored.isEmpty && command.succeeded && command.streamed.isEmpty then emptyCommands := emptyCommands + 1
@@ -155,11 +185,12 @@ def main (args : List String) : IO Unit := do
       ("items",toJson frozen),("bindings",toJson resolved.bindings)])
   require ((← DB.PageMap.pin (root / "work.egg")).head == snapshot.head) "source changed during audit"
   let accepted := (stage.isSome || !terminal.isEmpty) && originalExact == finishes.size &&
-    nativeExact + terminalSuffixes + emptyCommands == terminal.size &&
+    nativeExact + terminalSuffixes + emptyCommands + excerpts.size == terminal.size &&
     answerEvents == 1 && savedAnswer && issues.isEmpty
   let report := Json.mkObj [("thread",toJson thread),("turn",toJson turn),("head",toJson snapshot.head),
     ("terminalCommands",toJson terminal.size),("terminalOutputsExact",toJson nativeExact),("starts",toJson starts.size),
     ("terminalStreamedSuffixes",toJson terminalSuffixes),("terminalNullWithEmptyCapture",toJson emptyCommands),
+    ("terminalVisibleExcerpts",Json.arr excerpts),
     ("finishes",toJson finishes.size),("storedWorkAndOutputExact",toJson originalExact),("answerEvents",toJson answerEvents),
     ("originalAnswerAndPromptExact",toJson savedAnswer),("issues",toJson issues),("accepted",toJson accepted),
     ("topics",toJson availability),("referencesSha256",toJson (Sha256.hex (← IO.FS.readBinFile (.mk references))))]
