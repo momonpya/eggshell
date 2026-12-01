@@ -33,13 +33,14 @@ def admittedOwners (originals : Array Transport.Owner) (excluded : List Value) :
 /-- Read the nominations' direct support postings independently of recursive
 recommendation. Keep a single original witness for each immutable coordinate.
 A failed or partial lookup cannot supply a complete direct evidence frame. -/
-def directSupport (sources : Array Recommend.Prepared) (owners : Owners)
+def directSupport (sources : Array Recommend.Prepared) (owners corroborating : Owners)
     (answers : List String) (delivered : List String) (deadline : Nat) :
-    IO (Option (Array StoredRow)) := do
+    IO (Option (Array StoredRow × Nat)) := do
   let limits : Recommend.Limits := {}
   let prior := Std.HashSet.ofList delivered
   let mut rows : Std.HashMap Key StoredRow := {}
   let mut requests := 0
+  let mut direct : Std.HashSet Key := {}
   let mut facts := 0
   let mut bytes := 0
   for source in sources do
@@ -63,11 +64,15 @@ def directSupport (sources : Array Recommend.Prepared) (owners : Owners)
         if (← IO.monoMsNow) ≥ deadline then return none
         let some block := cache.registry.resolve? s.source | continue
         for row in block.rows do
-          if rows.contains row.key || prior.contains (Delivery.rowKey row.key) then continue
+          if prior.contains (Delivery.rowKey row.key) then continue
           let some origin := row.origins.find? (fun o => o.occurrence == s.read.occurrence &&
             o.binding.database == db && o.binding.owner == s.binding.owner && o.binding.work == owner.work) | continue
+          let nominated := fun (o : Origin) => o.binding.database == db &&
+            corroborating[(db,o.binding.owner)]?.any (fun work => work.work == o.binding.work && work.files.contains file)
+          if nominated origin then direct := direct.insert row.key
+          if rows.contains row.key || !row.origins.any nominated then continue
           rows := rows.insert row.key {row with origins := #[origin]}
-  return some (← IO.ofExcept (Delivery.merge (rows.toArray.map Prod.snd)))
+  return some (← IO.ofExcept (Delivery.merge (rows.toArray.map Prod.snd)),rows.size-direct.size)
 
 structure EntryScope where
   source : Range

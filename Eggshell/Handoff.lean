@@ -7900,13 +7900,13 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let advisoryOnly := recommendation && evidence.isNone && !enforce &&
     selected.all (fun item => item.applicability != .completed)
   let choosePrimary := fun (_ : Unit) => do
-    -- The same read must be a vector nomination for this inquiry and a
-    -- direct original witness of a nominated Work's claim. A distant sibling
-    -- in the graph alone does not create a claim on the transport budget.
+    -- Require both paths to reach the same immutable file and line. Two
+    -- original Work owners may have independently observed the same bytes.
     let nominatedReads := synapticOwners.filter fun o => nominationRanking.contains o.original.relation
-    let owners := Synapses.ObservedBlocks.admittedOwners nominatedReads advisoryExcluded
+    let corroborating := Synapses.ObservedBlocks.admittedOwners nominatedReads advisoryExcluded
+    let owners := Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded
     try
-      let some rows ← Synapses.ObservedBlocks.directSupport source.synaptic owners answers delivered
+      let some (rows,otherOwner) ← Synapses.ObservedBlocks.directSupport source.synaptic owners corroborating answers delivered
           ((← IO.monoMsNow)+1500) | return none
       if rows.isEmpty then return none
       let part : Synapses.CanonicalSource.Delivery.Part := {rows}
@@ -7922,7 +7922,8 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
         let packet ← base.packet
         addObservedBlockPart base packet owners #[rows] delivered chars bytes
       Receipt.observe source.receipt "direct-work-evidence" (Json.mkObj [
-        ("nominatedReads",toJson owners.size),("rows",toJson rows.size),("chars",toJson text.length),("fitted",toJson reduced.isSome),
+        ("nominatedReads",toJson corroborating.size),("rows",toJson rows.size),("otherOwnerRows",toJson otherOwner),
+        ("chars",toJson text.length),("fitted",toJson reduced.isSome),
         ("included",toJson joined.isSome)])
       pure joined
     catch error =>
