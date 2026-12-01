@@ -140,13 +140,13 @@ def build (prepared : Array Recommend.Prepared) (answers : Array (String × Nat)
       owners := plan.owners.push ⟨owner.original,document,located,outputs⟩}
   return plan
 
-def Plan.receipt (plan : Plan) (text : String) : Json :=
+def Plan.receiptWithPresentation (plan : Plan) (text : String) : Json × Extraction.Presentation :=
   let delivery := Extraction.presented text plan.documents plan.rows
   let originals := ((plan.results.flatMap (·.admitted)).toList.filterMap fun offer => do
     let source ← offer.target.source?
     let .original _ := source.subject | none
     some source).eraseDups.toArray
-  Json.mkObj [
+  (Json.mkObj [
     ("complete", toJson plan.complete), ("unsupportedOwners", toJson plan.unsupported),
     ("unlocatedFileOwners",toJson plan.unlocatedFileOwners),
     ("observationAges",toJson plan.observations),
@@ -171,6 +171,9 @@ def Plan.receipt (plan : Plan) (text : String) : Json :=
         | .range source => covered source delivery.ranges
         | .output _ => plan.owners.any fun owner => owner.outputs.any fun located =>
             located.offer.identity == offer.identity && delivery.coversBinding located.fragment.binding
-      Json.mkObj [("offer", offer.json), ("bodyDelivered", toJson delivered)]))]
+      Json.mkObj [("offer", offer.json), ("bodyDelivered", toJson delivered)]))],delivery)
+
+def Plan.receipt (plan : Plan) (text : String) : Json :=
+  (plan.receiptWithPresentation text).1
 
 end Eggshell.Synapses.Transport

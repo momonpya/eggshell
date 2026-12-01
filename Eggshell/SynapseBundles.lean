@@ -115,8 +115,8 @@ theorem projected_sources_unchanged (projected : Projected) :
     projected.members.map (·.source) = projected.demand.sources := projected.sourcesExact
 
 def receipt (plan : Transport.Plan) (projected : Array Projected) (text : String) : Json :=
-  let shown := Extraction.presented text plan.documents plan.rows
-  (plan.receipt text).setObjVal! "bundles" (toJson ((demands plan).map fun demand =>
+  let (receipt,shown) := plan.receiptWithPresentation text
+  receipt.setObjVal! "bundles" (toJson ((demands plan).map fun demand =>
     Json.mkObj [("identity",toJson demand.key), ("kind",toJson demand.kind),
       ("priority",toJson demand.priority), ("members",toJson demand.sources),
       ("located",toJson (projected.any (·.demand.key == demand.key))),

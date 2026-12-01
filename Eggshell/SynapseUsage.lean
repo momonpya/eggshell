@@ -81,21 +81,21 @@ def sharedPresented (body : String) (docs : Array Document) (reads : Array Read)
   let displayed := sharedSpellings body
   if displayed.isEmpty || reads.isEmpty then return #[]
   let mut index : Std.HashMap (File × Nat × String) (Array (SharedWitness reads)) := {}
-  let byOwner := reads.attach.foldl (fun found saved =>
-    found.insert saved.val.binding.owner
-      ((found.getD saved.val.binding.owner #[]).push saved))
-    ({} : Std.HashMap String (Array {row // row ∈ reads}))
+  let bySpan := reads.attach.foldl (fun found saved => Id.run do
+    let b := saved.val.binding
+    let key := (b.owner,b.first,b.limit)
+    return found.insert key ((found.getD key #[]).push saved))
+    ({} : Std.HashMap (String × Nat × Nat) (Array {row // row ∈ reads}))
   for doc in docs do
     if !doc.native then continue
     let some raw := doc.source | continue
     let .ok decoded := layout raw | continue
     for line in textLines decoded.text do
       let some (number,code) := numbered line.text | continue
-      for saved in byOwner.getD doc.owner #[] do
+      let span := (doc.owner,decoded.offsets[line.first]!,decoded.offsets[line.limit]!)
+      for saved in bySpan.getD span #[] do
         let row := saved.val
-        if !row.valid || row.binding.work != doc.work ||
-            row.binding.first != decoded.offsets[line.first]! ||
-            row.binding.limit != decoded.offsets[line.limit]! then continue
+        if !row.valid || row.binding.work != doc.work then continue
         let .file file := row.source.subject | continue
         if same : row.source = ⟨file,number,number⟩ then
           let witness : SharedWitness reads := ⟨row,saved.property,file,number,code,same⟩
