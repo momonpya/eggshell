@@ -1,0 +1,68 @@
+{
+  "treatmentCode": "dd583bcd",
+  "candidate": "8030cdcf",
+  "nominationSha256": "e759d65b0ed2a9d698c9fc4adfee51c64836d638466d3241edcd0312c8f7f6b1",
+  "orderedOffersSha256": "177d12c5c885b8d0fd84cdb6cfd943a62abe1f4b44911f1d5cad421d08667327",
+  "canonicalInputSha256": "4b2f06be0decedd3f632ed36bbcb872fba7e62bbe36e572af53dccf682a019b1",
+  "offers": 321,
+  "projectedBundles": 145,
+  "bodyComparedByteForByte": true,
+  "build": {
+    "peakKiB": 3153072,
+    "maxPressure": 1,
+    "reason": "",
+    "code": 0,
+    "signal": null
+  },
+  "probe": {
+    "peakKiB": 1559504,
+    "maxPressure": 1,
+    "reason": "",
+    "code": 0,
+    "signal": null
+  },
+  "result": {
+    "answerModelCalls": 0,
+    "bodySha256": "c917da8482613dc944739e70f18a4e6efbeb8620c9a96d97c2eec6c88e5ed43c",
+    "bytes": 114134,
+    "coverage": {
+      "delivered": 0,
+      "eligible": 7,
+      "initiallyUnavailable": [],
+      "missing": [
+        [
+          "toolchain-cache-key"
+        ],
+        [
+          "tracked-input-language"
+        ],
+        [
+          "complete-hlsl-branch-scope"
+        ],
+        [
+          "mode-before-parse-and-config"
+        ],
+        [
+          "clang-cl-pass-through-reparse"
+        ],
+        [
+          "dumpmachine-reports-toolchain-triple"
+        ],
+        [
+          "default-toolchain-selection"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "elapsedMs": 15578,
+    "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+    "rep": "0",
+    "runtimeSha256": "af163ddd12f3e0410dfa6c0a1f9a7d097da9ba362a256809bb95533c3076ff8d",
+    "semantic": "completed",
+    "sourceRoot": "fdc8942fed11895dfd4cadb63a631ced361bbc35677a6b973cf2b431ba4e0ff9",
+    "topic": 2,
+    "warmRequests": 0,
+    "withinDeadline": true
+  }
+}
