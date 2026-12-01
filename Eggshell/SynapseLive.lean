@@ -42,9 +42,16 @@ def uncertain (files : Plugin.SessionFiles) (state : Plugin.ThreadState) : IO Bo
 def observe (pending : Plugin.PendingTurn) (make : DB.PageMap.Snapshot → IO Journal.Entry) : IO Unit := do
   for path in (pending.write.toList ++ pending.read).eraseDups do
     try
-      let some source ← DB.PageMap.open? (.mk path) | continue
+      let writable := pending.write == some path
+      let source ← match ← DB.PageMap.open? (.mk path) with
+        | some snapshot => pure (some snapshot)
+        | none =>
+          if writable then
+            some <$> Persistence.withLock (.mk path) (Persistence.ensureSnapshot (.mk path))
+          else pure none
+      let some source := source | continue
       let _ ← Journal.append source (← make source)
-      Journal.register source (pending.write == some path)
+      Journal.register source writable
     catch error =>
       if pending.write == some path then throw error
       IO.eprintln s!"Eggshell retained unknown synaptic ingress: {error}"

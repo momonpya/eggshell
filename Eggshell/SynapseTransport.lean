@@ -1,6 +1,6 @@
 module
 
-public import Eggshell.SynapseRecommend
+public import Eggshell.SynapseDecision
 
 @[expose] public section
 
@@ -46,6 +46,7 @@ structure Plan where
   unsupported : Nat := 0
   unlocatedFileOwners : Nat := 0
   observations : Array Observation := #[]
+  decision : Option Decision.Review := none
 
 def Plan.complete (plan : Plan) : Bool := plan.results.all (·.complete)
 
@@ -91,17 +92,26 @@ def Plan.outputRanges (plan : Plan) : List (Value × List OutputRange) := Id.run
 /-- Stored original rows are the only source of transport coordinates.
 Neither a graph hint nor its priority may invent a range or an owner. -/
 def build (prepared : Array Recommend.Prepared) (answers : Array (String × Nat))
-    (owners : Array Owner) (query : String) (deadline : Nat) : IO Plan := do
+    (owners : Array Owner) (query : String) (deadline : Nat)
+    (decision : Option (Nat × String) := none)
+    (related : Std.HashMap (String × String) Nat := {}) : IO Plan := do
   let mut plan : Plan := {}
   let assessedUnixMs ← ObservationAge.now
   for source in prepared do
     let consumers := owners.flatMap fun owner =>
       if owner.database != source.source.head.identity then #[] else
+      let ownerKey := Persistence.selectionKey owner.original.relation
       let priorities := answers.filterMap fun (key,priority) =>
-        if key == Persistence.selectionKey owner.original.relation then some priority else none
+        if key == ownerKey then some priority else none
+      let priorities := priorities ++ (related[(owner.database,ownerKey)]?).toList.toArray
       (Provenance.identities owner.original).flatMap fun occurrence =>
         priorities.map fun priority => (occurrence,priority)
     plan := {plan with results := plan.results.push (← source.collect answers query deadline {} consumers)}
+  if let some (port,question) := decision then
+    let inputs := (prepared.map (·.source.head.identity)).zip plan.results
+    let (results,review) ← Decision.rerank inputs question (fun () =>
+      owners.foldl (fun ctx owner => ctx.insert owner.database owner.original) {}) (Decision.localScores port)
+    plan := {plan with results, decision := some review}
   let offers := plan.results.flatMap (·.admitted)
   if offers.isEmpty then return plan
   for owner in owners do
@@ -147,7 +157,7 @@ def Plan.receipt (plan : Plan) (text : String) : Json :=
     let .original _ := source.subject | none
     some source).eraseDups.toArray
   Json.mkObj [
-    ("complete", toJson plan.complete), ("unsupportedOwners", toJson plan.unsupported),
+    ("complete", toJson plan.complete), ("decision",toJson plan.decision), ("unsupportedOwners", toJson plan.unsupported),
     ("unlocatedFileOwners",toJson plan.unlocatedFileOwners),
     ("observationAges",toJson plan.observations),
     ("inputs", toJson (plan.results.map Recommend.Result.receipt)),

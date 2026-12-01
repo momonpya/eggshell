@@ -42,16 +42,30 @@ theorem Frame.byte_count (frame : Frame) : frame.raw.size = (frame.queries+frame
 def Frame.header (frame : Frame) : Json := Json.mkObj [
   ("queries",toJson frame.queries),("rows",toJson frame.rows),("width",toJson frame.width)]
 
-def ready (model : String) (pages : IO.Ref PageMap.PageCache) (owner : Sidecar.Owner) : IO VectorMatrix.Ready := do
+abbrev Matrices := Array (VectorMatrix.Ready × String)
+
+def ready (model : String) (pages : IO.Ref PageMap.PageCache) (owner : Sidecar.Owner) :
+    IO Matrices := do
   let source ← owner.pin
+  let encoder := Sha256.hex MiniLM.embeddingSource.toUTF8
+  let mut matrices := #[]
   for storage in [.database,.user] do
     let root := (← Sidecar.locate source storage).semantic
-    let encoder := Sha256.hex MiniLM.embeddingSource.toUTF8
     if let some matrix ← VectorMatrix.open? root model encoder then
+      if matrix.metadata.rows == 0 then continue
       let matrix := {matrix with snapshot := {matrix.snapshot with cache := pages}}
       ProjectionCursor.checkExtent matrix.snapshot
-      return matrix
-  throw (IO.userError "original projections are pending explicit warm")
+      matrices := matrices.push (matrix,ProjectionCache.scope matrix)
+  if matrices.isEmpty then throw (IO.userError "original projections are pending explicit warm")
+  return matrices
+
+/-- A shared head can predate the private warm of a read-only database.
+Only key absence continues to the next matrix. A failed integrity check propagates. -/
+def readWindow (matrices : Matrices) (cache : ProjectionCache.Cache) (key : String) :
+    IO ProjectionCache.Cached := do
+  for (matrix,identity) in matrices do
+    if let some row ← ProjectionCache.read? matrix cache identity key then return row
+  throw (IO.userError "requested projection is absent")
 
 def prepare (model : String) (cache : ProjectionCache.Cache) (pages : IO.Ref PageMap.PageCache) (body : String)
     (deadline : Nat) (cancelled : IO Bool) : IO Frame := do
@@ -67,7 +81,7 @@ def prepare (model : String) (cache : ProjectionCache.Cache) (pages : IO.Ref Pag
   let width := queries[0]!.size/8
   unless 0 < width && width ≤ 4096 && queries.all (·.size == width*8) do
     throw (IO.userError "query projection dimensions disagree")
-  let mut known : Std.HashMap String (VectorMatrix.Ready × String) := {}
+  let mut known : Std.HashMap String Matrices := {}
   let mut raw := queries.foldl (·++·) ByteArray.empty
   let mut coverage := #[]
   for input in request.blockRows do
@@ -76,20 +90,19 @@ def prepare (model : String) (cache : ProjectionCache.Cache) (pages : IO.Ref Pag
       | .projected hex => pure (← IO.ofExcept (VectorMatrix.decodeHex hex),none)
       | .indexed owner window => do
           let scope := (toJson owner).compress
-          let (matrix,identity) ← match known[scope]? with
-            | some pair => pure pair
+          let matrices ← match known[scope]? with
+            | some found => pure found
             | none => do
-                let matrix ← ready model pages owner
-                let pair := (matrix,ProjectionCache.scope matrix)
-                known := known.insert scope pair
-                pure pair
-          let row ← ProjectionCache.read matrix cache identity window
+                let found ← ready model pages owner
+                known := known.insert scope found
+                pure found
+          let row ← readWindow matrices cache window
           pure (row.payload.bytes,some row.row.value.coverage)
     unless bytes.size == width*8 do throw (IO.userError "source projection dimensions disagree")
     raw := raw++bytes
     coverage := coverage.push metadata
-  for (_,matrix,_) in known.toList do
-    ProjectionCursor.checkExtent matrix.snapshot
+  for (_,matrices) in known.toList do
+    for (matrix,_) in matrices do ProjectionCursor.checkExtent matrix.snapshot
   if exact : raw.size = (queries.size+request.blockRows.size)*width*8 then
     if bounded : raw.size ≤ maxFrameBytes then
       return ⟨raw,queries.size,request.blockRows.size,width,exact,bounded,coverage,

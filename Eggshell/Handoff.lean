@@ -1536,6 +1536,10 @@ def SourceRoute.works : SourceRoute roots all unions work → List Value
   | .root value _ => [value]
   | .step _ after prior _ => after :: prior.works
 
+def SourceRoute.origin : SourceRoute roots all unions work → Value
+  | .root value _ => value
+  | .step _ _ prior _ => prior.origin
+
 theorem SourceRoute.work_has_original_path (route : SourceRoute roots all unions work)
     (value : Value) (present : value ∈ route.works) : SourcePath roots all unions value := by
   induction route with
@@ -7634,6 +7638,10 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let referenceRanks := referenced.map fun (owner,_,_,ranks,_) => (owner,ranks)
   let referenceRanges := referenced.map fun (owner,_,_,_,ranges) => (owner,ranges)
   let mut synapticOwners := #[]
+  let decisionPort ← Synapses.Decision.port?
+  let originRanks : Std.HashMap Value Nat :=
+    if decisionPort.isSome then .ofList evidenceRoots.zipIdx else {}
+  let mut relatedConsumers : Std.HashMap (String × String) Nat := {}
   for item in focusDomain do
     for position in ← source.advisoryPositions item.owner.relation do
       let original : Synapses.Transport.Owner := {
@@ -7641,11 +7649,17 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
         original := item.owner
         provenance := item.provenance}
       synapticOwners := synapticOwners.push original
-  let synaptic ← if recommendation && evidence.isNone then
+      -- The checked source route already connects this tool to an admitted
+      -- Work. Its producer can matter even when the tool ranked below its parent.
+      if decisionPort.isSome then
+        relatedConsumers := relatedConsumers.insert (original.database,relationKey item.owner.relation)
+          (originRanks[item.route.origin]?.getD originRanks.size)
+  let synaptic ← if recommendation && evidence.isNone then do
+    let decision := decisionPort.map (·,meaningQuery.getD current)
     Synapses.Transport.build source.synaptic
       ((synapticRoots nominationRanking nominatedOwners).toArray.map fun (owner,priority) =>
         (relationKey owner,priority))
-      synapticOwners (Sha256.hex (meaningQuery.getD current).toUTF8) ((← IO.monoMsNow)+500)
+      synapticOwners (Sha256.hex (meaningQuery.getD current).toUTF8) ((← IO.monoMsNow)+500) decision relatedConsumers
     else pure ({} : Synapses.Transport.Plan)
   let synapticBundles := Synapses.Bundles.project synaptic
   let allowed := synapticOwners.foldl (fun found owner =>
@@ -8180,7 +8194,9 @@ def automaticHandoff (selection : Config.Selection) (current : String)
     try Synapses.Recommend.prepare snapshot writable
     catch _ => pure ({source := snapshot, shared := none, usage := none} : Synapses.Recommend.Prepared)
   let synapticIdentity := (toJson (synaptic.map Synapses.Recommend.Prepared.identity)).compress
-  let cacheable := demandCacheable staged
+  -- Experimental judgments are transient inputs; an older packet must not
+  -- bypass a judgment, nor may its result enter the default demand memo.
+  let cacheable := demandCacheable staged && (← Synapses.Decision.port?).isNone
   let externalSemantic := evidenceText.isNone && selection.semanticMatcher.isSome
   -- The human request defines advisory relevance. A proposed probe is not a
   -- new task that may keep widening the old graph. Native Work matching still
