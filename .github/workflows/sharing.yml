@@ -1,0 +1,36 @@
+name: Sharing contracts
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'sharing/**'
+      - 'Eggshell/**'
+      - '.github/workflows/sharing.yml'
+      - 'lean-toolchain'
+      - 'lakefile.lean'
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  sharing:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+      - name: Build native sharing companion and proof-audited database
+        working-directory: sharing/native
+        run: LEAN_NUM_THREADS=1 lake build eggshell_share native_tests Sharing.ContractAudit
+      - name: Native authority publication, receive, correction and replay
+        working-directory: sharing/native
+        run: .lake/build/bin/native_tests "$GITHUB_WORKSPACE/.private/native-sharing-ci"
+      - name: Audit native database and hook contracts
+        run: LEAN_NUM_THREADS=1 lake build indexed_turn_tests

@@ -59,9 +59,6 @@ The installer does not enable globally disabled hooks or approve project trust.
 
 Review the new hooks or plugin in your agent, then restart the project chat.
 Installation alone does not demonstrate that memory is being saved or delivered.
-When upgrading from the experimental Python adapter, start a new chat: active
-SQLite correlation state is not imported. The native adapter rejects that old
-chat state, and existing `.egg` memory remains available to new chats.
 
 | Agent | Project file |
 | --- | --- |
@@ -111,7 +108,7 @@ memory are preserved.
 
 - **One engine manager per chat.** The adapter namespaces native session IDs by
   harness and checks the full stored identity before reading correlation state.
-  Atomic JSON records replace the former Python/SQLite state. A short per-chat
+  Atomic JSON records hold correlation state. A short per-chat
   transaction journals terminal results before marking calls consumed; no RPC
   or search runs under that lock. It starts no additional adapter manager.
 - **The engine owns memory.** Tool names, inputs, and results are passed through

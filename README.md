@@ -21,7 +21,7 @@
   <a href="https://chatgpt.com/plugins/plugins_6aa482a5d9048191a727260b5f898078">Get the plugin</a> ·
   <a href="#install">Install</a> ·
   <a href="docs/try-it.md">Try it yourself</a> ·
-  <a href="docs/cli-demo.md">29-second demo</a> ·
+  <a href="docs/cli-demo.md">Watch the demo</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#evidence">Evidence</a> ·
   <a href="#control-and-inspection">Controls</a> ·
@@ -39,14 +39,14 @@ Memory is built and organized locally, **without LLM calls or additional billed
 tokens for memory management**. These results cover one task with existing
 prior work; see [Evidence](#evidence) for the comparison and its limits.
 
-**Watch Eggshell carry work into a new chat — 29 seconds.**
+**Same task. Two new chats. Compare token use — 30 seconds.**
 
-https://github.com/user-attachments/assets/6a0ec687-618d-497c-af23-fb7b17b682b7
+[![Looping Codex CLI demo: the same follow-up task in two new chats, without memory and with Eggshell. The recorded Eggshell follow-up used 81.8% fewer tokens.](docs/assets/demo/cli-demo-loop.gif)](docs/cli-demo.md)
 
 Actual Codex CLI, Luna xhigh, independent ephemeral chats. In this recorded pair,
 Eggshell used **81.8% fewer input + output tokens in the second chat**; both
 answers passed static source review. One pair, with time edited for clarity.
-[Demo and measurement details](docs/cli-demo.md) ·
+[Full-resolution video and measurement details](docs/cli-demo.md) ·
 [Try it in two chats](docs/try-it.md).
 
 Use the published **Codex plugin**, or the separate, experimental
@@ -97,9 +97,10 @@ configuration if needed. In Codex, review and enable Eggshell's hooks through
 
 </details>
 
-`egg init` creates `.eggshell.toml` and configures `.eggs/work.egg`, a local file
-of saved work and outcomes. The `.eggs` directory is ignored by Git. The work
-file appears when the first turn is saved.
+`egg init` creates `.eggshell.toml` and `.eggs/work.egg`, a local indexed
+authority directory for saved work and outcomes. The `.eggs` directory is
+ignored by Git. Each chat is stored in its own native database below that
+authority; hooks query its indexes instead of rebuilding one whole graph.
 
 ### Try it in two chats
 
@@ -110,7 +111,7 @@ It needs no private repository. To try Eggshell in your own project:
 1. In a Codex chat in the initialized project, ask a real investigation question,
    such as “Find how configuration is loaded and identify the relevant tests.”
 2. Let Eggshell save tool results as the investigation progresses and the final
-   answer when the turn stops. `!egg keep` can explicitly flush the finished turn.
+   answer when the turn stops.
 3. Open a separate Codex chat in the same project and ask a related follow-up,
    such as “Which tests should change if we add a new configuration option?”
 4. Run `!egg graph` to inspect the prior work that was actually sent to Codex.
@@ -123,12 +124,12 @@ whether it worked or stopped at setup, saving, or delivery. A short report helps
 us improve the steps that get in your way.
 
 Eggshell journals each tool result before searching for related work. A separate
-writer saves those observations to `.egg` while the turn is still running; the
-final answer is saved when the turn stops. Interrupted writes remain queued and
-retry automatically. `!egg keep` can explicitly save a finished turn; `!egg drop`
-clears the active turn without removing saved observations or queued commits.
+writer saves those observations to the selected indexed authority while the turn
+is still running; the final answer is saved when the turn stops. Interrupted
+writes remain queued and retry automatically. `!egg drop` clears the active turn
+without removing saved observations or queued commits.
 
-For shared work files, custom install locations, and troubleshooting, see the
+For shared authorities, custom install locations, and troubleshooting, see the
 [Plugin guide](docs/codex-plugin.md).
 
 ## How it works
@@ -165,12 +166,10 @@ Run these inside the relevant Codex chat:
 
 ```text
 !egg                  show active settings and staged turn
-!egg keep             save the staged turn now
 !egg drop             clear the active turn (saved work is retained)
-!egg diff             preview what would be saved
 !egg graph            show the exact handoff sent to Codex
 !egg why              explain the handoff selection
-!egg inspect          show resolved storage paths
+!egg inspect          validate native authorities and show their identities
 !egg doctor           check setup without changing settings or memory
 !egg off              disable memory and clear the active turn (saved work is retained)
 !egg on               enable memory again
@@ -178,8 +177,8 @@ Run these inside the relevant Codex chat:
 !egg next off         disable memory for the next turn
 ```
 
-Profiles specify which work files can be read and where new work is saved.
-The default `work` profile reads and writes the project's work file. `private`
+Profiles specify which indexed authorities can be read and where new work is saved.
+The default `work` profile reads and writes the project's authority. `private`
 is read-only; it still sends relevant saved work to Codex. `off` disables both
 recording and handoffs. [More controls and configuration](docs/codex-plugin.md).
 
@@ -259,9 +258,9 @@ removal. Report vulnerabilities through the private channel in
 Source builds use the toolchain pinned in [`lean-toolchain`](lean-toolchain).
 
 ```sh
-lake build eggshell eggshell_tests
+lake build eggshell lifecycle_tests
 EGGSHELL_DATA_ROOT="$PWD/.lake/eggshell-tests-data" \
-  .lake/build/bin/eggshell_tests
+  .lake/build/bin/lifecycle_tests ingress-reuse
 ```
 
 To install a source build:

@@ -8,7 +8,6 @@ public import Eggshell.Relation
 public import Eggshell.Graph
 public import Eggshell.Extract
 public import Eggshell.Quotient
-public import Eggshell.Persistence
 public import Eggshell.Matcher
 public import Eggshell.Laws
 public import Eggshell.MatcherLaws

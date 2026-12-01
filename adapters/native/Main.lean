@@ -25,6 +25,9 @@ def main (args : List String) : IO UInt32 := do
         control (← IO.ofExcept (Host.parse host)) session commands
     | ["codex-daemon", session] => Daemon.run session
     | ["codex-worker", role] => Worker.run role
+    | ["codex-worker", role, slot] =>
+        let some slot := slot.toNat? | throw (IO.userError "invalid worker slot")
+        Worker.run role (some slot)
     | ["codex-rpc", kind] => Daemon.rpcClient kind
     | "egg" :: rest => eggControl rest
     | ["--help"] =>

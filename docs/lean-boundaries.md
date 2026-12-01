@@ -68,8 +68,8 @@ is an investigation target, not Eggshell implementation or a runtime dependency.
 ## Verification
 
 ```sh
-lake build eggshell eggshell_tests lifecycle_tests eggshell_package setup_package_tests search_tests
-EGGSHELL_DATA_ROOT="$PWD/.lake/eggshell-tests-data" .lake/build/bin/eggshell_tests
+LEAN_NUM_THREADS=1 lake build eggshell lifecycle_tests eggshell_package setup_package_tests search_tests
+.lake/build/bin/lifecycle_tests ingress-reuse
 .lake/build/bin/lifecycle_tests
 .lake/build/bin/setup_package_tests
 .lake/build/bin/search_tests

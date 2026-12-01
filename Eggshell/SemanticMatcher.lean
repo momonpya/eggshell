@@ -1,5 +1,7 @@
 module
 
+public import Eggshell.ValueJson
+
 public import Eggshell.Blake3
 public import Eggshell.Matcher
 public import Lean.Data.Json.FromToJson
@@ -124,7 +126,7 @@ def candidateText (candidate : Matcher.Candidate) : String :=
 /-- Stable cache key for rebuildable acceleration; it is never graph authority. -/
 def contentKey (value : Value) : String :=
   Blake3.hex <| Blake3.digest "eggshell.semantic.embedding".toUTF8
-    [Persistence.valueToJson value |>.compress |>.toUTF8]
+    [(ValueJson.encode value).toUTF8]
 
 def item (value : Value) (text : String) : Item :=
   { id := contentKey value, text }

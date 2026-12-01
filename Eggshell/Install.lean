@@ -1,6 +1,7 @@
 module
 
 public import Eggshell.Daemon
+public import Eggshell.FileSystem
 
 @[expose] public section
 
@@ -25,14 +26,19 @@ read = []
 "#
 
 def initProject (root : System.FilePath) : IO String := do
+  let root ← if root.isAbsolute then pure root.normalize else IO.FS.realPath root
   let config := root / ".eggshell.toml"
   if ← config.pathExists then
     throw (IO.userError s!"{config} already exists")
   let authority := root / ".eggs"
-  Persistence.privateDirectory authority
+  FileSystem.privateDirectory authority
   let ignore := authority / ".gitignore"
   if !(← ignore.pathExists) then
     IO.FS.writeFile ignore "*\n!.gitignore\n"
+  -- New projects start on the indexed authority directly.  Creating only the
+  -- TOML file would route the first captured turn through the retired legacy
+  -- graph backend before any indexed search could run.
+  let _ ← Plugin.IndexedAuthority.create (authority / "work.egg")
   IO.FS.writeFile config projectConfig
   pure s!"initialized Eggshell at {config}"
 
@@ -64,7 +70,7 @@ def pluginManifest : String := r##"{
   "interface": {
     "displayName": "Eggshell",
     "shortDescription": "Token-saving local memory",
-    "longDescription": "Eggshell helps AI agents reuse prior work and spend fewer tokens. The current integration supports Codex with local command hooks on macOS or Linux.\n\nRequests, tool results, and conclusions stay in local .egg files. Related chats receive selected findings and instructions to check changed facts and report what remains unverified. Memory organization and retrieval run locally without generative LLM calls. Ordinary task and handoff tokens still count toward model usage. There is no hosted memory service or telemetry.\n\nAfter installing, ask Codex: Set up Eggshell for this project. Setup downloads a checksummed runtime, Python dependencies, and a search model, then initializes missing project settings while preserving existing configuration. Review and enable the hooks in /hooks and start a new chat. Installation alone does not activate memory.\n\nA startup notice identifies missing setup or confirms that the session hook ran. Use !egg doctor to check configuration without changing settings. Complete an investigation and a related follow-up in a separate chat, then use !egg graph to inspect the memory actually delivered. Once configured and enabled, saving and relevant handoffs happen automatically.\n\nThis integration does not provide automatic memory in ordinary ChatGPT Chat. Other agent harnesses are not yet supported. Use !egg off to disable memory; !egg drop clears the active turn but retains saved observations and queued commits.",
+    "longDescription": "Eggshell helps AI agents reuse prior work and spend fewer tokens. The current integration supports Codex with local command hooks on macOS or Linux.\n\nRequests, tool results, and conclusions stay in local indexed authority directories. Related chats receive selected findings and instructions to check changed facts and report what remains unverified. Memory organization and retrieval run locally without generative LLM calls. Ordinary task and handoff tokens still count toward model usage. There is no hosted memory service or telemetry.\n\nAfter installing, ask Codex: Set up Eggshell for this project. Setup downloads a checksummed runtime, Python dependencies, and a search model, then initializes missing project settings while preserving existing configuration. Review and enable the hooks in /hooks and start a new chat. Installation alone does not activate memory.\n\nA startup notice identifies missing setup or confirms that the session hook ran. Use !egg doctor to check configuration without changing settings. Complete an investigation and a related follow-up in a separate chat, then use !egg graph to inspect the memory actually delivered. Once configured and enabled, saving and relevant handoffs happen automatically.\n\nThis integration does not provide automatic memory in ordinary ChatGPT Chat. Other agent harnesses are not yet supported. Use !egg off to disable memory; !egg drop clears the active turn but retains saved observations and queued commits.",
     "developerName": "momonpya",
     "category": "Productivity",
     "capabilities": [],
@@ -326,7 +332,7 @@ def installRuntime : IO String := do
   copyExecutable executable layout.executable
   writeExecutable layout.launcher commandLauncher
   IO.FS.writeFile layout.bootstrapMarker ownerMarkerContents
-  Persistence.privateFile layout.bootstrapMarker
+  FileSystem.privateFile layout.bootstrapMarker
   if let some parent := layout.payloadMarker.parent then IO.FS.createDirAll parent
   IO.FS.writeFile layout.payloadMarker ownerMarkerContents
   MiniLM.install layout.root

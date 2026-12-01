@@ -129,6 +129,8 @@ structure AllEdge where
   excludes_parent : parent ∉ children
   relation_eq : relation = .applyList .all
     ((.semantic, parent) :: children.map Ref.semantic)
+  structuralSize : Nat := relation.structuralSize
+  structuralSize_eq : structuralSize = relation.structuralSize := by rfl
 
 structure OutcomeEdge where
   relation : Value
@@ -139,6 +141,10 @@ structure OutcomeEdge where
   observation_bound : observations.length ≤ maxOutcomeObservations
   relation_eq : relation = .applyList .outcome
     ((.semantic, work) :: (.semantic, outcome) :: observations.map Ref.exact)
+  structuralSize : Nat := relation.structuralSize
+  structuralSize_eq : structuralSize = relation.structuralSize := by rfl
+
+attribute [simp] AllEdge.structuralSize_eq OutcomeEdge.structuralSize_eq
 
 namespace AllEdge
 
@@ -192,6 +198,14 @@ end AllEdge
 
 namespace OutcomeEdge
 
+theorem ext (left right : OutcomeEdge)
+    (relation : left.relation = right.relation)
+    (work : left.work = right.work) (outcome : left.outcome = right.outcome)
+    (observations : left.observations = right.observations) : left = right := by
+  cases left
+  cases right
+  simp_all
+
 def make (work outcome : Value) (observations : List Value)
     (observations_nodup : observations.Nodup)
     (observation_bound : observations.length ≤ maxOutcomeObservations) : OutcomeEdge where
@@ -204,8 +218,38 @@ def make (work outcome : Value) (observations : List Value)
   observation_bound
   relation_eq := rfl
 
-def fromValue? : Value → Option OutcomeEdge
-  | .apply .outcome arguments =>
+/-- The derived relation adds three references and one operator. The original
+owner remains Exact provenance, but its body is not traversed again for cost. -/
+def project (source : OutcomeEdge) (work outcome : Value) : OutcomeEdge where
+  relation := .applyList .outcome
+    [(.semantic, work), (.semantic, outcome), (.exact, source.relation)]
+  work
+  outcome
+  observations := [source.relation]
+  observations_nodup := by simp
+  observation_bound := by simp [maxOutcomeObservations]
+  relation_eq := rfl
+  structuralSize := 4 + work.structuralSize + outcome.structuralSize + source.structuralSize
+  structuralSize_eq := by
+    simp [Value.applyList, Refs.ofList, Value.structuralSize, Value.refsStructuralSize,
+      Nat.add_assoc, Nat.add_comm, Nat.add_left_comm]
+    omega
+
+theorem project_eq_make (source : OutcomeEdge) (work outcome : Value) :
+    source.project work outcome = .make work outcome [source.relation]
+      (by simp) (by simp [maxOutcomeObservations]) := by
+  apply ext <;> rfl
+
+theorem project_size (source : OutcomeEdge) (work outcome : Value) :
+    (source.project work outcome).structuralSize =
+      4 + work.structuralSize + outcome.structuralSize + source.structuralSize := rfl
+
+/-- Decode using a verified measurement without traversing Exact provenance
+again. Request it only after admission, so rejecting a non-Outcome never walks
+its body. The proof is erased; the scalar is retained for selection. -/
+def fromMeasuredValue? : (value : Value) → (Unit → {size : Nat // size = value.structuralSize}) →
+    Option OutcomeEdge
+  | .apply .outcome arguments, measured =>
       match argumentList : arguments.toList with
       | (.semantic, work) :: (.semantic, outcome) :: encodedObservations =>
           match decoded : Relation.exactValues encodedObservations with
@@ -219,6 +263,8 @@ def fromValue? : Value → Option OutcomeEdge
                     observations
                     observations_nodup := nodup
                     observation_bound := bound
+                    structuralSize := (measured ()).val
+                    structuralSize_eq := (measured ()).property
                     relation_eq := by
                       apply congrArg (Value.apply .outcome)
                       rw [← Refs.ofList_toList arguments]
@@ -230,7 +276,20 @@ def fromValue? : Value → Option OutcomeEdge
               else none
           | none => none
       | _ => none
-  | _ => none
+  | _, _ => none
+
+def fromValue? (value : Value) : Option OutcomeEdge :=
+  fromMeasuredValue? value (fun _ => ⟨value.structuralSize, rfl⟩)
+
+/-- Any certified saved size yields exactly the native parser result, including
+rejection, relation identity and all provenance fields. -/
+theorem fromMeasuredValue?_eq (value : Value)
+    (measured : Unit → {size : Nat // size = value.structuralSize}) :
+    fromMeasuredValue? value measured = fromValue? value := by
+  have same : measured = (fun _ => ⟨value.structuralSize, rfl⟩) :=
+    funext (fun argument => Subtype.ext (measured argument).property)
+  rw [same]
+  rfl
 
 end OutcomeEdge
 

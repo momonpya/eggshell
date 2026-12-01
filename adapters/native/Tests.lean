@@ -2,6 +2,7 @@ module
 
 public import Adapter.Runtime
 public import Adapter.Install
+public import Eggshell.IndexedAuthority
 import Adapter.ContractAudit
 
 @[expose] public section
@@ -52,6 +53,7 @@ structure Fixture where
 def Fixture.env (f : Fixture) : Array (String × Option String) := #[
   ("EGGSHELL_PREFIX", some (f.root / "runtime").toString),
   ("EGGSHELL_DATA_ROOT", some (f.root / "data").toString),
+  ("EGGSHELL_RESOURCE_ROOT", some (f.root / "resources").toString),
   ("EGGSHELL_CONFIG", some (f.root / ".eggshell.toml").toString),
   ("PLUGIN_ROOT", none), ("CODEX_THREAD_ID", none)]
 
@@ -59,6 +61,8 @@ def Fixture.run (f : Fixture) (args : Array String) (input : Option Json := none
   let output ← IO.Process.output { cmd := f.binary.toString, args, cwd := some f.root, env := f.env }
     (input.map Json.compress)
   check (output.exitCode == 0) ("command failed: " ++ output.stderr)
+  check (!output.stderr.contains "Eggshell adapter:")
+    ("adapter hid a hook failure behind an empty success response: " ++ output.stderr)
   if output.stdout.trimAscii.isEmpty then return Json.mkObj []
   IO.ofExcept (Json.parse output.stdout)
 
@@ -70,10 +74,35 @@ def Fixture.hook (f : Fixture) (host : Host) (event : Event) (session := "chat")
      else [("session_id", .str session)] ++ if host == .opencode then [("turn_id", .str turn)] else [])
   f.run #["hook", host.name] (some (Json.mkObj (base ++ fields)))
 
+def Fixture.egg (f : Fixture) : IO String := do
+  let authority := f.root / "work.egg"
+  if !(← authority.pathExists) then return ""
+  unless ← authority.isDir do
+    throw (IO.userError "adapter authority is not the native indexed database")
+  let heads := IndexedAuthority.headDirectory authority
+  if !(← heads.isDir) then return ""
+  let mut documents : List String := []
+  for entry in ← heads.readDir do
+    if !entry.fileName.endsWith ".json" then continue
+    let notice ← IndexedAuthority.readHeadPath entry.path
+    let current ← DB.ReadView.withOpen (authority / "chats" / notice.chat) fun view => do
+      let mut cursor := DB.Cursor.begin (← view.tableRoot "owners")
+      let mut rows : List String := []
+      while !cursor.todo.isEmpty do
+        let page ← DB.rows view.store cursor 64
+        for owner in page.values do
+          let frame ← DB.MemoryIndex.readDocumentFrame view.store owner
+          let work ← DB.MemoryIndex.readSourceString view.store frame.work
+          let body ← DB.MemoryIndex.readSourceString view.store frame.body
+          rows := work :: body :: rows
+        cursor := page.next
+      pure rows
+    documents := current ++ documents
+  pure (String.intercalate "\n" documents)
+
 def Fixture.waitFor (f : Fixture) (marker : String) : IO Unit := do
   for _ in [0:320] do
-    if ← (f.root / "work.egg").pathExists then
-      if ((← IO.FS.readFile (f.root / "work.egg")).splitOn marker).length > 1 then return
+    if ((← f.egg).splitOn marker).length > 1 then return
     IO.sleep 25
   throw (IO.userError ("missing saved outcome: " ++ marker))
 
@@ -106,7 +135,7 @@ def moreLifecycleTests (f : Fixture) : IO Unit := do
       check (!(← f.answerDrafts session)) "unwritable turn stored an answer candidate"
     let _ ← f.hook .cursor .stop session "turn" [("status", .str (if session == "aborted" then "aborted" else "completed"))]
     if session == "completed" then f.waitFor marker
-    else check (((← IO.FS.readFile (f.root / "work.egg")).splitOn marker).length == 1) "incomplete/private final answer was saved"
+    else check (((← f.egg).splitOn marker).length == 1) "incomplete/private final answer was saved"
   let session := "late-origin"
   let _ ← f.hook .claude .prompt session "turn" [("prompt", .str "Original task")]
   let fields := [("tool_name", .str "shell"), ("tool_use_id", .str "late"),
@@ -139,7 +168,7 @@ def moreLifecycleTests (f : Fixture) : IO Unit := do
   let some entry := saved[0]? | throw (IO.userError "missing ambiguous receipt")
   let receipt ← IO.ofExcept (Json.parse (← IO.FS.readFile entry.path))
   check (!(receipt.getObjVal? "turn_id").isOk) "ambiguous result was assigned a parent"
-  check (((← IO.FS.readFile (f.root / "work.egg")).splitOn "AMBIGUOUS_RECEIPT").length == 1)
+  check (((← f.egg).splitOn "AMBIGUOUS_RECEIPT").length == 1)
     "ambiguous result promoted into the graph"
   IO.println "Native lifecycle: aborted/private/off answers, late origin, parallel and ambiguous results passed"
 
@@ -164,10 +193,14 @@ def integrationTests (binary : System.FilePath) : IO Unit := do
       let session := host.name ++ "-writer"
       let _ ← f.hook host .start session
       let _ ← f.hook host .prompt session "turn" [("prompt", .str "Inspect the clock")]
-      let fields := [("tool_name", .str "shell"), ("tool_input", Json.mkObj [("command", .str ("cat " ++ host.name ++ ".c"))])] ++
+      let marker := host.name ++ "_SAVED_PROGRESS"
+      IO.FS.writeFile (root / (host.name ++ ".c")) marker
+      -- A completed read requires the engine's checked dependency contract.
+      -- An arbitrary shell command is reusable history, not proof that the
+      -- file is still current. Keep the denial assertion on a verified read.
+      let fields := [("tool_name", .str "read_file"), ("tool_input", Json.mkObj [("path", .str (host.name ++ ".c"))])] ++
         if host == .gemini then [] else [("tool_use_id", .str "call")]
       let _ ← f.hook host .before session "turn" fields
-      let marker := host.name ++ "_SAVED_PROGRESS"
       let _ ← f.hook host .after session "turn" (fields ++
         [(if host == .cursor then "tool_output" else "tool_response", .str marker)])
       f.waitFor marker
@@ -176,7 +209,8 @@ def integrationTests (binary : System.FilePath) : IO Unit := do
       let reply ← f.hook host .before reader "turn" fields
       let output := if host == .opencode then reply.getObjValD "output" else reply
       check (output.getObjValD "permission" == .str "deny" || output.getObjValD "decision" == .str "deny" ||
-        (output.getObjValD "hookSpecificOutput").getObjValD "permissionDecision" == .str "deny") "new chat did not reuse saved work"
+        (output.getObjValD "hookSpecificOutput").getObjValD "permissionDecision" == .str "deny")
+        (host.name ++ ": new chat did not reuse a verified saved read")
       if host == .opencode then
         check ((← f.state host reader).getObjValD "lastHandoff" == .str "") "delivery acknowledged before JS insertion"
         let _ ← f.hook host .compact reader

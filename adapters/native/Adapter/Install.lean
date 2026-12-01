@@ -72,7 +72,7 @@ def receiptHistory (receipt : Json) (fuel : Nat := 1024) : Except String (List J
     | .ok previous => pure (receipt :: (← receiptHistory previous n))
 
 def atomicBytes (path : System.FilePath) (bytes : ByteArray) (executable := false) : IO Unit := do
-  Persistence.rejectSymlinkAncestors path
+  FileSystem.rejectSymlinkAncestors path
   if let some parent := path.parent then IO.FS.createDirAll parent
   let temporary := System.FilePath.mk (path.toString ++ ".tmp-" ++ Blake3.hex (← IO.getRandomBytes 16))
   try
@@ -96,12 +96,12 @@ def run (host : Host) (project runtimeRoot : System.FilePath) (uninstall : Bool)
   let project ← IO.FS.realPath project
   let support := runtimeRoot / "share" / "eggshell-adapters"
   let marker := support / ".owner"
-  Persistence.rejectSymlinkAncestors support
+  FileSystem.rejectSymlinkAncestors support
   if ← support.pathExists then
     if !(← marker.pathExists) || (← IO.FS.readFile marker) != owner then
       throw (IO.userError "refusing to replace an unowned adapter directory")
   let config := project / configPath host
-  Persistence.rejectSymlinkAncestors config
+  FileSystem.rejectSymlinkAncestors config
   let key := Sha256.hex (host.name ++ "\n" ++ config.toString).toUTF8
   let receiptPath := support / "receipts" / (key ++ ".json")
   let previous ← readDocument receiptPath
@@ -127,7 +127,7 @@ def run (host : Host) (project runtimeRoot : System.FilePath) (uninstall : Bool)
     installed.toString, "hook", host.name].map shellQuote)
   let selected := entries host command
   let final ← IO.ofExcept (addEntries document selected)
-  Persistence.privateDirectory support
+  FileSystem.privateDirectory support
   atomicBytes marker owner.toUTF8
   let executable ← IO.appPath
   if executable != installed then atomicBytes installed (← IO.FS.readBinFile executable) true
@@ -156,7 +156,7 @@ def command (host : Host) (args : List String) : IO UInt32 := do
     | _ => .error "expected --project PATH, --prefix PATH, or --uninstall"
   let (project, runtimeRoot, remove) ← IO.ofExcept (options (← IO.currentDir) (← Paths.installRoot) false args)
   if !project.isAbsolute || !runtimeRoot.isAbsolute then throw (IO.userError "project and runtimeRoot must be absolute")
-  Persistence.privateDirectory runtimeRoot
+  FileSystem.privateDirectory runtimeRoot
   let lock ← IO.FS.Handle.mk (runtimeRoot / ".eggshell-adapter-install.lock") .append
   lock.lock
   try

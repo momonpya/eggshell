@@ -43,23 +43,22 @@ would belong. Do not change files.
 After the answer finishes, run these controls inside that same Codex chat:
 
 ```text
-!egg keep
 !egg inspect
 ```
 
 Eggshell normally saves observed tool results as the task runs and the final
-answer when it stops. `!egg keep` explicitly flushes a finished turn before this
-exercise moves to a separate chat. `!egg inspect` should identify the sample's
-`.eggs/work.egg`, rather than a different project's work file.
+answer when it stops. `!egg inspect` should identify and validate the sample's
+`.eggs/work.egg` authority, rather than a different project's authority.
 
 Confirm the file exists and is nonempty from the sample's terminal:
 
 ```sh
-test -s .eggs/work.egg && echo 'saved work found' || echo 'no saved work yet'
+test -f .eggs/work.egg/authority.json && echo 'native authority found' || echo 'no authority found'
 ```
 
-The file's presence confirms persistence. Its size does not establish relevance
-or token savings.
+The manifest confirms that the native authority was initialized. It does not by
+itself establish that this turn was saved, relevant, or token-saving; use the
+second chat and `!egg graph` for the delivery check.
 
 ## Chat 2: continue with a related change
 
@@ -86,7 +85,7 @@ arrived, since the model can also investigate the source again.
 
 | Check | Evidence to look for |
 | --- | --- |
-| Saved | The first chat created a nonempty `.eggs/work.egg`. |
+| Saved | `!egg inspect` validates `.eggs/work.egg`; the second chat can retrieve the first chat's work. |
 | Delivered | `!egg graph` in chat 2 contains relevant work from chat 1. |
 | Completed | The new environment override is implemented, command-line precedence is retained, and the regression tests pass. |
 | Useful | The answer uses supported prior findings and clearly describes its new checks. Some additional reads may still be necessary. |
@@ -101,7 +100,7 @@ The [LLVM study](demo.md) reports separate token and answer-quality measurements
 | --- | --- |
 | `egg` is not found | Add the installation's `bin` directory to PATH, then reopen the terminal or Codex client. |
 | Hooks are missing or disabled | Review `/hooks` after installation, enable Eggshell, and open a new chat. |
-| No saved work | Check `!egg inspect` for the sample directory, run `!egg keep` in chat 1, and check `!egg` for an enabled writable profile. |
+| No saved work | Check `!egg inspect` for the sample authority and check `!egg` for an enabled writable profile. Let chat 1 finish so its final answer can be queued. |
 | Saved, but no handoff | Confirm chat 2 uses the same sample directory. Inspect `!egg why`; an empty handoff is useful feedback. |
 | Handoff arrived, but the task failed | Note which prior facts arrived, what was repeated or missed, and which test failed. |
 

@@ -88,7 +88,7 @@ The following Lean theorems are compiled with warnings treated as errors:
   Existing transaction proofs cover well-formed values, authority identity,
   revision checks, and preservation of previously committed values.
 
-`TestMain.lean` checks these transitions through the production functions,
+`tests/LifecycleTests.lean` checks these transitions through the production functions,
 including unacknowledged, expired, old-turn, and old-epoch receipts, exact
 incremental roots, replay without revision growth, final promotion, and corrupt
 state recovery. Its deterministic hook fixtures explicitly drain the independent

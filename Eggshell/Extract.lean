@@ -1,6 +1,7 @@
 module
 
 public import Eggshell.Graph
+public import Eggshell.DemandSolver
 
 @[expose] public section
 
@@ -104,13 +105,6 @@ def isValue : Value → Bool
 
 end HandoffRemainder
 
-/-- Runtime delivery judgment; it is never persisted as graph authority. -/
-inductive Applicability where
-  | completed
-  | advisory
-  | irrelevant
-  deriving Repr, DecidableEq, BEq
-
 inductive CoverageDirection where
   | pastWorkInsideCurrentDemand
   | currentDemandInsidePastWork
@@ -192,16 +186,16 @@ theorem admitted_delivery_witness {admissions demand edge delivery}
 
 end OutcomePolicy
 
-inductive Selection where
-  | residual (work : Value) (advisory : List OutcomeEdge)
-  | outcomes (work : Value) (completed advisory : List OutcomeEdge)
-  | decomposed (work : Value) (edge : AllEdge) (completed advisory : List OutcomeEdge)
-      (children : List Selection)
-  | handoff (work : Value) (prior : Selection)
+inductive Selection (owner : Type := OutcomeEdge) (decomposition : Type := AllEdge) where
+  | residual (work : Value) (advisory : List owner)
+  | outcomes (work : Value) (completed advisory : List owner)
+  | decomposed (work : Value) (edge : decomposition) (completed advisory : List owner)
+      (children : List (Selection owner decomposition))
+  | handoff (work : Value) (prior : Selection owner decomposition)
 
 namespace Selection
 
-def outcomeUses : Selection → List (Applicability × Value × OutcomeEdge)
+def outcomeUses : Selection α β → List (Applicability × Value × α)
   | .residual work advisory =>
       advisory.map fun edge => (.advisory, work, edge)
   | .outcomes work completed advisory =>
@@ -213,46 +207,178 @@ def outcomeUses : Selection → List (Applicability × Value × OutcomeEdge)
         children.flatMap outcomeUses
   | .handoff _ prior => prior.outcomeUses
 
-def usesFor (delivery : Applicability) (selection : Selection) :
-    List (Value × OutcomeEdge) :=
+def usesFor (delivery : Applicability) (selection : Selection α β) :
+    List (Value × α) :=
   selection.outcomeUses.filterMap fun use =>
     if use.1 == delivery then some (use.2.1, use.2.2) else none
 
-def completedUses (selection : Selection) : List (Value × OutcomeEdge) :=
+def completedUses (selection : Selection α β) : List (Value × α) :=
   usesFor .completed selection
 
-def advisoryUses (selection : Selection) : List (Value × OutcomeEdge) :=
+def advisoryUses (selection : Selection α β) : List (Value × α) :=
   usesFor .advisory selection
 
 def priorOutcomes (selection : Selection) : List Value :=
   selection.completedUses.map (fun use => use.2.outcome)
 
-def completedEdges (selection : Selection) : List OutcomeEdge :=
+def completedEdges (selection : Selection α β) : List α :=
   selection.completedUses.map Prod.snd
 
 def advisoryOutcomes (selection : Selection) : List Value :=
   selection.advisoryUses.map (fun use => use.2.outcome)
 
-def advisoryEdges (selection : Selection) : List OutcomeEdge :=
+def advisoryEdges (selection : Selection α β) : List α :=
   selection.advisoryUses.map Prod.snd
 
-def openWork : Selection → List Value
+def openWork : Selection α β → List Value
   | .residual work _ => [work]
   | .outcomes _ _ _ => []
   | .decomposed _ _ _ _ children => children.flatMap openWork
   | .handoff work _ => [work]
 
 /-- Every selected Work node before quotient sharing is applied. -/
-def workValues : Selection → List Value
+def workValues : Selection α β → List Value
   | .residual work _ | .outcomes work _ _ => [work]
   | .decomposed work _ _ _ children => work :: children.flatMap workValues
   | .handoff work prior => work :: prior.workValues
 
-def decompositionEdges : Selection → List AllEdge
+def decompositionEdges : Selection α β → List β
   | .residual _ _ | .outcomes _ _ _ => []
   | .decomposed _ edge _ _ children =>
       edge :: children.flatMap decompositionEdges
   | .handoff _ prior => prior.decompositionEdges
+
+/-- Owner representation does not change Work, delivery classes, child order
+or repeated occurrences. References are interpreted only at an explicit boundary. -/
+def mapEdges (owner : α → γ) (decomposition : β → δ) : Selection α β → Selection γ δ
+  | .residual work advisory => .residual work (advisory.map owner)
+  | .outcomes work completed advisory =>
+      .outcomes work (completed.map owner) (advisory.map owner)
+  | .decomposed work edge completed advisory children =>
+      .decomposed work (decomposition edge) (completed.map owner) (advisory.map owner)
+        (children.map (mapEdges owner decomposition))
+  | .handoff work prior => .handoff work (prior.mapEdges owner decomposition)
+
+/-- Resolve only the owners present in the selected tree. Failed reads stay
+in the monad; no missing owner can become a residual or a successful result. -/
+def mapEdgesM [Monad m] (owner : α → m γ) (decomposition : β → m δ) :
+    Selection α β → m (Selection γ δ)
+  | .residual work advisory => return .residual work (← advisory.mapM owner)
+  | .outcomes work completed advisory =>
+      return .outcomes work (← completed.mapM owner) (← advisory.mapM owner)
+  | .decomposed work edge completed advisory children =>
+      return .decomposed work (← decomposition edge) (← completed.mapM owner)
+        (← advisory.mapM owner)
+        (← children.attach.mapM fun child => mapEdgesM owner decomposition child.val)
+  | .handoff work prior => return .handoff work (← prior.mapEdgesM owner decomposition)
+termination_by selection => sizeOf selection
+decreasing_by
+  · have smaller := List.sizeOf_lt_of_mem child.property
+    simp_all only [Selection.decomposed.sizeOf_spec]
+    omega
+  · simp_wf; omega
+
+theorem mapEdgesM_pure [Monad m] [LawfulMonad m] (owner : α → γ) (decomposition : β → δ)
+    (selection : Selection α β) :
+    selection.mapEdgesM (m := m) (fun edge => pure (owner edge))
+      (fun edge => pure (decomposition edge)) = pure (selection.mapEdges owner decomposition) := by
+  cases selection with
+  | residual => simp [mapEdgesM, mapEdges, List.mapM_pure]
+  | outcomes => simp [mapEdgesM, mapEdges, List.mapM_pure]
+  | decomposed work edge completed advisory children =>
+      have actions : (fun child : {child // child ∈ children} =>
+          child.val.mapEdgesM (m := m) (fun edge => pure (owner edge))
+            (fun edge => pure (decomposition edge))) =
+          fun child => pure (child.val.mapEdges owner decomposition) := by
+        funext child
+        exact mapEdgesM_pure owner decomposition child.val
+      simp [mapEdgesM, mapEdges, actions]
+  | handoff work prior => simp [mapEdgesM, mapEdges, mapEdgesM_pure owner decomposition prior]
+termination_by sizeOf selection
+decreasing_by
+  · have smaller := List.sizeOf_lt_of_mem child.property
+    simp_wf
+    omega
+  · simp_wf; omega
+
+@[simp] theorem mapEdges_openWork (owner : α → γ) (decomposition : β → δ)
+    (selection : Selection α β) :
+    (selection.mapEdges owner decomposition).openWork = selection.openWork := by
+  cases selection with
+  | residual => simp only [mapEdges, openWork]
+  | outcomes => simp only [mapEdges, openWork]
+  | decomposed work edge completed advisory children =>
+      simp only [mapEdges, openWork, List.flatMap_map]
+      apply congrArg List.flatten
+      exact List.map_congr_left (fun child _ => mapEdges_openWork owner decomposition child)
+  | handoff => simp only [mapEdges, openWork]
+termination_by sizeOf selection
+
+@[simp] theorem mapEdges_workValues (owner : α → γ) (decomposition : β → δ)
+    (selection : Selection α β) :
+    (selection.mapEdges owner decomposition).workValues = selection.workValues := by
+  cases selection with
+  | residual => simp only [mapEdges, workValues]
+  | outcomes => simp only [mapEdges, workValues]
+  | decomposed work edge completed advisory children =>
+      simp only [mapEdges, workValues, List.flatMap_map, List.cons.injEq, true_and]
+      apply congrArg List.flatten
+      exact List.map_congr_left (fun child _ => mapEdges_workValues owner decomposition child)
+  | handoff work prior => simp only [mapEdges, workValues, mapEdges_workValues owner decomposition prior]
+termination_by sizeOf selection
+
+theorem mapEdges_outcomeUses (owner : α → γ) (decomposition : β → δ)
+    (selection : Selection α β) :
+    (selection.mapEdges owner decomposition).outcomeUses =
+      selection.outcomeUses.map (fun (delivery, work, edge) => (delivery, work, owner edge)) := by
+  cases selection with
+  | residual => simp [mapEdges, outcomeUses, List.map_map, Function.comp_def]
+  | outcomes => simp [mapEdges, outcomeUses, List.map_map, Function.comp_def]
+  | decomposed work edge completed advisory children =>
+      simp only [mapEdges, outcomeUses, List.map_append, List.map_map, List.flatMap_map,
+        List.map_flatMap]
+      congr 1
+      apply congrArg List.flatten
+      exact List.map_congr_left (fun child _ => mapEdges_outcomeUses owner decomposition child)
+  | handoff work prior =>
+      simpa [mapEdges, outcomeUses] using mapEdges_outcomeUses owner decomposition prior
+termination_by sizeOf selection
+
+@[simp] theorem mapEdges_completedEdges (owner : α → γ) (decomposition : β → δ)
+    (selection : Selection α β) :
+    (selection.mapEdges owner decomposition).completedEdges = selection.completedEdges.map owner := by
+  simp only [completedEdges, completedUses, usesFor, mapEdges_outcomeUses,
+    List.filterMap_map, List.map_filterMap]
+  congr 1
+  funext use
+  simp only [Function.comp_def]
+  split <;> rfl
+
+@[simp] theorem mapEdges_advisoryEdges (owner : α → γ) (decomposition : β → δ)
+    (selection : Selection α β) :
+    (selection.mapEdges owner decomposition).advisoryEdges = selection.advisoryEdges.map owner := by
+  simp only [advisoryEdges, advisoryUses, usesFor, mapEdges_outcomeUses,
+    List.filterMap_map, List.map_filterMap]
+  congr 1
+  funext use
+  simp only [Function.comp_def]
+  split <;> rfl
+
+theorem mapEdges_decompositionEdges (owner : α → γ) (decomposition : β → δ)
+    (selection : Selection α β) :
+    (selection.mapEdges owner decomposition).decompositionEdges =
+      selection.decompositionEdges.map decomposition := by
+  cases selection with
+  | residual => simp only [mapEdges, decompositionEdges, List.map_nil]
+  | outcomes => simp only [mapEdges, decompositionEdges, List.map_nil]
+  | decomposed work edge completed advisory children =>
+      simp only [mapEdges, decompositionEdges, List.map_cons,
+        List.flatMap_map, List.map_flatMap, List.cons.injEq, true_and]
+      apply congrArg List.flatten
+      exact List.map_congr_left (fun child _ => mapEdges_decompositionEdges owner decomposition child)
+  | handoff work prior =>
+      simpa [mapEdges, decompositionEdges] using mapEdges_decompositionEdges owner decomposition prior
+termination_by sizeOf selection
 
 /-- The relation closure is derived from the two structural projections, never re-walked. -/
 def relationValues (selection : Selection) : List Value :=
@@ -403,6 +529,11 @@ def finalize (root : Value) (selection : Selection) : Selection :=
   | [_] => selection
   | _ => .handoff root selection
 
+theorem finalize_outcomeUses (root : Value) (selection : Selection) :
+    (finalize root selection).outcomeUses = selection.outcomeUses := by
+  unfold finalize
+  split <;> simp only [Selection.outcomeUses]
+
 theorem finalize_valid {graph equality policy root selection}
     (valid : selection.validFor graph equality policy root) :
     (finalize root selection).validFor graph equality policy root := by
@@ -463,6 +594,35 @@ structure Cost where
 
 namespace Cost
 
+def add (left right : Cost) : Cost :=
+  ⟨left.openCount + right.openCount, left.byteCount + right.byteCount,
+    left.nodeCount + right.nodeCount⟩
+
+def zero : Cost := ⟨0, 0, 0⟩
+
+def sum (costs : List Cost) : Cost := costs.foldl add zero
+
+theorem add_assoc (a b c : Cost) : add (add a b) c = add a (add b c) := by
+  cases a; cases b; cases c; simp [add, Nat.add_assoc]
+
+@[simp] theorem zero_add (a : Cost) : add zero a = a := by cases a; simp [add, zero]
+@[simp] theorem add_zero (a : Cost) : add a zero = a := by cases a; simp [add, zero]
+
+theorem fold_add (costs : List Cost) (initial : Cost) :
+    costs.foldl add initial = add initial (sum costs) := by
+  induction costs generalizing initial with
+  | nil => simp [sum]
+  | cons head tail ih =>
+    have next : sum (head :: tail) = add head (sum tail) := by
+      change tail.foldl add (add zero head) = _
+      rw [zero_add, ih]
+    rw [List.foldl_cons, ih, next, add_assoc]
+
+@[simp] theorem sum_cons (head : Cost) (tail : List Cost) :
+    sum (head :: tail) = add head (sum tail) := by
+  simp only [sum, List.foldl_cons, zero_add]
+  exact fold_add tail head
+
 def LE (left right : Cost) : Prop :=
   left.openCount < right.openCount ∨
     left.openCount = right.openCount ∧
@@ -488,36 +648,288 @@ theorem le_trans {left middle right : Cost}
 
 end Cost
 
-structure Solution where
-  selection : Selection
-
-namespace Solution
-
-def residual (work : Value) (advisory : List OutcomeEdge := []) : Solution :=
-  ⟨.residual work advisory⟩
-
-def outcomes (work : Value) (completed advisory : List OutcomeEdge) : Solution :=
-  ⟨.outcomes work completed advisory⟩
-
-def cost (solution : Solution) : Cost :=
-  let graph := solution.selection.workValues ++ solution.selection.relationValues
+/-- Specification of extraction cost: the original complete selection fold. -/
+def selectionCost (selection : Selection) : Cost :=
+  let graph := selection.workValues ++ selection.relationValues
   {
-    openCount := solution.selection.openWork.length
+    openCount := selection.openWork.length
     byteCount := graph.foldl (fun total value => total + value.structuralSize) 0
     nodeCount := graph.length
   }
 
+/-- A measured frontier is additive. A native reference adapter needs the same
+root sizes and counts; the algebra does not depend on a body codec. -/
+def frontierCost (work relations : List Value) (openCount : Nat) : Cost := {
+  openCount
+  byteCount := (work.map Value.structuralSize).sum + (relations.map Value.structuralSize).sum
+  nodeCount := work.length + relations.length }
+
+private theorem size_fold (values : List Value) (initial : Nat) :
+    values.foldl (fun total value => total + value.structuralSize) initial =
+      initial + (values.map Value.structuralSize).sum := by
+  induction values generalizing initial with
+  | nil => simp
+  | cons head tail ih => simp [List.foldl_cons, ih, Nat.add_assoc]
+
+theorem selectionCost_frontier (selection : Selection) :
+    selectionCost selection =
+      frontierCost selection.workValues selection.relationValues selection.openWork.length := by
+  simp [selectionCost, frontierCost, size_fold]
+
+theorem frontierCost_append (work₁ work₂ relations₁ relations₂ : List Value) (open₁ open₂ : Nat) :
+    frontierCost (work₁ ++ work₂) (relations₁ ++ relations₂) (open₁ + open₂) =
+      Cost.add (frontierCost work₁ relations₁ open₁) (frontierCost work₂ relations₂ open₂) := by
+  simp [frontierCost, Cost.add, List.map_append, List.sum_append, Nat.add_assoc,
+    Nat.add_left_comm]
+
+theorem childrenCost_exact (children : List Selection) :
+    frontierCost (children.flatMap Selection.workValues)
+      (children.flatMap Selection.relationValues)
+      (children.flatMap Selection.openWork).length = Cost.sum (children.map selectionCost) := by
+  induction children with
+  | nil => rfl
+  | cons child rest ih =>
+    simp only [List.flatMap_cons, List.length_append, List.map_cons, Cost.sum_cons]
+    rw [frontierCost_append, ih, ← selectionCost_frontier]
+
+def localCost (work : Value) (relations : List Value) (openCount : Nat) : Cost :=
+  frontierCost [work] relations openCount
+
+theorem residualCost_exact (work : Value) (advisory : List OutcomeEdge) :
+    selectionCost (.residual work advisory) =
+      localCost work (advisory.map (·.relation)) 1 := by
+  rw [selectionCost_frontier]
+  simp [localCost, Selection.workValues, Selection.relationValues, Selection.decompositionEdges,
+    Selection.outcomeUses, Selection.openWork, List.map_map, Function.comp_def]
+
+theorem outcomesCost_exact (work : Value) (completed advisory : List OutcomeEdge) :
+    selectionCost (.outcomes work completed advisory) =
+      localCost work ((completed ++ advisory).map (·.relation)) 0 := by
+  rw [selectionCost_frontier]
+  simp [localCost, Selection.workValues, Selection.relationValues, Selection.decompositionEdges,
+    Selection.outcomeUses, Selection.openWork, List.map_map, List.map_append, Function.comp_def]
+
+private theorem sum_flatMap_append (items : List α) (f g : α → List Nat) :
+    (items.flatMap (fun item => f item ++ g item)).sum =
+      (items.flatMap f).sum + (items.flatMap g).sum := by
+  induction items with
+  | nil => simp
+  | cons head tail ih =>
+    simp [List.sum_append, ih, Nat.add_assoc, Nat.add_left_comm]
+
+private theorem sum_map_add (items : List α) (f g : α → Nat) :
+    (items.map (fun item => f item + g item)).sum =
+      (items.map f).sum + (items.map g).sum := by
+  induction items with
+  | nil => simp
+  | cons head tail ih => simp [ih, Nat.add_assoc, Nat.add_left_comm]
+
+/-- Parent alternatives reuse certified child costs. Although the reference
+enumerates all decompositions before all Outcomes, the additive size/count
+algebra is insensitive to that interleaving; selected graph order is unchanged. -/
+theorem decomposedCost_exact (work : Value) (edge : AllEdge)
+    (completed advisory : List OutcomeEdge) (children : List Selection) :
+    selectionCost (.decomposed work edge completed advisory children) =
+      Cost.add (localCost work (edge.relation :: (completed ++ advisory).map (·.relation)) 0)
+        (Cost.sum (children.map selectionCost)) := by
+  rw [selectionCost_frontier, ← childrenCost_exact]
+  simp [frontierCost, localCost, Cost.add, Selection.workValues, Selection.relationValues,
+    Selection.decompositionEdges, Selection.outcomeUses, Selection.openWork,
+    List.map_flatMap, List.map_map, List.map_append, List.sum_append,
+    sum_flatMap_append, sum_map_add, Function.comp_def, Nat.add_assoc, Nat.add_left_comm,
+    Nat.add_comm]
+  omega
+
+/-- Only certified structural measurements are needed to compare choices.
+Saved references may supply these scalars without restoring owner bodies. -/
+structure Measurements (owner decomposition : Type) where
+  outcome : owner → Nat
+  all : decomposition → Nat
+
+def Measurements.native : Measurements OutcomeEdge AllEdge :=
+  ⟨fun edge => edge.structuralSize, fun edge => edge.structuralSize⟩
+
+/-- The runtime selector consumes cached scalars. Their dependent witnesses
+recover the original complete-tree cost without an output-equality premise. -/
+theorem Measurements.native_exact : Measurements.native =
+    (⟨fun edge => edge.relation.structuralSize,
+      fun edge => edge.relation.structuralSize⟩ : Measurements OutcomeEdge AllEdge) := by
+  unfold Measurements.native
+  congr 1 <;> funext edge <;> exact edge.structuralSize_eq
+
+def localMeasuredCost (measure : Measurements α β) (work : Value)
+    (decompositions : List β) (owners : List α) (openCount : Nat) : Cost := {
+  openCount
+  byteCount := work.structuralSize + (decompositions.map measure.all).sum +
+    (owners.map measure.outcome).sum
+  nodeCount := 1 + decompositions.length + owners.length }
+
+def measuredCost (measure : Measurements α β) : Selection α β → Cost
+  | .residual work advisory => localMeasuredCost measure work [] advisory 1
+  | .outcomes work completed advisory => localMeasuredCost measure work [] (completed ++ advisory) 0
+  | .decomposed work edge completed advisory children =>
+      Cost.add (localMeasuredCost measure work [edge] (completed ++ advisory) 0)
+        (Cost.sum (children.map (measuredCost measure)))
+  | .handoff work prior =>
+      let cost := measuredCost measure prior
+      ⟨1, work.structuralSize + cost.byteCount, 1 + cost.nodeCount⟩
+
+theorem localMeasuredCost_native (work : Value) (edges : List AllEdge)
+    (owners : List OutcomeEdge) (openCount : Nat) :
+    localMeasuredCost .native work edges owners openCount =
+      localCost work (edges.map (·.relation) ++ owners.map (·.relation)) openCount := by
+  simp [localMeasuredCost, Measurements.native, localCost, frontierCost,
+    List.map_map, Function.comp_def, Nat.add_assoc]
+
+theorem measuredCost_native (selection : Selection) :
+    measuredCost .native selection = selectionCost selection := by
+  cases selection with
+  | residual work advisory =>
+      simpa [measuredCost, localMeasuredCost_native] using (residualCost_exact work advisory).symm
+  | outcomes work completed advisory =>
+      simpa [measuredCost, localMeasuredCost_native] using (outcomesCost_exact work completed advisory).symm
+  | decomposed work edge completed advisory children =>
+      simp only [measuredCost, localMeasuredCost_native, List.map_cons, List.map_nil,
+        List.cons_append, List.nil_append, decomposedCost_exact]
+      congr 1
+      apply congrArg Cost.sum
+      exact List.map_congr_left (fun child _ => measuredCost_native child)
+  | handoff work prior =>
+      simp only [measuredCost, measuredCost_native prior, selectionCost_frontier]
+      simp [frontierCost, Selection.workValues, Selection.relationValues,
+        Selection.decompositionEdges, Selection.outcomeUses, Selection.openWork,
+        Nat.add_assoc, Nat.add_left_comm]
+termination_by sizeOf selection
+
+/-- The representation boundary must preserve both kinds of relation cost.
+There is no assumption that references are cheap merely because they are short. -/
+theorem localMeasuredCost_map (first : Measurements α β) (second : Measurements γ δ)
+    (owner : α → γ) (decomposition : β → δ)
+    (ownersExact : ∀ edge, second.outcome (owner edge) = first.outcome edge)
+    (edgesExact : ∀ edge, second.all (decomposition edge) = first.all edge)
+    (work : Value) (edges : List β) (owners : List α) (openCount : Nat) :
+    localMeasuredCost second work (edges.map decomposition) (owners.map owner) openCount =
+      localMeasuredCost first work edges owners openCount := by
+  simp [localMeasuredCost, List.map_map, Function.comp_def, ownersExact, edgesExact]
+
+theorem measuredCost_map (first : Measurements α β) (second : Measurements γ δ)
+    (owner : α → γ) (decomposition : β → δ)
+    (ownersExact : ∀ edge, second.outcome (owner edge) = first.outcome edge)
+    (edgesExact : ∀ edge, second.all (decomposition edge) = first.all edge)
+    (selection : Selection α β) :
+    measuredCost second (selection.mapEdges owner decomposition) = measuredCost first selection := by
+  cases selection with
+  | residual work advisory =>
+      simpa [Selection.mapEdges, measuredCost] using
+        localMeasuredCost_map first second owner decomposition ownersExact edgesExact work [] advisory 1
+  | outcomes work completed advisory =>
+      simpa [Selection.mapEdges, measuredCost, List.map_append] using
+        localMeasuredCost_map first second owner decomposition ownersExact edgesExact
+          work [] (completed ++ advisory) 0
+  | decomposed work edge completed advisory children =>
+      have root := localMeasuredCost_map first second owner decomposition ownersExact edgesExact
+        work [edge] (completed ++ advisory) 0
+      simp only [List.map_cons, List.map_nil, List.map_append] at root
+      simp only [Selection.mapEdges, measuredCost, root, List.map_map]
+      congr 1
+      apply congrArg Cost.sum
+      exact List.map_congr_left (fun child _ =>
+        measuredCost_map first second owner decomposition ownersExact edgesExact child)
+  | handoff work prior =>
+      simp only [Selection.mapEdges, measuredCost,
+        measuredCost_map first second owner decomposition ownersExact edgesExact prior]
+termination_by sizeOf selection
+
+structure MeasuredSolution (measure : Measurements α β) where
+  selection : Selection α β
+  /-- Compute on first comparison and retain the result, never rescan the
+  winner for each later alternative. A lone candidate needs no cost scan.
+  The cached value is certified against the original full-fold cost. -/
+  measured : Thunk {cost : Cost // cost = measuredCost measure selection}
+
+namespace MeasuredSolution
+
+variable {α β : Type} {measurements : Measurements α β}
+
+def measure (selection : Selection α β) : MeasuredSolution measurements :=
+  ⟨selection, ⟨fun _ => ⟨measuredCost measurements selection, rfl⟩⟩⟩
+
+def residual (work : Value) (advisory : List α := []) : MeasuredSolution measurements :=
+  measure (.residual work advisory)
+
+def outcomes (work : Value) (completed advisory : List α) : MeasuredSolution measurements :=
+  measure (.outcomes work completed advisory)
+
+def cost (solution : MeasuredSolution measurements) : Cost := solution.measured.get.val
+
+theorem cost_exact (solution : MeasuredSolution measurements) :
+    solution.cost = measuredCost measurements solution.selection := solution.measured.get.property
+
+def combine (work : Value) (edge : β) (completed advisory : List α)
+    (children : List (MeasuredSolution measurements)) : MeasuredSolution measurements :=
+  ⟨.decomposed work edge completed advisory (children.map (·.selection)),
+    ⟨fun _ => ⟨Cost.add (localMeasuredCost measurements work [edge] (completed ++ advisory) 0)
+      (Cost.sum (children.map cost)), by
+        simp only [measuredCost, List.map_map, Function.comp_def]
+        rw [show cost = (fun child : MeasuredSolution measurements =>
+          measuredCost measurements child.selection) from funext cost_exact]⟩⟩⟩
+
+/-- Interpretation preserves the already measured cost; no owner is measured
+again merely to change its representation. The equality premises rule out
+ranking a short reference by its encoded length instead of the saved graph. -/
+def mapEdges (target : Measurements γ δ) (owner : α → γ) (decomposition : β → δ)
+    (ownersExact : ∀ edge, target.outcome (owner edge) = measurements.outcome edge)
+    (edgesExact : ∀ edge, target.all (decomposition edge) = measurements.all edge)
+    (solution : MeasuredSolution measurements) : MeasuredSolution target :=
+  ⟨solution.selection.mapEdges owner decomposition,
+    ⟨fun _ => ⟨solution.cost, solution.cost_exact.trans
+      (measuredCost_map measurements target owner decomposition ownersExact edgesExact solution.selection).symm⟩⟩⟩
+
+@[simp] theorem mapEdges_cost (target : Measurements γ δ) (owner : α → γ) (decomposition : β → δ)
+    (ownersExact : ∀ edge, target.outcome (owner edge) = measurements.outcome edge)
+    (edgesExact : ∀ edge, target.all (decomposition edge) = measurements.all edge)
+    (solution : MeasuredSolution measurements) :
+    (solution.mapEdges target owner decomposition ownersExact edgesExact).cost = solution.cost := rfl
+
+end MeasuredSolution
+
+abbrev Solution := MeasuredSolution Measurements.native
+
+namespace Solution
+
+def measure (selection : Selection) : Solution :=
+  MeasuredSolution.measure selection
+
+def residual (work : Value) (advisory : List OutcomeEdge := []) : Solution :=
+  MeasuredSolution.residual work advisory
+
+def outcomes (work : Value) (completed advisory : List OutcomeEdge) : Solution :=
+  MeasuredSolution.outcomes work completed advisory
+
+def cost (solution : Solution) : Cost :=
+  solution.measured.get.val
+
+theorem cost_exact (solution : Solution) : solution.cost = selectionCost solution.selection :=
+  (MeasuredSolution.cost_exact solution).trans (measuredCost_native solution.selection)
+
 def combine (work : Value) (edge : AllEdge) (completed advisory : List OutcomeEdge)
     (children : List Solution) : Solution :=
-  ⟨.decomposed work edge completed advisory
-    (children.map (fun child => child.selection))⟩
+  MeasuredSolution.combine work edge completed advisory children
 
 end Solution
 
-def chooseBetter (left right : Solution) : Solution :=
+section Choices
+variable {α β : Type} {measurements : Measurements α β}
+
+def chooseBetter (left right : MeasuredSolution measurements) : MeasuredSolution measurements :=
   if left.cost.LE right.cost then left else right
 
-theorem chooseBetter_le_left (left right : Solution) :
+theorem chooseBetter_reference (left right : Solution) :
+    chooseBetter left right =
+      if (selectionCost left.selection).LE (selectionCost right.selection) then left else right := by
+  simp only [chooseBetter, MeasuredSolution.cost_exact, measuredCost_native]
+
+theorem chooseBetter_le_left (left right : MeasuredSolution measurements) :
     (chooseBetter left right).cost.LE left.cost := by
   unfold chooseBetter
   split
@@ -525,22 +937,62 @@ theorem chooseBetter_le_left (left right : Solution) :
   · rename_i notLeft
     exact (Cost.le_total left.cost right.cost).resolve_left notLeft
 
-theorem chooseBetter_le_right (left right : Solution) :
+theorem chooseBetter_le_right (left right : MeasuredSolution measurements) :
     (chooseBetter left right).cost.LE right.cost := by
   unfold chooseBetter
   split
   · assumption
   · exact Cost.le_refl _
 
-def chooseBest : List Solution → Option Solution
+/-- Stable earliest-minimum choice is associative, including equal-cost ties.
+The streamed solver can retain one best alternative instead of all of them. -/
+theorem chooseBetter_assoc (first second third : MeasuredSolution measurements) :
+    chooseBetter (chooseBetter first second) third = chooseBetter first (chooseBetter second third) := by
+  by_cases firstSecond : first.cost.LE second.cost
+  · by_cases secondThird : second.cost.LE third.cost
+    · have firstThird := Cost.le_trans firstSecond secondThird
+      simp [chooseBetter, firstSecond, secondThird, firstThird]
+    · simp [chooseBetter, firstSecond, secondThird]
+  · by_cases secondThird : second.cost.LE third.cost
+    · simp [chooseBetter, firstSecond, secondThird]
+    · have notFirstThird : ¬ first.cost.LE third.cost := by
+        intro firstThird
+        have secondFirst := (Cost.le_total first.cost second.cost).resolve_left firstSecond
+        exact secondThird (Cost.le_trans secondFirst firstThird)
+      simp [chooseBetter, firstSecond, secondThird, notFirstThird]
+
+def mergeChoice (first second : Option (MeasuredSolution measurements)) :
+    Option (MeasuredSolution measurements) :=
+  match first, second with
+  | none, second => second
+  | first, none => first
+  | some first, some second => some (chooseBetter first second)
+
+theorem mergeChoice_assoc (first second third : Option (MeasuredSolution measurements)) :
+    mergeChoice (mergeChoice first second) third = mergeChoice first (mergeChoice second third) := by
+  cases first <;> cases second <;> cases third <;> simp [mergeChoice, chooseBetter_assoc]
+
+def chooseBest : List (MeasuredSolution measurements) → Option (MeasuredSolution measurements)
   | [] => none
   | head :: tail =>
       match chooseBest tail with
       | none => some head
       | some best => some (chooseBetter head best)
 
+theorem chooseBest_cons (head : MeasuredSolution measurements) (tail : List (MeasuredSolution measurements)) :
+    chooseBest (head :: tail) = mergeChoice (some head) (chooseBest tail) := by
+  cases result : chooseBest tail <;> simp [chooseBest, result, mergeChoice]
+
+theorem chooseBest_fold (items : List (MeasuredSolution measurements))
+    (initial : Option (MeasuredSolution measurements)) :
+    items.foldl (fun best item => mergeChoice best (some item)) initial =
+      mergeChoice initial (chooseBest items) := by
+  induction items generalizing initial with
+  | nil => cases initial <;> rfl
+  | cons head tail ih => rw [List.foldl_cons, ih, chooseBest_cons, mergeChoice_assoc]
+
 @[simp]
-theorem chooseBest_eq_none_iff (solutions : List Solution) :
+theorem chooseBest_eq_none_iff (solutions : List (MeasuredSolution measurements)) :
     chooseBest solutions = none ↔ solutions = [] := by
   cases solutions with
   | nil => simp [chooseBest]
@@ -549,7 +1001,8 @@ theorem chooseBest_eq_none_iff (solutions : List Solution) :
       cases chooseBest tail <;> simp
 
 /-- The chosen explanation is minimum among the supplied candidate derivations. -/
-theorem chooseBest_minimal {solutions : List Solution} {best candidate : Solution}
+theorem chooseBest_minimal {solutions : List (MeasuredSolution measurements)}
+    {best candidate : MeasuredSolution measurements}
     (found : chooseBest solutions = some best)
     (present : candidate ∈ solutions) :
     best.cost.LE candidate.cost := by
@@ -577,11 +1030,40 @@ theorem chooseBest_minimal {solutions : List Solution} {best candidate : Solutio
               exact Cost.le_trans (chooseBetter_le_right head tailBest)
                 (induction tailFound inTail)
 
+end Choices
+
+/-- Cost-preserving interpretation keeps the exact chosen candidate, including
+the earlier candidate on a tie; it does not merely preserve minimal cost. -/
+theorem chooseBetter_mapEdges (first : Measurements α β) (second : Measurements γ δ)
+    (owner : α → γ) (decomposition : β → δ)
+    (ownersExact : ∀ edge, second.outcome (owner edge) = first.outcome edge)
+    (edgesExact : ∀ edge, second.all (decomposition edge) = first.all edge)
+    (left right : MeasuredSolution first) :
+    (chooseBetter left right).mapEdges second owner decomposition ownersExact edgesExact =
+      chooseBetter (left.mapEdges second owner decomposition ownersExact edgesExact)
+        (right.mapEdges second owner decomposition ownersExact edgesExact) := by
+  simp only [chooseBetter, MeasuredSolution.mapEdges_cost]
+  split <;> simp_all
+
+theorem chooseBest_mapEdges (first : Measurements α β) (second : Measurements γ δ)
+    (owner : α → γ) (decomposition : β → δ)
+    (ownersExact : ∀ edge, second.outcome (owner edge) = first.outcome edge)
+    (edgesExact : ∀ edge, second.all (decomposition edge) = first.all edge)
+    (choices : List (MeasuredSolution first)) :
+    (chooseBest choices).map (MeasuredSolution.mapEdges second owner decomposition ownersExact edgesExact) =
+      chooseBest (choices.map (MeasuredSolution.mapEdges second owner decomposition ownersExact edgesExact)) := by
+  induction choices with
+  | nil => rfl
+  | cons firstChoice rest ih =>
+      cases selected : chooseBest rest with
+      | none => simp [chooseBest, ← ih, selected]
+      | some best => simp [chooseBest, ← ih, selected, chooseBetter_mapEdges]
+
 /--
 Fuel is a totality witness only. Cycles are cut by `active`; quotient-equivalent
 children are visited once before the existing recursive extractor is reused.
 -/
-def solve (graph : WorkGraph) (equality : Equality) (policy : OutcomePolicy) :
+def referenceSolve (graph : WorkGraph) (equality : Equality) (policy : OutcomePolicy) :
     Nat → List Value → Value → Option Solution
   | 0, _, work => some (Solution.residual work)
   | fuel + 1, active, work =>
@@ -591,15 +1073,46 @@ def solve (graph : WorkGraph) (equality : Equality) (policy : OutcomePolicy) :
         let completed := outcomes.filter fun edge => policy.classify work edge == .completed
         let advisory := outcomes.filter fun edge => policy.classify work edge == .advisory
         let candidates := (graph.decompositionsFor equality work).filterMap fun edge =>
-          match (graph.childrenFor equality edge).mapM
-              (solve graph equality policy fuel (work :: active)) with
-          | some children => some (Solution.combine work edge completed advisory children)
-          | none => none
+          ((graph.childrenFor equality edge).mapM
+            (referenceSolve graph equality policy fuel (work :: active))).map
+              (Solution.combine work edge completed advisory)
         match chooseBest candidates with
         | some best => some best
         | none =>
             if completed.isEmpty then some (Solution.residual work advisory)
             else some (Solution.outcomes work completed advisory)
+
+/-- The native adapter is the reference interpretation of the same streaming
+solver used by stored-reference providers. It never changes native Values. -/
+def nativeProvider (graph : WorkGraph) (equality : Equality) (policy : OutcomePolicy) :
+    DemandSolver.Provider Id Value OutcomeEdge AllEdge where
+  outcomes work := .ofList (graph.outcomesFor equality work)
+  decompositions work := .ofList (graph.decompositionsFor equality work)
+  children edge := .ofList (graph.childrenFor equality edge)
+  classify := policy.classify
+
+def measuredBuilder [Monad m] (measurements : Measurements α β) :
+    DemandSolver.Builder m Value α β (MeasuredSolution measurements)
+      (List α) (List (MeasuredSolution measurements)) where
+  emptyOutcomes := pure []
+  pushOutcome state edge := pure (edge :: state)
+  emptyChildren := pure []
+  pushChild state child := pure (child :: state)
+  residual work advisory := pure (MeasuredSolution.residual work advisory.reverse)
+  observed work completed advisory := pure (MeasuredSolution.outcomes work completed.reverse advisory.reverse)
+  decomposed work edge completed advisory children :=
+    pure (MeasuredSolution.combine work edge completed.reverse advisory.reverse children.reverse)
+  better left right := pure (chooseBetter left right)
+
+def nativeBuilder : DemandSolver.Builder Id Value OutcomeEdge AllEdge Solution
+    (List OutcomeEdge) (List Solution) := measuredBuilder .native
+
+/-- Main extraction now executes the source/builder interface. Disk sources
+can supply just the currently demanded rows, and disk builders can retain
+sequence references instead of complete in-memory graphs. -/
+def solve (graph : WorkGraph) (equality : Equality) (policy : OutcomePolicy)
+    (fuel : Nat) (active : List Value) (work : Value) : Option Solution :=
+  DemandSolver.solve (nativeProvider graph equality policy) nativeBuilder fuel active work
 
 def runWithPolicy (graph : WorkGraph) (equality : Equality)
     (policy : OutcomePolicy) (root : Value) : Extraction :=

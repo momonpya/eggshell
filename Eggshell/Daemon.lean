@@ -1,6 +1,7 @@
 module
 
 public import Eggshell.PluginCli
+public import Eggshell.FileSystem
 public import Std.Async.TCP
 public import Std.Async.Timer
 
@@ -175,8 +176,8 @@ def removeEndpointIfOwned (endpoint : Endpoint) : IO Unit := do
 
 def run (session : String) : IO UInt32 := do
   let files ← sessionFiles session
-  Persistence.withLockWithin (files.directory / "manager") 0 do
-    runOwned session
+  FileSystem.withLockOr (files.directory / "manager")
+    (throw (IO.userError "this chat already has a manager")) (runOwned session)
 where
  runOwned (session : String) : IO UInt32 := do
   let path ← endpointPath session
@@ -195,13 +196,17 @@ where
     generation := ← desiredGeneration
   }
   writeJson path endpoint
-  Persistence.privateFile path
+  FileSystem.privateFile path
   let stopping ← IO.mkRef false
   let mut clients : List (Task (Except IO.Error Unit)) := []
   let mut lastActivity ← IO.monoMsNow
-  let mut saves : List (Task (Except IO.Error Unit)) := []
+  let mut save : Option (Task (Except IO.Error Maintenance.Pulse)) := none
+  let mut background := Maintenance.Pulse.idle
+  let mut source : Option (Task (Except IO.Error Maintenance.Pulse)) := none
+  let mut sourceBackground := Maintenance.Pulse.idle
   let saveCursor ← IO.mkRef ("", ([] : List String))
   let mut nextSave : Nat := 0
+  let mut nextSource : Nat := 0
   try
     while !(← stopping.get) do
       match ← server.tryAccept with
@@ -211,19 +216,39 @@ where
           if clients.length < 32 then
             clients := (← IO.asTask (serveClient session secret stopping client) .dedicated) :: clients
       clients ← retainRunning clients
-      saves ← retainRunning saves
       let now ← IO.monoMsNow
-      if saves.isEmpty && now ≥ nextSave then
-        saves := [← IO.asTask (flushDeferred session (now + 60000) (some saveCursor)) .dedicated]
-        nextSave := now + 1000
-      if saves.isEmpty && now > lastActivity + 300000 then stopping.set true
-    Worker.shutdown
-    removeEndpointIfOwned endpoint
+      if let some task := save then
+        if ← IO.hasFinished task then
+          background ← match ← IO.wait task with
+            | .ok pulse => pure pulse
+            | .error error => IO.eprintln s!"eggshelld save: {error}" *> pure .deferred
+          save := none
+          nextSave := now + background.delay
+      if let some task := source then
+        if ← IO.hasFinished task then
+          sourceBackground ← match ← IO.wait task with
+            | .ok pulse => pure pulse
+            | .error error => IO.eprintln s!"eggshelld source maintenance: {error}" *> pure .deferred
+          source := none
+          nextSource := now + sourceBackground.delay
+      if save.isNone && !background.pending && now > lastActivity + 300000 then
+        stopping.set true
+      else if save.isNone && now ≥ nextSave then
+        save := some (← IO.asTask (flushDeferred session (now + 60000) (some saveCursor)) .dedicated)
+      -- Authority work receives the shared maintenance permit first. Source
+      -- collection is a separate task/slot, but starting two maintenance
+      -- children together would add heap pressure and let a cache collector
+      -- repeatedly win the global permit. Ordinary graph saves still run
+      -- while an already-started source slice is active.
+      if source.isNone && save.isNone && !background.pending && now ≥ nextSource then
+        source := some (← IO.asTask (flushSourceMaintenance session (now + 60000)) .dedicated)
     pure 0
   catch error =>
-    removeEndpointIfOwned endpoint
     IO.eprintln s!"eggshelld: {error}"
     pure 1
+  finally
+    try Worker.shutdown
+    finally removeEndpointIfOwned endpoint
 
 def connect (endpoint : Endpoint) : IO Socket.Client := do
   if endpoint.port > 65535 then
@@ -285,7 +310,7 @@ partial def awaitEndpoint (session : String) : Nat → IO Endpoint
 
 def ensure (session : String) : IO Endpoint := do
   try readyEndpoint session
-  catch _ => Persistence.withLockWithin (← startupLock session) 200 do
+  catch _ => FileSystem.withLock (← startupLock session) do
     try readyEndpoint session
     catch _ =>
       try
@@ -335,15 +360,21 @@ def boundedRpc (kind : String) (input : Json) (deadline : Nat) : IO (Option Stri
     throw error
 
 def hookClient : IO UInt32 := do
-  let inputText ← (← IO.getStdin).readToEnd
+  let started ← IO.monoMsNow
   try
-    let input ← IO.ofExcept (Json.parse inputText)
+    let objects ← ingressObjects
+    let raw ← Storage.Ingress.receive objects (← ingressInbox) (← IO.getStdin).read
+      (memoryBudget := 4096)
+    let (input, index) ← decodeHookInput objects raw
     let input := attachClientConfig input (← IO.getEnv "EGGSHELL_CONFIG")
-    captureTerminal input
+    let (input, retained) ← captureTerminalOwned input raw.reference? index
+    if retained then
+      Storage.Ingress.acknowledged raw
+    else Storage.Ingress.discard objects raw
     let event := (optionalString input "hook_event_name").getD ""
     let fast := ["Stop", "Interrupt", "PostCompact", "SessionEnd"].contains event ||
       (event == "SessionStart" && optionalString input "source" == some "compact")
-    let deadline := (← IO.monoMsNow) + (if fast then 2000 else 26000)
+    let deadline := started + (if fast then 2000 else 26000)
     let receipt := Blake3.hex (← IO.getRandomBytes 16)
     let input := (input.setObjVal! "_eggshell_deadline" (toJson (deadline - 250)))
       |>.setObjVal! "_eggshell_receipt" receipt

@@ -10,9 +10,10 @@ scoped Union machinery.
 Install the toolchain pinned in `lean-toolchain`, then run:
 
 ```sh
-lake build eggshell eggshell_tests
+LEAN_NUM_THREADS=1 lake build eggshell lifecycle_tests indexed_text_tests
 EGGSHELL_DATA_ROOT="$PWD/.lake/eggshell-tests-data" \
-  .lake/build/bin/eggshell_tests
+  .lake/build/bin/lifecycle_tests ingress-reuse
+  .lake/build/bin/indexed_text_tests
 ```
 
 Tests must use an isolated absolute `EGGSHELL_DATA_ROOT`; they refuse the normal

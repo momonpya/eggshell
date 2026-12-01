@@ -19,6 +19,9 @@ def main (arguments : List String) : IO UInt32 := do
       pure 0
   | ["codex-daemon", session] => Eggshell.Plugin.Daemon.run session
   | ["codex-worker", role] => Eggshell.Plugin.Worker.run role
+  | ["codex-worker", role, slot] =>
+      let some slot := slot.toNat? | throw (IO.userError "invalid worker slot")
+      Eggshell.Plugin.Worker.run role (some slot)
   | ["codex-rpc", kind] => Eggshell.Plugin.Daemon.rpcClient kind
   | ["egg", "init"] => Eggshell.Install.initCommand
   | ["egg", "uninstall", "codex"] => Eggshell.Install.command false

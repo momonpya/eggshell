@@ -156,4 +156,4 @@ and Plugin lifecycle behavior.
 - [Codex hook lifecycle](../Eggshell/PluginHooks.lean)
 - [File persistence](../Eggshell/Persistence.lean)
 - [Configuration and project boundaries](../Eggshell/Config.lean)
-- [Executable checks](../TestMain.lean)
+- [Executable lifecycle checks](../tests/LifecycleTests.lean)

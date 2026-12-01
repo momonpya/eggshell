@@ -82,8 +82,9 @@ def attachDraft (input : Json) : IO Json := do
 def deliver (raw : Json) : IO Json := do
     let input ← attachDraft (Daemon.attachClientConfig raw (← IO.getEnv "EGGSHELL_CONFIG"))
     -- Use the engine's durable capture before any manager or search operation.
-    captureTerminal input
+    let captured ← captureTerminal input
     captureLateResult input
+    let input := captured
     let event := (optionalString input "hook_event_name").getD ""
     let fast := ["Stop", "Interrupt", "PostCompact", "SessionEnd"].contains event ||
       (event == "SessionStart" && optionalString input "source" == some "compact")

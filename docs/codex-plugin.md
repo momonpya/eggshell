@@ -2,11 +2,11 @@
 
 [Project home](../README.md) · [Architecture](architecture.md) · [Privacy](../PRIVACY.md)
 
-Eggshell saves work from a Codex chat in local `.egg` files and selects relevant
-results for later chats. A **handoff** is that selected context sent to Codex.
-A **staged turn** is a finished response and its observed tool results waiting
-to be saved or discarded. A **profile** selects the files a chat may read and
-where it may save new work.
+Eggshell saves work from a Codex chat in local indexed authority directories and
+selects relevant results for later chats. A **handoff** is that selected context
+sent to Codex. A **staged turn** is a response and its observed tool results
+waiting for the independent writer. A **profile** selects the authorities a chat
+may read and where it may save new work.
 
 ## Install and try it
 
@@ -20,13 +20,14 @@ and checks for persistence and delivered context.
 Run `egg init` in each project that should have its own memory. It creates:
 
 - `.eggshell.toml`, the project configuration;
-- a `work` profile that reads and writes `.eggs/work.egg`;
-- a `private` profile that reads the same file without saving new turns;
+- a native `.eggs/work.egg` authority and a `work` profile that reads and writes it;
+- a `private` profile that reads the same authority without saving new turns;
 - an `off` profile with no memory access;
 - a Git ignore entry for `.eggs`.
 
-The `.egg` file is created on the first save. Initialization refuses to overwrite
-an existing configuration. Ordinary prompts require no special format.
+The authority manifest is created during initialization. Initialization refuses
+to overwrite an existing configuration or adopt an unmarked nonempty directory.
+Ordinary prompts require no special format.
 
 ### Installation from a plugin package
 
@@ -59,7 +60,7 @@ separate, experimental [harness adapters](../adapters/README.md).
 
 If migrating from the standalone installer, remove its `eggshell@eggshell`
 plugin registration before enabling the packaged hooks. Retain the runtime and
-saved `.egg` files. The setup skill checks this migration step. Removing the
+saved authority directories. The setup skill checks this migration step. Removing the
 packaged plugin through Codex leaves local runtime and saved data in place.
 
 ### Custom installation location
@@ -104,8 +105,9 @@ export PATH="/absolute/install/root/bin:$PATH"
 Installation stops the existing Eggshell managers before replacing its files.
 Start a new Codex chat after updating so the new plugin is loaded.
 
-All processes writing a shared `.egg` file must use the same current runtime:
-the updated runtime uses kernel file locks rather than directory lock markers.
+Every process writing an indexed authority must use the same current runtime.
+Each chat owns a native database below the authority; hooks do not share one
+project-wide writer lock.
 
 ## Everyday controls
 
@@ -113,33 +115,29 @@ In Codex, a leading `!` runs a shell command without sending a new prompt to the
 model. Run session controls inside the chat whose memory you want to manage.
 
 ```text
-!egg                  show profile, readable files, save target, staged turn
-!egg keep             save the staged turn immediately
-!egg keep papers      save it to the configured file named papers
+!egg                  show profile, readable authorities, save target, staged turn
 !egg drop             clear the active turn; retain saved work and queued commits
-!egg diff             preview what would be saved
 !egg use work         change this chat's default profile
 !egg next private     use read-only memory for the next turn
 !egg next off         disable memory for the next turn
 !egg off              disable recording and handoffs; clear the active turn; retain saved work and queued commits
 !egg on               enable memory again
-!egg inspect          show resolved file paths and saved state identifiers
+!egg inspect          validate native authorities and show their identities
 !egg doctor           check setup without changing settings or memory
 ```
 
 Observed tool results are saved independently while the turn runs. The final
-answer is saved when the turn stops, using the file selected for that turn.
-`!egg keep` explicitly flushes a finished turn before opening an independent
-chat. Read-only turns are discarded instead of saved.
+answer is saved when the turn stops, using the authority selected for that turn.
+Read-only turns are discarded instead of saved.
 `private` is a profile name: existing memory is still sent to Codex.
 
 If a chat ends before its final answer, Eggshell can preserve terminal tool
 results it already observed. An unfinished command is not recorded as a
 completed result, and the parent task stays open.
 
-## Profiles and shared files
+## Profiles and authorities
 
-Project configuration can name files only below that project. To share memory
+Project configuration can name authorities only below that project. To share memory
 across projects, name the shared paths in your own global configuration at
 `$EGGSHELL_PREFIX/config/eggshell/config.toml`:
 
@@ -161,14 +159,16 @@ read = ["common", "papers"]
 read = []
 ```
 
-A profile can read several files and write to at most one. Its write file is
-always included in its read set. A missing read file stays absent until a save
-creates it. Symbolic links are rejected for saved work files.
+A profile can read several authorities and write to at most one. Its write
+authority is always included in its read set. Writers create a missing configured
+authority; readers require a valid existing authority. Symbolic links are
+rejected at the storage boundary.
 
 Settings are resolved from global configuration, then the nearest project
 `.eggshell.toml`, then chat and one-turn overrides. Project profiles can override
-profile names but cannot replace or refer to globally named files. Use a global
-or explicit configuration for a profile that combines files from multiple roots.
+profile names but cannot replace or refer to globally named authorities. Use a
+global or explicit configuration for a profile that combines authorities from
+multiple roots.
 
 Local semantic search is enabled by default. Set `semantic_matcher = false` at
 the top of a global or project configuration to disable it. The default matcher
@@ -214,10 +214,7 @@ sent again. If nothing relevant is selected, no graph context is sent.
 
 ```text
 !egg graph             display the handoff actually sent to this turn
-!egg why               explain selection and identify the saved files used
-!egg find TEXT         search text in the selected work files
-!egg graph VALUE...    inspect history rooted at the displayed content IDs
-!egg class VALUE       inspect matching values and their owning files
+!egg why               explain selection and identify the authorities used
 !egg next graph none   send no memory context on the next turn
 !egg next graph VALUE  select context by a displayed content ID for one turn
 !egg next graph auto   restore automatic selection for the next turn
@@ -227,18 +224,13 @@ sent again. If nothing relevant is selected, no graph context is sent.
 search. `next graph none` disables only context delivery: the next turn can still
 be saved. Use `next off` to disable both delivery and recording.
 
-For advanced manual matching, `!egg union LEFT RIGHT` records that two displayed
-values can be treated as equivalent in the writable file. `!egg split UNION`
-removes the exact recorded equivalence if that file owns it. Normal use does
-not require either command. See [Architecture](architecture.md) before using them.
-
 ## Troubleshooting
 
 | Symptom | Check |
 | --- | --- |
 | `egg` is not found | Add the installation's `bin` directory to PATH and reopen the shell or Codex client. |
-| No memory in a new chat | Confirm hooks are enabled, run `!egg inspect`, and save the earlier turn with `!egg keep`. The new question must relate to saved work. |
-| The handoff is empty | Use `!egg` to check the profile and `!egg why` to inspect selection. An empty or unrelated work file may produce no context. |
+| No memory in a new chat | Confirm hooks are enabled, run `!egg inspect`, and let the earlier turn finish. The new question must relate to saved work. |
+| The handoff is empty | Use `!egg` to check the profile and `!egg why` to inspect selection. An empty or unrelated authority may produce no context. |
 | Work was interrupted | Resume the chat. Observed tool outcomes can be retained; operations without results remain unfinished. |
 | Saving failed | Check the resolved path and filesystem permissions. Eggshell retains deferred data and retries at subsequent prompts. |
 | Semantic search is unavailable | Check the installer output and Python runtime. Codex continues with ordinary matching when the provider fails. |
@@ -255,6 +247,6 @@ completed task. Recovery state lives under the Eggshell data root described in
 egg uninstall codex
 ```
 
-This removes the plugin and its owned launcher while retaining saved `.egg`
-files and recovery data. See [Privacy](../PRIVACY.md#stored-data) to locate and
+This removes the plugin and its owned launcher while retaining saved authority
+directories and recovery data. See [Privacy](../PRIVACY.md#stored-data) to locate and
 remove retained data when you intend to delete that history.

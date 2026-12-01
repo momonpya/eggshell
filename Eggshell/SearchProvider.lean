@@ -3,7 +3,7 @@ module
 public import Eggshell.SearchRank
 public import Eggshell.MiniLM
 public import Eggshell.Sha256
-public import Eggshell.Persistence
+public import Eggshell.FileSystem
 public import Lean.Data.Json.FromToJson
 
 @[expose] public section
@@ -102,11 +102,11 @@ def readVector (options : Options) (text : String) : IO (Option Json) := do
 
 def saveVector (options : Options) (text : String) (vector : Json) : IO Unit := do
   let root := options.cache / "vectors"
-  Persistence.privateDirectory root
+  FileSystem.privateDirectory root
   let path := root / (cacheKey options.model text ++ ".json")
   let temp := System.FilePath.mk (path.toString ++ ".tmp-" ++ toString (← IO.Process.getPID))
   IO.FS.writeFile temp (toJson ({ model := options.model, text, vector } : CachedVector)).compress
-  Persistence.privateFile temp
+  FileSystem.privateFile temp
   IO.FS.rename temp path
 
 def store (options : Options) (child : Encoder) (texts : List String) : IO Unit := do
@@ -128,9 +128,9 @@ def vectors (options : Options) (text : String) : IO Json := do
 def trace (options : Options) (record : Json) : IO Unit := do
   if let some path := options.trace then
     try
-      if let some parent := path.parent then Persistence.privateDirectory parent
+      if let some parent := path.parent then FileSystem.privateDirectory parent
       let file ← IO.FS.Handle.mk path .append
-      Persistence.privateFile path
+      FileSystem.privateFile path
       file.putStrLn record.compress
       file.flush
     catch error => IO.eprintln s!"Eggshell trace: {error}"
@@ -144,8 +144,7 @@ def handle (options : Options) (child : Option Encoder) (request : Json) : IO (O
   let query ← IO.ofExcept ((request.getObjValD "query").getObjValAs? String "text")
   let candidates ← IO.ofExcept (request.getObjValAs? (Array Json) "candidates")
   let texts ← IO.ofExcept (candidates.toList.mapM (·.getObjValAs? String "text"))
-  let lexical := SearchRank.lexical query texts
-  let anchors := SearchRank.lexical query texts true
+  let (lexical, anchors) := SearchRank.lexicalPair query texts
   let mut scored : List (Float × Nat) := []
   if let some child := child then
     store options child (texts ++ [query])

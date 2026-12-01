@@ -20,16 +20,14 @@ def transaction (identity : Identity)
     (reduce : Correlation → Except String (α × Correlation))
     (journal : α → Option Json := fun _ => none) : IO α := do
   let root ← correlationRoot
-  Persistence.privateDirectory root
+  FileSystem.privateDirectory root
   let file := root / (sessionKey identity ++ ".json")
-  Persistence.rejectSymlinkAncestors file
-  let lockPath := Persistence.lockPath file
+  FileSystem.rejectSymlinkAncestors file
+  let lockPath := FileSystem.lockPath file
   let guard ← IO.FS.Handle.mk lockPath .append
-  Persistence.privateFile lockPath
+  FileSystem.privateFile lockPath
   guard.lock
   try
-    if !(← file.pathExists) && (← (root / (sessionKey identity ++ ".sqlite3")).pathExists) then
-      throw (IO.userError "this chat has legacy adapter correlation state; start a new chat after upgrading (saved eggs are preserved)")
     let state := (← readJson? file : Option Correlation).getD { owner := identity }
     if !ownerMatches state.owner identity then throw (IO.userError "adapter session identity mismatch")
     let (result, next) ← IO.ofExcept (reduce state)
@@ -39,7 +37,7 @@ def transaction (identity : Identity)
       match step with
       | .journal =>
         if let some input := terminal then
-          captureTerminal input
+          let _ ← captureTerminal input
           Bridge.captureLateResult input
       | .consume => writeJson file next
     pure result

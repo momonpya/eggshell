@@ -22,11 +22,80 @@ jobs:
         with:
           auto-config: false
       - name: Build
-        run: lake build eggshell eggshell_tests lifecycle_tests eggshell_package setup_package_tests
-      - name: Test
-        run: EGGSHELL_DATA_ROOT="$PWD/.lake/eggshell-tests-data" .lake/build/bin/eggshell_tests
+        run: LEAN_NUM_THREADS=1 lake build eggshell segment_tests sorted_run_tests reclamation_tests compaction_tests maintenance_tests lifecycle_tests observation_tests indexed_turn_tests memory_tests source_boundary_tests freshness_tests source_verification_tests incremental_search_tests indexed_db_tests indexed_text_tests db_lifecycle_tests staging_tests indexed_evidence_tests indexed_work_tests reverse_context_tests core_regression_tests native_orientation_tests native_source_tests native_equality_tests read_only_search_tests native_children_tests native_all_tests paged_saturation_tests rule_update_tests union_find_tests congruence_index_tests eggshell_db native_index_tests demand_solver_tests ingress_tests json_stream_tests eggshell_package setup_package_tests storage_tests
+      - name: Build batched statistics tests
+        run: LEAN_NUM_THREADS=1 lake build frequency_batch_tests
+      - name: Build paired structural comparison tests
+        run: LEAN_NUM_THREADS=1 lake build paired_equality_tests
+      - name: Build persistent structural size tests
+        run: LEAN_NUM_THREADS=1 lake build native_size_index_tests native_display_tests
       - name: Hook lifecycle regressions
-        run: .lake/build/bin/lifecycle_tests
+        run: |
+          .lake/build/bin/lifecycle_tests
+          .lake/build/bin/lifecycle_tests search-replies
+          .lake/build/bin/lifecycle_tests inventory
+          .lake/build/bin/lifecycle_tests lock-free-save
+          .lake/build/bin/lifecycle_tests worker-shutdown
+          .lake/build/bin/lifecycle_tests source-priority
+          .lake/build/bin/lifecycle_tests parent-source
+          .lake/build/bin/lifecycle_tests final-publication
+          .lake/build/bin/lifecycle_tests indexed
+          .lake/build/bin/lifecycle_tests storage-vertical
+          .lake/build/bin/lifecycle_tests authority-route
+          .lake/build/bin/lifecycle_tests reference-first
+          .lake/build/bin/lifecycle_tests indexed-merge
+          .lake/build/bin/lifecycle_tests admission
+          .lake/build/bin/observation_tests
+          EGGSHELL_DATA_ROOT="$PWD/.lake/indexed-turn-test-data" .lake/build/bin/indexed_turn_tests
+          .lake/build/bin/incremental_search_tests
+          .lake/build/bin/indexed_db_tests
+          .lake/build/bin/indexed_text_tests
+          .lake/build/bin/segment_tests
+          .lake/build/bin/sorted_run_tests
+          .lake/build/bin/reclamation_tests
+          .lake/build/bin/compaction_tests
+          .lake/build/bin/maintenance_tests
+          .lake/build/bin/db_lifecycle_tests
+          .lake/build/bin/staging_tests
+          .lake/build/bin/indexed_evidence_tests
+          .lake/build/bin/indexed_work_tests
+          .lake/build/bin/reverse_context_tests
+          .lake/build/bin/core_regression_tests
+          .lake/build/bin/native_orientation_tests
+          .lake/build/bin/native_source_tests
+          .lake/build/bin/native_equality_tests
+          .lake/build/bin/paired_equality_tests
+          .lake/build/bin/read_only_search_tests
+          .lake/build/bin/frequency_batch_tests
+          .lake/build/bin/native_children_tests
+          .lake/build/bin/native_all_tests
+          .lake/build/bin/paged_saturation_tests
+          .lake/build/bin/rule_update_tests
+          .lake/build/bin/union_find_tests
+          .lake/build/bin/congruence_index_tests
+          .lake/build/bin/native_index_tests
+          .lake/build/bin/native_size_index_tests
+          .lake/build/bin/native_display_tests
+          .lake/build/bin/demand_solver_tests
+          EGGSHELL_DATA_ROOT="$PWD/.lake/ingress-test-data" .lake/build/bin/ingress_tests
+          .lake/build/bin/json_stream_tests
+          .lake/build/bin/memory_tests
+          EGGSHELL_DATA_ROOT="$PWD/.lake/source-boundary-data" .lake/build/bin/source_boundary_tests
+          EGGSHELL_DATA_ROOT="$PWD/.lake/freshness-test-data" .lake/build/bin/freshness_tests
+          .lake/build/bin/source_verification_tests
+      - name: Large native capture and actual memory reuse
+        if: runner.os == 'Linux'
+        run: |
+          sudo systemd-run --scope --quiet -p MemoryMax=1G -p MemorySwapMax=0 "$PWD/.lake/build/bin/lifecycle_tests" large-capture 9437184
+          sudo systemd-run --scope --quiet -p MemoryMax=1G -p MemorySwapMax=0 "$PWD/.lake/build/bin/lifecycle_tests" capture-compaction 9437184
+          sudo systemd-run --scope --quiet -p MemoryMax=1G -p MemorySwapMax=0 "$PWD/.lake/build/bin/lifecycle_tests" large-search 9437184
+      - name: Small native capture and memory reuse on macOS
+        if: runner.os == 'macOS'
+        run: |
+          .lake/build/bin/lifecycle_tests large-capture 65536
+          .lake/build/bin/lifecycle_tests large-search 65536
+      - name: Chunked storage recovery
+        run: .lake/build/bin/storage_tests "$GITHUB_WORKSPACE/.private/storage-ci" large
       - name: Check plugin package
         run: .lake/build/bin/setup_package_tests
       - name: Check installer syntax
