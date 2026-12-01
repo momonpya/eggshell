@@ -10,6 +10,10 @@ warm時に保存した原文範囲を、推薦された回答の引用と、す�
 
 題材1の候補の実行後、DB内で11回のツールの開始・終了が対応し、全11件のWorkと出力、最終回答と質問の保存を確認した。元seedからの出版履歴を検査し、題材2用に出版81を固定した。[次の比較に使うDBの監査記録](https://github.com/momonpya/eggshell/blob/26bd4f71/docs/candidates/initial-source-block-delivery/r0-pass1-topic2-input.json)
 
+題材1の履歴を加えた出版81で題材2を実行した。初回本文の必要根拠は候補6/7件、開発版4/7件。候補はテストの期待値を配送したが、既定のツールチェーンのtripleを返す実装4行が欠けた。同じ質問のseed単体での結果は7/7件だった。総トークンはfresh 3,876,688、開発版197,272、候補310,671。候補はfresh比91.99%減、開発版比57.48%増だった。回答にはprivateメソッドをpublicとした誤りもあった。この比較は1組で、候補は未採用。[受領記録](https://github.com/momonpya/eggshell/blob/5919a200/docs/candidates/initial-source-block-delivery/r0-pass1-topic2-pair.json)・[回答の照合](https://github.com/momonpya/eggshell/blob/d7edcfa4/docs/candidates/initial-source-block-delivery/r0-pass1-topic2-review.md)
+
+同じwarm済みseedを2・4・6・8個の新規チャットから同時に照会した。すべての初回フックが意味検索を完了し、各質問についてDBにある必要原文をすべて配送した。最後の応答まで順に9.48・10.71・12.88・14.71秒。8同時の計測対象プロセス合計RSSのピークは約3.67 GiB。10同時はこのMacで未測定。[並行実測](https://github.com/momonpya/eggshell/blob/d7edcfa4/docs/candidates/initial-source-block-delivery/concurrent-first-hooks.json)
+
 ### LLVM seedの原文範囲の索引と、実配送との差（2026-12-01）
 
 プロジェクトDBの warm 時に、指紋付きのファイルで連続して観測した原文のまとまりを索引に保存する候補をpushした。読み手は同じ出版に固定した索引から、引用や質問の手掛かりを含む範囲を引ける。4,940行のLLVM seedで索引は34,807バイト、原文キャッシュの構築は425 ms、再warmは99 msだった。3題材とも引用・質問の各経路で独立した全走査と同じ行集合を取得した。小規模な試験では更新前からの読み手、別の指紋、更新中断後の再構築も検査した。[候補実装・取得結果](https://github.com/momonpya/eggshell/tree/b957f8e8/docs/candidates/prepared-source-blocks)
