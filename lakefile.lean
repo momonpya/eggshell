@@ -179,3 +179,13 @@ lean_exe pinned_journal_warm where
 
 lean_exe producer_use_index where
   root := `tools.research.ProducerUseIndex
+
+lean_exe source_class_paths where
+  root := `tools.research.SourceClassPaths
+
+lean_exe checked_work_class_control where
+  srcDir := "tools/research/work-class-lookup/tools/research"
+  root := `WorkClassAudit
+
+lean_exe checked_subject_control where
+  root := `tests.SynapseSubjectTests
