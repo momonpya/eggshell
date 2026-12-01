@@ -7929,7 +7929,8 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     found.insert (owner.database,relationKey owner.original.relation))
     ({} : Std.HashSet (String × String))
   let mut canonicalRows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow) := {}
-  if recommendation && evidence.isNone && synaptic.complete then
+  let independentSourceRows := (← IO.getEnv "EGGSHELL_INDEPENDENT_SOURCE_ROWS") == some "1"
+  if recommendation && evidence.isNone && (synaptic.complete || independentSourceRows) then
     for prepared in source.synaptic do
       if let some ready := prepared.canonical then
         let rows := Synapses.CanonicalSource.Delivery.byOwner ready.registry allowed
@@ -7937,6 +7938,10 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
           match Synapses.CanonicalSource.Delivery.merge (canonicalRows[owner]?.getD #[] ++ part) with
           | .ok merged => canonicalRows := canonicalRows.insert owner merged
           | .error _ => canonicalRows := canonicalRows.erase owner
+  if (← IO.getEnv "EGGSHELL_WINDOW_EVIDENCE_AUDIT") == some "1" then
+    Receipt.observe source.receipt "selected-source-rows" (Json.mkObj [
+      ("independent",toJson independentSourceRows),("complete",toJson synaptic.complete),
+      ("owners",toJson canonicalRows.size),("rows",toJson (canonicalRows.fold (fun n _ rs => n+rs.size) 0))])
   Receipt.observe source.receipt "canonical-source-input" (toJson (source.synaptic.map fun prepared =>
     (prepared.source.head.identity,prepared.canonical.map (fun ready => ready.metadata.rows),prepared.canonicalFailure)))
   -- The focused provider is an independent observation. Include its exact
