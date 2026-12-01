@@ -2,6 +2,14 @@
 
 ## 現在地
 
+### 消費の辺と直接引用を、同じ出版66の実フックで比較（2026-12-01）
+
+生成元から消費の辺を引く索引を初回フックにつないだ。元の出力・ファイル指紋・行に一致する範囲だけを、実際に表示したWorkから取得する。既存の表示範囲の重複を除き、追加するファイル・読み取り・原文行の費用を一度ずつ数えた。追加できた原文は題材順に77・59・29行、必要項目は対照と同じ4/4・6/7・3/7件で、最長14.436秒だった。索引だけを追加した対照の本文は、前回の対照用本文（引用修正あり）と3題材ともSHA-256が一致した。[実フックと辺の照会件数](https://github.com/momonpya/eggshell/blob/64d7904e/docs/candidates/observed-producer-delivery/first-hooks.json)
+
+周辺の履歴より先に根拠の費用を確保する案も調べた。グラフに入ったWorkから直接引用された原文は3問とも同じ2,215行・119,184文字で、Workグラフと出典を含む12万文字枠に収まらなかった。今回の質問でベクトルが推薦した読み取りとの共通部分を先に確保すると、題材2では従来欠けていた問い合わせ結果の4行が届く代わりに、入力言語の状態を示す8行が落ちた。同一Workで照合した場合は順に4/4・6/7・1/7、同じファイル指紋と行を別Workが観測した場合も許すと4/4・6/7・2/7だった。[全引用の費用](https://github.com/momonpya/eggshell/blob/2aef4b51/docs/candidates/direct-work-evidence-budget/all-admitted.json)・[同一Workでの比較](https://github.com/momonpya/eggshell/blob/f3bf1fe3/docs/candidates/direct-work-evidence-budget/nominated-reads.json)
+
+実際のstdoutから直接引用の部分だけを取り出し、DBの行・バイト・宣言された観測元を再照合した。両方式の原文座標は3題材とも一致し、その部分だけでそれぞれ2/4・5/7・1/7件。題材3は749行あっても残る6項目の原文は各0行だった。このseedでは、推薦された8所有者に根拠を限定する方式で目的を達成できない。次に検査するのは、関連するWorkから引用や消費で到達した別の所有者の根拠と、すでに選んだ履歴の双方を同じ原文単位で価格付けできるかという点。今回の候補は未採用。新規seedからの2周のモデル回答、総トークン改善率と並行性能は未測定。[実際の座標と各項目の照合](https://github.com/momonpya/eggshell/blob/ed7f8c0a/docs/candidates/direct-work-evidence-budget/coordinate-join.json)
+
 ### 出力を生成したWorkから、その出力を使ったWorkを引く実験（2026-12-01）
 
 題材2で欠けた4行を調べると、初回本文にはその原文を出力したWorkが載っていた。その出力を後で使ったWorkは本文に載らず、消費側からだけでは該当する辺を引けなかった。隔離候補では、出版時に同じ消費の辺を生成側からも引けるようにした。出版66の64照会（陽性30、該当なし34）は独立した全件走査とすべて一致した。1,973本の辺を返す点照会部分は合計300.1 ms、最長48.94 msだった。索引は実DBで検査した。初回フックの配送選択への接続は未実施。[Lean実装と検査](https://github.com/momonpya/eggshell/commit/aa8f10b6)・[計測記録](https://github.com/momonpya/eggshell/blob/1c570db6/docs/candidates/producer-use-postings/lookup.json)
