@@ -9,7 +9,8 @@ private def require (b : Bool) (msg : String) : IO Unit := unless b do throw (IO
 
 private def readJson (p : FilePath) : IO Json := do IO.ofExcept (Json.parse (← IO.FS.readFile p))
 
-private def checkedTrace (root : FilePath) (session : String) (reply : Json) : IO Json := do
+private def checkedTrace (root : FilePath) (session : String) (reply : Json)
+    (database : Option String := none) : IO Json := do
   let mut traces := #[]
   for entry in ← (root / "receipts").readDir do
     let readStage := fun (name : String) => do return (← readJson (entry.path / (name ++ ".json"))).getObjValD "data"
@@ -20,6 +21,16 @@ private def checkedTrace (root : FilePath) (session : String) (reply : Json) : I
     let raw ← IO.ofExcept (published.getObjValAs? String "output")
     require (published.getObjValD "sha256" == toJson (Sha256.hex raw.toUTF8) && (Json.parse raw).toOption == some reply)
       "published hook receipt differs from stdout"
+    if let some identity := database then
+      let canonical ← readStage "canonical-source-input"
+      let #[(db,some _,none)] ← IO.ofExcept (fromJson? (α := Array (String × Option Nat × Option String)) canonical)
+        | throw (IO.userError "first hook did not open a verified source-row index")
+      require (db == identity) "first hook used a foreign source-row index"
+      let synaptic ← readStage "synaptic-delivery"
+      let #[input] ← IO.ofExcept (synaptic.getObjValAs? (Array Json) "inputs")
+        | throw (IO.userError "expected a single project graph")
+      require (input.getObjValD "available" == toJson true && input.getObjValD "index" != Json.null &&
+        input.getObjValD "failure" == Json.null) "first hook did not open a verified graph index"
     traces := traces.push ((← readStage "search").getObjValD "trace")
   let #[trace] := traces | throw (IO.userError "expected one native search receipt")
   return trace
@@ -57,6 +68,7 @@ private def shutdown (process : IO.Process.SpawnArgs) : IO Unit := do
   require (daemon.exitCode == 0 && publisher.exitCode == 0) "could not close the probe services"
 
 private def checkWarm (t db : FilePath) (snapshot : DB.PageMap.Snapshot) : IO Unit := do
+  let t := (← IO.getEnv "EGGSHELL_STUDY_WARM_RECEIPTS").map FilePath.mk |>.getD t
   let warm ← readJson (t / "warm.json")
   let #[row] ← IO.ofExcept (warm.getObjValAs? (Array Json) "databases") | throw (IO.userError "expected one warm DB")
   let after ← if row.getObjValD "planReason" == toJson "source-unchanged" then do
@@ -177,7 +189,8 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
       let row ← try
           let (reply,ms) ← IO.ofExcept replies[i]!
           let body := (reply.getObjVal? "hookSpecificOutput" >>= (·.getObjValAs? String "additionalContext")).toOption.getD ""
-          let trace ← checkedTrace privateDir session reply
+          let identity := (← IO.getEnv "EGGSHELL_STUDY_WARM_RECEIPTS").map (fun _ => snapshot.head.identity)
+          let trace ← checkedTrace privateDir session reply identity
           let covered ← coverageOf topic documents reads body
           pure <| Json.mergeObj info (Json.mkObj [("elapsedMs",toJson ms),("semantic",trace.getObjValD "semantic"),
             ("warmRequests",trace.getObjValD "warmRequests"),("bytes",toJson body.utf8ByteSize),
@@ -197,6 +210,13 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
     finally shutdown process
 
 def main (args : List String) : IO Unit := do
+  if let ["verify-warm-reader",db,cell] := args then
+    let path := FilePath.mk cell
+    let some session := path.fileName | throw (IO.userError "expected a probe directory")
+    let source ← DB.PageMap.pin (.mk db)
+    discard <| checkedTrace (path / "reader") session (← readJson (path / "UserPromptSubmit.json")) source.head.identity
+    IO.println "verified"
+    return
   let (interrupted,args) := match args with
     | "interrupted-prefix" :: rest => (true,rest)
     | _ => (false,args)
@@ -239,7 +259,8 @@ def main (args : List String) : IO Unit := do
       finally discard <| call "SessionEnd" []
     finally
       shutdown process
-  let trace ← checkedTrace privateDir session reply
+  let identity := (← IO.getEnv "EGGSHELL_STUDY_WARM_RECEIPTS").map (fun _ => snapshot.head.identity)
+  let trace ← checkedTrace privateDir session reply identity
   let body := (reply.getObjVal? "hookSpecificOutput" >>= (·.getObjValAs? String "additionalContext")).toOption.getD ""
   IO.FS.writeFile (cell / "body.txt") body
   let (documents,reads) ← loadEvidence snapshot
