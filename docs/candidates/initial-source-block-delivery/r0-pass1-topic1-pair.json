@@ -1,0 +1,43 @@
+{
+  "repetition": 0,
+  "pass": 1,
+  "topic": 1,
+  "model": "gpt-5.6-luna",
+  "reasoning": "xhigh",
+  "seedRevision": 69,
+  "sourceRoot": "473e37fe59ba05e814fdc2cf4622ade44ce6fa972f587c05503ea9c18ad18a76",
+  "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+  "controllerSha256": "29e7035a8ccd5451d2831f8bc84b311c7de4be46c09040d35cab1e0f373ad1dd",
+  "fresh": {
+    "total": {
+      "cachedInputTokens": 1538816,
+      "inputTokens": 1698278,
+      "outputTokens": 19216,
+      "reasoningOutputTokens": 10345,
+      "totalTokens": 1717494
+    },
+    "observedInclusiveTokens": 1717494,
+    "hookCount": 0,
+    "hookFailures": [],
+    "terminalStatus": "completed",
+    "answerSha256": "04117e75dc381d27a08f59940cb333abad27e2edfde0e96c1238f2bff86428b1",
+    "protocolPassed": true
+  },
+  "candidate": {
+    "total": {
+      "cachedInputTokens": 387712,
+      "inputTokens": 455872,
+      "outputTokens": 6886,
+      "reasoningOutputTokens": 4960,
+      "totalTokens": 462758
+    },
+    "observedInclusiveTokens": 462758,
+    "hookCount": 25,
+    "hookFailures": [],
+    "terminalStatus": "completed",
+    "answerSha256": "da3bfb6f8512017f3e0728cdd3aac68cdc9f716ab846c89ffb0f8e43500507bb",
+    "protocolPassed": true
+  },
+  "savedTokens": 1254736,
+  "reductionPercent": 73.0562086388657
+}
