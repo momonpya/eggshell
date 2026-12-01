@@ -15,16 +15,18 @@ private def containsBinding (outer inner : Binding) : Bool :=
 /-- Count each frozen source line once per file alternative. Source spelling,
 project snapshot, evidence manifest and the actual answering packet must agree. -/
 def main (args : List String) : IO Unit := do
-  let [database, workspace, manifest, answer, probe, receipt] := args |
-    throw (IO.userError "expected DB WORKSPACE FROZEN-MANIFEST ANSWERING-CELL PROBE HOOK-RECEIPT")
+  let (database,workspace,manifest,answer,probe,receipt) ← match args with
+    | ["probe",db,ws,m,p,r] => pure (db,ws,m,none,p,r)
+    | [db,ws,m,a,p,r] => pure (db,ws,m,some a,p,r)
+    | _ => throw (IO.userError "expected [probe] DB WORKSPACE MANIFEST [ANSWERING-CELL] PROBE RECEIPT")
   let source ← DB.PageMap.pin (.mk database)
   let some ready ← CanonicalSource.Cache.open? source .database |
     throw (IO.userError "canonical row index unavailable")
-  let audit := (← json (.mk manifest)).getObjValD "audit"
+  let frozenInput ← json (.mk manifest)
+  let audit := frozenInput.getObjValD "audit"
   let result ← json (FilePath.mk probe / "result.json")
-  let cell ← json (FilePath.mk answer / "cell.json")
-  let usage ← json (FilePath.mk answer / "usage.json")
-  let scope := usage.getObjValD "scope"
+  let topicNumber ← IO.ofExcept (result.getObjValAs? Nat "topic")
+  let prompts ← IO.ofExcept (frozenInput.getObjValAs? (Array String) "followupPromptSha256")
   let dir := FilePath.mk receipt
   let req := (← json (dir / "request.json")).getObjValD "data"
   let published := (← json (dir / "published.json")).getObjValD "data"
@@ -32,15 +34,25 @@ def main (args : List String) : IO Unit := do
   let body ← IO.ofExcept (Json.parse raw >>= (·.getObjVal? "hookSpecificOutput") >>= (·.getObjValAs? String "additionalContext"))
   let hash := Sha256.hex body.toUTF8
   unless req.getObjValD "event" == toJson "UserPromptSubmit" &&
-      req.getObjValD "session" == scope.getObjValD "threadId" && req.getObjValD "turn" == scope.getObjValD "turnId" &&
       published.getObjValD "sha256" == toJson (Sha256.hex raw.toUTF8) && result.getObjValD "bodySha256" == toJson hash &&
-      body == (← IO.FS.readFile (FilePath.mk answer / "packet-0.txt")) && body == (← IO.FS.readFile (FilePath.mk probe / "body.txt")) &&
+      body == (← IO.FS.readFile (FilePath.mk probe / "body.txt")) &&
       ready.metadata.source == source.head && audit.getObjValD "accepted" == toJson true &&
-      audit.getObjValD "head" == toJson source.head && cell.getObjValD "head" == toJson source.head &&
-      cell.getObjValD "promptSha256" == result.getObjValD "promptSha256" do
-    throw (IO.userError "answer, preflight, publication or source snapshot differs")
+      audit.getObjValD "head" == toJson source.head && result.getObjValD "sourceRoot" == toJson (source.head.root.map (·.checksum)) &&
+      topicNumber > 0 && (prompts[topicNumber-1]?).any (fun p => toJson p == result.getObjValD "promptSha256") do
+    throw (IO.userError "preflight, prompt, publication or source snapshot differs")
+  if let some answer := answer then
+    let cell ← json (FilePath.mk answer / "cell.json")
+    let scope := (← json (FilePath.mk answer / "usage.json")).getObjValD "scope"
+    unless req.getObjValD "session" == scope.getObjValD "threadId" && req.getObjValD "turn" == scope.getObjValD "turnId" &&
+        body == (← IO.FS.readFile (FilePath.mk answer / "packet-0.txt")) && cell.getObjValD "head" == toJson source.head &&
+        cell.getObjValD "topic" == toJson topicNumber && cell.getObjValD "promptSha256" == result.getObjValD "promptSha256" do
+      throw (IO.userError "answering thread or packet differs")
+  else
+    let rep ← IO.ofExcept (result.getObjValAs? String "rep")
+    unless req.getObjValD "session" == toJson s!"probe-{topicNumber}-{rep}" && req.getObjValD "turn" == toJson "first" do
+      throw (IO.userError "probe session or turn differs")
   let topics ← IO.ofExcept (audit.getObjValAs? (Array Json) "topics")
-  let #[topic] := topics.filter (fun t => t.getObjValD "topic" == cell.getObjValD "topic") |
+  let #[topic] := topics.filter (fun t => t.getObjValD "topic" == toJson topicNumber) |
     throw (IO.userError "ambiguous topic")
   let frozen ← IO.ofExcept (topic.getObjValAs? RequiredDelivery.Frozen "items")
   let trace := (← json (dir / "synaptic-delivery.json")).getObjValD "data"
@@ -91,7 +103,7 @@ def main (args : List String) : IO Unit := do
       report := report.push (Json.mkObj [("names",toJson unit.names),("file",toJson file),
         ("first",toJson wanted.first),("last",toJson wanted.last),("cachedLines",toJson cached),
         ("directlyTargetedLines",toJson nominated),("sharedFrameLines",toJson displayed)])
-  IO.println (Json.mkObj [("revision",toJson source.head.revision),("sourceRoot",result.getObjValD "sourceRoot"),
+  IO.println (Json.mkObj [("answeringChat",toJson answer.isSome),("revision",toJson source.head.revision),("sourceRoot",result.getObjValD "sourceRoot"),
     ("promptSha256",result.getObjValD "promptSha256"),("bodySha256",toJson hash),("payloadSha256",toJson ready.metadata.payload),
     ("rowCount",toJson ready.metadata.rows),("completeTraversal",trace.getObjValD "complete"),
     ("offerCount",toJson offers.size),("sharedSpellings",toJson shared.size),("fileAlternatives",toJson report),
