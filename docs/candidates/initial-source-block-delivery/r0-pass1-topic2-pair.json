@@ -1,0 +1,25 @@
+{
+  "repetition": 0,
+  "pass": 1,
+  "topic": 2,
+  "sourceRoot": "47b961c5f42631dc5ad7ddceff7559585fd75ca809b8f145b7c78e59b1fe52d6",
+  "seedRevision": 81,
+  "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+  "model": "gpt-5.6-luna",
+  "reasoning": "xhigh",
+  "fresh": {
+    "total": {
+      "cachedInputTokens": 3624064,
+      "inputTokens": 3859602,
+      "outputTokens": 17086,
+      "reasoningOutputTokens": 7727,
+      "totalTokens": 3876688
+    },
+    "observedInclusiveTokens": 3876688,
+    "hookCount": 0,
+    "hookFailures": [],
+    "terminalStatus": "completed",
+    "answerSha256": "93cfd92b09ec40c6f5cade1f8a57fda19a147d17d8dc8872c88e6713b5bb46ae",
+    "protocolPassed": true
+  }
+}

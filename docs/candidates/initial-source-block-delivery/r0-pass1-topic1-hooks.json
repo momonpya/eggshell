@@ -1,0 +1,90 @@
+{
+  "repetition": 0,
+  "pass": 1,
+  "topic": 1,
+  "unit": "application hook duration in milliseconds; sums can overlap",
+  "candidate": [
+    {
+      "event": "postToolUse",
+      "count": 11,
+      "minMs": 309,
+      "medianMs": 426,
+      "maxMs": 466,
+      "sumMs": 4459
+    },
+    {
+      "event": "preToolUse",
+      "count": 11,
+      "minMs": 722,
+      "medianMs": 3407,
+      "maxMs": 3579,
+      "sumMs": 29035
+    },
+    {
+      "event": "sessionStart",
+      "count": 1,
+      "minMs": 1431,
+      "medianMs": 1431,
+      "maxMs": 1431,
+      "sumMs": 1431
+    },
+    {
+      "event": "stop",
+      "count": 1,
+      "minMs": 272,
+      "medianMs": 272,
+      "maxMs": 272,
+      "sumMs": 272
+    },
+    {
+      "event": "userPromptSubmit",
+      "count": 1,
+      "minMs": 8477,
+      "medianMs": 8477,
+      "maxMs": 8477,
+      "sumMs": 8477
+    }
+  ],
+  "development": [
+    {
+      "event": "postToolUse",
+      "count": 11,
+      "minMs": 295,
+      "medianMs": 382,
+      "maxMs": 527,
+      "sumMs": 4395
+    },
+    {
+      "event": "preToolUse",
+      "count": 11,
+      "minMs": 672,
+      "medianMs": 1615,
+      "maxMs": 3722,
+      "sumMs": 22583
+    },
+    {
+      "event": "sessionStart",
+      "count": 1,
+      "minMs": 687,
+      "medianMs": 687,
+      "maxMs": 687,
+      "sumMs": 687
+    },
+    {
+      "event": "stop",
+      "count": 1,
+      "minMs": 290,
+      "medianMs": 290,
+      "maxMs": 290,
+      "sumMs": 290
+    },
+    {
+      "event": "userPromptSubmit",
+      "count": 1,
+      "minMs": 7943,
+      "medianMs": 7943,
+      "maxMs": 7943,
+      "sumMs": 7943
+    }
+  ]
+}
