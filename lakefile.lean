@@ -92,14 +92,16 @@ lean_exe project_read_trial where
 
 lean_lib StudyModules where
   roots := #[`tools.research.ArtifactHash, `tools.research.ResourceGuard, `tools.research.StudyEnvironment,
-    `tools.research.StudyTransport, `tools.research.StudyAccounting, `tools.research.OriginalEvidence,
-    `tools.research.RequiredDelivery]
+    `tools.research.StudyTransport, `tools.research.StudyAccounting]
 
 lean_exe llvm_study where
   root := `tools.research.LLVMStudy
 
 lean_exe llvm_seed_evidence where
   root := `tools.research.LLVMSeedEvidence
+
+lean_exe llvm_first_hook where
+  root := `tools.research.LLVMFirstHook
 
 lean_exe synapse_extraction_tests where
   root := `tests.SynapseExtractionTests
