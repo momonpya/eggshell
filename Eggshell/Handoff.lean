@@ -5568,7 +5568,46 @@ def cueDirectory (pieces : List CuePiece) : Array Nat × Array (Nat × Nat) := I
     ids := ids.push index
   return (ids,weights)
 
-def problemUsingCues (families : List Family) (units : List UnitPlan)
+/-- The original coverage scan, with its global cue ids and source order. -/
+def offerCues (pieces : List (CuePiece × Nat)) (unit : UnitPlan) : List (CuePiece × Nat) :=
+  pieces.filter fun (piece,_) => piece.baseWeight > 0 && piece.family == unit.family &&
+    unit.ranges.any (fun (a,b) => a ≤ piece.first && piece.last ≤ b)
+
+def baseCueTable (pieces : List (CuePiece × Nat)) : Std.HashMap Nat (List (CuePiece × Nat)) :=
+  pieces.foldr (fun row buckets =>
+    if row.1.baseWeight > 0 then
+      buckets.insert row.1.family (row :: buckets.getD row.1.family [])
+    else buckets) {}
+
+theorem baseCueTable_exact (pieces : List (CuePiece × Nat)) (family : Nat) :
+    (baseCueTable pieces).getD family [] =
+      pieces.filter (fun row => row.1.baseWeight > 0 && row.1.family == family) := by
+  induction pieces with
+  | nil => simp [baseCueTable]
+  | cons head tail ih =>
+    change (if head.1.baseWeight > 0 then (baseCueTable tail).insert head.1.family
+      (head :: (baseCueTable tail).getD head.1.family []) else baseCueTable tail).getD family [] = _
+    by_cases positive : head.1.baseWeight > 0
+    · by_cases same : head.1.family = family
+      · simp [positive,same,ih]
+      · simp [positive,same,Std.HashMap.getD_insert,ih]
+    · simp [positive,ih]
+
+def indexedOfferCues (table : Std.HashMap Nat (List (CuePiece × Nat))) (unit : UnitPlan) :
+    List (CuePiece × Nat) :=
+  (table.getD unit.family []).filter fun (piece,_) =>
+    unit.ranges.any (fun (a,b) => a ≤ piece.first && piece.last ≤ b)
+
+theorem indexedOfferCues_exact (pieces : List (CuePiece × Nat)) :
+    indexedOfferCues (baseCueTable pieces) = offerCues pieces := by
+  funext unit
+  simp only [indexedOfferCues,baseCueTable_exact,List.filter_filter,offerCues]
+  congr 1
+  funext row
+  simp [Bool.and_comm]
+
+def problemWithOfferCues (families : List Family) (units : List UnitPlan)
+    (baseOffers : UnitPlan → List (CuePiece × Nat))
     (indexedPieces : List (CuePiece × Nat)) (directory : Array Nat × Array (Nat × Nat))
     (fixed ceiling : Nat × Nat) : Option SharedCoverage.Problem := do
   let frames : List (Nat × Nat) := families.map fun family => match family.template.context with
@@ -5628,8 +5667,7 @@ def problemUsingCues (families : List Family) (units : List UnitPlan)
   let offers ← units.zipIdx.mapM fun (unit,index) => do
     let closure ← (closures[index]?.getD []).mapM fun id =>
       if h : id < costs.size then some (⟨id,h⟩ : Fin costs.size) else none
-    let covers ← (indexedPieces.filter fun (piece,_) => piece.baseWeight > 0 && piece.family == unit.family &&
-        unit.ranges.any (fun (a,b) => a ≤ piece.first && piece.last ≤ b)).mapM fun (_,id) => do
+    let covers ← (baseOffers unit).mapM fun (_,id) => do
       let cue ← directory.1[id]?
       if h : cue*2 < weights.size then some (⟨cue*2,h⟩ : Fin weights.size) else none
     let mut credited := covers
@@ -5650,6 +5688,21 @@ def problemUsingCues (families : List Family) (units : List UnitPlan)
             if h : cue*2+1 < weights.size then credited := ⟨cue*2+1,h⟩ :: credited
     pure ({closure,covers := credited} : SharedCoverage.Offer costs.size weights.size)
   pure {costs,weights,offers := offers.toArray,fixed,limit := ceiling}
+
+def problemUsingCues (families : List Family) (units : List UnitPlan)
+    (entries : List (CuePiece × Nat)) (directory : Array Nat × Array (Nat × Nat))
+    (fixed ceiling : Nat × Nat) : Option SharedCoverage.Problem :=
+  problemWithOfferCues families units (offerCues entries) entries directory fixed ceiling
+
+def problemUsingIndexedCues (families : List Family) (units : List UnitPlan)
+    (entries : List (CuePiece × Nat)) (directory : Array Nat × Array (Nat × Nat))
+    (fixed ceiling : Nat × Nat) : Option SharedCoverage.Problem :=
+  let table := baseCueTable entries
+  problemWithOfferCues families units (indexedOfferCues table) entries directory fixed ceiling
+
+@[csimp] theorem problem_using_indexed_cues_compiled : problemUsingCues = problemUsingIndexedCues := by
+  funext families units entries directory fixed ceiling
+  simp only [problemUsingCues,problemUsingIndexedCues,indexedOfferCues_exact]
 
 def problem (families : List Family) (units : List UnitPlan) (pieces : List CuePiece)
     (fixed ceiling : Nat × Nat) : Option SharedCoverage.Problem :=
