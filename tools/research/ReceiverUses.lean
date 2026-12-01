@@ -140,6 +140,42 @@ private def admittedOwners (cell : FilePath) (body : String) : IO (Std.HashSet S
 
 private abbrev Witnesses := Std.HashMap Key (Array ObservedFileRuns.Row)
 
+def publish (trial workspace indexFile : FilePath) (storage : Sidecar.Storage) : IO Json := do
+  let s ← PageMap.pin (trial / "work.egg")
+  let index ← IO.ofExcept (fromJson? (← json indexFile) : Except String Index)
+  unless index.source == s.head do throw (IO.userError "compiler index for another source")
+  let (runs,missing) ← ObservedFileRuns.runs (← documents s) none workspace
+  unless missing == 0 do throw (IO.userError "original source unavailable")
+  let mut rows : Witnesses := {}
+  for row in runs.flatten do
+    if row.sources.size == 1 then rows := rows.insert row.key ((rows.getD row.key #[]).push row)
+  let mut groups : Std.HashMap String (Std.HashSet ReceiverPostings.Link) := {}
+  for f in index.files do
+    for (d,r) in f.edges do
+      for a in rows.getD ⟨f.file,d.1⟩ #[] do
+        let bucket := ReceiverPostings.bucket a.owner (ReceiverPostings.page (a.sources[0]!.first-1))
+        for u in rows.getD ⟨f.file,r.1⟩ #[] do
+          let link : ReceiverPostings.Link := ⟨a.owner,a.sources[0]!,f.file,r.1,u.owner,u.sources[0]!⟩
+          groups := groups.insert bucket ((groups.getD bucket {}).insert link)
+  let path ← ReceiverPostings.path s storage
+  let authority := ReceiverPostings.authority s
+  let table ← match ← PageMap.open? path with
+    | some view => pure view
+    | none => PageMap.create path authority
+  unless table.head.authority == authority do throw (IO.userError "foreign index destination")
+  let config := (Sha256.hex (toJson index).compress.toUTF8).toUTF8
+  let _ ← PageMap.withWriter table fun w => do
+    if let some old ← w.get "context" then
+      unless old == config do throw (IO.userError "different compile context already published")
+      return
+    for (k,links) in groups do
+      let links := links.toArray.qsort (fun a b => (toJson a).compress < (toJson b).compress)
+      Persistence.Store.putChunks w k 0 (toJson links).compress.toUTF8
+    w.put "context" (some config)
+    w.put "source" (some (toJson s.head).compress.toUTF8)
+  return Json.mkObj [("source",toJson s.head),("buckets",toJson groups.size),
+    ("links",toJson (groups.values.map (·.size)).sum),("context",toJson (String.fromUTF8? config))]
+
 private def proposals (index : Index) (rows : Witnesses) (permitted : Std.HashSet String) (shown : Presentation) :=
     Id.run do
   let mut keys : Std.HashSet Key := {}
@@ -213,6 +249,12 @@ def main (args : List String) : IO Unit := do
     IO.println (toJson edges).compress
   | ["prepare",trial,workspace,buildDir,exe] =>
     IO.println (toJson (← prepare (← IO.FS.realPath trial) (← IO.FS.realPath workspace) (← IO.FS.realPath buildDir) exe)).compress
+  | ["publish",trial,workspace,indexFile,mode] =>
+    let storage ← match mode with
+      | "database" => pure Eggshell.DB.Sidecar.Storage.database
+      | "user" => pure Eggshell.DB.Sidecar.Storage.user
+      | _ => throw (IO.userError "unknown index destination")
+    IO.println (← publish (← IO.FS.realPath trial) (← IO.FS.realPath workspace) (.mk indexFile) storage).compress
   | "replay" :: trial :: workspace :: indexFile :: cells =>
     IO.println (← replay (← IO.FS.realPath trial) (← IO.FS.realPath workspace) (.mk indexFile) (cells.map System.FilePath.mk)).compress
   | _ => throw (IO.userError "expected fixture, prepare or replay")
