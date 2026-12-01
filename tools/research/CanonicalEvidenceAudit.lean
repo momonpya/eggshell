@@ -1,5 +1,6 @@
 import Eggshell.SynapseUsage
 import Eggshell.CanonicalSourceCache
+import Eggshell.CanonicalSourceDelivery
 import tools.research.OriginalEvidence
 
 open Lean System Eggshell Eggshell.Synapses Eggshell.Synapses.Extraction Eggshell.Research
@@ -54,6 +55,17 @@ def main (args : List String) : IO Unit := do
     bindings := bindings ++ (← IO.ofExcept (item.getObjValAs? (Array Binding) "origins"))
   for item in ← IO.ofExcept (trace.getObjValAs? (Array Json) "originalOutputs") do
     bindings := bindings.push (← IO.ofExcept (item.getObjValAs? Binding "binding"))
+  let byFile := ranges.foldl (fun (m : Std.HashMap File (Array Range)) range =>
+    match range.subject with
+    | .file file => m.insert file ((m.getD file #[]).push range)
+    | _ => m) {}
+  let byOwner := bindings.foldl (fun (m : Std.HashMap String (Array Binding)) b =>
+    m.insert b.owner ((m.getD b.owner #[]).push b)) {}
+  let targeted := fun (key : CanonicalSource.Key) (origins : Array CanonicalSource.Origin) =>
+    (byFile.getD key.file #[]).any (·.contains ⟨.file key.file,key.line,key.line⟩) ||
+      origins.any fun o => (byOwner.getD o.binding.owner #[]).any (containsBinding · o.binding)
+  let projected := ready.registry.store.filter fun row => targeted row.key row.origins
+  let sharedText := (⟨projected,""⟩ : CanonicalSource.Delivery.Part).render
   let shared := sharedSpellings body
   let mut report := #[]
   let mut images : Std.HashMap File (Array String) := {}
@@ -70,8 +82,7 @@ def main (args : List String) : IO Unit := do
         let some code := (images.getD file #[])[line-1]? | throw (IO.userError "range outside source")
         unless atom.code == code do throw (IO.userError "cached code differs from original")
         cached := cached.push line
-        if ranges.any (·.contains ⟨.file file,line,line⟩) ||
-            atom.origins.toArray.any (fun o => bindings.any (containsBinding · o.binding)) then
+        if targeted ⟨file,line⟩ atom.origins.toArray then
           nominated := nominated.push line
         if shared.any (fun row => row.file == file && row.number == line && row.code == code &&
             atom.origins.toArray.any (fun o => row.origins.contains
@@ -84,4 +95,6 @@ def main (args : List String) : IO Unit := do
     ("promptSha256",result.getObjValD "promptSha256"),("bodySha256",toJson hash),("payloadSha256",toJson ready.metadata.payload),
     ("rowCount",toJson ready.metadata.rows),("completeTraversal",trace.getObjValD "complete"),
     ("offerCount",toJson offers.size),("sharedSpellings",toJson shared.size),("fileAlternatives",toJson report),
+    ("allTargetedRows",toJson projected.size),("standaloneSharedChars",toJson sharedText.length),
+    ("standaloneSharedBytes",toJson sharedText.utf8ByteSize),
     ("wholePacketCoverage",result.getObjValD "coverage")]).pretty
