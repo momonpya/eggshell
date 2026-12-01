@@ -2,6 +2,12 @@
 
 ## 現在地
 
+### LLVM 2周目の題材1と、1周目の題材2で残った欠落（2026-12-01）
+
+出版104を使った2周目の題材1は、実チャットの初回本文に候補が5/5件、開発版が3/5件を配送した。候補の完走時は12.10秒、199,202トークン。診断ビルドを同時に走らせて中断した試行で少なくとも281,845トークンを消費しており、合計は481,047以上。freshは3,315,419、開発版は223,966トークンだった。候補のfresh比削減率は最大85.49%。ブラインド評価では、候補と開発版のどちらもfreshが指摘した引数順序の問題を追究しなかった。次の題材2に使う出版115には必要項目が7件ある。[3条件の実測](https://github.com/momonpya/eggshell/blob/8d41b141/docs/candidates/initial-source-block-delivery/r0-pass2-topic1-pair.json)・[回答評価](https://github.com/momonpya/eggshell/blob/d3f97a79/docs/candidates/initial-source-block-delivery/r0-pass2-topic1-review.md)・[出版の検査](https://github.com/momonpya/eggshell/blob/cc80ff6d/docs/candidates/initial-source-block-delivery/r0-pass2-topic2-input.json)
+
+1周目の題材2で欠けた4行は、履歴追加後も推薦1位のWorkから1本の辺で到達できた。引用済み原文の引数から同じ親Work配下の別ファイルの識別子を引く候補も試した。41行を加えても欠落は残り、合計120,487文字で配送上限を超えた。この候補の実装と否定結果を実験ブランチに保存した。[Work上の到達経路](https://github.com/momonpya/eggshell/blob/9ada4481/docs/candidates/initial-source-block-delivery/r0-pass1-topic2-graph-path.json)・[4条件の再生結果](https://github.com/momonpya/eggshell/tree/ab1bde69/docs/candidates/cited-work-operands)
+
 ### 新規チャットの初回本文でLLVMの保存済み原文17/17件を確認（2026-12-01）
 
 warm時に保存した原文範囲を、推薦された回答の引用と、すでに原文に現れた質問の識別子から引く候補を実フックに接続した。LLVM seedの出版69を各題材ごとに独立した新規チャット2つから照会し、必要な原文が題材順に5/5・7/7・5/5件、初回本文に入った。元のseedに完全な原文がない2項目は分母に含めていない。6回とも意味検索が完了し、8.415〜9.042秒、同一題材の本文はバイト一致した。[6回の実測](https://github.com/momonpya/eggshell/blob/9e0cbb09/docs/candidates/initial-source-block-delivery/first-hooks.json)
