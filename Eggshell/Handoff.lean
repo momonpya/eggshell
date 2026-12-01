@@ -5139,6 +5139,7 @@ structure Family where
   referenceRanks : List (Nat × Nat) := []
   referenceRanges : List (Nat × List (Nat × Nat)) := []
   synapticRanges : List (Nat × Nat × Nat) := []
+  entryScopes : List Synapses.Range := []
   outputRanges : List Synapses.Transport.OutputRange := []
   synapticUnits : List (List (Nat × Nat)) := []
   provenance : List SourceEvidence.Record := []
@@ -5624,6 +5625,7 @@ def problem (families : List Family) (units : List UnitPlan) (pieces : List CueP
   let directory := cueDirectory pieces
   let weights := directory.2.flatMap fun (base,total) => #[base,total-base]
   let indexedPieces := pieces.zipIdx
+  let scopes := (families.map (·.entryScopes)).toArray
   let offers ← units.zipIdx.mapM fun (unit,index) => do
     let closure ← (closures[index]?.getD []).mapM fun id =>
       if h : id < costs.size then some (⟨id,h⟩ : Fin costs.size) else none
@@ -5631,7 +5633,23 @@ def problem (families : List Family) (units : List UnitPlan) (pieces : List CueP
         unit.ranges.any (fun (a,b) => a ≤ piece.first && piece.last ≤ b)).mapM fun (_,id) => do
       let cue ← directory.1[id]?
       if h : cue*2 < weights.size then some (⟨cue*2,h⟩ : Fin weights.size) else none
-    pure ({closure,covers} : SharedCoverage.Offer costs.size weights.size)
+    let mut credited := covers
+    if let some part := unit.slice.shared then
+      let entries := scopes[unit.family]?.getD []
+      unless entries.isEmpty do
+        let keys := part.rows.foldl (fun seen row => seen.insert row.key) ({} : Std.HashSet Synapses.CanonicalSource.Key)
+        let complete := entries.filter fun span => match span.file? with
+          | none => false
+          | some file => span.valid && (List.range (span.last+1-span.first)).all
+              (fun offset => keys.contains ⟨file,span.first+offset⟩)
+        unless complete.isEmpty do
+          for (piece,id) in indexedPieces do
+            unless piece.family == unit.family && piece.weight > piece.baseWeight do continue
+            let some key := piece.sourceKey | continue
+            unless complete.any (fun span => span.contains ⟨.file key.file,key.line,key.line⟩) do continue
+            let cue ← directory.1[id]?
+            if h : cue*2+1 < weights.size then credited := ⟨cue*2+1,h⟩ :: credited
+    pure ({closure,covers := credited} : SharedCoverage.Offer costs.size weights.size)
   pure {costs,weights,offers := offers.toArray,fixed,limit := ceiling}
 
 def memberCovered (keys : Array String) (units : Array UnitPlan)
@@ -6004,6 +6022,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     (referenceRanks : List (Value × List (Nat × Nat)) := [])
     (referenceRanges : List (Value × List (Nat × List (Nat × Nat))) := [])
     (synapticRanges : List (Value × List (Nat × Nat × Nat)) := [])
+    (entryScopes : Std.HashMap Value (List Synapses.Range) := {})
     (outputRanges : List (Value × List Synapses.Transport.OutputRange) := [])
     (synapticBundles : Array Synapses.Bundles.Projected := #[])
     (canonicalRows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow) := {}) : Option Handoff :=
@@ -6213,6 +6232,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
             referenceRanks := ranks
             referenceRanges := ranges
             synapticRanges := (synapticRanges.find? (·.1 == owner.relation)).map Prod.snd |>.getD []
+            entryScopes := entryScopes.getD owner.relation []
             outputRanges := (outputRanges.find? (·.1 == owner.relation)).map Prod.snd |>.getD []
             synapticUnits := synapticBundles.toList.flatMap fun bundle =>
               bundle.members.toList.flatMap fun member => member.choices.toList.filterMap fun bound =>
@@ -7755,6 +7775,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
         pure (!advisoryOwnerAllowed referenceQuery delivered (← source.advisoryPositions owner))
     else pure []
   let mut graphRanges := synaptic.ranges
+  let mut entryScopes : Std.HashMap Value (List Synapses.Range) := {}
   if recommendation && evidence.isNone && !enforce && synaptic.complete then
     let scopes ← Synapses.ObservedBlocks.citedEntries source.synaptic synaptic allowed
     if !scopes.isEmpty then
@@ -7762,7 +7783,8 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       for owner in synapticOwners do
         let relation := owner.original.relation
         if let some ranges := scopes[(owner.database,relationKey relation)]? then
-          extras := extras.insert relation (ranges ++ extras.getD relation [])
+          extras := extras.insert relation (ranges.map (·.cue) ++ extras.getD relation [])
+          entryScopes := entryScopes.insert relation ((ranges.map (·.source) ++ entryScopes.getD relation []).eraseDups)
       graphRanges := graphRanges.map fun (relation,ranges) =>
         let extra := (extras.getD relation []).eraseDups.mergeSort fun (p,a,b) (q,c,d) =>
           p < q || (p == q && (a < c || (a == c && b ≤ d)))
@@ -7788,6 +7810,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (referenceRanks := referenceRanks)
     (referenceRanges := referenceRanges)
     (synapticRanges := graphRanges)
+    (entryScopes := entryScopes)
     (outputRanges := synaptic.outputRanges)
     (synapticBundles := synapticBundles)
     (canonicalRows := canonicalRows)

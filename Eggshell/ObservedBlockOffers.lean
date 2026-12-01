@@ -19,6 +19,10 @@ structure Owner where
 
 abbrev Owners := Std.HashMap (String × String) Owner
 
+structure EntryScope where
+  source : Range
+  cue : Nat × Nat × Nat
+
 /-- A single observed read must carry every line of the block in order.
 The returned scalar interval is a ranking hint for that same read. -/
 def observedExtent? (rows : Array StoredRow) (origin : Origin) : Option (Nat × Nat) := do
@@ -38,7 +42,7 @@ Look up its shortest complete nontrivial block at the pinned publication.
 Only owners already admitted from this DB can receive the additional cue. -/
 def citedEntries (sources : Array Recommend.Prepared) (plan : Transport.Plan)
     (allowed : Std.HashSet (String × String)) :
-    IO (Std.HashMap (String × String) (List (Nat × Nat × Nat))) := do
+    IO (Std.HashMap (String × String) (List EntryScope)) := do
   let mut found := {}
   for (source,result) in sources.zip plan.results do
     let some cache := source.canonical | continue
@@ -59,7 +63,8 @@ def citedEntries (sources : Array Recommend.Prepared) (plan : Transport.Plan)
         let owner := (db,origin.binding.owner)
         unless origin.binding.database == db && allowed.contains owner do continue
         if let some (start,stop) := observedExtent? original.rows origin then
-          found := found.insert owner ((priority,start,stop) :: found.getD owner [])
+          let entry := {source := ⟨.file key.file,key.line,last⟩, cue := (priority,start,stop) : EntryScope}
+          found := found.insert owner (entry :: found.getD owner [])
   return found
 
 structure Offers where

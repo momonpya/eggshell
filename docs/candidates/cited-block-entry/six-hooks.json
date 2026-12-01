@@ -1,0 +1,318 @@
+{
+  "stages": [
+    {
+      "pass": 1,
+      "topic": 1,
+      "revision": 69,
+      "sourceRoot": "473e37fe59ba05e814fdc2cf4622ade44ce6fa972f587c05503ea9c18ad18a76",
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "matched": true,
+      "inputs": {
+        "nomination": "374b15ccd36a48b10ae26bfcba09a198eb03e1a6b5fda82a90579907c109c33a",
+        "orderedOffers": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+        "canonical": "a7fc8ef6a75eb8726b81bab57aba2b6b9ff8f3bb42beb72e53a26c8e3188da6c"
+      },
+      "parent": {
+        "delivered": 5,
+        "eligible": 5,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "bodyMatchedParent": true,
+      "candidate": {
+        "answerModelCalls": 0,
+        "bodySha256": "648fce1663d8d8b2fe3656541f75257802e8300f159639d122d636b51663fda8",
+        "bytes": 119924,
+        "coverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 8439,
+        "runtimeSha256": "6c585fb8c6c373116eaa96bfd271e8180c0bde5484b1cafa9080613cb512017e",
+        "semantic": "completed",
+        "topic": 1,
+        "warmRequests": 0,
+        "withinDeadline": true
+      },
+      "graph": {
+        "complete": false,
+        "admittedOffers": 0,
+        "entryScopes": null
+      }
+    },
+    {
+      "pass": 1,
+      "topic": 2,
+      "revision": 81,
+      "sourceRoot": "47b961c5f42631dc5ad7ddceff7559585fd75ca809b8f145b7c78e59b1fe52d6",
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "matched": true,
+      "inputs": {
+        "nomination": "4611ab8aa481fb534c5a8b9f01802294373d24bec1453ebeecc3ad5227041932",
+        "orderedOffers": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+        "canonical": "cbb568a118197770dc9c83f77faa613e4677ac4719d5073dc1856b1c32c95f28"
+      },
+      "parent": {
+        "delivered": 6,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "dumpmachine-reports-toolchain-triple"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "bodyMatchedParent": true,
+      "candidate": {
+        "answerModelCalls": 0,
+        "bodySha256": "7bd49d5e41a98ad5b6aac0cec16c246228ae242598d8c38aceb9478ad128db09",
+        "bytes": 115810,
+        "coverage": {
+          "delivered": 6,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "dumpmachine-reports-toolchain-triple"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "elapsedMs": 9007,
+        "runtimeSha256": "6c585fb8c6c373116eaa96bfd271e8180c0bde5484b1cafa9080613cb512017e",
+        "semantic": "completed",
+        "topic": 2,
+        "warmRequests": 0,
+        "withinDeadline": true
+      },
+      "graph": {
+        "complete": false,
+        "admittedOffers": 0,
+        "entryScopes": null
+      }
+    },
+    {
+      "pass": 1,
+      "topic": 3,
+      "revision": 87,
+      "sourceRoot": "fc30f4d5f38dc4463b5759e9d9f93c34083914f848229fd46f53215b1814d4b3",
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "matched": true,
+      "inputs": {
+        "nomination": "8931548a56778df500e43f6ba07ebcd5ef303779d82221bb27878ac5654575b3",
+        "orderedOffers": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+        "canonical": "04b8ff0bd17ad7472efe92bc4502acacbe85167d3ac042c7f5020c3af94608c7"
+      },
+      "parent": {
+        "delivered": 5,
+        "eligible": 5,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action",
+          "frontend-job-construction"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "bodyMatchedParent": true,
+      "candidate": {
+        "answerModelCalls": 0,
+        "bodySha256": "6db8466cd0746410917c001ad3cd69659d69ea1c5a5fce3d1689d04ce30f5957",
+        "bytes": 113100,
+        "coverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [
+            "syntax-only-no-output-action",
+            "frontend-job-construction"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 9719,
+        "runtimeSha256": "6c585fb8c6c373116eaa96bfd271e8180c0bde5484b1cafa9080613cb512017e",
+        "semantic": "completed",
+        "topic": 3,
+        "warmRequests": 0,
+        "withinDeadline": true
+      },
+      "graph": {
+        "complete": false,
+        "admittedOffers": 0,
+        "entryScopes": null
+      }
+    },
+    {
+      "pass": 2,
+      "topic": 1,
+      "revision": 104,
+      "sourceRoot": "8a718e4d2ea30ca76b34e5a503bad7fad540dbf4daaefad937e6f6f1d90ac9e3",
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "matched": true,
+      "inputs": {
+        "nomination": "af34978f486e044644b39f6f60b0c6d3c0de9e04fb4215b0f6d88e744434fe03",
+        "orderedOffers": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+        "canonical": "4b2f06be0decedd3f632ed36bbcb872fba7e62bbe36e572af53dccf682a019b1"
+      },
+      "parent": {
+        "delivered": 5,
+        "eligible": 5,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "bodyMatchedParent": true,
+      "candidate": {
+        "answerModelCalls": 0,
+        "bodySha256": "e76c1266325ff2556709968c15d041ec2033cd12235fbd7459d271de4935fbb1",
+        "bytes": 113481,
+        "coverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 12011,
+        "runtimeSha256": "6c585fb8c6c373116eaa96bfd271e8180c0bde5484b1cafa9080613cb512017e",
+        "semantic": "completed",
+        "topic": 1,
+        "warmRequests": 0,
+        "withinDeadline": true
+      },
+      "graph": {
+        "complete": false,
+        "admittedOffers": 0,
+        "entryScopes": null
+      }
+    },
+    {
+      "pass": 2,
+      "topic": 2,
+      "revision": 115,
+      "sourceRoot": "fdc8942fed11895dfd4cadb63a631ced361bbc35677a6b973cf2b431ba4e0ff9",
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "matched": true,
+      "inputs": {
+        "nomination": "e759d65b0ed2a9d698c9fc4adfee51c64836d638466d3241edcd0312c8f7f6b1",
+        "orderedOffers": "177d12c5c885b8d0fd84cdb6cfd943a62abe1f4b44911f1d5cad421d08667327",
+        "canonical": "4b2f06be0decedd3f632ed36bbcb872fba7e62bbe36e572af53dccf682a019b1"
+      },
+      "parent": {
+        "delivered": 6,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "dumpmachine-reports-toolchain-triple"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "bodyMatchedParent": false,
+      "candidate": {
+        "answerModelCalls": 0,
+        "bodySha256": "ae13ad67a62fba5b001fbb6d0749fd166c0a6c946144fded3e634baa922c36b0",
+        "bytes": 118467,
+        "coverage": {
+          "delivered": 6,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "dumpmachine-reports-toolchain-triple"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "elapsedMs": 17754,
+        "runtimeSha256": "6c585fb8c6c373116eaa96bfd271e8180c0bde5484b1cafa9080613cb512017e",
+        "semantic": "completed",
+        "topic": 2,
+        "warmRequests": 0,
+        "withinDeadline": true
+      },
+      "graph": {
+        "complete": true,
+        "admittedOffers": 321,
+        "entryScopes": {
+          "extents": 35,
+          "owners": 16
+        }
+      }
+    },
+    {
+      "pass": 2,
+      "topic": 3,
+      "revision": 116,
+      "sourceRoot": "cadb9a01c917d15093dc12ee039e25a1b0e46d6e66a5ad28b53e209dfad2da61",
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "matched": true,
+      "inputs": {
+        "nomination": "28a777d1daa32d261575525e470363eea7b8e19f0061523be197a30c92d2622d",
+        "orderedOffers": "be2c57c00f9c96d4e794d88f980bd7cd89407f68cb550cc649e2e9bc45202299",
+        "canonical": "4b2f06be0decedd3f632ed36bbcb872fba7e62bbe36e572af53dccf682a019b1"
+      },
+      "parent": {
+        "delivered": 5,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "syntax-only-no-output-action"
+          ],
+          [
+            "frontend-job-construction"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "bodyMatchedParent": false,
+      "candidate": {
+        "answerModelCalls": 0,
+        "bodySha256": "f64a7f86da18df3484da750510547023e3510567fb5208beeb8776b17177760f",
+        "bytes": 118365,
+        "coverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 18464,
+        "runtimeSha256": "6c585fb8c6c373116eaa96bfd271e8180c0bde5484b1cafa9080613cb512017e",
+        "semantic": "completed",
+        "topic": 3,
+        "warmRequests": 0,
+        "withinDeadline": true
+      },
+      "graph": {
+        "complete": true,
+        "admittedOffers": 335,
+        "entryScopes": {
+          "extents": 35,
+          "owners": 16
+        }
+      }
+    }
+  ],
+  "eligible": 36,
+  "parentDelivered": 32,
+  "candidateDelivered": 34
+}

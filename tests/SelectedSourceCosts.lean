@@ -31,3 +31,17 @@ def main : IO Unit := do
     unless SharedCoverage.cost p selected == (body.length,body.utf8ByteSize) do
       throw (IO.userError s!"wire and planner cost differ for subset {mask}")
   IO.println "All 16 selections match the rendered character and UTF-8 byte counts."
+  let entry : Range := ⟨.file file,1,2⟩
+  let candidates := [#[row file 1 "R"], #[row file 1 "R",row other 2 "R"],
+    #[row file 1 "R",row file 2 "R"]]
+  let family := {family with entryScopes := [entry], cached := candidates.toArray.flatten}
+  let choices := candidates.map fun rows =>
+    ({family := 0,slice := {slice with shared := some {rows}},ranges := []} : SharedRangeAdapter.UnitPlan)
+  let pieces := [1,2].map fun n =>
+    ({family := 0,first := n,last := n+1,baseWeight := 0,weight := 1,
+      sourceKey := some ⟨file,n⟩} : SharedRangeAdapter.CuePiece)
+  let some p := SharedRangeAdapter.problem [family] choices pieces (0,0) (120000,480000) |
+    throw (IO.userError "missing scope fixture")
+  let benefits := (List.finRange p.offers.size).map (fun i => SharedCoverage.benefit p [i])
+  unless benefits == [0,0,2] do throw (IO.userError s!"incorrect scope benefits: {benefits}")
+  IO.println "Only a complete same-file scope earned its entry evidence."
