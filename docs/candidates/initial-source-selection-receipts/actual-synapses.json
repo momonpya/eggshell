@@ -1,0 +1,110 @@
+{
+  "candidate": "8030cdcf",
+  "source": "actual UserPromptSubmit joined by session, turn, published bytes and SHA-256",
+  "cases": [
+    {
+      "pass": 1,
+      "topic": 1,
+      "bodySha256": "648fce1663d8d8b2fe3656541f75257802e8300f159639d122d636b51663fda8",
+      "inputs": [
+        {
+          "available": true,
+          "complete": false,
+          "requests": 239,
+          "facts": 608,
+          "bytes": 420790,
+          "failure": null,
+          "admittedOffers": 0
+        }
+      ],
+      "admittedOffers": 0,
+      "bundles": 0,
+      "observedBlocks": {
+        "added": true,
+        "citationOffers": 8,
+        "incompleteAnswers": 0,
+        "linkedAnswers": 1,
+        "literalOffers": 0,
+        "visibleRows": 1590
+      }
+    },
+    {
+      "pass": 1,
+      "topic": 2,
+      "bodySha256": "7bd49d5e41a98ad5b6aac0cec16c246228ae242598d8c38aceb9478ad128db09",
+      "inputs": [
+        {
+          "available": true,
+          "complete": false,
+          "requests": 256,
+          "facts": 614,
+          "bytes": 424384,
+          "failure": null,
+          "admittedOffers": 0
+        }
+      ],
+      "admittedOffers": 0,
+      "bundles": 0,
+      "observedBlocks": {
+        "added": true,
+        "citationOffers": 6,
+        "incompleteAnswers": 0,
+        "linkedAnswers": 1,
+        "literalOffers": 0,
+        "visibleRows": 1426
+      }
+    },
+    {
+      "pass": 1,
+      "topic": 3,
+      "bodySha256": "6db8466cd0746410917c001ad3cd69659d69ea1c5a5fce3d1689d04ce30f5957",
+      "inputs": [
+        {
+          "available": true,
+          "complete": false,
+          "requests": 256,
+          "facts": 628,
+          "bytes": 432097,
+          "failure": null,
+          "admittedOffers": 0
+        }
+      ],
+      "admittedOffers": 0,
+      "bundles": 0,
+      "observedBlocks": {
+        "added": true,
+        "citationOffers": 8,
+        "incompleteAnswers": 0,
+        "linkedAnswers": 2,
+        "literalOffers": 12,
+        "visibleRows": 1280
+      }
+    },
+    {
+      "pass": 2,
+      "topic": 1,
+      "bodySha256": "e76c1266325ff2556709968c15d041ec2033cd12235fbd7459d271de4935fbb1",
+      "inputs": [
+        {
+          "available": true,
+          "complete": false,
+          "requests": 220,
+          "facts": 684,
+          "bytes": 454158,
+          "failure": null,
+          "admittedOffers": 0
+        }
+      ],
+      "admittedOffers": 0,
+      "bundles": 0,
+      "observedBlocks": {
+        "added": true,
+        "citationOffers": 10,
+        "incompleteAnswers": 0,
+        "linkedAnswers": 3,
+        "literalOffers": 0,
+        "visibleRows": 1244
+      }
+    }
+  ]
+}
