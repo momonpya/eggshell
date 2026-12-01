@@ -1,0 +1,793 @@
+{
+  "implementation": "a5a1e36b",
+  "scope": "Three independent native first hooks on publication 66. Two admissible original reads may corroborate the same project file fingerprint and line. The authoritative response, original row bytes and declared read origins were independently verified for each budgeted evidence frame. No answering model.",
+  "budgetChars": 120000,
+  "actual": [
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "dfa97f57f76c969c47b766e8c37ad595a61cb8c838c2d5756e8ce7b9f0eeb51f",
+      "bytes": 119945,
+      "coverage": {
+        "delivered": 4,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 14809,
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "rep": "0",
+      "runtimeSha256": "d5d727941e9f77775d465803d5ed9b9ea65b6f7d5dda7ed23c6871c65f4ae6c0",
+      "semantic": "completed",
+      "sourceRoot": "ffa5cecbb4afc34c9ce78e44a5aea587605485375c4a2f29b9aa48fcbc665cb5",
+      "topic": 1,
+      "warmRequests": 0,
+      "withinDeadline": true
+    },
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "d18082e4a7f63b90bf050c6f9d8f31337ec0bf6ba23d3e2ff596de5695ec8356",
+      "bytes": 119947,
+      "coverage": {
+        "delivered": 6,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "tracked-input-language"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "elapsedMs": 14438,
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "rep": "0",
+      "runtimeSha256": "d5d727941e9f77775d465803d5ed9b9ea65b6f7d5dda7ed23c6871c65f4ae6c0",
+      "semantic": "completed",
+      "sourceRoot": "ffa5cecbb4afc34c9ce78e44a5aea587605485375c4a2f29b9aa48fcbc665cb5",
+      "topic": 2,
+      "warmRequests": 0,
+      "withinDeadline": true
+    },
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "3361a938212885393bdd0eebcef6933bff8ada74701fccbfd95444af02088efc",
+      "bytes": 119939,
+      "coverage": {
+        "delivered": 2,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "syntax-only-compile-cutoff"
+          ],
+          [
+            "trailing-language-warning"
+          ],
+          [
+            "syntax-only-no-output-action"
+          ],
+          [
+            "frontend-job-construction"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "elapsedMs": 14881,
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "rep": "0",
+      "runtimeSha256": "d5d727941e9f77775d465803d5ed9b9ea65b6f7d5dda7ed23c6871c65f4ae6c0",
+      "semantic": "completed",
+      "sourceRoot": "ffa5cecbb4afc34c9ce78e44a5aea587605485375c4a2f29b9aa48fcbc665cb5",
+      "topic": 3,
+      "warmRequests": 0,
+      "withinDeadline": true
+    }
+  ],
+  "selection": [
+    {
+      "chars": 45582,
+      "fitted": true,
+      "included": true,
+      "nominatedReads": 8,
+      "otherOwnerRows": 0,
+      "rows": 960
+    },
+    {
+      "chars": 49489,
+      "fitted": true,
+      "included": true,
+      "nominatedReads": 8,
+      "otherOwnerRows": 0,
+      "rows": 1046
+    },
+    {
+      "chars": 35117,
+      "fitted": true,
+      "included": true,
+      "nominatedReads": 8,
+      "otherOwnerRows": 0,
+      "rows": 749
+    }
+  ],
+  "samePrimaryCoordinates": [
+    true,
+    true,
+    true
+  ],
+  "ownerJoinFrames": [
+    {
+      "actual": {
+        "delivered": 4,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "bodySha256": "24208d6ab06ad4c7cda31651f5ab1c9e43e5dc3614c647d0461a86f9d4e1f63f",
+      "coordinatesSha256": "adaa2dcd3cb60fb344c89ea0702f0cee97ee7b9269dab0d997a1f84fde1bf46a",
+      "direct": {
+        "delivered": 2,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "frameSha256": "aae4f699fb478ae0b771c5004ddddb0f8174f6b0eb65b7945c49efc8a2f7c22b",
+      "items": [
+        {
+          "alternatives": [
+            {
+              "inFrame": 0,
+              "lines": 6
+            }
+          ],
+          "items": [
+            "toolchain-cache-key"
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "inFrame": 8,
+              "lines": 8
+            }
+          ],
+          "items": [
+            "tracked-input-language"
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "inFrame": 0,
+              "lines": 9
+            }
+          ],
+          "items": [
+            "complete-hlsl-branch-scope"
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "inFrame": 5,
+              "lines": 5
+            }
+          ],
+          "items": [
+            "trailing-language-warning"
+          ]
+        }
+      ],
+      "topic": 1,
+      "verifiedRows": 960
+    },
+    {
+      "actual": {
+        "delivered": 6,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "tracked-input-language"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "bodySha256": "942c8df8dc11184c810868a102075906f18c320c5fbea0a97988f13c5234363f",
+      "coordinatesSha256": "f3d10ecdba954f074302c192350d8a6f9f5a32351a5fddd0091e5c11b4168300",
+      "direct": {
+        "delivered": 5,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "dumpmachine-reports-toolchain-triple"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "frameSha256": "a45a4ad6b50b0b7ab16036fa584d2b4df0e8ea8204d65f740bcb9f9877e8a1a2",
+      "items": [
+        {
+          "alternatives": [
+            {
+              "inFrame": 6,
+              "lines": 6
+            }
+          ],
+          "items": [
+            "toolchain-cache-key"
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "inFrame": 0,
+              "lines": 8
+            }
+          ],
+          "items": [
+            "tracked-input-language"
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "inFrame": 9,
+              "lines": 9
+            }
+          ],
+          "items": [
+            "complete-hlsl-branch-scope"
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "inFrame": 17,
+              "lines": 17
+            }
+          ],
+          "items": [
+            "mode-before-parse-and-config"
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "inFrame": 19,
+              "lines": 19
+            }
+          ],
+          "items": [
+            "clang-cl-pass-through-reparse"
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "inFrame": 0,
+              "lines": 4
+            }
+          ],
+          "items": [
+            "dumpmachine-reports-toolchain-triple"
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "inFrame": 2,
+              "lines": 2
+            }
+          ],
+          "items": [
+            "default-toolchain-selection"
+          ]
+        }
+      ],
+      "topic": 2,
+      "verifiedRows": 1046
+    },
+    {
+      "actual": {
+        "delivered": 1,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "syntax-only-compile-cutoff"
+          ],
+          [
+            "trailing-language-warning"
+          ],
+          [
+            "syntax-only-no-output-action"
+          ],
+          [
+            "frontend-job-construction"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "bodySha256": "4863e32fee713aebadc040fc325895d9b7d4496faf383b4943913d540bfc0088",
+      "coordinatesSha256": "cb58e9a66044242db20eefc0a496102f4866b5dba5c5d3b3bd61a666248b1736",
+      "direct": {
+        "delivered": 1,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "syntax-only-compile-cutoff"
+          ],
+          [
+            "trailing-language-warning"
+          ],
+          [
+            "syntax-only-no-output-action"
+          ],
+          [
+            "frontend-job-construction"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "frameSha256": "d372561247ba1c7d56a585487c36981d05c6beacd17e5affebfdc669c38c0101",
+      "items": [
+        {
+          "alternatives": [
+            {
+              "inFrame": 0,
+              "lines": 6
+            }
+          ],
+          "items": [
+            "toolchain-cache-key"
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "inFrame": 0,
+              "lines": 9
+            }
+          ],
+          "items": [
+            "complete-hlsl-branch-scope"
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "inFrame": 2,
+              "lines": 2
+            }
+          ],
+          "items": [
+            "default-toolchain-selection"
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "inFrame": 0,
+              "lines": 12
+            }
+          ],
+          "items": [
+            "syntax-only-compile-cutoff"
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "inFrame": 0,
+              "lines": 5
+            }
+          ],
+          "items": [
+            "trailing-language-warning"
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "inFrame": 0,
+              "lines": 2
+            }
+          ],
+          "items": [
+            "syntax-only-no-output-action"
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "inFrame": 0,
+              "lines": 1
+            }
+          ],
+          "items": [
+            "frontend-job-construction"
+          ]
+        }
+      ],
+      "topic": 3,
+      "verifiedRows": 749
+    }
+  ],
+  "coordinateJoinFrames": [
+    {
+      "actual": {
+        "delivered": 4,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "bodySha256": "dfa97f57f76c969c47b766e8c37ad595a61cb8c838c2d5756e8ce7b9f0eeb51f",
+      "coordinatesSha256": "adaa2dcd3cb60fb344c89ea0702f0cee97ee7b9269dab0d997a1f84fde1bf46a",
+      "direct": {
+        "delivered": 2,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "frameSha256": "3d45e190347035c7b8f4ec21493be5340e7ca006b6ef67bb14f5b57f0f43f539",
+      "items": [
+        {
+          "alternatives": [
+            {
+              "inFrame": 0,
+              "lines": 6
+            }
+          ],
+          "items": [
+            "toolchain-cache-key"
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "inFrame": 8,
+              "lines": 8
+            }
+          ],
+          "items": [
+            "tracked-input-language"
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "inFrame": 0,
+              "lines": 9
+            }
+          ],
+          "items": [
+            "complete-hlsl-branch-scope"
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "inFrame": 5,
+              "lines": 5
+            }
+          ],
+          "items": [
+            "trailing-language-warning"
+          ]
+        }
+      ],
+      "topic": 1,
+      "verifiedRows": 960
+    },
+    {
+      "actual": {
+        "delivered": 6,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "tracked-input-language"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "bodySha256": "d18082e4a7f63b90bf050c6f9d8f31337ec0bf6ba23d3e2ff596de5695ec8356",
+      "coordinatesSha256": "f3d10ecdba954f074302c192350d8a6f9f5a32351a5fddd0091e5c11b4168300",
+      "direct": {
+        "delivered": 5,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "dumpmachine-reports-toolchain-triple"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "frameSha256": "6e6e9c552c2976913555a0a33312c456b5c665f3991bac3826815d9c01d09d3a",
+      "items": [
+        {
+          "alternatives": [
+            {
+              "inFrame": 6,
+              "lines": 6
+            }
+          ],
+          "items": [
+            "toolchain-cache-key"
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "inFrame": 0,
+              "lines": 8
+            }
+          ],
+          "items": [
+            "tracked-input-language"
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "inFrame": 9,
+              "lines": 9
+            }
+          ],
+          "items": [
+            "complete-hlsl-branch-scope"
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "inFrame": 17,
+              "lines": 17
+            }
+          ],
+          "items": [
+            "mode-before-parse-and-config"
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "inFrame": 19,
+              "lines": 19
+            }
+          ],
+          "items": [
+            "clang-cl-pass-through-reparse"
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "inFrame": 0,
+              "lines": 4
+            }
+          ],
+          "items": [
+            "dumpmachine-reports-toolchain-triple"
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "inFrame": 2,
+              "lines": 2
+            }
+          ],
+          "items": [
+            "default-toolchain-selection"
+          ]
+        }
+      ],
+      "topic": 2,
+      "verifiedRows": 1046
+    },
+    {
+      "actual": {
+        "delivered": 2,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "syntax-only-compile-cutoff"
+          ],
+          [
+            "trailing-language-warning"
+          ],
+          [
+            "syntax-only-no-output-action"
+          ],
+          [
+            "frontend-job-construction"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "bodySha256": "3361a938212885393bdd0eebcef6933bff8ada74701fccbfd95444af02088efc",
+      "coordinatesSha256": "cb58e9a66044242db20eefc0a496102f4866b5dba5c5d3b3bd61a666248b1736",
+      "direct": {
+        "delivered": 1,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "syntax-only-compile-cutoff"
+          ],
+          [
+            "trailing-language-warning"
+          ],
+          [
+            "syntax-only-no-output-action"
+          ],
+          [
+            "frontend-job-construction"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "frameSha256": "44dbdd318220be745b375e63639db7ebb6ed2682341c1e09b61f60d6a7385208",
+      "items": [
+        {
+          "alternatives": [
+            {
+              "inFrame": 0,
+              "lines": 6
+            }
+          ],
+          "items": [
+            "toolchain-cache-key"
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "inFrame": 0,
+              "lines": 9
+            }
+          ],
+          "items": [
+            "complete-hlsl-branch-scope"
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "inFrame": 2,
+              "lines": 2
+            }
+          ],
+          "items": [
+            "default-toolchain-selection"
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "inFrame": 0,
+              "lines": 12
+            }
+          ],
+          "items": [
+            "syntax-only-compile-cutoff"
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "inFrame": 0,
+              "lines": 5
+            }
+          ],
+          "items": [
+            "trailing-language-warning"
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "inFrame": 0,
+              "lines": 2
+            }
+          ],
+          "items": [
+            "syntax-only-no-output-action"
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "inFrame": 0,
+              "lines": 1
+            }
+          ],
+          "items": [
+            "frontend-job-construction"
+          ]
+        }
+      ],
+      "topic": 3,
+      "verifiedRows": 749
+    }
+  ]
+}

@@ -155,6 +155,9 @@ lean_exe synapse_output_delivery_tests where
 lean_exe source_block_completion where
   root := `tools.research.SourceBlockCompletion
 
+lean_exe direct_frame_coverage where
+  root := `tools.research.DirectFrameCoverage
+
 lean_exe source_block_publication_tests where
   root := `tests.SourceBlockPublicationTests
 
