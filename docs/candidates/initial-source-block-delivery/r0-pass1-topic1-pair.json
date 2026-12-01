@@ -39,5 +39,47 @@
     "protocolPassed": true
   },
   "savedTokens": 1254736,
-  "reductionPercent": 73.0562086388657
+  "reductionPercent": 73.0562086388657,
+  "development": {
+    "total": {
+      "cachedInputTokens": 645760,
+      "inputTokens": 736583,
+      "outputTokens": 9922,
+      "reasoningOutputTokens": 7635,
+      "totalTokens": 746505
+    },
+    "observedInclusiveTokens": 746505,
+    "hookCount": 25,
+    "hookFailures": [],
+    "terminalStatus": "completed",
+    "answerSha256": "04683b57bdf9e85f79bcb88561da5eee0b11e2ca82679caae2615cf432f48449",
+    "protocolPassed": true,
+    "initialBodyMatched": true,
+    "firstHook": {
+      "bytes": 104532,
+      "elapsedMs": 7943,
+      "event": "userPromptSubmit",
+      "sha256": "022634cd0f6370340e14b22b2f3cb263ad5fa64b35ad2d87e576eb04e7732c40",
+      "status": "completed"
+    },
+    "initialEvidence": {
+      "delivered": 3,
+      "eligible": 5,
+      "initiallyUnavailable": [],
+      "missing": [
+        [
+          "input-language-predicate"
+        ],
+        [
+          "trailing-language-warning"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "runtimeSha256": "fafae7b8820d9ced2e4598a5b25ed1297da98b4b8dd1dcc0cf7188071ba27efc",
+    "sampledPeakKiB": 2364416
+  },
+  "developmentReductionVsFreshPercent": 56.53521933701078,
+  "candidateReductionVsDevelopmentPercent": 38.01006021393025
 }
