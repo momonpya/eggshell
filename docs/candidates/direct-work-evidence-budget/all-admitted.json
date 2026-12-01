@@ -1,0 +1,112 @@
+{
+  "implementation": "3ed4e13b",
+  "scope": "Native first hooks on publication 66, one new chat per question. Source rows from the direct support of all nominated Work. No answer model.",
+  "budgetChars": 120000,
+  "actual": [
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "686a5a6f012134e9aa12248dc1b3b1112bc02524705c95519575c47cbd64b5e5",
+      "bytes": 119922,
+      "coverage": {
+        "delivered": 4,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 21030,
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "rep": "0",
+      "runtimeSha256": "e9a9f0b4f95325a102894d0f717b5d186bc8a1b86121085ecd06989f8961250b",
+      "semantic": "completed",
+      "sourceRoot": "ffa5cecbb4afc34c9ce78e44a5aea587605485375c4a2f29b9aa48fcbc665cb5",
+      "topic": 1,
+      "warmRequests": 0,
+      "withinDeadline": true
+    },
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "ae92edf0af608809c9de0d5d9e3623cad834363ff7200aacc0bb561021c98b25",
+      "bytes": 119950,
+      "coverage": {
+        "delivered": 6,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "dumpmachine-reports-toolchain-triple"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "elapsedMs": 21064,
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "rep": "0",
+      "runtimeSha256": "e9a9f0b4f95325a102894d0f717b5d186bc8a1b86121085ecd06989f8961250b",
+      "semantic": "completed",
+      "sourceRoot": "ffa5cecbb4afc34c9ce78e44a5aea587605485375c4a2f29b9aa48fcbc665cb5",
+      "topic": 2,
+      "warmRequests": 0,
+      "withinDeadline": true
+    },
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "c1be30b8dfc2507d62784c216e306690c8c34c5e72ce43d96f28fcba98ea21a3",
+      "bytes": 119937,
+      "coverage": {
+        "delivered": 3,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "syntax-only-compile-cutoff"
+          ],
+          [
+            "syntax-only-no-output-action"
+          ],
+          [
+            "frontend-job-construction"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "elapsedMs": 21683,
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "rep": "0",
+      "runtimeSha256": "e9a9f0b4f95325a102894d0f717b5d186bc8a1b86121085ecd06989f8961250b",
+      "semantic": "completed",
+      "sourceRoot": "ffa5cecbb4afc34c9ce78e44a5aea587605485375c4a2f29b9aa48fcbc665cb5",
+      "topic": 3,
+      "warmRequests": 0,
+      "withinDeadline": true
+    }
+  ],
+  "selection": [
+    {
+      "chars": 119184,
+      "fitted": false,
+      "included": false,
+      "rows": 2215
+    },
+    {
+      "chars": 119184,
+      "fitted": false,
+      "included": false,
+      "rows": 2215
+    },
+    {
+      "chars": 119184,
+      "fitted": false,
+      "included": false,
+      "rows": 2215
+    }
+  ]
+}
