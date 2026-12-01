@@ -1,0 +1,115 @@
+{
+  "candidate": "8030cdcf",
+  "arm": "reference",
+  "repetition": 0,
+  "pass": 2,
+  "topic": 2,
+  "revision": 115,
+  "sourceRoot": "fdc8942fed11895dfd4cadb63a631ced361bbc35677a6b973cf2b431ba4e0ff9",
+  "runtimeSha256": "3e97d0ff7aa1716da57fef7a8d9a6d5ef700642fbd2c9fe0d646480d4ea8246e",
+  "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+  "bytes": 114134,
+  "coverage": {
+    "delivered": 0,
+    "eligible": 7,
+    "initiallyUnavailable": [],
+    "missing": [
+      [
+        "toolchain-cache-key"
+      ],
+      [
+        "tracked-input-language"
+      ],
+      [
+        "complete-hlsl-branch-scope"
+      ],
+      [
+        "mode-before-parse-and-config"
+      ],
+      [
+        "clang-cl-pass-through-reparse"
+      ],
+      [
+        "dumpmachine-reports-toolchain-triple"
+      ],
+      [
+        "default-toolchain-selection"
+      ]
+    ],
+    "targetMet": false,
+    "targetPercent": 98
+  },
+  "hashEncoding": "SHA-256 of jq -cS output with one trailing newline for the three input hashes. Body and published hashes use exact bytes.",
+  "actual": {
+    "publishedSha256": "ee42b55239e03e400c12ab51dfcfee71ff2472b99d463614e40d8859288e14b5",
+    "bodySha256": "c917da8482613dc944739e70f18a4e6efbeb8620c9a96d97c2eec6c88e5ed43c",
+    "orderedOffersSha256": "177d12c5c885b8d0fd84cdb6cfd943a62abe1f4b44911f1d5cad421d08667327",
+    "canonicalInputSha256": "4b2f06be0decedd3f632ed36bbcb872fba7e62bbe36e572af53dccf682a019b1",
+    "nominationSha256": "e759d65b0ed2a9d698c9fc4adfee51c64836d638466d3241edcd0312c8f7f6b1",
+    "complete": true,
+    "offers": 321,
+    "bundles": 145,
+    "traversal": [
+      {
+        "complete": true,
+        "facts": 462,
+        "requests": 228,
+        "indexRevision": 56,
+        "usageRevision": 21
+      }
+    ],
+    "canonical": [
+      [
+        "a76841f3c76f2ed87b5b24704a7f71ce7bbe269d5f492477147da9cd3336eadc",
+        [
+          6593,
+          null
+        ]
+      ]
+    ],
+    "directBlockCounts": {
+      "added": true,
+      "citationOffers": 8,
+      "incompleteAnswers": 0,
+      "linkedAnswers": 1,
+      "literalOffers": 0,
+      "visibleRows": 586
+    }
+  },
+  "preflight": {
+    "publishedSha256": "ee42b55239e03e400c12ab51dfcfee71ff2472b99d463614e40d8859288e14b5",
+    "bodySha256": "c917da8482613dc944739e70f18a4e6efbeb8620c9a96d97c2eec6c88e5ed43c",
+    "orderedOffersSha256": "177d12c5c885b8d0fd84cdb6cfd943a62abe1f4b44911f1d5cad421d08667327",
+    "canonicalInputSha256": "4b2f06be0decedd3f632ed36bbcb872fba7e62bbe36e572af53dccf682a019b1",
+    "nominationSha256": "e759d65b0ed2a9d698c9fc4adfee51c64836d638466d3241edcd0312c8f7f6b1",
+    "complete": true,
+    "offers": 321,
+    "bundles": 145,
+    "traversal": [
+      {
+        "complete": true,
+        "facts": 462,
+        "requests": 228,
+        "indexRevision": 56,
+        "usageRevision": 21
+      }
+    ],
+    "canonical": [
+      [
+        "a76841f3c76f2ed87b5b24704a7f71ce7bbe269d5f492477147da9cd3336eadc",
+        [
+          6593,
+          null
+        ]
+      ]
+    ],
+    "directBlockCounts": {
+      "added": true,
+      "citationOffers": 8,
+      "incompleteAnswers": 0,
+      "linkedAnswers": 1,
+      "literalOffers": 0,
+      "visibleRows": 586
+    }
+  }
+}
