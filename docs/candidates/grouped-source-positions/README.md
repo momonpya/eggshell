@@ -1,0 +1,3 @@
+# Grouped positions after correcting file provenance costs
+
+The lossless locator grouping from `631ea63f` was applied to `1747bc86`. For both late LLVM publications the catalog fell from 12,154 to 6,487 bytes. An independent decoder recovered the same 61 subjects and intervals in the same order. Native hooks delivered 6/7 excerpts for topic 2 and 5/7 for topic 3, identical to their ungrouped parent under matched nominations, ordered recommendations and source inputs. Total packet bytes increased in both cases because the selector spent the released space. The remaining misses survived the additional space. No model token savings were measured. [Topic 2](topic2.json) · [Topic 3](topic3.json)

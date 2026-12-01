@@ -1,0 +1,57 @@
+{
+  "answerModelCalls": 0,
+  "bodySha256": "e15d8c46ba949dcaedccf552d1f90978b3968215332011884f6407cd49bc55cd",
+  "bytes": 118345,
+  "coverage": {
+    "delivered": 5,
+    "eligible": 7,
+    "initiallyUnavailable": [],
+    "missing": [
+      [
+        "syntax-only-no-output-action"
+      ],
+      [
+        "frontend-job-construction"
+      ]
+    ],
+    "targetMet": false,
+    "targetPercent": 98
+  },
+  "elapsedMs": 18814,
+  "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+  "rep": "0",
+  "runtimeSha256": "4dd0f2fe04a6ed314e08d4cb4c69ad6dd0d291f4ee3176f4acc4666e42c39eab",
+  "semantic": "completed",
+  "sourceRoot": "cadb9a01c917d15093dc12ee039e25a1b0e46d6e66a5ad28b53e209dfad2da61",
+  "topic": 3,
+  "warmRequests": 0,
+  "withinDeadline": true,
+  "referenceCoverage": {
+    "delivered": 5,
+    "eligible": 7,
+    "initiallyUnavailable": [],
+    "missing": [
+      [
+        "syntax-only-no-output-action"
+      ],
+      [
+        "frontend-job-construction"
+      ]
+    ],
+    "targetMet": false,
+    "targetPercent": 98
+  },
+  "matchedInputs": {
+    "nomination": "28a777d1daa32d261575525e470363eea7b8e19f0061523be197a30c92d2622d",
+    "orderedOffers": "be2c57c00f9c96d4e794d88f980bd7cd89407f68cb550cc649e2e9bc45202299",
+    "canonical": "4b2f06be0decedd3f632ed36bbcb872fba7e62bbe36e572af53dccf682a019b1"
+  },
+  "catalog": {
+    "afterCatalogBytes": 6487,
+    "answeringModelCalls": 0,
+    "beforeCatalogBytes": 12154,
+    "intervals": 61,
+    "productionAdoption": false,
+    "sameSubjectsIntervalsAndOrder": true
+  }
+}
