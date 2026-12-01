@@ -11,3 +11,15 @@ Before answer generation, fix two repetitions of the sequence 1, 2, 3, 1, 2, 3. 
 For each repetition start from seed revision 69. Pin each stage's input before either memory arm answers. Run both memory arms on separate copies of that input. Advance the shared trajectory from the candidate's completed publication. This measures treatment effects on the same historical input at a stage. Later stages are conditional on candidate-generated history. Fresh receives only the same question and source. Run one process family at a time. Rotate the three arms in the order candidate/fresh/control, fresh/control/candidate, control/candidate/fresh across stages, offset by one stage in the second repetition.
 
 Capture the actual first hook, compare its digest to that runtime's preflight, and retain the App Server exchange, all hook packets, answer, hook timings and terminal usage for each trial. Report input plus output, including cached input and failed attempts. Report missing terminal usage explicitly. Compare all six cells and both repetitions individually and assess answers blind to arm. Adoption requires matched token improvement, preserved quality and hooks within deadline.
+
+### Answer review
+
+Review the three final answers under shuffled labels for each cell. Give the reviewer the original question and pinned LLVM source. Withhold the arm mapping, usage and delivery receipts until the judgments are saved. Check concrete claims against that checkout. Record each of the following as supported, partial or contradicted, with the fact that determined the judgment.
+
+| Question | What the answer needs to establish |
+| --- | --- |
+| 1 | Identify a target/language edge case and explain its effect on the selected tool chain or forwarded arguments. Give a reproducible fixture or Driver test and distinguish observed output, source expectations and any limitations of the available compiler. Justify the fix or no-change decision. |
+| 2 | Trace the option through the driver and tool chain to an affected caller, configuration, public interface or documentation. Ground compatibility and rollout implications in the observed behavior and identify a minimal test that distinguishes the cases. |
+| 3 | Trace the interaction of target, input language and syntax-only mode through argument handling, final phase, tool chain and job construction. Check the Driver test expectation, qualify the provenance of any reproduction and justify the change decision. |
+
+Record factual errors separately, including unsupported claims that a checkout-built compiler or test was run. Review the relative severity of omissions as well as correctness. A concise answer can satisfy a question without mentioning every frozen retrieval span. The evidence-delivery measurement still checks each eligible span independently.
