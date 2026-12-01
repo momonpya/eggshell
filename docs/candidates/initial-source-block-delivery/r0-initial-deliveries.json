@@ -1,0 +1,190 @@
+{
+  "repetition": 0,
+  "subjects": "six completed answering chats; initial prompt only",
+  "stages": [
+    {
+      "pass": 1,
+      "topic": 1,
+      "revision": 69,
+      "sourceRoot": "473e37fe59ba05e814fdc2cf4622ade44ce6fa972f587c05503ea9c18ad18a76",
+      "bodySha256": "648fce1663d8d8b2fe3656541f75257802e8300f159639d122d636b51663fda8",
+      "firstHookMs": 8477,
+      "eligible": 5,
+      "delivered": 5,
+      "missing": [],
+      "synapseComplete": false,
+      "admittedOffers": 0,
+      "canonical": [
+        [
+          "a76841f3c76f2ed87b5b24704a7f71ce7bbe269d5f492477147da9cd3336eadc",
+          [
+            4940,
+            null
+          ]
+        ]
+      ]
+    },
+    {
+      "pass": 1,
+      "topic": 2,
+      "revision": 81,
+      "sourceRoot": "47b961c5f42631dc5ad7ddceff7559585fd75ca809b8f145b7c78e59b1fe52d6",
+      "bodySha256": "7bd49d5e41a98ad5b6aac0cec16c246228ae242598d8c38aceb9478ad128db09",
+      "firstHookMs": 8957,
+      "eligible": 7,
+      "delivered": 6,
+      "missing": [
+        [
+          "dumpmachine-reports-toolchain-triple"
+        ]
+      ],
+      "synapseComplete": false,
+      "admittedOffers": 0,
+      "canonical": [
+        [
+          "a76841f3c76f2ed87b5b24704a7f71ce7bbe269d5f492477147da9cd3336eadc",
+          [
+            5168,
+            null
+          ]
+        ]
+      ]
+    },
+    {
+      "pass": 1,
+      "topic": 3,
+      "revision": 87,
+      "sourceRoot": "fc30f4d5f38dc4463b5759e9d9f93c34083914f848229fd46f53215b1814d4b3",
+      "bodySha256": "6db8466cd0746410917c001ad3cd69659d69ea1c5a5fce3d1689d04ce30f5957",
+      "firstHookMs": 9919,
+      "eligible": 5,
+      "delivered": 5,
+      "missing": [],
+      "synapseComplete": false,
+      "admittedOffers": 0,
+      "canonical": [
+        [
+          "a76841f3c76f2ed87b5b24704a7f71ce7bbe269d5f492477147da9cd3336eadc",
+          [
+            5325,
+            null
+          ]
+        ]
+      ]
+    },
+    {
+      "pass": 2,
+      "topic": 1,
+      "revision": 104,
+      "sourceRoot": "8a718e4d2ea30ca76b34e5a503bad7fad540dbf4daaefad937e6f6f1d90ac9e3",
+      "bodySha256": "e76c1266325ff2556709968c15d041ec2033cd12235fbd7459d271de4935fbb1",
+      "firstHookMs": 12100,
+      "eligible": 5,
+      "delivered": 5,
+      "missing": [],
+      "synapseComplete": false,
+      "admittedOffers": 0,
+      "canonical": [
+        [
+          "a76841f3c76f2ed87b5b24704a7f71ce7bbe269d5f492477147da9cd3336eadc",
+          [
+            6593,
+            null
+          ]
+        ]
+      ]
+    },
+    {
+      "pass": 2,
+      "topic": 2,
+      "revision": 115,
+      "sourceRoot": "fdc8942fed11895dfd4cadb63a631ced361bbc35677a6b973cf2b431ba4e0ff9",
+      "bodySha256": "c917da8482613dc944739e70f18a4e6efbeb8620c9a96d97c2eec6c88e5ed43c",
+      "firstHookMs": 17780,
+      "eligible": 7,
+      "delivered": 0,
+      "missing": [
+        [
+          "toolchain-cache-key"
+        ],
+        [
+          "tracked-input-language"
+        ],
+        [
+          "complete-hlsl-branch-scope"
+        ],
+        [
+          "mode-before-parse-and-config"
+        ],
+        [
+          "clang-cl-pass-through-reparse"
+        ],
+        [
+          "dumpmachine-reports-toolchain-triple"
+        ],
+        [
+          "default-toolchain-selection"
+        ]
+      ],
+      "synapseComplete": true,
+      "admittedOffers": 321,
+      "canonical": [
+        [
+          "a76841f3c76f2ed87b5b24704a7f71ce7bbe269d5f492477147da9cd3336eadc",
+          [
+            6593,
+            null
+          ]
+        ]
+      ]
+    },
+    {
+      "pass": 2,
+      "topic": 3,
+      "revision": 116,
+      "sourceRoot": "cadb9a01c917d15093dc12ee039e25a1b0e46d6e66a5ad28b53e209dfad2da61",
+      "bodySha256": "ee0cea0c8a566480aadecd01700f0866db8f329bb5b763793936710e52a586e9",
+      "firstHookMs": 18226,
+      "eligible": 7,
+      "delivered": 0,
+      "missing": [
+        [
+          "toolchain-cache-key"
+        ],
+        [
+          "complete-hlsl-branch-scope"
+        ],
+        [
+          "default-toolchain-selection"
+        ],
+        [
+          "syntax-only-compile-cutoff"
+        ],
+        [
+          "trailing-language-warning"
+        ],
+        [
+          "syntax-only-no-output-action"
+        ],
+        [
+          "frontend-job-construction"
+        ]
+      ],
+      "synapseComplete": true,
+      "admittedOffers": 335,
+      "canonical": [
+        [
+          "a76841f3c76f2ed87b5b24704a7f71ce7bbe269d5f492477147da9cd3336eadc",
+          [
+            6593,
+            null
+          ]
+        ]
+      ]
+    }
+  ],
+  "completeRequiredRanges": 21,
+  "eligibleRequiredRanges": 36,
+  "under30s": true,
+  "reach98Percent": false
+}

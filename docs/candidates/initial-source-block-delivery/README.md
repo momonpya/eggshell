@@ -6,6 +6,8 @@ On the seeded LLVM publication, two independent new clients per question receive
 
 ## Matched answer comparison
 
+Across the first repetition's six completed candidate chats, the first hooks delivered 21 of 36 eligible excerpts (58.33%). The first pass delivered 5/5, 6/7 and 5/5. The second delivered 5/5, 0/7 and 0/7. All six hooks returned in 8.477–18.226 seconds. The four incomplete synapse traversals admitted zero offers. The two complete traversals admitted 321 and 335. This association alone does not identify which input changed the selection. [Six native packet and publication checks](r0-initial-deliveries.json)
+
 ### First repetition, first pass
 
 Each row uses one new chat per arm and the same input publication. Previous answers accumulate between rows. Tokens include cached input.
