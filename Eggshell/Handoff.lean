@@ -5878,6 +5878,23 @@ def exchangeTrace (families : List Family) (units : Array UnitPlan) (p : SharedC
     ("recipes",toJson (recipes.map fun r => (r.parts.map Fin.val,r.bonus.map Fin.val))),
     ("selected",toJson selected)]
 
+/-- Only used by the isolated diagnostic executable. The fingerprint names
+the complete live planning problem including its original winning order. -/
+structure ReplayWitness where
+  planSha256 : String
+  winners : Array Nat
+  deriving FromJson
+
+def replayChecked (witness : ReplayWitness) (p : SharedCoverage.Problem) : Option (SharedCoverage.Selection p) := do
+  let indices ← witness.winners.toList.mapM fun i =>
+    if h : i < p.offers.size then some (⟨i,h⟩ : Fin p.offers.size) else none
+  if unique : indices.Nodup then
+    let charge := SharedCoverage.cost p indices
+    if fits : charge.1 ≤ p.limit.1 ∧ charge.2 ≤ p.limit.2 then
+      some ⟨indices,unique,fits.1,fits.2⟩
+    else none
+  else none
+
 def fitHoistedWith {α : Type} (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
     (families : List Family) (mandatory : List TransportSlice := [])
     (bundles : Array Synapses.Bundles.Projected := #[])
@@ -5886,7 +5903,9 @@ def fitHoistedWith {α : Type} (ceiling : Nat × Nat) (cost : List TransportSlic
       List (Fin (ClosedCoverage.compile p recipes).offers.size) →
       {slices : List TransportSlice //
         (cost slices).1 ≤ ceiling.1 ∧ (cost slices).2 ≤ ceiling.2 ∧
-        ∃ suffix, slices = mandatory ++ suffix} → α) : Option α := do
+        ∃ suffix, slices = mandatory ++ suffix} → α)
+    (replay : Option ReplayWitness := none) : Option α := do
+  let inputFamilies := families
   let families := families.map Family.contextualOutputs
   let templates := families.map (·.template) ++ mandatory
   let allCost := (planningCost.getD cost) templates
@@ -5918,6 +5937,12 @@ def fitHoistedWith {α : Type} (ceiling : Nat × Nat) (cost : List TransportSlic
       (bundlePlan? keys unitArray p candidates projected).bind (bundleRecipe? keys unitArray pieces p))
     let compiled := ClosedCoverage.compile p recipes
     let chosen ← SharedCoverage.choose? compiled
+    let chosen ← match replay with
+      | none => some chosen
+      | some witness => do
+        let original := exchangeTrace inputFamilies unitArray p recipes (chosen.selected.map Fin.val)
+        guard (Sha256.hex original.compress.toUTF8 == witness.planSha256)
+        replayChecked witness compiled
     let expanded := (ClosedCoverage.expand p recipes chosen.selected).map (·.val) |>.eraseDups
     let selected ← materialize unitArray expanded
     let baseline := mandatory ++ selected
@@ -6086,7 +6111,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     (outputRanges : List (Value × List Synapses.Transport.OutputRange) := [])
     (synapticBundles : Array Synapses.Bundles.Projected := #[])
     (canonicalRows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow) := {})
-    (captureExchange : Bool := false) : Option Handoff :=
+    (captureExchange : Bool := false) (replay : Option SharedRangeAdapter.ReplayWitness := none) : Option Handoff :=
   let extraction := prepared.val
   let attach := fun selected : Selected => {
     selected with
@@ -6366,7 +6391,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     let observedFit : Option (List TransportSlice × Json) := if captureExchange && meaningSelected && !enforce then
       SharedRangeAdapter.fitHoistedWith (budget,byteBudget.getD (budget*4))
         (packetCostWith true) families mandatory synapticBundles (some packetCost)
-        (fun units p recipes chosen result => (result.val,SharedRangeAdapter.exchangeTrace families units p recipes (chosen.map Fin.val)))
+        (fun units p recipes chosen result => (result.val,SharedRangeAdapter.exchangeTrace families units p recipes (chosen.map Fin.val))) replay
       else none
     let fittedSlices : List TransportSlice := if let some (checked,_) := observedFit then checked else if meaningSelected && !enforce then
       match SharedRangeAdapter.fit (budget,byteBudget.getD (budget*4)) (packetCostWith true) families mandatory synapticBundles (some packetCost) with
@@ -7931,6 +7956,9 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     Receipt.observe source.receipt "cited-block-entries" (Json.mkObj [
       ("owners",toJson scopes.size),("extents",toJson (scopes.toArray.foldl (fun n p => n+p.2.length) 0))])
   let captureExchange := (← IO.getEnv "EGGSHELL_EXCHANGE_AUDIT") == some "1"
+  let replay : Option SharedRangeAdapter.ReplayWitness ← if captureExchange then
+    (← IO.getEnv "EGGSHELL_EXCHANGE_REPLAY").mapM fun raw => IO.ofExcept (Json.parse raw >>= fromJson?)
+    else pure none
   let render := fun chars byteBudget => renderAutomatic staged chars current delivered enforce stagedVisible discovery
     ⟨extraction, rfl⟩
     (provenance := provenance) (refreshSources := refreshSources)
@@ -7953,7 +7981,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (entryScopes := entryScopes)
     (outputRanges := synaptic.outputRanges)
     (synapticBundles := synapticBundles)
-    (canonicalRows := canonicalRows) (captureExchange := captureExchange)
+    (canonicalRows := canonicalRows) (captureExchange := captureExchange) (replay := replay)
   let answers := (synapticRoots nominationRanking nominatedOwners).map fun (owner,_) => relationKey owner
   let advisoryOnly := recommendation && evidence.isNone && !enforce &&
     selected.all (fun item => item.applicability != .completed)
@@ -8010,6 +8038,8 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       pure none
   let primary ← if advisoryOnly then choosePrimary () else pure none
   let rendered := primary <|> render selection.handoffChars selection.handoffBytes
+  if replay.isSome && (rendered.bind (·.exchangeAudit)).isNone then
+    throw (IO.userError "exchange replay did not match the live planning problem and both limits")
   if let some audit := rendered.bind (·.exchangeAudit) then
     Receipt.observe source.receipt "selector-exchange" (Json.mkObj [
       ("publications",toJson (source.synaptic.map fun db => db.source.head.root.map (·.checksum))),("plan",audit)])
