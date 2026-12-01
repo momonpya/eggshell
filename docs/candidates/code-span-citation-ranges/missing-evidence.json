@@ -1,0 +1,501 @@
+{
+  "method": "Offline diagnostic on the two failed first hooks; no candidate packets delivered",
+  "limitChars": 120000,
+  "reports": [
+    {
+      "topic": 2,
+      "bodySha256": "45e92ecf605a185e332f7f30267ec5932a4dc265feb184c71a9829043b65363b",
+      "actual": {
+        "targetPercent": 98,
+        "targetMet": false,
+        "missing": [
+          [
+            "dumpmachine-reports-toolchain-triple"
+          ]
+        ],
+        "initiallyUnavailable": [],
+        "eligible": 7,
+        "delivered": 6
+      },
+      "packets": [
+        {
+          "verified": 894,
+          "rows": 894,
+          "coverage": {
+            "targetPercent": 98,
+            "targetMet": false,
+            "missing": [
+              [
+                "dumpmachine-reports-toolchain-triple"
+              ]
+            ],
+            "initiallyUnavailable": [],
+            "eligible": 7,
+            "delivered": 6
+          },
+          "combinedChars": 176664,
+          "channel": "cited",
+          "appendixBytes": 57202
+        },
+        {
+          "verified": 0,
+          "rows": 0,
+          "coverage": {
+            "targetPercent": 98,
+            "targetMet": false,
+            "missing": [
+              [
+                "dumpmachine-reports-toolchain-triple"
+              ]
+            ],
+            "initiallyUnavailable": [],
+            "eligible": 7,
+            "delivered": 6
+          },
+          "combinedChars": 119462,
+          "channel": "citedBlocks",
+          "appendixBytes": 0
+        },
+        {
+          "verified": 0,
+          "rows": 0,
+          "coverage": {
+            "targetPercent": 98,
+            "targetMet": false,
+            "missing": [
+              [
+                "dumpmachine-reports-toolchain-triple"
+              ]
+            ],
+            "initiallyUnavailable": [],
+            "eligible": 7,
+            "delivered": 6
+          },
+          "combinedChars": 119462,
+          "channel": "literalBlocks",
+          "appendixBytes": 0
+        },
+        {
+          "verified": 0,
+          "rows": 0,
+          "coverage": {
+            "targetPercent": 98,
+            "targetMet": false,
+            "missing": [
+              [
+                "dumpmachine-reports-toolchain-triple"
+              ]
+            ],
+            "initiallyUnavailable": [],
+            "eligible": 7,
+            "delivered": 6
+          },
+          "combinedChars": 119462,
+          "channel": "either",
+          "appendixBytes": 0
+        },
+        {
+          "verified": 45,
+          "rows": 45,
+          "coverage": {
+            "targetPercent": 98,
+            "targetMet": false,
+            "missing": [
+              [
+                "dumpmachine-reports-toolchain-triple"
+              ]
+            ],
+            "initiallyUnavailable": [],
+            "eligible": 7,
+            "delivered": 6
+          },
+          "combinedChars": 123327,
+          "channel": "directConsumerBlocks",
+          "appendixBytes": 3865
+        },
+        {
+          "verified": 423,
+          "rows": 423,
+          "coverage": {
+            "targetPercent": 98,
+            "targetMet": false,
+            "missing": [
+              [
+                "dumpmachine-reports-toolchain-triple"
+              ]
+            ],
+            "initiallyUnavailable": [],
+            "eligible": 7,
+            "delivered": 6
+          },
+          "combinedChars": 141189,
+          "channel": "missingCitedRows",
+          "appendixBytes": 21727
+        },
+        {
+          "verified": 462,
+          "rows": 462,
+          "coverage": {
+            "targetPercent": 98,
+            "targetMet": false,
+            "missing": [
+              [
+                "dumpmachine-reports-toolchain-triple"
+              ]
+            ],
+            "initiallyUnavailable": [],
+            "eligible": 7,
+            "delivered": 6
+          },
+          "combinedChars": 144087,
+          "channel": "missingCitedRowsAndConsumerBlocks",
+          "appendixBytes": 24625
+        }
+      ],
+      "missingDetail": [
+        {
+          "lines": [
+            {
+              "records": [
+                [
+                  2570,
+                  2573
+                ],
+                [
+                  2570,
+                  2572
+                ]
+              ],
+              "nearestCitations": [],
+              "last": 2573,
+              "first": 2570
+            }
+          ],
+          "items": [
+            "dumpmachine-reports-toolchain-triple"
+          ]
+        }
+      ]
+    },
+    {
+      "topic": 3,
+      "bodySha256": "310ee4844e0ae49373e697cd68636f2addf1375e0551ace26eedc7bc5c66267a",
+      "actual": {
+        "targetPercent": 98,
+        "targetMet": false,
+        "missing": [
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "syntax-only-compile-cutoff"
+          ],
+          [
+            "syntax-only-no-output-action"
+          ],
+          [
+            "frontend-job-construction"
+          ]
+        ],
+        "initiallyUnavailable": [],
+        "eligible": 7,
+        "delivered": 3
+      },
+      "packets": [
+        {
+          "verified": 964,
+          "rows": 964,
+          "coverage": {
+            "targetPercent": 98,
+            "targetMet": false,
+            "missing": [
+              [
+                "complete-hlsl-branch-scope"
+              ],
+              [
+                "syntax-only-no-output-action"
+              ],
+              [
+                "frontend-job-construction"
+              ]
+            ],
+            "initiallyUnavailable": [],
+            "eligible": 7,
+            "delivered": 4
+          },
+          "combinedChars": 179210,
+          "channel": "cited",
+          "appendixBytes": 60658
+        },
+        {
+          "verified": 0,
+          "rows": 0,
+          "coverage": {
+            "targetPercent": 98,
+            "targetMet": false,
+            "missing": [
+              [
+                "complete-hlsl-branch-scope"
+              ],
+              [
+                "syntax-only-compile-cutoff"
+              ],
+              [
+                "syntax-only-no-output-action"
+              ],
+              [
+                "frontend-job-construction"
+              ]
+            ],
+            "initiallyUnavailable": [],
+            "eligible": 7,
+            "delivered": 3
+          },
+          "combinedChars": 118552,
+          "channel": "citedBlocks",
+          "appendixBytes": 0
+        },
+        {
+          "verified": 0,
+          "rows": 0,
+          "coverage": {
+            "targetPercent": 98,
+            "targetMet": false,
+            "missing": [
+              [
+                "complete-hlsl-branch-scope"
+              ],
+              [
+                "syntax-only-compile-cutoff"
+              ],
+              [
+                "syntax-only-no-output-action"
+              ],
+              [
+                "frontend-job-construction"
+              ]
+            ],
+            "initiallyUnavailable": [],
+            "eligible": 7,
+            "delivered": 3
+          },
+          "combinedChars": 118552,
+          "channel": "literalBlocks",
+          "appendixBytes": 0
+        },
+        {
+          "verified": 0,
+          "rows": 0,
+          "coverage": {
+            "targetPercent": 98,
+            "targetMet": false,
+            "missing": [
+              [
+                "complete-hlsl-branch-scope"
+              ],
+              [
+                "syntax-only-compile-cutoff"
+              ],
+              [
+                "syntax-only-no-output-action"
+              ],
+              [
+                "frontend-job-construction"
+              ]
+            ],
+            "initiallyUnavailable": [],
+            "eligible": 7,
+            "delivered": 3
+          },
+          "combinedChars": 118552,
+          "channel": "either",
+          "appendixBytes": 0
+        },
+        {
+          "verified": 106,
+          "rows": 106,
+          "coverage": {
+            "targetPercent": 98,
+            "targetMet": false,
+            "missing": [
+              [
+                "complete-hlsl-branch-scope"
+              ],
+              [
+                "syntax-only-compile-cutoff"
+              ],
+              [
+                "syntax-only-no-output-action"
+              ],
+              [
+                "frontend-job-construction"
+              ]
+            ],
+            "initiallyUnavailable": [],
+            "eligible": 7,
+            "delivered": 3
+          },
+          "combinedChars": 128142,
+          "channel": "directConsumerBlocks",
+          "appendixBytes": 9590
+        },
+        {
+          "verified": 698,
+          "rows": 698,
+          "coverage": {
+            "targetPercent": 98,
+            "targetMet": false,
+            "missing": [
+              [
+                "syntax-only-no-output-action"
+              ],
+              [
+                "frontend-job-construction"
+              ]
+            ],
+            "initiallyUnavailable": [],
+            "eligible": 7,
+            "delivered": 5
+          },
+          "combinedChars": 153495,
+          "channel": "missingCitedRows",
+          "appendixBytes": 34943
+        },
+        {
+          "verified": 777,
+          "rows": 777,
+          "coverage": {
+            "targetPercent": 98,
+            "targetMet": false,
+            "missing": [
+              [
+                "syntax-only-no-output-action"
+              ],
+              [
+                "frontend-job-construction"
+              ]
+            ],
+            "initiallyUnavailable": [],
+            "eligible": 7,
+            "delivered": 5
+          },
+          "combinedChars": 159687,
+          "channel": "missingCitedRowsAndConsumerBlocks",
+          "appendixBytes": 41135
+        }
+      ],
+      "missingDetail": [
+        {
+          "lines": [
+            {
+              "records": [
+                [
+                  7245,
+                  7252
+                ],
+                [
+                  7246,
+                  7249
+                ],
+                [
+                  7250,
+                  7251
+                ]
+              ],
+              "nearestCitations": [
+                [
+                  7106,
+                  7327
+                ]
+              ],
+              "last": 7252,
+              "first": 7244
+            }
+          ],
+          "items": [
+            "complete-hlsl-branch-scope"
+          ]
+        },
+        {
+          "lines": [
+            {
+              "records": [
+                [
+                  349,
+                  371
+                ],
+                [
+                  360,
+                  371
+                ],
+                [
+                  362,
+                  363
+                ]
+              ],
+              "nearestCitations": [
+                [
+                  336,
+                  391
+                ]
+              ],
+              "last": 371,
+              "first": 360
+            }
+          ],
+          "items": [
+            "syntax-only-compile-cutoff"
+          ]
+        },
+        {
+          "lines": [
+            {
+              "records": [
+                [
+                  5326,
+                  5346
+                ],
+                [
+                  5327,
+                  5328
+                ]
+              ],
+              "nearestCitations": [],
+              "last": 5328,
+              "first": 5327
+            }
+          ],
+          "items": [
+            "syntax-only-no-output-action"
+          ]
+        },
+        {
+          "lines": [
+            {
+              "records": [
+                [
+                  6361,
+                  6388
+                ],
+                [
+                  6380,
+                  6385
+                ],
+                [
+                  6381,
+                  6382
+                ]
+              ],
+              "nearestCitations": [],
+              "last": 6382,
+              "first": 6382
+            }
+          ],
+          "items": [
+            "frontend-job-construction"
+          ]
+        }
+      ]
+    }
+  ]
+}
