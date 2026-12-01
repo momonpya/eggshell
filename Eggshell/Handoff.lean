@@ -5792,7 +5792,8 @@ def finishOffered (families : List Family) (units : Array UnitPlan) (chosen : Li
     let added := unit.ranges.foldl (fun total (a,b) => if h : a < b then
       total + ((DeliveryInterval.subtractAll ⟨a,b,h⟩ paid).map (fun x => x.stop-x.start)).sum else total) 0
     if added > 0 then options := options.push (if cites then 0 else 1,added,index)
-  let ordered := options.qsort fun a b => compare a b == .lt
+  let ordered := options.qsort fun (kind,cost,index) (other,charge,j) =>
+    kind < other || (kind == other && (cost < charge || (cost == charge && index < j)))
   let mut active := byOwner
   let mut fresh := #[]
   let mut left := space
