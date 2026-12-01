@@ -1,0 +1,88 @@
+{
+  "topic": 2,
+  "requirement": "dumpmachine-reports-toolchain-triple",
+  "binding": [
+    {
+      "owner": "v10725348201689276602",
+      "work": "v11803414873877703826",
+      "file": "clang/lib/Driver/Driver.cpp",
+      "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+      "first": 2570,
+      "last": 2573
+    }
+  ],
+  "seed": {
+    "sourceRoot": "473e37fe59ba05e814fdc2cf4622ade44ce6fa972f587c05503ea9c18ad18a76",
+    "bodySha256": "734719a5666b24df88c92e9e7c8b2444e7ac8a01a8cf94630837e48795b620f5",
+    "coverage": {
+      "delivered": 7,
+      "eligible": 7,
+      "initiallyUnavailable": [],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "ranked": 68,
+    "related": 8,
+    "unseenVectorKeys": 0,
+    "graphOutcomes": 16,
+    "ownerReads": 16,
+    "observedSourceBlocks": {
+      "added": true,
+      "citationOffers": 7,
+      "incompleteAnswers": 0,
+      "linkedAnswers": 1,
+      "literalOffers": 0,
+      "visibleRows": 1598
+    },
+    "containsOriginalOwnerBlock": true,
+    "containsOriginalStatement": true,
+    "containsTestExpectation": true,
+    "synapseTraversal": {
+      "complete": false,
+      "requests": 256,
+      "facts": 608,
+      "bytes": 420790
+    },
+    "synapticBundles": 0
+  },
+  "afterTopic1": {
+    "sourceRoot": "47b961c5f42631dc5ad7ddceff7559585fd75ca809b8f145b7c78e59b1fe52d6",
+    "bodySha256": "7bd49d5e41a98ad5b6aac0cec16c246228ae242598d8c38aceb9478ad128db09",
+    "coverage": {
+      "delivered": 6,
+      "eligible": 7,
+      "initiallyUnavailable": [],
+      "missing": [
+        [
+          "dumpmachine-reports-toolchain-triple"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "ranked": 80,
+    "related": 8,
+    "unseenVectorKeys": 0,
+    "graphOutcomes": 16,
+    "ownerReads": 16,
+    "observedSourceBlocks": {
+      "added": true,
+      "citationOffers": 6,
+      "incompleteAnswers": 0,
+      "linkedAnswers": 1,
+      "literalOffers": 0,
+      "visibleRows": 1426
+    },
+    "containsOriginalOwnerBlock": false,
+    "containsOriginalStatement": false,
+    "containsTestExpectation": true,
+    "synapseTraversal": {
+      "complete": false,
+      "requests": 174,
+      "facts": 613,
+      "bytes": 423620
+    },
+    "synapticBundles": 0
+  }
+}

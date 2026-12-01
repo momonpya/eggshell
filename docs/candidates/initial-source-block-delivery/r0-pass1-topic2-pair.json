@@ -21,5 +21,70 @@
     "terminalStatus": "completed",
     "answerSha256": "93cfd92b09ec40c6f5cade1f8a57fda19a147d17d8dc8872c88e6713b5bb46ae",
     "protocolPassed": true
+  },
+  "development": {
+    "total": {
+      "cachedInputTokens": 138624,
+      "inputTokens": 186354,
+      "outputTokens": 10918,
+      "reasoningOutputTokens": 8426,
+      "totalTokens": 197272
+    },
+    "observedInclusiveTokens": 197272,
+    "hookCount": 9,
+    "hookFailures": [],
+    "terminalStatus": "completed",
+    "answerSha256": "d0c74f03bcdd7d314f84b0970e54ece8a6dc7ea1b0943d2a73f0ecfab309583a",
+    "protocolPassed": true,
+    "initialBodyMatched": true,
+    "firstHook": {
+      "bytes": 101712,
+      "elapsedMs": 8431,
+      "event": "userPromptSubmit",
+      "sha256": "a7dfcadc209fe7a27baa5eb06011e5fc830c9f05fec3a532fd52fc94373c629c",
+      "status": "completed"
+    },
+    "initialEvidence": {
+      "delivered": 4,
+      "eligible": 7,
+      "initiallyUnavailable": [],
+      "missing": [
+        [
+          "toolchain-cache-key"
+        ],
+        [
+          "complete-hlsl-branch-scope"
+        ],
+        [
+          "default-toolchain-selection"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "runtimeSha256": "fafae7b8820d9ced2e4598a5b25ed1297da98b4b8dd1dcc0cf7188071ba27efc"
+  },
+  "developmentReductionVsFreshPercent": 94.91132636931319,
+  "candidateInitialDelivery": {
+    "bodySha256": "7bd49d5e41a98ad5b6aac0cec16c246228ae242598d8c38aceb9478ad128db09",
+    "bytes": 115810,
+    "coverage": {
+      "delivered": 6,
+      "eligible": 7,
+      "initiallyUnavailable": [],
+      "missing": [
+        [
+          "dumpmachine-reports-toolchain-triple"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+    "semantic": "completed",
+    "sourceRoot": "47b961c5f42631dc5ad7ddceff7559585fd75ca809b8f145b7c78e59b1fe52d6",
+    "withinDeadline": true,
+    "runtimeSha256": "3e97d0ff7aa1716da57fef7a8d9a6d5ef700642fbd2c9fe0d646480d4ea8246e",
+    "matchedActualInitialPacket": true
   }
 }
