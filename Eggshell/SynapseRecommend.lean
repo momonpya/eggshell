@@ -57,6 +57,18 @@ def Offer.check? (target : Target) (priority : Nat) (fact : Fact)
       some ⟨target, priority, fact, identity.val, identity.property, valid, witness⟩ else none
   else none
 
+def Offer.fromChecked? (target : Target) (priority : Nat) (checked : Index.CheckedFact key) : Option Offer :=
+  if witness : carries checked.fact target = true then
+    some ⟨target, priority, checked.fact, checked.identity, checked.identity_exact, checked.valid, witness⟩
+  else none
+
+/-- Passing the index witness preserves the entire offer, including refusal of an unrelated target. -/
+theorem Offer.fromChecked_exact (target : Target) (priority : Nat) (checked : Index.CheckedFact key) :
+    fromChecked? target priority checked =
+      check? target priority checked.fact ⟨Index.contentKey checked.fact, rfl⟩ := by
+  rcases checked with ⟨fact, valid, bound, stored, rfl⟩
+  simp [fromChecked?, check?, valid]
+
 theorem Offer.consumption_row (offer : Offer) (edge : Consumption) (kind : offer.fact = .consumed edge)
     (source : Range) (target : offer.target = .range source) : source ∈ edge.rows := by
   have witness := offer.witness
@@ -130,9 +142,8 @@ def Result.receipt (result : Result) : Json := Json.mkObj [
 
 def Result.stamp (result : Result) : String := Index.contentKey result.receipt
 
-def addOffer (result : Result) (target : Target) (priority : Nat) (fact : Fact)
-    (identity : {value : String // value = Index.contentKey fact}) : Result :=
-  match Offer.check? target priority fact identity with
+def addOffer (result : Result) (target : Target) (priority : Nat) (checked : Index.CheckedFact key) : Result :=
+  match Offer.fromChecked? target priority checked with
   | none => result
   | some offer => {result with offers := result.offers.push offer}
 
@@ -184,27 +195,26 @@ def collect (shared : Index.Reader) (usage : Option Index.Reader)
     if !found.complete then result := {result with complete := false}; break
     for checked in found.checked do
       let fact := checked.fact
-      let identity : {value : String // value = Index.contentKey fact} := ⟨Index.contentKey fact, rfl⟩
       match task.key, fact with
       | .answer .., .supports support =>
-        result := addOffer result (.range support.source) task.priority fact identity
+        result := addOffer result (.range support.source) task.priority checked
         queue := queue.push ⟨.group (.claim support.claim), task.priority⟩
         queue := queue.push ⟨.consumer support.read.occurrence, task.priority⟩
         queue := queue.push ⟨.quoted support.source, task.priority⟩
       | .consumer _, .consumed edge =>
         if edge.rows.isEmpty then
-          result := addOffer result (.output edge.producer) task.priority fact identity
+          result := addOffer result (.output edge.producer) task.priority checked
         for source in edge.rows do
-          result := addOffer result (.range source) task.priority fact identity
+          result := addOffer result (.range source) task.priority checked
           queue := queue.push ⟨.quoted source, task.priority⟩
         queue := queue.push ⟨.consumer edge.producer, task.priority⟩
       | .quoted _, .coquoted group _ =>
         queue := queue.push ⟨.group group, task.priority⟩
       | .group _, .coquoted _ source =>
-        result := addOffer result (.range source) task.priority fact identity
+        result := addOffer result (.range source) task.priority checked
       | .query _, .used value =>
         if value.kind == .omittedThenRead || value.kind == .omittedThenConsumed || value.kind == .deliveredThenCited then
-          result := addOffer result (.range value.source) task.priority fact identity
+          result := addOffer result (.range value.source) task.priority checked
           queue := queue.push ⟨.quoted value.source, task.priority⟩
       | _, _ => pure ()
   -- A checked omission is the more direct observation. Positive citation

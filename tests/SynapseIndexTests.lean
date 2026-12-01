@@ -92,6 +92,16 @@ private def producerUses (root : System.FilePath) : IO Unit := do
   let after ← needReader db
   check ((← lookup after (.producer p)).facts.isEmpty && (← lookup after (.consumer q)).facts.isEmpty &&
     (← lookup before (.producer p)).facts == #[fact]) "retraction or pinned producer lookup differs"
+  let _ ← Index.publishDelta db .database .shared (some db.head) {added := #[fact]}
+  let clean ← needReader db
+  let replacement := Fact.consumed {edge with producerFinish := 0}
+  check (replacement.valid && Index.addresses replacement == Index.addresses fact &&
+    Index.contentKey replacement != Index.contentKey fact) "expected a valid substitute at the same address"
+  let _ ← DB.PageMap.withWriter clean.index fun writer => do
+    writer.put (Index.factName fact) (some (← Index.checkedBytes replacement))
+  let damaged ← needReader db
+  reject (lookup damaged (.producer p)) "reader trusted a stored digest for a different valid fact"
+  check ((← lookup clean (.producer p)).facts == #[fact]) "a substituted body changed an earlier reader"
 
 private def bounded (root : System.FilePath) : IO Unit := do
   let snapshot ← DB.PageMap.create (root / "large.egg") "source-authority"

@@ -313,13 +313,23 @@ structure CheckedFact (key : Key) where
   fact : Fact
   valid : fact.valid = true
   bound : key ∈ addresses fact
+  identity : String
+  identity_exact : identity = contentKey fact
 
-def CheckedFact.check? (key : Key) (fact : Fact) : Option (CheckedFact key) :=
+def CheckedFact.check? (key : Key) (fact : Fact) (stored : String) : Option (CheckedFact key) :=
   if valid : fact.valid = true then
     if bound : (addresses fact).contains key = true then
-      some ⟨fact, valid, Array.mem_of_contains_eq_true bound⟩
+      if idOk : (contentKey fact == stored) = true then
+        some ⟨fact, valid, Array.mem_of_contains_eq_true bound, stored, (eq_of_beq idOk).symm⟩
+      else none
     else none
   else none
+
+theorem CheckedFact.accepts_exactly (key : Key) (fact : Fact) (stored : String) :
+    (check? key fact stored).isSome = (fact.valid && (addresses fact).contains key &&
+      (contentKey fact == stored)) := by
+  cases v : fact.valid <;> cases k : (addresses fact).contains key <;>
+    cases h : (contentKey fact == stored) <;> simp_all [check?]
 
 structure Lookup (key : Key) where
   checked : Array (CheckedFact key)
@@ -340,10 +350,10 @@ theorem Lookup.returned_bound (lookup : Lookup key) (fact : Fact)
 
 def Reader.lookup (reader : Reader) (key : Key) (limit deadline : Nat)
     (byteLimit : Option Nat := none) : IO (Lookup key) := do
-  let name := postingPrefix key
+  let stem := "lookup:" ++ contentKey key
   let scanned ← match reader.index.head.root with
     | none => pure ({} : Scan)
-    | some root => scanAt reader.index root ⟨name, "lookup:" ++ contentKey key ++ ";"⟩ limit deadline {}
+    | some root => scanAt reader.index root ⟨stem ++ ":", stem ++ ";"⟩ limit deadline {}
   let mut facts := #[]
   let mut complete := scanned.complete
   let mut payloadBytes := 0
@@ -358,11 +368,10 @@ def Reader.lookup (reader : Reader) (key : Key) (limit deadline : Nat)
       complete := false
       break
     let fact ← decode (α := Fact) bytes
-    unless fact.valid && reader.manifest.scope.accepts fact && belongs reader.manifest.source.identity fact &&
-        contentKey fact == posting.fact && (addresses fact).contains key do
+    unless reader.manifest.scope.accepts fact && belongs reader.manifest.source.identity fact do
       throw (IO.userError "synaptic posting does not bind its original fact")
-    let some checked := CheckedFact.check? key fact |
-      throw (IO.userError "unbound advisory index result")
+    let some checked := CheckedFact.check? key fact posting.fact |
+      throw (IO.userError "synaptic posting does not bind its original fact")
     facts := facts.push checked
     payloadBytes := payloadBytes+bytes.size
   return ⟨facts, complete, scanned.pages, reader.index.head, payloadBytes⟩
