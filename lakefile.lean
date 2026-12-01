@@ -145,7 +145,7 @@ lean_exe synapse_recommend_tests where
 lean_lib ForwardEvidenceSupport where
   roots := #[`tools.RetrievalCategories, `tools.research.CitationRows, `tools.research.ForwardEvidence,
     `tools.research.RequiredDelivery, `tools.research.OriginalEvidence, `tools.research.RepeatedSourceRuns,
-    `tools.research.EdgeSourceIntersection]
+    `tools.research.EdgeSourceIntersection, `tools.research.ObservedOptionInventory]
 
 lean_exe forward_evidence_check where
   root := `tools.research.ForwardEvidenceCheck
@@ -204,3 +204,6 @@ lean_exe observed_read_refinements where
 
 lean_exe prepare_observed_option_state where
   root := `tools.research.PrepareObservedOptionState
+
+lean_exe observed_option_reach where
+  root := `tools.research.ObservedOptionReach
