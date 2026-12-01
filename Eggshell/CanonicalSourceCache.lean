@@ -1,5 +1,6 @@
 module
 public import Eggshell.CanonicalSourceBlocks
+public import Eggshell.SourceNameIndex
 @[expose] public section
 
 namespace Eggshell.Synapses.CanonicalSource.Cache
@@ -9,7 +10,8 @@ def implementation : String := Blake3.hex (Blake3.digest "eggshell.canonical-sou
   (include_str "CanonicalSource.lean").toUTF8,(include_str "CanonicalSourceCache.lean").toUTF8,
   (include_str "CanonicalSourceBlocks.lean").toUTF8,(include_str "CanonicalSourceRecords.lean").toUTF8,
   (include_str "SynapseSource.lean").toUTF8,(include_str "SynapseProvenance.lean").toUTF8,
-  (include_str "SynapseBuild.lean").toUTF8])
+  (include_str "SynapseBuild.lean").toUTF8,(include_str "SourceNameIndex.lean").toUTF8,
+  (include_str "../tools/QueryLiterals.lean").toUTF8,(include_str "../tools/IdentifierParts.lean").toUTF8])
 
 structure Manifest where
   source : PageMap.Head
@@ -122,7 +124,8 @@ def refresh (source : PageMap.Snapshot) (storage : Sidecar.Storage) : IO Result 
         throw (IO.userError "foreign canonical source publication")
       if previous.source.revision > source.head.revision then
         throw (IO.userError "older source cannot replace a later canonical publication")
-    let blocks ← Blocks.publish (path / "blocks") source.head.identity rows delta
+    let blocks ← Blocks.publish (path / "blocks") source.head.identity rows delta fun w space incremental =>
+      Names.stage w space source registry (if incremental then previous.map (·.source) else none)
     let metadata : Manifest := ⟨source.head,implementation,payloadHash,rows.size,statistics,blocks⟩
     let payload := path / (metadata.payload ++ ".json")
     let existing ← try some <$> FileSystem.boundedBytes payload (32*1024*1024) catch _ => pure none

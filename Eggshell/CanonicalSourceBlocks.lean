@@ -47,7 +47,8 @@ def writeFile (writer : PageMap.Writer) (space : String) (file : File)
 /-- An interrupted publication may leave the sidecar ahead of the manifest.
 In that case rebuild in a fresh key space. Old readers retain their roots. -/
 def publish (directory : System.FilePath) (identity : String) (rows : Array StoredRow)
-    (delta : Option (Root × Std.HashSet File)) : IO Root := do
+    (delta : Option (Root × Std.HashSet File))
+    (stage : PageMap.Writer → String → Bool → IO Unit := fun _ _ _ => pure ()) : IO Root := do
   let authority := "source-blocks:" ++ identity
   let index ← match ← PageMap.open? directory with
     | some index => pure index
@@ -63,6 +64,7 @@ def publish (directory : System.FilePath) (identity : String) (rows : Array Stor
     files := files.insert row.key.file ((files[row.key.file]?.getD #[]).push row)
   let (_,head,_) ← PageMap.withWriter index fun writer => do
     for (file,entries) in files.toArray do writeFile writer space file entries
+    stage writer space base.isSome
   return ⟨head,space⟩
 
 def open? (directory : System.FilePath) (identity : String) (root : Root) : IO (Option Reader) := do

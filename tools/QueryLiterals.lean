@@ -19,7 +19,7 @@ def query (text : String) : List (List String) := Id.run do
     if first == chars.size || !RetrievalResearch.Unicode.letterNumber chars[first]! || chars[first]!.isDigit then continue
     let mut last := first
     while last < chars.size && (nameChar chars[last]! || chars[last]! == '-') do last := last + 1
-    let parts := IdentifierParts.parts (fun _ => false) (String.ofList ((chars.toList.drop first).take (last-first)))
+    let parts := IdentifierParts.parts (fun _ => false) (String.ofList (chars.extract first last).toList)
     if !parts.isEmpty && !result.contains parts then result := result ++ [parts]
   return result
 
