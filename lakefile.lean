@@ -145,3 +145,6 @@ lean_exe forward_evidence_check where
 
 lean_exe frozen_synaptic_evidence where
   root := `tools.research.FrozenSynapticEvidence
+
+lean_exe shared_claim_evidence where
+  root := `tools.research.SharedClaimEvidence
