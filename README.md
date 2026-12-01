@@ -213,8 +213,9 @@ in whole-sequence totals. Failed or interrupted trials are not zero-cost wins.
 
 Lower token usage alone is insufficient. Results also need independent quality
 checks, repeated paired trials, and disclosure of stored-memory growth. A
-passing answer against a failing control is not a quality-matched percentage
-reduction. Replacement headline claims will wait for that evidence.
+passing answer against a failing control can be better in both cost and quality;
+controls do not have to pass. Replacement headline claims will wait for repeated
+evidence, with success rates and costs reported together.
 
 ## Control and inspection
 

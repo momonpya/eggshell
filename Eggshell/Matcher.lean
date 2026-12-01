@@ -620,12 +620,24 @@ theorem WorkAlignment.subwork_contextDemand {aligned : WorkAlignment} {current :
     aligned.contextDemand current = aligned.currentFragment := by
   simp [WorkAlignment.contextDemand, subwork]
 
+/-- An exact part of an Outcome's source, before parts are joined for projection. -/
+structure SourcePart where
+  span : ByteSpan
+  text : String
+  deriving Repr, DecidableEq, BEq, ReflBEq, LawfulBEq
+
+def sourcePartsValue (parts : List SourcePart) : Value :=
+  .text ("\n".intercalate (parts.map (·.text)))
+
 /-- Outcome text may satisfy a Demand fragment, but never establishes Work identity. -/
 structure ContextAlignment where
   demandInOutcome : Coverage
-  /-- Exact source lines carrying the matched Outcome evidence, never new authority. -/
-  outcomeFragment : Option Value := none
+  /-- Keep source positions through projection; a different grouping is not new evidence. -/
+  outcomeParts : Option (List SourcePart) := none
   alreadyVisible : Bool := false
+
+def ContextAlignment.outcomeFragment (context : ContextAlignment) : Option Value :=
+  context.outcomeParts.map sourcePartsValue
 
 /-- One Outcome owner with independent Work-identity and positive-result lanes. -/
 structure Match where
@@ -863,14 +875,15 @@ def materializeFragment (source : LogicalText.T) (spans : List ByteSpan) :
 
 /-- Exact source parts intersecting a set of source spans. -/
 def intersectingSourceParts (sourceSpans : List ByteSpan) (separator source : String) :
-    List String :=
+    List SourcePart :=
   let (_, selected) := source.splitOn separator |>.foldl
     (init := (0, [])) fun (offset, selected) line =>
       let stop := offset + line.toUTF8.size
       let intersects := sourceSpans.any fun span =>
         span.start < stop && offset < span.stop
       (stop + separator.toUTF8.size,
-        if intersects then selected ++ [line] else selected)
+        if intersects then selected ++ [{ span := { start := offset, stop }, text := line }]
+        else selected)
   selected
 
 /--
@@ -882,15 +895,15 @@ provenance.
 -/
 def materializeContext (source : LogicalText.T) (spans : List ByteSpan)
     (native : Bool) :
-    Option Value := do
+    Option (List SourcePart) := do
   let sourceSpans ← LogicalText.sourceSpans? source spans
   let separator := if native then
     /- Canonical native JSON retains string newlines as `\n`. -/
     if source.original.contains "\\n" then "\\n" else "\n"
   else "\n\n"
   let selected := intersectingSourceParts sourceSpans separator source.original
-  let fragment := "\n".intercalate selected
-  if fragment.trimAscii.isEmpty then none else pure (.text fragment)
+  let fragment := "\n".intercalate (selected.map (·.text))
+  if fragment.trimAscii.isEmpty then none else pure selected
 
 /-- The only searchable Work owners are existing positive Outcome relations. -/
 def outcomeCandidates (graph : WorkGraph) : List OutcomeEdge := graph.outcomes
@@ -1190,7 +1203,7 @@ def findIn (normalize : Normalizer) (quotient : Quotient)
           | some demandInOutcome =>
               pure {
                 demandInOutcome
-                outcomeFragment := materializeContext outcomePattern.logical
+                outcomeParts := materializeContext outcomePattern.logical
                   demandInOutcome.targetSpans candidate.native
                 alreadyVisible := false
               }

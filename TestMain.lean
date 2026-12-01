@@ -1467,7 +1467,8 @@ def testLocalUnion : IO Unit := do
   check ownRewrite.isNone
     "a reworded projection echoed an Outcome already present in native history"
   check (handoff.deliveredGraphs.all fun key =>
-      key.startsWith "g:" || key.startsWith "d:" || key.startsWith "m:")
+      key.startsWith "g:" || key.startsWith "d:" || key.startsWith "m:" ||
+        key.startsWith "p:")
     "delivery state did not distinguish evidence, control and shared definitions"
   let compound : ToolEvent := {
     name := "shell"
@@ -1719,8 +1720,11 @@ def testGroundedOutcomeTransport : IO Unit := do
   for item in selected do
     check (advisory.text.contains (renderTarget item) &&
         advisory.text.contains ("WORK GRAPH " ++ relationKey item.transportTarget.1) &&
-        advisory.text.contains ("  EVIDENCE " ++ relationKey item.transportTarget.2) &&
-        advisory.text.contains (readable item.handoffOutcome))
+        (if item.evidenceParts.isEmpty then
+          advisory.text.contains ("  EVIDENCE " ++ relationKey item.transportTarget.2) &&
+            advisory.text.contains (readable item.handoffOutcome)
+        else item.evidenceParts.all fun part =>
+          advisory.text.contains ("  SOURCE " ++ sourcePartRef part ++ "\n" ++ part.text)))
       "Selection tree reference has no matching owner and evidence definition"
   check (!advisory.text.contains "MATCH CURRENT" &&
       (renderSelectionTree current (Matcher.extraction discovery).selection selected).contains
@@ -1731,6 +1735,84 @@ def testGroundedOutcomeTransport : IO Unit := do
   check (nativeTree.contains "NATIVE HISTORY:" && !nativeTree.contains " / EVIDENCE ")
     "native tool results were referenced by IDs never declared in the conversation"
   IO.println "PASS matched fragments transport grounded Outcome projections"
+
+def testSourcePartSharing : IO Unit := do
+  let source := "甲の根拠\nsecond evidence\nthird evidence"
+  let parts := Matcher.intersectingSourceParts
+    [{ start := 0, stop := source.toUTF8.size }] "\n" source
+  check (parts.length == 3 && Matcher.sourcePartsValue parts == .text source)
+    "source partition changed UTF-8 evidence bytes or order"
+  let [a, _, c] := parts | throw (IO.userError "expected three source parts")
+  for part in parts do
+    check (LogicalText.byteSlice? source part.span == some part.text)
+      "a shared source part did not name its exact original bytes"
+  let some base := (Matcher.discover? LogicalText.logicalNormalizer
+      MatcherLaws.advisoryCurrent
+      [MatcherLaws.advisoryParentOutcome.relation, MatcherLaws.advisoryParentFrame.relation,
+        (MatcherLaws.advisoryBackground "other-alpha").relation,
+        (MatcherLaws.advisoryBackground "other-beta").relation]
+      []
+      (readable MatcherLaws.advisoryCurrent)).bind (fun discovery =>
+        discovery.hits.find? (·.context.isSome)) |
+    throw (IO.userError "source sharing fixture lacks a native Match")
+  let some context := base.context |
+    throw (IO.userError "source sharing fixture lacks grounded context")
+  let owner := OutcomeEdge.make base.edge.work (.text source) []
+    (by simp) (by simp [maxOutcomeObservations])
+  let project := fun selectedParts => ({
+    applicability := .advisory
+    matched := { base with
+      edge := owner
+      work := { base.work with wholeWorkIdentity := false, pastWholeWork := false }
+      context := some { context with outcomeParts := some selectedParts }
+    }
+  } : Selected)
+  let ab := project (parts.take 2)
+  let bc := project (parts.drop 1)
+  let some first := rawSlice [] [] (ownerKey ab, [ab]) |
+    throw (IO.userError "missing first slice")
+  let some second := rawSlice [] first.keys (ownerKey bc, [bc]) |
+    throw (IO.userError "missing second slice")
+  check (first.text.contains "甲の根拠" && first.text.contains "second evidence" &&
+      second.text.contains "third evidence" && !second.text.contains "second evidence")
+    "overlapping A+B then B+C resent B or dropped C"
+  let known := first.keys ++ second.keys
+  let regrouped := project [c, a]
+  check (!novelGraphRoot known regrouped && novelGraphRoot [] regrouped &&
+      Matcher.sourcePartsValue regrouped.evidenceParts == regrouped.handoffOutcome)
+    "a regrouping became new evidence, changed order, or leaked across context epochs"
+  let some bundled := rawSlice [] [] (ownerKey ab, [ab, bc]) |
+    throw (IO.userError "missing bundled slice")
+  check ((bundled.text.splitOn "second evidence").length == 2)
+    "a shared part was repeated within one outgoing owner"
+  let another := { bc with matched := { bc.matched with
+    edge := OutcomeEdge.make (.text "different observed Work") (.text source) []
+      (by simp) (by simp [maxOutcomeObservations]) } }
+  check (novelGraphRoot known another)
+    "equal byte ranges in a different owner were mistaken for delivered evidence"
+  let repeatedSource := "same text\nsame text"
+  let repeatedParts := Matcher.intersectingSourceParts
+    [{ start := 0, stop := repeatedSource.toUTF8.size }] "\n" repeatedSource
+  let repeatedOwner := OutcomeEdge.make base.edge.work (.text repeatedSource) []
+    (by simp) (by simp [maxOutcomeObservations])
+  let repeatAt := fun parts => ({ (project parts) with
+    matched := { (project parts).matched with edge := repeatedOwner } } : Selected)
+  let firstOccurrence := repeatAt (repeatedParts.take 1)
+  let secondOccurrence := repeatAt (repeatedParts.drop 1)
+  let some firstRepeated := rawSlice [] [] (ownerKey firstOccurrence, [firstOccurrence]) |
+    throw (IO.userError "missing repeated-source slice")
+  check (firstOccurrence.handoffOutcome == secondOccurrence.handoffOutcome &&
+      novelGraphRoot firstRepeated.keys secondOccurrence)
+    "equal text hid an as-yet undefined source occurrence"
+  let allRepeated := repeatAt repeatedParts
+  check (novelGraphRoot [graphKey allRepeated] allRepeated)
+    "an opaque Outcome definition was mistaken for named source-part definitions"
+  let mismatched := { bc with matched := { bc.matched with
+    work := { bc.matched.work with wholeWorkIdentity := true } } }
+  check (mismatched.evidenceParts.isEmpty &&
+      (renderOwnerEvidence (ownerKey mismatched) known [mismatched]).contains source)
+    "a partial view silently replaced a required whole Outcome"
+  IO.println "PASS source-part deltas preserve evidence, ordering and owner isolation"
 
 def testOperationBoundaryLookup : IO Unit := do
   let _ ← Persistence.create operationBoundaryEgg
@@ -2930,6 +3012,7 @@ def runTests : IO UInt32 := do
     testSemanticProviderTransport
     testNaturalLanguageSessionTransport
     testGroundedOutcomeTransport
+    testSourcePartSharing
     testOperationBoundaryLookup
     testWholeSliceBudget
     testConcurrentPromotion

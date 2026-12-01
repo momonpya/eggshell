@@ -10,7 +10,7 @@ namespace Eggshell.LogicalText
 structure ByteSpan where
   start : Nat
   stop : Nat
-  deriving Repr, DecidableEq, BEq, Hashable, Ord
+  deriving Repr, DecidableEq, BEq, ReflBEq, LawfulBEq, Hashable, Ord
 
 namespace ByteSpan
 
