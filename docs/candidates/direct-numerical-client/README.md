@@ -11,3 +11,18 @@ The second candidate runs an installed keyed provider inside the supervised sear
 The three worker-local single-client runs matched their parent's published bytes and all 18 eligible items, with semantic retrieval complete. At ten clients all ten requests entered the worker-local path. Nine completed keyed nominations before the memory guard stopped the run. At the stopping sample there were no separate keyed providers or numerical clients, but eight further search-provider processes were live. No prompt published its body. [Worker receipts and stopping sample](worker.json)
 
 A separate three-second sampling observation of topic 1 started after the verified source-row input stage. The worker was in automatic rendering for 258 samples and the scan inside decoded evidence coordinate lookup accounted for 104 top-of-stack samples. In the uninstrumented topic 1 run, 2.663 seconds elapsed between ingress and checked nominations and another 8.001 seconds before stdout publication. These are stage intervals, not exclusive CPU times. Neither process change has a matched answer-model token or quality result.
+
+### Does first-hook coverage survive a change in wording?
+
+Keep publication 30, its frozen source intervals, the LLVM checkout, the 120,000-character budget and the installed worker binary. Reword the three existing tasks in English, preserving their scope and the instruction prefix. Freeze all three prompts together before the first reworded request. The reader verifies the plan digest, original prompt digest, publication, executable and actual stdout receipt. Begin each request in a separate new chat. These are wording tests on development tasks. Both readings still use the same selector.
+
+| Wording | Topic 1 | Topic 2 | Topic 3 | Total in each repetition |
+| --- | ---: | ---: | ---: | ---: |
+| Original | 5/5 | 7/7 | 6/6 | 18/18 |
+| Reworded | 5/5 | 7/7 | 5/6 | 17/18 |
+
+The first pass used the original single-client receipts followed by the three frozen paraphrases. The second pass used reverse topic order and ran the paraphrase before its original. Each wording reproduced its own full body bytes on each topic. All twelve first hooks completed numerical search in 9.667–11.019 seconds end to end and requested zero warm jobs. The general synapse walk reported partial traversal in the twelve receipts. Each arm had two independent repetitions of the first prompt, with zero answer-model calls. [Frozen wording](paraphrases.json) and [actual paired hook receipts](paraphrase-hooks.json).
+
+Topic 2's structural match was visible under both wordings. The same verified branch in Driver.cpp supplied the value printed by `-dumpmachine` even though neither question names that option. For topic 3, “job construction” and “the point where the compiler driver creates work for them” express the requested boundary differently. The compound-call lookup requires an exact word anchor and an adjacent second component. Only the original wording added the `ConstructJob` site at Driver.cpp line 6382. Directly checking the actual packet against the frozen native range identifies this as a delivery miss. The separate syntax-only item lacking a complete original in the snapshot stays outside both denominators.
+
+The complete matcher oracle builds with the current prepared Work view. The full `Eggshell.ContractAudit` build still fails three reachability checks for contextual owner preparation, selective demand frequency and the durable rank reader. Keep those failures visible when interpreting the runtime measurements.
