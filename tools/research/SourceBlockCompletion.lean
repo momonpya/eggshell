@@ -51,6 +51,26 @@ def main (args : List String) : IO Unit := do
   let literals := QueryLiterals.query prompt
   let visibleKeys := rows.foldl (fun found r => if covered (fileRow r.key) visible then found.insert r.key else found)
     ({} : Std.HashSet Key)
+  let owners := Std.HashSet.ofArray (shown.bindings.map (·.1))
+  let consumers := Std.HashSet.ofArray ((documents.filter fun doc => owners.contains doc.owner).flatMap (·.occurrences))
+  let usedLines := facts.flatMap fun fact => match fact with
+    | .consumed edge => if consumers.contains edge.consumer then edge.rows.filter (·.file?.isSome) else #[]
+    | _ => #[]
+  let mut usedBlocks : Std.HashSet Key := {}
+  for ref in usedLines.toList.eraseDups do
+    let some file := ref.file? | continue
+    let blocks ← cache.blocks.enclosing file ref.first ref.last
+    let shortest := blocks.qsort fun (a,b) (c,d) => b-a < d-c || (b-a == d-c && a < c)
+    let some (first,last) := shortest[0]? | continue
+    let some block := cache.registry.resolve? ⟨.file file,first,last⟩ | continue
+    if block.rows.all (fun row => row.origins.any (fun origin => owners.contains origin.binding.owner)) then
+      for row in block.rows do
+        unless visibleKeys.contains row.key do usedBlocks := usedBlocks.insert row.key
+  let supported := compactRanges (supports.filterMap fun s =>
+    if parents.contains (s.claim.database,s.claim.answer) && s.source.file?.isSome then some s.source else none)
+  let citedRemainder := rows.foldl (fun found row =>
+    if !visibleKeys.contains row.key && row.origins.any (fun o => owners.contains o.binding.owner) &&
+        covered (fileRow row.key) supported then found.insert row.key else found) ({} : Std.HashSet Key)
   let lexicalKeys := rows.foldl (fun found r =>
     if visibleKeys.contains r.key && !literals.isEmpty &&
         (QueryLiterals.identifiers r.code).any (fun name => literals.any (fun q => QueryLiterals.suffix q name)) then found.insert r.key
@@ -76,7 +96,8 @@ def main (args : List String) : IO Unit := do
       if quoted then unseenBlocks := unseenBlocks.insert rows[i].key
       if literal then literalBlocks := literalBlocks.insert rows[i].key
   let branches := [("cited", direct),("citedBlocks",unseenBlocks),("literalBlocks",literalBlocks),
-    ("either",unseenBlocks.union literalBlocks)]
+    ("either",unseenBlocks.union literalBlocks),("directConsumerBlocks",usedBlocks),
+    ("missingCitedRows",citedRemainder),("missingCitedRowsAndConsumerBlocks",citedRemainder.union usedBlocks)]
   -- Independently replay the production point lookups before opening the
   -- frozen labels. Both channels must return exactly the full-scan row keys.
   let fromPages := fun (hints : Array Range) => do
