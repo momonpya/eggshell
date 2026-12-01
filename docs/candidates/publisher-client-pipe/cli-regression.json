@@ -1,0 +1,28 @@
+{
+  "testSha256": "f6024a560220301b742767ffc8d395e34aec55eeadc619d257d21dff07035397",
+  "deadlineMs": 12000,
+  "patched": {
+    "sha256": "a921c1127fc3234d8059c6ac49884be2eb134b98210a5e6ffa2519f8e1ad0a4c",
+    "guard": {
+      "peakKiB": 103392,
+      "maxPressure": 1,
+      "reason": "",
+      "code": 0,
+      "signal": null
+    },
+    "keepReturned": true,
+    "servedNextClient": true,
+    "compiledTurnRootsPresent": true
+  },
+  "original": {
+    "sha256": "3e97d0ff7aa1716da57fef7a8d9a6d5ef700642fbd2c9fe0d646480d4ea8246e",
+    "guard": {
+      "peakKiB": 88416,
+      "maxPressure": 1,
+      "reason": "",
+      "code": 1,
+      "signal": null
+    },
+    "observedError": "captured keep did not reach EOF with the publisher alive"
+  }
+}
