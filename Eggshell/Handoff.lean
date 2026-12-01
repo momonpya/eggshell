@@ -33,6 +33,7 @@ public import Eggshell.SelectionAudit
 public import Eggshell.CompletedAuthority
 public import Eggshell.SynapseTransport
 public import Eggshell.ConsumedWindows
+public import Eggshell.ConsumerAliasRows
 public import Eggshell.SynapseBundles
 public import Eggshell.ObservedBlockOffers
 public import Eggshell.CanonicalSourceDelivery
@@ -8010,7 +8011,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let answers := (synapticRoots nominationRanking nominatedOwners).map fun (owner,_) => relationKey owner
   let advisoryOnly := recommendation && evidence.isNone && !enforce &&
     selected.all (fun item => item.applicability != .completed)
-  let choosePrimary := fun (_ : Unit) => do
+  let choosePrimary := fun (chars bytes : Nat) => do
     let owners := Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded
     let requested := Synapses.ObservedBlocks.requestedFiles owners (meaningQuery.getD current)
     if requested.isEmpty then return none
@@ -8024,8 +8025,6 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       catch error =>
         Receipt.observe source.receipt "source-term-error" (Json.mkObj [("error",toJson error.toString)])
         pure {complete := false}
-      let chars := selection.handoffChars
-      let bytes := selection.handoffBytes.getD (chars*4)
       let basis : Synapses.CanonicalSource.Delivery.Part := {rows := direct.rows}
       let cost := basis.render
       let reserve := ownerStatusReserve basis.owners
@@ -8061,8 +8060,37 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     catch error =>
       Receipt.observe source.receipt "direct-work-evidence" (Json.mkObj [("error",toJson error.toString)])
       pure none
-  let primary ← if advisoryOnly then choosePrimary () else pure none
-  let rendered := primary <|> render selection.handoffChars selection.handoffBytes
+  let chars := selection.handoffChars
+  let bytes := selection.handoffBytes.getD (chars*4)
+  let ordinary := fun c (b : Option Nat) => do
+    let primary ← if advisoryOnly then choosePrimary c (b.getD (c*4)) else pure none
+    return primary <|> render c b
+  let withAliases := fun (_ : Unit) => do
+    let owners := Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded
+    let rows ← Synapses.ConsumerAliasRows.collect source.synaptic synaptic owners
+    let part : Synapses.CanonicalSource.Delivery.Part := {rows}
+    let some pending := part.remaining delivered | return none
+    let cost := pending.render
+    let reserve := ownerStatusReserve pending.owners
+    unless cost.length+reserve.1+1 < chars && cost.utf8ByteSize+reserve.2+1 < bytes do return none
+    let some base ← ordinary (chars-cost.length-reserve.1-1) (some (bytes-cost.utf8ByteSize-reserve.2-1))
+      | return none
+    if base.completed != 0 || base.blocksCurrent || base.controlDeltaChars != 0 then return none
+    let some packet := base.packet | return none
+    let shown := Std.HashSet.ofArray (packet.sharedRows.map (·.key))
+    let extra := pending.rows.filter (!shown.contains ·.key)
+    let next := if extra.isEmpty then some base else addObservedBlockPart base packet owners #[extra] delivered chars bytes
+    Receipt.observe source.receipt "consumer-alias-rows" (Json.mkObj [("eligible",toJson rows.size),
+      ("newRows",toJson extra.size),("reservedChars",toJson cost.length),("included",toJson next.isSome)])
+    return next
+  let aliases ← if advisoryOnly && synaptic.complete && (← IO.getEnv "EGGSHELL_CONSUMER_ALIASES") == some "1" then
+      try withAliases () catch error =>
+        Receipt.observe source.receipt "consumer-alias-rows" (Json.mkObj [("error",toJson error.toString)])
+        pure none
+    else pure none
+  let rendered ← match aliases with
+    | some handoff => pure (some handoff)
+    | none => ordinary chars selection.handoffBytes
   let rendered ← if recommendation && evidence.isNone && !enforce then rendered.mapM fun handoff => do
     try
       withObservedBlocks source selection handoff synapticOwners
@@ -8537,7 +8565,8 @@ def automaticHandoff (selection : Config.Selection) (current : String)
         match (paths.zip snapshots).find? (fun (path, _) => path.normalize == writable.path.normalize) with
         | some (_, snapshot) => pure snapshot
         | none => DB.PageMap.open? writable.path
-  let request ← if cacheable && writable.isSome then do
+  let experimentalAliases := (← IO.getEnv "EGGSHELL_CONSUMER_ALIASES") == some "1"
+  let request ← if cacheable && writable.isSome && !experimentalAliases then do
     try
       let engine ← FileSystem.readVersion (← FileSystem.openRead (← IO.appPath).toString)
       pure (some (demandRequest engine selection current deliveredGraphs enforce evidenceText

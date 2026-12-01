@@ -103,6 +103,9 @@ lean_exe llvm_seed_evidence where
 lean_exe prepare_consumed_windows where
   root := `tools.research.PrepareConsumedWindows
 
+lean_exe prepare_consumer_aliases where
+  root := `tools.research.PrepareConsumerAliases
+
 lean_exe llvm_first_hook where
   root := `tools.research.LLVMFirstHook
 
@@ -141,7 +144,8 @@ lean_exe synapse_recommend_tests where
 
 lean_lib ForwardEvidenceSupport where
   roots := #[`tools.RetrievalCategories, `tools.research.CitationRows, `tools.research.ForwardEvidence,
-    `tools.research.RequiredDelivery, `tools.research.OriginalEvidence, `tools.research.RepeatedSourceRuns]
+    `tools.research.RequiredDelivery, `tools.research.OriginalEvidence, `tools.research.RepeatedSourceRuns,
+    `tools.research.EdgeSourceIntersection]
 
 lean_exe forward_evidence_check where
   root := `tools.research.ForwardEvidenceCheck

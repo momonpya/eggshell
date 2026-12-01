@@ -46,6 +46,7 @@ private def extend (images : Std.HashMap File Lines) (prior : Option Key)
 
 private structure Row where
   key : Key
+  owner : String
   sources : Array Range
 
 abbrev Windows := Std.HashMap Subject (Array Range)
@@ -101,7 +102,7 @@ private def runs (docs : Array Document) (registry : Registry) (workspace : File
             let id ← ids[o.binding.owner]?
             guard (id.work == o.binding.work)
             return Range.original id o.binding.first o.binding.limit
-          return (⟨k,#[original] ++ sources⟩ : Row)
+          return (⟨k,doc.owner,#[original] ++ sources⟩ : Row)
         if let some last := run.back? then
           unless backed.any (fun row => row.key.file == last.key.file && row.key.line == last.key.line+1) do
             result := result.push run
@@ -120,6 +121,17 @@ private def report (keys : Std.HashSet Key) (registry : Registry) (frozen : Requ
   let represented := frozen.units.filter (fun unit => unit.alternatives.any (fun r => covered r fileRanges))
   return Json.mkObj [("rows",toJson rows.size),("frameChars",toJson (if rows.isEmpty then 0 else frame.render.length)),
     ("represented",toJson (represented.map (·.names)))]
+
+/-- Relate a checked raw-output spelling to an independently recorded canonical row.
+The result is advisory. Only the canonical origin can attest the rendered file frame. -/
+def rowPostings (docs : Array Document) (registry : Registry) (workspace : FilePath) :
+    IO (Std.HashMap String (Std.HashSet Key) × Nat) := do
+  let (groups,skipped) ← runs docs registry workspace
+  let mut byOwner := {}
+  for group in groups do
+    for row in group do
+      byOwner := byOwner.insert row.owner ((byOwner.getD row.owner {}).insert row.key)
+  return (byOwner,skipped)
 
 def audit (docs : Array Document) (registry : Registry) (workspace : FilePath)
     (topics : Array (RequiredDelivery.Frozen × Windows × Presentation × Array Range)) : IO Json := do
