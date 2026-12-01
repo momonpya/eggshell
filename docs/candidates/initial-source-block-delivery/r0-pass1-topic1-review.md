@@ -11,3 +11,15 @@ The reviewer saw three shuffled answer texts, the question, the pinned checkout 
 All three reported the missing test configuration. None established a successful test run with a compiler built from this revision. Answers 2 and 3 investigate distinct legitimate cases. Answer 2 gives the strongest explanation of the override conflict. Answer 3 gives the most directly reproducible existing fixture. Answer 1 provides less evidence for its decision than either.
 
 The source checks used LLVM revision `6dfe1677ab8dffbc6ec13d53a1e0215d75147689`, particularly `clang/lib/Driver/Driver.cpp` lines 128–137, 3097–3104, 7182–7187 and 7244–7252, `clang/lib/Driver/ToolChains/AMDGPU.cpp` around line 1212, and `clang/test/Driver/dxc_spirv.hlsl` lines 1–14.
+
+## Opening the labels
+
+The review above was saved in `595aa691` before opening the mapping. Answer 1 came from the development control, answer 2 from fresh, and answer 3 from the candidate. For this cell the candidate supplied a more reproducible example than the development control. Fresh identified a different and potentially significant option-ordering issue. This cell does not establish quality equivalence across questions or repetitions.
+
+The exact committed shuffle input follows, with one newline after each row.
+
+```text
+630acc5e55b2644052a3dd644c5f8ff5 control 04683b57bdf9e85f79bcb88561da5eee0b11e2ca82679caae2615cf432f48449
+92e198bbe630ef6bd1cab1ea3de0bc4b fresh 04117e75dc381d27a08f59940cb333abad27e2edfde0e96c1238f2bff86428b1
+bdbb6b671d6501a73bf1d8d35cd9a432 candidate da3bfb6f8512017f3e0728cdd3aac68cdc9f716ab846c89ffb0f8e43500507bb
+‎```
