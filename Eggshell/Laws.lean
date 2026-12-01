@@ -82,7 +82,7 @@ theorem local_union_resaturates_into_prior_work :
       some ([priorResult], [currentWork]) := by
   native_decide
 
-def advisoryPolicy : OutcomePolicy := .admitted [{
+def advisoryPolicy : OutcomePolicy := .admitted .exact [{
   demand := currentWork
   relation := priorWorkOutcome.relation
   judgment := {
@@ -99,6 +99,23 @@ theorem advisory_is_visible_without_erasure :
         (extraction.priorOutcomes, extraction.advisoryOutcomes,
           extraction.residual)) =
       some ([], [priorResult], [currentWork]) := by
+  native_decide
+
+/-- Union may collapse equivalent Work nodes, but never their distinct Outcomes. -/
+theorem union_equivalent_admission_remains_visible :
+    (RunView.make? unionWorkGraph [priorWork, currentWork, priorResult]
+      [] [localIdentity]).map (fun view =>
+        let policy : OutcomePolicy := .admitted view.quotient.toEquality [{
+          demand := priorWork
+          relation := priorWorkOutcome.relation
+          judgment := {
+            direction := .overlapping
+            reusableOutcome := true
+          }
+        }]
+        let extraction := view.extractWith policy currentWork
+        (extraction.advisoryOutcomes, extraction.residual)) =
+      some ([priorResult], [currentWork]) := by
   native_decide
 
 def semanticLeafA : Value := .atom (.mk #[10])
@@ -193,6 +210,26 @@ theorem extraction_chooses_smallest_saturated_graph :
         (extraction.selection.decompositionEdges.map (·.relation),
           extraction.priorOutcomes, extraction.discovery)) =
       some ([compactAll.relation], [sharedResult], [sharedOpen]) := by
+  native_decide
+
+def receiptChoiceWork : Value := .atom (.mk #[30])
+def receiptChoiceSmall : Value := .atom (.mk #[31])
+def receiptChoiceLarge : Value := .atom (.mk #[31, 32, 33, 34, 35, 36])
+
+def smallReceipt : OutcomeEdge :=
+  .make receiptChoiceWork receiptChoiceSmall []
+    (by simp) (by simp [maxOutcomeObservations])
+
+def largeReceipt : OutcomeEdge :=
+  .make receiptChoiceWork receiptChoiceLarge []
+    (by simp) (by simp [maxOutcomeObservations])
+
+/-- Completed Outcome relations in one e-class are alternative receipts. -/
+theorem extraction_chooses_one_minimum_outcome_receipt :
+    let graph : WorkGraph := { outcomes := [largeReceipt, smallReceipt] }
+    let extraction := Extract.run graph Equality.exact receiptChoiceWork
+    extraction.priorOutcomes = [receiptChoiceSmall] ∧
+      extraction.selection.completedEdges.map (·.relation) = [smallReceipt.relation] := by
   native_decide
 
 end Eggshell.Laws

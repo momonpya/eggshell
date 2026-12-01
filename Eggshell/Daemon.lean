@@ -285,9 +285,13 @@ def ensure : IO Endpoint := do
 def call (kind : String) (payload : Json := Json.null) : IO String := do
   exchange (← ensure) kind payload
 
-def attachClientConfig (input : Json) (config : Option String) : Json :=
-  match config with
-  | some path => input.setObjVal! "_eggshell_config" path
+def attachClientEnvironment (input : Json)
+    (config appServer : Option String) : Json :=
+  let input := match config with
+    | some path => input.setObjVal! "_eggshell_config" path
+    | none => input
+  match appServer with
+  | some endpoint => input.setObjVal! "_eggshell_app_server_url" endpoint
   | none => input
 
 def hookClient : IO UInt32 := do
@@ -299,7 +303,9 @@ def hookClient : IO UInt32 := do
       pure 0
   | .ok input =>
       try
-        let input := attachClientConfig input (← IO.getEnv "EGGSHELL_CONFIG")
+        let input := attachClientEnvironment input
+          (← IO.getEnv "EGGSHELL_CONFIG")
+          (← IO.getEnv "EGGSHELL_APP_SERVER_URL")
         IO.println (← call "hook" input)
         pure 0
       catch error =>

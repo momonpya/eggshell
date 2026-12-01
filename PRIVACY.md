@@ -25,6 +25,19 @@ MiniLM model. After installation, prompts, tool results, embeddings, and `.egg`
 files are not sent to an Eggshell server. The daemon listens only on the local
 loopback interface.
 
+When `EGGSHELL_APP_SERVER_URL` is explicitly set for a Codex `--remote` session,
+the recovery observer connects only to that loopback `ws://` App Server. It
+excludes full turn history from resume and requests a bounded recent summary
+page containing turn IDs, lifecycle status, error classification, and
+client-generated IDs used to reconcile a lost request acknowledgement. Any
+display text present in that bounded summary is ignored and never stored or
+compiled into the graph. It may submit Eggshell's fixed continuation instruction
+together with the interrupted request already held in the staged turn. Work and
+Outcome capture still travels only through Codex hooks. The observer neither
+stores transcript contents nor compiles them into duplicate graph data. It opts
+out of item bodies, tool output, and token-delta notifications and never answers
+approval or user-input requests.
+
 ## Stored data
 
 - Project `.egg` authorities are restricted to regular, non-symlinked paths

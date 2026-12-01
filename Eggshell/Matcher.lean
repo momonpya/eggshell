@@ -152,6 +152,52 @@ def shellClauses (command : String) : List String :=
     let clauses := (scan command.toList {}).clauses.reverse
     if clauses.isEmpty then [command.trimAscii.copy] else clauses
 
+/--
+Split a shell command at every top-level sequencing or pipeline boundary.
+This is a private validation view: it never changes the persistent Work owner
+and it deliberately does not interpret shell syntax hidden by quotes or
+substitutions.
+-/
+def shellStages (command : String) : List String :=
+  if shellControlProgram command then [command.trimAscii.copy]
+  else
+    let rec scan (characters : List Char) (state : ShellSplit) : ShellSplit :=
+      match characters with
+      | [] => state.close
+      | character :: tail =>
+          if state.escaped then
+            scan tail { (state.append character) with escaped := false }
+          else match state.quote with
+          | .single =>
+              let state := state.append character
+              scan tail (if character = '\'' then { state with quote := .plain } else state)
+          | .double =>
+              let state := state.append character
+              if character = '\\' then scan tail { state with escaped := true }
+              else scan tail (if character = '"' then { state with quote := .plain } else state)
+          | .plain =>
+              if character = '\\' then
+                scan tail { (state.append character) with escaped := true }
+              else if character = '\'' then
+                scan tail { (state.append character) with quote := .single }
+              else if character = '"' then
+                scan tail { (state.append character) with quote := .double }
+              else if character = '(' then
+                scan tail { (state.append character) with parentheses := state.parentheses + 1 }
+              else if character = ')' then
+                scan tail { (state.append character) with parentheses := state.parentheses - 1 }
+              else if character = '{' then
+                scan tail { (state.append character) with braces := state.braces + 1 }
+              else if character = '}' then
+                scan tail { (state.append character) with braces := state.braces - 1 }
+              else if state.topLevel &&
+                  (character = ';' || character = '\n' || character = '&' || character = '|') then
+                scan tail state.close
+              else scan tail (state.append character)
+      termination_by characters.length
+    let stages := (scan command.toList {}).clauses.reverse
+    if stages.isEmpty then [command.trimAscii.copy] else stages
+
 theorem shellClauses_ne_nil (command : String) : shellClauses command ≠ [] := by
   simp only [shellClauses]
   split
@@ -178,6 +224,21 @@ def nativeWorkSurfaces (text : String) : List String :=
         let command := (shellCommand? encoded).getD encoded
         (shellClauses command).map (tool ++ "\n" ++ ·)
       else [text]
+
+/-- A standalone shell operation cannot be reconstructed from separate stages
+    of a pipeline. This gate affects applicability only, never discovery or
+    run-local Union. Full existing Work identity is handled separately. -/
+def independentOperation (value : Value) : Bool :=
+  match atomText? value with
+  | none => false
+  | some text =>
+      match text.splitOn "\n" with
+      | [] => true
+      | tool :: input =>
+          if !shellTool tool then true else
+            let encoded := "\n".intercalate input
+            let command := (shellCommand? encoded).getD encoded
+            !shellControlProgram command && (shellStages command).length == 1
 
 theorem nativeWorkSurfaces_ne_nil (text : String) : nativeWorkSurfaces text ≠ [] := by
   cases parts : text.splitOn "\n" with
@@ -486,10 +547,8 @@ def fragmentJudgment (priorInDemand demandInPrior : Coverage)
   that carried it; the unmatched Demand remains open. Ungrounded overlap stays
   advisory.
   -/
-  let reusable := sameFragment && subwork &&
-    ((pastWholeWork && priorInDemand.complete) ||
-      (groundedFragment &&
-        (priorInDemand.complete || demandInPrior.complete)))
+  let reusable := sameFragment && subwork && priorInDemand.complete &&
+    (pastWholeWork || groundedFragment)
   let direction := if reusable then .pastWorkInsideCurrentDemand
     else if priorInDemand.complete then .pastWorkInsideCurrentDemand
     else if demandInPrior.complete then .currentDemandInsidePastWork
@@ -503,12 +562,20 @@ theorem fragment_completion_requires_local_identity
     (completed : (fragmentJudgment priorInDemand demandInPrior
       sameFragment subwork pastWholeWork groundedFragment).delivery = .completed) :
     sameFragment = true ∧ subwork = true ∧
-      ((pastWholeWork = true ∧ priorInDemand.complete = true) ∨
-        (groundedFragment = true ∧
-          (priorInDemand.complete = true ∨ demandInPrior.complete = true))) := by
+      priorInDemand.complete = true ∧
+      (pastWholeWork = true ∨ groundedFragment = true) := by
   have reusable := ApplicabilityJudgment.completed_only_for_forward_reusable completed |>.2
   simp only [fragmentJudgment, Bool.and_eq_true, Bool.or_eq_true] at reusable
-  exact ⟨reusable.1.1, reusable.1.2, reusable.2⟩
+  exact ⟨reusable.1.1.1, reusable.1.1.2, reusable.1.2, reusable.2⟩
+
+/-- Reverse containment is useful context but can never erase current Work. -/
+theorem reverse_containment_never_completes
+    (priorInDemand demandInPrior : Coverage)
+    (sameFragment subwork pastWholeWork groundedFragment : Bool)
+    (reverse : priorInDemand.complete = false) :
+    (fragmentJudgment priorInDemand demandInPrior sameFragment subwork
+      pastWholeWork groundedFragment).delivery = .advisory := by
+  simp [fragmentJudgment, ApplicabilityJudgment.delivery, reverse]
 
 /-- Equality may reconnect a parent turn, but only an All child may erase Work. -/
 theorem parent_turn_never_completes
@@ -553,12 +620,24 @@ theorem WorkAlignment.subwork_contextDemand {aligned : WorkAlignment} {current :
     aligned.contextDemand current = aligned.currentFragment := by
   simp [WorkAlignment.contextDemand, subwork]
 
+/-- An exact part of an Outcome's source, before parts are joined for projection. -/
+structure SourcePart where
+  span : ByteSpan
+  text : String
+  deriving Repr, DecidableEq, BEq, ReflBEq, LawfulBEq
+
+def sourcePartsValue (parts : List SourcePart) : Value :=
+  .text ("\n".intercalate (parts.map (·.text)))
+
 /-- Outcome text may satisfy a Demand fragment, but never establishes Work identity. -/
 structure ContextAlignment where
   demandInOutcome : Coverage
-  /-- Exact source lines carrying the matched Outcome evidence, never new authority. -/
-  outcomeFragment : Option Value := none
+  /-- Keep source positions through projection; a different grouping is not new evidence. -/
+  outcomeParts : Option (List SourcePart) := none
   alreadyVisible : Bool := false
+
+def ContextAlignment.outcomeFragment (context : ContextAlignment) : Option Value :=
+  context.outcomeParts.map sourcePartsValue
 
 /-- One Outcome owner with independent Work-identity and positive-result lanes. -/
 structure Match where
@@ -566,10 +645,33 @@ structure Match where
   edge : OutcomeEdge
   work : WorkAlignment
   context : Option ContextAlignment := none
+  /-- Exact native occurrence grounds that the matched operation actually ran. -/
+  native : Bool := false
   /-- External relatedness is deliverable context, never equality authority. -/
   retrieved : Bool := false
+  /-- False when a native fragment combines dependent execution stages. -/
+  independentOperation : Bool := true
 
 namespace Match
+
+/-- Equality changes invalidate cached identity judgments, not native evidence.
+    Refresh retained matches before extracting the next Demand frontier. -/
+def refreshIdentity (quotient : Quotient) (matched : Match) : Match :=
+  let whole := quotient.toEquality.same matched.demand matched.edge.work
+  { matched with
+    work := { matched.work with
+      wholeWorkIdentity := whole
+      fragmentIdentity := quotient.toEquality.same
+        matched.work.currentFragment matched.work.pastFragment }
+    independentOperation := matched.independentOperation || whole }
+
+@[simp] theorem refreshIdentity_preserves_owner (quotient : Quotient) (matched : Match) :
+    (matched.refreshIdentity quotient).edge = matched.edge := rfl
+
+@[simp] theorem refreshIdentity_uses_current_quotient
+    (quotient : Quotient) (matched : Match) :
+    (matched.refreshIdentity quotient).work.fragmentIdentity =
+      quotient.toEquality.same matched.work.currentFragment matched.work.pastFragment := rfl
 
 def groundedContext (matched : Match) : Bool :=
   matched.context.any fun context =>
@@ -589,11 +691,14 @@ theorem transportGroundedContext_is_grounded {matched : Match}
       simp [transportGroundedContext, groundedContext, context] at transported ⊢
       exact transported.2
 
-/-- A native fragment is grounded only by result bytes projected from its owner. -/
+/--
+A native occurrence already links the invoked Work to its observed Outcome.
+Natural-language children still require result-surface grounding; operation
+fragments must not require their command text to be repeated in stdout.
+-/
 def groundedOutcomeFragment (matched : Match) : Bool :=
-  matched.context.any fun context =>
-    context.demandInOutcome.coveredWeight != 0 &&
-      context.outcomeFragment.isSome
+  matched.native || matched.context.any fun context =>
+    context.demandInOutcome.coveredWeight != 0 && context.outcomeFragment.isSome
 
 def workJudgment (matched : Match) : ApplicabilityJudgment :=
   fragmentJudgment matched.work.priorInDemand matched.work.demandInPrior
@@ -601,9 +706,14 @@ def workJudgment (matched : Match) : ApplicabilityJudgment :=
     matched.groundedOutcomeFragment
 
 def judgment (matched : Match) : ApplicabilityJudgment :=
-  if matched.retrieved then
+  if matched.retrieved || !matched.independentOperation then
     { direction := .overlapping, reusableOutcome := false }
   else matched.workJudgment
+
+theorem dependent_operation_is_advisory (matched : Match)
+    (dependent : matched.independentOperation = false) :
+    matched.judgment.delivery = .advisory := by
+  simp [judgment, dependent, ApplicabilityJudgment.delivery]
 
 def applicability (matched : Match) : Applicability :=
   if matched.judgment.delivery = .completed then .completed
@@ -625,12 +735,12 @@ theorem parent_projection_keeps_current_demand {matched : Match}
 
 def projectionOutcome (matched : Match) : Value :=
   /-
-  Authority remains the whole durable Outcome. Transport is smaller: a parent
-  synthesis and a whole Operation keep the whole result, while a bounded
-  native clause carries only the exact result fragment that grounded it. The
-  derived Outcome cites its durable owner as Exact provenance.
+  Authority remains the whole durable Outcome. Transport is smaller: exact
+  whole-Work identity keeps the whole result; every partial parent or native
+  match carries only the source fragment that grounded it. The derived Outcome
+  cites its durable owner as Exact provenance.
   -/
-  if !matched.work.subwork || matched.work.wholeWorkIdentity ||
+  if matched.work.wholeWorkIdentity ||
       (matched.workJudgment.delivery = .completed &&
         matched.work.pastWholeWork && matched.work.priorInDemand.complete) then
     matched.edge.outcome
@@ -765,35 +875,35 @@ def materializeFragment (source : LogicalText.T) (spans : List ByteSpan) :
 
 /-- Exact source parts intersecting a set of source spans. -/
 def intersectingSourceParts (sourceSpans : List ByteSpan) (separator source : String) :
-    List String :=
+    List SourcePart :=
   let (_, selected) := source.splitOn separator |>.foldl
     (init := (0, [])) fun (offset, selected) line =>
       let stop := offset + line.toUTF8.size
       let intersects := sourceSpans.any fun span =>
         span.start < stop && offset < span.stop
       (stop + separator.toUTF8.size,
-        if intersects then selected ++ [line] else selected)
+        if intersects then selected ++ [{ span := { start := offset, stop }, text := line }]
+        else selected)
   selected
 
 /--
-Project only native result records.  A turn Outcome is already one coherent
-natural-language synthesis and crosses the graph boundary whole, once.  A
-native result can be arbitrarily large, so only its exact intersecting lines
-cross while the durable owner remains whole in `.egg`.
+Project a result without changing its durable owner. Native JSON contributes
+the exact intersecting records. Natural-language synthesis contributes exact
+paragraphs, retaining discourse locally without transporting an unrelated
+answer whole. Both projections cite the complete Outcome relation as Exact
+provenance.
 -/
 def materializeContext (source : LogicalText.T) (spans : List ByteSpan)
     (native : Bool) :
-    Option Value := do
-  if !native then none
+    Option (List SourcePart) := do
   let sourceSpans ← LogicalText.sourceSpans? source spans
-  /-
-  Canonical native JSON retains string newlines as `\n`. Project those logical
-  lines without flattening the authoritative object, its keys, or its types.
-  -/
-  let separator := if source.original.contains "\\n" then "\\n" else "\n"
+  let separator := if native then
+    /- Canonical native JSON retains string newlines as `\n`. -/
+    if source.original.contains "\\n" then "\\n" else "\n"
+  else "\n\n"
   let selected := intersectingSourceParts sourceSpans separator source.original
-  let fragment := "\n".intercalate selected
-  if fragment.trimAscii.isEmpty then none else pure (.text fragment)
+  let fragment := "\n".intercalate (selected.map (·.text))
+  if fragment.trimAscii.isEmpty then none else pure selected
 
 /-- The only searchable Work owners are existing positive Outcome relations. -/
 def outcomeCandidates (graph : WorkGraph) : List OutcomeEdge := graph.outcomes
@@ -1093,7 +1203,7 @@ def findIn (normalize : Normalizer) (quotient : Quotient)
           | some demandInOutcome =>
               pure {
                 demandInOutcome
-                outcomeFragment := materializeContext outcomePattern.logical
+                outcomeParts := materializeContext outcomePattern.logical
                   demandInOutcome.targetSpans candidate.native
                 alreadyVisible := false
               }
@@ -1112,7 +1222,12 @@ def findIn (normalize : Normalizer) (quotient : Quotient)
           edge := edge
           work := preliminaryWork
           context := context
+          native := candidate.native
           retrieved := pair.retrieved
+          independentOperation := !currentNative || !candidate.native ||
+            wholeWorkIdentity ||
+            (independentOperation pair.pastValue &&
+              independentOperation pair.currentValue)
         }
 
 def find (normalize : Normalizer) (quotient : Quotient)
@@ -1260,7 +1375,7 @@ def admissions (hits : List Match) : List OutcomeAdmission :=
   hits.filterMap Match.admission?
 
 def Discovery.policy (discovery : Discovery) : OutcomePolicy :=
-  .admitted (admissions discovery.hits)
+  .admitted discovery.view.quotient.toEquality (admissions discovery.hits)
 
 theorem admission_has_automatic_match {hits : List Match} {admission : OutcomeAdmission}
     (present : admission ∈ admissions hits) :
@@ -1281,7 +1396,8 @@ theorem admission_has_automatic_match {hits : List Match} {admission : OutcomeAd
 def sameMatch (left right : Match) : Bool :=
   left.demand == right.demand && left.edge.relation == right.edge.relation &&
     left.work.currentFragment == right.work.currentFragment &&
-    left.work.pastFragment == right.work.pastFragment
+    left.work.pastFragment == right.work.pastFragment &&
+    left.retrieved == right.retrieved
 
 def upsertMatch (previous : List Match) (matched : Match) : List Match :=
   matched :: previous.filter (fun existing => !sameMatch matched existing)
@@ -1334,11 +1450,26 @@ def newLocalUnions (view : RunView) (inquiry : Value)
     (hits : List Match) : List UnionEdge :=
   distinctLocalUnions <| hits.filterMap (localUnion? view.quotient inquiry)
 
+/--
+Only an intrinsic Work alignment may refine the current Work graph. Retrieval
+remains a flat advisory lane: letting a retrieved candidate synthesize `All`
+would give retrieval-only the same positive closure as Local Union and make the
+two mechanisms observationally indistinguishable.
+-/
+def intrinsicContinuationHits (current : Value) (hits : List Match) : List Match :=
+  hits.filter fun matched =>
+    matched.demand == current && matched.automatic && !matched.retrieved
+
+theorem retrieved_not_in_intrinsicContinuationHits {current : Value}
+    {hits : List Match} {matched : Match}
+    (retrieved : matched.retrieved = true) :
+    matched ∉ intrinsicContinuationHits current hits := by
+  simp [intrinsicContinuationHits, retrieved]
+
 def rootContinuation? (graph : WorkGraph) (equality : Equality)
     (current : Value) (currentText : String) (hits : List Match) : Option AllEdge := do
   if !(graph.decompositionsFor equality current).isEmpty then none else
-  continuation? current currentText (hits.filter fun matched =>
-    matched.demand == current && matched.automatic)
+  continuation? current currentText (intrinsicContinuationHits current hits)
 
 /-- Match fragments refine one external continuation; they cannot create independent plans. -/
 theorem rootContinuation_parent {graph : WorkGraph} {equality : Equality}
@@ -1373,21 +1504,29 @@ def discoverIn? (normalize : Normalizer) (inquiry : Value)
       List Match → Option Discovery
     | 0, _, _, _, _ => none
     | fuel + 1, passes, localUnions, runAll, accumulated => do
-        let graph := projectMatches { base with all := runAll ++ base.all } accumulated
-        let view ← RunView.make? graph (roots localUnions runAll) persistent localUnions
-        let policy := OutcomePolicy.admitted (admissions accumulated)
+        let view ← RunView.make? { base with all := runAll ++ base.all }
+          (roots localUnions runAll) persistent localUnions
+        let accumulated := accumulated.map (Match.refreshIdentity view.quotient)
+        let graph := projectMatches view.graph accumulated
+        let view := { view with graph }
+        let policy := OutcomePolicy.admitted view.quotient.toEquality
+          (admissions accumulated)
         let demanded := (view.extractWith policy current).discovery
         let matchable := demanded.filter fun task =>
           !HandoffRemainder.isValue task && freshDemand current runAll task
         let passHits := demandedMatches normalize corpus view current
           evidenceText semantic currentNative matchable
         /-
-        Retrieval-only mode keeps the identical candidate and graph projection
-        lanes, but grants neither equality nor work erasure. Marking every hit
-        retrieved makes that causal boundary explicit in the existing judgment.
+        Only already-admissible evidence enters the advisory lane. Merely
+        setting `retrieved` on a raw surface candidate would bypass automatic
+        admission and turn a shared scaffolding word into transport authority.
+        Broad intrinsic candidates still reach Local Union unchanged; another
+        saturation pass can make their positive evidence admissible.
         -/
-        let passHits := if enableLocalUnion then passHits else
-          passHits.map fun matched => { matched with retrieved := true }
+        let advisoryHits := passHits.filter (·.automatic) |>.map fun matched =>
+          { matched with retrieved := true }
+        let passHits := if enableLocalUnion then advisoryHits ++ passHits
+          else advisoryHits
         let accumulated := addMatches accumulated passHits
         let proposed := if enableLocalUnion then
           newLocalUnions view inquiry passHits else []
@@ -1445,11 +1584,9 @@ theorem completed_match_is_forward_and_reusable {matched : Match}
 theorem completed_match_has_local_subwork {matched : Match}
     (completed : matched.judgment.delivery = .completed) :
     matched.work.fragmentIdentity = true ∧ matched.work.subwork = true ∧
-      ((matched.work.pastWholeWork = true ∧
-          matched.work.priorInDemand.complete = true) ∨
-        (matched.groundedOutcomeFragment = true ∧
-          (matched.work.priorInDemand.complete = true ∨
-            matched.work.demandInPrior.complete = true))) ∧
+      matched.work.priorInDemand.complete = true ∧
+      (matched.work.pastWholeWork = true ∨
+        matched.groundedOutcomeFragment = true) ∧
       (matched.projectedEdge = matched.edge ∨
         matched.edge.relation ∈ matched.projectedEdge.observations) := by
   unfold Match.judgment at completed
@@ -1457,7 +1594,7 @@ theorem completed_match_has_local_subwork {matched : Match}
   · simp [ApplicabilityJudgment.delivery] at completed
   · unfold Match.workJudgment at completed
     have reusable := fragment_completion_requires_local_identity _ _ _ _ _ _ completed
-    exact ⟨reusable.1, reusable.2.1, reusable.2.2,
+    exact ⟨reusable.1, reusable.2.1, reusable.2.2.1, reusable.2.2.2,
       Match.projectedEdge_has_owner_provenance matched⟩
 
 /--
@@ -1470,17 +1607,16 @@ theorem extraction_completed_has_match {discovery : Discovery} {demand : Value}
     (used : (demand, edge) ∈
       (extraction discovery).selection.completedUses) :
     ∃ matched ∈ discovery.hits,
-      matched.automatic = true ∧ matched.projectionWork = demand ∧
+      matched.automatic = true ∧
+      discovery.view.quotient.toEquality.same matched.projectionWork demand = true ∧
       matched.projectedEdge.relation = edge.relation ∧
       matched.judgment.direction = .pastWorkInsideCurrentDemand ∧
       matched.judgment.reusableOutcome = true ∧
       matched.work.fragmentIdentity = true ∧
       matched.work.subwork = true ∧
-      ((matched.work.pastWholeWork = true ∧
-          matched.work.priorInDemand.complete = true) ∨
-        (matched.groundedOutcomeFragment = true ∧
-          (matched.work.priorInDemand.complete = true ∨
-            matched.work.demandInPrior.complete = true))) ∧
+      matched.work.priorInDemand.complete = true ∧
+      (matched.work.pastWholeWork = true ∨
+        matched.groundedOutcomeFragment = true) ∧
       (matched.projectedEdge = matched.edge ∨
         matched.edge.relation ∈ matched.projectedEdge.observations) ∧
       edge.outcome ∈ (extraction discovery).priorOutcomes := by
@@ -1495,9 +1631,14 @@ theorem extraction_completed_has_match {discovery : Discovery} {demand : Value}
     rw [← matchJudgment, delivered]
   have applicable := completed_match_is_forward_and_reusable completed
   have grounded := completed_match_has_local_subwork completed
-  exact ⟨matched, hit, automatic, matchDemand.symm.trans demandEq,
+  have sameDemand : discovery.view.quotient.toEquality.same
+      matched.projectionWork demand = true := by
+    rw [← matchDemand]
+    exact demandEq
+  exact ⟨matched, hit, automatic, sameDemand,
     matchRelation.symm.trans relationEq, applicable.1, applicable.2,
-    grounded.1, grounded.2.1, grounded.2.2.1, grounded.2.2.2,
+    grounded.1, grounded.2.1, grounded.2.2.1, grounded.2.2.2.1,
+    grounded.2.2.2.2,
     (extraction discovery).prior_visible _
       (Selection.completedUse_outcome_is_prior used)⟩
 
@@ -1507,7 +1648,8 @@ theorem extraction_advisory_has_match {discovery : Discovery} {demand : Value}
     (used : (demand, edge) ∈
       (extraction discovery).selection.advisoryUses) :
     ∃ matched ∈ discovery.hits,
-      matched.automatic = true ∧ matched.projectionWork = demand ∧
+      matched.automatic = true ∧
+      discovery.view.quotient.toEquality.same matched.projectionWork demand = true ∧
       matched.projectedEdge.relation = edge.relation ∧
       matched.judgment.delivery = .advisory := by
   have valid := Extract.runWithPolicy_sound discovery.view.graph
@@ -1517,7 +1659,11 @@ theorem extraction_advisory_has_match {discovery : Discovery} {demand : Value}
     OutcomePolicy.admitted_delivery_witness sound.2.2 (by decide)
   obtain ⟨matched, hit, automatic, matchDemand, matchRelation, matchJudgment⟩ :=
     admission_has_automatic_match member
-  exact ⟨matched, hit, automatic, matchDemand.symm.trans demandEq,
+  have sameDemand : discovery.view.quotient.toEquality.same
+      matched.projectionWork demand = true := by
+    rw [← matchDemand]
+    exact demandEq
+  exact ⟨matched, hit, automatic, sameDemand,
     matchRelation.symm.trans relationEq, matchJudgment ▸ delivered⟩
 
 end Eggshell.Matcher

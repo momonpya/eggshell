@@ -9,7 +9,7 @@ namespace Eggshell.Plugin
 def controlUsage : String :=
   "usage: egg [init|use P|next P|next graph auto|none|VALUES|keep [EGG]|drop|" ++
   "graph [VALUES]|why|find TEXT|class VALUE|union LEFT RIGHT|split UNION|" ++
-  "diff [EGG]|inspect]"
+  "diff [EGG]|inspect|episode [frame|clear]|retry [auto|off|now|cancel|reconnect]]"
 
 def controlSession : IO String := do
   match ← IO.getEnv "CODEX_THREAD_ID" with
@@ -28,7 +28,7 @@ def currentSelection (config : Config.Config) (state : ThreadState) : IO Config.
   | .error message => throw (IO.userError message)
 
 def statusLine (selection : Config.Selection) (state : ThreadState)
-    (pending : Option PendingTurn) : String :=
+    (pending : Option PendingTurn) (recovery : Recovery.Status) : String :=
   let reads := " ".intercalate (selection.read.map (·.name))
   let write := selection.write.map (·.name) |>.getD "read-only"
   let pendingText := match pending with
@@ -36,7 +36,10 @@ def statusLine (selection : Config.Selection) (state : ThreadState)
     | some pending =>
         let phase := if pending.finalMessage.isSome then "sealed" else "active"
         s!"{phase}:{pending.turnId.take 8}"
-  s!"egg {state.profile} [{reads}] → {write} pending:{pendingText}"
+  let retry := if state.retryAutomatically then "auto" else "off"
+  let episode := if recovery.episodeRolloverRecommended then "prepare" else "continue"
+  s!"egg {state.profile} [{reads}] → {write} pending:{pendingText} " ++
+    s!"retry:{retry}/{recovery.connection} episode:{episode}"
 
 def chooseTarget (config : Config.Config) (pending : PendingTurn)
     (requested : Option String) : IO System.FilePath := do
@@ -128,8 +131,10 @@ def control (arguments : List String) : IO String := do
       (defaultState config)
     let pending ← (readJson? files.pending : IO (Option PendingTurn))
     let selection ← currentSelection config state
+    let recovery ← Recovery.readStatus files
+    let usage ← Recovery.readUsage files
     match arguments with
-    | [] => pure (statusLine selection state pending)
+    | [] => pure (statusLine selection state pending recovery)
     | ["--help"] | ["-h"] => pure controlUsage
     | ["use", profile] =>
         let _ ← match Config.resolve config profile with
@@ -160,6 +165,78 @@ def control (arguments : List String) : IO String := do
     | ["drop"] =>
         removeIfExists files.pending
         pure "egg dropped staged turn"
+    | ["retry"] =>
+        pure (statusLine selection state pending recovery ++
+          s!" failure:{recovery.failure.map (·.label) |>.getD "none"}" ++
+          s!" attempt:{recovery.attempt} {recovery.message}")
+    | ["retry", "auto"] =>
+        state := { state with retryAutomatically := true }
+        writeJson files.state state
+        let endpoint := match ← IO.getEnv "EGGSHELL_APP_SERVER_URL" with
+          | some endpoint => some endpoint
+          | none => recovery.endpoint
+        match endpoint with
+        | some endpoint =>
+            let thread := match ← IO.getEnv "CODEX_THREAD_ID" with
+              | some thread => thread
+              | none => recovery.threadId.getD session
+            let started ← Recovery.startObserverLocked files session thread endpoint
+            pure <| if started then "egg retry auto; connecting to App Server"
+              else "egg retry auto; App Server observer already active"
+        | none =>
+            pure "egg retry auto; unavailable until Codex uses --remote and EGGSHELL_APP_SERVER_URL"
+    | ["retry", "off"] =>
+        state := {
+          state with
+          retryAutomatically := false
+          retryGeneration := state.retryGeneration + 1
+        }
+        writeJson files.state state
+        Recovery.invalidateObserver files "automatic retry disabled"
+        pure "egg retry off"
+    | ["retry", "cancel"] =>
+        state := { state with retryGeneration := state.retryGeneration + 1 }
+        writeJson files.state state
+        Recovery.cancelWaiting files "retry cancelled"
+        pure "egg retry cancelled"
+    | ["retry", "now"] =>
+        if recovery.connection != "ready" then
+          throw (IO.userError "automatic retry is unavailable without an attached App Server")
+        if !recovery.waiting then
+          throw (IO.userError "no retry is waiting")
+        Recovery.writeStatus files { recovery with forceNow := true, message := "retry requested now" }
+        pure "egg retry now"
+    | ["retry", "reconnect"] =>
+        let endpoint := match ← IO.getEnv "EGGSHELL_APP_SERVER_URL" with
+          | some endpoint => some endpoint
+          | none => recovery.endpoint
+        let some endpoint := endpoint |
+          throw (IO.userError "set EGGSHELL_APP_SERVER_URL to the ws:// loopback endpoint used by codex --remote")
+        let thread := match ← IO.getEnv "CODEX_THREAD_ID" with
+          | some thread => thread
+          | none => recovery.threadId.getD session
+        let _ ← Recovery.startObserverLocked files session thread endpoint true
+        pure "egg retry reconnecting"
+    | ["episode"] =>
+        pure (s!"egg episode " ++
+          (if recovery.episodeRolloverRecommended then "prepare" else "continue") ++
+          s!"; {recovery.episodeReason}")
+    | ["episode", "frame"] =>
+        let some head ← Continuation.read? files |
+          throw (IO.userError "no promoted Continuation Head")
+        let frame ← match head.minimumFrame with
+          | .ok frame => pure frame
+          | .error message => throw (IO.userError message)
+        if frame.length > selection.continuationHandoffChars then
+          throw (IO.userError "Continuation Head exceeds this profile's budget")
+        pure frame
+    | ["episode", "clear"] =>
+        Recovery.writeStatus files {
+          recovery with
+          episodeRolloverRecommended := false
+          episodeReason := "cleared by user"
+        }
+        pure "egg episode recommendation cleared"
     | ["keep"] | ["keep", _] =>
         let some pending := pending |
           throw (IO.userError "no staged turn")
@@ -168,8 +245,8 @@ def control (arguments : List String) : IO String := do
         let requested := arguments.drop 1 |>.head?
         let target ← chooseTarget config pending requested
         let promotion ← promote pending target
-        state := addDeliveredGraphs state
-          (promotion.outcomeRelations.map nativeHistoryKey)
+        let _ ← Continuation.write files pending promotion
+        state := rememberNativePromotion state promotion.outcomeRelations
         writeJson files.state state
         removeIfExists files.pending
         pure s!"egg kept {pending.turnId.take 8} → {target}"
@@ -218,10 +295,20 @@ def control (arguments : List String) : IO String := do
         let heads ← selection.read.mapM fun egg => do
           match ← Persistence.loadExisting? egg.path with
           | none => pure s!"{egg.name}:missing"
-          | some graph => pure (s!"{egg.name}:revision={graph.revision}," ++
-              s!"values={graph.values.length},unions={graph.unions.length}")
-        pure (statusLine selection state pending ++ s!"\nread=[{reads}]\n" ++
-          "heads=[" ++ "; ".intercalate heads ++ s!"]\nconfig={config.source}")
+          | some graph =>
+              let work := WorkGraph.fromValues graph.values
+              let witnessed := work.outcomes.filterMap WorkValidity.recorded?
+              let units := (witnessed.map (·.evidence.evidence.length)).sum
+              pure (s!"{egg.name}:revision={graph.revision}," ++
+                s!"values={graph.values.length},unions={graph.unions.length}," ++
+                s!"witnessed={witnessed.length},evidence-units={units}")
+        pure (statusLine selection state pending recovery ++ s!"\nread=[{reads}]\n" ++
+          "heads=[" ++ "; ".intercalate heads ++ s!"]\n" ++
+          s!"usage60_tokens={Usage.rollingTokens usage} " ++
+          s!"usage60_updates={Usage.rollingUpdates usage} " ++
+          s!"episode_tokens={usage.episodeTokens} " ++
+          s!"episode_steps={usage.episodeModelSteps} " ++
+          s!"counter_resets={usage.counterResets}\nconfig={config.source}")
     | ["diff"] | ["diff", _] =>
         let some pending := pending |
           throw (IO.userError "no staged turn")

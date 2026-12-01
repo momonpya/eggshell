@@ -44,9 +44,9 @@ a local `.egg` work graph.
 Nothing special is required in the prompt. Eggshell observes normal Codex work,
 keeps the data on your machine, and lets you inspect or discard every handoff.
 
-In one fixed source-code research test, Eggshell used **514,069 total tokens
-instead of 1,734,667**, a **70.4% reduction**, while both answers passed an
-independent quality check. Full scope and limitations are in [Evidence](#evidence).
+Performance is being evaluated against both ordinary text retrieval and the
+same work graph with Union disabled. See [Evidence](#evidence) for the current
+measurement status and limitations.
 
 ## Install
 
@@ -91,12 +91,35 @@ require a special prompt, JSON response, footer, or planning step.
 If a connection ends a turn before the final response, Eggshell preserves every
 terminal tool outcome it already observed and keeps the parent work open. A
 reconnect does not require `!egg drop`; operations without a terminal result are
-not invented or stored.
+not invented or stored. That recovered graph is not resent into the same native
+history unless compaction starts a new delivery epoch.
+
+Automatic continuation after a terminal usage, session-budget, or context-limit
+error is enabled by default when Codex is connected to an observable App Server.
+The normal embedded CLI does not expose those failures, so `!egg` reports retry
+as `unavailable` instead of pretending it is active. To opt into recovery without
+a wrapper, run the standard TUI against the same loopback App Server Eggshell
+observes:
+
+```sh
+# terminal 1
+codex app-server --listen ws://127.0.0.1:4500
+
+# terminal 2: the ordinary Codex TUI, not an Eggshell wrapper
+EGGSHELL_APP_SERVER_URL=ws://127.0.0.1:4500 \
+  codex --remote ws://127.0.0.1:4500
+```
+
+Limit retries use increasing delays and do not expire while automatic recovery
+remains enabled. A newer user prompt cancels the waiting retry. Authentication,
+policy, malformed-request, and user-interrupt failures are never retried.
 
 ```text
 !egg              show the active profile and staged turn
 !egg graph         show exactly what Eggshell sent to Codex
 !egg drop          discard the last staged turn
+!egg retry         show retry mode, App Server availability, and pending retry
+!egg retry off     disable automatic retry for this thread
 ```
 
 Run `egg init` once in each project that should keep its own work graph. See the
@@ -168,86 +191,31 @@ Independent later chat
 
 ## Evidence
 
-These are fixed-workload measurements, not an estimate for every task. Total
-tokens mean input plus reasoning output plus final output. Quality
-non-regression and `.egg` growth are constraints; tool count and elapsed time are
-diagnostics.
+The historical performance tables are under audit and are not current product
+claims. In particular, the former 70.4% headline counted reasoning tokens twice;
+its preserved artifacts also do not substantiate the advertised warm MiniLM
+setup. The original measurements are retained for analysis, not silently
+relabelled as a valid text-retrieval baseline.
 
-### Does the work graph help beyond related-text search?
+The evaluation now separates three conditions:
 
-We ran the same source-code investigation twice from the same earlier work and
-the same repository state. Neither run received conversation history. The
-control received passages selected by semantic search. The Eggshell run used
-the same search, then followed the Work → Outcome graph to identify work that
-had already been performed.
+| Condition | What the next chat receives | What it tests |
+| --- | --- | --- |
+| Ordinary text retrieval | MiniLM-ranked excerpts from the same earlier inputs and results | The complete system versus text search |
+| Work graph, Union disabled | Eggshell's graph context without new local Union connections | The additional effect of Union and its consequent saturation |
+| Full Eggshell | The selected graph with local Union and saturation | The complete system |
 
-| Method | Total tokens | Tools | Elapsed | `.egg` growth | Quality |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Related-text search only | 1,734,667 | 9 | 310 s | +87,503 B | PASS |
-| Eggshell work graph | **514,069** | 11 | **265 s** | **+75,445 B** | PASS |
-| Change | **−70.4%** | +2 | **−14.4%** | **−13.8%** | non-inferior |
+Every matched trial fixes the model, request, source snapshot and starting
+information. Total tokens are input plus **inclusive output**: reasoning is
+already part of output, and cached tokens are already part of input. Neither
+is counted twice. Seed-generation costs are reported separately and included
+in whole-sequence totals. Failed or interrupted trials are not zero-cost wins.
 
-This was not just a larger search result. During the Eggshell run, Union linked
-an operation proposed by the new chat to equivalent earlier Work; saturation
-then reached its recorded Outcome and supplied it before the operation was
-repeated. Both answers passed a separate model-based quality review. This is one
-fixed-workload comparison, not a population estimate.
-
-<details>
-<summary><strong>Exact workload and model settings</strong></summary>
-
-The task traced how Linux's native x86 Time Stamp Counter reaches
-user-visible wall-clock time. Its `.egg` came from a separate earlier chat about
-the paravirtual clock, which shares part of the generic timekeeping path. Both
-arms used the same fixed Linux checkout, warm multilingual-embedding cache, and
-`gpt-5.6-luna` with `xhigh` reasoning. The quality evaluator used the same model
-and effort without seeing which arm produced the answer.
-
-</details>
-
-<details>
-<summary><strong>Three related code investigations in separate chats</strong></summary>
-
-The three tasks traced different Linux clock sources—paravirtual clock, the
-processor Time Stamp Counter, and the ACPI power-management timer—from
-initialization to user-visible wall time. The first two independent chats saved
-their work in one `.egg`; a third independent chat could reuse their common
-timekeeping investigation. Fresh controls received the same third task and
-source checkout but no `.egg`. All runs used `gpt-5.6-luna` with `xhigh`
-reasoning. Native history, web, MCP, Codex memory, and other Plugins were not
-shared.
-
-| Third investigation | Fresh tokens | With earlier `.egg` | Reduction | Fresh tools | Eggshell tools |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| 1 | 3,687,639 | **1,951,933** | **47.1%** | 32 | **14** |
-| 2 | 3,723,334 | **2,568,344** | **31.0%** | 79 | **17** |
-| Combined | 7,410,973 | **4,520,277** | **39.0%** | 111 | **31** |
-
-An anonymous `gpt-5.6-luna` `xhigh` evaluator marked all four answers PASS with
-no critical errors. Eggshell was pairwise non-inferior in one run; in the other
-it remained factually correct but was less compact and had rougher line anchors.
-
-</details>
-
-<details>
-<summary><strong>Japanese conversation without tools</strong></summary>
-
-One Japanese chat fixed seven policies for a reading app. An independent chat
-then requested onboarding copy without restating them. Eggshell shared only the
-4.9 KB seed `.egg`; Native History continued the first chat.
-
-| Follow-up arm | Total tokens | Policy score | Quality |
-| --- | ---: | ---: | --- |
-| Fresh independent chat | **15,221** | 1 / 7 | FAIL — prior policy unavailable |
-| Native History, same chat | 31,394 | **7 / 7** | PASS |
-| Eggshell, independent chat | **20,642** | **7 / 7** | PASS |
-
-Eggshell used 34.2% fewer total tokens than Native History while transporting
-all seven policies across sessions. Fresh used fewer tokens only because it
-could not satisfy the continuation. This single conversation proves the path,
-not a general effect size.
-
-</details>
+Lower token usage alone is insufficient. Results also need independent quality
+checks, repeated paired trials, and disclosure of stored-memory growth. A
+passing answer against a failing control can be better in both cost and quality;
+controls do not have to pass. Replacement headline claims will wait for repeated
+evidence, with success rates and costs reported together.
 
 ## Control and inspection
 
