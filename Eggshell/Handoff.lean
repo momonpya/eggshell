@@ -5772,7 +5772,8 @@ one already offered original unit at a time, starting with units that finish
 a citation. The original fitted members and mandatory control are retained.
 Neither a locator nor a partially rendered citation earns a completion. -/
 def finishOffered (families : List Family) (units : Array UnitPlan) (chosen : List Nat)
-    (base : List TransportSlice) (space : Nat × Nat) : List TransportSlice := Id.run do
+    (base : List TransportSlice) (space : Nat × Nat)
+    (fits : List TransportSlice → Bool) : List TransportSlice := Id.run do
   let byOwner := base.foldl (fun found slice => match slice.context with
     | some context => found.insert context.owner slice
     | none => found) ({} : Std.HashMap String TransportSlice)
@@ -5795,7 +5796,7 @@ def finishOffered (families : List Family) (units : Array UnitPlan) (chosen : Li
   let ordered := options.qsort fun (kind,cost,index) (other,charge,j) =>
     kind < other || (kind == other && (cost < charge || (cost == charge && index < j)))
   let mut active := byOwner
-  let mut fresh := #[]
+  let mut edits : Array (String × TransportSlice) := #[]
   let mut left := space
   for (_,_,index) in ordered do
     if left.1 == 0 || left.2 == 0 then break
@@ -5815,9 +5816,21 @@ def finishOffered (families : List Family) (units : Array UnitPlan) (chosen : Li
     if chars == 0 || chars > left.1 || bytes > left.2 then continue
     left := (left.1-chars,left.2-bytes)
     active := active.insert ctx.owner next
-    if old.isNone then fresh := fresh.push ctx.owner
-  return (base.map fun slice => (slice.context.bind fun ctx => active[ctx.owner]?).getD slice) ++
-    fresh.toList.filterMap fun key => active[key]?
+    edits := edits.push (ctx.owner,next)
+  -- New owners can change graph and source-status frames. Check the complete
+  -- wire and keep a smaller prefix if those extra bytes exceed the estimate.
+  let mut count := edits.size
+  while count > 0 do
+    let mut values := byOwner
+    let mut fresh := #[]
+    for (owner,slice) in edits.extract 0 count do
+      if !values.contains owner then fresh := fresh.push owner
+      values := values.insert owner slice
+    let packet := (base.map fun slice => (slice.context.bind fun ctx => values[ctx.owner]?).getD slice) ++
+      fresh.toList.filterMap fun key => values[key]?
+    if fits packet then return packet
+    count := count/2
+  return base
 
 /-- The serialized graph frame and all source-status rows are reserved once.
 Source ranges and their owner frames compete globally. Intrinsic control is
@@ -5826,13 +5839,14 @@ The node-cost model is an admission aid, never permission to exceed the wire.
 -/
 def fit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
     (families : List Family) (mandatory : List TransportSlice := [])
-    (bundles : Array Synapses.Bundles.Projected := #[]) : Option
+    (bundles : Array Synapses.Bundles.Projected := #[])
+    (planningCost : Option (List TransportSlice → Nat × Nat) := none) : Option
       {slices : List TransportSlice //
         (cost slices).1 ≤ ceiling.1 ∧ (cost slices).2 ≤ ceiling.2 ∧
         ∃ suffix, slices = mandatory ++ suffix} := do
   let families := families.map Family.contextualOutputs
   let templates := families.map (·.template) ++ mandatory
-  let allCost := cost templates
+  let allCost := (planningCost.getD cost) templates
   let dataCost := templates.foldl (fun total slice =>
     (total.1+slice.text.length+1,total.2+slice.text.utf8ByteSize+1)) (0,0)
   if allCost.1 < dataCost.1 || allCost.2 < dataCost.2 then none else do
@@ -5864,10 +5878,9 @@ def fit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
     let selected ← materialize units.toArray expanded
     let baseline := mandatory ++ selected
     let spent := cost baseline
-    let extra := finishOffered families units.toArray expanded selected (ceiling.1-spent.1,ceiling.2-spent.2)
-    let proposed := mandatory ++ extra
-    let charge := cost proposed
-    let selected := if charge.1 ≤ ceiling.1 && charge.2 ≤ ceiling.2 then extra else selected
+    let selected := finishOffered families units.toArray expanded selected (ceiling.1-spent.1,ceiling.2-spent.2) fun proposed =>
+      let charge := cost (mandatory ++ proposed)
+      charge.1 ≤ ceiling.1 && charge.2 ≤ ceiling.2
     let result := mandatory ++ selected
     if fits : (cost result).1 ≤ ceiling.1 ∧ (cost result).2 ≤ ceiling.2 then
       some ⟨result,fits.1,fits.2,⟨selected,rfl⟩⟩
@@ -5875,13 +5888,14 @@ def fit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
 
 def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
     (families : List Family) (mandatory : List TransportSlice := [])
-    (bundles : Array Synapses.Bundles.Projected := #[]) : Option
+    (bundles : Array Synapses.Bundles.Projected := #[])
+    (planningCost : Option (List TransportSlice → Nat × Nat) := none) : Option
       {slices : List TransportSlice //
         (cost slices).1 ≤ ceiling.1 ∧ (cost slices).2 ≤ ceiling.2 ∧
         ∃ suffix, slices = mandatory ++ suffix} := do
   let families := families.map Family.contextualOutputs
   let templates := families.map (·.template) ++ mandatory
-  let allCost := cost templates
+  let allCost := (planningCost.getD cost) templates
   let dataCost := templates.foldl (fun total slice =>
     (total.1+slice.text.length+1,total.2+slice.text.utf8ByteSize+1)) (0,0)
   if allCost.1 < dataCost.1 || allCost.2 < dataCost.2 then none else do
@@ -5914,10 +5928,9 @@ def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat
     let selected ← materialize unitArray expanded
     let baseline := mandatory ++ selected
     let spent := cost baseline
-    let extra := finishOffered families units.toArray expanded selected (ceiling.1-spent.1,ceiling.2-spent.2)
-    let proposed := mandatory ++ extra
-    let charge := cost proposed
-    let selected := if charge.1 ≤ ceiling.1 && charge.2 ≤ ceiling.2 then extra else selected
+    let selected := finishOffered families units.toArray expanded selected (ceiling.1-spent.1,ceiling.2-spent.2) fun proposed =>
+      let charge := cost (mandatory ++ proposed)
+      charge.1 ≤ ceiling.1 && charge.2 ≤ ceiling.2
     let result := mandatory ++ selected
     if fits : (cost result).1 ≤ ceiling.1 ∧ (cost result).2 ≤ ceiling.2 then
       some ⟨result,fits.1,fits.2,⟨selected,rfl⟩⟩
@@ -6293,15 +6306,20 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
         text := sourceText }
       let sourceFrames := if !meaningSelected || owners.isEmpty then [] else [sourceFrame]
       policyFrame :: (sourceFrames ++ if locationText.isEmpty then [] else [locationFrame])
-    let packetCost := fun (fitted : List TransportSlice) =>
+    let packetCostWith := fun (remaining : Bool) (fitted : List TransportSlice) =>
       let visible := visibleFor fitted
       let support := supportFor fitted
       let frames := framesFor fitted
-      let text := assemble ("".intercalate (frames.map (·.text))) footer (fitted.map (·.text))
+      let header := "".intercalate (frames.map fun frame =>
+        if remaining && frame.key == locationKey then
+          SharedRangeAdapter.RangeLocators.render (SharedRangeAdapter.RangeLocators.remaining locations fitted) ++ sharedLocations
+        else frame.text)
+      let text := assemble header footer (fitted.map (·.text))
       let status := if refreshSources then ownerStatusReserve
         ((visible.map ownerKey ++ support.map (fun item => relationKey item.owner.relation)).eraseDups)
         else (0, 0)
       policyPacketCost policy (text.length + status.1, text.utf8ByteSize + status.2)
+    let packetCost := packetCostWith false
     /-
     Reserve the structural shell before evidence. Only whole projections may
     control native Work; contextual tool ranges remain advisory and retain
@@ -6320,7 +6338,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     let reservedBytes := fixedHeader.utf8ByteSize + maximalTree.utf8ByteSize +
       maximalSource.utf8ByteSize + footer.utf8ByteSize + statusReserve.2
     let fittedSlices := if meaningSelected && !enforce then
-      match SharedRangeAdapter.fit (budget,byteBudget.getD (budget*4)) packetCost families mandatory synapticBundles with
+      match SharedRangeAdapter.fit (budget,byteBudget.getD (budget*4)) (packetCostWith true) families mandatory synapticBundles (some packetCost) with
       | some fitted => fitted.val
       | none => []
       else if meaningSelected then
