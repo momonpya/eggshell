@@ -11,6 +11,7 @@ public import tools.DirectoryReads
 public import tools.WindowCentroid
 public import Eggshell.VectorMatrix
 public import Eggshell.BlockScore
+public import Eggshell.Numerical
 public import Lean.Data.Json.FromToJson
 
 @[expose] public section
@@ -197,40 +198,22 @@ def queryOptions (options : Options) : IO Options := do
     cache := (← Paths.dataRoot) / "queries"
     owner := none, fallback := none, privateWrite := none}
 
-abbrev Encoder := IO.Process.Child { stdin := .piped, stdout := .piped, stderr := .inherit }
+abbrev Encoder := Numerical.Client
 
 def encoder (options : Options) : IO Encoder := do
   let layout := MiniLM.layout (← Paths.installRoot)
   let python ← (MiniLM.runtimePython? layout) >>= fun
     | some python => pure python
     | none => throw (IO.userError "MiniLM runtime is not installed")
-  let binary ← IO.appPath
-  IO.Process.spawn {
-    cmd := binary.toString
-    args := #["codex-numerical-client",options.model,options.models.toString,python.toString]
-    stdin := .piped,stdout := .piped,stderr := .inherit }
+  Numerical.Client.open ⟨options.model,options.models,python⟩
 
-def stopEncoder (child : Encoder) : IO Unit := do
-  child.stdin.putStr "C\n"
-  child.stdin.flush
-  let deadline := (← IO.monoMsNow)+10000
-  repeat
-    if let some code ← child.tryWait then
-      unless code == 0 do throw (IO.userError "numerical client exited unsuccessfully")
-      return
-    unless (← IO.monoMsNow) < deadline do
-      child.kill
-      let _ ← child.wait
-      throw (IO.userError "numerical client did not close")
-    IO.sleep 5
+def stopEncoder (client : Encoder) : IO Unit := client.close
 
-def exchange (child : Encoder) (input : Json)
+def exchange (client : Encoder) (input : Json)
     (observe : Json → IO Unit := fun _ => pure ()) : IO Json := do
-  child.stdin.putStr (if (input.getObjVal? "texts").isOk then "E"
-    else if (input.getObjVal? "blockRows").isOk then "B" else "S")
-  child.stdin.putStrLn input.compress
-  child.stdin.flush
-  let result ← IO.ofExcept (Json.parse (← child.stdout.getLine))
+  let op := if (input.getObjVal? "texts").isOk then Numerical.Operation.encode
+    else if (input.getObjVal? "blockRows").isOk then .blocks else .score
+  let result ← IO.ofExcept (Json.parse (← client.request op (input.compress ++ "\n")))
   observe result
   if let .ok error := result.getObjValAs? String "error" then throw (IO.userError error)
   pure result

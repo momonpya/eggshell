@@ -1,0 +1,180 @@
+{
+  "single": [
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "c86d4f3f5386fdbf1a51fa15efed360e1eea11605f434a0c8428fa663b623702",
+      "bytes": 119862,
+      "coverage": {
+        "delivered": 5,
+        "eligible": 5,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 10782,
+      "handoffChars": 120000,
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "rep": "1",
+      "runtimeSha256": "0f3a7fd7fbf934290199450cf08a05959c58aaf6d373eccfb04ff60cc2c04317",
+      "semantic": "completed",
+      "sourceRoot": "3286ff9c1b9cc9e2f0cd5949002c64c58e2f8f8a06f6813e3357c7363a408a92",
+      "topic": 1,
+      "warmRequests": 0,
+      "withinDeadline": true
+    },
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "4c7adfd6d1dc97e32f8a68d7914659e6ba827095107605c45fac24a8407dd6ee",
+      "bytes": 119795,
+      "coverage": {
+        "delivered": 7,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 9875,
+      "handoffChars": 120000,
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "rep": "1",
+      "runtimeSha256": "0f3a7fd7fbf934290199450cf08a05959c58aaf6d373eccfb04ff60cc2c04317",
+      "semantic": "completed",
+      "sourceRoot": "3286ff9c1b9cc9e2f0cd5949002c64c58e2f8f8a06f6813e3357c7363a408a92",
+      "topic": 2,
+      "warmRequests": 0,
+      "withinDeadline": true
+    },
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "b7d30e394424b720f98caa8c477597cd8d79ca4cc35a370d75714c3d2a83bc5c",
+      "bytes": 119897,
+      "coverage": {
+        "delivered": 6,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 10642,
+      "handoffChars": 120000,
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "rep": "1",
+      "runtimeSha256": "0f3a7fd7fbf934290199450cf08a05959c58aaf6d373eccfb04ff60cc2c04317",
+      "semantic": "completed",
+      "sourceRoot": "3286ff9c1b9cc9e2f0cd5949002c64c58e2f8f8a06f6813e3357c7363a408a92",
+      "topic": 3,
+      "warmRequests": 0,
+      "withinDeadline": true
+    }
+  ],
+  "limitKiB": 3870000,
+  "tenChatParent": {
+    "guard": {
+      "peakKiB": 3986592,
+      "maxPressure": 1,
+      "reason": "RSS or macOS pressure",
+      "code": null,
+      "signal": "SIGTERM"
+    },
+    "peak": {
+      "total": 3986592,
+      "byRole": {
+        "trial": {
+          "n": 1,
+          "rssKiB": 43328
+        },
+        "manager": {
+          "n": 10,
+          "rssKiB": 480672
+        },
+        "supervisor": {
+          "n": 10,
+          "rssKiB": 454672
+        },
+        "ingress": {
+          "n": 10,
+          "rssKiB": 459232
+        },
+        "worker-search": {
+          "n": 9,
+          "rssKiB": 701600
+        },
+        "worker-index": {
+          "n": 1,
+          "rssKiB": 69232
+        },
+        "keyed-search-provider": {
+          "n": 9,
+          "rssKiB": 412464
+        },
+        "codex-numerical-client": {
+          "n": 9,
+          "rssKiB": 417472
+        },
+        "codex-numerical-daemon": {
+          "n": 1,
+          "rssKiB": 49408
+        },
+        "numerical-kernel": {
+          "n": 1,
+          "rssKiB": 898512
+        }
+      }
+    }
+  },
+  "tenChatDirect": {
+    "guard": {
+      "peakKiB": 3908912,
+      "maxPressure": 1,
+      "reason": "RSS or macOS pressure",
+      "code": null,
+      "signal": "SIGTERM"
+    },
+    "peak": {
+      "total": 3908912,
+      "byRole": {
+        "trial": {
+          "n": 1,
+          "rssKiB": 43312
+        },
+        "manager": {
+          "n": 10,
+          "rssKiB": 483296
+        },
+        "supervisor": {
+          "n": 10,
+          "rssKiB": 456240
+        },
+        "ingress": {
+          "n": 10,
+          "rssKiB": 461568
+        },
+        "worker-search": {
+          "n": 10,
+          "rssKiB": 781072
+        },
+        "worker-index": {
+          "n": 1,
+          "rssKiB": 68720
+        },
+        "keyed-search-provider": {
+          "n": 10,
+          "rssKiB": 472144
+        },
+        "codex-numerical-daemon": {
+          "n": 1,
+          "rssKiB": 50368
+        },
+        "numerical-kernel": {
+          "n": 1,
+          "rssKiB": 1092192
+        }
+      }
+    }
+  }
+}

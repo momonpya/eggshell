@@ -369,11 +369,60 @@ def serve (config : Config) : IO UInt32 := do
       if current.pid == endpoint.pid && current.secret == endpoint.secret then IO.FS.removeFile (root / "endpoint.json")
     if ← exclusive.get then FileSystem.unlockRead owners
 
-/-- Embedding batches use the shared model. Large cache-only scoring frames
-stay on a local NumPy process and never enter the bounded RPC transport. -/
-def proxy (config : Config) : IO UInt32 := withKeeper config do
-  let scores ← IO.mkRef (none : Option Kernel)
-  let shared ← IO.mkRef (none : Option Endpoint)
+/-- A provider handles one request at a time and owns one numerical session.
+The large unindexed scoring request stays on its local pipe. -/
+structure Client where
+  keeper : Keeper
+  shared : IO.Ref (Option Endpoint)
+  scores : IO.Ref (Option Kernel)
+
+def Client.open (config : Config) : IO Client := do
+  let shared ← IO.mkRef none
+  let scores ← IO.mkRef none
+  return ⟨← keep config, shared, scores⟩
+
+def Client.close (client : Client) : IO Unit := do
+  try
+    if let some child ← client.scores.get then stopKernel child
+  finally release client.keeper
+
+inductive Operation where
+  | encode | blocks | score
+  deriving DecidableEq
+
+def Operation.marker : Operation → UInt8
+  | .encode => 69 | .blocks => 66 | .score => 83
+
+def Operation.ofMarker? : UInt8 → Option Operation
+  | 69 => some .encode | 66 => some .blocks | 83 => some .score | _ => none
+
+theorem Operation.marker_roundtrip (op : Operation) : ofMarker? op.marker = some op := by
+  cases op <;> rfl
+
+def Client.request (client : Client) (op : Operation) (line : String) : IO String := do
+  let config := client.keeper.config
+  match op with
+  | .encode | .blocks =>
+    let endpoint ← match ← client.shared.get with
+      | some endpoint => pure endpoint
+      | none => do
+        let endpoint ← resolve config
+        client.shared.set (some endpoint)
+        pure endpoint
+    exchange endpoint (if op == .encode then "encode" else "blocks") (toJson line)
+  | .score =>
+    let child ← match ← client.scores.get with
+      | some child => pure child
+      | none => do
+        let child ← spawnKernel config ((← directory config) / "score-unused.guard")
+        client.scores.set (some child)
+        pure child
+    child.stdin.putStr line
+    child.stdin.flush
+    awaitLine child ((← IO.monoMsNow)+24000)
+
+def proxy (config : Config) : IO UInt32 := do
+  let client ← Client.open config
   try
     let input ← IO.getStdin
     let output ← IO.getStdout
@@ -383,30 +432,13 @@ def proxy (config : Config) : IO UInt32 := withKeeper config do
       let body ← input.getLine
       if marker[0]! == 67 then break
       let reply ← try
-        if marker[0]! == 69 || marker[0]! == 66 then
-          let endpoint ← match ← shared.get with
-            | some endpoint => pure endpoint
-            | none => do
-                let endpoint ← resolve config
-                shared.set (some endpoint)
-                pure endpoint
-          exchange endpoint (if marker[0]! == 69 then "encode" else "blocks") (toJson body)
-        else if marker[0]! == 83 then
-          let child ← match ← scores.get with
-            | some child => pure child
-            | none => do
-                let child ← spawnKernel config ((← directory config) / "score-unused.guard")
-                scores.set (some child)
-                pure child
-          child.stdin.putStr body
-          child.stdin.flush
-          awaitLine child ((← IO.monoMsNow)+24000)
-        else throw (IO.userError "invalid numerical pipe operation")
+        let some op := Operation.ofMarker? marker[0]! |
+          throw (IO.userError "invalid numerical pipe operation")
+        client.request op body
       catch error => pure ((Json.mkObj [("error",toJson error.toString)]).compress ++ "\n")
       output.putStr reply
       output.flush
     return 0
-  finally
-    if let some child ← scores.get then stopKernel child
+  finally client.close
 
 end Eggshell.Numerical
