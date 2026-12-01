@@ -1,0 +1,359 @@
+{
+  "cases": [
+    {
+      "pass": 1,
+      "topic": 1,
+      "arm": "control",
+      "cold": {
+        "bodySha256": "022634cd0f6370340e14b22b2f3cb263ad5fa64b35ad2d87e576eb04e7732c40",
+        "inputs": [
+          {
+            "available": false,
+            "complete": true,
+            "requests": 0,
+            "offers": 0,
+            "sharedHead": null,
+            "usageHead": null
+          }
+        ]
+      },
+      "actual": {
+        "bodySha256": "022634cd0f6370340e14b22b2f3cb263ad5fa64b35ad2d87e576eb04e7732c40",
+        "inputs": [
+          {
+            "available": true,
+            "complete": false,
+            "requests": 256,
+            "offers": 0,
+            "sharedHead": "e05fa88a5f740b86e8fb031e2431c35f65c43ac889658c71e87594b72cb95848",
+            "usageHead": null
+          }
+        ]
+      },
+      "bodyMatched": true
+    },
+    {
+      "pass": 1,
+      "topic": 1,
+      "arm": "candidate",
+      "cold": {
+        "bodySha256": "648fce1663d8d8b2fe3656541f75257802e8300f159639d122d636b51663fda8",
+        "inputs": [
+          {
+            "available": true,
+            "complete": false,
+            "requests": 256,
+            "offers": 0,
+            "sharedHead": "a453d4ab0389aff29cbec64cba66a8795c2ef450e608c1842d66ef86494c3dfd",
+            "usageHead": null
+          }
+        ]
+      },
+      "actual": {
+        "bodySha256": "648fce1663d8d8b2fe3656541f75257802e8300f159639d122d636b51663fda8",
+        "inputs": [
+          {
+            "available": true,
+            "complete": false,
+            "requests": 239,
+            "offers": 0,
+            "sharedHead": "a453d4ab0389aff29cbec64cba66a8795c2ef450e608c1842d66ef86494c3dfd",
+            "usageHead": null
+          }
+        ]
+      },
+      "bodyMatched": true
+    },
+    {
+      "pass": 1,
+      "topic": 2,
+      "arm": "control",
+      "cold": {
+        "bodySha256": "a7dfcadc209fe7a27baa5eb06011e5fc830c9f05fec3a532fd52fc94373c629c",
+        "inputs": [
+          {
+            "available": false,
+            "complete": true,
+            "requests": 0,
+            "offers": 0,
+            "sharedHead": null,
+            "usageHead": null
+          }
+        ]
+      },
+      "actual": {
+        "bodySha256": "a7dfcadc209fe7a27baa5eb06011e5fc830c9f05fec3a532fd52fc94373c629c",
+        "inputs": [
+          {
+            "available": true,
+            "complete": false,
+            "requests": 256,
+            "offers": 0,
+            "sharedHead": "10a85e35adca34bf9cec02a9c4a37639812d5f39f0f9e7e44acf31b0e792666a",
+            "usageHead": null
+          }
+        ]
+      },
+      "bodyMatched": true
+    },
+    {
+      "pass": 1,
+      "topic": 2,
+      "arm": "candidate",
+      "cold": {
+        "bodySha256": "7bd49d5e41a98ad5b6aac0cec16c246228ae242598d8c38aceb9478ad128db09",
+        "inputs": [
+          {
+            "available": true,
+            "complete": false,
+            "requests": 174,
+            "offers": 0,
+            "sharedHead": "551e3e265afc5d1ff076397afca5f25d18d9935378ca6f440087d340e53edd7c",
+            "usageHead": null
+          }
+        ]
+      },
+      "actual": {
+        "bodySha256": "7bd49d5e41a98ad5b6aac0cec16c246228ae242598d8c38aceb9478ad128db09",
+        "inputs": [
+          {
+            "available": true,
+            "complete": false,
+            "requests": 256,
+            "offers": 0,
+            "sharedHead": "551e3e265afc5d1ff076397afca5f25d18d9935378ca6f440087d340e53edd7c",
+            "usageHead": "0d1f4576127cd1919aff770f606f34e93f46f4fc6f84354947fe59d75fa1d15e"
+          }
+        ]
+      },
+      "bodyMatched": true
+    },
+    {
+      "pass": 1,
+      "topic": 3,
+      "arm": "control",
+      "cold": {
+        "bodySha256": "4fd6619d0026d55f55ed43867235c6376ace5306a3855e9f59da25638ff55209",
+        "inputs": [
+          {
+            "available": false,
+            "complete": true,
+            "requests": 0,
+            "offers": 0,
+            "sharedHead": null,
+            "usageHead": null
+          }
+        ]
+      },
+      "actual": {
+        "bodySha256": "4fd6619d0026d55f55ed43867235c6376ace5306a3855e9f59da25638ff55209",
+        "inputs": [
+          {
+            "available": true,
+            "complete": false,
+            "requests": 256,
+            "offers": 0,
+            "sharedHead": "35de9494e75643779079ba63a2e9840844a3c27e8f1eacafef4e3f940a9c566a",
+            "usageHead": "c2e2d3c7f6585bb7359b6e86951759b2804a3bafaab3f84324f9840d60780327"
+          }
+        ]
+      },
+      "bodyMatched": true
+    },
+    {
+      "pass": 1,
+      "topic": 3,
+      "arm": "candidate",
+      "cold": {
+        "bodySha256": "6db8466cd0746410917c001ad3cd69659d69ea1c5a5fce3d1689d04ce30f5957",
+        "inputs": [
+          {
+            "available": true,
+            "complete": false,
+            "requests": 238,
+            "offers": 0,
+            "sharedHead": "f15dc9d4f9dd3575c995df9834c507edc43b27a878f042fa60a522538e28bde3",
+            "usageHead": null
+          }
+        ]
+      },
+      "actual": {
+        "bodySha256": "6db8466cd0746410917c001ad3cd69659d69ea1c5a5fce3d1689d04ce30f5957",
+        "inputs": [
+          {
+            "available": true,
+            "complete": false,
+            "requests": 256,
+            "offers": 0,
+            "sharedHead": "f15dc9d4f9dd3575c995df9834c507edc43b27a878f042fa60a522538e28bde3",
+            "usageHead": "8769b47ab8c38e6eaf7284cdc0d66b5e4d3ea9fdc09ca51316b4aff1c7f33362"
+          }
+        ]
+      },
+      "bodyMatched": true
+    },
+    {
+      "pass": 2,
+      "topic": 1,
+      "arm": "control",
+      "cold": {
+        "bodySha256": "9d6b1042c170a6470ad59d1be7d7696f3cd6e12384bb8515cce629977303e0dc",
+        "inputs": [
+          {
+            "available": false,
+            "complete": true,
+            "requests": 0,
+            "offers": 0,
+            "sharedHead": null,
+            "usageHead": null
+          }
+        ]
+      },
+      "actual": {
+        "bodySha256": "9d6b1042c170a6470ad59d1be7d7696f3cd6e12384bb8515cce629977303e0dc",
+        "inputs": [
+          {
+            "available": true,
+            "complete": false,
+            "requests": 213,
+            "offers": 0,
+            "sharedHead": "e56817612fa2864c4d067a9049f5e8a1bfb0bba5ca706c0423501394cad0ae26",
+            "usageHead": "a3a478c60e59f24287caebe0c729c1ad290686db175995e64383835b58d18802"
+          }
+        ]
+      },
+      "bodyMatched": true
+    },
+    {
+      "pass": 2,
+      "topic": 1,
+      "arm": "candidate",
+      "cold": {
+        "bodySha256": "e76c1266325ff2556709968c15d041ec2033cd12235fbd7459d271de4935fbb1",
+        "inputs": [
+          {
+            "available": true,
+            "complete": false,
+            "requests": 216,
+            "offers": 0,
+            "sharedHead": "020c9c23b5a548bfcd1b15fb9f3d7ba6284b2b1e6b6a2eb0ef9f44a09592451e",
+            "usageHead": null
+          }
+        ]
+      },
+      "actual": {
+        "bodySha256": "e76c1266325ff2556709968c15d041ec2033cd12235fbd7459d271de4935fbb1",
+        "inputs": [
+          {
+            "available": true,
+            "complete": false,
+            "requests": 220,
+            "offers": 0,
+            "sharedHead": "020c9c23b5a548bfcd1b15fb9f3d7ba6284b2b1e6b6a2eb0ef9f44a09592451e",
+            "usageHead": "3924acd24a7cbf13a70d40ed204763d88ea661f900cf30af5c08db2dba422261"
+          }
+        ]
+      },
+      "bodyMatched": true
+    },
+    {
+      "pass": 2,
+      "topic": 2,
+      "arm": "control",
+      "cold": {
+        "bodySha256": "aca91f8bea4611b8c122a7fc3e55279b1c1c8adcd6f6ed8464a5f23fc83be3d8",
+        "inputs": [
+          {
+            "available": false,
+            "complete": true,
+            "requests": 0,
+            "offers": 0,
+            "sharedHead": null,
+            "usageHead": null
+          }
+        ]
+      },
+      "actual": {
+        "bodySha256": "9ee3e64f77a40b50b5a6b73c23f96dffeeb553ffd78e349ab6bd364c3f278cba",
+        "inputs": [
+          {
+            "available": true,
+            "complete": true,
+            "requests": 217,
+            "offers": 312,
+            "sharedHead": "a5654ba93d2cc2ddbc3bc340149249f956d97a2d127a3c105803df254a077560",
+            "usageHead": "93fd5a654045c4eb14ac7ffcc651688c51cfa67ad99fdf82ea5a1e4b33144551"
+          }
+        ]
+      },
+      "bodyMatched": false,
+      "privateCacheOnly": [
+        {
+          "bodySha256": "aca91f8bea4611b8c122a7fc3e55279b1c1c8adcd6f6ed8464a5f23fc83be3d8",
+          "inputs": [
+            {
+              "available": false,
+              "complete": true,
+              "requests": 0,
+              "offers": 0,
+              "sharedHead": null,
+              "usageHead": null
+            }
+          ]
+        },
+        {
+          "bodySha256": "aca91f8bea4611b8c122a7fc3e55279b1c1c8adcd6f6ed8464a5f23fc83be3d8",
+          "inputs": [
+            {
+              "available": false,
+              "complete": true,
+              "requests": 0,
+              "offers": 0,
+              "sharedHead": null,
+              "usageHead": null
+            }
+          ]
+        }
+      ],
+      "sameProfileAndCache": [
+        {
+          "bodySha256": "9ee3e64f77a40b50b5a6b73c23f96dffeeb553ffd78e349ab6bd364c3f278cba",
+          "inputs": [
+            {
+              "available": true,
+              "complete": true,
+              "requests": 217,
+              "offers": 312,
+              "sharedHead": "a5654ba93d2cc2ddbc3bc340149249f956d97a2d127a3c105803df254a077560",
+              "usageHead": "93fd5a654045c4eb14ac7ffcc651688c51cfa67ad99fdf82ea5a1e4b33144551"
+            }
+          ]
+        },
+        {
+          "bodySha256": "9ee3e64f77a40b50b5a6b73c23f96dffeeb553ffd78e349ab6bd364c3f278cba",
+          "inputs": [
+            {
+              "available": true,
+              "complete": true,
+              "requests": 217,
+              "offers": 312,
+              "sharedHead": "a5654ba93d2cc2ddbc3bc340149249f956d97a2d127a3c105803df254a077560",
+              "usageHead": "93fd5a654045c4eb14ac7ffcc651688c51cfa67ad99fdf82ea5a1e4b33144551"
+            }
+          ]
+        }
+      ],
+      "frozenBodyCoverage": {
+        "cold": 4,
+        "matched": 0,
+        "eligible": 7
+      },
+      "interrupted": {
+        "status": "interrupted",
+        "usageEvents": 0,
+        "finalUsageKnown": false,
+        "observedInclusiveTokens": null
+      }
+    }
+  ]
+}

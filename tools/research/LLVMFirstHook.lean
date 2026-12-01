@@ -1,5 +1,6 @@
 import Eggshell.SynapseBuild
 import Eggshell.SynapseUsage
+import Eggshell.Config
 import tools.research.OriginalEvidence
 import tools.research.ArtifactHash
 
@@ -24,10 +25,11 @@ private def checkedTrace (root : FilePath) (session : String) (reply : Json) : I
   let #[trace] := traces | throw (IO.userError "expected one native search receipt")
   return trace
 
-private def hookProcess (cell exe installation privateDir db : FilePath) (workspace : String) : IO IO.Process.SpawnArgs := do
+private def hookProcess (cell exe installation privateDir db : FilePath) (workspace : String)
+    (profileText : Option String := none) : IO IO.Process.SpawnArgs := do
   let config := cell / "config.toml"
-  IO.FS.writeFile config ("default = \"work\"\n[eggs]\nproject = " ++ (toJson db.toString).compress ++
-    "\n[profiles.work]\nread = [\"project\"]\nhandoff_chars = 120000\n")
+  IO.FS.writeFile config (profileText.getD ("default = \"work\"\n[eggs]\nproject = " ++ (toJson db.toString).compress ++
+    "\n[profiles.work]\nread = [\"project\"]\nhandoff_chars = 120000\n"))
   return {
     cmd := exe.toString, cwd := some (.mk workspace),
     env := #[("EGGSHELL_PREFIX",some installation.toString),("EGGSHELL_CONFIG",some config.toString),
@@ -175,9 +177,17 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
         discard <| nativeHook process workspace session cell "SessionEnd" []
     finally shutdown process
 
+private def copyDirectory (source destination : FilePath) : IO Unit := do
+  let options := if System.Platform.isOSX then #["-cR"] else #["-R"]
+  let copy ← IO.Process.output {cmd := "cp", args := options ++ #[source.toString,destination.toString]}
+  require (copy.exitCode == 0) s!"cannot snapshot project data: {copy.stderr}"
+
 def main (args : List String) : IO Unit := do
   if let ["burst",trial,workspace,manifest,installation,digest,count,output] := args then
     return ← burst trial workspace manifest installation digest count output
+  let (preparedReader,args) := match args with
+    | "answer-preflight" :: rest => (true,rest)
+    | rest => (false,rest)
   let trial :: workspace :: manifest :: number :: rep :: runtime := args |
     throw (IO.userError "llvm_first_hook TRIAL LLVM SEED-RESULT TOPIC REPETITION [PREFIX SHA256]")
   let some n := number.toNat? | throw (IO.userError "topic must be numeric")
@@ -208,7 +218,29 @@ def main (args : List String) : IO Unit := do
   let cell := results / session
   IO.FS.createDir cell
   let privateDir := cell / "reader"
-  let process ← hookProcess cell exe installation privateDir db workspace
+  let (probeDb,profileText) ← if preparedReader then do
+    -- Match the arm's write role, DB-owned indexes and private project cache
+    -- while isolating every possible write from the input and the real chat.
+    let probeDb := cell / "work.egg"
+    copyDirectory db probeDb
+    let configPath := t / "config.toml"
+    let original ← IO.FS.readFile configPath
+    let before ← IO.ofExcept (Config.resolve (← Config.parse configPath original) "work")
+    require (before.read.map (·.path) == [db] && before.write.all (·.path == db)) "expected one study DB"
+    let text := original.replace (toJson db.toString).compress (toJson probeDb.toString).compress
+    let after ← IO.ofExcept (Config.resolve (← Config.parse (cell / "config.toml") text) "work")
+    let relocate := fun (egg : Config.Egg) => {egg with path := probeDb}
+    require (after == {before with read := before.read.map relocate, write := before.write.map relocate})
+      "probe profile differs from the answering arm"
+    let source := t / "private" / "read-cache" / snapshot.head.identity
+    if ← source.isDir then
+      let target := privateDir / "read-cache"
+      IO.FS.createDirAll target
+      copyDirectory source target
+    require ((← DB.PageMap.pin probeDb).head == snapshot.head) "probe copied a different publication"
+    pure (probeDb,some text)
+  else pure (db,none)
+  let process ← hookProcess cell exe installation privateDir probeDb workspace profileText
   let call := nativeHook process workspace session cell
   let (reply,ms) ← try
       discard <| call "SessionStart" []
@@ -221,6 +253,7 @@ def main (args : List String) : IO Unit := do
   IO.FS.writeFile (cell / "body.txt") body
   let (documents,reads) ← loadEvidence snapshot
   let coverage ← coverageOf topic documents reads body
+  require ((← DB.PageMap.pin probeDb).head == snapshot.head) "probe changed the observed DB publication"
   require ((← DB.PageMap.pin db).head == snapshot.head) "read-only probe altered the publication"
   let result := Json.mkObj [("topic",toJson n),("rep",toJson rep),("elapsedMs",toJson ms),("bytes",toJson body.utf8ByteSize),
     ("runtimeSha256",toJson actualRuntime),
