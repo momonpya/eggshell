@@ -5582,14 +5582,12 @@ def problem (families : List Family) (units : List UnitPlan) (pieces : List CueP
   let mut fileIds : Std.HashMap Synapses.File Nat := {}
   for row in allRows do
     unless fileIds.contains row.key.file do
-      let frame := Synapses.CanonicalSource.Packet.fileFrame row.key.file
-        (allRows.filter (·.key.file == row.key.file))
-      let text := frame.leading ++ frame.trailing
       fileIds := fileIds.insert row.key.file costs.size
-      costs := costs.push (text.length,text.utf8ByteSize)
+      costs := costs.push (Synapses.CanonicalSource.Packet.fileBaseCost row.key.file)
     let text := Synapses.CanonicalSource.Packet.rowText row
     sourceIds := sourceIds.insert row.key costs.size
     costs := costs.push (text.length,text.utf8ByteSize)
+  let mut reads : Std.HashMap (Synapses.File × Synapses.CanonicalSource.Packet.ReadOrigin) Nat := {}
   let mut closures : List (List Nat) := []
   for unit in units do
     if let some shared := unit.slice.shared then
@@ -5598,67 +5596,15 @@ def problem (families : List Family) (units : List UnitPlan) (pieces : List CueP
         let file ← fileIds[row.key.file]?
         let payload ← sourceIds[row.key]?
         closure := file :: payload :: closure
-      closures := closures ++ [closure]
-      continue
-    let parts := match unit.slice.context with
-      | none => [(none,unit.slice.text)]
-      | some context => context.fragments.map fun (fragment : DeliveryFragment) =>
-          (some (fragment.first,fragment.original,fragment.decoded),
-            fragment.render context.compactCaptions)
-    let mut closure := [unit.family]
-    for (fragment,text) in parts do
-      let key := (unit.family,fragment)
-      let index := payloads[key]?.getD costs.size
-      if index == costs.size then
-        costs := costs.push (text.length+1,text.utf8ByteSize+1)
-        payloads := payloads.insert key index
-      closure := closure ++ [index]
-    closures := closures ++ [closure]
-
-  let directory := cueDirectory pieces
-  let weights := directory.2.flatMap fun (base,total) => #[base,total-base]
-  let offers ← units.zipIdx.mapM fun (unit,index) => do
-    let closure ← (closures[index]?.getD []).mapM fun id =>
-      if h : id < costs.size then some (⟨id,h⟩ : Fin costs.size) else none
-    let covers ← (pieces.zipIdx.filter fun (piece,_) => piece.baseWeight > 0 && piece.family == unit.family &&
-        unit.ranges.any (fun (a,b) => a ≤ piece.first && piece.last ≤ b)).mapM fun (_,id) => do
-      let cue ← directory.1[id]?
-      if h : cue*2 < weights.size then some (⟨cue*2,h⟩ : Fin weights.size) else none
-    pure ({closure,covers} : SharedCoverage.Offer costs.size weights.size)
-  pure {costs,weights,offers := offers.toArray,fixed,limit := ceiling}
-
-def problemHoisted (families : List Family) (units : List UnitPlan) (pieces : List CuePiece)
-    (fixed ceiling : Nat × Nat) : Option SharedCoverage.Problem := do
-  let frames : List (Nat × Nat) := families.map fun family => match family.template.context with
-    | none => (0,0)
-    | some context =>
-      let text := context.leading ++ context.sourceNotice ++ context.trailing
-      (text.length,text.utf8ByteSize)
-  let mut costs := frames.toArray
-  let mut payloads : Std.HashMap (Nat × Option (Nat × String × Bool)) Nat := {}
-  let allRows ← (Synapses.CanonicalSource.Delivery.merge
-    (families.toArray.flatMap (·.cached))).toOption
-  let mut sourceIds : Std.HashMap Synapses.CanonicalSource.Key Nat := {}
-  let mut fileIds : Std.HashMap Synapses.File Nat := {}
-  for row in allRows do
-    unless fileIds.contains row.key.file do
-      let frame := Synapses.CanonicalSource.Packet.fileFrame row.key.file
-        (allRows.filter (·.key.file == row.key.file))
-      let text := frame.leading ++ frame.trailing
-      fileIds := fileIds.insert row.key.file costs.size
-      costs := costs.push (text.length,text.utf8ByteSize)
-    let text := Synapses.CanonicalSource.Packet.rowText row
-    sourceIds := sourceIds.insert row.key costs.size
-    costs := costs.push (text.length,text.utf8ByteSize)
-  let mut closures : List (List Nat) := []
-  for unit in units do
-    if let some shared := unit.slice.shared then
-      let mut closure := [unit.family]
-      for row in shared.rows do
-        let file ← fileIds[row.key.file]?
-        let payload ← sourceIds[row.key]?
-        closure := file :: payload :: closure
-      closures := closures ++ [closure]
+        for origin in row.origins do
+          let read := Synapses.CanonicalSource.Packet.readOrigin origin
+          let key := (row.key.file,read)
+          let index := reads[key]?.getD costs.size
+          if index == costs.size then
+            reads := reads.insert key index
+            costs := costs.push (Synapses.CanonicalSource.Packet.readCost read)
+          closure := index :: closure
+      closures := closures ++ [hashDistinct closure]
       continue
     let parts := match unit.slice.context with
       | none => [(none,unit.slice.text)]
@@ -5687,9 +5633,6 @@ def problemHoisted (families : List Family) (units : List UnitPlan) (pieces : Li
       if h : cue*2 < weights.size then some (⟨cue*2,h⟩ : Fin weights.size) else none
     pure ({closure,covers} : SharedCoverage.Offer costs.size weights.size)
   pure {costs,weights,offers := offers.toArray,fixed,limit := ceiling}
-
-@[csimp] theorem problem_hoisted_compiled : @problem = @problemHoisted := by
-  rfl
 
 def memberCovered (keys : Array String) (units : Array UnitPlan)
     (indices : List (Fin units.size)) (member : Synapses.Bundles.Member) : Bool :=

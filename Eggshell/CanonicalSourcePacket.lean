@@ -24,13 +24,28 @@ def rowText (row : StoredRow) : String := toString row.key.line ++ "\t" ++ row.c
 def wrapper : String := "EGGSHELL SHARED SOURCE DATA\nOriginal recorded file data; advisory, not a completed operation.\n"
 def footer : String := "END EGGSHELL SHARED SOURCE DATA\n"
 
+abbrev ReadOrigin := String × String × String × Occurrence
+
+def readOrigin (origin : Origin) : ReadOrigin :=
+  (origin.binding.database,origin.binding.owner,origin.binding.work,origin.occurrence)
+
 def fileFrame (file : File) (rows : Array StoredRow) : FileFrame :=
   let origins := rows.foldl (fun found row => row.origins.foldl (fun found origin =>
-    found.insert (origin.binding.database,origin.binding.owner,origin.binding.work,origin.occurrence)) found)
-    ({} : Std.HashSet (String × String × String × Occurrence))
+    found.insert (readOrigin origin)) found) ({} : Std.HashSet ReadOrigin)
   let references := origins.toArray.map (fun origin => (toJson origin).compress) |>.qsort (· < ·)
   ⟨file,"SOURCE " ++ (toJson file).compress ++ "\nORIGINAL READS " ++
     (toJson references).compress ++ "\nCODE\n","END SOURCE\n"⟩
+
+/-- A nonempty ORIGINAL READS array has one fewer comma than elements.
+Charge one comma per distinct origin and subtract it once from the file. -/
+def fileBaseCost (file : File) : Nat × Nat :=
+  let frame := fileFrame file #[]
+  let text := frame.leading ++ frame.trailing
+  (text.length-1,text.utf8ByteSize-1)
+
+def readCost (origin : ReadOrigin) : Nat × Nat :=
+  let text := (toJson (toJson origin).compress).compress
+  (text.length+1,text.utf8ByteSize+1)
 
 structure Prepared where
   registry : Registry
