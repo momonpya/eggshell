@@ -316,6 +316,7 @@ structure Handoff where
   search : Option SearchTrace := none
   equalitySelection : Option SelectionAudit.Reference := none
   synapticComplete : Bool := true
+  selectorAudit : Option Json := none
   deriving Lean.ToJson, Lean.FromJson
 
 /-- A memo decoder may return only the exact canonical captured payload. -/
@@ -5767,17 +5768,43 @@ def materialize (units : Array UnitPlan) (indices : List Nat) : Option (List Tra
   let shared : Synapses.CanonicalSource.Delivery.Part := {rows := mergedRows}
   return legacy ++ [{owner := none,keys := shared.keys,text := shared.render,shared := some shared,members := [],visibleKeys := []}]
 
+/-- Scalar coordinates only. The receipt uses the same prepared units the
+selector saw, so rejected units and selected units can be distinguished
+without replaying preparation or writing original text to a diagnostic. -/
+def unitInventory (families : List Family) (units : Array UnitPlan) (selected : List Nat) : Json := Id.run do
+  let picked := Std.HashSet.ofList selected
+  let mut offered : Std.HashMap Nat (Array (Nat × Nat)) := {}
+  let mut chosen : Std.HashMap Nat (Array (Nat × Nat)) := {}
+  for (unit,i) in units.zipIdx do
+    offered := offered.insert unit.family ((offered.getD unit.family #[]) ++ unit.ranges.toArray)
+    if picked.contains i then
+      chosen := chosen.insert unit.family ((chosen.getD unit.family #[]) ++ unit.ranges.toArray)
+  let merge := fun (ranges : Array (Nat × Nat)) => Id.run do
+    let mut acc : Array (Nat × Nat) := #[]
+    for (first,limit) in ranges.qsort (fun a b => a.1 < b.1) do
+      if first ≥ limit then continue
+      if let some (a,b) := acc.back? then
+        if first ≤ b then
+          acc := acc.pop.push (a,max b limit)
+          continue
+      acc := acc.push (first,limit)
+    return acc
+  return toJson (families.zipIdx.map fun (family,i) => Json.mkObj [
+    ("owner",toJson (relationKey family.owner.relation)),("work",toJson (relationKey family.owner.work)),
+    ("cited",toJson (merge ((family.referenceRanges.flatMap Prod.snd).toArray))),
+    ("offered",toJson (merge (offered.getD i #[]))),("selected",toJson (merge (chosen.getD i #[])))])
+
 /-- The serialized graph frame and all source-status rows are reserved once.
 Source ranges and their owner frames compete globally. Intrinsic control is
 carried unchanged outside this selector. The real final packet is checked.
 The node-cost model is an admission aid, never permission to exceed the wire.
 -/
-def fit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
+def fitWithReceipt (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
     (families : List Family) (mandatory : List TransportSlice := [])
-    (bundles : Array Synapses.Bundles.Projected := #[]) : Option
+    (bundles : Array Synapses.Bundles.Projected := #[]) (audit : Bool := false) : Option (
       {slices : List TransportSlice //
         (cost slices).1 ≤ ceiling.1 ∧ (cost slices).2 ≤ ceiling.2 ∧
-        ∃ suffix, slices = mandatory ++ suffix} := do
+        ∃ suffix, slices = mandatory ++ suffix} × Option Json) := do
   let families := families.map Family.contextualOutputs
   let templates := families.map (·.template) ++ mandatory
   let allCost := cost templates
@@ -5812,15 +5839,16 @@ def fit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
     let selected ← materialize units.toArray expanded
     let result := mandatory ++ selected
     if fits : (cost result).1 ≤ ceiling.1 ∧ (cost result).2 ≤ ceiling.2 then
-      some ⟨result,fits.1,fits.2,⟨selected,rfl⟩⟩
+      some (⟨result,fits.1,fits.2,⟨selected,rfl⟩⟩,
+        if audit then some (unitInventory families units.toArray expanded) else none)
     else none
 
-def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
+def fitWithReceiptHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
     (families : List Family) (mandatory : List TransportSlice := [])
-    (bundles : Array Synapses.Bundles.Projected := #[]) : Option
+    (bundles : Array Synapses.Bundles.Projected := #[]) (audit : Bool := false) : Option (
       {slices : List TransportSlice //
         (cost slices).1 ≤ ceiling.1 ∧ (cost slices).2 ≤ ceiling.2 ∧
-        ∃ suffix, slices = mandatory ++ suffix} := do
+        ∃ suffix, slices = mandatory ++ suffix} × Option Json) := do
   let families := families.map Family.contextualOutputs
   let templates := families.map (·.template) ++ mandatory
   let allCost := cost templates
@@ -5856,11 +5884,17 @@ def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat
     let selected ← materialize unitArray expanded
     let result := mandatory ++ selected
     if fits : (cost result).1 ≤ ceiling.1 ∧ (cost result).2 ≤ ceiling.2 then
-      some ⟨result,fits.1,fits.2,⟨selected,rfl⟩⟩
+      some (⟨result,fits.1,fits.2,⟨selected,rfl⟩⟩,
+        if audit then some (unitInventory families units.toArray expanded) else none)
     else none
 
-@[csimp] theorem fit_hoisted_compiled : @fit = @fitHoisted := by
+@[csimp] theorem fit_hoisted_compiled : @fitWithReceipt = @fitWithReceiptHoisted := by
   rfl
+
+def fit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
+    (families : List Family) (mandatory : List TransportSlice := [])
+    (bundles : Array Synapses.Bundles.Projected := #[]) :=
+  (fitWithReceipt ceiling cost families mandatory bundles false).map Prod.fst
 
 namespace RangeLocators
 
@@ -5985,7 +6019,8 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     (synapticRanges : List (Value × List (Nat × Nat × Nat)) := [])
     (outputRanges : List (Value × List Synapses.Transport.OutputRange) := [])
     (synapticBundles : Array Synapses.Bundles.Projected := #[])
-    (canonicalRows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow) := {}) : Option Handoff :=
+    (canonicalRows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow) := {})
+    (auditSelector : Bool := false) : Option Handoff :=
   let extraction := prepared.val
   let attach := fun selected : Selected => {
     selected with
@@ -6255,10 +6290,11 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     let reserved := fixedHeader.length + maximalTree.length + maximalSource.length + footer.length + statusReserve.1
     let reservedBytes := fixedHeader.utf8ByteSize + maximalTree.utf8ByteSize +
       maximalSource.utf8ByteSize + footer.utf8ByteSize + statusReserve.2
+    let fitted := if meaningSelected && !enforce then
+      SharedRangeAdapter.fitWithReceipt (budget,byteBudget.getD (budget*4)) packetCost families mandatory synapticBundles auditSelector
+      else none
     let fittedSlices := if meaningSelected && !enforce then
-      match SharedRangeAdapter.fit (budget,byteBudget.getD (budget*4)) packetCost families mandatory synapticBundles with
-      | some fitted => fitted.val
-      | none => []
+      (fitted.map fun pair => pair.1.val).getD []
       else if meaningSelected then
       -- Fund the current original-data contexts and the selected interpretation.
       -- Other source-graph owners still compete within the same packet; native
@@ -6417,6 +6453,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
         (controlDeltaSelection staged stagedVisible transportable newlyCovered)
       let records := (sourceTable (visible ++ newlyCovered) ++ visibleSupport.flatMap (·.provenance)).eraseDups
       let result : Handoff := {
+        selectorAudit := fitted.bind Prod.snd
         text := if fullText = "" then deltaText else if deltaText = "" then fullText
           else fullText ++ "\n\n" ++ deltaText
         reason := s!"selected={selectedAll.length} visible={visible.length} " ++
@@ -7688,6 +7725,10 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (outputRanges := synaptic.outputRanges)
     (synapticBundles := synapticBundles)
     (canonicalRows := canonicalRows)
+    (auditSelector := (← IO.getEnv "EGGSHELL_SELECTOR_AUDIT") == some "1")
+  if let some audit := rendered.bind (·.selectorAudit) then
+    Receipt.observe source.receipt "selector-ranges" audit
+  let rendered := rendered.map fun h => {h with selectorAudit := none}
   let rendered := rendered.map fun handoff => {handoff with synapticComplete := synaptic.complete}
   Receipt.observe source.receipt "synaptic-delivery"
     (Synapses.Bundles.receipt synaptic synapticBundles ((rendered.map (·.text)).getD ""))
