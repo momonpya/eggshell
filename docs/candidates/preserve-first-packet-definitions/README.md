@@ -5,3 +5,15 @@ The rerender with a smaller allowance lost three established requirements. Freez
 The first paired experiment retained the additional aligned owner rows from the previous candidate. Also test a leaner configuration: keep the earlier verified rows in the ordinary selector and only read the prepared definition directory for extra dependencies. Compare both arms of this configuration on the independent publication and the two previously measured warm publications, including the interrupted investigation. Verify every comparison against the complete original row/provenance multiset and previously delivered native intervals.
 
 On publication 30, joining identical source headers recovered 1,326–1,453 characters without changing any selected source line. The three first hooks delivered 5/5, 6/7 and 5/6, versus 4/5, 6/7 and 5/6 for the controls. The complete input-language predicate was delivered under its original native owner. The byte verifier compared the raw multiset of file header, read-origin header and each line, plus the original native intervals and all old frozen items. It verified 2,214, 2,205 and 2,136 source rows respectively. The candidates took 8.399–8.979 s. [New chat receipts](initial-independent.jsonl)
+
+The second test used the ordinary prepared source rows in both arms. Only the candidate consulted the per-file definition directory and joined repeated headers. Each pair used the same binary, DB root, question and 120,000-character limit in separate new chats. All nine control bodies matched the archived ordinary reader byte for byte.
+
+| LLVM snapshot | Control, topics 1–3 | Candidate, topics 1–3 | Candidate first hook |
+| --- | --- | --- | --- |
+| Independent completed investigation (30) | 4/5, 6/7, 5/6 | 5/5, 6/7, 5/6 | 9.902–10.599 s |
+| Interrupted investigation (39) | 5/5, 7/7, 4/4 | 5/5, 7/7, 4/4 | 10.363–10.808 s |
+| Earlier completed investigation (66) | 4/4, 7/7, 7/7 | 4/4, 7/7, 7/7 | 8.464–9.121 s |
+
+On snapshot 30, reversing the order of the two arms reproduced all six body hashes, including the newly delivered predicate. The candidate took 9.993–10.583 seconds on that repeat. Lean checks that the parser can reconstruct every accepted frame. A separate verifier checked the full multiset of printed rows and origin headers, the native intervals and the frozen targets on all twelve paired runs. Every numerical query completed. The candidate's synapse walk finished on snapshot 39 and stopped early on 30 and 66, including the runs which recovered the predicate. This gain comes from following a call to its witnessed original definition. The experiment does not establish that changing synapse weights improves recall. [Nine matched pairs](definition-only.jsonl) and [reverse-order runs](definition-only-reversed.jsonl).
+
+The independent investigation still misses the reported toolchain triple and the frontend job construction. The definition directory requires explicit preparation for each pinned snapshot. These trials used one client at a time and made zero answer-model calls. Both rounds of questions, total tokens, answer quality and concurrent load remain unmeasured for this candidate.

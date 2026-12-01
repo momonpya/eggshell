@@ -3,6 +3,16 @@ import Eggshell.SynapseBuild
 open Lean System Eggshell Eggshell.DB Eggshell.Synapses Eggshell.Synapses.Extraction
 open Eggshell.Synapses.CanonicalSource
 
+open Eggshell.Plugin in
+/-- A frame accepted for joining can be reconstructed from its parsed sections
+    with the original file, read provenance, text and delimiters intact. -/
+theorem parsed_shared_source_is_original (part : DeliveryPart) (sections : List (String × String))
+    (parsed : sharedSections? part = some sections) :
+    Packet.wrapper ++ String.join (sections.map fun (header, rows) => header ++ rows ++ "END SOURCE\n")
+      ++ Packet.footer = part.text := by
+  simp only [sharedSections?, bind, Option.bind, guard, pure, Pure.pure] at parsed
+  repeat' (split at parsed <;> simp_all)
+
 private def json (f : FilePath) := IO.FS.readFile f >>= fun t => IO.ofExcept (Json.parse t)
 
 private def bodyOf (cell : FilePath) : IO (Json × String) := do
