@@ -1,0 +1,189 @@
+{
+  "scope": "Read-only first UserPromptSubmit in three new chats on one interrupted LLVM investigation. Frozen necessary DB-present units. No answering model for the probes. Counts are per question. File index coverage describes representation before ranking, not actual delivery.",
+  "originalObservations": {
+    "answerEvents": 0,
+    "interruptedWorkIntact": true,
+    "postToolHooks": 37,
+    "preToolHooks": 37,
+    "revision": 39,
+    "sourceRoot": "0987add415e8b14ce683b51bb5740d091c599fdcc471969bfe0b13152a93cec0",
+    "starts": 37,
+    "terminalCommandIdsFound": 34,
+    "terminalCommands": 34,
+    "verifiedWorkAndOutputs": 37
+  },
+  "fileIndex": {
+    "payloadSha256": "77e70b7891da53fd1eabe4b1c561b99167ea2a1fca2260f0550089c61ec1babe",
+    "rows": 4447,
+    "sourceRoot": "0987add415e8b14ce683b51bb5740d091c599fdcc471969bfe0b13152a93cec0",
+    "topics": [
+      {
+        "eligible": 5,
+        "missingFromFileIndex": [],
+        "represented": 5,
+        "topic": 1
+      },
+      {
+        "eligible": 7,
+        "missingFromFileIndex": [],
+        "represented": 7,
+        "topic": 2
+      },
+      {
+        "eligible": 4,
+        "missingFromFileIndex": [],
+        "represented": 4,
+        "topic": 3
+      }
+    ]
+  },
+  "hooks": [
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "469520dfc076714f0be65053570560054f21abc51cc00a86893c94e300ae0ad4",
+      "bytes": 119931,
+      "coverage": {
+        "delivered": 1,
+        "eligible": 5,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "tracked-input-language"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "trailing-language-warning"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "elapsedMs": 17314,
+      "interruptedPrefix": true,
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "rep": "0",
+      "runtimeSha256": "1f5338bb5e2b2e3d2f3f47965ad204d001848ecbb2702583865ad93690e4a487",
+      "semantic": "completed",
+      "sourceRoot": "0987add415e8b14ce683b51bb5740d091c599fdcc471969bfe0b13152a93cec0",
+      "topic": 1,
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "synapticTraversal": {
+        "complete": true,
+        "unlocatedFileOwners": 13,
+        "unsupportedOwners": 0
+      },
+      "producerUse": {
+        "accepted": 8,
+        "blocks": 266,
+        "rows": 10,
+        "facts": 696,
+        "complete": true,
+        "queries": 17
+      },
+      "directEvidenceFrameRecorded": false
+    },
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "98975e6af02ab06e98f026a8e752a45f81328fecafb4d7285c0b3b358498b789",
+      "bytes": 119941,
+      "coverage": {
+        "delivered": 4,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "dumpmachine-reports-toolchain-triple"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "elapsedMs": 17408,
+      "interruptedPrefix": true,
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "rep": "0",
+      "runtimeSha256": "1f5338bb5e2b2e3d2f3f47965ad204d001848ecbb2702583865ad93690e4a487",
+      "semantic": "completed",
+      "sourceRoot": "0987add415e8b14ce683b51bb5740d091c599fdcc471969bfe0b13152a93cec0",
+      "topic": 2,
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "synapticTraversal": {
+        "complete": true,
+        "unlocatedFileOwners": 13,
+        "unsupportedOwners": 0
+      },
+      "producerUse": {
+        "accepted": 7,
+        "blocks": 256,
+        "rows": 8,
+        "facts": 820,
+        "complete": true,
+        "queries": 16
+      },
+      "directEvidenceFrameRecorded": false
+    },
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "58b5d3f09a527cb9ba5beeca4318045a8ae59a61caedae98d44b16a903c879b6",
+      "bytes": 119953,
+      "coverage": {
+        "delivered": 2,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "syntax-only-compile-cutoff",
+          "syntax-only-no-output-action",
+          "frontend-job-construction"
+        ],
+        "missing": [
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "default-toolchain-selection"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "elapsedMs": 17962,
+      "interruptedPrefix": true,
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "rep": "0",
+      "runtimeSha256": "1f5338bb5e2b2e3d2f3f47965ad204d001848ecbb2702583865ad93690e4a487",
+      "semantic": "completed",
+      "sourceRoot": "0987add415e8b14ce683b51bb5740d091c599fdcc471969bfe0b13152a93cec0",
+      "topic": 3,
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "synapticTraversal": {
+        "complete": true,
+        "unlocatedFileOwners": 13,
+        "unsupportedOwners": 0
+      },
+      "producerUse": {
+        "accepted": 13,
+        "blocks": 292,
+        "rows": 32,
+        "facts": 976,
+        "complete": true,
+        "queries": 16
+      },
+      "directEvidenceFrameRecorded": false
+    }
+  ],
+  "eligible": 16,
+  "delivered": 7
+}

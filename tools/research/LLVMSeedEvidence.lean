@@ -1,4 +1,5 @@
 import Eggshell.SynapseLive
+import Eggshell.CanonicalSourceCache
 import tools.research.OriginalEvidence
 import tools.research.StudyAccounting
 
@@ -138,7 +139,28 @@ private def interruptedPrefix (root : FilePath) (workspace references : String) 
     ("terminalCommandIdsFound",toJson commandsFound),("terminalCommands",toJson terminal.size)]).compress
   require intact "interrupted tool history is incomplete"
 
+/-- Locate the first possible loss before ranking: does the warmed file-line
+registry represent a complete frozen alternative? This is an index audit,
+independent of hook output and of which model generated the investigation. -/
+private def fileIndexCoverage (root report : FilePath) : IO Unit := do
+  let source ← DB.PageMap.pin (root / "work.egg")
+  let audit ← jsonFile report
+  require (audit.getObjValD "head" == toJson source.head) "frozen evidence belongs to another publication"
+  let some ready ← CanonicalSource.Cache.openShared? source | throw (IO.userError "source line index unavailable")
+  let ranges := ready.registry.store.map fun row => Range.mk (.file row.key.file) row.key.line row.key.line
+  let mut topics := #[]
+  for topic in ← IO.ofExcept (audit.getObjValAs? (Array Json) "topics") do
+    let frozen ← IO.ofExcept (topic.getObjValAs? RequiredDelivery.Frozen "items")
+    let missing := frozen.units.filter fun unit => !unit.alternatives.any (fun target => covered target ranges)
+    topics := topics.push (Json.mkObj [("topic",topic.getObjValD "topic"),("eligible",toJson frozen.units.size),
+      ("represented",toJson (frozen.units.size-missing.size)),("missingFromFileIndex",toJson (missing.map (·.names)))])
+  require ((← DB.PageMap.pin (root / "work.egg")).head == source.head) "publication changed during index audit"
+  IO.println (Json.mkObj [("sourceRoot",toJson (source.head.root.map (·.checksum))),("rows",toJson ranges.size),
+    ("payloadSha256",toJson ready.metadata.payload),("topics",toJson topics)]).compress
+
 def main (args : List String) : IO Unit := do
+  if let ["file-index-coverage",trial,report] := args then
+    return ← fileIndexCoverage (.mk trial) (.mk report)
   if let ["interrupted-prefix",trial,workspace,references] := args then
     return ← interruptedPrefix (.mk trial) workspace references
   let [trial,workspace,references,out] := args |
