@@ -90,6 +90,13 @@ lean_exe synapse_tests where
 lean_exe project_read_trial where
   root := `tests.ProjectReadTrial
 
+lean_lib StudyModules where
+  roots := #[`tools.research.ArtifactHash, `tools.research.ResourceGuard, `tools.research.StudyEnvironment,
+    `tools.research.StudyTransport, `tools.research.StudyAccounting]
+
+lean_exe llvm_study where
+  root := `tools.research.LLVMStudy
+
 lean_exe synapse_extraction_tests where
   root := `tests.SynapseExtractionTests
 
