@@ -1,0 +1,141 @@
+{
+  "candidate": "27aa1f07",
+  "hookRuntimeSha256": "3e97d0ff7aa1716da57fef7a8d9a6d5ef700642fbd2c9fe0d646480d4ea8246e",
+  "budgetChars": 120000,
+  "cases": [
+    {
+      "input": "first-pass topic 2 after topic 1",
+      "topic": 2,
+      "bodySha256": "7bd49d5e41a98ad5b6aac0cec16c246228ae242598d8c38aceb9478ad128db09",
+      "actual": {
+        "targetPercent": 98,
+        "targetMet": false,
+        "missing": [
+          [
+            "dumpmachine-reports-toolchain-triple"
+          ]
+        ],
+        "initiallyUnavailable": [],
+        "eligible": 7,
+        "delivered": 6
+      },
+      "citedWorkOperands": 47,
+      "uniqueUnseenOperandRows": 6,
+      "append": {
+        "verified": 41,
+        "rows": 41,
+        "coverage": {
+          "targetPercent": 98,
+          "targetMet": false,
+          "missing": [
+            [
+              "dumpmachine-reports-toolchain-triple"
+            ]
+          ],
+          "initiallyUnavailable": [],
+          "eligible": 7,
+          "delivered": 6
+        },
+        "combinedChars": 120487,
+        "appendixBytes": 4679
+      },
+      "withinBudget": false
+    },
+    {
+      "input": "original seed",
+      "topic": 1,
+      "bodySha256": "648fce1663d8d8b2fe3656541f75257802e8300f159639d122d636b51663fda8",
+      "actual": {
+        "targetPercent": 98,
+        "targetMet": true,
+        "missing": [],
+        "initiallyUnavailable": [],
+        "eligible": 5,
+        "delivered": 5
+      },
+      "citedWorkOperands": 53,
+      "uniqueUnseenOperandRows": 6,
+      "append": {
+        "verified": 41,
+        "rows": 41,
+        "coverage": {
+          "targetPercent": 98,
+          "targetMet": true,
+          "missing": [],
+          "initiallyUnavailable": [],
+          "eligible": 5,
+          "delivered": 5
+        },
+        "combinedChars": 124313,
+        "appendixBytes": 4391
+      },
+      "withinBudget": false
+    },
+    {
+      "input": "original seed",
+      "topic": 2,
+      "bodySha256": "734719a5666b24df88c92e9e7c8b2444e7ac8a01a8cf94630837e48795b620f5",
+      "actual": {
+        "targetPercent": 98,
+        "targetMet": true,
+        "missing": [],
+        "initiallyUnavailable": [],
+        "eligible": 7,
+        "delivered": 7
+      },
+      "citedWorkOperands": 47,
+      "uniqueUnseenOperandRows": 6,
+      "append": {
+        "verified": 41,
+        "rows": 41,
+        "coverage": {
+          "targetPercent": 98,
+          "targetMet": true,
+          "missing": [],
+          "initiallyUnavailable": [],
+          "eligible": 7,
+          "delivered": 7
+        },
+        "combinedChars": 120942,
+        "appendixBytes": 4391
+      },
+      "withinBudget": false
+    },
+    {
+      "input": "original seed",
+      "topic": 3,
+      "bodySha256": "e8983f439f8785ce4f1375c3c1b21ece3c023d57b27c633baab5a6d670bd9460",
+      "actual": {
+        "targetPercent": 98,
+        "targetMet": true,
+        "missing": [],
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action",
+          "frontend-job-construction"
+        ],
+        "eligible": 5,
+        "delivered": 5
+      },
+      "citedWorkOperands": 41,
+      "uniqueUnseenOperandRows": 2,
+      "append": {
+        "verified": 12,
+        "rows": 12,
+        "coverage": {
+          "targetPercent": 98,
+          "targetMet": true,
+          "missing": [],
+          "initiallyUnavailable": [
+            "syntax-only-no-output-action",
+            "frontend-job-construction"
+          ],
+          "eligible": 5,
+          "delivered": 5
+        },
+        "combinedChars": 114653,
+        "appendixBytes": 1715
+      },
+      "withinBudget": true
+    }
+  ]
+}
