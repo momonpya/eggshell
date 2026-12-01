@@ -7910,7 +7910,6 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     try
       let some direct ← Synapses.ObservedBlocks.directSupport source.synaptic owners requested answers delivered
           ((← IO.monoMsNow)+1500) | return none
-      if direct.rows.isEmpty then return none
       let extra ← try
         Synapses.ObservedBlocks.termEvidence source.synaptic owners requested direct
           (meaningQuery.getD current) delivered ((← IO.monoMsNow)+1500)
@@ -7919,7 +7918,13 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
         pure {complete := false}
       let chars := selection.handoffChars
       let bytes := selection.handoffBytes.getD (chars*4)
-      let basis : Synapses.CanonicalSource.Delivery.Part := {rows := direct.rows}
+      if direct.rows.isEmpty then
+        Receipt.observe source.receipt "inquiry-source-terms" (Json.mkObj [
+          ("requestedFiles",toJson requested.size),("queries",toJson extra.queries),
+          ("activatedFiles",toJson extra.activatedFiles),("rows",toJson extra.rows.size),("complete",toJson extra.complete)])
+        if !extra.complete || extra.rows.isEmpty then return none
+      let basis : Synapses.CanonicalSource.Delivery.Part := {
+        rows := if direct.rows.isEmpty then extra.rows else direct.rows}
       let cost := basis.render
       let reserve := ownerStatusReserve basis.owners
       unless cost.length+reserve.1+1 < chars && cost.utf8ByteSize+reserve.2+1 < bytes do return none
@@ -7939,7 +7944,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
         addObservedBlockPart base packet owners #[rows] delivered chars bytes
       let assisted := if extra.complete && !additions.isEmpty then fit (prior ++ additions) else none
       let rows := if assisted.isSome then prior ++ additions else prior
-      let joined := assisted <|> fit prior
+      let joined := if direct.rows.isEmpty then assisted else assisted <|> fit prior
       let part : Synapses.CanonicalSource.Delivery.Part := {rows}
       Receipt.observe source.receipt "direct-work-evidence" (Json.mkObj [
         ("requestedFiles",toJson requested.size),("rows",toJson rows.size),
