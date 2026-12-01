@@ -8,8 +8,13 @@ open CanonicalSource
 
 private abbrev Postings := Std.HashMap String (Std.HashSet Key)
 
+private structure Edges where
+  endpoints : Std.HashSet (String × String) := {}
+  inputFiles : Std.HashMap String (Std.HashSet File) := {}
+  facts : Nat := 0
+
 private def pairs (source : DB.PageMap.Snapshot) (docs : Array Document) (receipt : Json) :
-    IO (Std.HashSet (String × String) × Nat) := do
+    IO Edges := do
   let some graph ← Index.openShared? source | throw (IO.userError "missing checked graph")
   let mut submitted : Std.HashSet String := {}
   for entry in ← IO.ofExcept (receipt.getObjValAs? (Array Json) "offers") do
@@ -23,7 +28,8 @@ private def pairs (source : DB.PageMap.Snapshot) (docs : Array Document) (receip
       if (work[occurrence]?).any (· != record) then throw (IO.userError "ambiguous occurrence")
       work := work.insert occurrence record
   let mut checked : Std.HashSet String := {}
-  let mut result := {}
+  let files := Std.HashMap.ofList (docs.toList.map fun d => (d.owner,d.files))
+  let mut result : Edges := {}
   for (occurrence,consumer) in work.toArray do
     let found ← graph.lookup (.consumer occurrence) 65536 ((← IO.monoMsNow)+30000)
     unless found.complete do throw (IO.userError "incomplete research lookup")
@@ -33,9 +39,17 @@ private def pairs (source : DB.PageMap.Snapshot) (docs : Array Document) (receip
       unless edge.consumer == occurrence do throw (IO.userError "wrong edge direction")
       let some producer := work[edge.producer]? | throw (IO.userError "missing producer")
       checked := checked.insert row.identity
-      unless producer.1 == consumer.1 do result := result.insert (producer.2,consumer.2)
+      if producer.1 == consumer.1 then continue
+      result := {result with endpoints := result.endpoints.insert (producer.2,consumer.2)}
+      if edge.kind == .path || edge.kind == .pathLine then
+        let path := if edge.kind == .path then edge.term else
+          ":".intercalate (edge.term.splitOn ":").dropLast
+        let matchingFiles := (files.getD consumer.2 #[]).filter (·.relative == path)
+        if let [f] := matchingFiles.toList.eraseDups then
+          let prior := result.inputFiles.getD consumer.2 {}
+          result := {result with inputFiles := result.inputFiles.insert consumer.2 (prior.insert f)}
   unless checked == submitted do throw (IO.userError "unresolved admitted facts")
-  return (result,checked.size)
+  return {result with facts := checked.size}
 
 private def packet (keys : Std.HashSet Key) (rows : Std.HashMap Key StoredRow)
     (docs : Array Document) (reads : Array Read) (delivered : Array Range)
@@ -61,7 +75,8 @@ private def packet (keys : Std.HashSet Key) (rows : Std.HashMap Key StoredRow)
 def audit (source : DB.PageMap.Snapshot) (receipt : Json) (docs : Array Document)
     (registry : Registry) (reads : Array Read) (actual : Array Range)
     (frozen : RequiredDelivery.Frozen) (workspace : FilePath) : IO Json := do
-  let (edges,count) ← pairs source docs receipt
+  let graph ← pairs source docs receipt
+  let edges := graph.endpoints
   let (aliases,skipped) ← RepeatedSourceRuns.rowPostings docs registry workspace
   let mut recorded : Postings := {}
   let mut rows := {}
@@ -79,13 +94,18 @@ def audit (source : DB.PageMap.Snapshot) (receipt : Json) (docs : Array Document
   let allConsumers := edges.fold (fun (all : Std.HashSet Key) (_,consumer) => all.union (augmented.getD consumer {})) {}
   let indexedConsumers := edges.fold (fun (all : Std.HashSet Key) (_,consumer) => all.union (recorded.getD consumer {})) {}
   let aliasDelta := allConsumers.filter (!indexedConsumers.contains ·)
+  let inputRows := graph.inputFiles.fold (fun (all : Std.HashSet Key) consumer files =>
+    all.union ((augmented.getD consumer {}).filter (fun k => files.contains k.file))) {}
   let pairRows := common augmented
   let shown := compactRanges actual
-  let missing := pairRows.filter fun key => !covered ⟨.file key.file,key.line,key.line⟩ shown
+  let unseen := fun (keys : Std.HashSet Key) =>
+    keys.filter fun key => !covered ⟨.file key.file,key.line,key.line⟩ shown
   let evaluate := fun ks => packet ks rows docs reads actual frozen
-  return Json.mkObj [("facts",toJson count),("pairs",toJson edges.size),("unavailableDependencyOwners",toJson skipped),
+  return Json.mkObj [("facts",toJson graph.facts),("pairs",toJson edges.size),("unavailableDependencyOwners",toJson skipped),
     ("indexedPairRows",← evaluate (common recorded)),("aliasedPairRows",← evaluate pairRows),
-    ("unshownPairRows",← evaluate missing),("aliasedConsumerRows",← evaluate allConsumers),
-    ("indexedConsumerRows",← evaluate indexedConsumers),("consumerAliasDelta",← evaluate aliasDelta)]
+    ("unshownPairRows",← evaluate (unseen pairRows)),("aliasedConsumerRows",← evaluate allConsumers),
+    ("indexedConsumerRows",← evaluate indexedConsumers),("consumerAliasDelta",← evaluate aliasDelta),
+    ("consumersWithFileArgument",toJson graph.inputFiles.size),("fileArgumentRows",← evaluate inputRows),
+    ("unshownFileArgumentRows",← evaluate (unseen inputRows))]
 
 end Eggshell.Research.EdgeSourceIntersection
