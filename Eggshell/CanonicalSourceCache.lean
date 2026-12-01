@@ -1,5 +1,5 @@
 module
-public import Eggshell.CanonicalSource
+public import Eggshell.CanonicalSourceBlocks
 @[expose] public section
 
 namespace Eggshell.Synapses.CanonicalSource.Cache
@@ -7,6 +7,7 @@ open Lean DB
 
 def implementation : String := Blake3.hex (Blake3.digest "eggshell.canonical-source".toUTF8 [
   (include_str "CanonicalSource.lean").toUTF8,(include_str "CanonicalSourceCache.lean").toUTF8,
+  (include_str "CanonicalSourceBlocks.lean").toUTF8,(include_str "CanonicalSourceRecords.lean").toUTF8,
   (include_str "SynapseSource.lean").toUTF8,(include_str "SynapseProvenance.lean").toUTF8,
   (include_str "SynapseBuild.lean").toUTF8])
 
@@ -16,6 +17,7 @@ structure Manifest where
   payload : String
   rows : Nat
   statistics : Statistics
+  blocks : Blocks.Root
   deriving BEq, ToJson, FromJson
 
 def directory (source : PageMap.Snapshot) (storage : Sidecar.Storage) : IO System.FilePath := do
@@ -35,6 +37,7 @@ def manifest? (path : System.FilePath) : IO (Option Manifest) := do
 structure Ready where
   metadata : Manifest
   registry : Registry
+  blocks : Blocks.Reader
 
 /-- Ready data is DB-owned and tied to its original source publication and
 implementation. Reading never creates a directory or warms a cold DB. -/
@@ -47,7 +50,8 @@ def atSource? (source : PageMap.Snapshot) (path : System.FilePath) (metadata : M
   unless Sha256.hex bytes == metadata.payload do throw (IO.userError "canonical source payload digest mismatch")
   let rows ← decode (α := Array StoredRow) bytes
   unless rows.size == metadata.rows do throw (IO.userError "canonical row directory count mismatch")
-  return some ⟨metadata,← IO.ofExcept (load source.head.identity rows)⟩
+  let some blocks ← Blocks.open? (path / "blocks") source.head.identity metadata.blocks | return none
+  return some ⟨metadata,← IO.ofExcept (load source.head.identity rows),blocks⟩
 
 def open? (source : PageMap.Snapshot) (storage : Sidecar.Storage) : IO (Option Ready) := do
   let path ← directory source storage
@@ -65,7 +69,8 @@ def ready (source : PageMap.Snapshot) : IO Bool := do
           metadata.rows ≤ metadata.statistics.originalRows &&
           metadata.statistics.unsupportedOwners ≤ metadata.statistics.nativeOwners &&
           (← Index.sameSources source metadata.source) &&
-          (← (path / (metadata.payload ++ ".json")).pathExists) then return true
+          (← (path / (metadata.payload ++ ".json")).pathExists) &&
+          (← Blocks.open? (path / "blocks") source.head.identity metadata.blocks).isSome then return true
     catch _ => pure ()
   return false
 
@@ -105,8 +110,9 @@ def refresh (source : PageMap.Snapshot) (storage : Sidecar.Storage) : IO Result 
   let rows := registry.store
   let bytes := (toJson rows).compress.toUTF8
   unless bytes.size ≤ 32*1024*1024 do throw (IO.userError "canonical source cache exceeds byte bound")
-  let metadata : Manifest := ⟨source.head,implementation,Sha256.hex bytes,rows.size,statistics⟩
-  Sidecar.withIndexClaim (Sidecar.Owner.ofSnapshot source) (fun sidecar => do
+  let payloadHash := Sha256.hex bytes
+  let delta := do return ((← previous).blocks,(← rebased).changedFiles)
+  let metadata ← Sidecar.withIndexClaim (Sidecar.Owner.ofSnapshot source) (fun sidecar => do
     let current ← (Sidecar.Owner.ofSnapshot source).pin
     unless ← Index.sameSources current source.head 4096 do
       throw (IO.userError "original source changed during canonical preparation")
@@ -116,13 +122,16 @@ def refresh (source : PageMap.Snapshot) (storage : Sidecar.Storage) : IO Result 
         throw (IO.userError "foreign canonical source publication")
       if previous.source.revision > source.head.revision then
         throw (IO.userError "older source cannot replace a later canonical publication")
+    let blocks ← Blocks.publish (path / "blocks") source.head.identity rows delta
+    let metadata : Manifest := ⟨source.head,implementation,payloadHash,rows.size,statistics,blocks⟩
     let payload := path / (metadata.payload ++ ".json")
     let existing ← try some <$> FileSystem.boundedBytes payload (32*1024*1024) catch _ => pure none
     if existing.isSome then
       unless existing == some bytes do FileSystem.atomicExistingBytes payload bytes
     else if ← payload.pathExists then FileSystem.atomicExistingBytes payload bytes
     else FileSystem.immutableExistingBytes payload bytes
-    FileSystem.atomicExistingBytes (path / "manifest.json") (toJson metadata).compress.toUTF8) storage
+    FileSystem.atomicExistingBytes (path / "manifest.json") (toJson metadata).compress.toUTF8
+    return metadata) storage
   return ⟨mode,metadata,(← IO.monoMsNow)-started,changed,hydrated⟩
 
 end Eggshell.Synapses.CanonicalSource.Cache

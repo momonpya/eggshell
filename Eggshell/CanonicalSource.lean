@@ -251,6 +251,7 @@ structure Rebased where
   statistics : Statistics
   owners : Nat
   hydrated : Nat
+  changedFiles : Std.HashSet File
 
 /-- Exact publication history determines candidate changes and source-receipt
 owners. Old contributions are removed against the old pinned original, then
@@ -268,11 +269,13 @@ def rebase (source : PageMap.Snapshot) (before : PageMap.Head) (registry : Regis
   let oldReader ← Persistence.Store.NodeReader.new history.snapshot
   let newReader ← Persistence.Store.NodeReader.new source
   let mut owners : Std.HashSet String := {}
+  let mut changedFiles : Std.HashSet File := {}
   let mut statistics := statistics
   for entry in previous do
     let document ← Build.document oldReader entry.owner
     owners := owners.insert document.owner
     if document.native then
+      changedFiles := document.files.foldl (·.insert ·) changedFiles
       let (_,contribution) ← IO.ofExcept (addDocument {} {} source.head.identity document)
       statistics ← IO.ofExcept (statistics.subtract contribution)
   let documents ← current.mapM fun entry => Build.document newReader entry.owner
@@ -280,10 +283,11 @@ def rebase (source : PageMap.Snapshot) (before : PageMap.Head) (registry : Regis
   let mut registry := registry.withoutOwners owners
   for document in documents do
     if document.native then
+      changedFiles := document.files.foldl (·.insert ·) changedFiles
       let next ← IO.ofExcept (addDocument registry statistics source.head.identity document)
       registry := next.1
       statistics := next.2
-  return some ⟨registry,statistics,ids.length,previous.length+current.length⟩
+  return some ⟨registry,statistics,ids.length,previous.length+current.length,changedFiles⟩
 
 def Registry.summary (registry : Registry) (statistics : Statistics) : Json :=
   let aliases := registry.atoms.fold (fun count _ atom => count+atom.origins.size) 0

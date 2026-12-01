@@ -77,6 +77,22 @@ def main (args : List String) : IO Unit := do
       if literal then literalBlocks := literalBlocks.insert rows[i].key
   let branches := [("cited", direct),("citedBlocks",unseenBlocks),("literalBlocks",literalBlocks),
     ("either",unseenBlocks.union literalBlocks)]
+  -- Independently replay the production point lookups before opening the
+  -- frozen labels. Both channels must return exactly the full-scan row keys.
+  let fromPages := fun (hints : Array Range) => do
+    let mut result : Std.HashSet Key := {}
+    for hint in hints do
+      let some file := hint.file? | continue
+      for (lo,hi) in ← cache.blocks.enclosing file hint.first hint.last do
+        for line in [lo:hi+1] do
+          let key : Key := ⟨file,line⟩
+          unless cache.registry.atoms.contains key do throw (IO.userError "source block has no original row")
+          if !visibleKeys.contains key then result := result.insert key
+    return result
+  let citedPageRows ← fromPages dark
+  let literalPageRows ← fromPages (lexicalKeys.toArray.map fileRow)
+  unless citedPageRows == unseenBlocks && literalPageRows == literalBlocks do
+    throw (IO.userError "prepared source block query differs from the independent complete scan")
   let mut packets : Array (String × Array StoredRow × String × Array Range) := #[]
   for (name,keys) in branches do
     let additions := rows.filter fun r => keys.contains r.key
@@ -110,4 +126,6 @@ def main (args : List String) : IO Unit := do
         if span.subject == r.subject && (span.intersection? r).isSome then some (span.first,span.last) else none))]))]
   IO.FS.writeFile (.mk output) (Json.mkObj [("topic",result.getObjValD "topic"),("bodySha256",result.getObjValD "bodySha256"),
     ("actual",result.getObjValD "coverage"),("parents",toJson parents.size),("unseenCitations",toJson dark.toList.eraseDups.length),
+    ("preparedBlocks",Json.mkObj [("root",toJson cache.metadata.blocks),("matchesFullScan",toJson true),
+      ("citationRows",toJson citedPageRows.size),("literalRows",toJson literalPageRows.size)]),
     ("packets",toJson report),("missingDetail",toJson detail)]).pretty
