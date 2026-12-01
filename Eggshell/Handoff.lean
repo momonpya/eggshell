@@ -36,6 +36,7 @@ public import Eggshell.ConsumedWindows
 public import Eggshell.ObservedInputContrast
 public import Eggshell.CrossCaseContrast
 public import Eggshell.ConsumerAliasRows
+public import Eggshell.ObservedOptionState
 public import Eggshell.SynapseBundles
 public import Eggshell.ObservedBlockOffers
 public import Eggshell.CanonicalSourceDelivery
@@ -8120,6 +8121,16 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       Receipt.observe source.receipt "consumer-alias-rows" (Json.mkObj [("eligible",toJson rows.size),
         ("newRows",toJson extra.size),("reservedChars",toJson cost.length),("included",toJson next.isSome)])
       return next
+    if (← IO.getEnv "EGGSHELL_OBSERVED_OPTION_STATE") == some "1" then
+      let state ← Synapses.ObservedOptionState.collect source.synaptic owners (meaningQuery.getD current)
+      let known := Std.HashSet.ofArray (rows.map (·.key))
+      let extra := state.rows.filter (!known.contains ·.key)
+      let joined ← if extra.isEmpty then pure none else
+        fitRows (← IO.ofExcept (Synapses.CanonicalSource.Delivery.merge (rows ++ extra)))
+      Receipt.observe source.receipt "observed-option-state" (Json.mkObj [("explicit",toJson state.explicitOptions),
+        ("inferred",toJson state.inferredOptions),("passages",toJson state.passages),
+        ("extraRows",toJson extra.size),("included",toJson joined.isSome)])
+      if joined.isSome then return joined
     if (← IO.getEnv "EGGSHELL_MIDDLE_RANGES") == some "1" then
       let middle ← Synapses.ConsumerAliasRows.collect source.synaptic synaptic owners .middle
       let known := Std.HashSet.ofArray (rows.map (·.key))

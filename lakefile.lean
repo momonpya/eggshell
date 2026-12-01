@@ -201,3 +201,6 @@ lean_exe contrast_reach where
 
 lean_exe observed_read_refinements where
   root := `tools.research.ObservedReadRefinements
+
+lean_exe prepare_observed_option_state where
+  root := `tools.research.PrepareObservedOptionState
