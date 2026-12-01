@@ -358,6 +358,7 @@ structure Handoff where
   search : Option SearchTrace := none
   equalitySelection : Option SelectionAudit.Reference := none
   synapticComplete : Bool := true
+  briefOwnerStatus : Bool := false
   deriving Lean.ToJson, Lean.FromJson
 
 /-- A memo decoder may return only the exact canonical captured payload. -/
@@ -1088,18 +1089,27 @@ theorem changed_source_use_has_observed_difference (table : List SourceEvidence.
           current ≠ record.files := by
   simpa [sourceUseChanged, Option.any_eq_true, List.any_eq_true] using changed
 
-def ownerStatusDescription (owner : String) (verified : Bool) (changed : Bool := false) : String :=
-  if verified then
+def ownerStatusLegend : String :=
+  ownerStatusHeader ++ "Unchanged: reuse the recorded data. Changed: use as historical data only.\n"
+
+def ownerStatusDescription (owner : String) (verified : Bool) (changed : Bool := false)
+    (brief : Bool := false) : String :=
+  if brief then
+    if verified then "  GRAPH " ++ owner ++ ": unchanged\n"
+    else if changed then "  GRAPH " ++ owner ++ ": changed\n"
+    else ""
+  else if verified then
     "  GRAPH " ++ owner ++ ": recorded file dependencies unchanged in this workspace; reuse the observed data.\n"
   else if changed then
     "  GRAPH " ++ owner ++ ": recorded file dependencies changed; keep this earlier observation as history.\n"
   else ""
 
-def describeOwnerSource (handoff : Handoff) (ledger : SourceEvidence.Ledger) (owner : String) : String :=
+def describeOwnerSource (handoff : Handoff) (ledger : SourceEvidence.Ledger) (owner : String)
+    (brief : Bool := false) : String :=
   let uses := ownerSourceUses handoff owner
   ownerStatusDescription owner
     (checkedOwnerSources? handoff.sourceRecords uses ledger).isSome
-    (uses.any (sourceUseChanged handoff.sourceRecords · ledger))
+    (uses.any (sourceUseChanged handoff.sourceRecords · ledger)) brief
 
 def sourceNoticeFor (handoff : Handoff) (ledger : SourceEvidence.Ledger)
     (workspace : System.FilePath) (context : ContextDelivery) : ContextDelivery :=
@@ -1119,15 +1129,16 @@ theorem source_notice_preserves_observed_body (handoff : Handoff) (ledger : Sour
 
 /-- Reserve the larger checked/unchecked row before fitting source data.
 The ledger may change the status, but cannot enlarge this structural shell. -/
-def ownerStatusReserve (owners : List String) : Nat × Nat :=
+def ownerStatusReserve (owners : List String) (brief : Bool := false) : Nat × Nat :=
+  let header := if brief then ownerStatusLegend else ownerStatusHeader
   let rows := owners.eraseDups.map fun owner =>
-    let yes := ownerStatusDescription owner true
-    let no := ownerStatusDescription owner false
-    let changed := ownerStatusDescription owner false true
+    let yes := ownerStatusDescription owner true false brief
+    let no := ownerStatusDescription owner false false brief
+    let changed := ownerStatusDescription owner false true brief
     (max yes.length (max no.length changed.length),
       max yes.utf8ByteSize (max no.utf8ByteSize changed.utf8ByteSize))
-  (ownerStatusHeader.length + ownerStatusFooter.length + (rows.map Prod.fst).sum,
-    ownerStatusHeader.utf8ByteSize + ownerStatusFooter.utf8ByteSize + (rows.map Prod.snd).sum)
+  (header.length + ownerStatusFooter.length + (rows.map Prod.fst).sum,
+    header.utf8ByteSize + ownerStatusFooter.utf8ByteSize + (rows.map Prod.snd).sum)
 
 structure BoundedOwnerStatus (allowance bytes : Nat) where
   text : String
@@ -1137,17 +1148,17 @@ structure BoundedOwnerStatus (allowance bytes : Nat) where
 def renderOwnerSourceStatus (handoff : Handoff)
     (ledger : SourceEvidence.Ledger) (allowance : Nat) (bytes : Nat := allowance * 4) :
     BoundedOwnerStatus allowance bytes :=
-  let header := ownerStatusHeader
+  let header := if handoff.briefOwnerStatus then ownerStatusLegend else ownerStatusHeader
   let footer := ownerStatusFooter
   if allowance < header.length + footer.length || bytes < header.utf8ByteSize + footer.utf8ByteSize
     then ⟨"", by simp, by simp⟩ else
-    let describe := describeOwnerSource handoff ledger
-    let owners := handoff.sourceUses.map (·.owner) |>.eraseDups
+    let owners := (handoff.sourceUses.map (·.owner)).eraseDups.map fun owner =>
+      describeOwnerSource handoff ledger owner handoff.briefOwnerStatus
     let rows := (boundedDualSlices (allowance - header.length - footer.length)
       (bytes - header.utf8ByteSize - footer.utf8ByteSize)
-      (fun owner => ((describe owner).length, (describe owner).utf8ByteSize))
+      (fun (row : String) => (row.length, row.utf8ByteSize))
       (owners.map fun owner => (owner, owner))).val
-    let text := if rows.isEmpty then "" else header ++ "".intercalate (rows.map describe) ++ footer
+    let text := if rows.isEmpty then "" else header ++ "".intercalate rows ++ footer
     if bounded : text.length ≤ allowance ∧ text.utf8ByteSize ≤ bytes
       then ⟨text, bounded.1, bounded.2⟩ else ⟨"", by simp, by simp⟩
 
@@ -7619,6 +7630,79 @@ def attachDefinitionParts (base : Handoff) (parts : Array ObservedDefinitionPart
   let next := {base with packet := some packet,text,sourceRecords := records,sourceUses := uses}
   return (← next.reconcileDelivery delivered chars bytes).handoff
 
+def withInquiryCalls (source : IndexedContext) (base : Handoff) (originals : Array Synapses.Transport.Owner)
+    (question : String) (excluded delivered : List String) (chars bytes : Nat) : IO Handoff := do
+  let some packet := base.packet | return base
+  if base.completed != 0 || base.blocksCurrent || base.controlDeltaChars != 0 ||
+      !packet.parts.any (·.shared.isSome) then return base
+  let query := Synapses.InquiryCalls.phrases question
+  let owners := base.sourceUses.map (·.owner)
+  let reserve := ownerStatusReserve owners true
+  let text := packet.render
+  let mut usedChars := text.length + reserve.1 + sourceStatusReserve
+  let mut usedBytes := text.utf8ByteSize + reserve.2 + sourceStatusByteReserve
+  let mut extra := #[]
+  let mut labels := #[]
+  let shared := packet.sharedRows.flatMap (·.origins) |>.map (·.binding)
+  let fragments := packet.observedFragments
+  for prepared in source.synaptic do
+    let some table := prepared.inquiryCalls | continue
+    let database := prepared.source.head.identity
+    let eligible := originals.filter fun item =>
+      let owner := relationKey item.original.relation
+      item.database == database && owners.contains owner && !excluded.contains owner &&
+        base.sourceUses.any (fun u => u.owner == owner &&
+          resolveSourceReferences? base.sourceRecords u.references == some
+            (if item.provenance.isEmpty then [SourceEvidence.unverified] else item.provenance))
+    let byOwner := Std.HashMap.ofList (eligible.toList.map fun o => (relationKey o.original.relation,o))
+    let hits ← Synapses.InquiryCallIndex.lookup table (Std.HashSet.ofList byOwner.keys) query
+    let frequencies := hits.foldl (fun (m : Std.HashMap String (Std.HashSet (Synapses.File × Nat))) h =>
+      m.insert h.name ((m.getD h.name {}).insert (h.file,h.line))) {}
+    let ordered := hits.qsort fun a b =>
+      let n := (frequencies.getD a.name {}).size
+      let m := (frequencies.getD b.name {}).size
+      if n == m then Synapses.InquiryCalls.before a b else n < m
+    let mut images : Std.HashMap String (Synapses.Extraction.Document × Synapses.Original × Array Char) := {}
+    let mut taken : Std.HashSet (String × Nat × Nat) := {}
+    for h in ordered do
+      let first := h.extent.first - 1
+      let limit := h.extent.last
+      if taken.contains (h.owner,first,limit) ||
+          shared.any (fun r => r.database == database && r.owner == h.owner && r.first ≤ first && limit ≤ r.limit) ||
+          fragments.any (fun r => r.owner == h.owner && r.first ≤ first && limit ≤ r.limit) then continue
+      let some item := byOwner[h.owner]? | continue
+      if !images.contains h.owner then
+        let .ok doc := item.document | continue
+        let some raw := doc.source | continue
+        unless doc.native do continue
+        images := images.insert h.owner (doc,Synapses.ObservationContext.originalSubject doc.work raw,raw.toList.toArray)
+      let some (doc,id,raw) := images[h.owner]? | continue
+      unless doc.files.contains h.file && h.extent.subject == .original id && first < limit && limit ≤ raw.size do continue
+      let fragment : DeliveryFragment := {first,original := String.ofList (raw.extract first limit).toList}
+      let context : ContextDelivery := {
+        owner := h.owner, outcome := relationKey item.original.outcome, sourceChars := raw.size,
+        cues := [(first,limit)], fragments := [fragment], compactCaptions := true,
+        leading := "\nWORK GRAPH " ++ h.owner ++ "\n  GROUNDED OUTCOME\n", trailing := "\n  TRACE\n"}
+      if context.keys.all delivered.contains then continue
+      let part : DeliveryPart := {text := context.render,keys := context.keys,context := some context}
+      let nextChars := usedChars + part.text.length + 1
+      let nextBytes := usedBytes + part.text.utf8ByteSize + 1
+      if nextChars > chars || nextBytes > bytes then continue
+      usedChars := nextChars
+      usedBytes := nextBytes
+      extra := extra.push part
+      labels := labels.push (h.name,h.file.relative,h.line)
+      taken := taken.insert (h.owner,first,limit)
+  if extra.isEmpty then return base
+  let packet := {packet with parts := packet.parts ++ extra.toList}
+  let next := {base with packet := some packet,text := packet.render,briefOwnerStatus := true}
+  let result := ((next.reconcileDelivery delivered chars bytes).map (·.handoff)).filter fun h =>
+    h.text.length + reserve.1 + sourceStatusReserve ≤ chars &&
+      h.text.utf8ByteSize + reserve.2 + sourceStatusByteReserve ≤ bytes
+  Receipt.observe source.receipt "inquiry-calls" (Json.mkObj [
+    ("added",toJson labels),("included",toJson result.isSome)])
+  return result.getD base
+
 def withObservedBlocks (source : IndexedContext) (selection : Config.Selection) (handoff : Handoff)
     (originals : Array Synapses.Transport.Owner) (answers : List String) (excluded : List Value)
     (entryWorks : List Value) (question : String) (delivered : List String) : IO Handoff := do
@@ -8346,6 +8430,14 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     catch error =>
       Receipt.observe source.receipt "observed-definitions" (Json.mkObj [("error",toJson error.toString)])
       return first
+    else pure rendered
+  let rendered ← if advisoryOnly && source.synaptic.any (·.inquiryCalls.isSome) then rendered.mapM fun prior => do
+    try
+      withInquiryCalls source prior synapticOwners (meaningQuery.getD current)
+        (advisoryExcluded.map relationKey) delivered chars (selection.handoffBytes.getD (chars*4))
+    catch error =>
+      Receipt.observe source.receipt "inquiry-calls" (Json.mkObj [("error",toJson error.toString)])
+      return prior
     else pure rendered
   let rendered := rendered.map fun handoff => {handoff with synapticComplete := synaptic.complete}
   Receipt.observe source.receipt "synaptic-delivery"

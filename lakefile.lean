@@ -115,6 +115,9 @@ lean_exe observed_line_delivery_audit where
 lean_exe observed_call_study where
   root := `tools.research.ObservedCallStudy
 
+lean_exe inquiry_call_checks where
+  root := `tools.research.InquiryCallChecks
+
 lean_exe preserved_first_packet where
   root := `tools.research.PreservedFirstPacket
 

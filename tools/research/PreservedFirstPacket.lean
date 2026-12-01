@@ -24,6 +24,47 @@ private def bodyOf (cell : FilePath) : IO (Json × String) := do
     throw (IO.userError "native output mismatch")
   return (result,text)
 
+/-- Classify every owner row independently of the wordier or factored legend.
+    An unfamiliar row inside this block is an audit failure. -/
+private def statuses (body : String) : IO (Array (String × Bool)) := do
+  let some after := (body.splitOn Eggshell.Plugin.ownerStatusHeader)[1]? | return #[]
+  let [block,_] := after.splitOn Eggshell.Plugin.ownerStatusFooter | throw (IO.userError "invalid owner status block")
+  let mut found := #[]
+  for row in block.splitOn "\n" do
+    if row.isEmpty || row == "Unchanged: reuse the recorded data. Changed: use as historical data only." then continue
+    unless row.startsWith "  GRAPH " do throw (IO.userError "unknown owner status row")
+    let [owner,label] := ((row.drop 8).toString.splitOn ": ") | throw (IO.userError "missing owner label")
+    let unchanged ← match label with
+      | "recorded file dependencies unchanged in this workspace; reuse the observed data." | "unchanged" => pure true
+      | "recorded file dependencies changed; keep this earlier observation as history." | "changed" => pure false
+      | _ => throw (IO.userError "unknown freshness assertion")
+    found := found.push (owner,unchanged)
+  return found
+
+private def sourceDecisions (cell : FilePath) : IO (Json × Array (String × Bool)) := do
+  let stdout ← json (cell / "UserPromptSubmit.json")
+  let mut results := #[]
+  for event in ← (cell / "reader/receipts").readDir do
+    unless ← (event.path / "published.json").pathExists do continue
+    let pub := (← json (event.path / "published.json")).getObjValD "data"
+    let raw ← IO.ofExcept (pub.getObjValAs? String "output")
+    unless (Json.parse raw).toOption == some stdout && pub.getObjValD "sha256" == toJson (Sha256.hex raw.toUTF8) do continue
+    for f in ← event.path.readDir do
+      unless f.fileName.startsWith "freshness-" && f.fileName.endsWith ".json" do continue
+      let data := (← json f.path).getObjValD "data"
+      let uses ← IO.ofExcept (data.getObjValAs? (Array Eggshell.Plugin.SourceUse) "sourceUses")
+      let records ← IO.ofExcept ((data.getObjValD "observation").getObjValAs? (Array Json) "records")
+      let mut labels := #[]
+      for owner in (uses.toList.map (·.owner)).eraseDups do
+        let relevant := uses.filter (fun u => u.owner == owner)
+        let check := fun (index : Nat) (label : String) =>
+          records[index]?.any (fun r => r.getObjValD "ordinal" == toJson index && r.getObjValD "status" == toJson label)
+        if relevant.all (fun u => u.references.any (check · "matched")) then labels := labels.push (owner,true)
+        else if relevant.any (fun u => u.references.any (check · "changed")) then labels := labels.push (owner,false)
+      results := results.push (toJson (uses,data.getObjValD "sourceRecords",records),labels)
+  let #[result] := results | throw (IO.userError "expected one freshness ledger for the published packet")
+  return result
+
 /-- Deserialize neither the header nor the source text. Compare the full
     multiset including unrecognized source lines and every printed origin. -/
 private def printed (text : String) : IO (Array String) := do
@@ -49,6 +90,13 @@ def main (args : List String) : IO Unit := do
   unless control.getObjValD "sourceRoot" == toJson (source.head.root.map (·.checksum)) do
     throw (IO.userError "foreign original publication")
   let oldRows ← printed older
+  let checkOwners ← statuses older
+  let nextOwners ← statuses newer
+  if newer.contains Eggshell.Plugin.ownerStatusLegend then
+    let (oldLedger,_) ← sourceDecisions (.mk oldCell)
+    let (newLedger,expected) ← sourceDecisions (.mk newCell)
+    unless oldLedger == newLedger && nextOwners == expected && checkOwners.all nextOwners.contains do
+      throw (IO.userError "owner status missing or different from the original source checks")
   unless oldRows == (← printed newer) do throw (IO.userError "a source line or its exact origin header changed")
   let reader ← Persistence.Store.NodeReader.new source
   let docs ← (← Build.entries source).mapM fun e => Build.document reader e.id
@@ -64,4 +112,5 @@ def main (args : List String) : IO Unit := do
   unless newMissing.all oldMissing.contains do throw (IO.userError "a previously delivered target disappeared")
   IO.println (Json.mkObj [("sourceRows",toJson oldRows.size),("rowMultisetSha256",toJson (Sha256.hex (toJson oldRows).compress.toUTF8)),
     ("retainedNativeIntervals",toJson original.bindings.size),("retainedFileRanges",toJson original.ranges.size),
+    ("priorStatuses",toJson checkOwners),("ownerStatuses",toJson nextOwners),
     ("control",control),("candidate",candidate)]).compress

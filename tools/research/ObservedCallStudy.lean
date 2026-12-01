@@ -102,6 +102,14 @@ def study (trial workspace cell : FilePath) (useRenderer : Bool) (inquiry : Bool
 end ObservedCallStudy
 
 def main (args : List String) : IO Unit := do
+  if let ["prepare-inquiry",database,workspace,location] := args then
+    let storage ← match location with
+      | "database" => pure Eggshell.DB.Sidecar.Storage.database
+      | "user" => pure Eggshell.DB.Sidecar.Storage.user
+      | _ => throw (IO.userError "expected database or user index storage")
+    let source ← Eggshell.DB.PageMap.pin (.mk database)
+    IO.println (← Eggshell.Synapses.InquiryCallIndex.prepare source storage (.mk workspace)).compress
+    return
   if let ["prepare",database,workspace] := args then
     let source ← Eggshell.DB.PageMap.pin (.mk database)
     IO.println (← Eggshell.Synapses.ObservedDefinitions.prepare source (.mk workspace)).compress
