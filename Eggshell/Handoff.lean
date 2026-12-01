@@ -33,6 +33,7 @@ public import Eggshell.SelectionAudit
 public import Eggshell.CompletedAuthority
 public import Eggshell.SynapseTransport
 public import Eggshell.ConsumedWindows
+public import Eggshell.ObservedInputContrast
 public import Eggshell.ConsumerAliasRows
 public import Eggshell.SynapseBundles
 public import Eggshell.ObservedBlockOffers
@@ -6118,6 +6119,22 @@ end RangeLocators
 
 end SharedRangeAdapter
 
+def observedContrastSlices (pair : Option (Value × Value)) (staged : List Value)
+    (support : List (SourceSupport roots all unions)) (selected : List Selected)
+    (price : List TransportSlice → Nat × Nat) (chars bytes : Nat) : Option (List TransportSlice) := do
+  let (left,right) ← pair
+  let sides ← [left,right].mapM fun relation => do
+    guard (!staged.contains relation)
+    let member := (support.find? (fun row => row.owner.relation == relation)).map renderSourceSupport
+    let members := selected.filter fun item =>
+      item.matched.edge.relation == relation && item.applicability == .advisory
+    let slice ← member <|> rawSlice [] true (relationKey relation,members)
+    guard (slice.members.all (·.applicability == .advisory))
+    return slice
+  let cost := price sides
+  guard (cost.1 ≤ chars && cost.2 ≤ bytes)
+  return sides
+
 def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     (deliveredGraphs : List String) (enforce : Bool)
     (stagedVisible : Bool)
@@ -6140,6 +6157,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     (synapticRanges : List (Value × List (Nat × Nat × Nat)) := [])
     (entryScopes : Std.HashMap Value (List Synapses.Range) := {})
     (outputRanges : List (Value × List Synapses.Transport.OutputRange) := [])
+    (observedContrast : Option (Value × Value) := none)
     (synapticBundles : Array Synapses.Bundles.Projected := #[])
     (canonicalRows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow) := {}) : Option Handoff :=
   let extraction := prepared.val
@@ -6418,10 +6436,12 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     let reserved := fixedHeader.length + maximalTree.length + maximalSource.length + footer.length + statusReserve.1
     let reservedBytes := fixedHeader.utf8ByteSize + maximalTree.utf8ByteSize +
       maximalSource.utf8ByteSize + footer.utf8ByteSize + statusReserve.2
+    let contrastSlices := if meaningSelected && !enforce && mandatory.isEmpty && checkpointed.isEmpty then
+      observedContrastSlices observedContrast staged surrounding transportable packetCost budget (byteBudget.getD (budget*4))
+      else none
     let fittedSlices := if meaningSelected && !enforce then
-      match SharedRangeAdapter.fit (budget,byteBudget.getD (budget*4)) (packetCostWith true) families mandatory synapticBundles (some packetCost) with
-      | some fitted => fitted.val
-      | none => []
+      (contrastSlices.orElse fun _ =>
+        (SharedRangeAdapter.fit (budget,byteBudget.getD (budget*4)) (packetCostWith true) families mandatory synapticBundles (some packetCost)).map Subtype.val).getD []
       else if meaningSelected then
       -- Fund the current original-data contexts and the selected interpretation.
       -- Other source-graph owners still compete within the same packet; native
@@ -7985,6 +8005,13 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
         (relation,ranges ++ extra)
     Receipt.observe source.receipt "cited-block-entries" (Json.mkObj [
       ("owners",toJson scopes.size),("extents",toJson (scopes.toArray.foldl (fun n p => n+p.2.length) 0))])
+  let contrast ← if recommendation && evidence.isNone && !enforce &&
+      selected.all (·.applicability != .completed) && (← IO.getEnv "EGGSHELL_OBSERVED_INPUT_CONTRASTS") == some "1" then do
+    let pair ← Synapses.ObservedInputContrast.lookup source.synaptic synapticOwners advisoryExcluded (meaningQuery.getD current)
+    Receipt.observe source.receipt "observed-input-contrast" (Json.mkObj [
+      ("admittedOwners",toJson synapticOwners.size),("pair",toJson (pair.map fun (a,b) => (relationKey a,relationKey b)))])
+    pure pair
+    else pure none
   let render := fun chars byteBudget => renderAutomatic staged chars current delivered enforce stagedVisible discovery
     ⟨extraction, rfl⟩
     (provenance := provenance) (refreshSources := refreshSources)
@@ -8006,6 +8033,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (synapticRanges := graphRanges)
     (entryScopes := entryScopes)
     (outputRanges := synaptic.outputRanges)
+    (observedContrast := contrast)
     (synapticBundles := synapticBundles)
     (canonicalRows := canonicalRows)
   let answers := (synapticRoots nominationRanking nominatedOwners).map fun (owner,_) => relationKey owner

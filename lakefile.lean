@@ -192,3 +192,6 @@ lean_exe checked_subject_control where
 
 lean_exe prepare_middle_ranges where
   root := `tools.research.PrepareMiddleRanges
+
+lean_exe observed_contrast_trial where
+  root := `tools.research.ObservedContrastTrial
