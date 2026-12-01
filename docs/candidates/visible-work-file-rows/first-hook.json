@@ -1,0 +1,102 @@
+{
+  "before": {
+    "answerModelCalls": 0,
+    "bodySha256": "2f5659d805a8115ecfd7e4d373733d20c2333c1d0d6730d6f719c0a0b6bd9536",
+    "bytes": 111418,
+    "coverage": {
+      "delivered": 1,
+      "eligible": 4,
+      "initiallyUnavailable": [
+        "input-language-predicate"
+      ],
+      "missing": [
+        [
+          "toolchain-cache-key"
+        ],
+        [
+          "tracked-input-language"
+        ],
+        [
+          "complete-hlsl-branch-scope"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "elapsedMs": 11446,
+    "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+    "rep": "0",
+    "runtimeSha256": "60d6fe2bed422c4e705f5312b2b5e9d6bb60ca51904aaba5fa22495d1e458a22",
+    "semantic": "completed",
+    "sourceRoot": "ffa5cecbb4afc34c9ce78e44a5aea587605485375c4a2f29b9aa48fcbc665cb5",
+    "topic": 1,
+    "warmRequests": 0,
+    "withinDeadline": true
+  },
+  "after": {
+    "answerModelCalls": 0,
+    "bodySha256": "b743d33d49615c2c4f9176558af129feaac050443a317ce85a758bb6eb45e499",
+    "bytes": 118859,
+    "coverage": {
+      "delivered": 1,
+      "eligible": 4,
+      "initiallyUnavailable": [
+        "input-language-predicate"
+      ],
+      "missing": [
+        [
+          "toolchain-cache-key"
+        ],
+        [
+          "tracked-input-language"
+        ],
+        [
+          "complete-hlsl-branch-scope"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "elapsedMs": 11624,
+    "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+    "rep": "0",
+    "runtimeSha256": "55ee81a94c268b45a75adc198033dfb9051e6c31e8b21e84ae222fca1ed748a8",
+    "semantic": "completed",
+    "sourceRoot": "ffa5cecbb4afc34c9ce78e44a5aea587605485375c4a2f29b9aa48fcbc665cb5",
+    "topic": 1,
+    "warmRequests": 0,
+    "withinDeadline": true
+  },
+  "names": {
+    "acceptedFileRows": [
+      39,
+      11
+    ],
+    "added": true,
+    "complete": true,
+    "eligibleFileRows": [
+      39,
+      11
+    ],
+    "entries": 27,
+    "entryRows": 15,
+    "rows": 63
+  },
+  "blocks": {
+    "added": false,
+    "citationOffers": 22,
+    "incompleteAnswers": 0,
+    "linkedAnswers": 1,
+    "literalOffers": 0,
+    "visibleRows": 1260
+  },
+  "graph": {
+    "available": true,
+    "complete": false,
+    "facts": 686,
+    "bytes": 485335,
+    "requests": 94,
+    "offers": 0
+  },
+  "decision": "Evidence coverage unchanged; candidate unadopted. No answer model called."
+}
