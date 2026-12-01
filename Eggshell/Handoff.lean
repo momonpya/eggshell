@@ -7385,7 +7385,7 @@ def withObservedBlocks (source : IndexedContext) (selection : Config.Selection) 
   let proposed := fit both <|> (if !offers.literals.isEmpty && !offers.citations.isEmpty then
     fit offers.literals <|> fit offers.citations else none)
   Receipt.observe source.receipt "observed-source-blocks" (Json.mkObj [
-    ("visibleRows",toJson offers.visible),("linkedAnswers",toJson offers.linkedAnswers),
+    ("visibleRows",toJson offers.visible.size),("linkedAnswers",toJson offers.linkedAnswers),
     ("incompleteAnswers",toJson offers.incompleteAnswers),("literalOffers",toJson offers.literals.size),
     ("citationOffers",toJson offers.citations.size),("added",toJson proposed.isSome)])
   let base := proposed.getD handoff
@@ -7394,7 +7394,8 @@ def withObservedBlocks (source : IndexedContext) (selection : Config.Selection) 
     let links ← Synapses.ObservedBlocks.namedRows source.synaptic originals excluded
       (Std.HashSet.ofList (entryWorks.map relationKey)) ((← IO.monoMsNow)+1500)
     let shown := packet.parts.toArray.flatMap fun part => (part.shared.map (·.rows)).getD #[]
-    let groups := Synapses.ObservedBlocks.selectedFileAdditions shown links.rows delivered
+    let visible := shown.foldl (fun keys row => keys.insert row.key) offers.visible
+    let groups := Synapses.ObservedBlocks.selectedFileAdditions visible links.rows delivered
     let chars := selection.handoffChars
     let bytes := selection.handoffBytes.getD (chars*4)
     let priorOwners := base.sourceUses.map (·.owner)

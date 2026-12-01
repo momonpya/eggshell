@@ -70,7 +70,7 @@ def citedEntries (sources : Array Recommend.Prepared) (plan : Transport.Plan)
 structure Offers where
   literals : Array (Array StoredRow) := #[]
   citations : Array (Array StoredRow) := #[]
-  visible : Nat := 0
+  visible : Std.HashSet Key := {}
   linkedAnswers : Nat := 0
   incompleteAnswers : Nat := 0
 
@@ -83,14 +83,12 @@ structure NamedRows where
 
 /-- An additional source read can explain a name in the already selected file.
 Restrict additions to that exact version and charge each new coordinate once. -/
-def selectedFileAdditions (shown linked : Array StoredRow) (acknowledged : List String) :
+def selectedFileAdditions (shown : Std.HashSet Key) (linked : Array StoredRow) (acknowledged : List String) :
     Array (Array StoredRow) := Id.run do
   let mut counts : Std.HashMap File Nat := {}
-  let mut seen : Std.HashSet Key := {}
-  for row in shown do
-    unless seen.contains row.key do
-      counts := counts.insert row.key.file (counts.getD row.key.file 0 + 1)
-      seen := seen.insert row.key
+  let mut seen := shown
+  for key in shown do
+    counts := counts.insert key.file (counts.getD key.file 0 + 1)
   let accepted := Std.HashSet.ofList acknowledged
   let mut byFile : Std.HashMap File (Array StoredRow) := {}
   for row in linked do
@@ -210,7 +208,7 @@ def gather (sources : Array Recommend.Prepared) (owners : Owners) (answers : Lis
     let db := source.source.head.identity
     let seen := shownRows cache.registry db owners fragments shared
     if seen.isEmpty then continue
-    offers := {offers with visible := offers.visible+seen.size}
+    offers := {offers with visible := offers.visible.union seen}
     let visible := seen.toArray.map fun key => Range.mk (.file key.file) key.line key.line
     let literalHints := seen.toArray.filterMap fun key => do
       guard (!literals.isEmpty)
