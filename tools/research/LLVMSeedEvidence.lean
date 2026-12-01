@@ -1,4 +1,5 @@
 import Eggshell.SynapseLive
+import Eggshell.SourceDelta
 import tools.research.OriginalEvidence
 import tools.research.StudyAccounting
 
@@ -86,7 +87,7 @@ def main (args : List String) : IO Unit := do
       require (plan.getObjValD "output" == toJson cell && plan.getObjValD "fresh" == toJson false &&
         [1,2,3].contains topic && previous.revision < snapshot.head.revision &&
         (← SourceDelta.read? snapshot previous).isSome) "missing stage publication or different input"
-      return (seed,topic)
+      pure (seed,topic)
   let some journal ← Journal.open? snapshot | throw (IO.userError "missing native journal")
   let events ← Journal.turnEntries journal ⟨thread,turn⟩
   let origins ← Provenance.records snapshot

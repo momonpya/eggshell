@@ -1,0 +1,660 @@
+{
+  "previous": {
+    "repetition": 0,
+    "pass": 1,
+    "topic": 1
+  },
+  "inputFor": {
+    "repetition": 0,
+    "pass": 1,
+    "topic": 2
+  },
+  "audit": {
+    "accepted": true,
+    "head": {
+      "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,97,97,99,98,56,53,101,49,55,97,48,49,98,98,55,98,98,99,53,99,50,101,56,99,52,53,53,55,98,102,99,100,56,52,56,51,102,102,97,99,53,101,54,51,99,99,52,97,53,52,55,56,98,98,51,57,102,48,57,100,102,99,54,55]]",
+      "bytes": 94739154,
+      "identity": "a76841f3c76f2ed87b5b24704a7f71ce7bbe269d5f492477147da9cd3336eadc",
+      "revision": 81,
+      "root": {
+        "bytes": 3336,
+        "checksum": "47b961c5f42631dc5ad7ddceff7559585fd75ca809b8f145b7c78e59b1fe52d6",
+        "first": "all:0",
+        "height": 3,
+        "last": "workSurfaces:99:0",
+        "offset": 94735818,
+        "rows": 128749
+      }
+    },
+    "referencesSha256": "737b894736cb00828f3973bd481a734ac38bac41ef468f562c92afaa3c983b2f",
+    "terminalCommands": 11,
+    "terminalOutputsExact": 8,
+    "terminalStreamedSuffixes": 2,
+    "terminalNullWithEmptyCapture": 1,
+    "starts": 11,
+    "finishes": 11,
+    "storedWorkAndOutputExact": 11,
+    "answerEvents": 1,
+    "originalAnswerAndPromptExact": true,
+    "issues": [],
+    "topics": [
+      {
+        "topic": 1,
+        "eligible": 5,
+        "items": {
+          "initiallyUnavailable": [],
+          "units": [
+            {
+              "alternatives": [
+                {
+                  "first": 5055,
+                  "last": 5348,
+                  "subject": {
+                    "original": {
+                      "original": {
+                        "chars": 17860,
+                        "content": "b02f25ddcdf9eabad53c417f75a00bb325696f53439e1d83199c49ef70320423",
+                        "work": "v13757773271139726891"
+                      }
+                    }
+                  }
+                },
+                {
+                  "first": 7101,
+                  "last": 7106,
+                  "subject": {
+                    "file": {
+                      "file": {
+                        "bytes": 303314,
+                        "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                        "relative": "clang/lib/Driver/Driver.cpp"
+                      }
+                    }
+                  }
+                }
+              ],
+              "names": [
+                "toolchain-cache-key"
+              ]
+            },
+            {
+              "alternatives": [
+                {
+                  "first": 268,
+                  "last": 826,
+                  "subject": {
+                    "original": {
+                      "original": {
+                        "chars": 7288,
+                        "content": "984dcd429255fa78a84be69c6cb15a502f7e52ed4cf53d4a804861881b0108c8",
+                        "work": "v17480302811721905106"
+                      }
+                    }
+                  }
+                },
+                {
+                  "first": 3097,
+                  "last": 3104,
+                  "subject": {
+                    "file": {
+                      "file": {
+                        "bytes": 303314,
+                        "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                        "relative": "clang/lib/Driver/Driver.cpp"
+                      }
+                    }
+                  }
+                }
+              ],
+              "names": [
+                "tracked-input-language"
+              ]
+            },
+            {
+              "alternatives": [
+                {
+                  "first": 12890,
+                  "last": 13412,
+                  "subject": {
+                    "original": {
+                      "original": {
+                        "chars": 17860,
+                        "content": "b02f25ddcdf9eabad53c417f75a00bb325696f53439e1d83199c49ef70320423",
+                        "work": "v13757773271139726891"
+                      }
+                    }
+                  }
+                },
+                {
+                  "first": 7244,
+                  "last": 7252,
+                  "subject": {
+                    "file": {
+                      "file": {
+                        "bytes": 303314,
+                        "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                        "relative": "clang/lib/Driver/Driver.cpp"
+                      }
+                    }
+                  }
+                }
+              ],
+              "names": [
+                "complete-hlsl-branch-scope"
+              ]
+            },
+            {
+              "alternatives": [
+                {
+                  "first": 128,
+                  "last": 137,
+                  "subject": {
+                    "file": {
+                      "file": {
+                        "bytes": 303314,
+                        "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                        "relative": "clang/lib/Driver/Driver.cpp"
+                      }
+                    }
+                  }
+                },
+                {
+                  "first": 633,
+                  "last": 1264,
+                  "subject": {
+                    "original": {
+                      "original": {
+                        "chars": 2190,
+                        "content": "592a935328c106f3f761d9fca5958fe934a64ec784af0710872edd90afa36ed3",
+                        "work": "v8431345188689287229"
+                      }
+                    }
+                  }
+                }
+              ],
+              "names": [
+                "input-language-predicate"
+              ]
+            },
+            {
+              "alternatives": [
+                {
+                  "first": 2009,
+                  "last": 2362,
+                  "subject": {
+                    "original": {
+                      "original": {
+                        "chars": 7288,
+                        "content": "984dcd429255fa78a84be69c6cb15a502f7e52ed4cf53d4a804861881b0108c8",
+                        "work": "v17480302811721905106"
+                      }
+                    }
+                  }
+                },
+                {
+                  "first": 3131,
+                  "last": 3135,
+                  "subject": {
+                    "file": {
+                      "file": {
+                        "bytes": 303314,
+                        "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                        "relative": "clang/lib/Driver/Driver.cpp"
+                      }
+                    }
+                  }
+                }
+              ],
+              "names": [
+                "trailing-language-warning"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "topic": 2,
+        "eligible": 7,
+        "items": {
+          "initiallyUnavailable": [],
+          "units": [
+            {
+              "alternatives": [
+                {
+                  "first": 5055,
+                  "last": 5348,
+                  "subject": {
+                    "original": {
+                      "original": {
+                        "chars": 17860,
+                        "content": "b02f25ddcdf9eabad53c417f75a00bb325696f53439e1d83199c49ef70320423",
+                        "work": "v13757773271139726891"
+                      }
+                    }
+                  }
+                },
+                {
+                  "first": 7101,
+                  "last": 7106,
+                  "subject": {
+                    "file": {
+                      "file": {
+                        "bytes": 303314,
+                        "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                        "relative": "clang/lib/Driver/Driver.cpp"
+                      }
+                    }
+                  }
+                }
+              ],
+              "names": [
+                "toolchain-cache-key"
+              ]
+            },
+            {
+              "alternatives": [
+                {
+                  "first": 268,
+                  "last": 826,
+                  "subject": {
+                    "original": {
+                      "original": {
+                        "chars": 7288,
+                        "content": "984dcd429255fa78a84be69c6cb15a502f7e52ed4cf53d4a804861881b0108c8",
+                        "work": "v17480302811721905106"
+                      }
+                    }
+                  }
+                },
+                {
+                  "first": 3097,
+                  "last": 3104,
+                  "subject": {
+                    "file": {
+                      "file": {
+                        "bytes": 303314,
+                        "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                        "relative": "clang/lib/Driver/Driver.cpp"
+                      }
+                    }
+                  }
+                }
+              ],
+              "names": [
+                "tracked-input-language"
+              ]
+            },
+            {
+              "alternatives": [
+                {
+                  "first": 12890,
+                  "last": 13412,
+                  "subject": {
+                    "original": {
+                      "original": {
+                        "chars": 17860,
+                        "content": "b02f25ddcdf9eabad53c417f75a00bb325696f53439e1d83199c49ef70320423",
+                        "work": "v13757773271139726891"
+                      }
+                    }
+                  }
+                },
+                {
+                  "first": 7244,
+                  "last": 7252,
+                  "subject": {
+                    "file": {
+                      "file": {
+                        "bytes": 303314,
+                        "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                        "relative": "clang/lib/Driver/Driver.cpp"
+                      }
+                    }
+                  }
+                }
+              ],
+              "names": [
+                "complete-hlsl-branch-scope"
+              ]
+            },
+            {
+              "alternatives": [
+                {
+                  "first": 1450,
+                  "last": 1466,
+                  "subject": {
+                    "file": {
+                      "file": {
+                        "bytes": 303314,
+                        "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                        "relative": "clang/lib/Driver/Driver.cpp"
+                      }
+                    }
+                  }
+                },
+                {
+                  "first": 1499,
+                  "last": 2303,
+                  "subject": {
+                    "original": {
+                      "original": {
+                        "chars": 23309,
+                        "content": "17671cc0838faf1d16e46572cef1f544979e4d0e688162a451ffa78be1eab53a",
+                        "work": "v16514906948227898869"
+                      }
+                    }
+                  }
+                }
+              ],
+              "names": [
+                "mode-before-parse-and-config"
+              ]
+            },
+            {
+              "alternatives": [
+                {
+                  "first": 1479,
+                  "last": 1497,
+                  "subject": {
+                    "file": {
+                      "file": {
+                        "bytes": 303314,
+                        "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                        "relative": "clang/lib/Driver/Driver.cpp"
+                      }
+                    }
+                  }
+                },
+                {
+                  "first": 2894,
+                  "last": 3907,
+                  "subject": {
+                    "original": {
+                      "original": {
+                        "chars": 23309,
+                        "content": "17671cc0838faf1d16e46572cef1f544979e4d0e688162a451ffa78be1eab53a",
+                        "work": "v16514906948227898869"
+                      }
+                    }
+                  }
+                }
+              ],
+              "names": [
+                "clang-cl-pass-through-reparse"
+              ]
+            },
+            {
+              "alternatives": [
+                {
+                  "first": 2570,
+                  "last": 2573,
+                  "subject": {
+                    "file": {
+                      "file": {
+                        "bytes": 303314,
+                        "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                        "relative": "clang/lib/Driver/Driver.cpp"
+                      }
+                    }
+                  }
+                },
+                {
+                  "first": 775,
+                  "last": 974,
+                  "subject": {
+                    "original": {
+                      "original": {
+                        "chars": 6645,
+                        "content": "67cdfe447f0c39ae90c506223161754e3ab95b6c19fff49e64969a39671658c7",
+                        "work": "v11803414873877703826"
+                      }
+                    }
+                  }
+                }
+              ],
+              "names": [
+                "dumpmachine-reports-toolchain-triple"
+              ]
+            },
+            {
+              "alternatives": [
+                {
+                  "first": 14608,
+                  "last": 14735,
+                  "subject": {
+                    "original": {
+                      "original": {
+                        "chars": 23309,
+                        "content": "17671cc0838faf1d16e46572cef1f544979e4d0e688162a451ffa78be1eab53a",
+                        "work": "v16514906948227898869"
+                      }
+                    }
+                  }
+                },
+                {
+                  "first": 1699,
+                  "last": 1700,
+                  "subject": {
+                    "file": {
+                      "file": {
+                        "bytes": 303314,
+                        "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                        "relative": "clang/lib/Driver/Driver.cpp"
+                      }
+                    }
+                  }
+                },
+                {
+                  "first": 5717,
+                  "last": 5844,
+                  "subject": {
+                    "original": {
+                      "original": {
+                        "chars": 10431,
+                        "content": "0b3d090256ded7a24c0c8a37cb936c08914093a8415376377cf2d738b0a8f6e7",
+                        "work": "v669983563439914318"
+                      }
+                    }
+                  }
+                }
+              ],
+              "names": [
+                "default-toolchain-selection"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "topic": 3,
+        "eligible": 5,
+        "items": {
+          "initiallyUnavailable": [
+            "syntax-only-no-output-action",
+            "frontend-job-construction"
+          ],
+          "units": [
+            {
+              "alternatives": [
+                {
+                  "first": 5055,
+                  "last": 5348,
+                  "subject": {
+                    "original": {
+                      "original": {
+                        "chars": 17860,
+                        "content": "b02f25ddcdf9eabad53c417f75a00bb325696f53439e1d83199c49ef70320423",
+                        "work": "v13757773271139726891"
+                      }
+                    }
+                  }
+                },
+                {
+                  "first": 7101,
+                  "last": 7106,
+                  "subject": {
+                    "file": {
+                      "file": {
+                        "bytes": 303314,
+                        "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                        "relative": "clang/lib/Driver/Driver.cpp"
+                      }
+                    }
+                  }
+                }
+              ],
+              "names": [
+                "toolchain-cache-key"
+              ]
+            },
+            {
+              "alternatives": [
+                {
+                  "first": 12890,
+                  "last": 13412,
+                  "subject": {
+                    "original": {
+                      "original": {
+                        "chars": 17860,
+                        "content": "b02f25ddcdf9eabad53c417f75a00bb325696f53439e1d83199c49ef70320423",
+                        "work": "v13757773271139726891"
+                      }
+                    }
+                  }
+                },
+                {
+                  "first": 7244,
+                  "last": 7252,
+                  "subject": {
+                    "file": {
+                      "file": {
+                        "bytes": 303314,
+                        "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                        "relative": "clang/lib/Driver/Driver.cpp"
+                      }
+                    }
+                  }
+                }
+              ],
+              "names": [
+                "complete-hlsl-branch-scope"
+              ]
+            },
+            {
+              "alternatives": [
+                {
+                  "first": 14608,
+                  "last": 14735,
+                  "subject": {
+                    "original": {
+                      "original": {
+                        "chars": 23309,
+                        "content": "17671cc0838faf1d16e46572cef1f544979e4d0e688162a451ffa78be1eab53a",
+                        "work": "v16514906948227898869"
+                      }
+                    }
+                  }
+                },
+                {
+                  "first": 1699,
+                  "last": 1700,
+                  "subject": {
+                    "file": {
+                      "file": {
+                        "bytes": 303314,
+                        "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                        "relative": "clang/lib/Driver/Driver.cpp"
+                      }
+                    }
+                  }
+                },
+                {
+                  "first": 5717,
+                  "last": 5844,
+                  "subject": {
+                    "original": {
+                      "original": {
+                        "chars": 10431,
+                        "content": "0b3d090256ded7a24c0c8a37cb936c08914093a8415376377cf2d738b0a8f6e7",
+                        "work": "v669983563439914318"
+                      }
+                    }
+                  }
+                }
+              ],
+              "names": [
+                "default-toolchain-selection"
+              ]
+            },
+            {
+              "alternatives": [
+                {
+                  "first": 11077,
+                  "last": 12011,
+                  "subject": {
+                    "original": {
+                      "original": {
+                        "chars": 12778,
+                        "content": "1afd9f58628572e5e29b8cf90ed3803e01fdddcf7d02f5a3a340edce215dc60f",
+                        "work": "v18113841317867966480"
+                      }
+                    }
+                  }
+                },
+                {
+                  "first": 360,
+                  "last": 371,
+                  "subject": {
+                    "file": {
+                      "file": {
+                        "bytes": 303314,
+                        "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                        "relative": "clang/lib/Driver/Driver.cpp"
+                      }
+                    }
+                  }
+                }
+              ],
+              "names": [
+                "syntax-only-compile-cutoff"
+              ]
+            },
+            {
+              "alternatives": [
+                {
+                  "first": 2009,
+                  "last": 2362,
+                  "subject": {
+                    "original": {
+                      "original": {
+                        "chars": 7288,
+                        "content": "984dcd429255fa78a84be69c6cb15a502f7e52ed4cf53d4a804861881b0108c8",
+                        "work": "v17480302811721905106"
+                      }
+                    }
+                  }
+                },
+                {
+                  "first": 3131,
+                  "last": 3135,
+                  "subject": {
+                    "file": {
+                      "file": {
+                        "bytes": 303314,
+                        "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                        "relative": "clang/lib/Driver/Driver.cpp"
+                      }
+                    }
+                  }
+                }
+              ],
+              "names": [
+                "trailing-language-warning"
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
