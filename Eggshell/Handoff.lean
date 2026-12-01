@@ -7506,6 +7506,78 @@ def DeliveryPacket.observedFragments (packet : DeliveryPacket) : Array Synapses.
 def DeliveryPacket.sharedRows (packet : DeliveryPacket) : Array Synapses.CanonicalSource.StoredRow :=
   packet.parts.toArray.flatMap fun part => (part.shared.map (·.rows)).getD #[]
 
+structure ObservedDefinitionPart where
+  file : Synapses.File
+  name : String
+  first : Nat
+  last : Nat
+  database : String
+  part : DeliveryPart
+  owner : String
+  provenance : List SourceEvidence.Record
+
+/-- Only a pinned native outcome can supply the returned text. The definition
+    lookup supplies coordinates and has advisory authority. -/
+def observedDefinitionParts (source : IndexedContext) (packet : DeliveryPacket)
+    (originals : Array Synapses.Transport.Owner) (excluded delivered : List String) :
+    IO (Array ObservedDefinitionPart) := do
+  let mut parts := #[]
+  let shown := packet.sharedRows
+  for prepared in source.synaptic do
+    let some table := prepared.definitions | continue
+    let database := prepared.source.head.identity
+    let eligible := originals.filter fun item => item.database == database &&
+      !excluded.contains (relationKey item.original.relation)
+    let byOwner := Std.HashMap.ofList (eligible.toList.map fun o => (relationKey o.original.relation,o))
+    let candidates ← Synapses.ObservedDefinitions.lookup table database shown (Std.HashSet.ofList byOwner.keys)
+    for d in candidates do
+      let some item := byOwner[d.owner]? | continue
+      let .ok doc := item.document | continue
+      let some raw := doc.source | continue
+      unless doc.native && doc.files.contains d.file && d.extent.subject ==
+          .original (Synapses.ObservationContext.originalSubject doc.work raw) do continue
+      let some text := Synapses.Extraction.scalarSlice raw (d.extent.first-1) d.extent.last | continue
+      let fragment : DeliveryFragment := {first := d.extent.first-1,original := text}
+      let context : ContextDelivery := {
+        owner := d.owner, outcome := relationKey item.original.outcome, sourceChars := raw.length,
+        cues := [(fragment.first,d.extent.last)], fragments := [fragment], compactCaptions := true,
+        leading := "\nWORK GRAPH " ++ d.owner ++ "\n  GROUNDED OUTCOME\n", trailing := "\n  TRACE\n"}
+      if context.keys.all delivered.contains then continue
+      let part : DeliveryPart := {text := context.render,keys := context.keys,context := some context}
+      parts := parts.push ⟨d.file,d.name,d.first,d.last,database,part,d.owner,item.provenance⟩
+  return parts
+
+def attachDefinitionParts (base : Handoff) (parts : Array ObservedDefinitionPart)
+    (delivered : List String) (chars bytes : Nat) : Option Handoff := do
+  let packet ← base.packet
+  guard (base.completed == 0 && !base.blocksCurrent && base.controlDeltaChars == 0)
+  let mut kept := #[]
+  let present := packet.sharedRows
+  let mut sites : Std.HashMap (String × Synapses.File × String) (Std.HashSet Nat) := {}
+  for row in present do
+    let databases := (row.origins.map (·.binding.database)).toList.eraseDups
+    for name in ObservedCalls.callNames row.code do
+      for db in databases do
+        let key := (db,row.key.file,name)
+        sites := sites.insert key ((sites.getD key {}).insert row.key.line)
+  for p in parts do
+    if (sites.getD (p.database,p.file,p.name) {}).toArray.any (fun n => n < p.first || p.last < n) then kept := kept.push p
+  guard (!kept.isEmpty)
+  let packet := {packet with parts := packet.parts ++ kept.toList.map (·.part)}
+  let text := packet.render
+  let reserve := ownerStatusReserve (base.sourceUses.map (·.owner) ++ kept.toList.map (·.owner))
+  guard (text.length+reserve.1 ≤ chars && text.utf8ByteSize+reserve.2 ≤ bytes)
+  let mut records := base.sourceRecords
+  let mut uses := base.sourceUses
+  for p in kept do
+    let provenance := if p.provenance.isEmpty then [SourceEvidence.unverified] else p.provenance
+    records := (records ++ provenance).eraseDups
+    let refs := sourceReferences records provenance
+    if !uses.any (fun u => u.owner == p.owner && u.references == refs) then
+      uses := uses ++ [{owner := p.owner,references := refs,completed := false}]
+  let next := {base with packet := some packet,text,sourceRecords := records,sourceUses := uses}
+  return (← next.reconcileDelivery delivered chars bytes).handoff
+
 def withObservedBlocks (source : IndexedContext) (selection : Config.Selection) (handoff : Handoff)
     (originals : Array Synapses.Transport.Owner) (answers : List String) (excluded : List Value)
     (entryWorks : List Value) (question : String) (delivered : List String) : IO Handoff := do
@@ -8184,6 +8256,30 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     catch error =>
       Receipt.observe source.receipt "observed-source-blocks" (Json.mkObj [("error",toJson error.toString)])
       return handoff
+    else pure rendered
+  let rendered ← if advisoryOnly && source.synaptic.any (·.definitions.isSome) then rendered.mapM fun first => do
+    let some packet := first.packet | return first
+    if first.completed != 0 || first.blocksCurrent || first.controlDeltaChars != 0 then return first
+    try
+      let parts ← observedDefinitionParts source packet synapticOwners (advisoryExcluded.map relationKey) delivered
+      if parts.isEmpty then return first
+      let bytes := selection.handoffBytes.getD (chars*4)
+      if let some added := attachDefinitionParts first parts delivered chars bytes then return added
+      let status := ownerStatusReserve (first.sourceUses.map (·.owner) ++ parts.toList.map (·.owner))
+      let cost := parts.foldl (fun (n : Nat × Nat) p =>
+        (n.1+p.part.text.length+1,n.2+p.part.text.utf8ByteSize+1)) status
+      if cost.1 ≥ chars || cost.2 ≥ bytes then return first
+      let smaller := {selection with handoffChars := chars-cost.1,handoffBytes := some (bytes-cost.2)}
+      let some base ← ordinary smaller.handoffChars smaller.handoffBytes | return first
+      let base ← withObservedBlocks source smaller base synapticOwners answers advisoryExcluded entryWorks
+        (meaningQuery.getD current) delivered
+      let attached := attachDefinitionParts base parts delivered chars bytes
+      Receipt.observe source.receipt "observed-definitions" (Json.mkObj [
+        ("proposed",toJson parts.size),("reservedChars",toJson cost.1),("included",toJson attached.isSome)])
+      return attached.getD first
+    catch error =>
+      Receipt.observe source.receipt "observed-definitions" (Json.mkObj [("error",toJson error.toString)])
+      return first
     else pure rendered
   let rendered := rendered.map fun handoff => {handoff with synapticComplete := synaptic.complete}
   Receipt.observe source.receipt "synaptic-delivery"
