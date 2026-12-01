@@ -1,0 +1,147 @@
+import Eggshell.SynapseLive
+import tools.research.OriginalEvidence
+import tools.research.StudyAccounting
+
+open Lean System Eggshell Eggshell.Synapses Eggshell.Synapses.Extraction Eggshell.Research
+
+private structure Topic where
+  topic : Nat
+  required : Array OriginalEvidence.Reference
+  deriving FromJson
+
+private def require (b : Bool) (msg : String) : IO Unit := unless b do throw (IO.userError msg)
+
+private def jsonFile (p : FilePath) : IO Json := do
+  IO.ofExcept (Json.parse (← IO.FS.readFile p))
+
+private def nativeOutput? (response : String) : Option String :=
+  match Json.parse response with
+  | .ok (.str s) => some s
+  | .ok object@(.obj _) => (object.getObjValAs? String "output").toOption
+  | _ => none
+
+private structure CommandOutput where
+  text : Option String
+  streamed : String
+  succeeded : Bool
+
+private def terminalOutputs (file : FilePath) (thread turn : String) : IO (Std.HashMap String CommandOutput) := do
+  let stream ← IO.FS.Handle.mk file .read
+  let mut deltas : Std.HashMap String String := {}
+  let mut result := {}
+  repeat
+    let line ← stream.getLine
+    if line.isEmpty then break
+    let record ← IO.ofExcept (Json.parse line)
+    let message := record.getObjValD "message"
+    let p := message.getObjValD "params"
+    if record.getObjValD "direction" != toJson "server" ||
+        p.getObjValD "threadId" != toJson thread || p.getObjValD "turnId" != toJson turn then continue
+    let method := message.getObjValD "method"
+    if method == toJson "item/commandExecution/outputDelta" then
+      let id ← IO.ofExcept (p.getObjValAs? String "itemId")
+      let delta ← IO.ofExcept (p.getObjValAs? String "delta")
+      require (!result.contains id) "command output arrived after completion"
+      deltas := deltas.insert id (deltas.getD id "" ++ delta)
+    if method != toJson "item/completed" then continue
+    let item := p.getObjValD "item"
+    if item.getObjValD "type" != toJson "commandExecution" then continue
+    let id ← IO.ofExcept (item.getObjValAs? String "id")
+    require (!result.contains id) "duplicate terminal command ID"
+    let output ← IO.ofExcept (item.getObjValAs? (Option String) "aggregatedOutput")
+    let succeeded := item.getObjValD "status" == toJson "completed" && item.getObjValD "exitCode" == toJson 0
+    result := result.insert id ⟨output, deltas.getD id "", succeeded⟩
+    deltas := deltas.erase id
+  require deltas.isEmpty "command output without completion"
+  return result
+
+def main (args : List String) : IO Unit := do
+  let [trial,workspace,references,out] := args |
+    throw (IO.userError "llvm_seed_evidence TRIAL LLVM REFERENCES NEW-REPORT")
+  let root := FilePath.mk trial
+  let run := root / "seed-run"
+  require (!(← (FilePath.mk out).pathExists)) "result already exists"
+  require ((← IO.getEnv "EGGSHELL_DATA_ROOT") == some (root / "private").toString) "wrong reader data root"
+  let received ← jsonFile (run / "usage.json")
+  require (received.getObjValD "protocolPassed" == toJson true) "seed generation was not accepted"
+  let exchange := run / "exchange.jsonl"
+  let #[(thread,turn)] ← StudyAccounting.discover exchange | throw (IO.userError "expected exactly one generating turn")
+  let terminal ← terminalOutputs exchange thread turn
+  let snapshot ← DB.PageMap.pin (root / "work.egg")
+  let some journal ← Journal.open? snapshot | throw (IO.userError "missing native journal")
+  let events ← Journal.turnEntries journal ⟨thread,turn⟩
+  let origins ← Provenance.records snapshot
+  let reader ← Persistence.Store.NodeReader.new snapshot
+  let mut starts : Std.HashSet String := {}
+  let mut finishes : Std.HashSet String := {}
+  let mut nativeExact := 0
+  let mut terminalSuffixes := 0
+  let mut emptyCommands := 0
+  let mut originalExact := 0
+  let mut answerEvents := 0
+  let mut issues : Array String := #[]
+  let modelAnswer ← IO.FS.readFile (run / "answer.txt")
+  let question ← IO.FS.readFile (root / "questions/0.txt")
+  for event in events do
+    match event.payload with
+    | .start occurrence .. =>
+      if starts.contains occurrence.useId then issues := issues.push s!"duplicate start {occurrence.useId}"
+      starts := starts.insert occurrence.useId
+    | .finish occurrence name input response _ =>
+      let id := occurrence.useId
+      if finishes.contains id then issues := issues.push s!"duplicate finish {id}"
+      finishes := finishes.insert id
+      let records := origins.filter (·.origin.occurrence == occurrence)
+      if let #[record] := records then
+        let doc ← Provenance.checkedDocument reader record.origin
+        if doc.source == some response && doc.workText == some (name ++ "\n" ++ input) then
+          originalExact := originalExact + 1
+        else issues := issues.push s!"stored Work or output differs for {id}"
+      else issues := issues.push s!"expected one stored occurrence for {id}"
+      if let some command := terminal[id]? then
+        if let some stored := nativeOutput? response then
+          match command.text with
+          | some text =>
+            if text == stored && (command.streamed.isEmpty || command.streamed == text) then
+              nativeExact := nativeExact + 1
+            else if !text.isEmpty && stored != text && stored.endsWith text && command.streamed == text then
+              terminalSuffixes := terminalSuffixes + 1
+            else issues := issues.push s!"terminal transcript disagrees with captured output for {id}"
+          | none =>
+            if stored.isEmpty && command.succeeded && command.streamed.isEmpty then emptyCommands := emptyCommands + 1
+            else issues := issues.push s!"terminal transcript cannot establish empty output for {id}"
+        else issues := issues.push s!"terminal output unavailable or differs for {id}"
+    | .answer _ q a .. =>
+      if q == Sha256.hex question.toUTF8 && a == modelAnswer then answerEvents := answerEvents + 1
+  for (id,_) in terminal do
+    unless starts.contains id && finishes.contains id do issues := issues.push s!"missing journal entry for {id}"
+  for id in starts do
+    unless finishes.contains id do issues := issues.push s!"unclosed tool {id}"
+  for id in finishes do
+    unless starts.contains id do issues := issues.push s!"finish without a start {id}"
+  let mut documents := #[]
+  let mut reads := #[]
+  for entry in ← Build.entries snapshot do
+    let doc ← Build.document reader entry.id
+    documents := documents.push doc
+    if let .ok rs := recordedRows snapshot.head.identity doc then reads := reads ++ rs
+  let savedAnswer := documents.any (fun doc => doc.source == some modelAnswer && doc.workText == some question)
+  let topics ← IO.ofExcept (fromJson? (α := Array Topic) (← jsonFile (.mk references)))
+  let mut availability := #[]
+  for topic in topics do
+    let resolved ← OriginalEvidence.resolve (.mk workspace) snapshot.head.identity documents reads topic.required
+    let frozen ← IO.ofExcept (RequiredDelivery.freeze resolved.requirements (resolved.reads.map (·.source)))
+    availability := availability.push (Json.mkObj [("topic",toJson topic.topic),("eligible",toJson frozen.units.size),
+      ("items",toJson frozen),("bindings",toJson resolved.bindings)])
+  require ((← DB.PageMap.pin (root / "work.egg")).head == snapshot.head) "source changed during audit"
+  let accepted := !terminal.isEmpty && originalExact == finishes.size &&
+    nativeExact + terminalSuffixes + emptyCommands == terminal.size &&
+    answerEvents == 1 && savedAnswer && issues.isEmpty
+  let report := Json.mkObj [("thread",toJson thread),("turn",toJson turn),("head",toJson snapshot.head),
+    ("terminalCommands",toJson terminal.size),("terminalOutputsExact",toJson nativeExact),("starts",toJson starts.size),
+    ("terminalStreamedSuffixes",toJson terminalSuffixes),("terminalNullWithEmptyCapture",toJson emptyCommands),
+    ("finishes",toJson finishes.size),("storedWorkAndOutputExact",toJson originalExact),("answerEvents",toJson answerEvents),
+    ("originalAnswerAndPromptExact",toJson savedAnswer),("issues",toJson issues),("accepted",toJson accepted),
+    ("topics",toJson availability),("referencesSha256",toJson (Sha256.hex (← IO.FS.readBinFile (.mk references))))]
+  IO.FS.writeFile (.mk out) report.compress
+  require accepted "source integrity audit failed; inspect the result before using this seed"
