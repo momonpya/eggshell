@@ -166,7 +166,12 @@ def checkedBytes [ToJson α] (value : α) : IO ByteArray := do
 
 def putImmutable (writer : PageMap.Writer) (name : String) (bytes : ByteArray) : IO Bool := do
   if let some previous ← writer.get name then
-    unless previous == bytes do throw (IO.userError "conflicting synaptic content address")
+    unless previous == bytes do
+      if name.startsWith "event:" then
+        let old : Usage ← decode previous
+        let newUse : Usage ← decode bytes
+        throw (IO.userError s!"conflicting synaptic usage {name}: sameEvent={old.event == newUse.event} sameQuery={old.query == newUse.query} sameRange={old.source == newUse.source} previousKind={old.kind.label} requestedKind={newUse.kind.label}")
+      throw (IO.userError s!"conflicting synaptic content address {name}")
     return false
   writer.put name (some bytes)
   return true
