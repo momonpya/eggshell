@@ -1,0 +1,121 @@
+{
+  "implementation": "578571a3",
+  "scope": "Intersect direct claim support and vector nominations by original Work owner. Actual first packets, one independent chat per topic on publication 66.",
+  "budgetChars": 120000,
+  "actual": [
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "24208d6ab06ad4c7cda31651f5ab1c9e43e5dc3614c647d0461a86f9d4e1f63f",
+      "bytes": 119952,
+      "coverage": {
+        "delivered": 4,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 14676,
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "rep": "0",
+      "runtimeSha256": "4951382f3e541af61544c4213c410afc73f80e10add2a0a7a624cfc188650f82",
+      "semantic": "completed",
+      "sourceRoot": "ffa5cecbb4afc34c9ce78e44a5aea587605485375c4a2f29b9aa48fcbc665cb5",
+      "topic": 1,
+      "warmRequests": 0,
+      "withinDeadline": true
+    },
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "942c8df8dc11184c810868a102075906f18c320c5fbea0a97988f13c5234363f",
+      "bytes": 119919,
+      "coverage": {
+        "delivered": 6,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "tracked-input-language"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "elapsedMs": 14492,
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "rep": "0",
+      "runtimeSha256": "4951382f3e541af61544c4213c410afc73f80e10add2a0a7a624cfc188650f82",
+      "semantic": "completed",
+      "sourceRoot": "ffa5cecbb4afc34c9ce78e44a5aea587605485375c4a2f29b9aa48fcbc665cb5",
+      "topic": 2,
+      "warmRequests": 0,
+      "withinDeadline": true
+    },
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "4863e32fee713aebadc040fc325895d9b7d4496faf383b4943913d540bfc0088",
+      "bytes": 119954,
+      "coverage": {
+        "delivered": 1,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "syntax-only-compile-cutoff"
+          ],
+          [
+            "trailing-language-warning"
+          ],
+          [
+            "syntax-only-no-output-action"
+          ],
+          [
+            "frontend-job-construction"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "elapsedMs": 14925,
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "rep": "0",
+      "runtimeSha256": "4951382f3e541af61544c4213c410afc73f80e10add2a0a7a624cfc188650f82",
+      "semantic": "completed",
+      "sourceRoot": "ffa5cecbb4afc34c9ce78e44a5aea587605485375c4a2f29b9aa48fcbc665cb5",
+      "topic": 3,
+      "warmRequests": 0,
+      "withinDeadline": true
+    }
+  ],
+  "selection": [
+    {
+      "chars": 45005,
+      "fitted": true,
+      "included": true,
+      "nominatedReads": 8,
+      "rows": 960
+    },
+    {
+      "chars": 48624,
+      "fitted": true,
+      "included": true,
+      "nominatedReads": 8,
+      "rows": 1046
+    },
+    {
+      "chars": 34828,
+      "fitted": true,
+      "included": true,
+      "nominatedReads": 8,
+      "rows": 749
+    }
+  ]
+}
