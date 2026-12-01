@@ -2,6 +2,7 @@ import Eggshell.ObservedDefinitions
 import Eggshell.ObservedFileRuns
 import Eggshell.InquiryCalls
 import tools.research.RawPacketFit
+import tools.research.ObservedSiblingEffects
 
 namespace ObservedCallStudy
 open Lean System Eggshell Eggshell.Synapses Eggshell.Synapses.CanonicalSource Eggshell.Synapses.Extraction
@@ -41,7 +42,8 @@ private def select (defs : Array Definition) (seen : Seen) (body : String) (allo
 
 private def json (p : FilePath) := IO.FS.readFile p >>= fun t => IO.ofExcept (Json.parse t)
 
-def study (trial workspace cell : FilePath) (useRenderer : Bool) (inquiry : Bool := false) : IO Json := do
+def study (trial workspace cell : FilePath) (useRenderer : Bool) (inquiry : Bool := false)
+    (siblings : Bool := false) : IO Json := do
   let source ← DB.PageMap.pin (trial / "work.egg")
   let result ← json (cell / "result.json")
   let body ← IO.FS.readFile (cell / "body.txt")
@@ -67,7 +69,22 @@ def study (trial workspace cell : FilePath) (useRenderer : Bool) (inquiry : Bool
       if allowed.isSome then throw (IO.userError "ambiguous renderer")
       allowed := some (Std.HashSet.ofArray (rows.map (·.1)))
     if allowed.isNone then throw (IO.userError "renderer receipt missing")
-  let (proposed,spans) ← if inquiry then do
+  let (proposed,spans) ← if siblings then do
+    let some owners := allowed | throw (IO.userError "missing renderer for sibling effects")
+    let evidence := witnesses runs docs source.head.identity
+    let mut shown := {}
+    let mut names := {}
+    for row in sharedSpellings body do
+      let key : Key := ⟨row.file,row.number⟩
+      let some origins := evidence[(key,row.code)]? | continue
+      unless row.origins.any origins.contains do continue
+      shown := shown.insert key
+      for name in ObservedCalls.callNames row.code do
+        let tag := (row.file,name)
+        names := names.insert tag ((names.getD tag {}).insert row.number)
+    let hits := ObservedSiblingEffects.propose (ObservedSiblingEffects.branches runs) shown names owners
+    pure (toJson hits, hits.map fun h => (h.owner,h.extent))
+  else if inquiry then do
     let some owners := allowed | throw (IO.userError "missing renderer for inquiry")
     let n ← IO.ofExcept (result.getObjValAs? Nat "topic")
     let question ← IO.FS.readFile (trial / "questions" / s!"{n}.txt")
@@ -115,5 +132,6 @@ def main (args : List String) : IO Unit := do
     IO.println (← Eggshell.Synapses.ObservedDefinitions.prepare source (.mk workspace)).compress
     return
   let trial :: workspace :: cell :: mode := args | throw (IO.userError "expected trial, immutable workspace and hook cell")
-  unless mode.isEmpty || mode == ["renderer"] || mode == ["inquiry"] do throw (IO.userError "unknown owner scope")
-  IO.println (← ObservedCallStudy.study (.mk trial) (.mk workspace) (.mk cell) (!mode.isEmpty) (mode == ["inquiry"])).compress
+  unless mode.isEmpty || [["renderer"],["inquiry"],["siblings"]].contains mode do throw (IO.userError "unknown owner scope")
+  IO.println (← ObservedCallStudy.study (.mk trial) (.mk workspace) (.mk cell) (!mode.isEmpty)
+    (mode == ["inquiry"]) (mode == ["siblings"])).compress
