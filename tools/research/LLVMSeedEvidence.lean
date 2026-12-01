@@ -5,6 +5,7 @@ import Eggshell.CanonicalSourceDelivery
 import tools.SourceWindow
 import tools.research.RepeatedSourceRuns
 import tools.research.EdgeSourceIntersection
+import tools.research.ConsumerResultPassages
 import tools.research.OriginalEvidence
 import tools.research.StudyAccounting
 
@@ -277,7 +278,7 @@ private def alignmentDomain (source : DB.PageMap.Snapshot) (receipt : Json)
 
 private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := false) (alignment : Bool := false)
     (edgeWorkspace : Option FilePath := none) (middle : Bool := false)
-    (operationChannel : Option ConsumerAliasRows.Channel := none) : IO Unit := do
+    (operationChannel : Option ConsumerAliasRows.Channel := none) (consumerResults := false) : IO Unit := do
   let source ← DB.PageMap.pin (root / "work.egg")
   let audit ← jsonFile report
   require (audit.getObjValD "head" == toJson source.head) "frozen evidence belongs to another publication"
@@ -324,6 +325,12 @@ private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := f
   let shown := presented body docs reads
   let delivered := shown.ranges ++ (reads.filter (fun row => shown.coversBinding row.binding)).map (·.source)
   require (toJson (RequiredDelivery.assess frozen delivered) == result.getObjValD "coverage") "delivery replay differs"
+  if consumerResults then
+    let measures ← ConsumerResultPassages.audit source docs reads delivered frozen windowReceipt
+    require ((← DB.PageMap.pin (root / "work.egg")).head == source.head) "source changed during consumer audit"
+    IO.println (Json.mkObj [("topic",result.getObjValD "topic"),("bodySha256",result.getObjValD "bodySha256"),
+      ("sourceRoot",result.getObjValD "sourceRoot"),("actual",result.getObjValD "coverage"),("measures",measures)]).compress
+    return
   let some ready ← CanonicalSource.Cache.openShared? source | throw (IO.userError "source index unavailable")
   if edgeWorkspace.isSome || operationChannel.isSome then
     let cohort ← if middle then do
@@ -461,6 +468,8 @@ def main (args : List String) : IO Unit := do
     require ((← DB.PageMap.pin (root / "work.egg")).head == source.head) "publication changed during audit"
     IO.println ((data.setObjVal! "sourceRoot" (toJson (source.head.root.map (·.checksum)))).compress)
     return
+  if let ["consumer-result-reach",trial,report,cell] := args then
+    return ← fileDeliveryTrace (.mk trial) (.mk report) (.mk cell) true (consumerResults := true)
   if let ["window-trace",trial,report,cell] := args then
     return ← fileDeliveryTrace (.mk trial) (.mk report) (.mk cell) true
   if let ["alignment-domain",trial,report,cell] := args then
