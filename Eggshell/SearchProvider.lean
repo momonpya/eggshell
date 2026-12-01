@@ -678,7 +678,8 @@ structure ScoringWindow where
 batch. Every window keeps its original document/position, and NumPy still
 evaluates each original dot product independently in the same order. -/
 def scoreWindows (options : Options) (child : Encoder) (queries : Json)
-    (batch : Array ScoringWindow) (totals : Array WindowScore) : IO (Array WindowScore) := do
+    (batch : Array ScoringWindow) (totals : Array WindowScore)
+    (audit : Option (IO.Ref (Array (List (Float × Nat)))) := none) : IO (Array WindowScore) := do
   unless !batch.isEmpty && batch.size ≤ 256 do throw (IO.userError "invalid numerical scoring batch")
   let started ← IO.monoMsNow
   let response ← measuredExchange options child (Json.mkObj [
@@ -714,6 +715,8 @@ def scoreWindows (options : Options) (child : Encoder) (queries : Json)
     let score ← IO.ofExcept (number value)
     unless window.document < totals.size do throw (IO.userError "numerical score names a foreign document")
     totals := totals.modify window.document (·.add score window.position)
+    if let some captured := audit then
+      captured.modify fun rows => rows.modify window.document ((score,window.position) :: ·)
   pure totals
 
 def indexedEvidenceWindows (evidence : List (Nat × List Nat))
@@ -764,6 +767,10 @@ def handleIndexedUsing (options : Options) (child : Option Encoder) (query : Str
             sink.state.modify fun state => {state with queryMs := state.queryMs + elapsed}
           queryVectors.set (some queries)
           pure queries
+    let audit ← if (← IO.getEnv "EGGSHELL_WINDOW_ORDER_AUDIT") == some "1" && options.metrics.isSome then
+      let count : Nat := candidates.foldl (fun n doc => n + ((doc.getObjValD "windows").getArr?.toOption.getD #[]).size) 0
+      if count ≤ 65536 then some <$> IO.mkRef (Array.replicate candidates.size []) else pure none
+      else pure none
     let mut totals := Array.replicate candidates.size ({} : WindowScore)
     let mut pending : Array ScoringWindow := #[]
     for (candidate, index) in candidates.toList.zipIdx do
@@ -780,9 +787,22 @@ def handleIndexedUsing (options : Options) (child : Option Encoder) (query : Str
           pending := pending.push ⟨index, offset + localIndex, vector⟩
           if pending.size == 256 then
             -- A cold source is rejected before this batch starts inference.
-            totals ← scoreWindows options child (← queries) pending totals
+            totals ← scoreWindows options child (← queries) pending totals audit
             pending := #[]
-    if !pending.isEmpty then totals ← scoreWindows options child (← queries) pending totals
+    if !pending.isEmpty then totals ← scoreWindows options child (← queries) pending totals audit
+    if let some captured := audit then
+      let mut rows := #[]
+      for (all,i) in (← captured.get).zipIdx do
+        let windows ← IO.ofExcept (candidates[i]!.getObjValAs? (Array String) "windows")
+        let some served := totals[i]? | throw (IO.userError "missing scored directory")
+        let order := (all.mergeSort SearchRank.scoreOrder).map Prod.snd
+        unless order.mergeSort (· ≤ ·) == List.range windows.size &&
+            order.take 16 == served.positions.map Prod.snd do
+          throw (IO.userError "captured order differs from scored directory or served prefix")
+        rows := rows.push (Sha256.hex (toJson windows).compress.toUTF8,order)
+      if let some sink := options.metrics then
+        Receipt.observe sink.receipt (sink.stage ++ "-order") (Json.mkObj [
+          ("querySha256",toJson (Sha256.hex query.toUTF8)),("purpose",request.getObjValD "purpose"),("rows",toJson rows)])
     for (result, index) in totals.toList.zipIdx do
       let some score := result.best | throw (IO.userError "indexed candidate has no numerical score")
       scored := (score, index) :: scored

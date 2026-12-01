@@ -3,6 +3,7 @@ import Eggshell.CanonicalSourceCache
 import Eggshell.CanonicalSourceDelivery
 import tools.SourceWindow
 import tools.research.RepeatedSourceRuns
+import tools.research.ObservedReadOrder
 import tools.research.OriginalEvidence
 import tools.research.StudyAccounting
 
@@ -210,7 +211,60 @@ private def traceWindowStage (slots : Array (String × Array Nat)) (docs : Std.H
   return Json.mkObj [("owners",toJson slots.size),("slots",toJson (slots.map (·.2.size)).sum),
     ("originalChars",toJson (raw.map (fun r => r.last-r.first+1)).sum),("units",toJson units)]
 
-private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := false) : IO Unit := do
+private def rankTrace (capture focus initial : Json) (docs : Std.HashMap String Document)
+    (registry : CanonicalSource.Registry) (ids : Std.HashMap String Original)
+    (frozen : RequiredDelivery.Frozen) : IO Json := do
+  let directories ← IO.ofExcept (capture.getObjValAs? (Array (String × List Nat)) "rows")
+  let served ← IO.ofExcept (fromJson? (α := Array (String × Array Nat)) focus)
+  let geom := ObservedReadOrder.byOwner registry
+  let mut table := {}
+  let mut owners := #[]
+  let mut known : Std.HashMap String (List Nat) := {}
+  for (digest,order) in directories do
+    if let some prior := known[digest]? then require (prior == order) "conflicting score order"
+    known := known.insert digest order
+  let mut strata := #[]
+  for (owner,indices) in served do
+    let some doc := docs[owner]? | throw (IO.userError "missing scored owner")
+    let work := doc.workText.getD ""
+    let windows := SearchRank.windows (work ++ "\n" ++ doc.source.getD "")
+    let keys := windows.zipIdx.map fun (w,i) => Persistence.Store.windowKey ((w.drop (work.length+1-i*384)).copy)
+    let digest := Sha256.hex (toJson keys).compress.toUTF8
+    let some order := known[digest]? | throw (IO.userError s!"no matching scored directory for {owner}")
+    require (order.take 16 == indices.toList && order.mergeSort (· ≤ ·) == List.range windows.length)
+      "score receipt disagrees with the live focus prefix or original window domain"
+    let rank := ObservedReadOrder.prepare geom doc order
+    table := table.insert owner rank
+    strata := strata.push (owner,(rank.balanced.take indices.size).toArray)
+    let originalSets := rank.assigned.toList.eraseDups.mergeSort (· ≤ ·)
+    let selectedGroups := fun (slots : List Nat) => slots.map fun i => rank.assigned[i]?.getD 0
+    owners := owners.push (Json.mkObj [("owner",toJson owner),("slots",toJson order.length),
+      ("readGroups",toJson ((originalSets.filter (· != 0)).length)),
+      ("numericalGroups",toJson (selectedGroups indices.toList)),
+      ("balancedGroups",toJson (selectedGroups (rank.balanced.take indices.size)))])
+  let depth := ObservedReadOrder.needDepth registry table ids
+  let rows := frozen.units.map fun unit => Json.mkObj [("names",toJson unit.names),
+    ("numericalTouchAndComplete",toJson (depth (·.numerical) unit)),
+    ("balancedTouchAndComplete",toJson (depth (·.balanced) unit))]
+  let counted ← traceWindowStage served docs ids registry frozen
+  let balanced ← traceWindowStage strata docs ids registry frozen
+  let admitted ← IO.ofExcept (fromJson? (α := Array (String × Array Nat)) initial)
+  let order := hashDistinct ((admitted.map Prod.fst ++ served.map Prod.fst).toList) |>.filter table.contains
+  let capacity := order.toArray.map fun owner => (table[owner]?.map (·.numerical.length)).getD 0
+  let budget := served.foldl (fun n row => n+row.2.size) 0
+  let quota := ObservedReadOrder.allot capacity budget
+  require (quota.foldl (·+·) 0 == budget && (quota.zip capacity).all (fun (given,n) =>
+    given ≤ n && (n == 0 || given > 0))) "invalid allocation of the original slot budget"
+  let mut allocated := #[]
+  for (owner,n) in order.toArray.zip quota do
+    let some row := table[owner]? | throw (IO.userError "unknown ranked work")
+    allocated := allocated.push (owner,(row.numerical.take n).toArray)
+  let varying ← traceWindowStage allocated docs ids registry frozen
+  return Json.mkObj [("querySha256",capture.getObjValD "querySha256"),("matchedOwners",toJson served.size),
+    ("owners",toJson owners),("depths",toJson rows),("numerical",counted),("balanced",balanced),
+    ("allocation",toJson (order.toArray.zip quota)),("allocated",varying)]
+
+private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := false) (orders : Bool := false) : IO Unit := do
   let source ← DB.PageMap.pin (root / "work.egg")
   let audit ← jsonFile report
   require (audit.getObjValD "head" == toJson source.head) "frozen evidence belongs to another publication"
@@ -223,6 +277,7 @@ private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := f
   require (toJson (Sha256.hex body.toUTF8) == result.getObjValD "bodySha256") "altered body"
   let mut receipts := #[]
   let mut windowReceipt := Json.null
+  let mut focusOrders := #[]
   for entry in ← (cell / "reader/receipts").readDir do
     if !(← (entry.path / "synaptic-delivery.json").pathExists) then continue
     let published := (← jsonFile (entry.path / "published.json")).getObjValD "data"
@@ -235,6 +290,13 @@ private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := f
       let logged ← jsonFile (entry.path / "window-evidence.json")
       require (logged.getObjValD "receipt" == toJson entry.fileName) "foreign window receipt"
       windowReceipt := logged.getObjValD "data"
+      if orders then
+        for file in ← entry.path.readDir do
+          unless file.fileName.startsWith "numerical-" && file.fileName.endsWith "-order.json" do continue
+          let capture ← jsonFile file.path
+          require (capture.getObjValD "receipt" == toJson entry.fileName) "foreign score order"
+          let data := capture.getObjValD "data"
+          if data.getObjValD "purpose" == toJson "focus" then focusOrders := focusOrders.push data
   let #[receipt] := receipts | throw (IO.userError "ambiguous traversal receipt")
   if !windows then require (receipt.getObjValD "complete" == toJson true) "incomplete traversal"
   let mut located := #[]
@@ -255,6 +317,16 @@ private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := f
   if windows then
     require (windowReceipt.getObjValD "publications" == toJson #[source.head.root.map (·.checksum)]) "window receipt belongs to other publications"
     let documents := Std.HashMap.ofList (docs.toList.map (fun doc => (doc.owner,doc)))
+    if orders then
+      let #[capture] := focusOrders | throw (IO.userError "ambiguous focus scoring receipt")
+      let ranks ← rankTrace capture (windowReceipt.getObjValD "numericalFocus") (windowReceipt.getObjValD "initial")
+        documents ready.registry identities frozen
+      require ((← DB.PageMap.pin (root / "work.egg")).head == source.head) "publication changed during rank audit"
+      IO.println (Json.mkObj [("topic",result.getObjValD "topic"),("sourceRoot",result.getObjValD "sourceRoot"),
+        ("promptSha256",result.getObjValD "promptSha256"),("bodySha256",result.getObjValD "bodySha256"),
+        ("runtimeSha256",result.getObjValD "runtimeSha256"),("elapsedMs",result.getObjValD "elapsedMs"),
+        ("actual",result.getObjValD "coverage"),("focus",ranks)]).compress
+      return
     let mut stages := #[]
     for stage in ["initial","numericalFocus","refinedFocus","renderer"] do
       let field ← IO.ofExcept (windowReceipt.getObjVal? stage)
@@ -324,6 +396,7 @@ private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := f
   result.set (presented body docs reads)
 
 def main (args : List String) : IO Unit := do
+  if let ["read-orders",root,report,cell] := args then return ← fileDeliveryTrace (.mk root) (.mk report) (.mk cell) true true
   if let ["repeated-runs",trial,report,workspace] := args then
     let root := FilePath.mk trial
     let source ← DB.PageMap.pin (root / "work.egg")
