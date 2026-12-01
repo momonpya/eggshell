@@ -1,0 +1,98 @@
+[
+  {
+    "verifiedRows": 76,
+    "topic": 1,
+    "offlineWithVerifiedAppendix": {
+      "targetPercent": 98,
+      "targetMet": false,
+      "missing": [
+        [
+          "input-language-predicate"
+        ]
+      ],
+      "initiallyUnavailable": [],
+      "eligible": 5,
+      "delivered": 4
+    },
+    "nominatedOriginalRows": 76,
+    "literalRecords": 0,
+    "combinedChars": 121380,
+    "claimRecords": 10,
+    "bodySha256": "e88e50f5811c26d0e431b8fc895cc021ee0188310b640d57311d7716923c766e",
+    "appendixBytes": 8051,
+    "actual": {
+      "targetPercent": 98,
+      "targetMet": false,
+      "missing": [
+        [
+          "input-language-predicate"
+        ]
+      ],
+      "initiallyUnavailable": [],
+      "eligible": 5,
+      "delivered": 4
+    }
+  },
+  {
+    "verifiedRows": 76,
+    "topic": 2,
+    "offlineWithVerifiedAppendix": {
+      "targetPercent": 98,
+      "targetMet": true,
+      "missing": [],
+      "initiallyUnavailable": [],
+      "eligible": 7,
+      "delivered": 7
+    },
+    "nominatedOriginalRows": 76,
+    "literalRecords": 0,
+    "combinedChars": 118859,
+    "claimRecords": 9,
+    "bodySha256": "d8ff36940b1762a9498130e33d3259114ea7d8464109c58d4e45d7565bde9b2e",
+    "appendixBytes": 8051,
+    "actual": {
+      "targetPercent": 98,
+      "targetMet": true,
+      "missing": [],
+      "initiallyUnavailable": [],
+      "eligible": 7,
+      "delivered": 7
+    }
+  },
+  {
+    "verifiedRows": 154,
+    "topic": 3,
+    "offlineWithVerifiedAppendix": {
+      "targetPercent": 98,
+      "targetMet": true,
+      "missing": [],
+      "initiallyUnavailable": [
+        "syntax-only-no-output-action",
+        "frontend-job-construction"
+      ],
+      "eligible": 5,
+      "delivered": 5
+    },
+    "nominatedOriginalRows": 154,
+    "literalRecords": 141,
+    "combinedChars": 124679,
+    "claimRecords": 10,
+    "bodySha256": "f96ec4659d7355f7799c4f6c18926d4b1cf888591f4db4ab1514ab88b7be6fca",
+    "appendixBytes": 14820,
+    "actual": {
+      "targetPercent": 98,
+      "targetMet": false,
+      "missing": [
+        [
+          "syntax-only-compile-cutoff"
+        ]
+      ],
+      "initiallyUnavailable": [
+        "syntax-only-no-output-action",
+        "frontend-job-construction"
+      ],
+      "eligible": 5,
+      "delivered": 4
+    }
+  }
+]
