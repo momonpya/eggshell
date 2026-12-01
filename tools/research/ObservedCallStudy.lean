@@ -1,5 +1,6 @@
 import Eggshell.ObservedDefinitions
 import Eggshell.ObservedFileRuns
+import Eggshell.InquiryCalls
 import tools.research.RawPacketFit
 
 namespace ObservedCallStudy
@@ -40,7 +41,7 @@ private def select (defs : Array Definition) (seen : Seen) (body : String) (allo
 
 private def json (p : FilePath) := IO.FS.readFile p >>= fun t => IO.ofExcept (Json.parse t)
 
-def study (trial workspace cell : FilePath) (useRenderer : Bool) : IO Json := do
+def study (trial workspace cell : FilePath) (useRenderer : Bool) (inquiry : Bool := false) : IO Json := do
   let source ← DB.PageMap.pin (trial / "work.egg")
   let result ← json (cell / "result.json")
   let body ← IO.FS.readFile (cell / "body.txt")
@@ -66,9 +67,19 @@ def study (trial workspace cell : FilePath) (useRenderer : Bool) : IO Json := do
       if allowed.isSome then throw (IO.userError "ambiguous renderer")
       allowed := some (Std.HashSet.ofArray (rows.map (·.1)))
     if allowed.isNone then throw (IO.userError "renderer receipt missing")
-  let proposed := select defs (witnesses runs docs source.head.identity) body allowed
+  let (proposed,spans) ← if inquiry then do
+    let some owners := allowed | throw (IO.userError "missing renderer for inquiry")
+    let n ← IO.ofExcept (result.getObjValAs? Nat "topic")
+    let question ← IO.FS.readFile (trial / "questions" / s!"{n}.txt")
+    unless result.getObjValD "promptSha256" == toJson (Sha256.hex question.toUTF8) do
+      throw (IO.userError "question differs from the first hook")
+    let hits := InquiryCalls.choose (InquiryCalls.sites runs) (InquiryCalls.phrases question) owners
+    pure (toJson hits, hits.map fun h => (h.owner,h.extent))
+  else do
+    let hits := select defs (witnesses runs docs source.head.identity) body allowed
+    pure (toJson hits, hits.map fun h => (h.owner,h.extent))
   let mut selected := {}
-  for d in proposed do selected := selected.insert d.owner ((selected.getD d.owner #[]).push d.extent)
+  for (owner,extent) in spans do selected := selected.insert owner ((selected.getD owner #[]).push extent)
   let appendix ← IO.ofExcept (RawPacketFit.renderOriginals docs selected)
   let audit ← json (trial / "verified-audit.json")
   unless audit.getObjValD "head" == toJson source.head do throw (IO.userError "evaluation publication mismatch")
@@ -96,5 +107,5 @@ def main (args : List String) : IO Unit := do
     IO.println (← Eggshell.Synapses.ObservedDefinitions.prepare source (.mk workspace)).compress
     return
   let trial :: workspace :: cell :: mode := args | throw (IO.userError "expected trial, immutable workspace and hook cell")
-  unless mode.isEmpty || mode == ["renderer"] do throw (IO.userError "unknown owner scope")
-  IO.println (← ObservedCallStudy.study (.mk trial) (.mk workspace) (.mk cell) (!mode.isEmpty)).compress
+  unless mode.isEmpty || mode == ["renderer"] || mode == ["inquiry"] do throw (IO.userError "unknown owner scope")
+  IO.println (← ObservedCallStudy.study (.mk trial) (.mk workspace) (.mk cell) (!mode.isEmpty) (mode == ["inquiry"])).compress
