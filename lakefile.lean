@@ -39,7 +39,7 @@ lean_lib RetrievalSupport where
     `tools.ExactLazyMemo, `tools.ExactMemo, `tools.FirstIndex,
     `tools.FocusWindows, `tools.IdentifierParts, `tools.IndexedCharacters,
     `tools.KeyedOverride, `tools.OwnedRows, `tools.OwnerProjection,
-    `tools.PairDecisions, `tools.QueryLiterals, `tools.RetrievalGrams,
+    `tools.PairDecisions, `tools.PreparedIdentity, `tools.QueryLiterals, `tools.RetrievalGrams,
     `tools.RetrievalIndex, `tools.SharedCoverage, `tools.SourceWindow,
     `tools.WindowCentroid]
 

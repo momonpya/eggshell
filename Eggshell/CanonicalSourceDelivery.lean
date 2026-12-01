@@ -25,9 +25,7 @@ def merge (parts : Array StoredRow) : Except String (Array StoredRow) := do
     else
       let origins := row.origins.foldl (fun origins origin => origins.insert origin) ({} : Std.HashSet Origin)
       atoms := atoms.insert row.key ⟨row.code,origins⟩
-  return ((Registry.mk atoms).store).qsort fun a b =>
-    if a.key.file == b.key.file then a.key.line < b.key.line
-    else (toJson a.key.file).compress < (toJson b.key.file).compress
+  return orderFileRows (Registry.mk atoms).store
 
 structure Part where
   rows : Array StoredRow
@@ -39,6 +37,20 @@ def Part.owners (part : Part) : List String :=
 
 def Part.keys (part : Part) : List String :=
   (if part.plan.isEmpty then [] else [part.plan]) ++ part.rows.toList.map (fun row => rowKey row.key)
+
+def Part.fileDigests (part : Part) : PreparedIdentity.Index (Index.contentKey (α := File)) :=
+  PreparedIdentity.prepare Index.contentKey (part.rows.map (·.key.file))
+
+def knownRowKey (files : PreparedIdentity.Index (Index.contentKey (α := File))) (key : Key) : String :=
+  "c:" ++ PreparedIdentity.get files key.file ++ ":" ++ toString key.line
+
+def Part.keysPrepared (part : Part) : List String :=
+  let files := part.fileDigests
+  (if part.plan.isEmpty then [] else [part.plan]) ++ part.rows.toList.map (fun row => knownRowKey files row.key)
+
+@[csimp] theorem Part.keys_prepared_exact : @Part.keys = @Part.keysPrepared := by
+  funext part
+  simp only [Part.keys, Part.keysPrepared, rowKey, knownRowKey, PreparedIdentity.get_exact]
 
 def Part.render (part : Part) : String :=
   let files := part.rows.foldl (fun files row => files.insert row.key.file) ({} : Std.HashSet File)
@@ -52,6 +64,24 @@ def Part.remaining (part : Part) (acknowledged : List String) : Option Part :=
   if !part.plan.isEmpty && acknowledged.contains part.plan then none else
   let rows := part.rows.filter fun row => !acknowledged.contains (rowKey row.key)
   if rows.isEmpty then none else some {part with rows}
+
+def Part.remainingPrepared (part : Part) (acknowledged : List String) : Option Part :=
+  if !part.plan.isEmpty && acknowledged.contains part.plan then none else
+  match acknowledged with
+  | [] => if part.rows.isEmpty then none else some part
+  | _ :: _ =>
+    let files := part.fileDigests
+    let rows := part.rows.filter fun row => !acknowledged.contains (knownRowKey files row.key)
+    if rows.isEmpty then none else some {part with rows}
+
+@[csimp] theorem Part.remaining_prepared_exact : @Part.remaining = @Part.remainingPrepared := by
+  funext part acknowledged
+  have same : part.rows.filter (fun _ => true) = part.rows := Array.filter_eq_self.mpr (by simp)
+  cases acknowledged with
+  | nil =>
+    simp only [Part.remaining, Part.remainingPrepared, List.contains_nil, Bool.and_false,
+      Bool.false_eq_true, if_false, Bool.not_false, same]
+  | cons => simp [Part.remaining, Part.remainingPrepared, knownRowKey, rowKey, PreparedIdentity.get_exact]
 
 theorem acknowledged_plan_cannot_refill (part : Part) (acknowledged : List String)
     (named : part.plan.isEmpty = false) (accepted : acknowledged.contains part.plan = true) :
@@ -125,9 +155,7 @@ end Locations
 /-- Positions are explicitly labelled metadata and never counted as code
 delivery. Keep the original available domain fixed while receipts subtract. -/
 def locatorRanges (rows : Array StoredRow) : Array Range := Id.run do
-  let ordered := rows.qsort fun a b =>
-    if a.key.file == b.key.file then a.key.line < b.key.line
-    else (toJson a.key.file).compress < (toJson b.key.file).compress
+  let ordered := orderFileRows rows
   let mut ranges : Array Range := #[]
   for row in ordered do
     if let some previous := ranges.back? then

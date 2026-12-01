@@ -1,6 +1,7 @@
 module
 public import Eggshell.SynapseBuild
 public import Eggshell.SourceDelta
+public import tools.PreparedIdentity
 @[expose] public section
 
 namespace Eggshell.Synapses.CanonicalSource
@@ -163,11 +164,40 @@ structure StoredRow where
   origins : Array Origin
   deriving BEq, ToJson, FromJson
 
-def Registry.store (registry : Registry) : Array StoredRow :=
+def Registry.unorderedRows (registry : Registry) : Array StoredRow :=
   (registry.atoms.toArray.map fun (key,atom) =>
     {key,code := atom.code,origins := atom.origins.toArray.qsort fun a b =>
-      (toJson a).compress < (toJson b).compress}).qsort fun a b =>
-        (toJson a.key).compress < (toJson b.key).compress
+      (toJson a).compress < (toJson b).compress})
+
+def keySpelling (key : Key) : String := (toJson key).compress
+def fileSpelling (file : File) : String := (toJson file).compress
+
+def Registry.store (registry : Registry) : Array StoredRow :=
+  registry.unorderedRows.qsort fun a b => keySpelling a.key < keySpelling b.key
+
+def Registry.storePrepared (registry : Registry) : Array StoredRow :=
+  let rows := registry.unorderedRows
+  let names := PreparedIdentity.prepare keySpelling (rows.map (·.key))
+  rows.qsort fun a b => PreparedIdentity.get names a.key < PreparedIdentity.get names b.key
+
+@[csimp] theorem Registry.store_prepared_exact : @Registry.store = @Registry.storePrepared := by
+  funext registry
+  simp only [Registry.store, Registry.storePrepared, PreparedIdentity.get_exact]
+
+def orderFileRows (rows : Array StoredRow) : Array StoredRow :=
+  rows.qsort fun a b =>
+    if a.key.file == b.key.file then a.key.line < b.key.line
+    else fileSpelling a.key.file < fileSpelling b.key.file
+
+def orderFileRowsPrepared (rows : Array StoredRow) : Array StoredRow :=
+  let names := PreparedIdentity.prepare fileSpelling (rows.map (·.key.file))
+  rows.qsort fun a b =>
+    if a.key.file == b.key.file then a.key.line < b.key.line
+    else PreparedIdentity.get names a.key.file < PreparedIdentity.get names b.key.file
+
+@[csimp] theorem orderFileRows_prepared_exact : @orderFileRows = @orderFileRowsPrepared := by
+  funext rows
+  simp only [orderFileRows, orderFileRowsPrepared, PreparedIdentity.get_exact]
 
 /-- Loading cannot merge contradictory payloads, accept dangling origins,
 or move an origin across its source DB. The content digest is checked by the

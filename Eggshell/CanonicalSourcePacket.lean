@@ -57,9 +57,7 @@ structure Prepared where
   unlocated : Array String
 
 def prepare (registry : Registry) (inputs : Array Input) (limit : Nat × Nat) : Except String Prepared := do
-  let rows := registry.store.qsort fun a b =>
-    if a.key.file == b.key.file then a.key.line < b.key.line
-    else (toJson a.key.file).compress < (toJson b.key.file).compress
+  let rows := orderFileRows registry.store
   let files := rows.foldl (fun files row => files.insert row.key.file) ({} : Std.HashSet File)
   let files := files.toArray.qsort fun a b => (toJson a).compress < (toJson b).compress
   let frames := files.map fun file => fileFrame file (rows.filter (·.key.file == file))
