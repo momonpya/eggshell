@@ -1,0 +1,104 @@
+{"wholePacketCoverage":
+ {"targetPercent": 98,
+  "targetMet": false,
+  "missing": [["syntax-only-no-output-action"], ["frontend-job-construction"]],
+  "initiallyUnavailable": [],
+  "eligible": 7,
+  "delivered": 5},
+ "standaloneSharedChars": 86016,
+ "standaloneSharedBytes": 86016,
+ "sourceRoot":
+ "cadb9a01c917d15093dc12ee039e25a1b0e46d6e66a5ad28b53e209dfad2da61",
+ "sharedSpellings": 1513,
+ "rowCount": 6593,
+ "revision": 116,
+ "promptSha256":
+ "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+ "payloadSha256":
+ "0f4046bc2e20ff44f8c776c569fc0a5421190fd19d6c8d78569eed7aa8d9f66c",
+ "offerCount": 335,
+ "fileAlternatives":
+ [{"sharedFrameLines": [7101, 7102, 7103, 7104, 7105, 7106],
+   "names": ["toolchain-cache-key"],
+   "last": 7106,
+   "first": 7101,
+   "file":
+   {"relative": "clang/lib/Driver/Driver.cpp",
+    "fingerprint":
+    "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+    "bytes": 303314},
+   "directlyTargetedLines": [7101, 7102, 7103, 7104, 7105, 7106],
+   "cachedLines": [7101, 7102, 7103, 7104, 7105, 7106]},
+  {"sharedFrameLines": [7244, 7245, 7246, 7247, 7248, 7249, 7250, 7251, 7252],
+   "names": ["complete-hlsl-branch-scope"],
+   "last": 7252,
+   "first": 7244,
+   "file":
+   {"relative": "clang/lib/Driver/Driver.cpp",
+    "fingerprint":
+    "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+    "bytes": 303314},
+   "directlyTargetedLines":
+   [7244, 7245, 7246, 7247, 7248, 7249, 7250, 7251, 7252],
+   "cachedLines": [7244, 7245, 7246, 7247, 7248, 7249, 7250, 7251, 7252]},
+  {"sharedFrameLines": [1699, 1700],
+   "names": ["default-toolchain-selection"],
+   "last": 1700,
+   "first": 1699,
+   "file":
+   {"relative": "clang/lib/Driver/Driver.cpp",
+    "fingerprint":
+    "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+    "bytes": 303314},
+   "directlyTargetedLines": [1699, 1700],
+   "cachedLines": [1699, 1700]},
+  {"sharedFrameLines":
+   [360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 371],
+   "names": ["syntax-only-compile-cutoff"],
+   "last": 371,
+   "first": 360,
+   "file":
+   {"relative": "clang/lib/Driver/Driver.cpp",
+    "fingerprint":
+    "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+    "bytes": 303314},
+   "directlyTargetedLines": [],
+   "cachedLines": [360, 361, 362, 363, 364, 365, 366, 367, 368, 369, 370, 371]},
+  {"sharedFrameLines": [3131, 3132, 3133, 3134, 3135],
+   "names": ["trailing-language-warning"],
+   "last": 3135,
+   "first": 3131,
+   "file":
+   {"relative": "clang/lib/Driver/Driver.cpp",
+    "fingerprint":
+    "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+    "bytes": 303314},
+   "directlyTargetedLines": [3131, 3132, 3133, 3134, 3135],
+   "cachedLines": [3131, 3132, 3133, 3134, 3135]},
+  {"sharedFrameLines": [],
+   "names": ["syntax-only-no-output-action"],
+   "last": 5328,
+   "first": 5327,
+   "file":
+   {"relative": "clang/lib/Driver/Driver.cpp",
+    "fingerprint":
+    "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+    "bytes": 303314},
+   "directlyTargetedLines": [],
+   "cachedLines": [5327, 5328]},
+  {"sharedFrameLines": [],
+   "names": ["frontend-job-construction"],
+   "last": 6382,
+   "first": 6382,
+   "file":
+   {"relative": "clang/lib/Driver/Driver.cpp",
+    "fingerprint":
+    "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+    "bytes": 303314},
+   "directlyTargetedLines": [],
+   "cachedLines": [6382]}],
+ "completeTraversal": true,
+ "bodySha256":
+ "e874305421342c4a08ac5fdba9128ccbb3d31bf316efc0eed831c3b840882874",
+ "answeringChat": false,
+ "allTargetedRows": 1535}
