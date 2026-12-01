@@ -45,3 +45,15 @@ def main : IO Unit := do
   let benefits := (List.finRange p.offers.size).map (fun i => SharedCoverage.benefit p [i])
   unless benefits == [0,0,2] do throw (IO.userError s!"incorrect scope benefits: {benefits}")
   IO.println "Only a complete same-file scope earned its entry evidence."
+  let changed := {file with fingerprint := Sha256.hex "other revision".toUTF8}
+  let cached := #[row file 1 "B",row changed 1 "B",row file 2 "B"]
+  let second := {family with cached, entryScopes := []}
+  let alternatives := cached.toList.map fun item =>
+    ({family := 1,slice := {slice with shared := some {rows := #[item]}},ranges := []} : SharedRangeAdapter.UnitPlan)
+  let demand : SharedRangeAdapter.CuePiece := {
+    family := 0,first := 10,last := 11,weight := 90,baseWeight := 20,sourceKey := some ⟨file,1⟩}
+  let some shared := SharedRangeAdapter.problem [family,second] alternatives [demand,demand] (0,0) (120000,480000) |
+    throw (IO.userError "missing multi-owner fixture")
+  let benefits := (List.finRange shared.offers.size).map fun i => SharedCoverage.benefit shared [i]
+  unless benefits == [20,0,0] do throw (IO.userError s!"wrong cross-owner source credit: {benefits}")
+  IO.println "A second reader supplies the exact line once. A changed fingerprint, adjacent line and unwitnessed graph bonus earn zero."

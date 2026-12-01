@@ -5553,7 +5553,8 @@ def cuePieces (scale : Nat) (families : List Family)
 /-- Multiple original witnesses of one source row share one relevance cell.
 The strongest existing producer weight survives; duplicating an observation
 does not manufacture another vote. -/
-def cueDirectory (pieces : List CuePiece) : Array Nat × Array (Nat × Nat) := Id.run do
+def indexCues (pieces : List CuePiece) :
+    Std.HashMap Synapses.CanonicalSource.Key Nat × Array Nat × Array (Nat × Nat) := Id.run do
   let mut sources : Std.HashMap Synapses.CanonicalSource.Key Nat := {}
   let mut ids := #[]
   let mut weights : Array (Nat × Nat) := #[]
@@ -5566,7 +5567,21 @@ def cueDirectory (pieces : List CuePiece) : Array Nat × Array (Nat × Nat) := I
       weights := weights.modify index fun previous =>
         (max previous.1 piece.baseWeight,max previous.2 piece.weight)
     ids := ids.push index
-  return (ids,weights)
+  return (sources,ids,weights)
+
+def cueDirectory (pieces : List CuePiece) : Array Nat × Array (Nat × Nat) :=
+  (indexCues pieces).2
+
+/-- A source row can discharge the same numerical cue wherever that exact
+file fingerprint and line occurs among the admitted observations. -/
+def carriedCues (lookup : Synapses.CanonicalSource.Key → Option (Fin n))
+    (rows : Array Synapses.CanonicalSource.StoredRow) : List (Fin n) :=
+  rows.toList.filterMap fun row => lookup row.key
+
+theorem carriedCues_exact (lookup : Synapses.CanonicalSource.Key → Option (Fin n))
+    (rows : Array Synapses.CanonicalSource.StoredRow) (cue : Fin n) :
+    cue ∈ carriedCues lookup rows ↔ ∃ row ∈ rows, lookup row.key = some cue := by
+  simp [carriedCues, List.mem_filterMap]
 
 def problem (families : List Family) (units : List UnitPlan) (pieces : List CuePiece)
     (fixed ceiling : Nat × Nat) : Option SharedCoverage.Problem := do
@@ -5622,8 +5637,13 @@ def problem (families : List Family) (units : List UnitPlan) (pieces : List CueP
       closure := closure ++ [index]
     closures := closures ++ [closure]
 
-  let directory := cueDirectory pieces
+  let (bySource,directory) := indexCues pieces
   let weights := directory.2.flatMap fun (base,total) => #[base,total-base]
+  let numericalCue := fun (key : Synapses.CanonicalSource.Key) => do
+    let id ← bySource[key]?
+    let (base,_) ← directory.2[id]?
+    if base == 0 then none else
+    if h : 2*id < weights.size then some (⟨2*id,h⟩ : Fin weights.size) else none
   let indexedPieces := pieces.zipIdx
   let scopes := (families.map (·.entryScopes)).toArray
   let offers ← units.zipIdx.mapM fun (unit,index) => do
@@ -5635,6 +5655,7 @@ def problem (families : List Family) (units : List UnitPlan) (pieces : List CueP
       if h : cue*2 < weights.size then some (⟨cue*2,h⟩ : Fin weights.size) else none
     let mut credited := covers
     if let some part := unit.slice.shared then
+      credited := hashDistinct (covers ++ carriedCues numericalCue part.rows)
       let entries := scopes[unit.family]?.getD []
       unless entries.isEmpty do
         let keys := part.rows.foldl (fun seen row => seen.insert row.key) ({} : Std.HashSet Synapses.CanonicalSource.Key)
