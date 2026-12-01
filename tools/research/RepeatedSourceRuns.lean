@@ -133,6 +133,20 @@ def rowPostings (docs : Array Document) (registry : Registry) (workspace : FileP
       byOwner := byOwner.insert row.owner ((byOwner.getD row.owner {}).insert row.key)
   return (byOwner,skipped)
 
+/-- Raw character intervals of corroborated source lines in the actual
+operation. The first interval belongs to this operation; the others attest
+the same payload in different Works. -/
+def corroboratedBindings (docs : Array Document) (registry : Registry) (workspace : FilePath) :
+    IO (Std.HashMap String (Array (Key × Nat × Nat)) × Nat) := do
+  let (groups,skipped) ← runs docs registry workspace
+  let mut byOwner := {}
+  for group in groups do
+    for row in group do
+      let some original := row.sources[0]? | throw (IO.userError "missing observed line interval")
+      byOwner := byOwner.insert row.owner ((byOwner.getD row.owner #[]).push
+        (row.key,original.first-1,original.last))
+  return (byOwner,skipped)
+
 def audit (docs : Array Document) (registry : Registry) (workspace : FilePath)
     (topics : Array (RequiredDelivery.Frozen × Windows × Presentation × Array Range)) : IO Json := do
   let (found,skipped) ← runs docs registry workspace

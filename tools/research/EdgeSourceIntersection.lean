@@ -1,5 +1,6 @@
 import tools.research.RepeatedSourceRuns
 import Eggshell.SynapseLive
+import Eggshell.ConsumerAliasRows
 
 open Lean System Eggshell Eggshell.Synapses Eggshell.Synapses.Extraction
 
@@ -10,6 +11,7 @@ private abbrev Postings := Std.HashMap String (Std.HashSet Key)
 
 private structure Edges where
   endpoints : Std.HashSet (String × String) := {}
+  consumers : Std.HashSet Occurrence := {}
   inputFiles : Std.HashMap String (Std.HashSet File) := {}
   facts : Nat := 0
 
@@ -39,6 +41,7 @@ private def pairs (source : DB.PageMap.Snapshot) (docs : Array Document) (receip
       unless edge.consumer == occurrence do throw (IO.userError "wrong edge direction")
       let some producer := work[edge.producer]? | throw (IO.userError "missing producer")
       checked := checked.insert row.identity
+      result := {result with consumers := result.consumers.insert edge.consumer}
       if producer.1 == consumer.1 then continue
       result := {result with endpoints := result.endpoints.insert (producer.2,consumer.2)}
       if edge.kind == .path || edge.kind == .pathLine then
@@ -74,7 +77,8 @@ private def packet (keys : Std.HashSet Key) (rows : Std.HashMap Key StoredRow)
 
 def audit (source : DB.PageMap.Snapshot) (receipt : Json) (docs : Array Document)
     (registry : Registry) (reads : Array Read) (actual : Array Range)
-    (frozen : RequiredDelivery.Frozen) (workspace : FilePath) : IO Json := do
+    (frozen : RequiredDelivery.Frozen) (workspace : FilePath)
+    (middleCohort : Option (Array RequiredDelivery.Frozen) := none) : IO Json := do
   let graph ← pairs source docs receipt
   let edges := graph.endpoints
   let (aliases,skipped) ← RepeatedSourceRuns.rowPostings docs registry workspace
@@ -101,6 +105,39 @@ def audit (source : DB.PageMap.Snapshot) (receipt : Json) (docs : Array Document
   let unseen := fun (keys : Std.HashSet Key) =>
     keys.filter fun key => !covered ⟨.file key.file,key.line,key.line⟩ shown
   let evaluate := fun ks => packet ks rows docs reads actual frozen
+  if let some cohort := middleCohort then
+    let some index ← ConsumerAliasRows.openAt? source .middle | throw (IO.userError "missing middle index")
+    let mut witnessed : Std.HashSet Key := {}
+    for occurrence in graph.consumers do
+      let stem := Index.contentKey occurrence
+      witnessed ← index.foldRange ⟨stem ++ ":",stem ++ ";"⟩ (fun found (_,value) => do
+        let some bytes := value | throw (IO.userError "missing middle posting")
+        let page ← Index.decode (α := ConsumerAliasRows.RowPage) bytes
+        return page.offsets.foldl (fun acc o => acc.insert ⟨page.file,ConsumerAliasRows.lineAt page.page o⟩) found) witnessed
+    let mut literalChars := 0
+    for key in inputRows do
+      let some row := rows[key]? | throw (IO.userError "missing file operand row")
+      literalChars := literalChars+row.code.length+1
+    -- Diagnostic after real delivery: one identical original packet for every
+    -- inquiry, constructed with the frozen labels from the entire cohort.
+    let mut oracle : Std.HashSet Key := {}
+    for question in cohort do
+      for unit in question.units do
+        let mut matched := false
+        for ref in unit.alternatives do
+          let some file := ref.file? | continue
+          let some block := registry.resolve? ref | continue
+          if block.rows.isEmpty then continue
+          for row in block.rows do
+            unless row.key.file == file && rows.contains row.key do throw (IO.userError "foreign oracle row")
+            oracle := oracle.insert row.key
+          matched := true
+          break
+        unless matched do throw (IO.userError "unrepresented frozen file alternative")
+    return Json.mkObj [("facts",toJson graph.facts),("consumers",toJson graph.consumers.size),
+      ("middleRows",← evaluate witnessed),("middleOutsideBody",← evaluate (unseen witnessed)),
+      ("allFileOperandRows",← evaluate inputRows),("fileOperandLiteralCharsWithLF",toJson literalChars),
+      ("oracleUsingAllQuestions",← evaluate oracle)]
   return Json.mkObj [("facts",toJson graph.facts),("pairs",toJson edges.size),("unavailableDependencyOwners",toJson skipped),
     ("indexedPairRows",← evaluate (common recorded)),("aliasedPairRows",← evaluate pairRows),
     ("unshownPairRows",← evaluate (unseen pairRows)),("aliasedConsumerRows",← evaluate allConsumers),

@@ -189,3 +189,6 @@ lean_exe checked_work_class_control where
 
 lean_exe checked_subject_control where
   root := `tests.SynapseSubjectTests
+
+lean_exe prepare_middle_ranges where
+  root := `tools.research.PrepareMiddleRanges

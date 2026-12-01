@@ -276,7 +276,7 @@ private def alignmentDomain (source : DB.PageMap.Snapshot) (receipt : Json)
     ("allProducerWindows",← assess (allWindows producers)),("allConsumerWindows",← assess (allWindows consumers))]
 
 private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := false) (alignment : Bool := false)
-    (edgeWorkspace : Option FilePath := none) : IO Unit := do
+    (edgeWorkspace : Option FilePath := none) (middle : Bool := false) : IO Unit := do
   let source ← DB.PageMap.pin (root / "work.egg")
   let audit ← jsonFile report
   require (audit.getObjValD "head" == toJson source.head) "frozen evidence belongs to another publication"
@@ -319,7 +319,11 @@ private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := f
   require (toJson (RequiredDelivery.assess frozen delivered) == result.getObjValD "coverage") "delivery replay differs"
   let some ready ← CanonicalSource.Cache.openShared? source | throw (IO.userError "source index unavailable")
   if let some workspace := edgeWorkspace then
-    let measures ← EdgeSourceIntersection.audit source receipt docs ready.registry reads delivered frozen workspace
+    let cohort ← if middle then do
+        let topics ← IO.ofExcept (audit.getObjValAs? (Array Json) "topics")
+        some <$> topics.mapM (fun q => IO.ofExcept (q.getObjValAs? RequiredDelivery.Frozen "items"))
+      else pure none
+    let measures ← EdgeSourceIntersection.audit source receipt docs ready.registry reads delivered frozen workspace cohort
     require ((← DB.PageMap.pin (root / "work.egg")).head == source.head) "publication moved during source audit"
     IO.println (Json.mkObj [("topic",result.getObjValD "topic"),("sourceRoot",result.getObjValD "sourceRoot"),
       ("promptSha256",result.getObjValD "promptSha256"),("bodySha256",result.getObjValD "bodySha256"),
@@ -455,6 +459,8 @@ def main (args : List String) : IO Unit := do
     return ← fileDeliveryTrace (.mk trial) (.mk report) (.mk cell) false true
   if let ["edge-source",trial,report,cell,workspace] := args then
     return ← fileDeliveryTrace (.mk trial) (.mk report) (.mk cell) false false (some (.mk workspace))
+  if let ["middle-reach",trial,report,cell,workspace] := args then
+    return ← fileDeliveryTrace (.mk trial) (.mk report) (.mk cell) false false (some (.mk workspace)) true
   if let ["packet-witness",trial,cellPath] := args then
     let cell := FilePath.mk cellPath
     let source ← DB.PageMap.pin (FilePath.mk trial / "work.egg")

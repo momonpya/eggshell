@@ -8068,21 +8068,32 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let withAliases := fun (_ : Unit) => do
     let owners := Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded
     let rows ← Synapses.ConsumerAliasRows.collect source.synaptic synaptic owners
-    let part : Synapses.CanonicalSource.Delivery.Part := {rows}
-    let some pending := part.remaining delivered | return none
-    let cost := pending.render
-    let reserve := ownerStatusReserve pending.owners
-    unless cost.length+reserve.1+1 < chars && cost.utf8ByteSize+reserve.2+1 < bytes do return none
-    let some base ← ordinary (chars-cost.length-reserve.1-1) (some (bytes-cost.utf8ByteSize-reserve.2-1))
-      | return none
-    if base.completed != 0 || base.blocksCurrent || base.controlDeltaChars != 0 then return none
-    let some packet := base.packet | return none
-    let shown := Std.HashSet.ofArray (packet.sharedRows.map (·.key))
-    let extra := pending.rows.filter (!shown.contains ·.key)
-    let next := if extra.isEmpty then some base else addObservedBlockPart base packet owners #[extra] delivered chars bytes
-    Receipt.observe source.receipt "consumer-alias-rows" (Json.mkObj [("eligible",toJson rows.size),
-      ("newRows",toJson extra.size),("reservedChars",toJson cost.length),("included",toJson next.isSome)])
-    return next
+    let fitRows := fun (rows : Array Synapses.CanonicalSource.StoredRow) => do
+      let part : Synapses.CanonicalSource.Delivery.Part := {rows}
+      let some pending := part.remaining delivered | return none
+      let cost := pending.render
+      let reserve := ownerStatusReserve pending.owners
+      unless cost.length+reserve.1+1 < chars && cost.utf8ByteSize+reserve.2+1 < bytes do return none
+      let some base ← ordinary (chars-cost.length-reserve.1-1) (some (bytes-cost.utf8ByteSize-reserve.2-1))
+        | return none
+      if base.completed != 0 || base.blocksCurrent || base.controlDeltaChars != 0 then return none
+      let some packet := base.packet | return none
+      let shown := Std.HashSet.ofArray (packet.sharedRows.map (·.key))
+      let extra := pending.rows.filter (!shown.contains ·.key)
+      let next := if extra.isEmpty then some base else addObservedBlockPart base packet owners #[extra] delivered chars bytes
+      Receipt.observe source.receipt "consumer-alias-rows" (Json.mkObj [("eligible",toJson rows.size),
+        ("newRows",toJson extra.size),("reservedChars",toJson cost.length),("included",toJson next.isSome)])
+      return next
+    if (← IO.getEnv "EGGSHELL_MIDDLE_RANGES") == some "1" then
+      let middle ← Synapses.ConsumerAliasRows.collect source.synaptic synaptic owners .middle
+      let known := Std.HashSet.ofArray (rows.map (·.key))
+      let additional := middle.filter (!known.contains ·.key)
+      let joined ← if additional.isEmpty then pure none else do
+        fitRows (← IO.ofExcept (Synapses.CanonicalSource.Delivery.merge (rows ++ additional)))
+      Receipt.observe source.receipt "witnessed-middle-ranges" (Json.mkObj [("observed",toJson middle.size),
+        ("additional",toJson additional.size),("included",toJson joined.isSome)])
+      if joined.isSome then return joined
+    fitRows rows
   let aliases ← if advisoryOnly && synaptic.complete && (← IO.getEnv "EGGSHELL_CONSUMER_ALIASES") == some "1" then
       try withAliases () catch error =>
         Receipt.observe source.receipt "consumer-alias-rows" (Json.mkObj [("error",toJson error.toString)])
