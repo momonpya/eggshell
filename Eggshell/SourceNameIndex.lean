@@ -115,13 +115,88 @@ def setRow (writer : PageMap.Writer) (space : String) (file : Nat) (line : Nat)
       writeJson writer record ((← loadCount writer.get record).add file line)
   if next.isEmpty then writer.put forward none else writeJson writer forward next
 
+/-- File-local postings retain ambiguous names. The exact spelling and option
+components have separate namespaces. The shared index stores their digests. -/
+inductive SourceTerm where
+  | symbol (name : String)
+  | option (parts : List String)
+  deriving BEq, Hashable, ToJson
+
+def sourceTerms (code : String) : Std.HashSet SourceTerm := Id.run do
+  let mut terms := {}
+  for token in code.toList.splitOnP (fun c => !QueryLiterals.nameChar c) do
+    unless token.isEmpty do terms := terms.insert (.symbol (String.ofList token))
+  for name in QueryLiterals.identifiers code do
+    for i in [:name.length] do terms := terms.insert (.option (name.drop i))
+  return terms
+
+def postingKey (space : String) (file : Nat) (tag : String) :=
+  key (space ++ ":post") file ++ ":" ++ tag
+
+/-- Each changed coordinate toggles precisely the symmetric difference of
+its old and new memberships. Combine changes to a 128-line page before I/O. -/
 def updateRows (writer : PageMap.Writer) (space : String) (file : File)
     (changes : Array (Nat × Option String)) : IO Unit := do
   unless file.valid do throw (IO.userError "invalid source name file")
   let slot ← handle writer space file
+  let mut digests : Std.HashMap SourceTerm String := {}
+  let mut flips : Std.HashMap String Nat := {}
   for (line,code) in changes do
     unless line > 0 do throw (IO.userError "invalid source name line")
     setRow writer space slot line code
+    let forward := key (key (space ++ ":members") slot) line
+    let prior ← match ← writer.get forward with
+      | some raw => Index.decode (α := Array String) raw
+      | none => pure #[]
+    let mut next := #[]
+    for term in (code.map sourceTerms).getD {} do
+      let tag := match digests[term]? with
+        | some cached => cached
+        | none => Index.contentKey term
+      digests := digests.insert term tag
+      next := next.push tag
+    next := next.qsort (· < ·)
+    if prior == next then continue
+    let bit := 1 <<< (line % 128)
+    let edits := (prior.filter fun tag => !next.contains tag) ++ (next.filter fun tag => !prior.contains tag)
+    for tag in edits do
+      let k := key (postingKey space slot tag) (line/128)
+      flips := flips.insert k (flips.getD k 0 ^^^ bit)
+    if next.isEmpty then writer.put forward none else writeJson writer forward next
+  for (k,flip) in flips do
+    if flip == 0 then continue
+    let mask := (← getNat writer.get k) ^^^ flip
+    if mask == 0 then writer.put k none else putNat writer k mask
+
+/-- Only the pages of one term in one immutable file are visited. If the
+bound is exhausted the caller gets no partial posting under a complete label. -/
+def matchingLines (reader : PageMap.Snapshot) (space : String) (file : File) (tag : String)
+    (limit deadline : Nat) : IO (Option (Array Nat)) := do
+  let some slot ← handle? reader.get space file | return some #[]
+  let stem := postingKey space slot tag
+  let collect := fun (lines : Array Nat) (row : PageMap.Row) => do
+    if (← IO.monoMsNow) ≥ deadline then throw (IO.userError "source term deadline")
+    let some raw := row.2 | return some lines
+    let some page := (row.1.drop (stem.length+1)).toString.toNat? | throw (IO.userError "invalid source term page")
+    let (bits,tail) ← IO.ofExcept (Wire.natural.decode raw.toList)
+    unless tail.isEmpty && bits > 0 && bits < 2^128 do throw (IO.userError "invalid source term bits")
+    let mut result := lines
+    for bit in [:128] do
+      if bits.testBit bit then
+        if result.size == limit then return none
+        result := result.push (128*page+bit)
+    return some result
+  -- Early termination also bounds page reads for a frequent term.
+  let overflow ← IO.mkRef false
+  try
+    let lines ← reader.foldRange ⟨stem ++ ":",stem ++ ";"⟩ (fun lines row => do
+      let some result ← collect lines row | do
+        overflow.set true
+        throw (IO.userError "source term posting exceeds bound")
+      return result) #[]
+    return some (lines.qsort (· < ·))
+  catch error =>
+    if ← overflow.get then return none else throw error
 
 def setOwner (writer : PageMap.Writer) (space owner : String) (text : Option String) : IO Unit := do
   let name := space ++ ":owner:" ++ owner
@@ -131,6 +206,37 @@ def setOwner (writer : PageMap.Writer) (space owner : String) (text : Option Str
 
 def forOwner (reader : PageMap.Snapshot) (space owner : String) : IO (Array String) := do
   let some raw ← reader.get (space ++ ":owner:" ++ owner) | return #[]
+  Index.decode raw
+
+abbrev ClaimTerms := Array ((Nat × Nat) × Array String)
+
+/-- Use the original scalar offsets of the support edge. Only digests of quoted
+identifiers are published. A consumer must still have a checked support edge
+for this exact paragraph and file before following a spelling. -/
+def claimTerms (raw : String) : ClaimTerms := Id.run do
+  let .ok decoded := Extraction.layout raw | return #[]
+  let mut first := 0
+  let mut claims := #[]
+  for paragraph in decoded.text.splitOn "\n\n" do
+    let stop := first + paragraph.length
+    let mut tags : Std.HashSet String := {}
+    for quote in Quotes.extract paragraph do
+      let parts := quote.text.splitOn "::"
+      unless parts.all (fun part => !part.isEmpty && part.toList.all QueryLiterals.nameChar) do continue
+      if let some name := parts.getLast? then tags := tags.insert (Index.contentKey (SourceTerm.symbol name))
+    if !tags.isEmpty then
+      claims := claims.push ((decoded.offsets[first]!,decoded.offsets[stop]!),(tags.toArray.qsort (· < ·)))
+    first := stop + 2
+  return claims
+
+def setClaims (writer : PageMap.Writer) (space owner : String) (text : Option String) : IO Unit := do
+  let k := space ++ ":claims:" ++ owner
+  let claims := (text.map claimTerms).getD #[]
+  let next := if claims.isEmpty then none else some (toJson claims).compress.toUTF8
+  unless (← writer.get k) == next do writer.put k next
+
+def savedClaims (reader : PageMap.Snapshot) (space owner : String) : IO ClaimTerms := do
+  let some raw ← reader.get (space ++ ":claims:" ++ owner) | return #[]
   Index.decode raw
 
 def resolve? (reader : PageMap.Snapshot) (space tag : String) : IO (Option Key) := do
@@ -155,13 +261,17 @@ def stage (w : PageMap.Writer) (space : String) (source : PageMap.Snapshot)
     let oldReader ← NodeReader.new prior.snapshot
     for old in ← SourceDelta.documents prior.snapshot ids do
       let doc ← Build.document oldReader old.owner
-      unless doc.native do continue
+      unless doc.native do
+        setClaims w space doc.owner none
+        continue
       setOwner w space doc.owner none
       let (previous,_) ← IO.ofExcept (addDocument {} {} source.head.identity doc)
       touched := previous.atoms.fold (fun keys k _ => keys.insert k) touched
     for fresh in ← SourceDelta.documents source ids do
       let doc ← Build.document reader fresh.owner
-      unless doc.native do continue
+      unless doc.native do
+        setClaims w space doc.owner doc.source
+        continue
       setOwner w space doc.owner doc.source
       let (now,_) ← IO.ofExcept (addDocument {} {} source.head.identity doc)
       touched := now.atoms.fold (fun keys k _ => keys.insert k) touched
@@ -169,7 +279,7 @@ def stage (w : PageMap.Writer) (space : String) (source : PageMap.Snapshot)
     touched := registry.atoms.fold (fun keys k _ => keys.insert k) touched
     for entry in ← Build.entries source do
       let doc ← Build.document reader entry.id
-      if doc.native then setOwner w space doc.owner doc.source
+      if doc.native then setOwner w space doc.owner doc.source else setClaims w space doc.owner doc.source
   let byFile := touched.fold (fun (files : Std.HashMap File (Array (Nat × Option String))) k =>
     files.insert k.file ((files.getD k.file #[]).push (k.line,(registry.atoms[k]?).map (·.code)))) {}
   for (file,edits) in byFile.toArray do updateRows w space file edits

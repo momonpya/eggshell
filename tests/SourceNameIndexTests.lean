@@ -22,6 +22,12 @@ def main (args : List String) : IO Unit := do
   check ((← Names.forOwner first "group-a" "work") == #[term]) "did not deduplicate the observed spelling"
   check ((← Names.resolve? first "group-a" term) == some ⟨a,7⟩) "two writes of the same row made it ambiguous"
   check ((← Names.resolve? base "group-a" term).isNone) "a new spelling leaked into the earlier snapshot"
+  let spell := Index.contentKey (Names.SourceTerm.symbol "Flag_dry_run")
+  let dryRun := Index.contentKey (Names.SourceTerm.option ["dry","run"])
+  let untilMs := (← IO.monoMsNow)+30000
+  let lines := fun snap file tag limit => Names.matchingLines snap "group-a" file tag limit untilMs
+  check ((← lines first a dryRun 2) == some #[7] && (← lines first b spell 2) == some #[])
+    "source term did not stay within its file"
   let both ← edit first fun writer => do
     Names.updateRows writer "group-a" b #[(7,line)]
     Names.updateRows writer "group-b" b #[(3,line)]
@@ -38,6 +44,18 @@ def main (args : List String) : IO Unit := do
     Names.setOwner writer "group-a" "work" none
   check ((← Names.resolve? cleared "group-a" term).isNone) "deleted coordinate still resolves"
   check ((← Names.forOwner cleared "group-a" "work").isEmpty) "deleted Work still has spellings"
+  let repeated ← edit cleared fun writer => do
+    Names.updateRows writer "group-a" a #[(135,line),(7,none),(7,line),(256,line)]
+    Names.setClaims writer "group-a" "answer" (some "Intro.\n\nRead `pkg::Flag_dry_run`.")
+  check ((← lines repeated a spell 3) == some #[7,135,256] && (← lines repeated a dryRun 2).isNone &&
+      (← lines first a spell 5) == some #[7]) "incorrect page merge, overflow, or snapshot isolation"
+  let claims ← Names.savedClaims repeated "group-a" "answer"
+  check (claims == #[((8,33),#[spell])]) "quoted identifier did not belong to its original paragraph"
+  let replaced ← edit repeated fun writer => do
+    Names.updateRows writer "group-a" a #[(7,none),(135,some "Flag_verbose")]
+    Names.setClaims writer "group-a" "answer" none
+  check ((← lines replaced a dryRun 1) == some #[256] && (← Names.savedClaims replaced "group-a" "answer").isEmpty)
+    "deleted membership or claim survived replacement"
   let row := fun (file : File) (n : Nat) =>
     (⟨⟨file,n⟩,"code",#[⟨⟨"session","turn","use"⟩,⟨"db","owner","work",0,4⟩⟩]⟩ : StoredRow)
   let old := {a with fingerprint := Sha256.hex "earlier source A".toUTF8}
