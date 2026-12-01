@@ -7383,18 +7383,22 @@ def addObservedBlockPart (handoff : Handoff) (packet : DeliveryPacket) (owners :
   let next := {handoff with packet := some packet,text,sourceRecords := records,sourceUses := uses}
   return (← next.reconcileDelivery delivered chars bytes).handoff
 
+def DeliveryPacket.observedFragments (packet : DeliveryPacket) : Array Synapses.ObservedBlocks.Fragment :=
+  packet.parts.toArray.flatMap fun part => match part.context with
+    | none => #[]
+    | some c => c.fragments.toArray.map fun f => ⟨c.owner,f.first,f.first+f.original.length,f.presentation.1⟩
+
+def DeliveryPacket.sharedRows (packet : DeliveryPacket) : Array Synapses.CanonicalSource.StoredRow :=
+  packet.parts.toArray.flatMap fun part => (part.shared.map (·.rows)).getD #[]
+
 def withObservedBlocks (source : IndexedContext) (selection : Config.Selection) (handoff : Handoff)
     (originals : Array Synapses.Transport.Owner) (answers : List String) (excluded : List Value)
     (entryWorks : List Value) (question : String) (delivered : List String) : IO Handoff := do
   let some packet := handoff.packet | return handoff
   if handoff.blocksCurrent || handoff.completed != 0 || handoff.controlDeltaChars != 0 then return handoff
   let owners := Synapses.ObservedBlocks.admittedOwners originals excluded
-  let fragments := packet.parts.flatMap fun part => match part.context with
-    | none => []
-    | some c => c.fragments.map fun f =>
-      (⟨c.owner,f.first,f.first+f.original.length,f.presentation.1⟩ : Synapses.ObservedBlocks.Fragment)
-  let shown := packet.parts.toArray.flatMap fun part => (part.shared.map (·.rows)).getD #[]
-  let offers ← Synapses.ObservedBlocks.gather source.synaptic owners answers fragments.toArray shown question
+  let fragments := packet.observedFragments
+  let offers ← Synapses.ObservedBlocks.gather source.synaptic owners answers fragments packet.sharedRows question
     ((← IO.monoMsNow)+1500)
   let fit := fun groups => addObservedBlockPart handoff packet owners groups delivered selection.handoffChars
     (selection.handoffBytes.getD (selection.handoffChars*4))
@@ -7410,7 +7414,7 @@ def withObservedBlocks (source : IndexedContext) (selection : Config.Selection) 
   let prior ← try
     let links ← Synapses.ObservedBlocks.namedRows source.synaptic originals excluded
       (Std.HashSet.ofList (entryWorks.map relationKey)) ((← IO.monoMsNow)+1500)
-    let shown := packet.parts.toArray.flatMap fun part => (part.shared.map (·.rows)).getD #[]
+    let shown := packet.sharedRows
     let groups := Synapses.ObservedBlocks.selectedFileAdditions shown links.rows delivered
     let chars := selection.handoffChars
     let bytes := selection.handoffBytes.getD (chars*4)
@@ -7450,9 +7454,9 @@ def withObservedBlocks (source : IndexedContext) (selection : Config.Selection) 
   let some packet := prior.packet | return prior
   try
     let visible := Std.HashSet.ofList (packet.parts.flatMap DeliveryPart.owners)
-    let shared := packet.parts.toArray.flatMap fun part => (part.shared.map (·.rows)).getD #[]
+    let shared := packet.sharedRows
     let uses ← Synapses.ObservedBlocks.producerBlocks source.synaptic originals owners
-      fragments.toArray shared visible delivered question ((← IO.monoMsNow)+1500)
+      fragments shared visible delivered question ((← IO.monoMsNow)+1500)
     let reserve := ownerStatusReserve (prior.sourceUses.map (·.owner))
     let chars := selection.handoffChars
     let bytes := selection.handoffBytes.getD (chars*4)
@@ -7915,29 +7919,35 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
         pure {complete := false}
       let chars := selection.handoffChars
       let bytes := selection.handoffBytes.getD (chars*4)
-      let mut rows := direct.rows
-      if extra.complete && !extra.rows.isEmpty then
-        let merged ← IO.ofExcept (Synapses.CanonicalSource.Delivery.merge (direct.rows ++ extra.rows))
-        let proposed : Synapses.CanonicalSource.Delivery.Part := {rows := merged}
-        let wire := proposed.render
-        let reserve := ownerStatusReserve proposed.owners
-        if wire.length+reserve.1+1 < chars && wire.utf8ByteSize+reserve.2+1 < bytes then rows := merged
-      let part : Synapses.CanonicalSource.Delivery.Part := {rows}
-      let text := part.render
-      let reserve := ownerStatusReserve part.owners
-      let reduced := if text.length+reserve.1+1 < chars && text.utf8ByteSize+reserve.2+1 < bytes then
-        render (chars-text.length-reserve.1-1) (some (bytes-text.utf8ByteSize-reserve.2-1))
-        else none
-      let joined := reduced.bind fun base => do
-        guard (base.completed == 0 && !base.blocksCurrent && base.controlDeltaChars == 0)
-        let packet ← base.packet
+      let basis : Synapses.CanonicalSource.Delivery.Part := {rows := direct.rows}
+      let cost := basis.render
+      let reserve := ownerStatusReserve basis.owners
+      unless cost.length+reserve.1+1 < chars && cost.utf8ByteSize+reserve.2+1 < bytes do return none
+      let some base := render (chars-cost.length-reserve.1-1) (some (bytes-cost.utf8ByteSize-reserve.2-1)) | return none
+      if base.completed != 0 || base.blocksCurrent || base.controlDeltaChars != 0 then return none
+      let some packet := base.packet | return none
+      let fragments := packet.observedFragments
+      let shared := packet.sharedRows
+      let mut shown : Std.HashSet Synapses.CanonicalSource.Key := {}
+      for db in source.synaptic do
+        if let some cache := db.canonical then
+          let found := Synapses.ObservedBlocks.shownRows cache.registry db.source.head.identity owners fragments shared
+          shown := found.fold (fun set key => set.insert key) shown
+      let prior := direct.rows.filter fun r => !shown.contains r.key
+      let additions := extra.rows.filter fun r => !shown.contains r.key
+      let fit := fun (rows : Array Synapses.CanonicalSource.StoredRow) => if rows.isEmpty then some base else
         addObservedBlockPart base packet owners #[rows] delivered chars bytes
+      let assisted := if extra.complete && !additions.isEmpty then fit (prior ++ additions) else none
+      let rows := if assisted.isSome then prior ++ additions else prior
+      let joined := assisted <|> fit prior
+      let part : Synapses.CanonicalSource.Delivery.Part := {rows}
       Receipt.observe source.receipt "direct-work-evidence" (Json.mkObj [
         ("requestedFiles",toJson requested.size),("rows",toJson rows.size),
         ("directRows",toJson direct.rows.size),("termRows",toJson extra.rows.size),
         ("optionRows",toJson extra.optionRows),("symbolRows",toJson extra.symbolRows),
         ("queries",toJson extra.queries),("oversized",toJson extra.oversized),("termsComplete",toJson extra.complete),
-        ("chars",toJson text.length),("fitted",toJson reduced.isSome),
+        ("directAlreadyInGraph",toJson (direct.rows.size-prior.size)),("termsAlreadyInGraph",toJson (extra.rows.size-additions.size)),
+        ("termSupplementIncluded",toJson assisted.isSome),("chars",toJson part.render.length),("fitted",toJson true),
         ("included",toJson joined.isSome)])
       pure joined
     catch error =>
