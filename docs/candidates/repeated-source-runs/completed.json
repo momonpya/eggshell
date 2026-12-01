@@ -1,0 +1,347 @@
+{
+  "sourceRoot": "ffa5cecbb4afc34c9ce78e44a5aea587605485375c4a2f29b9aa48fcbc665cb5",
+  "skippedForUnverifiedDependencies": 0,
+  "topics": [
+    {
+      "topic": 1,
+      "runtimeSha256": "6c0126d30bad7edac907a8dab51db85c3f6d96397850899f97ab2bd189bb5773",
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "bodySha256": "686a5a6f012134e9aa12248dc1b3b1112bc02524705c95519575c47cbd64b5e5",
+      "actual": {
+        "delivered": 4,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "diagnostic": {
+        "allRepeated": {
+          "frameChars": 118897,
+          "represented": [
+            [
+              "tracked-input-language"
+            ],
+            [
+              "trailing-language-warning"
+            ]
+          ],
+          "rows": 2538
+        },
+        "bothWorks": {
+          "frameChars": 42495,
+          "represented": [
+            [
+              "trailing-language-warning"
+            ]
+          ],
+          "rows": 775
+        },
+        "gapsBetweenDeliveredRows": {
+          "frameChars": 34024,
+          "represented": [],
+          "rows": 690,
+          "withOriginalPacket": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        "runsWithBothWorks": {
+          "frameChars": 117038,
+          "represented": [
+            [
+              "tracked-input-language"
+            ],
+            [
+              "trailing-language-warning"
+            ]
+          ],
+          "rows": 2523
+        },
+        "undeliveredInMatchedRuns": {
+          "frameChars": 72598,
+          "represented": [],
+          "rows": 1529,
+          "withOriginalPacket": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        "wholeRuns": {
+          "frameChars": 117441,
+          "represented": [
+            [
+              "tracked-input-language"
+            ],
+            [
+              "trailing-language-warning"
+            ]
+          ],
+          "rows": 2526
+        },
+        "windowHits": {
+          "frameChars": 75623,
+          "represented": [
+            [
+              "tracked-input-language"
+            ],
+            [
+              "trailing-language-warning"
+            ]
+          ],
+          "rows": 1546
+        }
+      }
+    },
+    {
+      "topic": 2,
+      "runtimeSha256": "6c0126d30bad7edac907a8dab51db85c3f6d96397850899f97ab2bd189bb5773",
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "bodySha256": "f86ee5e7a85cd44929530eaf337b44141afc0873f5f4f0af3217ac6a615ce237",
+      "actual": {
+        "delivered": 7,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "diagnostic": {
+        "allRepeated": {
+          "frameChars": 118897,
+          "represented": [
+            [
+              "tracked-input-language"
+            ],
+            [
+              "mode-before-parse-and-config"
+            ],
+            [
+              "clang-cl-pass-through-reparse"
+            ],
+            [
+              "default-toolchain-selection"
+            ]
+          ],
+          "rows": 2538
+        },
+        "bothWorks": {
+          "frameChars": 40714,
+          "represented": [
+            [
+              "mode-before-parse-and-config"
+            ],
+            [
+              "clang-cl-pass-through-reparse"
+            ],
+            [
+              "default-toolchain-selection"
+            ]
+          ],
+          "rows": 736
+        },
+        "gapsBetweenDeliveredRows": {
+          "frameChars": 37228,
+          "represented": [],
+          "rows": 753,
+          "withOriginalPacket": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        "runsWithBothWorks": {
+          "frameChars": 113287,
+          "represented": [
+            [
+              "tracked-input-language"
+            ],
+            [
+              "mode-before-parse-and-config"
+            ],
+            [
+              "clang-cl-pass-through-reparse"
+            ],
+            [
+              "default-toolchain-selection"
+            ]
+          ],
+          "rows": 2424
+        },
+        "undeliveredInMatchedRuns": {
+          "frameChars": 62705,
+          "represented": [],
+          "rows": 1324,
+          "withOriginalPacket": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        "wholeRuns": {
+          "frameChars": 117117,
+          "represented": [
+            [
+              "tracked-input-language"
+            ],
+            [
+              "mode-before-parse-and-config"
+            ],
+            [
+              "clang-cl-pass-through-reparse"
+            ],
+            [
+              "default-toolchain-selection"
+            ]
+          ],
+          "rows": 2525
+        },
+        "windowHits": {
+          "frameChars": 76017,
+          "represented": [
+            [
+              "tracked-input-language"
+            ],
+            [
+              "mode-before-parse-and-config"
+            ],
+            [
+              "clang-cl-pass-through-reparse"
+            ],
+            [
+              "default-toolchain-selection"
+            ]
+          ],
+          "rows": 1527
+        }
+      }
+    },
+    {
+      "topic": 3,
+      "runtimeSha256": "6c0126d30bad7edac907a8dab51db85c3f6d96397850899f97ab2bd189bb5773",
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "bodySha256": "7abe96131eee095003a17c939364cb7683aef3081fabf4d73cb0887c9297905b",
+      "actual": {
+        "delivered": 7,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "diagnostic": {
+        "allRepeated": {
+          "frameChars": 118897,
+          "represented": [
+            [
+              "default-toolchain-selection"
+            ],
+            [
+              "syntax-only-compile-cutoff"
+            ],
+            [
+              "trailing-language-warning"
+            ]
+          ],
+          "rows": 2538
+        },
+        "bothWorks": {
+          "frameChars": 41067,
+          "represented": [],
+          "rows": 739
+        },
+        "gapsBetweenDeliveredRows": {
+          "frameChars": 38550,
+          "represented": [],
+          "rows": 806,
+          "withOriginalPacket": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        "runsWithBothWorks": {
+          "frameChars": 114583,
+          "represented": [
+            [
+              "default-toolchain-selection"
+            ],
+            [
+              "syntax-only-compile-cutoff"
+            ],
+            [
+              "trailing-language-warning"
+            ]
+          ],
+          "rows": 2454
+        },
+        "undeliveredInMatchedRuns": {
+          "frameChars": 63105,
+          "represented": [],
+          "rows": 1336,
+          "withOriginalPacket": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        "wholeRuns": {
+          "frameChars": 117117,
+          "represented": [
+            [
+              "default-toolchain-selection"
+            ],
+            [
+              "syntax-only-compile-cutoff"
+            ],
+            [
+              "trailing-language-warning"
+            ]
+          ],
+          "rows": 2525
+        },
+        "windowHits": {
+          "frameChars": 78508,
+          "represented": [
+            [
+              "default-toolchain-selection"
+            ],
+            [
+              "syntax-only-compile-cutoff"
+            ],
+            [
+              "trailing-language-warning"
+            ]
+          ],
+          "rows": 1574
+        }
+      }
+    }
+  ]
+}

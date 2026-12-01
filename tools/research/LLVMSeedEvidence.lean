@@ -2,6 +2,7 @@ import Eggshell.SynapseLive
 import Eggshell.CanonicalSourceCache
 import Eggshell.CanonicalSourceDelivery
 import tools.SourceWindow
+import tools.research.RepeatedSourceRuns
 import tools.research.OriginalEvidence
 import tools.research.StudyAccounting
 
@@ -161,9 +162,8 @@ private def fileIndexCoverage (root report : FilePath) : IO Unit := do
     ("payloadSha256",toJson ready.metadata.payload),("topics",toJson topics)]).compress
 
 
-private def traceWindowStage (slots : Array (String × Array Nat)) (docs : Std.HashMap String Document)
-    (ids : Std.HashMap String Original) (registry : CanonicalSource.Registry)
-    (frozen : RequiredDelivery.Frozen) : IO Json := do
+private def projectWindows (slots : Array (String × Array Nat)) (docs : Std.HashMap String Document)
+    (ids : Std.HashMap String Original) : IO (Array Range) := do
   let mut ranges := #[]
   for (owner,indices) in slots do
     let some doc := docs[owner]? | throw (IO.userError "unknown vector-window owner")
@@ -175,7 +175,12 @@ private def traceWindowStage (slots : Array (String × Array Nat)) (docs : Std.H
       if let some span := SourceWindow.project sourceLength prefixChars index then
         let some original := ids[owner]? | throw (IO.userError "window has no original bytes")
         ranges := ranges.push (Range.original original span.first span.last)
-  let raw := compactRanges ranges
+  return compactRanges ranges
+
+private def traceWindowStage (slots : Array (String × Array Nat)) (docs : Std.HashMap String Document)
+    (ids : Std.HashMap String Original) (registry : CanonicalSource.Registry)
+    (frozen : RequiredDelivery.Frozen) : IO Json := do
+  let raw ← projectWindows slots docs ids
   let touches := fun (r : Range) => raw.any (fun p => p.subject == r.subject && p.first ≤ r.last && r.first ≤ p.last)
   let mut units := #[]
   for unit in frozen.units do
@@ -319,6 +324,52 @@ private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := f
   result.set (presented body docs reads)
 
 def main (args : List String) : IO Unit := do
+  if let ["repeated-runs",trial,report,workspace] := args then
+    let root := FilePath.mk trial
+    let source ← DB.PageMap.pin (root / "work.egg")
+    let audit ← jsonFile (.mk report)
+    require (audit.getObjValD "head" == toJson source.head) "foreign frozen evidence"
+    let some ready ← CanonicalSource.Cache.openShared? source | throw (IO.userError "unavailable source index")
+    let (docs,reads) ← originalDocuments source
+    let documents := Std.HashMap.ofList (docs.toList.map (fun doc => (doc.owner,doc)))
+    let identities := Std.HashMap.ofList (docs.toList.filterMap fun d => d.source.map fun raw =>
+      (d.owner,ObservationContext.originalSubject d.work raw))
+    let mut topics := #[]
+    for topic in ← IO.ofExcept (audit.getObjValAs? (Array Json) "topics") do
+      let n ← IO.ofExcept (topic.getObjValAs? Nat "topic")
+      let frozen ← IO.ofExcept (topic.getObjValAs? RequiredDelivery.Frozen "items")
+      let result ← jsonFile (root / s!"probe-{n}.json")
+      let digest ← IO.ofExcept (result.getObjValAs? String "runtimeSha256")
+      let cell := root / digest / s!"probe-{n}-0"
+      let mut captures := #[]
+      for entry in ← (cell / "reader/receipts").readDir do
+        if !(← (entry.path / "window-evidence.json").pathExists) then continue
+        let published := (← jsonFile (entry.path / "published.json")).getObjValD "data"
+        let raw ← IO.ofExcept (published.getObjValAs? String "output")
+        let body ← IO.ofExcept ((← IO.ofExcept (Json.parse raw)).getObjValD "hookSpecificOutput" |>.getObjValAs? String "additionalContext")
+        require (published.getObjValD "sha256" == toJson (Sha256.hex raw.toUTF8) &&
+          result.getObjValD "bodySha256" == toJson (Sha256.hex body.toUTF8)) "foreign published hook"
+        let trace ← jsonFile (entry.path / "window-evidence.json")
+        require (trace.getObjValD "receipt" == toJson entry.fileName &&
+          result.getObjValD "sourceRoot" == toJson (source.head.root.map (·.checksum)) &&
+          result.getObjValD "topic" == toJson n) "unrelated window receipt"
+        let data := trace.getObjValD "data"
+        require (data.getObjValD "publications" == toJson #[source.head.root.map (·.checksum)]) "foreign window source"
+        let slots ← IO.ofExcept (data.getObjValAs? (Array (String × Array Nat)) "renderer")
+        let shown := presented body docs reads
+        let observations ← IO.ofExcept (topic.getObjValAs? (Array Json) "bindings")
+        let requiredReads ← observations.mapM fun o => IO.ofExcept (o.getObjValAs? Read "read")
+        let delivered := shown.ranges ++ ((reads ++ requiredReads).filter (fun r => shown.coversBinding r.binding)).map (·.source)
+        require (toJson (RequiredDelivery.assess frozen delivered) == result.getObjValD "coverage") "different original evidence in packet"
+        captures := captures.push (← projectWindows slots documents identities, shown, delivered)
+      let #[(ranges,shown,delivered)] := captures | throw (IO.userError "ambiguous window receipt")
+      let bySubject := ranges.foldl (fun m r => m.insert r.subject ((m.getD r.subject #[]).push r))
+        ({} : RepeatedSourceRuns.Windows)
+      topics := topics.push (frozen,bySubject,shown,delivered)
+    let data ← RepeatedSourceRuns.audit docs ready.registry (.mk workspace) topics
+    require ((← DB.PageMap.pin (root / "work.egg")).head == source.head) "publication changed during audit"
+    IO.println ((data.setObjVal! "sourceRoot" (toJson (source.head.root.map (·.checksum)))).compress)
+    return
   if let ["window-trace",trial,report,cell] := args then
     return ← fileDeliveryTrace (.mk trial) (.mk report) (.mk cell) true
   if let ["packet-witness",trial,cellPath] := args then
