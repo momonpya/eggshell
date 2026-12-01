@@ -148,3 +148,6 @@ lean_exe frozen_synaptic_evidence where
 
 lean_exe shared_claim_evidence where
   root := `tools.research.SharedClaimEvidence
+
+lean_exe selector_range_audit where
+  root := `tools.research.SelectorRangeAudit

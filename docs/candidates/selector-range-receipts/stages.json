@@ -1,0 +1,411 @@
+[
+  {
+    "topic": 1,
+    "selected": {
+      "gaps": [
+        {
+          "missingFileLines": [
+            [
+              128,
+              137
+            ]
+          ],
+          "items": [
+            "input-language-predicate"
+          ]
+        }
+      ],
+      "coverage": {
+        "targetPercent": 98,
+        "targetMet": false,
+        "missing": [
+          [
+            "input-language-predicate"
+          ]
+        ],
+        "initiallyUnavailable": [],
+        "eligible": 5,
+        "delivered": 4
+      }
+    },
+    "offered": {
+      "gaps": [],
+      "coverage": {
+        "targetPercent": 98,
+        "targetMet": true,
+        "missing": [],
+        "initiallyUnavailable": [],
+        "eligible": 5,
+        "delivered": 5
+      }
+    },
+    "familyCount": 68,
+    "delivered": {
+      "gaps": [
+        {
+          "missingFileLines": [
+            [
+              128,
+              137
+            ]
+          ],
+          "items": [
+            "input-language-predicate"
+          ]
+        }
+      ],
+      "coverage": {
+        "targetPercent": 98,
+        "targetMet": false,
+        "missing": [
+          [
+            "input-language-predicate"
+          ]
+        ],
+        "initiallyUnavailable": [],
+        "eligible": 5,
+        "delivered": 4
+      }
+    },
+    "cited": {
+      "gaps": [
+        {
+          "missingFileLines": [
+            [
+              137,
+              137
+            ]
+          ],
+          "items": [
+            "input-language-predicate"
+          ]
+        }
+      ],
+      "coverage": {
+        "targetPercent": 98,
+        "targetMet": false,
+        "missing": [
+          [
+            "input-language-predicate"
+          ]
+        ],
+        "initiallyUnavailable": [],
+        "eligible": 5,
+        "delivered": 4
+      }
+    },
+    "bodySha256": "3978b9f9b0d59ee5c67d37cd331fe281f05a4e491ce1fff6af4cff119c28b675",
+    "admitted": {
+      "gaps": [],
+      "coverage": {
+        "targetPercent": 98,
+        "targetMet": true,
+        "missing": [],
+        "initiallyUnavailable": [],
+        "eligible": 5,
+        "delivered": 5
+      }
+    }
+  },
+  {
+    "topic": 2,
+    "selected": {
+      "gaps": [
+        {
+          "missingFileLines": [
+            [
+              7101,
+              7103
+            ]
+          ],
+          "items": [
+            "toolchain-cache-key"
+          ]
+        },
+        {
+          "missingFileLines": [
+            [
+              1483,
+              1488
+            ]
+          ],
+          "items": [
+            "clang-cl-pass-through-reparse"
+          ]
+        }
+      ],
+      "coverage": {
+        "targetPercent": 98,
+        "targetMet": false,
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "clang-cl-pass-through-reparse"
+          ]
+        ],
+        "initiallyUnavailable": [],
+        "eligible": 7,
+        "delivered": 5
+      }
+    },
+    "offered": {
+      "gaps": [],
+      "coverage": {
+        "targetPercent": 98,
+        "targetMet": true,
+        "missing": [],
+        "initiallyUnavailable": [],
+        "eligible": 7,
+        "delivered": 7
+      }
+    },
+    "familyCount": 68,
+    "delivered": {
+      "gaps": [
+        {
+          "missingFileLines": [
+            [
+              7101,
+              7103
+            ]
+          ],
+          "items": [
+            "toolchain-cache-key"
+          ]
+        },
+        {
+          "missingFileLines": [
+            [
+              1483,
+              1488
+            ]
+          ],
+          "items": [
+            "clang-cl-pass-through-reparse"
+          ]
+        }
+      ],
+      "coverage": {
+        "targetPercent": 98,
+        "targetMet": false,
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "clang-cl-pass-through-reparse"
+          ]
+        ],
+        "initiallyUnavailable": [],
+        "eligible": 7,
+        "delivered": 5
+      }
+    },
+    "cited": {
+      "gaps": [
+        {
+          "missingFileLines": [
+            [
+              1463,
+              1463
+            ]
+          ],
+          "items": [
+            "mode-before-parse-and-config"
+          ]
+        },
+        {
+          "missingFileLines": [
+            [
+              2570,
+              2573
+            ]
+          ],
+          "items": [
+            "dumpmachine-reports-toolchain-triple"
+          ]
+        }
+      ],
+      "coverage": {
+        "targetPercent": 98,
+        "targetMet": false,
+        "missing": [
+          [
+            "mode-before-parse-and-config"
+          ],
+          [
+            "dumpmachine-reports-toolchain-triple"
+          ]
+        ],
+        "initiallyUnavailable": [],
+        "eligible": 7,
+        "delivered": 5
+      }
+    },
+    "bodySha256": "1d75161475b0c0608a2e488e08e2dc889cba1fe0da74e1fa7abb8af569d1d21e",
+    "admitted": {
+      "gaps": [],
+      "coverage": {
+        "targetPercent": 98,
+        "targetMet": true,
+        "missing": [],
+        "initiallyUnavailable": [],
+        "eligible": 7,
+        "delivered": 7
+      }
+    }
+  },
+  {
+    "topic": 3,
+    "selected": {
+      "gaps": [
+        {
+          "missingFileLines": [
+            [
+              7101,
+              7103
+            ]
+          ],
+          "items": [
+            "toolchain-cache-key"
+          ]
+        },
+        {
+          "missingFileLines": [
+            [
+              362,
+              371
+            ]
+          ],
+          "items": [
+            "syntax-only-compile-cutoff"
+          ]
+        }
+      ],
+      "coverage": {
+        "targetPercent": 98,
+        "targetMet": false,
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "syntax-only-compile-cutoff"
+          ]
+        ],
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action",
+          "frontend-job-construction"
+        ],
+        "eligible": 5,
+        "delivered": 3
+      }
+    },
+    "offered": {
+      "gaps": [],
+      "coverage": {
+        "targetPercent": 98,
+        "targetMet": true,
+        "missing": [],
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action",
+          "frontend-job-construction"
+        ],
+        "eligible": 5,
+        "delivered": 5
+      }
+    },
+    "familyCount": 68,
+    "delivered": {
+      "gaps": [
+        {
+          "missingFileLines": [
+            [
+              7101,
+              7103
+            ]
+          ],
+          "items": [
+            "toolchain-cache-key"
+          ]
+        },
+        {
+          "missingFileLines": [
+            [
+              362,
+              371
+            ]
+          ],
+          "items": [
+            "syntax-only-compile-cutoff"
+          ]
+        }
+      ],
+      "coverage": {
+        "targetPercent": 98,
+        "targetMet": false,
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "syntax-only-compile-cutoff"
+          ]
+        ],
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action",
+          "frontend-job-construction"
+        ],
+        "eligible": 5,
+        "delivered": 3
+      }
+    },
+    "cited": {
+      "gaps": [
+        {
+          "missingFileLines": [
+            [
+              360,
+              371
+            ]
+          ],
+          "items": [
+            "syntax-only-compile-cutoff"
+          ]
+        }
+      ],
+      "coverage": {
+        "targetPercent": 98,
+        "targetMet": false,
+        "missing": [
+          [
+            "syntax-only-compile-cutoff"
+          ]
+        ],
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action",
+          "frontend-job-construction"
+        ],
+        "eligible": 5,
+        "delivered": 4
+      }
+    },
+    "bodySha256": "a2778940adb140b253f76a006e010297661a0ab1a22f942631b5a308486f4d49",
+    "admitted": {
+      "gaps": [],
+      "coverage": {
+        "targetPercent": 98,
+        "targetMet": true,
+        "missing": [],
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action",
+          "frontend-job-construction"
+        ],
+        "eligible": 5,
+        "delivered": 5
+      }
+    }
+  }
+]
