@@ -1,0 +1,103 @@
+{
+  "repetition": 0,
+  "pass": 2,
+  "topic": 1,
+  "sourceRoot": "8a718e4d2ea30ca76b34e5a503bad7fad540dbf4daaefad937e6f6f1d90ac9e3",
+  "inputRevision": 104,
+  "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+  "model": "gpt-5.6-luna",
+  "reasoning": "xhigh",
+  "fresh": {
+    "total": {
+      "cachedInputTokens": 2971392,
+      "inputTokens": 3295250,
+      "outputTokens": 20169,
+      "reasoningOutputTokens": 11512,
+      "totalTokens": 3315419
+    },
+    "observedInclusiveTokens": 3315419,
+    "hookCount": 0,
+    "hookFailures": [],
+    "terminalStatus": "completed",
+    "answerSha256": "0a0ec200926f756341b9bac154b08792c855375c6fe5b323379bb0f94a6c465c",
+    "protocolPassed": true
+  },
+  "development": {
+    "total": {
+      "cachedInputTokens": 170752,
+      "inputTokens": 219536,
+      "outputTokens": 4430,
+      "reasoningOutputTokens": 3029,
+      "totalTokens": 223966
+    },
+    "observedInclusiveTokens": 223966,
+    "hookCount": 11,
+    "hookFailures": [],
+    "terminalStatus": "completed",
+    "answerSha256": "9b8668438c52871eebd441c4b7d770a7145e5d9fc8a5274eb65104029be574f2",
+    "protocolPassed": true,
+    "initialBodyMatched": true,
+    "firstHook": {
+      "bytes": 95922,
+      "elapsedMs": 11364,
+      "event": "userPromptSubmit",
+      "sha256": "9d6b1042c170a6470ad59d1be7d7696f3cd6e12384bb8515cce629977303e0dc",
+      "status": "completed"
+    },
+    "initialEvidence": {
+      "delivered": 3,
+      "eligible": 5,
+      "initiallyUnavailable": [],
+      "missing": [
+        [
+          "input-language-predicate"
+        ],
+        [
+          "trailing-language-warning"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "runtimeSha256": "fafae7b8820d9ced2e4598a5b25ed1297da98b4b8dd1dcc0cf7188071ba27efc"
+  },
+  "candidate": {
+    "total": {
+      "cachedInputTokens": 139264,
+      "inputTokens": 191378,
+      "outputTokens": 7824,
+      "reasoningOutputTokens": 6262,
+      "totalTokens": 199202
+    },
+    "observedInclusiveTokens": 199202,
+    "hookCount": 23,
+    "hookFailures": [],
+    "terminalStatus": "completed",
+    "answerSha256": "386404983a62a4def61a9aba9dfbdd218340a133e6e46c02d23bb26b1e50c278",
+    "protocolPassed": true,
+    "initialBodyMatched": true,
+    "firstHook": {
+      "bytes": 113481,
+      "elapsedMs": 12100,
+      "event": "userPromptSubmit",
+      "sha256": "e76c1266325ff2556709968c15d041ec2033cd12235fbd7459d271de4935fbb1",
+      "status": "completed"
+    },
+    "initialEvidence": {
+      "delivered": 5,
+      "eligible": 5,
+      "initiallyUnavailable": [],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "runtimeSha256": "3e97d0ff7aa1716da57fef7a8d9a6d5ef700642fbd2c9fe0d646480d4ea8246e"
+  },
+  "developmentReductionVsFreshPercent": 93.24471507221259,
+  "completedAttemptReductionVsFreshPercent": 93.99164932094556,
+  "completedAttemptReductionVsDevelopmentPercent": 11.057035442879727,
+  "candidateAllAttemptsMinimum": 481047,
+  "candidateAllAttemptsFinalKnown": false,
+  "candidateReductionVsFreshUpperBoundPercent": 85.49061219713104,
+  "candidateReductionVsDevelopmentUpperBoundPercent": -114.78572640490073
+}
