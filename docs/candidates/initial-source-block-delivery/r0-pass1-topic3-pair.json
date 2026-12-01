@@ -1,0 +1,111 @@
+{
+  "repetition": 0,
+  "pass": 1,
+  "topic": 3,
+  "sourceRoot": "fc30f4d5f38dc4463b5759e9d9f93c34083914f848229fd46f53215b1814d4b3",
+  "inputRevision": 87,
+  "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+  "model": "gpt-5.6-luna",
+  "reasoning": "xhigh",
+  "fresh": {
+    "total": {
+      "cachedInputTokens": 4357120,
+      "inputTokens": 4573600,
+      "outputTokens": 18034,
+      "reasoningOutputTokens": 8560,
+      "totalTokens": 4591634
+    },
+    "observedInclusiveTokens": 4591634,
+    "hookCount": 0,
+    "hookFailures": [],
+    "terminalStatus": "completed",
+    "answerSha256": "97b31cde436ece794c6bca8d86ccda8e00c3f6bd83e7104f7d957b1456fdcd70",
+    "protocolPassed": true
+  },
+  "development": {
+    "total": {
+      "cachedInputTokens": 1304064,
+      "inputTokens": 1466032,
+      "outputTokens": 14758,
+      "reasoningOutputTokens": 9031,
+      "totalTokens": 1480790
+    },
+    "observedInclusiveTokens": 1480790,
+    "hookCount": 77,
+    "hookFailures": [],
+    "terminalStatus": "completed",
+    "answerSha256": "695b97a867dea53bd2d3fed33f6ed979700668a824d07294c0cfb77b55795f92",
+    "protocolPassed": true,
+    "initialBodyMatched": true,
+    "firstHook": {
+      "bytes": 99911,
+      "elapsedMs": 9247,
+      "event": "userPromptSubmit",
+      "sha256": "4fd6619d0026d55f55ed43867235c6376ace5306a3855e9f59da25638ff55209",
+      "status": "completed"
+    },
+    "initialEvidence": {
+      "delivered": 1,
+      "eligible": 5,
+      "initiallyUnavailable": [
+        "syntax-only-no-output-action",
+        "frontend-job-construction"
+      ],
+      "missing": [
+        [
+          "toolchain-cache-key"
+        ],
+        [
+          "complete-hlsl-branch-scope"
+        ],
+        [
+          "default-toolchain-selection"
+        ],
+        [
+          "trailing-language-warning"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "runtimeSha256": "fafae7b8820d9ced2e4598a5b25ed1297da98b4b8dd1dcc0cf7188071ba27efc"
+  },
+  "candidate": {
+    "total": {
+      "cachedInputTokens": 1417856,
+      "inputTokens": 1541805,
+      "outputTokens": 13171,
+      "reasoningOutputTokens": 8041,
+      "totalTokens": 1554976
+    },
+    "observedInclusiveTokens": 1554976,
+    "hookCount": 35,
+    "hookFailures": [],
+    "terminalStatus": "completed",
+    "answerSha256": "e1ac9bf834a362a7a59e3bacf21fde0fed50071ed8df7886b05c5bf5ea295125",
+    "protocolPassed": true,
+    "initialBodyMatched": true,
+    "firstHook": {
+      "bytes": 113100,
+      "elapsedMs": 9919,
+      "event": "userPromptSubmit",
+      "sha256": "6db8466cd0746410917c001ad3cd69659d69ea1c5a5fce3d1689d04ce30f5957",
+      "status": "completed"
+    },
+    "initialEvidence": {
+      "delivered": 5,
+      "eligible": 5,
+      "initiallyUnavailable": [
+        "syntax-only-no-output-action",
+        "frontend-job-construction"
+      ],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "runtimeSha256": "3e97d0ff7aa1716da57fef7a8d9a6d5ef700642fbd2c9fe0d646480d4ea8246e"
+  },
+  "reductionPercent": 66.1345830264346,
+  "candidateReductionVsDevelopmentPercent": -5.00989336772939,
+  "developmentReductionVsFreshPercent": 67.75026058261614
+}
