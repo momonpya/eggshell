@@ -1,5 +1,6 @@
 import tools.research.RepeatedSourceRuns
 import tools.research.RawPacketFit
+import tools.research.RegionSimilarity
 
 namespace Eggshell.Research.WitnessedFileCover
 open Lean System Synapses Extraction CanonicalSource
@@ -131,10 +132,16 @@ private def crossBoundaryFit (packets : Array RegionPacket) (docs : Array Docume
     throw (IO.userError "region union failed independent original-byte verification")
   return checked.setObjVal! "regionCount" (toJson pieces.size)
 
-def audit (docs : Array Document) (reads : Array Read) (actual : Array Range)
-    (frozen : RequiredDelivery.Frozen) (workspace : FilePath) (receipt : Json) (ordinary : String) : IO Json := do
+private structure Domain where
+  file : File
+  page : Page
+  runs : Array (Array RepeatedSourceRuns.Row)
+  files : Nat
+  skipped : Nat
+
+private def domain (docs : Array Document) (workspace : FilePath)
+    (windows : Std.HashMap String (Array (Nat × Nat × Nat))) : IO Domain := do
   let (runs,skipped) ← RepeatedSourceRuns.runs docs none workspace
-  let windows ← rankedWindows docs receipt
   let mut pages : Std.HashMap File Page := {}
   for (run,runId) in runs.toList.zipIdx do
     let mut next : Option (Nat × Suffix) := none
@@ -161,6 +168,26 @@ def audit (docs : Array Document) (reads : Array Read) (actual : Array Range)
     if fa.relative != fb.relative then fa.relative < fb.relative else
     if fa.fingerprint != fb.fingerprint then fa.fingerprint < fb.fingerprint else fa.bytes < fb.bytes
   let some (file,page) := ranked[0]? | throw (IO.userError "no observed file coverage")
+  return ⟨file,page,runs,pages.size,skipped⟩
+
+private def passages (workspace : FilePath) (file : File) (rs : Array Region) :
+    IO (Array RegionSimilarity.Passage) := do
+  let image ← OriginalEvidence.load workspace file
+  let lines := (image.text.splitOn "\n").toArray
+  rs.mapM fun r => do
+    unless 0 < r.first && r.first ≤ r.last && r.last ≤ lines.size do throw (IO.userError "range outside verified image")
+    return ⟨r.first,r.last,String.intercalate "\n" (lines.extract (r.first-1) r.last).toList⟩
+
+def scoreSource (docs : Array Document) (workspace prefixPath lease : FilePath) (qs : Array String) : IO Json := do
+  let d ← domain docs workspace {}
+  let rs := (regions d.page).qsort (fun a b => a.first < b.first)
+  let result ← RegionSimilarity.score prefixPath lease (← passages workspace d.file rs) qs
+  return result.setObjVal! "file" (toJson d.file)
+
+def audit (docs : Array Document) (reads : Array Read) (actual : Array Range)
+    (frozen : RequiredDelivery.Frozen) (workspace : FilePath) (receipt : Json) (ordinary : String)
+    (direct : Option (Json × String) := none) : IO Json := do
+  let ⟨file,page,runs,fileCount,skipped⟩ ← domain docs workspace (← rankedWindows docs receipt)
   let mut cursor := 0
   let mut taken := 0
   let mut selected : Std.HashMap String (Array Range) := {}
@@ -173,7 +200,18 @@ def audit (docs : Array Document) (reads : Array Read) (actual : Array Range)
   let body ← IO.ofExcept (RawPacketFit.renderOriginals docs selected)
   let bindings := fun (table : Std.HashMap String (Array Range)) => table.toArray.flatMap fun (owner,rs) => rs.map (owner,·)
   let unlimited ← scoredPacket body docs reads (bindings selected) actual frozen
-  let sorted := regions page
+  let mut sorted := regions page
+  if let some (stored,question) := direct then
+    unless stored.getObjValD "file" == toJson file && stored.getObjValD "contract" == toJson SearchProvider.encoderContract do
+      throw (IO.userError "foreign source or encoder")
+    let scores := (((stored.getObjValD "byQuery").getObjValD question).getObjValD "scores")
+    unless (← IO.ofExcept scores.getObj?).size == sorted.size do throw (IO.userError "unexpected source score domain")
+    let texts ← passages workspace file sorted
+    let ranked ← (sorted.zip texts).zipIdx.mapM fun ((region,input),i) => do
+      let v ← IO.ofExcept (scores.getObjVal? input.key >>= SearchProvider.number)
+      unless v.isFinite do throw (IO.userError "nonfinite source score")
+      return (region,v,i)
+    sorted := (ranked.qsort fun a b => if a.2.1 == b.2.1 then a.2.2 < b.2.2 else a.2.1 > b.2.1).map (·.1)
   let packets ← sorted.mapM fun region => do
     let chosen ← IO.ofExcept (clip region page runs)
     let text ← IO.ofExcept (RawPacketFit.renderOriginals docs chosen)
@@ -217,7 +255,7 @@ def audit (docs : Array Document) (reads : Array Read) (actual : Array Range)
       let both ← scoredPacket (ordinary ++ text) docs reads expected #[] frozen
       score := score.setObjVal! "pairedBody" both
     budgets := budgets.push (score.setObjVal! "budget" (toJson budget) |>.setObjVal! "selectedRegions" (toJson chunks.size))
-  return unlimited.setObjVal! "file" (toJson file) |>.setObjVal! "observedFiles" (toJson pages.size)
+  return unlimited.setObjVal! "file" (toJson file) |>.setObjVal! "observedFiles" (toJson fileCount)
     |>.setObjVal! "distinctWorks" (toJson page.works.size) |>.setObjVal! "skippedOwners" (toJson skipped)
     |>.setObjVal! "distinctLines" (toJson taken) |>.setObjVal! "regions" (toJson sorted.size)
     |>.setObjVal! "ranked" (toJson budgets) |>.setObjVal! "wholeRegionOracle" oracle

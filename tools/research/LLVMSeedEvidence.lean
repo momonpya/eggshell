@@ -281,7 +281,7 @@ private def alignmentDomain (source : DB.PageMap.Snapshot) (receipt : Json)
 private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := false) (alignment : Bool := false)
     (edgeWorkspace : Option FilePath := none) (middle : Bool := false)
     (operationChannel : Option ConsumerAliasRows.Channel := none) (consumerResults := false)
-    (fileCover : Option FilePath := none) : IO Unit := do
+    (fileCover : Option FilePath := none) (sourceRanking : Option FilePath := none) : IO Unit := do
   let source ← DB.PageMap.pin (root / "work.egg")
   let audit ← jsonFile report
   require (audit.getObjValD "head" == toJson source.head) "frozen evidence belongs to another publication"
@@ -330,7 +330,11 @@ private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := f
   require (toJson (RequiredDelivery.assess frozen delivered) == result.getObjValD "coverage") "delivery replay differs"
   if let some workspace := fileCover then
     require (windowReceipt.getObjValD "publications" == toJson #[source.head.root.map (·.checksum)]) "foreign window publication"
-    let report ← WitnessedFileCover.audit docs reads delivered frozen workspace windowReceipt body
+    let scores ← sourceRanking.mapM fun path => do
+      let data ← jsonFile path
+      require (data.getObjValD "sourceRoot" == result.getObjValD "sourceRoot") "foreign score publication"
+      return (data,← IO.ofExcept (result.getObjValAs? String "promptSha256"))
+    let report ← WitnessedFileCover.audit docs reads delivered frozen workspace windowReceipt body scores
     require ((← DB.PageMap.pin (root / "work.egg")).head == source.head) "source changed during file audit"
     IO.println (Json.mkObj [("topic",result.getObjValD "topic"),("actual",result.getObjValD "coverage"),
       ("sourceRoot",result.getObjValD "sourceRoot"),("bodySha256",result.getObjValD "bodySha256"),("fileCover",report)]).compress
@@ -432,6 +436,19 @@ private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := f
   result.set (presented body docs reads)
 
 def main (args : List String) : IO Unit := do
+  if let "score-regions" :: trial :: workspace :: queryFiles := args then
+    require (!queryFiles.isEmpty) "expected one or more inquiry files"
+    let root := FilePath.mk trial
+    let snapshot ← DB.PageMap.pin (root / "work.egg")
+    let (docs,_) ← originalDocuments snapshot
+    let scores ← WitnessedFileCover.scoreSource docs (.mk workspace) (root / "prefix") (root / "region-encoder.lease")
+      (← queryFiles.toArray.mapM (fun file => IO.FS.readFile (.mk file)))
+    require ((← DB.PageMap.pin (root / "work.egg")).head == snapshot.head) "source changed during scoring"
+    IO.println ((scores.setObjVal! "sourceRoot" (toJson (snapshot.head.root.map (·.checksum)))).compress)
+    return
+  if let ["scored-file-cover",trial,report,cell,workspace,scores] := args then
+    return ← fileDeliveryTrace (.mk trial) (.mk report) (.mk cell) true (fileCover := some (.mk workspace))
+      (sourceRanking := some (.mk scores))
   if let ["raw-fit",trial,report] := args then
     let root := FilePath.mk trial
     let snapshot ← DB.PageMap.pin (root / "work.egg")
