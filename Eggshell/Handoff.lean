@@ -34,6 +34,7 @@ public import Eggshell.CompletedAuthority
 public import Eggshell.SynapseTransport
 public import Eggshell.ConsumedWindows
 public import Eggshell.ObservedInputContrast
+public import Eggshell.CrossCaseContrast
 public import Eggshell.ConsumerAliasRows
 public import Eggshell.SynapseBundles
 public import Eggshell.ObservedBlockOffers
@@ -8010,7 +8011,14 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     let pair ← Synapses.ObservedInputContrast.lookup source.synaptic synapticOwners advisoryExcluded (meaningQuery.getD current)
     Receipt.observe source.receipt "observed-input-contrast" (Json.mkObj [
       ("admittedOwners",toJson synapticOwners.size),("pair",toJson (pair.map fun (a,b) => (relationKey a,relationKey b)))])
-    pure pair
+    if pair.isNone && (← IO.getEnv "EGGSHELL_CROSS_CASE") == some "1" then
+      let decision ← Synapses.CrossCaseContrast.lookup source.synaptic synapticOwners advisoryExcluded nominationRanking (meaningQuery.getD current)
+      Receipt.observe source.receipt "cross-case-contrast" (Json.mkObj [("plausible",toJson decision.plausible),
+        ("nominated",toJson decision.nominated),("distinctive",toJson decision.distinctive),
+        ("example",toJson decision.historyOwner),("reason",toJson decision.reason),
+        ("pair",toJson (decision.pair.map fun (a,b) => (relationKey a,relationKey b)))])
+      pure decision.pair
+    else pure pair
     else pure none
   let render := fun chars byteBudget => renderAutomatic staged chars current delivered enforce stagedVisible discovery
     ⟨extraction, rfl⟩

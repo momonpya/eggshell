@@ -195,3 +195,6 @@ lean_exe prepare_middle_ranges where
 
 lean_exe observed_contrast_trial where
   root := `tools.research.ObservedContrastTrial
+
+lean_exe contrast_reach where
+  root := `tools.research.ContrastReach

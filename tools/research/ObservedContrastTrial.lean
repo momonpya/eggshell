@@ -1,6 +1,7 @@
 import Eggshell.SynapseBuild
 import Eggshell.SynapseUsage
 import Eggshell.ObservedInputContrast
+import Eggshell.CrossCaseContrast
 import Eggshell.Persistence
 
 open Lean System Eggshell Eggshell.Synapses Eggshell.Synapses.Extraction
@@ -61,7 +62,8 @@ def Trial.call (t : Trial) (args : Array String) (payload := "") : IO String := 
     env := #[("EGGSHELL_PREFIX",some install.toString),("EGGSHELL_PROFILE",some "trial"),
       ("EGGSHELL_CONFIG",some (t.localDir / "config.toml").toString),("EGGSHELL_DATA_ROOT",some t.dataDir.toString),
       ("HF_HUB_OFFLINE",some "1"),("CODEX_THREAD_ID",none),("CODEX_TURN_ID",none),("PLUGIN_ROOT",none),
-      ("EGGSHELL_OBSERVED_INPUT_CONTRASTS",some (if t.arm.startsWith "contrast" then "1" else "0"))]} (some payload)
+      ("EGGSHELL_CROSS_CASE",some (if t.arm.startsWith "transfer" then "1" else "0")),
+      ("EGGSHELL_OBSERVED_INPUT_CONTRASTS",some (if t.arm.startsWith "contrast" || t.arm.startsWith "transfer" then "1" else "0"))]} (some payload)
   require (proc.exitCode == 0) s!"{args}: {proc.stderr}"
   return proc.stdout
 
@@ -74,11 +76,9 @@ def Trial.stop (t : Trial) : IO Unit := do
   discard <| t.call #["codex-daemon","shutdown"]
   discard <| t.call #["publication-control","shutdown"]
 
-def Trial.capture (t : Trial) (ops : Array Operation) : IO Unit := do
-  discard <| Persistence.ensureSnapshot t.db
-  let session := "pkg-capture"
+def Trial.captureTurn (t : Trial) (session prompt : String) (ops : Array Operation) : IO Unit := do
   discard <| t.hook session "SessionStart"
-  discard <| t.hook session "UserPromptSubmit" [("prompt","Record both library configurations for the installed packages.")]
+  discard <| t.hook session "UserPromptSubmit" [("prompt",toJson prompt)]
   for (op,i) in ops.zipIdx do
     let fields := [("tool_name",toJson "functions.exec_command"),("tool_use_id",toJson s!"pkg-{i}"),
       ("tool_input",Json.mkObj [("cmd",toJson op.command),("workdir",toJson (t.root / "site").toString)])]
@@ -169,10 +169,148 @@ def Trial.measure (t : Trial) (saved : Array Original) (qs : Array String) : IO 
     discard <| t.hook session "SessionEnd"
   require ((← DB.PageMap.pin t.db).head == snap.head) "reader changed the source"
 
+structure Question where
+  pkg : String
+  symptom : String
+  prompt : String
+  needed : List String
+  competing : List String
+  deriving FromJson, ToJson, Inhabited
+
+def siteQuestions : Array Question := Id.run do
+  let mut qs := #[]
+  for pkg in ["libpng16","libtiff-4","freetype2"] do
+    let links := ["--shared","--static"].map fun flag => s!"pkg-config {flag} --libs-only-l {pkg}"
+    let paths := ["--cflags-only-I","--libs-only-L"].map fun flag => s!"pkg-config {flag} {pkg}"
+    qs := qs.push ⟨pkg,"dependencies",s!"For {pkg}, deployment failed. The executable has undefined references on an offline system although it builds on the workstation. What observations in our investigation would distinguish missing dependencies?",links,paths⟩
+    qs := qs.push ⟨pkg,"directories",s!"For {pkg}, deployment failed. The SDK was relocated and its headers cannot be found on the target although it builds on the workstation. What observations would show where the build searched?",paths,links⟩
+    qs := qs.push ⟨pkg,"unspecified",s!"For {pkg}, deployment failed after a successful workstation build. What evidence do we have?",[],links++paths⟩
+  return qs
+
+private def historyA := "Deployment failed for libwebp. An offline executable reports undefined references. Inspect the transitive dependencies requested by our build."
+private def historyB := "Deployment failed for libgcrypt. The target toolchain was relocated and headers disappeared. Inspect the directories used to find compilation inputs and library files."
+
+private def caseOps (pkg : String) (dependencies : Bool) : Array (Array String) :=
+  if dependencies then #[#["--shared","--libs-only-l",pkg],#["--static","--libs-only-l",pkg]]
+  else #[#["--cflags-only-I",pkg],#["--libs-only-L",pkg]]
+
+private def freezeCases (root : FilePath) : IO Json := do
+  let mut args := caseOps "libwebp" true ++ caseOps "libgcrypt" false
+  for pkg in ["libpng16","libtiff-4","freetype2"] do args := args ++ caseOps pkg true ++ caseOps pkg false
+  let ops ← args.mapM fun a => return ({args := a, stdout := ← runPkg a (root / "site")} : Operation)
+  return Json.mkObj [("operations",toJson ops),("questions",toJson siteQuestions),
+    ("historicalPrompts",toJson [historyA,historyB]),
+    ("pkgConfigVersion",toJson (← runPkg #["--version"] (root / "site")).trimAscii.toString)]
+
+def Trial.caseMeasure (t : Trial) (saved : Array Original) (qs : Array Question) : IO Unit := do
+  let snap ← DB.PageMap.pin t.db
+  require ((← jsonFile (t.root / "head.json")) == toJson snap.head) "different publication"
+  for (q,i) in qs.zipIdx do
+    let session := s!"{t.arm}-{i}"
+    discard <| t.hook session "SessionStart"
+    let start ← IO.monoMsNow
+    let reply ← t.hook session "UserPromptSubmit" [("prompt",toJson q.prompt)]
+    let elapsed := (← IO.monoMsNow)-start
+    let trace ← t.receipt session reply
+    let body := ((reply.getObjValD "hookSpecificOutput").getObjValAs? String "additionalContext").toOption.getD ""
+    let packet := presented body (saved.map (·.doc)) #[]
+    let shown := saved.filter fun orig => !packet.uncertainOwners.contains orig.doc.owner &&
+      packet.bindings.any (fun (id,lo,hi) => id == orig.doc.owner && lo ≤ orig.first && orig.limit ≤ hi)
+    let commands := shown.map (·.op.command)
+    for item in q.needed ++ q.competing do
+      require ((saved.filter (·.op.command == item)).size == 1) "missing required or competing source"
+    let report := Json.mkObj [("arm",toJson t.arm),("package",toJson q.pkg),("symptom",toJson q.symptom),
+      ("promptDigest",toJson (Sha256.hex q.prompt.toUTF8)),("root",toJson (snap.head.root.map (·.checksum))),
+      ("required",toJson (q.needed.filter commands.contains)),("competing",toJson (q.competing.filter commands.contains)),
+      ("other",toJson (commands.filter fun cmd => !(q.needed ++ q.competing).contains cmd)),
+      ("ms",toJson elapsed),("bytes",toJson body.utf8ByteSize),("bodyDigest",toJson (Sha256.hex body.toUTF8)),
+      ("search",trace.getObjValD "trace"),("completed",trace.getObjValD "completed")]
+    IO.FS.writeFile (t.localDir / s!"{i}.json") report.compress
+    IO.FS.writeFile (t.localDir / s!"{i}.txt") body
+    IO.println s!"{q.pkg} {q.symptom} {q.needed.filter commands.contains |>.length}/{q.needed.length} competing={q.competing.filter commands.contains |>.length}, {elapsed} ms"
+    discard <| t.hook session "SessionEnd"
+  require ((← DB.PageMap.pin t.db).head == snap.head) "reader modified the source"
+
+private def sessions := ["previous-a","previous-b","target-inventory"]
+private def inventoryPrompt := "Record the installed package metadata requested for the component inventory."
+
+def Trial.queued (t : Trial) (session : String) : IO Nat := do
+  let mut count := 0
+  for kind in ["deferred","checkpoints"] do
+    let path := t.dataDir / "sessions" / session / kind
+    if ← path.pathExists then count := count + ((← path.readDir).filter (·.fileName.endsWith ".json")).size
+  return count
+
+def Trial.drainCases (t : Trial) : IO Unit := do
+  for session in sessions do
+    if (← t.queued session) > 0 then discard <| t.hook session "SessionEnd"
+  let deadline := (← IO.monoMsNow)+60000
+  repeat
+    if (← sessions.mapM t.queued).sum == 0 then break
+    require ((← IO.monoMsNow) < deadline) "native publisher has outstanding source checkpoints"
+    IO.sleep 100
+  t.stop
+  require ((← sessions.mapM t.queued).sum == 0) "shutdown left queued source data"
+  let snap ← DB.PageMap.pin t.db
+  let reader ← Persistence.Store.NodeReader.new snap
+  let mut closed := #[]
+  for entry in ← Build.entries snap do
+    let edge ← reader.outcome (← reader.locateOutcome entry.id)
+    for ((session,turn),p) in CrossCaseContrast.originalEpisode edge entry.work do
+      if turn == "first" then closed := closed.push (session,p.prompt)
+  for item in sessions.zip [historyA,historyB,inventoryPrompt] do
+    require (closed.contains item) s!"missing closing outcome for {item.1}"
+  IO.println s!"verified {sessions.length} closed Work outcomes and empty publication queues"
+
+private def paraphrase (q : Question) : Question :=
+  {q with prompt := match q.symptom with
+    | "dependencies" => s!"For {q.pkg}, deployment failed. The build works locally. On an isolated machine the final binary cannot resolve symbols. Where did the additional libraries come from?"
+    | "directories" => s!"For {q.pkg}, deployment failed. The build works locally. Moving the developer kit made include files vanish. Where was the compiler looking?"
+    | _ => q.prompt}
+
+def caseTrial (args : List String) : IO Unit := do
+  let [dir,arm,chars] := args | throw (IO.userError "cases TRIAL-DIRECTORY ARM BUDGET")
+  let root := FilePath.mk dir
+  let some budget := chars.toNat? | throw (IO.userError "invalid budget")
+  let t : Trial := ⟨root,if arm == "recover" then "seed" else arm,budget⟩
+  let file := root / "frozen.json"
+  if arm == "seed" then
+    require (!(← file.pathExists)) "previous capture exists"
+    IO.FS.createDirAll (root / "site")
+    IO.FS.writeFile file (← freezeCases root).compress
+  if arm == "prepare" then
+    let snapshot ← DB.PageMap.pin t.db
+    require ((← jsonFile (root / "head.json")) == toJson snapshot.head) "different publication"
+    IO.println (← ObservedInputContrast.prepare snapshot)
+    IO.println (← CrossCaseContrast.prepare snapshot).compress
+    return
+  t.configure
+  let frozen ← jsonFile file
+  let ops ← IO.ofExcept (frozen.getObjValAs? (Array Operation) "operations")
+  try
+    if arm == "seed" then
+      discard <| Persistence.ensureSnapshot t.db
+      t.captureTurn "previous-a" historyA (ops.extract 0 2)
+      t.captureTurn "previous-b" historyB (ops.extract 2 4)
+      t.captureTurn "target-inventory" inventoryPrompt (ops.extract 4 ops.size)
+    if arm == "seed" || arm == "recover" then t.drainCases
+    t.verifyWarm
+    let saved ← originals t.db ops
+    if arm == "seed" || arm == "recover" then
+      IO.FS.writeFile (root / "head.json") (toJson (← DB.PageMap.pin t.db).head).compress
+      IO.println s!"verified {saved.size} original operations"
+    else
+      let original ← IO.ofExcept (frozen.getObjValAs? (Array Question) "questions")
+      let questions := if arm.endsWith "-paraphrase" then
+        (original.filter (·.symptom != "unspecified")).map paraphrase else original
+      t.caseMeasure saved questions
+  finally t.stop
+
 end ContrastTrial
 
 open ContrastTrial in
 def main (args : List String) : IO Unit := do
+  if let "cases" :: rest := args then return ← caseTrial rest
   let [dir,arm,chars] := args | throw (IO.userError "observed_contrast_trial TRIAL-DIRECTORY seed|control...|contrast... CHAR-BUDGET")
   let root := FilePath.mk dir
   let some chars := chars.toNat? | throw (IO.userError "invalid budget")
@@ -194,7 +332,8 @@ def main (args : List String) : IO Unit := do
     s!"For {pkg}, our application builds on the workstation but needs more libraries for a standalone deployment. Which two recorded link lines would help explain the difference?").toArray else primary
   try
     if arm == "seed" then
-      t.capture ops
+      discard <| Persistence.ensureSnapshot t.db
+      t.captureTurn "pkg-capture" "Record both library configurations for the installed packages." ops
       t.stop
     t.verifyWarm
     let saved ← originals t.db ops
