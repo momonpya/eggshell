@@ -160,3 +160,6 @@ lean_exe source_block_completion where
 
 lean_exe source_block_publication_tests where
   root := `tests.SourceBlockPublicationTests
+
+lean_exe canonical_evidence_audit where
+  root := `tools.research.CanonicalEvidenceAudit

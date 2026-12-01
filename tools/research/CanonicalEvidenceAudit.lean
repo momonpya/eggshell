@@ -1,0 +1,87 @@
+import Eggshell.SynapseUsage
+import Eggshell.CanonicalSourceCache
+import tools.research.OriginalEvidence
+
+open Lean System Eggshell Eggshell.Synapses Eggshell.Synapses.Extraction Eggshell.Research
+
+private def json (path : FilePath) : IO Json := do
+  IO.ofExcept (Json.parse (← IO.FS.readFile path))
+
+private def containsBinding (outer inner : Binding) : Bool :=
+  outer.database == inner.database && outer.work == inner.work && outer.owner == inner.owner &&
+    outer.first ≤ inner.first && inner.limit ≤ outer.limit
+
+/-- Count each frozen source line once per file alternative. Source spelling,
+project snapshot, evidence manifest and the actual answering packet must agree. -/
+def main (args : List String) : IO Unit := do
+  let [database, workspace, manifest, answer, probe, receipt] := args |
+    throw (IO.userError "expected DB WORKSPACE FROZEN-MANIFEST ANSWERING-CELL PROBE HOOK-RECEIPT")
+  let source ← DB.PageMap.pin (.mk database)
+  let some ready ← CanonicalSource.Cache.open? source .database |
+    throw (IO.userError "canonical row index unavailable")
+  let audit := (← json (.mk manifest)).getObjValD "audit"
+  let result ← json (FilePath.mk probe / "result.json")
+  let cell ← json (FilePath.mk answer / "cell.json")
+  let usage ← json (FilePath.mk answer / "usage.json")
+  let scope := usage.getObjValD "scope"
+  let dir := FilePath.mk receipt
+  let req := (← json (dir / "request.json")).getObjValD "data"
+  let published := (← json (dir / "published.json")).getObjValD "data"
+  let raw ← IO.ofExcept (published.getObjValAs? String "output")
+  let body ← IO.ofExcept (Json.parse raw >>= (·.getObjVal? "hookSpecificOutput") >>= (·.getObjValAs? String "additionalContext"))
+  let hash := Sha256.hex body.toUTF8
+  unless req.getObjValD "event" == toJson "UserPromptSubmit" &&
+      req.getObjValD "session" == scope.getObjValD "threadId" && req.getObjValD "turn" == scope.getObjValD "turnId" &&
+      published.getObjValD "sha256" == toJson (Sha256.hex raw.toUTF8) && result.getObjValD "bodySha256" == toJson hash &&
+      body == (← IO.FS.readFile (FilePath.mk answer / "packet-0.txt")) && body == (← IO.FS.readFile (FilePath.mk probe / "body.txt")) &&
+      ready.metadata.source == source.head && audit.getObjValD "accepted" == toJson true &&
+      audit.getObjValD "head" == toJson source.head && cell.getObjValD "head" == toJson source.head &&
+      cell.getObjValD "promptSha256" == result.getObjValD "promptSha256" do
+    throw (IO.userError "answer, preflight, publication or source snapshot differs")
+  let topics ← IO.ofExcept (audit.getObjValAs? (Array Json) "topics")
+  let #[topic] := topics.filter (fun t => t.getObjValD "topic" == cell.getObjValD "topic") |
+    throw (IO.userError "ambiguous topic")
+  let frozen ← IO.ofExcept (topic.getObjValAs? RequiredDelivery.Frozen "items")
+  let trace := (← json (dir / "synaptic-delivery.json")).getObjValD "data"
+  let offers ← IO.ofExcept (trace.getObjValAs? (Array Json) "offers")
+  let mut ranges := #[]
+  for o in offers do
+    let target := (o.getObjValD "offer").getObjValD "target"
+    if let .ok r := target.getObjVal? "range" then
+      ranges := ranges.push (← IO.ofExcept (r.getObjValAs? Range "source"))
+  let mut bindings := #[]
+  for item in ← IO.ofExcept (trace.getObjValAs? (Array Json) "originalReferences") do
+    bindings := bindings ++ (← IO.ofExcept (item.getObjValAs? (Array Binding) "origins"))
+  for item in ← IO.ofExcept (trace.getObjValAs? (Array Json) "originalOutputs") do
+    bindings := bindings.push (← IO.ofExcept (item.getObjValAs? Binding "binding"))
+  let shared := sharedSpellings body
+  let mut report := #[]
+  let mut images : Std.HashMap File (Array String) := {}
+  for unit in frozen.units do
+    for wanted in unit.alternatives do
+      let .file file := wanted.subject | continue
+      unless images.contains file do
+        images := images.insert file ((← OriginalEvidence.load (.mk workspace) file).text.splitOn "\n").toArray
+      let mut cached := #[]
+      let mut nominated := #[]
+      let mut displayed := #[]
+      for line in [wanted.first:wanted.last+1] do
+        let some atom := ready.registry.atoms[{file,line}]? | continue
+        let some code := (images.getD file #[])[line-1]? | throw (IO.userError "range outside source")
+        unless atom.code == code do throw (IO.userError "cached code differs from original")
+        cached := cached.push line
+        if ranges.any (·.contains ⟨.file file,line,line⟩) ||
+            atom.origins.toArray.any (fun o => bindings.any (containsBinding · o.binding)) then
+          nominated := nominated.push line
+        if shared.any (fun row => row.file == file && row.number == line && row.code == code &&
+            atom.origins.toArray.any (fun o => row.origins.contains
+              (o.binding.database,o.binding.owner,o.binding.work,o.occurrence))) then
+          displayed := displayed.push line
+      report := report.push (Json.mkObj [("names",toJson unit.names),("file",toJson file),
+        ("first",toJson wanted.first),("last",toJson wanted.last),("cachedLines",toJson cached),
+        ("directlyTargetedLines",toJson nominated),("sharedFrameLines",toJson displayed)])
+  IO.println (Json.mkObj [("revision",toJson source.head.revision),("sourceRoot",result.getObjValD "sourceRoot"),
+    ("promptSha256",result.getObjValD "promptSha256"),("bodySha256",toJson hash),("payloadSha256",toJson ready.metadata.payload),
+    ("rowCount",toJson ready.metadata.rows),("completeTraversal",trace.getObjValD "complete"),
+    ("offerCount",toJson offers.size),("sharedSpellings",toJson shared.size),("fileAlternatives",toJson report),
+    ("wholePacketCoverage",result.getObjValD "coverage")]).pretty
