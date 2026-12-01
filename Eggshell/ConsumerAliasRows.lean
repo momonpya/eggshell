@@ -11,6 +11,34 @@ def directory (source : PageMap.Snapshot) (storage : Sidecar.Storage) : IO Syste
 
 def authority (source : PageMap.Snapshot) := "consumer-original-rows:" ++ source.head.identity
 
+structure RowPage where
+  file : File
+  page : Nat
+  offsets : Array (Fin 128)
+
+instance : ToJson RowPage := ⟨fun p => toJson (p.file,p.page,p.offsets.map Fin.val)⟩
+
+instance : FromJson RowPage := ⟨fun value => do
+  let (file,page,ns) ← fromJson? (α := File × Nat × Array Nat) value
+  let offsets ← ns.mapM fun n => do
+    if h : n < 128 then pure (⟨n,h⟩ : Fin 128) else throw "consumer offset outside page"
+  return ⟨file,page,offsets⟩⟩
+
+def lineAt (page : Nat) (offset : Fin 128) := page*128+offset.val
+
+theorem lineAt_position (n : Nat) :
+    lineAt (n/128) ⟨n%128,Nat.mod_lt n (by decide)⟩ = n := by
+  change n/128*128+n%128 = n
+  simpa only [Nat.mul_comm, Nat.add_comm] using Nat.mod_add_div n 128
+
+def pages (keys : Std.HashSet Key) : Array RowPage := Id.run do
+  let mut grouped : Std.HashMap (File × Nat) (Array (Fin 128)) := {}
+  for key in keys do
+    let block := (key.file,key.line/128)
+    let offset : Fin 128 := ⟨key.line%128,Nat.mod_lt _ (by decide)⟩
+    grouped := grouped.insert block ((grouped.getD block #[]).push offset)
+  return grouped.toArray.map fun ((file,page),offsets) => ⟨file,page,offsets.qsortOrd⟩
+
 def openAt? (source : PageMap.Snapshot) : IO (Option PageMap.Snapshot) := do
   for storage in [Sidecar.Storage.database,.user] do
     let some table ← PageMap.open? (← directory source storage) | continue
@@ -31,10 +59,11 @@ def collect (sources : Array Recommend.Prepared) (plan : Transport.Plan) (owners
       if let .consumed e := offer.fact then consumers := consumers.insert e.consumer
     let mut keys : Std.HashSet Key := {}
     for occurrence in consumers do
-      let some data ← table.get (Index.contentKey occurrence) | continue
-      let some raw := String.fromUTF8? data | throw (IO.userError "invalid consumer row posting")
-      let rows ← IO.ofExcept (Json.parse raw >>= fromJson? (α := Array Key))
-      for key in rows do keys := keys.insert key
+      let stem := Index.contentKey occurrence
+      keys ← table.foldRange ⟨stem ++ ":",stem ++ ";"⟩ (fun found (_,value) => do
+        let some data := value | return found
+        let page ← Index.decode (α := RowPage) data
+        return page.offsets.foldl (fun acc offset => acc.insert ⟨page.file,lineAt page.page offset⟩) found) keys
     for key in keys do
       let some atom := cache.registry.atoms[key]? | throw (IO.userError "missing canonical payload")
       if atom.origins.any (fun o => consumers.contains o.occurrence) then continue

@@ -17,11 +17,13 @@ def main (args : List String) : IO Unit := do
     let mut written : Std.HashSet Occurrence := {}
     for doc in docs do
       let some rows := postings[doc.owner]? | continue
-      let data := (toJson (rows.toArray.qsort fun a b => CanonicalSource.keySpelling a < CanonicalSource.keySpelling b)).compress.toUTF8
+      let pages := (ConsumerAliasRows.pages rows).map fun p =>
+        (Index.contentKey p.file ++ ":" ++ toString p.page,(toJson p).compress.toUTF8)
       for occurrence in doc.occurrences do
         if written.contains occurrence then throw (IO.userError "ambiguous source occurrence")
         written := written.insert occurrence
-        writer.put (Index.contentKey occurrence) (some data)
+        let stem := Index.contentKey occurrence ++ ":"
+        for (name,data) in pages do writer.put (stem ++ name) (some data)
     unless (← PageMap.pin (.mk database)).head == db.head do throw (IO.userError "publication moved")
     writer.put "source" (some (toJson db.head).compress.toUTF8)
   IO.println (Json.mkObj [("sourceRoot",toJson (db.head.root.map (·.checksum))),("owners",toJson postings.size),
