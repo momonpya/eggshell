@@ -83,6 +83,22 @@ private def trial (rootPath : System.FilePath) (description : String)
     let template := {original with keys := whole.keys,text := whole.text,context := whole.context}
     families := families ++ [{owner := owner.owner,template,windows := [],outputRanges := ranges}]
   check (families.length == 1) "the producer did not reach the actual selector"
+  if !consumeDescription && !consumeBoth then
+    let [family] := families | throw (IO.userError "expected one consumed producer")
+    let [range] := family.outputRanges | throw (IO.userError "expected one output range")
+    let owner := relationKey family.owner.relation
+    let file : Synapses.File := ⟨"example",Sha256.hex expected.toUTF8,expected.utf8ByteSize⟩
+    let row := fun (line : Nat) (relation : String) => ({
+      key := ⟨file,line⟩, code := expected
+      origins := #[⟨occurrence producer,⟨source.head.identity,relation,relationKey family.owner.work,
+        range.first,range.limit⟩⟩]} : CanonicalSource.StoredRow)
+    let cached := #[row 1 owner,row 27 (relationKey used.original.relation)]
+    let (units,_) := SharedRangeAdapter.prepareCached 0 {family with cached}
+    let keys := units.flatMap fun unit =>
+      (unit.slice.shared.map (fun part => part.rows.toList.map (·.key))).getD []
+    check (keys == [⟨file,1⟩]) "cached output span lost its original row or crossed owners"
+    check ((SharedRangeAdapter.prepareCached 0 {family with cached,outputRanges := []}).1.isEmpty)
+      "uncued rows entered the cached output test"
   let some selected := SharedRangeAdapter.fit (120000,480000) cost families |
     throw (IO.userError "native original output failed the real packet cost")
   let body := packet selected.val
