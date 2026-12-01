@@ -55,7 +55,92 @@ private def terminalOutputs (file : FilePath) (thread turn : String) : IO (Std.H
   require deltas.isEmpty "command output without completion"
   return result
 
+private def originalDocuments (snapshot : DB.PageMap.Snapshot) : IO (Array Document × Array Read) := do
+  let reader ← Persistence.Store.NodeReader.new snapshot
+  let mut documents := #[]
+  let mut reads := #[]
+  for entry in ← Build.entries snapshot do
+    let doc ← Build.document reader entry.id
+    documents := documents.push doc
+    if let .ok rs := recordedRows snapshot.head.identity doc then reads := reads ++ rs
+  return (documents,reads)
+
+private def freeze (snapshot : DB.PageMap.Snapshot) (documents : Array Document) (reads : Array Read)
+    (workspace references : String) : IO (Array Json) := do
+  let topics ← IO.ofExcept (fromJson? (α := Array Topic) (← jsonFile (.mk references)))
+  let mut availability := #[]
+  for topic in topics do
+    let resolved ← OriginalEvidence.resolve (.mk workspace) snapshot.head.identity documents reads topic.required
+    let frozen ← IO.ofExcept (RequiredDelivery.freeze resolved.requirements (resolved.reads.map (·.source)))
+    availability := availability.push (Json.mkObj [("topic",toJson topic.topic),("eligible",toJson frozen.units.size),
+      ("items",toJson frozen),("bindings",toJson resolved.bindings)])
+  return availability
+
+/-- An interrupted investigation has no completed seed answer. Audit its
+durable tool observations separately so it cannot enter an answering cohort. -/
+private def interruptedPrefix (root : FilePath) (workspace references : String) : IO Unit := do
+  require ((← IO.getEnv "EGGSHELL_DATA_ROOT") == some (root / "private").toString) "wrong reader data root"
+  let run := root / "seed-run"
+  let usage ← jsonFile (run / "usage.json")
+  require (usage.getObjValD "terminalStatus" == toJson "interrupted" &&
+    usage.getObjValD "protocolPassed" == toJson false && !(← (run / "answer.txt").pathExists))
+    "expected an interrupted investigation without a final answer"
+  let exchange := run / "exchange.jsonl"
+  let #[(thread,turn)] ← StudyAccounting.discover exchange | throw (IO.userError "ambiguous interrupted turn")
+  let scope := usage.getObjValD "scope"
+  require (scope.getObjValD "threadId" == toJson thread && scope.getObjValD "turnId" == toJson turn)
+    "usage belongs to a different turn"
+  let terminal ← terminalOutputs exchange thread turn
+  let stream ← IO.FS.Handle.mk exchange .read
+  let mut pre := 0
+  let mut post := 0
+  repeat
+    let line ← stream.getLine
+    if line.isEmpty then break
+    let row ← IO.ofExcept (Json.parse line)
+    let msg := row.getObjValD "message"
+    let p := msg.getObjValD "params"
+    unless row.getObjValD "direction" == toJson "server" && msg.getObjValD "method" == toJson "hook/completed" &&
+        p.getObjValD "threadId" == toJson thread && p.getObjValD "turnId" == toJson turn do continue
+    let hook := p.getObjValD "run"
+    if hook.getObjValD "eventName" == toJson "preToolUse" then pre := pre+1
+    if hook.getObjValD "eventName" == toJson "postToolUse" then post := post+1
+  let source ← DB.PageMap.pin (root / "work.egg")
+  let some journal ← Journal.open? source | throw (IO.userError "missing published journal")
+  let events ← Journal.turnEntries journal ⟨thread,turn⟩
+  let records ← Provenance.records source
+  let reader ← Persistence.Store.NodeReader.new source
+  let mut starts : Std.HashSet String := {}
+  let mut finishes : Std.HashSet String := {}
+  let mut answers := 0
+  for event in events do
+    match event.payload with
+    | .start occurrence .. =>
+      require (!starts.contains occurrence.useId) "duplicate start"
+      starts := starts.insert occurrence.useId
+    | .finish occurrence name input output _ =>
+      require (!finishes.contains occurrence.useId) "duplicate finish"
+      finishes := finishes.insert occurrence.useId
+      let #[record] := records.filter (·.origin.occurrence == occurrence) | throw (IO.userError "ambiguous original")
+      let doc ← Provenance.checkedDocument reader record.origin
+      require (doc.workText == some (name ++ "\n" ++ input) && doc.source == some output)
+        "stored Work or original output differs from its PostToolUse journal event"
+    | .answer .. => answers := answers+1
+  let commandsFound := terminal.toArray.countP fun (id,_) => finishes.contains id
+  let (documents,reads) ← originalDocuments source
+  let topics ← freeze source documents reads workspace references
+  let intact := pre == starts.size && post == finishes.size && starts == finishes && answers == 0 &&
+    commandsFound == terminal.size && post > 0 && (← DB.PageMap.pin (root / "work.egg")).head == source.head
+  IO.println (Json.mkObj [("interruptedWorkIntact",toJson intact),("head",toJson source.head),("topics",toJson topics),
+    ("referencesSha256",toJson (Sha256.hex (← IO.FS.readBinFile (.mk references)))),("revision",toJson source.head.revision),
+    ("sourceRoot",toJson (source.head.root.map (·.checksum))),("preToolHooks",toJson pre),("postToolHooks",toJson post),
+    ("starts",toJson starts.size),("verifiedWorkAndOutputs",toJson finishes.size),("answerEvents",toJson answers),
+    ("terminalCommandIdsFound",toJson commandsFound),("terminalCommands",toJson terminal.size)]).compress
+  require intact "interrupted tool history is incomplete"
+
 def main (args : List String) : IO Unit := do
+  if let ["interrupted-prefix",trial,workspace,references] := args then
+    return ← interruptedPrefix (.mk trial) workspace references
   let [trial,workspace,references,out] := args |
     throw (IO.userError "llvm_seed_evidence TRIAL LLVM REFERENCES NEW-REPORT")
   let root := FilePath.mk trial
@@ -119,20 +204,9 @@ def main (args : List String) : IO Unit := do
     unless finishes.contains id do issues := issues.push s!"unclosed tool {id}"
   for id in finishes do
     unless starts.contains id do issues := issues.push s!"finish without a start {id}"
-  let mut documents := #[]
-  let mut reads := #[]
-  for entry in ← Build.entries snapshot do
-    let doc ← Build.document reader entry.id
-    documents := documents.push doc
-    if let .ok rs := recordedRows snapshot.head.identity doc then reads := reads ++ rs
+  let (documents,reads) ← originalDocuments snapshot
   let savedAnswer := documents.any (fun doc => doc.source == some modelAnswer && doc.workText == some question)
-  let topics ← IO.ofExcept (fromJson? (α := Array Topic) (← jsonFile (.mk references)))
-  let mut availability := #[]
-  for topic in topics do
-    let resolved ← OriginalEvidence.resolve (.mk workspace) snapshot.head.identity documents reads topic.required
-    let frozen ← IO.ofExcept (RequiredDelivery.freeze resolved.requirements (resolved.reads.map (·.source)))
-    availability := availability.push (Json.mkObj [("topic",toJson topic.topic),("eligible",toJson frozen.units.size),
-      ("items",toJson frozen),("bindings",toJson resolved.bindings)])
+  let availability ← freeze snapshot documents reads workspace references
   require ((← DB.PageMap.pin (root / "work.egg")).head == snapshot.head) "source changed during audit"
   let accepted := !terminal.isEmpty && originalExact == finishes.size &&
     nativeExact + terminalSuffixes + emptyCommands == terminal.size &&

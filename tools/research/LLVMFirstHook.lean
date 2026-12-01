@@ -25,6 +25,9 @@ private def checkedTrace (root : FilePath) (session : String) (reply : Json) : I
   return trace
 
 def main (args : List String) : IO Unit := do
+  let (interrupted,args) := match args with
+    | "interrupted-prefix" :: rest => (true,rest)
+    | _ => (false,args)
   let trial :: workspace :: manifest :: number :: rep :: runtime := args |
     throw (IO.userError "llvm_first_hook TRIAL LLVM SEED-RESULT TOPIC REPETITION [PREFIX SHA256]")
   let some n := number.toNat? | throw (IO.userError "topic must be numeric")
@@ -38,8 +41,11 @@ def main (args : List String) : IO Unit := do
   let exe := installation / "libexec/eggshell"
   let actualRuntime ← ArtifactHash.hex exe
   require (expectedRuntime == actualRuntime) "runtime differs"
-  let audit := frozen.getObjValD "audit"
-  require (audit.getObjValD "accepted" == toJson true) "seed audit did not pass"
+  let audit := frozen.getObjValD (if interrupted then "interruptedAudit" else "audit")
+  if interrupted then
+    require (frozen.getObjValD "audit" == Json.null && audit.getObjValD "interruptedWorkIntact" == toJson true &&
+      audit.getObjValD "answerEvents" == toJson (0 : Nat)) "expected verified interrupted work with no seed answer"
+  else require (audit.getObjValD "accepted" == toJson true) "seed audit did not pass"
   let db := t / "work.egg"
   let snapshot ← DB.PageMap.pin db
   require (audit.getObjValD "head" == toJson snapshot.head) "different seed snapshot"
@@ -118,5 +124,6 @@ def main (args : List String) : IO Unit := do
     ("sourceRoot",toJson (snapshot.head.root.map (·.checksum))),("semantic",trace.getObjValD "semantic"),
     ("warmRequests",trace.getObjValD "warmRequests"),("coverage",toJson coverage),
     ("withinDeadline",toJson (decide (ms < 30000))),("answerModelCalls",toJson (0 : Nat))]
+  let result := if interrupted then result.setObjVal! "interruptedPrefix" (toJson true) else result
   IO.FS.writeFile (cell / "result.json") result.compress
   IO.println result.compress
