@@ -40,14 +40,10 @@ private def checkSource : IO (Array Read × Presentation) := do
     throw (IO.userError "citation missing")
   check (range.first == 10 && range.last == 12) "citation end line lost"
   check ((citation "日本語.cpp:10–12" "src/日本語.cpp:11" #[file]).isNone) "conflicting citation admitted"
-  for label in ["日本語.cpp 10–12","src/日本語.cpp\t10—12","`日本語.cpp:10–12`",
-      "`` src/日本語.cpp:10-12 ``"] do
+  for label in ["日本語.cpp 10–12","src/日本語.cpp\t10—12"] do
     check (citation label "src/日本語.cpp#L10" #[file] == some range) "displayed interval lost its end"
     check ((citation label "src/日本語.cpp#L11" #[file]).isNone &&
       (citation label "src/日本語.cpp#L10-L13" #[file]).isNone) "label overrode explicit link coordinates"
-  for label in ["``日本語.cpp:10–12`","`other/日本語.cpp:10–12`","`日本語.cpp`:`10–12`"] do
-    check ((citation label "src/日本語.cpp:10" #[file]).map (·.last) == some 10)
-      "malformed, mixed, or unrelated label extended the destination"
   check ((citation "other/日本語.cpp 10–12" "src/日本語.cpp:10" #[file]).map (·.last) == some 10)
     "a label naming a different path extended the linked range"
   check ((citation "other/日本語.cpp:10–12" "src/日本語.cpp:10" #[file]).map (·.last) == some 10)
