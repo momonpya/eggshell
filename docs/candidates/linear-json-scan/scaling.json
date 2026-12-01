@@ -1,0 +1,91 @@
+{
+  "toolchain": "Lean 4.33.0, native macOS arm64",
+  "wholeInputComparison": "checked before the scanner loop",
+  "matchingScalarDescriptorsSHA256": "8f35d11bbd453b4a358e7f4c779ec5fe087a3dce56eec7118b3382078c62ca51",
+  "reference": [
+    {
+      "nanos": [
+        1276208,
+        1181250,
+        1166583
+      ],
+      "size": 4096
+    },
+    {
+      "nanos": [
+        3359250,
+        3338250,
+        3334917
+      ],
+      "size": 8192
+    },
+    {
+      "nanos": [
+        10649709,
+        10630084,
+        10600458
+      ],
+      "size": 16384
+    },
+    {
+      "nanos": [
+        37721083,
+        37590459,
+        37581166
+      ],
+      "size": 32768
+    },
+    {
+      "nanos": [
+        146446500,
+        145952667,
+        146184291
+      ],
+      "size": 65536
+    }
+  ],
+  "candidate": [
+    {
+      "nanos": [
+        673750,
+        610625,
+        583666
+      ],
+      "size": 4096
+    },
+    {
+      "nanos": [
+        1192458,
+        1184167,
+        1184292
+      ],
+      "size": 8192
+    },
+    {
+      "nanos": [
+        2353500,
+        2351125,
+        2354375
+      ],
+      "size": 16384
+    },
+    {
+      "nanos": [
+        4619167,
+        4589334,
+        4573459
+      ],
+      "size": 32768
+    },
+    {
+      "nanos": [
+        9139833,
+        9117875,
+        9034334
+      ],
+      "size": 65536
+    }
+  ],
+  "metric": "nanoseconds per call, three distinct JSON values per size",
+  "answerModelCalls": 0
+}

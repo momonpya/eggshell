@@ -55,11 +55,8 @@ def primitive : Json → Bool
 def scalarLiteral (text : String) : Bool :=
   (Json.parse text).toOption.any fun value => primitive value && value.compress == text
 
-/-- One canonical scan records literal coordinates, immediate member starts
-and shared ancestor paths. Keys provide context but never become witnesses. -/
-def scan (json : Json) (raw : String) : Except String (Array Scalar) := do
-  unless json.compress == raw do throw "noncanonical structured observation"
-  let chars := raw.toList.toArray
+/-- Keep the whole-input comparison out of the generated character loops. -/
+@[noinline] def scanCharacters (chars : Array Char) : Except String (Array Scalar) := do
   let mut position := 0
   let mut result := #[]
   let mut frames : Array Frame := #[]
@@ -116,6 +113,12 @@ def scan (json : Json) (raw : String) : Except String (Array Scalar) := do
       frames := next
       result := result.push ⟨first,position,literal,none,#[],path,contextFirst⟩
   return result
+
+/-- One canonical scan records literal coordinates, immediate member starts
+and shared ancestor paths. Keys provide context but never become witnesses. -/
+def scan (json : Json) (raw : String) : Except String (Array Scalar) := do
+  unless json.compress == raw do throw "noncanonical structured observation"
+  scanCharacters raw.toList.toArray
 
 def values (raw : String) : Except String (Array Scalar) := do scan (← Json.parse raw) raw
 
