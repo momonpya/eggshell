@@ -198,3 +198,6 @@ lean_exe observed_contrast_trial where
 
 lean_exe contrast_reach where
   root := `tools.research.ContrastReach
+
+lean_exe observed_read_refinements where
+  root := `tools.research.ObservedReadRefinements

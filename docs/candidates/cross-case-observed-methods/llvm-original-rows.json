@@ -1,0 +1,770 @@
+{
+  "interrupted": {
+    "allClockedRows": {
+      "originalFrameChars": 205237,
+      "rows": 4447,
+      "topics": [
+        {
+          "covered": 5,
+          "eligible": 5,
+          "missing": []
+        },
+        {
+          "covered": 7,
+          "eligible": 7,
+          "missing": []
+        },
+        {
+          "covered": 4,
+          "eligible": 4,
+          "missing": []
+        }
+      ]
+    },
+    "allRefinements": {
+      "originalFrameChars": 1320,
+      "rows": 7,
+      "topics": [
+        {
+          "covered": 0,
+          "eligible": 5,
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "tracked-input-language"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "input-language-predicate"
+            ],
+            [
+              "trailing-language-warning"
+            ]
+          ]
+        },
+        {
+          "covered": 0,
+          "eligible": 7,
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "tracked-input-language"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "mode-before-parse-and-config"
+            ],
+            [
+              "clang-cl-pass-through-reparse"
+            ],
+            [
+              "dumpmachine-reports-toolchain-triple"
+            ],
+            [
+              "default-toolchain-selection"
+            ]
+          ]
+        },
+        {
+          "covered": 0,
+          "eligible": 4,
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "default-toolchain-selection"
+            ],
+            [
+              "trailing-language-warning"
+            ]
+          ]
+        }
+      ]
+    },
+    "comparableClocks": 37,
+    "consumedPairs": 1,
+    "consumedRefinements": {
+      "originalFrameChars": 634,
+      "rows": 1,
+      "topics": [
+        {
+          "covered": 0,
+          "eligible": 5,
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "tracked-input-language"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "input-language-predicate"
+            ],
+            [
+              "trailing-language-warning"
+            ]
+          ]
+        },
+        {
+          "covered": 0,
+          "eligible": 7,
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "tracked-input-language"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "mode-before-parse-and-config"
+            ],
+            [
+              "clang-cl-pass-through-reparse"
+            ],
+            [
+              "dumpmachine-reports-toolchain-triple"
+            ],
+            [
+              "default-toolchain-selection"
+            ]
+          ]
+        },
+        {
+          "covered": 0,
+          "eligible": 4,
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "default-toolchain-selection"
+            ],
+            [
+              "trailing-language-warning"
+            ]
+          ]
+        }
+      ]
+    },
+    "consumedRevisitedRows": {
+      "originalFrameChars": 634,
+      "rows": 1,
+      "topics": [
+        {
+          "covered": 0,
+          "eligible": 5,
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "tracked-input-language"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "input-language-predicate"
+            ],
+            [
+              "trailing-language-warning"
+            ]
+          ]
+        },
+        {
+          "covered": 0,
+          "eligible": 7,
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "tracked-input-language"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "mode-before-parse-and-config"
+            ],
+            [
+              "clang-cl-pass-through-reparse"
+            ],
+            [
+              "dumpmachine-reports-toolchain-triple"
+            ],
+            [
+              "default-toolchain-selection"
+            ]
+          ]
+        },
+        {
+          "covered": 0,
+          "eligible": 4,
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "default-toolchain-selection"
+            ],
+            [
+              "trailing-language-warning"
+            ]
+          ]
+        }
+      ]
+    },
+    "earlierLaterPairs": 3,
+    "neverRevisitedRows": {
+      "originalFrameChars": 147521,
+      "rows": 3146,
+      "topics": [
+        {
+          "covered": 2,
+          "eligible": 5,
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "input-language-predicate"
+            ]
+          ]
+        },
+        {
+          "covered": 2,
+          "eligible": 7,
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "mode-before-parse-and-config"
+            ],
+            [
+              "clang-cl-pass-through-reparse"
+            ],
+            [
+              "default-toolchain-selection"
+            ]
+          ]
+        },
+        {
+          "covered": 1,
+          "eligible": 4,
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "default-toolchain-selection"
+            ]
+          ]
+        }
+      ]
+    },
+    "newRowsAfterOverlap": {
+      "originalFrameChars": 117922,
+      "rows": 2553,
+      "topics": [
+        {
+          "covered": 3,
+          "eligible": 5,
+          "missing": [
+            [
+              "tracked-input-language"
+            ],
+            [
+              "trailing-language-warning"
+            ]
+          ]
+        },
+        {
+          "covered": 5,
+          "eligible": 7,
+          "missing": [
+            [
+              "tracked-input-language"
+            ],
+            [
+              "dumpmachine-reports-toolchain-triple"
+            ]
+          ]
+        },
+        {
+          "covered": 3,
+          "eligible": 4,
+          "missing": [
+            [
+              "trailing-language-warning"
+            ]
+          ]
+        }
+      ]
+    },
+    "revision": 39,
+    "revisitedRows": {
+      "originalFrameChars": 61752,
+      "rows": 1301,
+      "topics": [
+        {
+          "covered": 3,
+          "eligible": 5,
+          "missing": [
+            [
+              "tracked-input-language"
+            ],
+            [
+              "trailing-language-warning"
+            ]
+          ]
+        },
+        {
+          "covered": 5,
+          "eligible": 7,
+          "missing": [
+            [
+              "tracked-input-language"
+            ],
+            [
+              "dumpmachine-reports-toolchain-triple"
+            ]
+          ]
+        },
+        {
+          "covered": 3,
+          "eligible": 4,
+          "missing": [
+            [
+              "trailing-language-warning"
+            ]
+          ]
+        }
+      ]
+    },
+    "root": "0987add415e8b14ce683b51bb5740d091c599fdcc471969bfe0b13152a93cec0",
+    "unavailableFiles": 0,
+    "views": 34
+  },
+  "completed": {
+    "allClockedRows": {
+      "originalFrameChars": 417062,
+      "rows": 8454,
+      "topics": [
+        {
+          "covered": 4,
+          "eligible": 4,
+          "missing": []
+        },
+        {
+          "covered": 7,
+          "eligible": 7,
+          "missing": []
+        },
+        {
+          "covered": 7,
+          "eligible": 7,
+          "missing": []
+        }
+      ]
+    },
+    "allRefinements": {
+      "originalFrameChars": 40960,
+      "rows": 843,
+      "topics": [
+        {
+          "covered": 2,
+          "eligible": 4,
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ]
+          ]
+        },
+        {
+          "covered": 1,
+          "eligible": 7,
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "mode-before-parse-and-config"
+            ],
+            [
+              "clang-cl-pass-through-reparse"
+            ],
+            [
+              "dumpmachine-reports-toolchain-triple"
+            ],
+            [
+              "default-toolchain-selection"
+            ]
+          ]
+        },
+        {
+          "covered": 1,
+          "eligible": 7,
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "default-toolchain-selection"
+            ],
+            [
+              "syntax-only-compile-cutoff"
+            ],
+            [
+              "syntax-only-no-output-action"
+            ],
+            [
+              "frontend-job-construction"
+            ]
+          ]
+        }
+      ]
+    },
+    "comparableClocks": 64,
+    "consumedPairs": 1,
+    "consumedRefinements": {
+      "originalFrameChars": 13424,
+      "rows": 261,
+      "topics": [
+        {
+          "covered": 2,
+          "eligible": 4,
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ]
+          ]
+        },
+        {
+          "covered": 1,
+          "eligible": 7,
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "mode-before-parse-and-config"
+            ],
+            [
+              "clang-cl-pass-through-reparse"
+            ],
+            [
+              "dumpmachine-reports-toolchain-triple"
+            ],
+            [
+              "default-toolchain-selection"
+            ]
+          ]
+        },
+        {
+          "covered": 1,
+          "eligible": 7,
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "default-toolchain-selection"
+            ],
+            [
+              "syntax-only-compile-cutoff"
+            ],
+            [
+              "syntax-only-no-output-action"
+            ],
+            [
+              "frontend-job-construction"
+            ]
+          ]
+        }
+      ]
+    },
+    "consumedRevisitedRows": {
+      "originalFrameChars": 16352,
+      "rows": 293,
+      "topics": [
+        {
+          "covered": 2,
+          "eligible": 4,
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ]
+          ]
+        },
+        {
+          "covered": 1,
+          "eligible": 7,
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "mode-before-parse-and-config"
+            ],
+            [
+              "clang-cl-pass-through-reparse"
+            ],
+            [
+              "dumpmachine-reports-toolchain-triple"
+            ],
+            [
+              "default-toolchain-selection"
+            ]
+          ]
+        },
+        {
+          "covered": 1,
+          "eligible": 7,
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "default-toolchain-selection"
+            ],
+            [
+              "syntax-only-compile-cutoff"
+            ],
+            [
+              "syntax-only-no-output-action"
+            ],
+            [
+              "frontend-job-construction"
+            ]
+          ]
+        }
+      ]
+    },
+    "earlierLaterPairs": 3,
+    "neverRevisitedRows": {
+      "originalFrameChars": 302629,
+      "rows": 5918,
+      "topics": [
+        {
+          "covered": 1,
+          "eligible": 4,
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "tracked-input-language"
+            ],
+            [
+              "trailing-language-warning"
+            ]
+          ]
+        },
+        {
+          "covered": 2,
+          "eligible": 7,
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "tracked-input-language"
+            ],
+            [
+              "mode-before-parse-and-config"
+            ],
+            [
+              "clang-cl-pass-through-reparse"
+            ],
+            [
+              "default-toolchain-selection"
+            ]
+          ]
+        },
+        {
+          "covered": 3,
+          "eligible": 7,
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "default-toolchain-selection"
+            ],
+            [
+              "syntax-only-compile-cutoff"
+            ],
+            [
+              "trailing-language-warning"
+            ]
+          ]
+        }
+      ]
+    },
+    "newRowsAfterOverlap": {
+      "originalFrameChars": 195585,
+      "rows": 4315,
+      "topics": [
+        {
+          "covered": 2,
+          "eligible": 4,
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ]
+          ]
+        },
+        {
+          "covered": 4,
+          "eligible": 7,
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "dumpmachine-reports-toolchain-triple"
+            ]
+          ]
+        },
+        {
+          "covered": 4,
+          "eligible": 7,
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "frontend-job-construction"
+            ]
+          ]
+        }
+      ]
+    },
+    "revision": 66,
+    "revisitedRows": {
+      "originalFrameChars": 119144,
+      "rows": 2536,
+      "topics": [
+        {
+          "covered": 2,
+          "eligible": 4,
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ]
+          ]
+        },
+        {
+          "covered": 4,
+          "eligible": 7,
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "dumpmachine-reports-toolchain-triple"
+            ]
+          ]
+        },
+        {
+          "covered": 3,
+          "eligible": 7,
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "syntax-only-no-output-action"
+            ],
+            [
+              "frontend-job-construction"
+            ]
+          ]
+        }
+      ]
+    },
+    "root": "ffa5cecbb4afc34c9ce78e44a5aea587605485375c4a2f29b9aa48fcbc665cb5",
+    "unavailableFiles": 0,
+    "views": 60
+  }
+}

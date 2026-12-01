@@ -8,7 +8,7 @@ even if no query could recommend it. Count only original ranges with a
 frozen occurrence/Work binding under one of these owners. No hook score. -/
 def main (args : List String) : IO Unit := do
   let [db,manifest,sectionName] := args | throw (IO.userError "contrast_reach DB FROZEN-MANIFEST AUDIT-KEY")
-  let source ← DB.PageMap.pin (.mk db)
+  let source ← DB.PageMap.pin (← IO.FS.realPath (.mk db))
   let frozen ← IO.ofExcept (Json.parse (← IO.FS.readFile (.mk manifest)))
   let audit ← IO.ofExcept (frozen.getObjVal? sectionName)
   unless audit.getObjValD "head" == toJson source.head do throw (IO.userError "different frozen source")
@@ -43,7 +43,7 @@ def main (args : List String) : IO Unit := do
     real := real.push result.delivered
     totals := totals.push result.eligible
     alternatives := alternatives.push (items.units.map (·.alternatives.size))
-  unless (← DB.PageMap.pin (.mk db)).head == source.head do throw (IO.userError "source changed")
+  unless (← DB.PageMap.pin (← IO.FS.realPath (.mk db))).head == source.head do throw (IO.userError "source changed")
   IO.println (Json.mkObj [("revision",toJson source.head.revision),("root",toJson (source.head.root.map (·.checksum))),
     ("documents",toJson docs.size),("nativeOperations",toJson (docs.filter fun d => !d.occurrences.isEmpty).size),
     ("allComparisonOwners",toJson owners.size),("sourceTurns",toJson methods.episodes),
