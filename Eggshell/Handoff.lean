@@ -7904,14 +7904,27 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     let requested := Synapses.ObservedBlocks.requestedFiles owners (meaningQuery.getD current)
     if requested.isEmpty then return none
     try
-      let some rows ← Synapses.ObservedBlocks.directSupport source.synaptic owners requested answers delivered
+      let some direct ← Synapses.ObservedBlocks.directSupport source.synaptic owners requested answers delivered
           ((← IO.monoMsNow)+1500) | return none
-      if rows.isEmpty then return none
+      if direct.rows.isEmpty then return none
+      let extra ← try
+        Synapses.ObservedBlocks.termEvidence source.synaptic owners requested direct
+          (meaningQuery.getD current) delivered ((← IO.monoMsNow)+1500)
+      catch error =>
+        Receipt.observe source.receipt "source-term-error" (Json.mkObj [("error",toJson error.toString)])
+        pure {complete := false}
+      let chars := selection.handoffChars
+      let bytes := selection.handoffBytes.getD (chars*4)
+      let mut rows := direct.rows
+      if extra.complete && !extra.rows.isEmpty then
+        let merged ← IO.ofExcept (Synapses.CanonicalSource.Delivery.merge (direct.rows ++ extra.rows))
+        let proposed : Synapses.CanonicalSource.Delivery.Part := {rows := merged}
+        let wire := proposed.render
+        let reserve := ownerStatusReserve proposed.owners
+        if wire.length+reserve.1+1 < chars && wire.utf8ByteSize+reserve.2+1 < bytes then rows := merged
       let part : Synapses.CanonicalSource.Delivery.Part := {rows}
       let text := part.render
       let reserve := ownerStatusReserve part.owners
-      let chars := selection.handoffChars
-      let bytes := selection.handoffBytes.getD (chars*4)
       let reduced := if text.length+reserve.1+1 < chars && text.utf8ByteSize+reserve.2+1 < bytes then
         render (chars-text.length-reserve.1-1) (some (bytes-text.utf8ByteSize-reserve.2-1))
         else none
@@ -7921,6 +7934,9 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
         addObservedBlockPart base packet owners #[rows] delivered chars bytes
       Receipt.observe source.receipt "direct-work-evidence" (Json.mkObj [
         ("requestedFiles",toJson requested.size),("rows",toJson rows.size),
+        ("directRows",toJson direct.rows.size),("termRows",toJson extra.rows.size),
+        ("optionRows",toJson extra.optionRows),("symbolRows",toJson extra.symbolRows),
+        ("queries",toJson extra.queries),("oversized",toJson extra.oversized),("termsComplete",toJson extra.complete),
         ("chars",toJson text.length),("fitted",toJson reduced.isSome),
         ("included",toJson joined.isSome)])
       pure joined

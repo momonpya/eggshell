@@ -44,18 +44,23 @@ def requestedFiles (owners : Owners) (question : String) : Std.HashSet File := I
     if names[file.relative]? == some 1 && (quoted.contains file.relative ||
         tokens.any (fun t => t == file.relative || t == file.relative ++ ".")) then found.insert file else found) {}
 
+structure DirectEvidence where
+  rows : Array StoredRow
+  symbols : Std.HashSet (String × File × String)
+
 /-- Read the nominations' direct support postings independently of recursive
 recommendation. Keep a single original witness for each immutable coordinate.
 A failed or partial lookup cannot supply a complete direct evidence frame. -/
 def directSupport (sources : Array Recommend.Prepared) (owners : Owners) (requested : Std.HashSet File)
     (answers : List String) (delivered : List String) (deadline : Nat) :
-    IO (Option (Array StoredRow)) := do
+    IO (Option DirectEvidence) := do
   let limits : Recommend.Limits := {}
   let prior := Std.HashSet.ofList delivered
   let mut rows : Std.HashMap Key StoredRow := {}
   let mut requests := 0
   let mut facts := 0
   let mut bytes := 0
+  let mut symbols := {}
   for source in sources do
     let some cache := source.canonical | continue
     let some index := source.shared | continue
@@ -65,6 +70,8 @@ def directSupport (sources : Array Recommend.Prepared) (owners : Owners) (reques
           facts ≥ limits.facts || bytes ≥ limits.bytes then return none
       let result ← index.lookup (.answer db answer) (limits.facts-facts) deadline (some (limits.bytes-bytes))
       unless result.complete do return none
+      let claims := Std.HashMap.ofList (← Names.savedClaims cache.blocks.snapshot
+        (cache.blocks.space ++ ":names") answer).toList
       requests := requests+1
       facts := facts+result.checked.size
       bytes := bytes+result.payloadBytes
@@ -77,12 +84,75 @@ def directSupport (sources : Array Recommend.Prepared) (owners : Owners) (reques
             owner.files.contains file && s.binding.database == db do continue
         if (← IO.monoMsNow) ≥ deadline then return none
         let some block := cache.registry.resolve? s.source | continue
+        for tag in claims.getD (s.claim.first,s.claim.limit) #[] do
+          symbols := symbols.insert (db,file,tag)
         for row in block.rows do
           if rows.contains row.key || prior.contains (Delivery.rowKey row.key) then continue
           let some origin := row.origins.find? (fun o => o.occurrence == s.read.occurrence &&
             o.binding.database == db && o.binding.owner == s.binding.owner && o.binding.work == owner.work) | continue
           rows := rows.insert row.key {row with origins := #[origin]}
-  return some (← IO.ofExcept (Delivery.merge (rows.toArray.map Prod.snd)))
+  return some ⟨← IO.ofExcept (Delivery.merge (rows.toArray.map Prod.snd)),symbols⟩
+
+structure TermEvidence where
+  rows : Array StoredRow := #[]
+  symbolRows : Nat := 0
+  optionRows : Nat := 0
+  queries : Nat := 0
+  oversized : Nat := 0
+  complete : Bool := true
+
+/-- Join requested option spellings and cited identifiers with original rows
+in the named resource. Only options at a recorded block entry expand to its
+body. A quoted name supplies the witnessed line containing that name. -/
+def termEvidence (sources : Array Recommend.Prepared) (owners : Owners) (requested : Std.HashSet File)
+    (direct : DirectEvidence) (question : String) (delivered : List String) (deadline : Nat) : IO TermEvidence := do
+  let options := (QueryLiterals.query question).map fun word => Index.contentKey (Names.SourceTerm.option word)
+  let prior := Std.HashSet.ofList delivered
+  let known := Std.HashSet.ofArray (direct.rows.map (·.key))
+  let limits : Recommend.Limits := {}
+  let mut result : TermEvidence := {}
+  let mut added : Std.HashMap Key StoredRow := {}
+  let mut hits := 0
+  for source in sources do
+    let some cache := source.canonical | continue
+    let db := source.source.head.identity
+    let symbols := direct.symbols.toArray.filterMap fun (database,file,tag) =>
+      if database == db then some (file,tag,false) else none
+    let lookups := symbols ++ (requested.toArray.flatMap fun file => options.toArray.map fun tag => (file,tag,true))
+    -- A stable lookup order also makes the witness for a repeated coordinate deterministic.
+    for (file,tag,isOption) in lookups.qsort (fun a b => compare a.1.relative b.1.relative == .lt ||
+        (a.1.relative == b.1.relative && a.2.1 < b.2.1)) do
+      if (← IO.monoMsNow) ≥ deadline || result.queries ≥ limits.requests then return {result with complete := false}
+      result := {result with queries := result.queries+1}
+      let some lines ← Names.matchingLines cache.blocks.snapshot (cache.blocks.space ++ ":names") file tag
+          (limits.facts-hits) deadline | do
+        result := {result with oversized := result.oversized+1}
+        continue
+      hits := hits+lines.size
+      for line in lines do
+        if (← IO.monoMsNow) ≥ deadline then return {result with complete := false}
+        let coordinate : Key := ⟨file,line⟩
+        let some atom := cache.registry.atoms[coordinate]? | throw (IO.userError "term has no original row")
+        unless (Names.sourceTerms atom.code).any (fun term => Index.contentKey term == tag) do
+          throw (IO.userError "term differs from original spelling")
+        let mut last := line
+        if isOption then
+          let blocks ← cache.blocks.enclosing file line line
+          let starts := blocks.filter (fun p => p.1 == line)
+          if starts.isEmpty then continue
+          last := starts.foldl (fun n p => max n p.2) line
+        let some block := cache.registry.resolve? ⟨.file file,line,last⟩ | continue
+        let backed : Array StoredRow := block.rows.filterMap fun row => do
+          let origin ← row.origins.find? (fun o => o.binding.database == db &&
+            owners[(db,o.binding.owner)]?.any (fun work => work.work == o.binding.work && work.files.contains file))
+          return {row with origins := #[origin]}
+        if backed.size != block.rows.size then continue
+        for row in backed do
+          if known.contains row.key || added.contains row.key || prior.contains (Delivery.rowKey row.key) then continue
+          added := added.insert row.key row
+          if isOption then result := {result with optionRows := result.optionRows+1}
+          else result := {result with symbolRows := result.symbolRows+1}
+  return {result with rows := ← IO.ofExcept (Delivery.merge (added.toArray.map Prod.snd))}
 
 structure EntryScope where
   source : Range
