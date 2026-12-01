@@ -154,3 +154,6 @@ lean_exe synapse_output_delivery_tests where
 
 lean_exe source_block_completion where
   root := `tools.research.SourceBlockCompletion
+
+lean_exe source_block_publication_tests where
+  root := `tests.SourceBlockPublicationTests

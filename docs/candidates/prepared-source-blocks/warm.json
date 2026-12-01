@@ -1,0 +1,80 @@
+[
+  {
+    "mode": "rebuilt",
+    "canonicalMs": 425,
+    "wholeWarmMs": 442,
+    "canonicalRows": 4940,
+    "source": {
+      "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,97,97,99,98,56,53,101,49,55,97,48,49,98,98,55,98,98,99,53,99,50,101,56,99,52,53,53,55,98,102,99,100,56,52,56,51,102,102,97,99,53,101,54,51,99,99,52,97,53,52,55,56,98,98,51,57,102,48,57,100,102,99,54,55]]",
+      "bytes": 77430728,
+      "identity": "a76841f3c76f2ed87b5b24704a7f71ce7bbe269d5f492477147da9cd3336eadc",
+      "revision": 69,
+      "root": {
+        "bytes": 3130,
+        "checksum": "473e37fe59ba05e814fdc2cf4622ade44ce6fa972f587c05503ea9c18ad18a76",
+        "first": "all:0",
+        "height": 3,
+        "last": "workSurfaces:99:0",
+        "offset": 77427598,
+        "rows": 118990
+      }
+    },
+    "blockRoot": {
+      "head": {
+        "authority": "source-blocks:a76841f3c76f2ed87b5b24704a7f71ce7bbe269d5f492477147da9cd3336eadc",
+        "bytes": 34807,
+        "identity": "2e6bd3e0ae2eaeb0f575a74afa41a317fd7a7eab76a0fcb15c0a88dd5e468417",
+        "revision": 1,
+        "root": {
+          "bytes": 845,
+          "checksum": "11fe56b1ce3cf70c2d3ff1beeb28605947ae0c6d6d3f8482a3959ba36c9c7346",
+          "first": "02abc88a284c737058368fca10eb3aefa43f346164cbde8bdf37290cedbd78a4:1",
+          "height": 1,
+          "last": "fb0f67e93951d82a0a3de83d3946e8d6bd8b6b4c75c5ae9d52df0c56005986af:1:0",
+          "offset": 33962,
+          "rows": 157
+        }
+      },
+      "space": "base:1"
+    }
+  },
+  {
+    "mode": "warm",
+    "canonicalMs": 99,
+    "wholeWarmMs": 113,
+    "canonicalRows": 4940,
+    "source": {
+      "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,97,97,99,98,56,53,101,49,55,97,48,49,98,98,55,98,98,99,53,99,50,101,56,99,52,53,53,55,98,102,99,100,56,52,56,51,102,102,97,99,53,101,54,51,99,99,52,97,53,52,55,56,98,98,51,57,102,48,57,100,102,99,54,55]]",
+      "bytes": 77430728,
+      "identity": "a76841f3c76f2ed87b5b24704a7f71ce7bbe269d5f492477147da9cd3336eadc",
+      "revision": 69,
+      "root": {
+        "bytes": 3130,
+        "checksum": "473e37fe59ba05e814fdc2cf4622ade44ce6fa972f587c05503ea9c18ad18a76",
+        "first": "all:0",
+        "height": 3,
+        "last": "workSurfaces:99:0",
+        "offset": 77427598,
+        "rows": 118990
+      }
+    },
+    "blockRoot": {
+      "head": {
+        "authority": "source-blocks:a76841f3c76f2ed87b5b24704a7f71ce7bbe269d5f492477147da9cd3336eadc",
+        "bytes": 34807,
+        "identity": "2e6bd3e0ae2eaeb0f575a74afa41a317fd7a7eab76a0fcb15c0a88dd5e468417",
+        "revision": 1,
+        "root": {
+          "bytes": 845,
+          "checksum": "11fe56b1ce3cf70c2d3ff1beeb28605947ae0c6d6d3f8482a3959ba36c9c7346",
+          "first": "02abc88a284c737058368fca10eb3aefa43f346164cbde8bdf37290cedbd78a4:1",
+          "height": 1,
+          "last": "fb0f67e93951d82a0a3de83d3946e8d6bd8b6b4c75c5ae9d52df0c56005986af:1:0",
+          "offset": 33962,
+          "rows": 157
+        }
+      },
+      "space": "base:1"
+    }
+  }
+]
