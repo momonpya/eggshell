@@ -1,0 +1,14 @@
+{
+  "sourceRoot": "ffa5cecbb4afc34c9ce78e44a5aea587605485375c4a2f29b9aa48fcbc665cb5",
+  "revision": 66,
+  "budgetMs": 60000,
+  "result": "uncaught exception: native usage deadline",
+  "guard": {
+    "peakKiB": 247920,
+    "maxPressure": 1,
+    "reason": "",
+    "code": 1,
+    "signal": null
+  },
+  "productReady": false
+}
