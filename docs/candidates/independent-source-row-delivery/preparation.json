@@ -1,0 +1,46 @@
+{
+  "doctorDiagnostics": {
+    "missingSourceRows": {
+      "publicationRoot": "ffa5cecbb4afc34c9ce78e44a5aea587605485375c4a2f29b9aa48fcbc665cb5",
+      "previousState": "warm",
+      "currentState": "partial",
+      "graphIndex": true,
+      "sourceRowIndex": false,
+      "validVectors": 2325,
+      "missingVectors": 0,
+      "sameNumericalCoverage": true
+    },
+    "prepared": {
+      "publicationRoot": "3286ff9c1b9cc9e2f0cd5949002c64c58e2f8f8a06f6813e3357c7363a408a92",
+      "previousState": "warm",
+      "currentState": "warm",
+      "graphIndex": true,
+      "sourceRowIndex": true,
+      "validVectors": 2225,
+      "missingVectors": 0,
+      "sameNumericalCoverage": true
+    }
+  },
+  "historicalPreparation": {
+    "publication39": {
+      "elapsedMs": 55699,
+      "requested": 0,
+      "canonicalRows": 4447
+    },
+    "publication66": {
+      "elapsedMs": 105286,
+      "requested": 2300,
+      "canonicalRows": 8454
+    },
+    "publication66Journal": {
+      "elapsedMs": 97366,
+      "unchanged": true,
+      "debt": false,
+      "result": {
+        "complete": true,
+        "pending": 0,
+        "consumed": 1973
+      }
+    }
+  }
+}

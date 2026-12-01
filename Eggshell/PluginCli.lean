@@ -24,12 +24,20 @@ def databaseCacheStatus (egg : Config.Egg) (command : Option (List String)) : IO
   try
     let some snapshot ← DB.PageMap.open? egg.path |
       return Json.mkObj (fields ++ [("state", toJson "absent")])
+    let prepared ← Synapses.Recommend.prepare snapshot
+    let graphReady := prepared.shared.isSome && prepared.failure.isNone
+    let sourceReady := prepared.canonical.isSome && prepared.canonicalFailure.isNone
+    let fields := fields ++ [("publication",toJson (snapshot.head.root.map (·.checksum))),
+      ("graphIndex", toJson graphReady), ("sourceRowIndex", toJson sourceReady)] ++
+      prepared.failure.toList.map (fun error => ("graphError",toJson error)) ++
+      prepared.canonicalFailure.toList.map (fun error => ("sourceRowError",toJson error))
     let some command := command |
       return Json.mkObj (fields ++ [("state", toJson "provider-unavailable")])
     let options ← Warm.options snapshot command
     let inspected ← Warm.inspect snapshot options
     let state := if inspected.coverage.invalid > 0 then "invalid"
-      else if inspected.coverage.missing > 0 then "cold" else "warm"
+      else if inspected.coverage.missing > 0 then "cold"
+      else if graphReady && sourceReady then "warm" else "partial"
     pure (Json.mkObj (fields ++ [("state", toJson state), ("coverage", toJson inspected.coverage)]))
   catch error => pure (Json.mkObj (fields ++ [("state", toJson "error"), ("reason", toJson error.toString)]))
 
