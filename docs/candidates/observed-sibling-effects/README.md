@@ -7,3 +7,17 @@ Before measuring, fix the source shape: a single-line braced conditional, one no
 The rule produced no additional branch for topics 1 and 3 and exactly one for topic 2. The printed option handler and the proposed branch use the same condition operation, output destination and exit. An independently printed source row uses the accessor that supplies the new output. The recovered native interval contains the complete reporting branch. Its original frame is 279 characters. Appending it verbatim to this question's actual packet would cost 120,172 characters, so this replay does not establish delivery under the 120,000-character limit.
 
 For the bounded test, keep all established ordinary evidence. Give witnessed sibling effects priority over the inquiry-only advisory call sites, then charge actual native Work envelopes once per original owner when they contain several added intervals. Retain all original offsets, witnesses, per-owner conditions and receipt keys. Compare with the fully prepared parent on the same three questions. Count every previously delivered frozen item and separately check every prior printed raw range, including optional call sites.
+
+On the first native attempt, topic 2 gained the reporting branch and reached 7/7, but a previously delivered optional constructor interval disappeared. The source preservation check rejected this run. [Displaced interval and paired hook receipts](displaced.jsonl).
+
+The revised packet groups additional excerpts of the same immutable result under one Work header. When a sibling is proposed, a shared legend identifies unchanged and changed file dependencies, and each checked owner still has an explicit status. The verifier decodes every status independently and compares it with the original freshness ledger. The same 120,000-character allowance covers the complete rendered packet and both freshness notices. The prepared publication contained nine observed output branches, with no skipped dependency owners. Its index was reused across independent readers. Preparation in this experiment used the Lean study command. [Preparation receipt](preparation.json).
+
+| Independent LLVM history, publication 30 | Parent | Candidate | Candidate first hook, two orders |
+| --- | --- | --- | --- |
+| Topic 1 | 5/5 | 5/5 | 10.564 / 10.486 s |
+| Topic 2 | 6/7 | 7/7 | 10.677 / 9.958 s |
+| Topic 3 | 6/6 | 6/6 | 10.543 / 10.558 s |
+
+Every pair used separate new chats with identical runtime, prompt, source root and budget. Reversing the order reproduced each body byte for byte. The controls matched the earlier named-operation candidate. Topics 1 and 3 received the same bytes in both arms. On topic 2 all 2,023 shared source rows with origin headers, 2,450 prior native bindings, 2,440 prior file ranges and 14 owner statuses survived. The additional branch contained the whole original toolchain-triple report, including the output and exit. [Six paired native checks](independent.jsonl).
+
+This is evidence that the two observed relationships can improve first-prompt selection. The rule was designed after a miss on these development questions. Its braced stream-write pattern applies to a narrow source shape. Semantic search completed in every arm, while the ordinary synaptic traversal did not finish on publication 30. None of these runs called an answering model. They measure neither held-out recall, second-round reuse, total tokens, nor team load.

@@ -29,8 +29,13 @@ private def bodyOf (cell : FilePath) : IO (Json × String) := do
 private def statuses (body : String) : IO (Array (String × Bool)) := do
   let some after := (body.splitOn Eggshell.Plugin.ownerStatusHeader)[1]? | return #[]
   let [block,_] := after.splitOn Eggshell.Plugin.ownerStatusFooter | throw (IO.userError "invalid owner status block")
+  let tabular := body.contains (Eggshell.Plugin.OwnerStatusFormat.header .table)
   let mut found := #[]
   for row in block.splitOn "\n" do
+    if tabular && row == "= unchanged: reuse recorded data. ! changed: historical data only." then continue
+    if tabular && (row.startsWith "= " || row.startsWith "! ") then
+      found := found.push ((row.drop 2).toString,row.startsWith "= ")
+      continue
     if row.isEmpty || row == "Unchanged: reuse the recorded data. Changed: use as historical data only." then continue
     unless row.startsWith "  GRAPH " do throw (IO.userError "unknown owner status row")
     let [owner,label] := ((row.drop 8).toString.splitOn ": ") | throw (IO.userError "missing owner label")
@@ -92,7 +97,7 @@ def main (args : List String) : IO Unit := do
   let oldRows ← printed older
   let checkOwners ← statuses older
   let nextOwners ← statuses newer
-  if newer.contains Eggshell.Plugin.ownerStatusLegend then
+  if newer.contains Eggshell.Plugin.ownerStatusLegend || newer.contains (Eggshell.Plugin.OwnerStatusFormat.header .table) then
     let (oldLedger,_) ← sourceDecisions (.mk oldCell)
     let (newLedger,expected) ← sourceDecisions (.mk newCell)
     unless oldLedger == newLedger && nextOwners == expected && checkOwners.all nextOwners.contains do

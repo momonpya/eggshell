@@ -338,6 +338,10 @@ def ContextDelivery.render (context : ContextDelivery) : String :=
     "\n".intercalate (context.fragments.map fun fragment =>
       fragment.render context.compactCaptions) ++ context.trailing
 
+inductive OwnerStatusFormat where
+  | full | brief | table
+  deriving BEq, Lean.ToJson, Lean.FromJson
+
 structure Handoff where
   text : String
   reason : String
@@ -358,7 +362,7 @@ structure Handoff where
   search : Option SearchTrace := none
   equalitySelection : Option SelectionAudit.Reference := none
   synapticComplete : Bool := true
-  briefOwnerStatus : Bool := false
+  ownerStatusFormat : OwnerStatusFormat := .full
   deriving Lean.ToJson, Lean.FromJson
 
 /-- A memo decoder may return only the exact canonical captured payload. -/
@@ -1092,9 +1096,16 @@ theorem changed_source_use_has_observed_difference (table : List SourceEvidence.
 def ownerStatusLegend : String :=
   ownerStatusHeader ++ "Unchanged: reuse the recorded data. Changed: use as historical data only.\n"
 
+def OwnerStatusFormat.header : OwnerStatusFormat → String
+  | .full => ownerStatusHeader
+  | .brief => ownerStatusLegend
+  | .table => ownerStatusHeader ++ "= unchanged: reuse recorded data. ! changed: historical data only.\n"
+
 def ownerStatusDescription (owner : String) (verified : Bool) (changed : Bool := false)
-    (brief : Bool := false) : String :=
-  if brief then
+    (format : OwnerStatusFormat := .full) : String :=
+  if format == .table then
+    if verified then "= " ++ owner ++ "\n" else if changed then "! " ++ owner ++ "\n" else ""
+  else if format == .brief then
     if verified then "  GRAPH " ++ owner ++ ": unchanged\n"
     else if changed then "  GRAPH " ++ owner ++ ": changed\n"
     else ""
@@ -1105,11 +1116,11 @@ def ownerStatusDescription (owner : String) (verified : Bool) (changed : Bool :=
   else ""
 
 def describeOwnerSource (handoff : Handoff) (ledger : SourceEvidence.Ledger) (owner : String)
-    (brief : Bool := false) : String :=
+    (format : OwnerStatusFormat := .full) : String :=
   let uses := ownerSourceUses handoff owner
   ownerStatusDescription owner
     (checkedOwnerSources? handoff.sourceRecords uses ledger).isSome
-    (uses.any (sourceUseChanged handoff.sourceRecords · ledger)) brief
+    (uses.any (sourceUseChanged handoff.sourceRecords · ledger)) format
 
 def sourceNoticeFor (handoff : Handoff) (ledger : SourceEvidence.Ledger)
     (workspace : System.FilePath) (context : ContextDelivery) : ContextDelivery :=
@@ -1129,12 +1140,12 @@ theorem source_notice_preserves_observed_body (handoff : Handoff) (ledger : Sour
 
 /-- Reserve the larger checked/unchecked row before fitting source data.
 The ledger may change the status, but cannot enlarge this structural shell. -/
-def ownerStatusReserve (owners : List String) (brief : Bool := false) : Nat × Nat :=
-  let header := if brief then ownerStatusLegend else ownerStatusHeader
+def ownerStatusReserve (owners : List String) (format : OwnerStatusFormat := .full) : Nat × Nat :=
+  let header := format.header
   let rows := owners.eraseDups.map fun owner =>
-    let yes := ownerStatusDescription owner true false brief
-    let no := ownerStatusDescription owner false false brief
-    let changed := ownerStatusDescription owner false true brief
+    let yes := ownerStatusDescription owner true false format
+    let no := ownerStatusDescription owner false false format
+    let changed := ownerStatusDescription owner false true format
     (max yes.length (max no.length changed.length),
       max yes.utf8ByteSize (max no.utf8ByteSize changed.utf8ByteSize))
   (header.length + ownerStatusFooter.length + (rows.map Prod.fst).sum,
@@ -1148,12 +1159,12 @@ structure BoundedOwnerStatus (allowance bytes : Nat) where
 def renderOwnerSourceStatus (handoff : Handoff)
     (ledger : SourceEvidence.Ledger) (allowance : Nat) (bytes : Nat := allowance * 4) :
     BoundedOwnerStatus allowance bytes :=
-  let header := if handoff.briefOwnerStatus then ownerStatusLegend else ownerStatusHeader
+  let header := handoff.ownerStatusFormat.header
   let footer := ownerStatusFooter
   if allowance < header.length + footer.length || bytes < header.utf8ByteSize + footer.utf8ByteSize
     then ⟨"", by simp, by simp⟩ else
     let owners := (handoff.sourceUses.map (·.owner)).eraseDups.map fun owner =>
-      describeOwnerSource handoff ledger owner handoff.briefOwnerStatus
+      describeOwnerSource handoff ledger owner handoff.ownerStatusFormat
     let rows := (boundedDualSlices (allowance - header.length - footer.length)
       (bytes - header.utf8ByteSize - footer.utf8ByteSize)
       (fun (row : String) => (row.length, row.utf8ByteSize))
@@ -7645,7 +7656,8 @@ def withInquiryCalls (source : IndexedContext) (base : Handoff) (originals : Arr
       !packet.parts.any (·.shared.isSome) then return base
   let query := Synapses.InquiryCalls.phrases question
   let owners := base.sourceUses.map (·.owner)
-  let reserve := ownerStatusReserve owners true
+  let mut format := OwnerStatusFormat.brief
+  let mut reserve := ownerStatusReserve owners format
   let text := packet.render
   let mut usedChars := text.length + reserve.1 + sourceStatusReserve
   let mut usedBytes := text.utf8ByteSize + reserve.2 + sourceStatusByteReserve
@@ -7674,6 +7686,12 @@ def withInquiryCalls (source : IndexedContext) (base : Handoff) (originals : Arr
       if n == m then Synapses.InquiryCalls.before a b else n < m
     let siblings ← if prepared.includeSiblingEffects then
       Synapses.InquiryCallIndex.siblingEffects table database allowed packet.sharedRows else pure #[]
+    if !siblings.isEmpty && format != .table then
+      format := .table
+      let compact := ownerStatusReserve owners format
+      usedChars := usedChars - reserve.1 + compact.1
+      usedBytes := usedBytes - reserve.2 + compact.2
+      reserve := compact
     let proposals : Array NativeCallExcerpt := (siblings.map fun b =>
       ⟨b.guardOperator,b.file,b.first,b.owner,b.extent,true⟩) ++ ordered.map fun h =>
       ⟨h.name,h.file,h.line,h.owner,h.extent,false⟩
@@ -7722,7 +7740,7 @@ def withInquiryCalls (source : IndexedContext) (base : Handoff) (originals : Arr
       taken := taken.insert (h.owner,first,limit)
   if extra.isEmpty then return base
   let packet := {packet with parts := packet.parts ++ extra.toList}
-  let next := {base with packet := some packet,text := packet.render,briefOwnerStatus := true}
+  let next := {base with packet := some packet,text := packet.render,ownerStatusFormat := format}
   let result := ((next.reconcileDelivery delivered chars bytes).map (·.handoff)).filter fun h =>
     h.text.length + reserve.1 + sourceStatusReserve ≤ chars &&
       h.text.utf8ByteSize + reserve.2 + sourceStatusByteReserve ≤ bytes
