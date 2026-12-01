@@ -23,6 +23,15 @@ private structure Plan where
   chars : Nat
   owners : List Nat
 
+def renderOriginals (docs : Array Document) (selected : Std.HashMap String (Array Range)) : Except String String := do
+  let mut body := ""
+  for (owner,spans) in selected.toArray.qsort (fun a b => a.1 < b.1) do
+    let some doc := docs.find? (fun d => d.native && d.owner == owner) | throw "foreign original owner"
+    let some raw := doc.source | throw "original payload missing"
+    let img := ⟨doc,raw.toList.toArray,ObservationContext.originalSubject doc.work raw⟩
+    body := body ++ (← frame img spans)
+  return body
+
 private def checked (text : String) (docs : Array Document) (reads : Array Read)
     (targets : Array (Nat × RequiredDelivery.Frozen)) : Json := Id.run do
   let shown := presented text docs reads

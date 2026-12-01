@@ -7,6 +7,7 @@ import tools.research.RepeatedSourceRuns
 import tools.research.EdgeSourceIntersection
 import tools.research.ConsumerResultPassages
 import tools.research.RawPacketFit
+import tools.research.WitnessedFileCover
 import tools.research.OriginalEvidence
 import tools.research.StudyAccounting
 
@@ -279,7 +280,8 @@ private def alignmentDomain (source : DB.PageMap.Snapshot) (receipt : Json)
 
 private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := false) (alignment : Bool := false)
     (edgeWorkspace : Option FilePath := none) (middle : Bool := false)
-    (operationChannel : Option ConsumerAliasRows.Channel := none) (consumerResults := false) : IO Unit := do
+    (operationChannel : Option ConsumerAliasRows.Channel := none) (consumerResults := false)
+    (fileCover : Option FilePath := none) : IO Unit := do
   let source ← DB.PageMap.pin (root / "work.egg")
   let audit ← jsonFile report
   require (audit.getObjValD "head" == toJson source.head) "frozen evidence belongs to another publication"
@@ -326,6 +328,12 @@ private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := f
   let shown := presented body docs reads
   let delivered := shown.ranges ++ (reads.filter (fun row => shown.coversBinding row.binding)).map (·.source)
   require (toJson (RequiredDelivery.assess frozen delivered) == result.getObjValD "coverage") "delivery replay differs"
+  if let some workspace := fileCover then
+    let report ← WitnessedFileCover.audit docs reads delivered frozen workspace
+    require ((← DB.PageMap.pin (root / "work.egg")).head == source.head) "source changed during file audit"
+    IO.println (Json.mkObj [("topic",result.getObjValD "topic"),("actual",result.getObjValD "coverage"),
+      ("sourceRoot",result.getObjValD "sourceRoot"),("bodySha256",result.getObjValD "bodySha256"),("fileCover",report)]).compress
+    return
   if consumerResults then
     let measures ← ConsumerResultPassages.audit source docs reads delivered frozen windowReceipt
     require ((← DB.PageMap.pin (root / "work.egg")).head == source.head) "source changed during consumer audit"
@@ -488,6 +496,8 @@ def main (args : List String) : IO Unit := do
     return
   if let ["consumer-result-reach",trial,report,cell] := args then
     return ← fileDeliveryTrace (.mk trial) (.mk report) (.mk cell) true (consumerResults := true)
+  if let ["witnessed-file-cover",trial,report,cell,workspace] := args then
+    return ← fileDeliveryTrace (.mk trial) (.mk report) (.mk cell) true (fileCover := some (.mk workspace))
   if let ["window-trace",trial,report,cell] := args then
     return ← fileDeliveryTrace (.mk trial) (.mk report) (.mk cell) true
   if let ["alignment-domain",trial,report,cell] := args then

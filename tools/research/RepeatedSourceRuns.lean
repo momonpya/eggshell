@@ -44,14 +44,14 @@ private def extend (images : Std.HashMap File Lines) (prior : Option Key)
   guard (lines.text[n-1]? == some code)
   return ⟨old.file,n⟩
 
-private structure Row where
+structure Row where
   key : Key
   owner : String
   sources : Array Range
 
 abbrev Windows := Std.HashMap Subject (Array Range)
 
-private def runs (docs : Array Document) (registry : Registry) (workspace : FilePath) :
+def runs (docs : Array Document) (registry : Option Registry) (workspace : FilePath) :
     IO (Array (Array Row) × Nat) := do
   let distinct := Std.HashSet.ofArray (docs.flatMap (·.files))
   let mut images : Std.HashMap File Lines := {}
@@ -88,16 +88,17 @@ private def runs (docs : Array Document) (registry : Registry) (workspace : File
         let key := if previous.isSome && fromRight.isSome && previous != fromRight then none else previous <|> fromRight
         let backed := do
           let k ← key
-          let atom ← registry.atoms[k]?
-          guard (atom.code == codes[i]!)
-          let other := atom.origins.toArray.filter (fun o => o.binding.work != doc.work)
-          guard (!other.isEmpty)
           let outer ← ids[doc.owner]?
           let line ← lines[i]?
           let a ← offsets[line.first]?
           let b ← offsets[line.limit]?
           guard (a < b && b ≤ outer.chars)
           let original := Range.original outer a b
+          let some registry := registry | return (⟨k,doc.owner,#[original]⟩ : Row)
+          let atom ← registry.atoms[k]?
+          guard (atom.code == codes[i]!)
+          let other := atom.origins.toArray.filter (fun o => o.binding.work != doc.work)
+          guard (!other.isEmpty)
           let sources ← other.mapM fun o => do
             let id ← ids[o.binding.owner]?
             guard (id.work == o.binding.work)
