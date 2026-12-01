@@ -58,11 +58,14 @@ def main (args : List String) : IO Unit := do
     | _ => #[]
   let produced := facts.foldl (fun refs fact => match fact with
     | .consumed edge => if consumers.contains edge.producer then
-        edge.rows.foldl (fun refs r => if r.file?.isSome then refs.insert (edge.producer,r) else refs) refs
+        edge.rows.foldl (fun refs r => if r.file?.isSome then
+          let key := (edge.producer,r)
+          refs.insert key (refs.getD key false || !consumers.contains edge.consumer) else refs) refs
       else refs
-    | _ => refs) ({} : Std.HashSet (Occurrence × Range))
+    | _ => refs) ({} : Std.HashMap (Occurrence × Range) Bool)
   let mut reusedSource : Std.HashSet Key := {}
-  for (producer,ref) in produced do
+  let mut crossing : Std.HashSet Key := {}
+  for ((producer,ref),outside) in produced do
     let some file := ref.file? | continue
     let some anchor := cache.registry.resolve? ref | continue
     unless anchor.rows.all (fun row => row.origins.any (fun o => o.occurrence == producer &&
@@ -74,7 +77,9 @@ def main (args : List String) : IO Unit := do
       unless start == entry do continue
       let some block := cache.registry.resolve? ⟨.file file,start,stop⟩ | continue
       if block.rows.all (fun row => row.origins.any (fun o => owners.contains o.binding.owner)) then
-        for row in block.rows do reusedSource := reusedSource.insert row.key
+        for row in block.rows do
+          reusedSource := reusedSource.insert row.key
+          if outside then crossing := crossing.insert row.key
   let mut usedBlocks : Std.HashSet Key := {}
   let mut consumedAlternatives : Std.HashSet Key := {}
   for ref in usedLines.toList.eraseDups do
@@ -153,7 +158,8 @@ def main (args : List String) : IO Unit := do
     ("missingCitedRows",citedRemainder),("missingCitedRowsAndConsumerBlocks",citedRemainder.union usedBlocks),
     ("consumedSameEntry",consumedAlternatives.diff visibleKeys),("queryOptionBlocks",queryBlocks.diff visibleKeys),
     ("claimNamedLines",namedLines.diff visibleKeys),("allNamedAndSupported",full.diff visibleKeys),("standalone",full),
-    ("rowsUsedFromDisplayedWork",reusedSource.diff visibleKeys),("standaloneWithObservedUses",full.union reusedSource)]
+    ("rowsUsedFromDisplayedWork",reusedSource.diff visibleKeys),("standaloneWithObservedUses",full.union reusedSource),
+    ("standaloneCrossingUses",full.union crossing)]
   -- Independently replay the production point lookups before opening the
   -- frozen labels. Both channels must return exactly the full-scan row keys.
   let fromPages := fun (hints : Array Range) => do
