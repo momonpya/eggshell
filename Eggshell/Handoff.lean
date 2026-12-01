@@ -6304,15 +6304,19 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
       maximalSource.utf8ByteSize + footer.utf8ByteSize + statusReserve.2
     let fittedSlices := if meaningSelected && !enforce then
       let ceiling := (budget,byteBudget.getD (budget*4))
-      let fit := fun (prefix : List TransportSlice) =>
-        SharedRangeAdapter.fit ceiling (fun parts => packetCostWith true (prefix ++ parts)) families
-          mandatory synapticBundles (some (fun parts => packetCost (prefix ++ parts)))
+      let fit := fun (additional : List TransportSlice) =>
+        SharedRangeAdapter.fit ceiling (fun parts => packetCostWith true (additional ++ parts)) families
+          mandatory synapticBundles (some (fun parts => packetCost (additional ++ parts)))
       let withNames := do
         guard mandatory.isEmpty
         let group ← namedEvidence
         let part ← group.remaining deliveredGraphs
-        let extra : TransportSlice := {keys := part.keys,text := part.render,shared := some part,
-          members := [],visibleKeys := []}
+        let extra : TransportSlice := {
+          keys := part.keys
+          text := part.render
+          shared := some part
+          members := []
+          visibleKeys := []}
         let cost := packetCostWith true [extra]
         guard (cost.1 ≤ ceiling.1 && cost.2 ≤ ceiling.2)
         let rest ← fit [extra]

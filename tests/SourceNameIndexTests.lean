@@ -1,0 +1,41 @@
+import Eggshell.SourceNameIndex
+
+open Eggshell Eggshell.DB Eggshell.Synapses Eggshell.Synapses.CanonicalSource
+
+private def check (ok : Bool) (message : String) : IO Unit :=
+  unless ok do throw (IO.userError message)
+
+def main (args : List String) : IO Unit := do
+  let [root] := args | throw (IO.userError "expected a new fixture path")
+  let base ← PageMap.create root "name-index-test"
+  let a : File := ⟨"src/a.c",Sha256.hex "source A".toUTF8,23⟩
+  let b : File := ⟨"src/b.c",Sha256.hex "source B".toUTF8,23⟩
+  let term := Index.contentKey ["dry","run"]
+  let option := "try --dry-run or --dry-run"
+  let line := some "if (Flag_dry_run) {"
+  let edit := fun (reader : PageMap.Snapshot) (change : PageMap.Writer → IO Unit) => do
+    let _ ← PageMap.withWriter reader change
+    PageMap.pin reader.directory
+  let first ← edit base fun writer => do
+    Names.setOwner writer "group-a" "work" (some option)
+    Names.updateRows writer "group-a" a #[(7,line),(7,line)]
+  check ((← Names.forOwner first "group-a" "work") == #[term]) "did not deduplicate the observed spelling"
+  check ((← Names.resolve? first "group-a" term) == some ⟨a,7⟩) "two writes of the same row made it ambiguous"
+  check ((← Names.resolve? base "group-a" term).isNone) "a new spelling leaked into the earlier snapshot"
+  let both ← edit first fun writer => do
+    Names.updateRows writer "group-a" b #[(7,line)]
+    Names.updateRows writer "group-b" b #[(3,line)]
+  check ((← Names.resolve? both "group-a" term).isNone) "two files resolved as a unique coordinate"
+  check ((← Names.resolve? both "group-b" term) == some ⟨b,3⟩) "project-specific lookup used the wrong coordinate"
+  let changed ← edit both fun writer => do
+    Names.updateRows writer "group-a" a #[(7,some "return 0;")]
+    Names.setOwner writer "group-a" "work" (some "--verbose")
+  check ((← Names.resolve? changed "group-a" term) == some ⟨b,7⟩) "editing a row did not restore unique lookup"
+  check ((← Names.forOwner changed "group-a" "work") == #[Index.contentKey ["verbose"]]) "stale Work spellings survived replacement"
+  check ((← Names.resolve? first "group-a" term) == some ⟨a,7⟩) "a pinned reader changed after publication"
+  let cleared ← edit changed fun writer => do
+    Names.updateRows writer "group-a" b #[(7,none)]
+    Names.setOwner writer "group-a" "work" none
+  check ((← Names.resolve? cleared "group-a" term).isNone) "deleted coordinate still resolves"
+  check ((← Names.forOwner cleared "group-a" "work").isEmpty) "deleted Work still has spellings"
+  IO.println "Source name postings passed duplicate, ambiguity, replacement, deletion and snapshot checks."
