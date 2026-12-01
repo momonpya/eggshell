@@ -78,7 +78,7 @@ def main (args : List String) : IO Unit := do
       let mut nominated := #[]
       let mut displayed := #[]
       for line in [wanted.first:wanted.last+1] do
-        let some atom := ready.registry.atoms[{file,line}]? | continue
+        let some atom := ready.registry.atoms.get? (⟨file,line⟩ : CanonicalSource.Key) | continue
         let some code := (images.getD file #[])[line-1]? | throw (IO.userError "range outside source")
         unless atom.code == code do throw (IO.userError "cached code differs from original")
         cached := cached.push line

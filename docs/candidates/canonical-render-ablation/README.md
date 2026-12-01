@@ -1,5 +1,7 @@
 # Original observations and shared file rows on the same project snapshot
 
+The native audit verified all 65 lines across the seven frozen excerpts against the indexed source and the fingerprinted LLVM files. The answering chat's recommendation trace addressed 60 of those lines, covering five complete excerpts. Its actual shared-source frames carried 641 lines, including zero of the 65. Across all files the trace addressed 1,453 indexed rows. Rendering those rows alone with provenance took 81,270 bytes. That count excludes the rest of a hook packet. [Line-level receipt](revision115-evidence.json)
+
 On LLVM publication 115 the answering profile delivered none of seven frozen topic 2 excerpts. Omitting the three transitive synaptic renderer inputs changed zero bytes. [Previous intervention](https://github.com/momonpya/eggshell/tree/f59878ab/docs/candidates/synaptic-render-ablation)
 
 This independent intervention starts from the same candidate and supplies an empty shared row map to the renderer. The project still has its published row index. The full transitive plan and direct citation lookup run unchanged. Owners that would have taken the shared-file rendering path now use the observation representation. Compare equal inputs, including the exact ordered recommendations, nomination, source root and available canonical rows. Count actual original evidence using the native first hook before drawing conclusions about this representation. A result on this snapshot alone cannot establish a general replacement policy.
