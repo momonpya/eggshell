@@ -163,3 +163,6 @@ lean_exe source_name_index_tests where
 
 lean_exe compare_shared_packets where
   root := `tools.research.CompareSharedPackets
+
+lean_exe pinned_journal_warm where
+  root := `tools.research.PinnedJournalWarm
