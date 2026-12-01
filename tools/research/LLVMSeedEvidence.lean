@@ -6,6 +6,7 @@ import tools.SourceWindow
 import tools.research.RepeatedSourceRuns
 import tools.research.EdgeSourceIntersection
 import tools.research.ConsumerResultPassages
+import tools.research.RawPacketFit
 import tools.research.OriginalEvidence
 import tools.research.StudyAccounting
 
@@ -422,6 +423,23 @@ private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := f
   result.set (presented body docs reads)
 
 def main (args : List String) : IO Unit := do
+  if let ["raw-fit",trial,report] := args then
+    let root := FilePath.mk trial
+    let snapshot ← DB.PageMap.pin (root / "work.egg")
+    let audit ← jsonFile (.mk report)
+    require (audit.getObjValD "head" == toJson snapshot.head) "foreign frozen source"
+    let (docs,originalReads) ← originalDocuments snapshot
+    let mut reads := originalReads
+    let mut cohort := #[]
+    for t in ← IO.ofExcept (audit.getObjValAs? (Array Json) "topics") do
+      cohort := cohort.push (← IO.ofExcept (t.getObjValAs? Nat "topic"),← IO.ofExcept (t.getObjValAs? RequiredDelivery.Frozen "items"))
+      for b in ← IO.ofExcept (t.getObjValAs? (Array Json) "bindings") do
+        reads := reads.push (← IO.ofExcept (b.getObjValAs? Read "read"))
+    let byTopic ← cohort.mapM fun t => RawPacketFit.audit docs reads #[t]
+    let joint ← RawPacketFit.audit docs reads cohort
+    require ((← DB.PageMap.pin (root / "work.egg")).head == snapshot.head) "source changed during packing audit"
+    IO.println (Json.mkObj [("sourceRoot",toJson (snapshot.head.root.map (·.checksum))),("byTopic",toJson byTopic),("joint",joint)]).compress
+    return
   if let ["repeated-runs",trial,report,workspace] := args then
     let root := FilePath.mk trial
     let source ← DB.PageMap.pin (root / "work.egg")
