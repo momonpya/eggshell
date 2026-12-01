@@ -1,0 +1,89 @@
+[
+  {
+    "answerModelCalls": 0,
+    "bodySha256": "3978b9f9b0d59ee5c67d37cd331fe281f05a4e491ce1fff6af4cff119c28b675",
+    "bytes": 98978,
+    "coverage": {
+      "delivered": 4,
+      "eligible": 5,
+      "initiallyUnavailable": [],
+      "missing": [
+        [
+          "input-language-predicate"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "elapsedMs": 8475,
+    "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+    "rep": "0",
+    "runtimeSha256": "757c1428c9461fa37adf00d9847c0225c23b7fde414481acca97f2a1e07d54f2",
+    "semantic": "completed",
+    "sourceRoot": "473e37fe59ba05e814fdc2cf4622ade44ce6fa972f587c05503ea9c18ad18a76",
+    "topic": 1,
+    "warmRequests": 0,
+    "withinDeadline": true
+  },
+  {
+    "answerModelCalls": 0,
+    "bodySha256": "1d75161475b0c0608a2e488e08e2dc889cba1fe0da74e1fa7abb8af569d1d21e",
+    "bytes": 99735,
+    "coverage": {
+      "delivered": 5,
+      "eligible": 7,
+      "initiallyUnavailable": [],
+      "missing": [
+        [
+          "toolchain-cache-key"
+        ],
+        [
+          "clang-cl-pass-through-reparse"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "elapsedMs": 8224,
+    "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+    "rep": "0",
+    "runtimeSha256": "757c1428c9461fa37adf00d9847c0225c23b7fde414481acca97f2a1e07d54f2",
+    "semantic": "completed",
+    "sourceRoot": "473e37fe59ba05e814fdc2cf4622ade44ce6fa972f587c05503ea9c18ad18a76",
+    "topic": 2,
+    "warmRequests": 0,
+    "withinDeadline": true
+  },
+  {
+    "answerModelCalls": 0,
+    "bodySha256": "a2778940adb140b253f76a006e010297661a0ab1a22f942631b5a308486f4d49",
+    "bytes": 99890,
+    "coverage": {
+      "delivered": 3,
+      "eligible": 5,
+      "initiallyUnavailable": [
+        "syntax-only-no-output-action",
+        "frontend-job-construction"
+      ],
+      "missing": [
+        [
+          "toolchain-cache-key"
+        ],
+        [
+          "syntax-only-compile-cutoff"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "elapsedMs": 8603,
+    "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+    "rep": "0",
+    "runtimeSha256": "757c1428c9461fa37adf00d9847c0225c23b7fde414481acca97f2a1e07d54f2",
+    "semantic": "completed",
+    "sourceRoot": "473e37fe59ba05e814fdc2cf4622ade44ce6fa972f587c05503ea9c18ad18a76",
+    "topic": 3,
+    "warmRequests": 0,
+    "withinDeadline": true
+  }
+]
