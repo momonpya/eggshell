@@ -109,9 +109,12 @@ def main (args : List String) : IO Unit := do
   let original := presented older docs reads
   let actual := presented newer docs reads
   let ranges := compactRanges actual.ranges
-  unless original.bindings.all (fun (owner,f,l) => actual.coversBinding ⟨"",owner,"",f,l⟩) &&
-      original.ranges.all (fun r => covered r ranges) do
-    throw (IO.userError "a previous native interval or file range disappeared")
+  let lostBindings := original.bindings.filter fun (owner,f,l) => !actual.coversBinding ⟨"",owner,"",f,l⟩
+  let lostRanges := original.ranges.filter fun r => !covered r ranges
+  unless lostBindings.isEmpty && lostRanges.isEmpty do
+    let loss := Json.mkObj [("nativeCount",toJson lostBindings.size),("rangeCount",toJson lostRanges.size),
+      ("nativeExamples",toJson (lostBindings.extract 0 16)),("rangeExamples",toJson (lostRanges.extract 0 16))]
+    throw (IO.userError s!"a previous native interval or file range disappeared: {loss.compress}")
   let oldMissing ← IO.ofExcept ((control.getObjValD "coverage").getObjValAs? (Array (Array String)) "missing")
   let newMissing ← IO.ofExcept ((candidate.getObjValD "coverage").getObjValAs? (Array (Array String)) "missing")
   unless newMissing.all oldMissing.contains do throw (IO.userError "a previously delivered target disappeared")

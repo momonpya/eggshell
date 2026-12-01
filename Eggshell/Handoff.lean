@@ -7731,8 +7731,17 @@ def withInquiryCalls (source : IndexedContext) (base : Handoff) (originals : Arr
       let visible := (shared.filter (·.database == database)).map (fun b => (b.owner,b.first,b.limit)) ++
         fragments.map (fun f => (f.owner,f.first,f.limit))
       let links ← Synapses.ReceiverPostings.lookup index allowed visible
+      let mut printed : Std.HashSet Synapses.CanonicalSource.Key := {}
+      for row in packet.sharedRows do
+        if row.origins.any (fun o => o.binding.database == database && allowed.contains o.binding.owner) then
+          printed := printed.insert row.key
+      for link in links do
+        if visible.any (fun (owner,first,limit) =>
+            owner == link.owner && first ≤ link.extent.first-1 && link.extent.last ≤ limit) then
+          printed := printed.insert ⟨link.file,link.line⟩
       let mut anchors : Std.HashMap String Synapses.Original := {}
       for link in links do
+        if printed.contains ⟨link.file,link.line⟩ then continue
         let some item := byOwner[link.anchorOwner]? | continue
         if !anchors.contains link.anchorOwner then
           let .ok doc := item.document | continue
@@ -7754,7 +7763,10 @@ def withInquiryCalls (source : IndexedContext) (base : Handoff) (originals : Arr
     let mut addedByOwner : Std.HashMap String Nat := {}
     let mut images : Std.HashMap String (Synapses.Extraction.Document × Synapses.Original × Array Char) := {}
     let mut taken : Std.HashSet (String × Nat × Nat) := {}
+    let mut deliveredReceiverRows : Std.HashSet Synapses.CanonicalSource.Key := {}
     for h in proposals do
+      let key : Synapses.CanonicalSource.Key := ⟨h.file,h.line⟩
+      if h.origin == .receiver && deliveredReceiverRows.contains key then continue
       let first := h.extent.first - 1
       let limit := h.extent.last
       if taken.contains (h.owner,first,limit) ||
@@ -7792,7 +7804,9 @@ def withInquiryCalls (source : IndexedContext) (base : Handoff) (originals : Arr
         if grouped then addedByOwner := addedByOwner.insert h.owner extra.size
         extra := extra.push part
       if h.origin == .sibling then effects := effects.push (h.owner,h.file.relative,h.line,first,limit)
-      if h.origin == .receiver then receiverRows := receiverRows.push (h.owner,h.file.relative,h.line,first,limit)
+      if h.origin == .receiver then
+        deliveredReceiverRows := deliveredReceiverRows.insert key
+        receiverRows := receiverRows.push (h.owner,h.file.relative,h.line,first,limit)
       labels := labels.push (h.name,h.file.relative,h.line)
       taken := taken.insert (h.owner,first,limit)
   if extra.isEmpty then return base
