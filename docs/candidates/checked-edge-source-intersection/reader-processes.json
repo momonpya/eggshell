@@ -1,0 +1,104 @@
+{
+  "sourceRoot": "0987add415e8b14ce683b51bb5740d091c599fdcc471969bfe0b13152a93cec0",
+  "runtimeSha256": "de32770f11aae880a94bdc73eaf9223f9006eb5808aedb2d741637e9690a3a16",
+  "three": {
+    "waveMs": 13662,
+    "peak": {
+      "peakKiB": 2777056,
+      "maxPressure": 1,
+      "reason": "",
+      "code": 0,
+      "signal": null
+    },
+    "responses": [
+      {
+        "topic": 1,
+        "elapsedMs": 13412,
+        "coverage": [
+          3,
+          5
+        ],
+        "bodySha256": "bbb5a5558719a078b2afb562b62245e3968f5ed3c19b8c21e1bc613aa719c9bb"
+      },
+      {
+        "topic": 2,
+        "elapsedMs": 13200,
+        "coverage": [
+          5,
+          7
+        ],
+        "bodySha256": "cc6ebe8451c9df61d8e25460a1f141b2005373541a0373fb8f8cd14f679e980a"
+      },
+      {
+        "topic": 3,
+        "elapsedMs": 13661,
+        "coverage": [
+          3,
+          4
+        ],
+        "bodySha256": "9f741ea028c196c384f70417519adc3da50cdfa86bf5d28502a1de454acd1b0e"
+      }
+    ]
+  },
+  "ten": {
+    "guard": {
+      "peakKiB": 3895984,
+      "maxPressure": 1,
+      "reason": "RSS or macOS pressure",
+      "code": null,
+      "signal": "SIGTERM"
+    },
+    "largestAttributedSample": {
+      "harness": {
+        "count": 1,
+        "rssKiB": 44096,
+        "maxProcessKiB": 44096
+      },
+      "codex-daemon": {
+        "count": 10,
+        "rssKiB": 470208,
+        "maxProcessKiB": 48352
+      },
+      "codex-hook": {
+        "count": 10,
+        "rssKiB": 444704,
+        "maxProcessKiB": 44560
+      },
+      "codex-hook-child": {
+        "count": 10,
+        "rssKiB": 448880,
+        "maxProcessKiB": 45104
+      },
+      "codex-worker search": {
+        "count": 8,
+        "rssKiB": 539408,
+        "maxProcessKiB": 67488
+      },
+      "codex-worker index": {
+        "count": 1,
+        "rssKiB": 66752,
+        "maxProcessKiB": 66752
+      },
+      "keyed-search-provider": {
+        "count": 8,
+        "rssKiB": 373136,
+        "maxProcessKiB": 52144
+      },
+      "codex-numerical-client": {
+        "count": 8,
+        "rssKiB": 364080,
+        "maxProcessKiB": 46016
+      },
+      "codex-numerical-daemon": {
+        "count": 1,
+        "rssKiB": 49536,
+        "maxProcessKiB": 49536
+      },
+      "encoder": {
+        "count": 1,
+        "rssKiB": 1095184,
+        "maxProcessKiB": 1095184
+      }
+    }
+  }
+}
