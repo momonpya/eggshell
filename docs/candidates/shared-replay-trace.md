@@ -1,0 +1,7 @@
+# Reuse the shared observation while replaying tool events
+
+Journal replay has a shared trace for the project index and an observed trace for private feedback. A published tool result advances both. While both contain the same inputs, replay uses the checked shared step for the observed trace and locates its rows once. An archived result gives the observed trace its own state. Shared publication still requires an owner in the pinned project. Both traces reset at the next clock domain.
+
+The Lean theorem `Journal.advanceObserved_resolves` equates the deferred observed state with running the same step independently, given the shared step's returned value. It applies to starts and to finishes with their row maps. Existing journal tests exercise unpublished observations, archival publication, private feedback and rejection of private terms in the shared index.
+
+The read-only command `journal_replay_audit TRIAL` checks the captured turn and pins the source, journal and shared index. It reports event and result digests, pending and unknown counts, and replay-only elapsed time. Compare exact source, journal, index, event and result identities between the parent and this candidate. The result includes consumption, private usage, consumers and portable origins. At this checkpoint the module and audit command typecheck. Native fixture results, replay timings, matched token gains and team-load capacity remain to be measured.

@@ -157,6 +157,9 @@ lean_exe synapse_warm where
 lean_exe synapse_journal_tests where
   root := `tests.SynapseJournalTests
 
+lean_exe journal_replay_audit where
+  root := `tools.research.JournalReplayAudit
+
 lean_exe synapse_journal_concurrency_tests where
   root := `tests.SynapseJournalConcurrencyTests
 

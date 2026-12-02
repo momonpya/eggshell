@@ -365,6 +365,31 @@ def acceptPublishedOutput (ownerId : Option Nat) (previous observed : Trace) : T
 theorem unowned_output_keeps_public_trace (previous observed : Trace) :
     acceptPublishedOutput none previous observed = previous := rfl
 
+abbrev OutputLocations := Std.HashMap Occurrence (Array OutputRow)
+
+/-- Until an archived output separates the histories, the observed trace and
+its rows are exactly the shared ones. The computed step can be used on both. -/
+def advanceObserved {α : Type} (published : Bool) (advanced : α)
+    (observed : Option α) (step : α → Except String α) : Except String (Option α) :=
+  match observed with
+  | none => .ok (if published then none else some advanced)
+  | some previous => (step previous).map some
+
+theorem advanceObserved_resolves {α : Type} (published : Bool) (shared advanced : α)
+    (observed : Option α) (step : α → Except String α) (computed : step shared = .ok advanced) :
+    (advanceObserved published advanced observed step).map
+      (fun next => next.getD (if published then advanced else shared)) =
+      step (observed.getD shared) := by
+  cases observed with
+  | none => cases published <;> simp [advanceObserved, computed, Except.map]
+  | some previous => cases run : step previous <;> simp [advanceObserved, Except.map, run]
+
+def locateObserved (shared : Trace) (observed : Option (Trace × OutputLocations)) :
+    Except String Trace :=
+  match observed with
+  | none => .ok shared
+  | some (privateTrace, privateRows) => privateTrace.locate privateRows
+
 /-- All original body/row work happens in the background. A finish without
 an exact published native owner remains pending instead of inventing evidence. -/
 def replay (source : PageMap.Snapshot) (values : Array Entry) (deadline : Nat) : IO Replay := do
@@ -372,15 +397,14 @@ def replay (source : PageMap.Snapshot) (values : Array Entry) (deadline : Nat) :
   let mut trace : Trace := {}
   let mut domain := ""
   let mut starts : Starts := {}
-  let mut locations : Std.HashMap Occurrence (Array OutputRow) := {}
-  let mut observed : Trace := {}
-  let mut observedLocations : Std.HashMap Occurrence (Array OutputRow) := {}
+  let mut locations : OutputLocations := {}
+  let mut observed : Option (Trace × OutputLocations) := none
   let mut usage : Graph := .empty
   for value in values do
     if (← IO.monoMsNow) ≥ deadline then throw (IO.userError "synaptic replay deadline")
     if domain != value.clock.domain then
       let projected ← IO.ofExcept (trace.locate locations)
-      let privateTrace ← IO.ofExcept (observed.locate observedLocations)
+      let privateTrace ← IO.ofExcept (locateObserved projected observed)
       let feedback ← nativeFeedback source starts privateTrace.graph.snapshot usage deadline
       usage := feedback.graph
       result := {result with consumed := result.consumed ++ projected.graph.snapshot}
@@ -388,7 +412,7 @@ def replay (source : PageMap.Snapshot) (values : Array Entry) (deadline : Nat) :
         unknown := result.unknown+feedback.unknown
         ambiguousNativeUses := result.ambiguousNativeUses+feedback.ambiguous}
       trace := {}; starts := {}; locations := {}; domain := value.clock.domain
-      observed := {}; observedLocations := {}
+      observed := none
     if trace.lastOrdinal.any (value.clock.nanos < ·) then
       result := {result with unknown := result.unknown+1}
       continue
@@ -397,8 +421,11 @@ def replay (source : PageMap.Snapshot) (values : Array Entry) (deadline : Nat) :
       let .ok (command,format) := invocationData work | result := {result with unknown := result.unknown+1}; continue
       if let some (_,_,original) := starts[occurrence]? then
         unless original == work do throw (IO.userError "native start changed its complete invocation")
-      trace ← IO.ofExcept (trace.start occurrence value.clock.nanos command format)
-      observed ← IO.ofExcept (observed.start occurrence value.clock.nanos command format)
+      let advanced ← IO.ofExcept (trace.start occurrence value.clock.nanos command format)
+      observed ← IO.ofExcept (advanceObserved true (advanced, locations) observed fun (prior, rows) => do
+        let started ← prior.start occurrence value.clock.nanos command format
+        return (started, rows))
+      trace := advanced
       starts := starts.insert occurrence (query, known, work)
       result := {result with consumers := result.consumers.push occurrence}
     | .finish occurrence name input response archive =>
@@ -437,14 +464,16 @@ def replay (source : PageMap.Snapshot) (values : Array Entry) (deadline : Nat) :
       let some raw := doc.source | result := {result with unknown := result.unknown+1}; continue
       let outputFormat := if (Json.parse raw).isOk then DataFormat.json else .text
       let completed ← IO.ofExcept (trace.finish occurrence value.clock.nanos raw outputFormat)
-      observed ← IO.ofExcept (observed.finish occurrence value.clock.nanos raw outputFormat)
+      let located := ObservationContext.locate recorded.head.identity doc completed
+      let rows := locations.insert occurrence (located.flatMap (·.rows))
+      observed ← IO.ofExcept (advanceObserved currentOriginal (completed, rows) observed fun (prior, privateRows) => do
+        let finished ← prior.finish occurrence value.clock.nanos raw outputFormat
+        let located := ObservationContext.locate recorded.head.identity doc finished
+        return (finished, privateRows.insert occurrence (located.flatMap (·.rows))))
       -- Foreign private work can label usage of this DB's memory, but cannot
       -- publish its terms or consumption edges into the shared DB lane.
       trace := acceptPublishedOutput localId trace completed
-      let located := ObservationContext.locate recorded.head.identity doc completed
-      observedLocations := observedLocations.insert occurrence
-        ((ObservationContext.locate recorded.head.identity doc observed).flatMap (·.rows))
-      if currentOriginal then locations := locations.insert occurrence (located.flatMap (·.rows))
+      if currentOriginal then locations := rows
       -- A general result does not state which part was requested as a read.
       -- Locate all its consumption witnesses, but do not label every returned
       -- field "missing then read". Native usage needs its own consumption/ACK
@@ -476,7 +505,7 @@ def replay (source : PageMap.Snapshot) (values : Array Entry) (deadline : Nat) :
       let feedback ← IO.ofExcept (({graph := usage, delivered := shown} : Feedback).answer occurrence query text)
       usage := feedback.graph
   let projected ← IO.ofExcept (trace.locate locations)
-  let privateTrace ← IO.ofExcept (observed.locate observedLocations)
+  let privateTrace ← IO.ofExcept (locateObserved projected observed)
   let feedback ← nativeFeedback source starts privateTrace.graph.snapshot usage deadline
   return {result with
     consumed := result.consumed ++ projected.graph.snapshot, usage := feedback.graph.snapshot
