@@ -30,11 +30,14 @@ private structure History where
   mappedEdges : Nat
   skippedFiles : Nat
 
-private def loadHistory (s : DB.PageMap.Snapshot) (workspace : FilePath) : IO History := do
-  let some index ← Index.openShared? s | throw (IO.userError "missing checked graph")
-  let facts ← Index.allFacts index.index
-  Index.checkFacts s.head.identity .shared facts
-  check (index.manifest.facts == facts.size) "incomplete graph"
+private def loadHistory (s : DB.PageMap.Snapshot) (workspace : FilePath) (includeGraph := true) : IO History := do
+  let facts ← if includeGraph then do
+    let some index ← Index.openShared? s | throw (IO.userError "missing checked graph")
+    let facts ← Index.allFacts index.index
+    Index.checkFacts s.head.identity .shared facts
+    check (index.manifest.facts == facts.size) "incomplete graph"
+    pure facts
+  else pure #[]
   let reader ← Persistence.Store.NodeReader.new s
   let docs ← (← Build.entries s).mapM fun e => Build.document reader e.id
   let mut outgoing : Std.HashMap Occurrence (Array Consumption) := {}
@@ -502,6 +505,7 @@ private def packReads (body : String) : IO String := do
     let index := slot.piece-1
     let some piece := pieces[index]? | throw (IO.userError "missing shared header")
     let first :: reads :: rest := piece.splitOn "\n" | throw (IO.userError "invalid shared header")
+    if reads.startsWith ReadOrigins.groupMarker then continue
     let packed := ReadOrigins.compact reads
     check (ReadOrigins.unpack packed == reads) "provenance compression failed to round-trip"
     pieces := pieces.set! index ("\n".intercalate (first :: packed :: rest))
@@ -718,10 +722,105 @@ private def citedRerank (db workspace installation lease audit delta qs : FilePa
   return Json.mkObj [("localModel",scored.getObjValD "model"),("candidatePassages",scored.getObjValD "regions"),
     ("encoderPrepareMs",scored.getObjValD "prepareMs"),("sourceRoot",toJson (s.head.root.map (·.checksum))),("topics",toJson data)]
 
+private def omittedLocations (body : String) : IO (Array Range) := do
+  let panes := body.splitOn "\nEGGSHELL SOURCE LOCATIONS\n"
+  if panes.length == 1 then return #[]
+  let [_,pane] := panes | throw (IO.userError "ambiguous omitted source section")
+  let [payload,_] := pane.splitOn "\nEND EGGSHELL SOURCE LOCATIONS\n" |
+    throw (IO.userError "missing end of source locations")
+  let fields := (payload.splitOn "\n").drop 1
+  check (fields.length % 2 == 0) "invalid file / lines layout"
+  let mut out := #[]
+  for i in [:fields.length/2] do
+    let header := fields[2*i]!.trimAscii.toString
+    let [file,recorded] := header.splitOn " recorded-blake3=" |
+      throw (IO.userError "invalid source fingerprint")
+    let [hash,bytes] := recorded.splitOn " bytes=" | continue
+    let some n := bytes.toNat? | throw (IO.userError "invalid source length")
+    let image : Synapses.File := ⟨file,hash,n⟩
+    check image.valid "invalid omitted source identity"
+    let some raw := fields[2*i+1]!.trimAscii.toString.dropPrefix? "lines=" |
+      throw (IO.userError "invalid source coordinates")
+    for item in raw.toString.splitOn "," do
+      let some (a,b) := parseBounds item | throw (IO.userError "invalid source interval")
+      out := out.push ⟨.file image,a,b⟩
+  return out
+
+private def locatorOffers (h : History) (locations : Array Range) (records : Array (Array StoredRow))
+    (p : Layout) : Array (Nat × Nat × Completion) := Id.run do
+  let visible := Std.HashSet.ofArray (p.slots.flatMap (·.seen.toArray))
+  let mut result := #[]
+  let mut seen := ({} : Std.HashSet String)
+  for rows in records do
+    let some start := rows[0]? | continue
+    let some last := rows.back? | continue
+    let scope := Range.mk start.key.file start.key.line last.key.line
+    let some activation := locations.findIdx? (fun location => (location.intersection? scope).isSome) | continue
+    let missing := rows.filter (!visible.contains ·.key)
+    if missing.isEmpty then continue
+    let binds := fun origin => rows.all (fun r =>
+      (h.origins.getD r.key #[]).any (fun o => Packet.readOrigin o == origin))
+    let some dest := p.slots.find? (fun slot => slot.file == start.key.file && slot.allowed.any binds) | continue
+    let key := (toJson scope).compress
+    if seen.contains key then continue
+    seen := seen.insert key
+    let cost := (missing.map (fun row => (Packet.rowText row).length)).sum
+    result := result.push (activation,cost,⟨key,"","",missing,dest.piece⟩)
+  return result
+
+private def locationReplay (db workspace audit : FilePath) (cells : Array FilePath) : IO Json := do
+  let source ← DB.PageMap.pin db
+  let history ← loadHistory source workspace false
+  let records := recordRows history
+  let cases ← cells.mapM fun cell => do
+    let data ← readJson (cell / "result.json")
+    let body ← IO.FS.readFile (cell / "body.txt")
+    check (data.getObjValD "sourceRoot" == toJson (source.head.root.map (·.checksum)) &&
+      data.getObjValD "bodySha256" == toJson (Sha256.hex body.toUTF8)) "wrong input packet"
+    let layout ← splitPacket body
+    let locations ← omittedLocations body
+    let proposals := locatorOffers history locations records layout
+    let printOrder := proposals.qsort (fun (a,c,x) (b,d,y) =>
+      a < b || (a == b && (c < d || (c == d && x.tie < y.tie))))
+    let shortest := proposals.qsort (fun (a,c,x) (b,d,y) =>
+      c < d || (c == d && (a < b || (a == b && x.tie < y.tie))))
+    return (data,body,layout,locations,printOrder,shortest)
+  let frozen ← readJson audit
+  check (frozen.getObjValD "accepted" == true && frozen.getObjValD "head" == toJson source.head)
+    "wrong evidence freeze"
+  let topics ← IO.ofExcept (frozen.getObjValAs? (Array Json) "topics")
+  check (topics.size == cases.size) "missing input question"
+  let observed ← (cases.zip topics).mapM fun ((data,base,layout,locations,ordered,shortest),topic) => do
+    check (data.getObjValD "topic" == topic.getObjValD "topic") "different question"
+    let budget ← IO.ofExcept (data.getObjValAs? Nat "handoffChars")
+    let ordinary ← measureBody history source.head.identity base topic
+    let packed ← packReads base
+    let free := budget-packed.length
+    let selected := fun (xs : Array (Nat × Nat × Completion)) => xs.map (·.2.2)
+    let mut outcomes := #[]
+    for (name,order,cap) in [("all",selected ordered,none),("printed",selected ordered,some free),
+      ("shortest",selected shortest,some free)] do
+      let (body,records,rows) := supplement layout order cap
+      let body ← packReads body
+      let actual ← measureBody history source.head.identity body topic
+      check (cap.all (fun _ => body.length ≤ budget) && actual.missing.all ordinary.missing.contains)
+        "prior evidence changed or packet exceeded original allowance"
+      outcomes := outcomes.push (Json.mkObj [("arm",toJson name),("addedRecords",toJson records),("addedRows",toJson rows),
+        ("chars",toJson body.length),("sha256",toJson (Sha256.hex body.toUTF8)),("coverage",toJson actual)])
+    return Json.mkObj [("topic",topic.getObjValD "topic"),("bodySha256",data.getObjValD "bodySha256"),
+      ("locations",toJson locations.size),("proposals",toJson ordered.size),
+      ("reversibleHeaderSavings",toJson (base.length-packed.length)),("remainingChars",toJson free),
+      ("baseline",toJson ordinary),("arms",toJson outcomes)]
+  check ((← DB.PageMap.pin db).head == source.head) "read-only comparison changed source"
+  return Json.mkObj [("sourceRoot",toJson (source.head.root.map (·.checksum))),("topics",toJson observed)]
+
 end IndependentObservedRows
 
 open IndependentObservedRows in
 def main (args : List String) : IO Unit := do
+  if let "locations" :: db :: workspace :: audit :: cells := args then
+    IO.println (← locationReplay (.mk db) (.mk workspace) (.mk audit) (cells.toArray.map FilePath.mk)).pretty
+    return
   if let "cited-rerank" :: db :: workspace :: install :: lease :: audit :: delta :: qs :: cells := args then
     IO.println (← citedRerank (.mk db) (.mk workspace) (.mk install) (.mk lease) (.mk audit) (.mk delta) (.mk qs) (cells.toArray.map FilePath.mk)).pretty
     return

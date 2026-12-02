@@ -3,3 +3,15 @@
 Use the three actual first packets with 15 of 18 required evidence items on LLVM publication 37. The packet carries a fingerprinted list of selected source locations whose original was partly or wholly omitted. Use these locations and the published original observations as activations. Require all rows of a proposed source paragraph to be contiguous in one original occurrence and admissible in a matching file frame already printed. Only a range explicitly listed in the first packet can activate a proposal. The existing broader position inventory supplies no activation.
 
 Keep the whole control packet and expand repeated provenance fields reversibly. A proposal pays only for missing rows when its origin is already printed. Compare a shortest-first order with the order in which the locations were printed. Include every eligible paragraph in the unbounded ceiling and report all three topics. Both orders and the candidate set are built before opening the frozen labels. No embedding, answering model or network activity occurs. This replay asks whether the graph already selected a useful original location and the packet can deliver the original in its existing allowance.
+
+| Topic | Actual control | Printed order | Shortest first | All proposals |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 2/4 | 2/4 | 3/4 | 3/4 |
+| 2 | 6/7 | 6/7 | 7/7 | 7/7 |
+| 3 | 7/7 | 7/7 | 7/7 | 7/7 |
+
+Each first packet listed 20 omitted coordinates. The bounded whole-paragraph proposal counts were 17, 12 and 15. The shortest-first replay included the eight original tracked-language lines in both missing topics. Its exact size and all body digests are recorded. The warning is absent from the 20 locations and every directly enclosing paragraph. [Original-byte coverage](source-location-closure.json)
+
+## A second proposal from the same original observation
+
+Test one additional link per selected original paragraph under the same budget. A nearby observed paragraph corroborates a selected paragraph if it shares a printed option spelling and a separate original word of at least three letters, and both can be attributed to an identical original read. Among plausible companions consider only the nearest original coordinates. Interleave each with the already ordered primary proposal. The same publication supplies both intervals and all options. The selection does not receive the frozen answer labels. Independently report every topic and each displacement of a primary paragraph if the new packet changes the result.
