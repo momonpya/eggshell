@@ -1,0 +1,1290 @@
+[
+  {
+    "candidate": {
+      "answerModelCalls": 0,
+      "bodySha256": "e7006bd40ac8b317c62820711e68df3080a2549f6668645d54ea54fa3aec084f",
+      "bytes": 119359,
+      "coverage": {
+        "delivered": 2,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "trailing-language-warning"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "elapsedMs": 7052,
+      "handoffChars": 120000,
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "rep": "4",
+      "runtimeSha256": "fc68e62da4a3edc1630127278ca3e9f4b1e40a5384cad672d45285fb772675d6",
+      "semantic": "completed",
+      "sourceRoot": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+      "topic": 1,
+      "warmRequests": 0,
+      "withinDeadline": true
+    },
+    "control": {
+      "answerModelCalls": 0,
+      "bodySha256": "e7006bd40ac8b317c62820711e68df3080a2549f6668645d54ea54fa3aec084f",
+      "bytes": 119359,
+      "coverage": {
+        "delivered": 2,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "trailing-language-warning"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "elapsedMs": 7285,
+      "handoffChars": 120000,
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "rep": "1",
+      "runtimeSha256": "fc68e62da4a3edc1630127278ca3e9f4b1e40a5384cad672d45285fb772675d6",
+      "semantic": "completed",
+      "sourceRoot": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+      "topic": 1,
+      "warmRequests": 0,
+      "withinDeadline": true
+    },
+    "ownerStatuses": [
+      [
+        "v10686242188333328967",
+        true
+      ],
+      [
+        "v15454496727578332903",
+        true
+      ],
+      [
+        "v5569036462993522434",
+        true
+      ],
+      [
+        "v9028876441680756653",
+        true
+      ],
+      [
+        "v17906081069804166846",
+        true
+      ],
+      [
+        "v10735518363723700866",
+        true
+      ],
+      [
+        "v11479031674433553827",
+        true
+      ],
+      [
+        "v14294680938929598754",
+        true
+      ],
+      [
+        "v10151378816674126563",
+        true
+      ],
+      [
+        "v15887216504763474111",
+        true
+      ],
+      [
+        "v16029172623822614717",
+        true
+      ],
+      [
+        "v5139623596318827620",
+        true
+      ],
+      [
+        "v17018274225511515899",
+        true
+      ],
+      [
+        "v14359543969007781207",
+        true
+      ],
+      [
+        "v15742289107639379027",
+        true
+      ],
+      [
+        "v3133174877297567848",
+        true
+      ],
+      [
+        "v2752015027914651241",
+        true
+      ],
+      [
+        "v13444468323330264135",
+        true
+      ]
+    ],
+    "priorStatuses": [
+      [
+        "v10686242188333328967",
+        true
+      ],
+      [
+        "v15454496727578332903",
+        true
+      ],
+      [
+        "v5569036462993522434",
+        true
+      ],
+      [
+        "v9028876441680756653",
+        true
+      ],
+      [
+        "v17906081069804166846",
+        true
+      ],
+      [
+        "v10735518363723700866",
+        true
+      ],
+      [
+        "v11479031674433553827",
+        true
+      ],
+      [
+        "v14294680938929598754",
+        true
+      ],
+      [
+        "v10151378816674126563",
+        true
+      ],
+      [
+        "v15887216504763474111",
+        true
+      ],
+      [
+        "v16029172623822614717",
+        true
+      ],
+      [
+        "v5139623596318827620",
+        true
+      ],
+      [
+        "v17018274225511515899",
+        true
+      ],
+      [
+        "v14359543969007781207",
+        true
+      ],
+      [
+        "v15742289107639379027",
+        true
+      ],
+      [
+        "v3133174877297567848",
+        true
+      ],
+      [
+        "v2752015027914651241",
+        true
+      ],
+      [
+        "v13444468323330264135",
+        true
+      ]
+    ],
+    "retainedFileRanges": 2136,
+    "retainedNativeIntervals": 2075,
+    "rowMultisetSha256": "21ce39cb54506a05d72a63a9423d5e581f67d7308deffa113edb590d211626bd",
+    "sourceRows": 1825
+  },
+  {
+    "candidate": {
+      "answerModelCalls": 0,
+      "bodySha256": "90294cd6a435776e6369d253dc54d54563d3194664f4bfdcbbde207a0bbf42b6",
+      "bytes": 119458,
+      "coverage": {
+        "delivered": 5,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "dumpmachine-reports-toolchain-triple"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "elapsedMs": 7077,
+      "handoffChars": 120000,
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "rep": "4",
+      "runtimeSha256": "fc68e62da4a3edc1630127278ca3e9f4b1e40a5384cad672d45285fb772675d6",
+      "semantic": "completed",
+      "sourceRoot": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+      "topic": 2,
+      "warmRequests": 0,
+      "withinDeadline": true
+    },
+    "control": {
+      "answerModelCalls": 0,
+      "bodySha256": "90294cd6a435776e6369d253dc54d54563d3194664f4bfdcbbde207a0bbf42b6",
+      "bytes": 119458,
+      "coverage": {
+        "delivered": 5,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "dumpmachine-reports-toolchain-triple"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "elapsedMs": 7344,
+      "handoffChars": 120000,
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "rep": "1",
+      "runtimeSha256": "fc68e62da4a3edc1630127278ca3e9f4b1e40a5384cad672d45285fb772675d6",
+      "semantic": "completed",
+      "sourceRoot": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+      "topic": 2,
+      "warmRequests": 0,
+      "withinDeadline": true
+    },
+    "ownerStatuses": [
+      [
+        "v15454496727578332903",
+        true
+      ],
+      [
+        "v10735518363723700866",
+        true
+      ],
+      [
+        "v5569036462993522434",
+        true
+      ],
+      [
+        "v9028876441680756653",
+        true
+      ],
+      [
+        "v17906081069804166846",
+        true
+      ],
+      [
+        "v14524508687999560690",
+        true
+      ],
+      [
+        "v11479031674433553827",
+        true
+      ],
+      [
+        "v1115036583676979730",
+        true
+      ],
+      [
+        "v15742289107639379027",
+        true
+      ],
+      [
+        "v13444468323330264135",
+        true
+      ],
+      [
+        "v3133174877297567848",
+        true
+      ],
+      [
+        "v10151378816674126563",
+        true
+      ],
+      [
+        "v2752015027914651241",
+        true
+      ],
+      [
+        "v10686242188333328967",
+        true
+      ],
+      [
+        "v15887216504763474111",
+        true
+      ],
+      [
+        "v14359543969007781207",
+        true
+      ],
+      [
+        "v16029172623822614717",
+        true
+      ],
+      [
+        "v17018274225511515899",
+        true
+      ],
+      [
+        "v14294680938929598754",
+        true
+      ]
+    ],
+    "priorStatuses": [
+      [
+        "v15454496727578332903",
+        true
+      ],
+      [
+        "v10735518363723700866",
+        true
+      ],
+      [
+        "v5569036462993522434",
+        true
+      ],
+      [
+        "v9028876441680756653",
+        true
+      ],
+      [
+        "v17906081069804166846",
+        true
+      ],
+      [
+        "v14524508687999560690",
+        true
+      ],
+      [
+        "v11479031674433553827",
+        true
+      ],
+      [
+        "v1115036583676979730",
+        true
+      ],
+      [
+        "v15742289107639379027",
+        true
+      ],
+      [
+        "v13444468323330264135",
+        true
+      ],
+      [
+        "v3133174877297567848",
+        true
+      ],
+      [
+        "v10151378816674126563",
+        true
+      ],
+      [
+        "v2752015027914651241",
+        true
+      ],
+      [
+        "v10686242188333328967",
+        true
+      ],
+      [
+        "v15887216504763474111",
+        true
+      ],
+      [
+        "v14359543969007781207",
+        true
+      ],
+      [
+        "v16029172623822614717",
+        true
+      ],
+      [
+        "v17018274225511515899",
+        true
+      ],
+      [
+        "v14294680938929598754",
+        true
+      ]
+    ],
+    "retainedFileRanges": 1882,
+    "retainedNativeIntervals": 1837,
+    "rowMultisetSha256": "9b4b97ed00bfc6cafe43e1bac822c544759aa1490147a957cc6f847f28dc75e6",
+    "sourceRows": 1728
+  },
+  {
+    "candidate": {
+      "answerModelCalls": 0,
+      "bodySha256": "c18f4c15d80e809abed9ef851a819b5486f20a216a3b06bc10c9616dabebb9fa",
+      "bytes": 116799,
+      "coverage": {
+        "delivered": 7,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 7572,
+      "handoffChars": 120000,
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "rep": "4",
+      "runtimeSha256": "fc68e62da4a3edc1630127278ca3e9f4b1e40a5384cad672d45285fb772675d6",
+      "semantic": "completed",
+      "sourceRoot": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+      "topic": 3,
+      "warmRequests": 0,
+      "withinDeadline": true
+    },
+    "control": {
+      "answerModelCalls": 0,
+      "bodySha256": "56df14ba658c316327427639582b0ba032f10a97f48753efc6695d5d05828ef4",
+      "bytes": 119812,
+      "coverage": {
+        "delivered": 6,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "syntax-only-no-output-action"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "elapsedMs": 7554,
+      "handoffChars": 120000,
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "rep": "1",
+      "runtimeSha256": "fc68e62da4a3edc1630127278ca3e9f4b1e40a5384cad672d45285fb772675d6",
+      "semantic": "completed",
+      "sourceRoot": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+      "topic": 3,
+      "warmRequests": 0,
+      "withinDeadline": true
+    },
+    "ownerStatuses": [
+      [
+        "v10686242188333328967",
+        true
+      ],
+      [
+        "v5569036462993522434",
+        true
+      ],
+      [
+        "v3133174877297567848",
+        true
+      ],
+      [
+        "v9028876441680756653",
+        true
+      ],
+      [
+        "v17906081069804166846",
+        true
+      ],
+      [
+        "v14524508687999560690",
+        true
+      ],
+      [
+        "v11479031674433553827",
+        true
+      ],
+      [
+        "v15742289107639379027",
+        true
+      ],
+      [
+        "v13444468323330264135",
+        true
+      ],
+      [
+        "v2752015027914651241",
+        true
+      ],
+      [
+        "v14359543969007781207",
+        true
+      ],
+      [
+        "v10151378816674126563",
+        true
+      ],
+      [
+        "v15887216504763474111",
+        true
+      ],
+      [
+        "v15454496727578332903",
+        true
+      ],
+      [
+        "v10735518363723700866",
+        true
+      ],
+      [
+        "v5139623596318827620",
+        true
+      ],
+      [
+        "v1115036583676979730",
+        true
+      ],
+      [
+        "v16029172623822614717",
+        true
+      ]
+    ],
+    "priorStatuses": [
+      [
+        "v10686242188333328967",
+        true
+      ],
+      [
+        "v5569036462993522434",
+        true
+      ],
+      [
+        "v3133174877297567848",
+        true
+      ],
+      [
+        "v9028876441680756653",
+        true
+      ],
+      [
+        "v17906081069804166846",
+        true
+      ],
+      [
+        "v14524508687999560690",
+        true
+      ],
+      [
+        "v11479031674433553827",
+        true
+      ],
+      [
+        "v15742289107639379027",
+        true
+      ],
+      [
+        "v13444468323330264135",
+        true
+      ],
+      [
+        "v2752015027914651241",
+        true
+      ],
+      [
+        "v14359543969007781207",
+        true
+      ],
+      [
+        "v10151378816674126563",
+        true
+      ],
+      [
+        "v15887216504763474111",
+        true
+      ],
+      [
+        "v15454496727578332903",
+        true
+      ],
+      [
+        "v10735518363723700866",
+        true
+      ],
+      [
+        "v5139623596318827620",
+        true
+      ],
+      [
+        "v1115036583676979730",
+        true
+      ],
+      [
+        "v16029172623822614717",
+        true
+      ]
+    ],
+    "retainedFileRanges": 1786,
+    "retainedNativeIntervals": 1747,
+    "rowMultisetSha256": "10f4760eb7d22836425dff1d5c33d02363758514da061827bfe8d586d734b596",
+    "sourceRows": 1592
+  },
+  {
+    "candidate": {
+      "answerModelCalls": 0,
+      "bodySha256": "e7006bd40ac8b317c62820711e68df3080a2549f6668645d54ea54fa3aec084f",
+      "bytes": 119359,
+      "coverage": {
+        "delivered": 2,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "trailing-language-warning"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "elapsedMs": 7055,
+      "handoffChars": 120000,
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "rep": "5",
+      "runtimeSha256": "fc68e62da4a3edc1630127278ca3e9f4b1e40a5384cad672d45285fb772675d6",
+      "semantic": "completed",
+      "sourceRoot": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+      "topic": 1,
+      "warmRequests": 0,
+      "withinDeadline": true
+    },
+    "control": {
+      "answerModelCalls": 0,
+      "bodySha256": "e7006bd40ac8b317c62820711e68df3080a2549f6668645d54ea54fa3aec084f",
+      "bytes": 119359,
+      "coverage": {
+        "delivered": 2,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "trailing-language-warning"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "elapsedMs": 7285,
+      "handoffChars": 120000,
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "rep": "1",
+      "runtimeSha256": "fc68e62da4a3edc1630127278ca3e9f4b1e40a5384cad672d45285fb772675d6",
+      "semantic": "completed",
+      "sourceRoot": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+      "topic": 1,
+      "warmRequests": 0,
+      "withinDeadline": true
+    },
+    "ownerStatuses": [
+      [
+        "v10686242188333328967",
+        true
+      ],
+      [
+        "v15454496727578332903",
+        true
+      ],
+      [
+        "v5569036462993522434",
+        true
+      ],
+      [
+        "v9028876441680756653",
+        true
+      ],
+      [
+        "v17906081069804166846",
+        true
+      ],
+      [
+        "v10735518363723700866",
+        true
+      ],
+      [
+        "v11479031674433553827",
+        true
+      ],
+      [
+        "v14294680938929598754",
+        true
+      ],
+      [
+        "v10151378816674126563",
+        true
+      ],
+      [
+        "v15887216504763474111",
+        true
+      ],
+      [
+        "v16029172623822614717",
+        true
+      ],
+      [
+        "v5139623596318827620",
+        true
+      ],
+      [
+        "v17018274225511515899",
+        true
+      ],
+      [
+        "v14359543969007781207",
+        true
+      ],
+      [
+        "v15742289107639379027",
+        true
+      ],
+      [
+        "v3133174877297567848",
+        true
+      ],
+      [
+        "v2752015027914651241",
+        true
+      ],
+      [
+        "v13444468323330264135",
+        true
+      ]
+    ],
+    "priorStatuses": [
+      [
+        "v10686242188333328967",
+        true
+      ],
+      [
+        "v15454496727578332903",
+        true
+      ],
+      [
+        "v5569036462993522434",
+        true
+      ],
+      [
+        "v9028876441680756653",
+        true
+      ],
+      [
+        "v17906081069804166846",
+        true
+      ],
+      [
+        "v10735518363723700866",
+        true
+      ],
+      [
+        "v11479031674433553827",
+        true
+      ],
+      [
+        "v14294680938929598754",
+        true
+      ],
+      [
+        "v10151378816674126563",
+        true
+      ],
+      [
+        "v15887216504763474111",
+        true
+      ],
+      [
+        "v16029172623822614717",
+        true
+      ],
+      [
+        "v5139623596318827620",
+        true
+      ],
+      [
+        "v17018274225511515899",
+        true
+      ],
+      [
+        "v14359543969007781207",
+        true
+      ],
+      [
+        "v15742289107639379027",
+        true
+      ],
+      [
+        "v3133174877297567848",
+        true
+      ],
+      [
+        "v2752015027914651241",
+        true
+      ],
+      [
+        "v13444468323330264135",
+        true
+      ]
+    ],
+    "retainedFileRanges": 2136,
+    "retainedNativeIntervals": 2075,
+    "rowMultisetSha256": "21ce39cb54506a05d72a63a9423d5e581f67d7308deffa113edb590d211626bd",
+    "sourceRows": 1825
+  },
+  {
+    "candidate": {
+      "answerModelCalls": 0,
+      "bodySha256": "90294cd6a435776e6369d253dc54d54563d3194664f4bfdcbbde207a0bbf42b6",
+      "bytes": 119458,
+      "coverage": {
+        "delivered": 5,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "dumpmachine-reports-toolchain-triple"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "elapsedMs": 7075,
+      "handoffChars": 120000,
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "rep": "5",
+      "runtimeSha256": "fc68e62da4a3edc1630127278ca3e9f4b1e40a5384cad672d45285fb772675d6",
+      "semantic": "completed",
+      "sourceRoot": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+      "topic": 2,
+      "warmRequests": 0,
+      "withinDeadline": true
+    },
+    "control": {
+      "answerModelCalls": 0,
+      "bodySha256": "90294cd6a435776e6369d253dc54d54563d3194664f4bfdcbbde207a0bbf42b6",
+      "bytes": 119458,
+      "coverage": {
+        "delivered": 5,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "dumpmachine-reports-toolchain-triple"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "elapsedMs": 7344,
+      "handoffChars": 120000,
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "rep": "1",
+      "runtimeSha256": "fc68e62da4a3edc1630127278ca3e9f4b1e40a5384cad672d45285fb772675d6",
+      "semantic": "completed",
+      "sourceRoot": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+      "topic": 2,
+      "warmRequests": 0,
+      "withinDeadline": true
+    },
+    "ownerStatuses": [
+      [
+        "v15454496727578332903",
+        true
+      ],
+      [
+        "v10735518363723700866",
+        true
+      ],
+      [
+        "v5569036462993522434",
+        true
+      ],
+      [
+        "v9028876441680756653",
+        true
+      ],
+      [
+        "v17906081069804166846",
+        true
+      ],
+      [
+        "v14524508687999560690",
+        true
+      ],
+      [
+        "v11479031674433553827",
+        true
+      ],
+      [
+        "v1115036583676979730",
+        true
+      ],
+      [
+        "v15742289107639379027",
+        true
+      ],
+      [
+        "v13444468323330264135",
+        true
+      ],
+      [
+        "v3133174877297567848",
+        true
+      ],
+      [
+        "v10151378816674126563",
+        true
+      ],
+      [
+        "v2752015027914651241",
+        true
+      ],
+      [
+        "v10686242188333328967",
+        true
+      ],
+      [
+        "v15887216504763474111",
+        true
+      ],
+      [
+        "v14359543969007781207",
+        true
+      ],
+      [
+        "v16029172623822614717",
+        true
+      ],
+      [
+        "v17018274225511515899",
+        true
+      ],
+      [
+        "v14294680938929598754",
+        true
+      ]
+    ],
+    "priorStatuses": [
+      [
+        "v15454496727578332903",
+        true
+      ],
+      [
+        "v10735518363723700866",
+        true
+      ],
+      [
+        "v5569036462993522434",
+        true
+      ],
+      [
+        "v9028876441680756653",
+        true
+      ],
+      [
+        "v17906081069804166846",
+        true
+      ],
+      [
+        "v14524508687999560690",
+        true
+      ],
+      [
+        "v11479031674433553827",
+        true
+      ],
+      [
+        "v1115036583676979730",
+        true
+      ],
+      [
+        "v15742289107639379027",
+        true
+      ],
+      [
+        "v13444468323330264135",
+        true
+      ],
+      [
+        "v3133174877297567848",
+        true
+      ],
+      [
+        "v10151378816674126563",
+        true
+      ],
+      [
+        "v2752015027914651241",
+        true
+      ],
+      [
+        "v10686242188333328967",
+        true
+      ],
+      [
+        "v15887216504763474111",
+        true
+      ],
+      [
+        "v14359543969007781207",
+        true
+      ],
+      [
+        "v16029172623822614717",
+        true
+      ],
+      [
+        "v17018274225511515899",
+        true
+      ],
+      [
+        "v14294680938929598754",
+        true
+      ]
+    ],
+    "retainedFileRanges": 1882,
+    "retainedNativeIntervals": 1837,
+    "rowMultisetSha256": "9b4b97ed00bfc6cafe43e1bac822c544759aa1490147a957cc6f847f28dc75e6",
+    "sourceRows": 1728
+  },
+  {
+    "candidate": {
+      "answerModelCalls": 0,
+      "bodySha256": "c18f4c15d80e809abed9ef851a819b5486f20a216a3b06bc10c9616dabebb9fa",
+      "bytes": 116799,
+      "coverage": {
+        "delivered": 7,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 7676,
+      "handoffChars": 120000,
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "rep": "5",
+      "runtimeSha256": "fc68e62da4a3edc1630127278ca3e9f4b1e40a5384cad672d45285fb772675d6",
+      "semantic": "completed",
+      "sourceRoot": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+      "topic": 3,
+      "warmRequests": 0,
+      "withinDeadline": true
+    },
+    "control": {
+      "answerModelCalls": 0,
+      "bodySha256": "56df14ba658c316327427639582b0ba032f10a97f48753efc6695d5d05828ef4",
+      "bytes": 119812,
+      "coverage": {
+        "delivered": 6,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "syntax-only-no-output-action"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "elapsedMs": 7554,
+      "handoffChars": 120000,
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "rep": "1",
+      "runtimeSha256": "fc68e62da4a3edc1630127278ca3e9f4b1e40a5384cad672d45285fb772675d6",
+      "semantic": "completed",
+      "sourceRoot": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+      "topic": 3,
+      "warmRequests": 0,
+      "withinDeadline": true
+    },
+    "ownerStatuses": [
+      [
+        "v10686242188333328967",
+        true
+      ],
+      [
+        "v5569036462993522434",
+        true
+      ],
+      [
+        "v3133174877297567848",
+        true
+      ],
+      [
+        "v9028876441680756653",
+        true
+      ],
+      [
+        "v17906081069804166846",
+        true
+      ],
+      [
+        "v14524508687999560690",
+        true
+      ],
+      [
+        "v11479031674433553827",
+        true
+      ],
+      [
+        "v15742289107639379027",
+        true
+      ],
+      [
+        "v13444468323330264135",
+        true
+      ],
+      [
+        "v2752015027914651241",
+        true
+      ],
+      [
+        "v14359543969007781207",
+        true
+      ],
+      [
+        "v10151378816674126563",
+        true
+      ],
+      [
+        "v15887216504763474111",
+        true
+      ],
+      [
+        "v15454496727578332903",
+        true
+      ],
+      [
+        "v10735518363723700866",
+        true
+      ],
+      [
+        "v5139623596318827620",
+        true
+      ],
+      [
+        "v1115036583676979730",
+        true
+      ],
+      [
+        "v16029172623822614717",
+        true
+      ]
+    ],
+    "priorStatuses": [
+      [
+        "v10686242188333328967",
+        true
+      ],
+      [
+        "v5569036462993522434",
+        true
+      ],
+      [
+        "v3133174877297567848",
+        true
+      ],
+      [
+        "v9028876441680756653",
+        true
+      ],
+      [
+        "v17906081069804166846",
+        true
+      ],
+      [
+        "v14524508687999560690",
+        true
+      ],
+      [
+        "v11479031674433553827",
+        true
+      ],
+      [
+        "v15742289107639379027",
+        true
+      ],
+      [
+        "v13444468323330264135",
+        true
+      ],
+      [
+        "v2752015027914651241",
+        true
+      ],
+      [
+        "v14359543969007781207",
+        true
+      ],
+      [
+        "v10151378816674126563",
+        true
+      ],
+      [
+        "v15887216504763474111",
+        true
+      ],
+      [
+        "v15454496727578332903",
+        true
+      ],
+      [
+        "v10735518363723700866",
+        true
+      ],
+      [
+        "v5139623596318827620",
+        true
+      ],
+      [
+        "v1115036583676979730",
+        true
+      ],
+      [
+        "v16029172623822614717",
+        true
+      ]
+    ],
+    "retainedFileRanges": 1786,
+    "retainedNativeIntervals": 1747,
+    "rowMultisetSha256": "10f4760eb7d22836425dff1d5c33d02363758514da061827bfe8d586d734b596",
+    "sourceRows": 1592
+  }
+]

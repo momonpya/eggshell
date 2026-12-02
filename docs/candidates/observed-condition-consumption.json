@@ -1,0 +1,76 @@
+[
+  {
+    "boundProducerTotal": 51,
+    "exactTouches": 0,
+    "item": "syntax-only-no-output-action",
+    "sourceLines": [],
+    "terms": [],
+    "topic": 3
+  },
+  {
+    "boundProducerTotal": 130,
+    "exactTouches": 0,
+    "item": "trailing-language-warning",
+    "sourceLines": [],
+    "terms": [],
+    "topic": 1
+  },
+  {
+    "boundProducerTotal": 130,
+    "exactTouches": 0,
+    "item": "trailing-language-warning",
+    "sourceLines": [],
+    "terms": [],
+    "topic": 3
+  },
+  {
+    "boundProducerTotal": 130,
+    "exactTouches": 4,
+    "item": "tracked-input-language",
+    "sourceLines": [
+      [
+        3097,
+        3097
+      ],
+      [
+        3101,
+        3101
+      ],
+      [
+        3102,
+        3102
+      ]
+    ],
+    "terms": [
+      "ToolChain",
+      "argument",
+      "unused"
+    ],
+    "topic": 1
+  },
+  {
+    "boundProducerTotal": 130,
+    "exactTouches": 4,
+    "item": "tracked-input-language",
+    "sourceLines": [
+      [
+        3097,
+        3097
+      ],
+      [
+        3101,
+        3101
+      ],
+      [
+        3102,
+        3102
+      ]
+    ],
+    "terms": [
+      "ToolChain",
+      "argument",
+      "unused"
+    ],
+    "topic": 2
+  }
+]
