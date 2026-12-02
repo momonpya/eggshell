@@ -7701,12 +7701,12 @@ def DeliveryPacket.sharedRows (packet : DeliveryPacket) : Array Synapses.Canonic
 
 def withAnchoredCitations (source : IndexedContext) (base : Handoff)
     (originals : Array Synapses.Transport.Owner) (excluded : List Value) (answers delivered : List String)
-    (chars bytes : Nat) : IO Handoff := do
+    (chars bytes : Nat) (postings : Synapses.ObservedBlocks.AnswerPostings) : IO Handoff := do
   let some packet := base.packet | return base
   if base.blocksCurrent || base.completed != 0 || base.controlDeltaChars != 0 then return base
   let owners := Synapses.ObservedBlocks.admittedOwners originals excluded
   let report ← Synapses.AnchoredCitations.collect source.synaptic owners answers
-    packet.observedFragments packet.sharedRows ((← IO.monoMsNow)+1500)
+    packet.observedFragments packet.sharedRows postings ((← IO.monoMsNow)+1500)
   let offers := report.ranked.qsort Synapses.AnchoredCitations.prefer
   let compact := {packet with joinShared := true, continueRows := true}
   let text := compact.render
@@ -7721,7 +7721,7 @@ def withAnchoredCitations (source : IndexedContext) (base : Handoff)
       let actual := ownerStatusReserve (h.sourceUses.map (·.owner)) h.ownerStatusFormat
       h.text.length+actual.1+sourceStatusReserve ≤ chars && h.text.utf8ByteSize+actual.2+sourceStatusByteReserve ≤ bytes
   Receipt.observe source.receipt "anchored-citations" (Json.mkObj [
-    ("complete", toJson report.complete),("queries", toJson report.queries),("facts", toJson report.facts),
+    ("complete", toJson report.complete),("reusedPostings", toJson report.queries),("supports", toJson report.facts),
     ("tiers",toJson ((List.range 3).map fun tier => offers.countP (·.tier == tier))),
     ("fitGroups",toJson groups.size),("rows",toJson (groups.map Array.size).sum),("included",toJson next.isSome)])
   return next.getD base
@@ -8143,13 +8143,15 @@ def withInquiryCalls (source : IndexedContext) (base : Handoff) (originals : Arr
 
 def withObservedBlocks (source : IndexedContext) (selection : Config.Selection) (handoff : Handoff)
     (originals : Array Synapses.Transport.Owner) (answers : List String) (excluded : List Value)
-    (entryWorks : List Value) (question : String) (delivered : List String) : IO Handoff := do
+    (entryWorks : List Value) (question : String) (delivered : List String)
+    (capture : Option (IO.Ref Synapses.ObservedBlocks.AnswerPostings) := none) : IO Handoff := do
   let some packet := handoff.packet | return handoff
   if handoff.blocksCurrent || handoff.completed != 0 || handoff.controlDeltaChars != 0 then return handoff
   let owners := Synapses.ObservedBlocks.admittedOwners originals excluded
   let fragments := packet.observedFragments
   let offers ← Synapses.ObservedBlocks.gather source.synaptic owners answers fragments packet.sharedRows question
-    ((← IO.monoMsNow)+1500)
+    ((← IO.monoMsNow)+1500) capture.isSome
+  if let some ref := capture then ref.set offers.postings
   let fit := fun groups => addObservedBlockPart handoff packet owners groups delivered selection.handoffChars
     (selection.handoffBytes.getD (selection.handoffChars*4))
   let both := offers.literals ++ offers.citations
@@ -8712,10 +8714,18 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let answers := (synapticRoots nominationRanking nominatedOwners).map fun (owner,_) => relationKey owner
   let advisoryOnly := recommendation && evidence.isNone && !enforce &&
     selected.all (fun item => item.applicability != .completed)
+  let citationMode ← IO.getEnv "EGGSHELL_ANCHORED_CITATIONS"
+  let requireQueryPosting := citationMode == some "scoped"
   let choosePrimary := fun (chars bytes : Nat) => do
     let owners := Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded
     let requested := Synapses.ObservedBlocks.requestedFiles owners (meaningQuery.getD current)
     if requested.isEmpty then return none
+    let query := meaningQuery.getD current
+    if requireQueryPosting && (QueryLiterals.query query).isEmpty &&
+        (Synapses.CanonicalSource.Names.claimTerms query).all (·.2.isEmpty) then
+      Receipt.observe source.receipt "direct-resource-scope" (Json.mkObj [
+        ("requestedFiles",toJson requested.size),("reason",toJson "no explicit query term")])
+      return none
     try
       let some direct ← Synapses.ObservedBlocks.directSupport source.synaptic owners requested answers delivered
           ((← IO.monoMsNow)+1500) | return none
@@ -8726,6 +8736,11 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       catch error =>
         Receipt.observe source.receipt "source-term-error" (Json.mkObj [("error",toJson error.toString)])
         pure {complete := false}
+      if requireQueryPosting && (!extra.complete || extra.activatedFiles == 0) then
+        Receipt.observe source.receipt "direct-resource-scope" (Json.mkObj [
+          ("requestedFiles",toJson requested.size),("complete",toJson extra.complete),
+          ("activatedFiles",toJson extra.activatedFiles),("reason",toJson "no confirmed query posting")])
+        return none
       let basis : Synapses.CanonicalSource.Delivery.Part := {rows := direct.rows}
       let cost := basis.render
       let reserve := ownerStatusReserve basis.owners
@@ -8823,13 +8838,12 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let rendered ← match aliases with
     | some handoff => pure (some handoff)
     | none => ordinary chars selection.handoffBytes
-  let completeCitations := advisoryOnly && independentSourceRows &&
-    (← IO.getEnv "EGGSHELL_ANCHORED_CITATIONS") == some "1"
+  let capture ← if advisoryOnly && independentSourceRows && (citationMode == some "append" || requireQueryPosting)
+    then some <$> IO.mkRef ({} : Synapses.ObservedBlocks.AnswerPostings) else pure none
   let rendered ← if recommendation && evidence.isNone && !enforce then rendered.mapM fun handoff => do
     try
       withObservedBlocks source selection handoff synapticOwners
-        (if completeCitations then [] else answers)
-        advisoryExcluded entryWorks (meaningQuery.getD current) delivered
+        answers advisoryExcluded entryWorks (meaningQuery.getD current) delivered capture
     catch error =>
       Receipt.observe source.receipt "observed-source-blocks" (Json.mkObj [("error",toJson error.toString)])
       return handoff
@@ -8946,8 +8960,8 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       Receipt.observe source.receipt "preserved-dependencies" (Json.mkObj [("error",toJson e.toString)])
       return parent
     else pure rendered
-  let rendered ← if completeCitations then rendered.mapM fun prior => do
-    try withAnchoredCitations source prior synapticOwners advisoryExcluded answers delivered chars bytes
+  let rendered ← if let some ref := capture then rendered.mapM fun prior => do
+    try withAnchoredCitations source prior synapticOwners advisoryExcluded answers delivered chars bytes (← ref.get)
     catch error =>
       Receipt.observe source.receipt "anchored-citations" (Json.mkObj [("error",toJson error.toString)])
       return prior

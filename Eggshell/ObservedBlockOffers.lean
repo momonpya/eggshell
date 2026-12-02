@@ -220,12 +220,16 @@ def citedEntries (sources : Array Recommend.Prepared) (plan : Transport.Plan)
           found := found.insert owner (entry :: found.getD owner [])
   return found
 
+/-- Complete direct-answer postings used during this single pinned request. -/
+abbrev AnswerPostings := Std.HashMap (String × Option String × String) (Array Support)
+
 structure Offers where
   literals : Array (Array StoredRow) := #[]
   citations : Array (Array StoredRow) := #[]
   visible : Nat := 0
   linkedAnswers : Nat := 0
   incompleteAnswers : Nat := 0
+  postings : AnswerPostings := {}
 
 structure NamedRows where
   rows : Array StoredRow := #[]
@@ -474,7 +478,8 @@ def expand (cache : Cache.Ready) (owners : Owners) (seen : Std.HashSet Key)
   return groups
 
 def gather (sources : Array Recommend.Prepared) (owners : Owners) (answers : List String)
-    (fragments : Array Fragment) (shared : Array StoredRow) (question : String) (deadline : Nat) :
+    (fragments : Array Fragment) (shared : Array StoredRow) (question : String) (deadline : Nat)
+    (keepPostings : Bool := false) :
     IO Offers := do
   let literals := QueryLiterals.query question
   let mut offers : Offers := {}
@@ -502,6 +507,9 @@ def gather (sources : Array Recommend.Prepared) (owners : Owners) (answers : Lis
         offers := {offers with incompleteAnswers := offers.incompleteAnswers+1}
         continue
       let supports := result.facts.filterMap fun | .supports s => some s | _ => none
+      if keepPostings then
+        let key := (db,index.index.head.root.map (·.checksum),answer)
+        offers := {offers with postings := offers.postings.insert key supports}
       unless supports.any (fun s => visible.any (fun row => (s.source.intersection? row).isSome)) do continue
       offers := {offers with linkedAnswers := offers.linkedAnswers+1}
       for s in supports do

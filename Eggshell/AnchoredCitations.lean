@@ -44,12 +44,11 @@ def rowsFor (registry : Registry) (database : String) (owners : Owners)
 /-- Project one complete answer posting. Cells for the same citation can be
 spread over several observations. A gap in the cited interval prevents an offer. -/
 def fromAnswer (registry : Registry) (database answer : String) (rank : Nat)
-    (owners : Owners) (seen : Std.HashSet Key) (facts : Array Fact) : Array Offer := Id.run do
+    (owners : Owners) (seen : Std.HashSet Key) (supports : Array Support) : Array Offer := Id.run do
   let mut byRange : Std.HashMap Range (Std.HashMap Key StoredRow) := {}
   let mut claims : Std.HashMap Range (Std.HashSet Claim) := {}
   let mut anchors : Std.HashSet Claim := {}
-  for fact in facts do
-    let .supports s := fact | continue
+  for s in supports do
     unless s.claim.answer == answer do continue
     let some rows := rowsFor registry database owners s | continue
     let mut covered := byRange.getD s.cited {}
@@ -76,12 +75,11 @@ structure Proposals where
   ranked : Array Offer := #[]
   queries : Nat := 0
   facts : Nat := 0
-  bytes : Nat := 0
   complete : Bool := true
 
 def collect (sources : Array Recommend.Prepared) (owners : Owners) (answers : List String)
-    (fragments : Array Fragment) (shared : Array StoredRow) (deadline : Nat) : IO Proposals := do
-  let limits : Recommend.Limits := {}
+    (fragments : Array Fragment) (shared : Array StoredRow) (postings : AnswerPostings)
+    (deadline : Nat) : IO Proposals := do
   let mut result : Proposals := {}
   for source in sources do
     let some cache := source.canonical | continue
@@ -90,18 +88,11 @@ def collect (sources : Array Recommend.Prepared) (owners : Owners) (answers : Li
     let seen := shownRows cache.registry database owners fragments shared
     if seen.isEmpty then continue
     for (answer,rank) in answers.zipIdx do
-      if (← IO.monoMsNow) ≥ deadline || result.queries ≥ limits.requests ||
-          result.facts ≥ limits.facts || result.bytes ≥ limits.bytes then
-        return {result with complete := false}
-      let hit ← index.lookup (.answer database answer) (limits.facts-result.facts) deadline
-        (some (limits.bytes-result.bytes))
-      result := {result with
-        queries := result.queries+1
-        facts := result.facts+hit.checked.size
-        bytes := result.bytes+hit.payloadBytes}
-      unless hit.complete do return {result with complete := false}
-      let offers := fromAnswer cache.registry database answer rank owners seen hit.facts
-      result := {result with ranked := result.ranked ++ offers}
+      if (← IO.monoMsNow) ≥ deadline then return {result with complete := false}
+      let some supports := postings[(database,index.index.head.root.map (·.checksum),answer)]?
+        | result := {result with complete := false}; continue
+      let offers := fromAnswer cache.registry database answer rank owners seen supports
+      result := {result with ranked := result.ranked ++ offers, queries := result.queries+1, facts := result.facts+supports.size}
   return result
 
 end Eggshell.Synapses.AnchoredCitations

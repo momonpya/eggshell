@@ -99,7 +99,8 @@ private def checkSource : IO (Array Read × Presentation) := do
   let owners : ObservedBlocks.Owners := ({} : ObservedBlocks.Owners).insert
     ("database",doc.owner) ⟨doc.work,doc.files,[]⟩
   let seen := ({} : Std.HashSet CanonicalSource.Key).insert ⟨file,11⟩
-  let complete := fun registry scope => AnchoredCitations.fromAnswer registry scope answer.owner 0 owners seen cited.snapshot
+  let supports := cited.snapshot.filterMap fun | .supports s => some s | _ => none
+  let complete := fun registry scope => AnchoredCitations.fromAnswer registry scope answer.owner 0 owners seen supports
   let #[offer] := complete registry "database" | throw (IO.userError "missing partial citation")
   check (offer.tier == 0 && offer.block.rows.map (·.key.line) == #[10,12])
     "the already visible interior row hid the missing boundaries"
