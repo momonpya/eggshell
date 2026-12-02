@@ -8707,7 +8707,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   -- The focused provider is an independent observation. Include its exact
   -- durable owner/order/window reply before asking the memo to reuse a packet.
   -- An unchanged first nomination alone cannot certify an unchanged focus.
-  if semanticOwners.hasSourcePositions then
+  if synaptic.complete && semanticOwners.hasSourcePositions then
     let mut observed := semanticOwners
     if let some (_, rows) := indexedFocus then
       observed := {observed with
@@ -8733,8 +8733,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
         let encoded := groups.flatMap fun (priority,ranges) =>
           [priority,ranges.length] ++ ranges.flatMap (fun (first,last) => [first,last])
         observed := {observed with focused := observed.focused ++ [id,groups.length] ++ encoded}
-    if synaptic.complete then
-      if let some reused ← reuseSemantic observed then return reused
+    if let some reused ← reuseSemantic observed then return reused
   let evidenceRanking := semanticOwners.presentationOrder.filterMap fun row => match row with
     | .inl id => rankedOwners[id]?
     | .inr relation => some relation
@@ -9159,7 +9158,7 @@ def indexedDiscovery (selection : Config.Selection)
     identityOwners := some fun _ prepared query => reader.classOwners prepared query
     advisoryFrontiers := [frontier]
     advisoryPositions := fun owner => do
-      let some (ordinal, _) ← Persistence.Store.liveRoot? snapshot owner | return []
+      let some (ordinal, _) ← reader.liveRoot? owner | return []
       if published : ordinal < frontier.nextRoot then return [⟨frontier, ordinal, published⟩]
       else throw (IO.userError "advisory root position exceeds its pinned publication")
     allCount
@@ -9180,7 +9179,7 @@ def indexedDiscovery (selection : Config.Selection)
         (fun document index => Persistence.Store.readSearchWindow pulling document index.val) receipt focusSupervisor
     population
     semanticPopulation := ← Persistence.Store.getNat snapshot.get "semanticPopulation"
-    live := fun value => (·.isSome) <$> Persistence.Store.liveRoot? snapshot value
+    live := fun value => (·.isSome) <$> reader.liveRoot? value
     semanticPresent := fun value => do
       match ← Persistence.Store.findNode? snapshot value with
       | some id => pure (decide ((← Persistence.Store.getNat snapshot.get
@@ -9208,7 +9207,7 @@ def indexedDiscovery (selection : Config.Selection)
     readSources := reader.sources
     surfaces := Persistence.Store.workSurfaceCandidates snapshot
     frequencies := Persistence.Store.frequencies snapshot
-    liveOwner := fun value => (·.map Prod.snd) <$> Persistence.Store.liveRoot? snapshot value }
+    liveOwner := fun value => (·.map Prod.snd) <$> reader.liveRoot? value }
   let alreadyObserved := preparedSemantic.join.any (fun owners => !owners.hasSourcePositions)
   let reuseRemaining := if alreadyObserved then (fun _ => pure none) else reuseSemantic
   some <$> knownThenLexical
@@ -9316,8 +9315,7 @@ def federatedDiscovery (selection : Config.Selection)
     advisoryPositions := fun owner => do
       let mut found := []
       for index in List.finRange sources.size do
-        let snapshot := sources[index]
-        let some (ordinal, _) ← Persistence.Store.liveRoot? snapshot owner | continue
+        let some (ordinal, _) ← (readers.at index).liveRoot? owner | continue
         let some frontier := frontiers[index.val]? |
           throw (IO.userError "missing pinned source frontier")
         if published : ordinal < frontier.nextRoot then
@@ -9380,7 +9378,10 @@ def federatedDiscovery (selection : Config.Selection)
     outcomeCount := catalogue.owners.size
     population := catalogue.documents.length
     semanticPopulation := catalogue.semanticPopulation
-    live := Persistence.Store.Federated.live? sources
+    live := fun value => do
+      for source in List.finRange sources.size do
+        if (← (readers.at source).liveRoot? value).isSome then return true
+      pure false
     semanticPresent := Persistence.Store.Federated.semanticPresent sources
     semantic := fun all command query staged => federatedSemanticNominations catalogue all command query staged receipt
     lexical := fun current staged => do
@@ -9420,7 +9421,7 @@ def federatedDiscovery (selection : Config.Selection)
       pure counts
     liveOwner := fun value => do
       for source in List.finRange sources.size do
-        if let some (_, id) ← Persistence.Store.liveRoot? sources[source] value then
+        if let some (_, id) ← (readers.at source).liveRoot? value then
           let canonical ← catalogue.identity.lookup source id
           unless catalogue.owners.contains canonical do
             throw (IO.userError "projected federated owner is not an Outcome")

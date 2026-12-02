@@ -1,0 +1,7 @@
+# Reusing verified root membership in a pinned project reader
+
+The control is the offline numerical-service candidate at `67e1e645`. Use LLVM publication 37, the three previously frozen prompts and the same 120,000-character allowance. Use the existing observed-line bindings, requested-file agreement, preserved dependencies and appended anchored citations. Compare actual first-hook stdout, the published receipt, original-byte coverage and elapsed time. Run the three topics in both orders in distinct new chats. Compare two unprimed ten-client waves per arm at the same barrier. Count timeouts and partial results, keep topic results separate, and record sampled aggregate memory. Use no answering model or external network for the hooks.
+
+The candidate changes how the original root is located inside a single pinned request. The complete structural Value is its lookup key. A successful read can establish presence or absence. Each project reader owns a separate table and an exception cannot populate it. Skip constructing the semantic memo argument when an incomplete graph walk already rules out that memo. Ranking, byte allowances and source freshness checks use the normal product paths.
+
+An isolated Lean check compares with the original on-disk lookup across two independent projects, an empty publication, an addition, a retraction and retained old readers. Elapsed times alone are insufficient for product adoption.

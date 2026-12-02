@@ -563,9 +563,10 @@ private structure NodeMemo where
   values : IO.Ref (Std.HashMap Nat Value)
   owners : IO.Ref (Std.HashMap Nat (Sigma LocatedOutcome))
   origins : IO.Ref (Std.HashMap Nat WorkOrigin)
+  roots : IO.Ref (Std.HashMap Value (Option (Nat × Nat)))
 
 private def NodeMemo.new : IO NodeMemo :=
-  return ⟨← IO.mkRef {}, ← IO.mkRef {}, ← IO.mkRef {}⟩
+  return ⟨← IO.mkRef {}, ← IO.mkRef {}, ← IO.mkRef {}, ← IO.mkRef {}⟩
 
 /-- A request-local DAG reader belongs to one complete immutable snapshot.
 Its constructor and mutable tables are private: callers cannot seed it with a
@@ -1021,6 +1022,29 @@ def liveRoot? (snapshot : Snapshot) (value : Value) : IO (Option (Nat × Nat)) :
       (← IO.ofExcept (payloadSize (← snapshot.get (key "root" ordinal)))) == id do
     throw (IO.userError "root identity disagrees with live membership")
   pure (some (ordinal, id))
+
+/-- Insert a checked presence or absence for an exact structural Value. The
+lookup invariant is relative to one fixed publication. -/
+theorem liveRoot_insert_agrees (roots : Std.HashMap Value (Option (Nat × Nat)))
+    (atHead : Value → Option (Nat × Nat))
+    (agrees : ∀ v p, roots[v]? = some p → atHead v = p) (value : Value) :
+    ∀ v p, (roots.insert value (atHead value))[v]? = some p → atHead v = p := by
+  intro v p result
+  by_cases same : value = v
+  · subst v
+    simpa using result
+  · apply agrees v p
+    simpa [Std.HashMap.getElem?_insert, same] using result
+
+/-- Only this reader's pinned snapshot can fill its private table. An IO
+error leaves the entry absent so the next lookup retries the original read. -/
+@[no_expose] def NodeReader.liveRoot? (reader : NodeReader snapshot) (value : Value) :
+    IO (Option (Nat × Nat)) := do
+  let roots := reader.memo.roots
+  if let some checked := (← roots.get)[value]? then return checked
+  let checked ← Eggshell.Persistence.Store.liveRoot? snapshot value
+  roots.modify (·.insert value checked)
+  return checked
 
 /-- These are exactly the owner-level document-frequency terms, rather than
 occurrence counts. Only text Work creates a compiled candidate. -/
