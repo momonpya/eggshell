@@ -7667,7 +7667,7 @@ status envelopes and the complete new part fit. Native control remains with
 the original extraction. A second reconciliation applies ordinary receipts. -/
 def addObservedBlockPart (handoff : Handoff) (packet : DeliveryPacket) (owners : Synapses.ObservedBlocks.Owners)
     (groups : Array (Array Synapses.CanonicalSource.StoredRow)) (delivered : List String)
-    (chars bytes : Nat) : Option Handoff := do
+    (chars bytes : Nat) (format : OwnerStatusFormat := .full) : Option Handoff := do
   guard (!groups.isEmpty && handoff.controlDeltaChars == 0)
   let rows ← (Synapses.CanonicalSource.Delivery.merge groups.flatten).toOption
   let original : Synapses.CanonicalSource.Delivery.Part := {rows}
@@ -7675,7 +7675,7 @@ def addObservedBlockPart (handoff : Handoff) (packet : DeliveryPacket) (owners :
   let rendered := part.render
   let packet := {packet with parts := packet.parts ++ [{keys := part.keys,text := rendered,shared := some part}]}
   let text := packet.render
-  let reserve := ownerStatusReserve (handoff.sourceUses.map (·.owner) ++ part.owners)
+  let reserve := ownerStatusReserve (handoff.sourceUses.map (·.owner) ++ part.owners) format
   guard (text.length+reserve.1 ≤ chars && text.utf8ByteSize+reserve.2 ≤ bytes)
   let mut records := handoff.sourceRecords
   let mut uses := handoff.sourceUses
@@ -7847,7 +7847,8 @@ def withDefinitionSpellings (source : IndexedContext) (base : Handoff)
   if groups.isEmpty then return base
   let packet := {packet with joinShared := true, continueRows := true}
   let prior := {base with packet := some packet,text := packet.render}
-  let chosen := (addObservedBlockPart prior packet owners groups delivered chars bytes).filter fun h =>
+  let format := if usePrinted then base.ownerStatusFormat else .full
+  let chosen := (addObservedBlockPart prior packet owners groups delivered chars bytes format).filter fun h =>
     let reserve := ownerStatusReserve (h.sourceUses.map (·.owner)) h.ownerStatusFormat
     h.text.length+reserve.1+sourceStatusReserve ≤ chars &&
       h.text.utf8ByteSize+reserve.2+sourceStatusByteReserve ≤ bytes
@@ -7901,7 +7902,7 @@ def DeliveryPacket.printedCallSites (packet : DeliveryPacket) :
   return sites
 
 def attachDefinitionParts (base : Handoff) (parts : Array ObservedDefinitionPart)
-    (delivered : List String) (chars bytes : Nat) : Option Handoff := do
+    (delivered : List String) (chars bytes : Nat) (format : OwnerStatusFormat := .full) : Option Handoff := do
   let packet ← base.packet
   guard (base.completed == 0 && !base.blocksCurrent && base.controlDeltaChars == 0)
   let mut kept := #[]
@@ -7911,7 +7912,7 @@ def attachDefinitionParts (base : Handoff) (parts : Array ObservedDefinitionPart
   guard (!kept.isEmpty)
   let packet := {packet with parts := packet.parts ++ kept.toList.map (·.part)}
   let text := packet.render
-  let reserve := ownerStatusReserve (base.sourceUses.map (·.owner) ++ kept.toList.map (·.owner))
+  let reserve := ownerStatusReserve (base.sourceUses.map (·.owner) ++ kept.toList.map (·.owner)) format
   guard (text.length+reserve.1 ≤ chars && text.utf8ByteSize+reserve.2 ≤ bytes)
   let mut records := base.sourceRecords
   let mut uses := base.sourceUses
@@ -7923,6 +7924,51 @@ def attachDefinitionParts (base : Handoff) (parts : Array ObservedDefinitionPart
       uses := uses ++ [{owner := p.owner,references := refs,completed := false}]
   let next := {base with packet := some packet,text,sourceRecords := records,sourceUses := uses}
   return (← next.reconcileDelivery delivered chars bytes).handoff
+
+/-- An already displayed native interval reduces the cost only for the very
+    same outcome. The new part keeps the originating owner and raw offsets. -/
+def missingDefinition (packet : DeliveryPacket) (d : ObservedDefinitionPart) :
+    Option (Bool × ObservedDefinitionPart) := do
+  let context ← d.part.context
+  let previous : List DeliveryInterval := packet.parts.flatMap fun part =>
+    match part.context with
+    | some c => if c.owner == context.owner && c.outcome == context.outcome then
+        c.fragments.filterMap fun f => if h : f.first < f.first+f.original.length then
+          some (⟨f.first,f.first+f.original.length,h⟩ : DeliveryInterval) else none
+      else []
+    | none => []
+  let fragments := context.fragments.flatMap (·.remaining previous)
+  guard (!fragments.isEmpty)
+  let partialHit := decide ((fragments.map (·.original.length)).sum < (context.fragments.map (·.original.length)).sum)
+  let next := {context with fragments, cues := fragments.map fun f => (f.first,f.first+f.original.length)}
+  return (partialHit,{d with part := {text := next.render,keys := next.keys,context := some next}})
+
+def fitMissingDefinitions (base : Handoff) (offers : Array ObservedDefinitionPart)
+    (delivered : List String) (chars bytes : Nat) : Option Handoff := do
+  let packet ← base.packet
+  let sites := packet.printedCallSites
+  let parts := offers.filterMap fun d => do
+    let (hit,p) ← missingDefinition packet d
+    let calls := (sites.getD (p.database,p.file,p.name) {}).filter fun n => n < p.first || p.last < n
+    guard (!calls.isEmpty)
+    return (hit,calls.size,p)
+  let ranked := parts.qsort fun (a,n,p) (b,m,q) =>
+    if a != b then a else if n != m then n > m else
+    if p.part.text.length != q.part.text.length then p.part.text.length < q.part.text.length else
+    if p.file.relative != q.file.relative then p.file.relative < q.file.relative else
+    if p.name != q.name then p.name < q.name else p.owner < q.owner
+  let mut kept := #[]
+  let mut owners := base.sourceUses.map (·.owner)
+  let mut spent := (base.text.length,base.text.utf8ByteSize)
+  for (_,_,p) in ranked do
+    let next := if owners.contains p.owner then owners else p.owner :: owners
+    let reserve := ownerStatusReserve next base.ownerStatusFormat
+    let cost := (spent.1+p.part.text.length+1,spent.2+p.part.text.utf8ByteSize+1)
+    if cost.1+reserve.1+sourceStatusReserve ≤ chars && cost.2+reserve.2+sourceStatusByteReserve ≤ bytes then
+      kept := kept.push p
+      owners := next
+      spent := cost
+  attachDefinitionParts base kept delivered chars bytes base.ownerStatusFormat
 
 inductive NativeCallOrigin where
   | sibling | receiver | inquiry
@@ -8759,7 +8805,9 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       return handoff
     else pure rendered
   let useBridge := (← IO.getEnv "EGGSHELL_OBSERVED_SPELLING_BRIDGE") == some "1"
-  let closeFirst := (← IO.getEnv "EGGSHELL_FIRST_PACKET_DEPENDENCIES") == some "1"
+  let dependencyMode ← IO.getEnv "EGGSHELL_FIRST_PACKET_DEPENDENCIES"
+  let closeFirst := dependencyMode == some "1"
+  let preserve := dependencyMode == some "preserve"
   let alternatives := (← IO.getEnv "EGGSHELL_ALTERNATIVE_ENTRIES") == some "1"
   let rendered ← if closeFirst && advisoryOnly && independentSourceRows then rendered.mapM fun base => do
     let some packet := base.packet | return base
@@ -8786,11 +8834,13 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     return dependent
     else pure rendered
   let bridgeDefinitions ← IO.mkRef (#[] : Array ObservedDefinitionPart)
+  let pendingDefinitions ← IO.mkRef (#[] : Array ObservedDefinitionPart)
   let rendered ← if advisoryOnly && independentSourceRows then rendered.mapM fun first => do
     let some packet := first.packet | return first
     if first.completed != 0 || first.blocksCurrent || first.controlDeltaChars != 0 then return first
     try
       let parts ← observedDefinitionParts source packet synapticOwners (advisoryExcluded.map relationKey) delivered
+      if preserve then pendingDefinitions.set parts
       if parts.isEmpty then return first
       let bytes := selection.handoffBytes.getD (chars*4)
       let compact := {packet with joinShared := true}
@@ -8838,6 +8888,33 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       catch e =>
         Receipt.observe source.receipt "observed-spelling-bridge" (Json.mkObj [("error",toJson e.toString)])
         pure prior
+    else pure rendered
+  let rendered ← if advisoryOnly && independentSourceRows && preserve then rendered.mapM fun parent => do
+    let some packet := parent.packet | return parent
+    if parent.completed != 0 || parent.blocksCurrent || parent.controlDeltaChars != 0 then return parent
+    let compact := {packet with joinShared := true,continueRows := true}
+    let text := compact.render
+    if text.length ≥ parent.text.length || text.utf8ByteSize > parent.text.utf8ByteSize then return parent
+    try
+      let start := {parent with packet := some compact,text}
+      let branches ← if alternatives then withAlternativeEntries source start delivered chars bytes else pure start
+      let spellings ← if useBridge then do
+          withDefinitionSpellings source branches #[] synapticOwners advisoryExcluded delivered chars bytes true
+        else pure branches
+      let done := (fitMissingDefinitions spellings (← pendingDefinitions.get) delivered chars bytes).getD spellings
+      let prior := Std.HashSet.ofList (packet.parts.flatMap (·.keys))
+      let keys := (done.packet.map (fun p => p.parts.flatMap (·.keys))).getD []
+      let additions := keys.filter (!prior.contains ·)
+      let reserve := ownerStatusReserve (done.sourceUses.map (·.owner)) done.ownerStatusFormat
+      let commit := !additions.isEmpty && done.text.length+reserve.1+sourceStatusReserve ≤ chars &&
+        done.text.utf8ByteSize+reserve.2+sourceStatusByteReserve ≤ bytes
+      Receipt.observe source.receipt "preserved-dependencies" (Json.mkObj [
+        ("reclaimedChars",toJson (parent.text.length-text.length)),("extraKeys",toJson additions.length),
+        ("included",toJson commit)])
+      return if commit then done else parent
+    catch e =>
+      Receipt.observe source.receipt "preserved-dependencies" (Json.mkObj [("error",toJson e.toString)])
+      return parent
     else pure rendered
   if let some audit := rendered.bind (·.sourceSelectionAudit) then
     Receipt.observe source.receipt "source-selection" audit
@@ -9297,7 +9374,7 @@ def automaticHandoff (selection : Config.Selection) (current : String)
   let bridgeMode ← IO.getEnv "EGGSHELL_OBSERVED_SPELLING_BRIDGE"
   let dependencyMode ← IO.getEnv "EGGSHELL_FIRST_PACKET_DEPENDENCIES"
   let mut spellingRoots := #[]
-  if dependencyMode == some "1" && bridgeMode == some "1" then
+  if (dependencyMode == some "1" || dependencyMode == some "preserve") && bridgeMode == some "1" then
     for prepared in synaptic do
       let table ← match ← Synapses.SpellingBridge.at? prepared.source .database with
         | some ready => pure (some ready)
