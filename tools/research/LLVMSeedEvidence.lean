@@ -87,6 +87,33 @@ private def terminalOutputs (file : FilePath) (thread turn : String) : IO (Std.H
   require deltas.isEmpty "command output without completion"
   return result
 
+/-- Correlate an incomplete native operation with the host trace. A host can
+start a Pre hook and never report its completion. This observation does not
+establish whether the command ran or why the host stopped reporting it. -/
+private def hostEventsForOpenStarts (exchange : FilePath) (thread turn : String)
+    (ids : Array String) : IO (Array Json) := do
+  if ids.isEmpty then return #[]
+  let stream ← IO.FS.Handle.mk exchange .read
+  let mut observations : Std.HashMap String (Array Json) := {}
+  repeat
+    let line ← stream.getLine
+    if line.isEmpty then break
+    let row ← IO.ofExcept (Json.parse line)
+    let message := row.getObjValD "message"
+    let params := message.getObjValD "params"
+    unless row.getObjValD "direction" == toJson "server" &&
+        params.getObjValD "threadId" == toJson thread && params.getObjValD "turnId" == toJson turn do continue
+    let method := message.getObjValD "method"
+    unless method == toJson "hook/started" || method == toJson "hook/completed" do continue
+    let run := params.getObjValD "run"
+    let runId ← IO.ofExcept (run.getObjValAs? String "id")
+    let some id := ids.find? (fun id => runId.endsWith (":" ++ id)) | continue
+    let record := Json.mkObj [("event",run.getObjValD "eventName"),("method",method),
+      ("status",run.getObjValD "status"),("startedAt",run.getObjValD "startedAt"),
+      ("completedAt",run.getObjValD "completedAt")]
+    observations := observations.insert id ((observations.getD id #[]).push record)
+  return ids.map (fun id => Json.mkObj [("useId",toJson id),("host",toJson (observations.getD id #[]))])
+
 private def originalDocuments (snapshot : DB.PageMap.Snapshot) : IO (Array Document × Array Read) := do
   let reader ← Persistence.Store.NodeReader.new snapshot
   let mut documents := #[]
@@ -655,14 +682,16 @@ def main (args : List String) : IO Unit := do
     return ← fileIndexCoverage (.mk trial) (.mk report)
   if let ["interrupted-prefix",trial,workspace,references] := args then
     return ← interruptedPrefix (.mk trial) workspace references
-  let [trial,workspace,references,out] := args |
+  let inspectOnly := args.head? == some "inspect-seed"
+  let [trial,workspace,references,out] := (if inspectOnly then args.drop 1 else args) |
     throw (IO.userError "llvm_seed_evidence TRIAL LLVM REFERENCES NEW-REPORT")
   let root := FilePath.mk trial
   let run := root / "seed-run"
   require (!(← (FilePath.mk out).pathExists)) "result already exists"
   require ((← IO.getEnv "EGGSHELL_DATA_ROOT") == some (root / "private").toString) "wrong reader data root"
   let received ← jsonFile (run / "usage.json")
-  require (received.getObjValD "protocolPassed" == toJson true) "seed generation was not accepted"
+  let protocolPassed := received.getObjValD "protocolPassed" == toJson true
+  require (protocolPassed || inspectOnly) "seed generation was not accepted"
   let exchange := run / "exchange.jsonl"
   let #[(thread,turn)] ← StudyAccounting.discover exchange | throw (IO.userError "expected exactly one generating turn")
   let terminal ← terminalOutputs exchange thread turn
@@ -721,18 +750,22 @@ def main (args : List String) : IO Unit := do
       if q == Sha256.hex question.toUTF8 && a == modelAnswer then answerEvents := answerEvents + 1
   for (id,_) in terminal do
     unless starts.contains id && finishes.contains id do issues := issues.push s!"missing journal entry for {id}"
-  for id in starts do
-    unless finishes.contains id do issues := issues.push s!"unclosed tool {id}"
+  let openStarts := (starts.toArray.filter (!finishes.contains ·)).qsortOrd
+  for id in openStarts do issues := issues.push s!"unclosed tool {id}"
   for id in finishes do
     unless starts.contains id do issues := issues.push s!"finish without a start {id}"
   let (documents,reads) ← originalDocuments snapshot
   let savedAnswer := documents.any (fun doc => doc.source == some modelAnswer && doc.workText == some question)
   let availability ← freeze snapshot documents reads workspace references
   require ((← DB.PageMap.pin (root / "work.egg")).head == snapshot.head) "source changed during audit"
-  let accepted := !terminal.isEmpty && originalExact == finishes.size &&
+  let contentVerified := !terminal.isEmpty && originalExact == finishes.size &&
     nativeExact + terminalSuffixes + emptyCommands + excerpts.size == terminal.size &&
     answerEvents == 1 && savedAnswer && issues.isEmpty
+  let accepted := contentVerified && protocolPassed
+  let openHostEvents ← hostEventsForOpenStarts exchange thread turn openStarts
   let report := Json.mkObj [("thread",toJson thread),("turn",toJson turn),("head",toJson snapshot.head),
+    ("openToolStarts",toJson openHostEvents),
+    ("contentVerified",toJson contentVerified),("acquisitionProtocolPassed",toJson protocolPassed),
     ("terminalCommands",toJson terminal.size),("terminalOutputsExact",toJson nativeExact),("starts",toJson starts.size),
     ("terminalStreamedSuffixes",toJson terminalSuffixes),("terminalNullWithEmptyCapture",toJson emptyCommands),
     ("terminalVisibleExcerpts",toJson excerpts),
@@ -740,4 +773,5 @@ def main (args : List String) : IO Unit := do
     ("originalAnswerAndPromptExact",toJson savedAnswer),("issues",toJson issues),("accepted",toJson accepted),
     ("topics",toJson availability),("referencesSha256",toJson (Sha256.hex (← IO.FS.readBinFile (.mk references))))]
   IO.FS.writeFile (.mk out) report.compress
-  require accepted "source integrity audit failed; inspect the result before using this seed"
+  unless inspectOnly do
+    require accepted "source integrity audit failed; inspect the result before using this seed"
