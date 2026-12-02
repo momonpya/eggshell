@@ -19,6 +19,24 @@ def atomText? : Value → Option String
   | .atom bytes => String.fromUTF8? bytes
   | .apply _ _ => none
 
+def localShellTool (name : String) : Bool :=
+  ["Bash", "bash", "shell", "exec_command", "functions.exec_command"].contains name
+
+/-- The shell adapter can report successful execution while exposing only
+an excerpt. Its header describes the capture, independently of file freshness. -/
+def shellResultWasTruncated (encoded : String) : Bool := (do
+  let header := "Warning: truncated output (original token count: "
+  guard (encoded.contains header)
+  let response ← (Lean.Json.parse encoded).toOption
+  let output ← match response with
+    | .str text => some text
+    | .obj _ => (response.getObjValAs? String "output").toOption
+    | _ => none
+  let rest ← output.dropPrefix? header
+  let count ← (rest.takeWhile Char.isDigit).toString.toNat?
+  guard (0 < count && (rest.dropWhile Char.isDigit).startsWith ")\nTotal output lines: ")
+  pure true : Option Bool).getD false
+
 /--
 A logical interval remembers both its exact normalized bytes and its unit
 ordinals.  Match preparation therefore never rescans an Atom to rediscover the
@@ -1261,10 +1279,20 @@ def workJudgment (matched : Match) : ApplicabilityJudgment :=
       {direction := .pastWorkInsideCurrentDemand, reusableOutcome := child}
   | .nominated => {direction := .overlapping, reusableOutcome := false}
 
+def truncatedNativeResult (matched : Match) : Bool :=
+  (atomText? matched.edge.work).any (fun work =>
+    localShellTool (work.takeWhile (· != '\n')).toString) &&
+  (atomText? matched.edge.outcome).any shellResultWasTruncated
+
 def judgment (matched : Match) : ApplicabilityJudgment :=
-  if matched.retrieved then
+  if matched.retrieved || matched.truncatedNativeResult then
     { direction := .overlapping, reusableOutcome := false }
   else matched.workJudgment
+
+theorem truncated_native_result_is_advisory (matched : Match)
+    (truncated : matched.truncatedNativeResult = true) :
+    matched.judgment.delivery = .advisory := by
+  simp [judgment, truncated, ApplicabilityJudgment.delivery]
 
 def applicability (matched : Match) : Applicability :=
   if matched.judgment.delivery = .completed then .completed

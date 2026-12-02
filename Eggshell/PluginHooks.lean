@@ -619,7 +619,7 @@ inductive PostToolState where
   | completed (pending : PendingTurn)
 
 def localSourceTool (name : String) : Bool :=
-  ["Bash", "bash", "shell", "exec_command", "functions.exec_command"].contains name
+  Matcher.localShellTool name
 
 /-- A path argument of an arbitrary MCP/provider does not establish that the
 provider read a local file. Only literal local read/search commands supply

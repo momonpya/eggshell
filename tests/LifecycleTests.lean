@@ -114,6 +114,36 @@ def firstTests (f : Fixture) : IO Unit := do
     require ((← IO.FS.readFile (f.root / name)) == "{incomplete") "abandoned evidence overwritten"
   IO.println "Core lifecycle: partial save, cross-chat reuse, replay and abandoned writes passed"
 
+def outputExtentTest (truncated : Bool) (f : Fixture) : IO Unit := do
+  let firstLine := "int captured_prefix = 11;"
+  let middle := "int requested_condition = 21;"
+  let lastLine := "int captured_suffix = 31;"
+  let full := "\n".intercalate [firstLine, middle, lastLine]
+  let excerpt := "\n".intercalate [
+    "Warning: truncated output (original token count: 26)", "Total output lines: 3", "",
+    firstLine, "…8 tokens truncated…", lastLine]
+  let output := if truncated then excerpt else full
+  IO.FS.writeFile (f.root / "clock.c") (full ++ "\n")
+  let tool := fun id => [("tool_name", Json.str "functions.exec_command"), ("tool_use_id", Json.str id),
+    ("tool_input", Json.mkObj [("cmd", .str "cat clock.c")])]
+  let _ ← f.start "seed"
+  let _ ← f.hook "PreToolUse" "seed" (tool "captured")
+  let _ ← f.hook "PostToolUse" "seed" (tool "captured" ++
+    [("tool_response", Json.mkObj [("output", .str output), ("exit_code", toJson (0 : Nat))])])
+  f.saved firstLine
+  let initial ← f.start "reader"
+  let reply ← f.hook "PreToolUse" "reader" (tool "repeated")
+  let context := initial.compress ++ reply.compress
+  let denied := (reply.getObjValD "hookSpecificOutput").getObjValD "permissionDecision" == .str "deny"
+  require (context.contains firstLine && context.contains lastLine) "saved result excerpt was lost"
+  require (context.contains middle == !truncated) "replay altered which original bytes were received"
+  if truncated then
+    require (context.contains "Warning: truncated output") "capture lost its explicit truncation notice"
+    require (!denied) "an incomplete previous capture suppressed a complete later read"
+  else
+    require denied "a complete previous capture did not reuse the same unchanged Work"
+  IO.println s!"Core lifecycle: truncated={truncated} retained observed bytes, denied={denied}"
+
 def contentionTests (f : Fixture) : IO Unit := do
   let _ ← f.start
   locked (f.root / "work.egg.guard") do
@@ -335,6 +365,10 @@ def withFixture (test : Fixture → IO Unit) : IO Unit := do
 
 def main (args : List String) : IO UInt32 := do
   match args with
+  | ["output-extent"] =>
+      withFixture (outputExtentTest false)
+      withFixture (outputExtentTest true)
+      pure 0
   | ["hold-lock", path, marker] =>
       locked (.mk path) do
         IO.FS.writeFile (.mk marker) "ready"
@@ -348,6 +382,7 @@ def main (args : List String) : IO UInt32 := do
       IO.sleep 60000
       pure 0
   | [] =>
-      for test in [firstTests, contentionTests, crashTests, isolationTests, deliveryTests, deadlineTest, hungSearchTest] do withFixture test
+      for test in [firstTests, outputExtentTest false, outputExtentTest true, contentionTests,
+          crashTests, isolationTests, deliveryTests, deadlineTest, hungSearchTest] do withFixture test
       pure 0
   | _ => throw (IO.userError "invalid lifecycle fixture command")
