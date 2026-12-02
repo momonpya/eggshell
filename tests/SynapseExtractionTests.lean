@@ -78,6 +78,24 @@ private def checkSource : IO (Array Read × Presentation) := do
     check ((paragraphCitations text #[file]).isEmpty) "unbound literal acquired a citation"
   check ((paragraphCitations literal #[file,{file with fingerprint := query}]).isEmpty)
     "literal resolved across conflicting revisions"
+  let short := "`日本語.cpp:10–12`"
+  let declaration := "[`日本語.cpp`:9](src/日本語.cpp:9)"
+  let isBound := fun (answer : String) (files : Array File) =>
+    (paragraphCitations answer files).contains range
+  for text in [declaration ++ " then " ++ short,declaration ++ "\n\n" ++ short,
+      "[`日本語.cpp:9`](src/%E6%97%A5%E6%9C%AC%E8%AA%9E.cpp:9) " ++ short] do
+    check (isBound text #[file]) "declared filename missing its exact observed range"
+  for text in [short ++ "\n\n" ++ declaration, "    " ++ declaration ++ "\n\n" ++ short,
+      "~~~\n" ++ declaration ++ "\n~~~\n" ++ short,
+      "``" ++ declaration ++ "`` " ++ short, "!" ++ declaration ++ " " ++ short,
+      "\\" ++ declaration ++ " " ++ short, "[report](src/日本語.cpp:9) " ++ short,
+      "[日本語.cpp:8](src/日本語.cpp:9) " ++ short,
+      "[日本語.cpp](https://example.org/src/日本語.cpp:9) " ++ short,
+      "[日本語.cpp](../src/日本語.cpp:9) " ++ short] do
+    check (!isBound text #[file]) "unbound abbreviated coordinate acquired a support edge"
+  for conflict in [{file with relative := "other/日本語.cpp"},{file with fingerprint := query}] do
+    check (!isBound (declaration ++ " " ++ short) #[file,conflict]) "conflicting short name resolved"
+  check (!isBound short #[file]) "filename leaked from an earlier answer"
   let answer := {doc with
     owner := "answer"
     native := false
@@ -255,3 +273,17 @@ def main : IO Unit := do
   checkRepeatedPositions
   checkKinds
   IO.println "Lean extraction checks passed: literal reads/citations, exact IDs, original Unicode coordinates, actual proposal order and usage labels"
+
+example (m : FileNames) (name : String) (one other : File) (distinct : one ≠ other) :
+    (enterName (enterName m name one) name other)[name]? = some none := by
+  simp only [enterName, Std.HashMap.getElem?_insert, beq_self_eq_true, if_true]
+  cases prior : m[name]? with
+  | none => simp [distinct]
+  | some entry =>
+    by_cases h : entry = some one
+    · simp [h, distinct]
+    · simp [h]
+
+example (m : FileNames) (name : String) (file : File) (ambiguous : m[name]? = some none) :
+    (enterName m name file)[name]? = some none := by
+  simp [enterName, ambiguous]

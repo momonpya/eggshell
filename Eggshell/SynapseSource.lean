@@ -405,10 +405,14 @@ structure CitationMarkup where
   targetDepth : Nat := 0
   ticks : Nat := 0
 
-/-- Only a complete inline span outside link labels, destinations and code blocks
-can independently name a file. Carry delimiter state across physical lines. -/
-def literalReferences (line : String) (initial : CitationMarkup) :
-    CitationMarkup × Array (String × Nat × Nat) := Id.run do
+inductive SourceMention where
+  | coordinate (path : String) (first last : Nat)
+  | link (label destination : String)
+
+/-- Carry delimiter state across physical lines. A filename declaration must
+be a complete, non-image link outside code, preceding the shorthand that uses it. -/
+def sourceMentions (line : String) (initial : CitationMarkup) :
+    CitationMarkup × Array SourceMention := Id.run do
   let trimmed := line.dropWhile (· == ' ')
   let indent := (line.takeWhile (· == ' ')).utf8ByteSize
   let marker := trimmed.front?.getD ' '
@@ -425,6 +429,8 @@ def literalReferences (line : String) (initial : CitationMarkup) :
   let mut state := initial
   let mut result := #[]
   let mut start : Option Nat := none
+  let mut labelAt : Option Nat := none
+  let mut target : Option (String × Nat) := none
   let mut i := 0
   while i < chars.size do
     let c := chars[i]!
@@ -440,7 +446,7 @@ def literalReferences (line : String) (initial : CitationMarkup) :
           let body := String.ofList (chars.extract first left).toList
           if let [path,bounds] := body.splitOn ":" then
             if SourceEvidence.safeRelative path then
-              if let some (a,b) := parseBounds bounds then result := result.push (path,a,b)
+              if let some (a,b) := parseBounds bounds then result := result.push (.coordinate path a b)
         start := none
         state := {state with ticks := 0}
       continue
@@ -449,13 +455,22 @@ def literalReferences (line : String) (initial : CitationMarkup) :
     if c == '\\' then i := i+1; continue
     if state.targetDepth != 0 then
       if c == '(' then state := {state with targetDepth := state.targetDepth+1}
-      if c == ')' then state := {state with targetDepth := state.targetDepth-1}
-    else if c == '[' then state := {state with labelDepth := state.labelDepth+1}
+      if c == ')' then
+        state := {state with targetDepth := state.targetDepth-1}
+        if state.targetDepth == 0 then
+          if let some (label,first) := target then
+            result := result.push (.link label (String.ofList (chars.extract first (i-1)).toList))
+          target := none
+    else if c == '[' then
+      labelAt := if state.labelDepth == 0 && !(i ≥ 2 && chars[i-2]? == some '!') then some i else none
+      state := {state with labelDepth := state.labelDepth+1}
     else if c == ']' && state.labelDepth != 0 then
       state := {state with labelDepth := state.labelDepth-1}
       if state.labelDepth == 0 && chars[i]? == some '(' then
+        target := labelAt.map (fun first => (String.ofList (chars.extract first (i-1)).toList,i+1))
         state := {state with targetDepth := 1}
         i := i+1
+      labelAt := none
   return (state,result)
 
 structure CitedParagraph where
@@ -463,15 +478,40 @@ structure CitedParagraph where
   limit : Nat
   ranges : Array Range
 
+abbrev FileNames := Std.HashMap String (Option File)
+
+def enterName (names : FileNames) (name : String) (file : File) : FileNames :=
+  let unique := match names[name]? with
+    | none => some file
+    | some prior => if prior == some file then prior else none
+  names.insert name unique
+
+/-- A plain filename in a link label can bind exactly one observed file. Both
+the full destination and any line numbers in the label must agree with it. -/
+def declaredFile? (names : FileNames) (label destination : String) : Option (String × File) := do
+  let text := citationLabelText label
+  let (name,bounds) ← match text.splitOn ":" with
+    | [path] => some (citationLabelText path,none)
+    | [path,coords] => some (citationLabelText path,some (← parseBounds coords))
+    | _ => none
+  let file ← (← names[name]?)
+  let decoded ← percentDecode destination
+  guard (!decoded.contains "://" && !decoded.startsWith "//" &&
+    !(decoded.splitOn "/").any (fun part => part == ".." || part == "."))
+  -- The normal destination parser checks the complete recorded relative path.
+  let span ← linkedInterval? "" destination file.relative
+  guard (bounds.all (· == span))
+  return (name,file)
+
 /-- Resolve coordinates once against every fingerprint visible to the answer.
 Later materialization of a subset of reads cannot disambiguate a citation. -/
 def citedParagraphs (text : String) (files : Array File) : Array CitedParagraph := Id.run do
-  let mut paths : Std.HashMap String (Option File) := {}
+  let mut paths : FileNames := {}
+  let mut leaves : FileNames := {}
   for file in files do
-    let unique := match paths[file.relative]? with
-      | none => some file
-      | some prior => if prior == some file then prior else none
-    paths := paths.insert file.relative unique
+    paths := enterName paths file.relative file
+    leaves := enterName leaves ((file.relative.splitOn "/").getLast!) file
+  let mut declared : Std.HashMap String File := {}
   let mut state : CitationMarkup := {}
   let mut position := 0
   let mut result := #[]
@@ -480,10 +520,16 @@ def citedParagraphs (text : String) (files : Array File) : Array CitedParagraph 
     let mut ranges := (markdownLinks paragraph).foldl (fun found link =>
       (citation link.label link.destination files link.adjacent).map found.insert |>.getD found) ({} : Std.HashSet Range)
     for line in paragraph.splitOn "\n" do
-      let (next,literals) := literalReferences line state
+      let (next,mentions) := sourceMentions line state
       state := next
-      for (path,a,b) in literals do
-        if let some (some file) := paths[path]? then ranges := ranges.insert (Range.mk file a b)
+      for mention in mentions do
+        match mention with
+        | .coordinate path a b =>
+          if let some file := paths.getD path (declared[path]?) then
+            ranges := ranges.insert (Range.mk file a b)
+        | .link label dest =>
+          if let some (name,file) := declaredFile? leaves label dest then
+            declared := declared.insert name file
     if !ranges.isEmpty then result := result.push ⟨position,limit,ranges.toArray⟩
     if state.fence.isNone then state := {}
     position := limit+2
