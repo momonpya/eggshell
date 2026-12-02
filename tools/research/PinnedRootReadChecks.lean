@@ -5,7 +5,7 @@ open Eggshell Persistence.Store DB.PageMap
 private def check (condition : Bool) (message : String) : IO Unit := do
   unless condition do throw (IO.userError message)
 
-private def addRoot (snapshot : Snapshot) (value : Value) : IO Unit := do
+private def addRoot (snapshot : DB.PageMap.Snapshot) (value : Value) : IO Unit := do
   let _ ← withWriter snapshot fun writer => do
     let intern : Intern := ⟨writer, ← IO.mkRef {}⟩
     intern.root value

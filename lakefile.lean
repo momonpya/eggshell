@@ -256,5 +256,8 @@ lean_exe receiver_uses where
 lean_exe numerical_lifecycle_checks where
   root := `tools.research.NumericalLifecycleChecks
 
+lean_exe pinned_root_read_checks where
+  root := `tools.research.PinnedRootReadChecks
+
 lean_exe read_only_preparation_checks where
   root := `tools.research.ReadOnlyPreparationChecks
