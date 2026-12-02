@@ -7890,12 +7890,20 @@ theorem inRead_identifies_original (origin : Packet.ReadOrigin) (rows : Array St
     row.origins.any (fun witness => Packet.readOrigin witness == origin) = true :=
   Array.all_eq_true'.mp whole row member
 
+theorem inRead_append (origin : Packet.ReadOrigin) (first second : Array StoredRow)
+    (left : inRead origin first = true) (right : inRead origin second = true) :
+    inRead origin (first ++ second) = true := by
+  simp only [inRead] at left right ⊢
+  simp [left,right]
+
 structure Offer where
   destination : Nat
   origin : Packet.ReadOrigin
   rows : Array StoredRow
   chars : Nat
   tie : String
+  scope : Synapses.Range
+  context : Array StoredRow
 
 def propose (spans : Array Synapses.Range) (packet : DeliveryPacket) (source : IndexedContext)
     (delivered : List String) (deadline : Nat) : IO (Array Offer) := do
@@ -7933,17 +7941,79 @@ def propose (spans : Array Synapses.Range) (packet : DeliveryPacket) (source : I
           !visible.contains row.key && !acknowledged.contains (Delivery.rowKey row.key)
         if missing.isEmpty then continue
         let chars := (missing.map (fun row => (Packet.rowText row).length)).sum
-        offers := offers.push ⟨destination,origin,missing,chars,(toJson range).compress⟩
+        offers := offers.push ⟨destination,origin,missing,chars,(toJson range).compress,range,paragraph.rows⟩
   return offers
 
+def paragraphText (rows : Array StoredRow) : String :=
+  "\n".intercalate (rows.toList.map (·.code))
+
+def originalWords (text : String) : Std.HashSet String :=
+  Std.HashSet.ofList ((text.toLower.splitToList (!Char.isAlpha ·)).filter (·.length ≥ 3))
+
+def beforeOffer (a b : Offer) : Bool :=
+  a.chars < b.chars || (a.chars == b.chars && a.tie < b.tie)
+
+def companions (source : IndexedContext) (packet : DeliveryPacket) (original : Array Offer)
+    (delivered : List String) (deadline : Nat) : IO (Array Offer) := do
+  let seen := Std.HashSet.ofArray (packet.sharedRows.map (·.key))
+  let ack := Std.HashSet.ofList delivered
+  let limits : Synapses.Recommend.Limits := {}
+  let mut probes := 0
+  let mut pairs := #[]
+  for primary in original do
+    let text := paragraphText primary.context
+    let cues := QueryLiterals.query text
+    if cues.isEmpty then continue
+    let some cache := source.synaptic.findSome? (fun db =>
+      if db.source.head.identity == primary.origin.1 then db.canonical else none) | continue
+    let some file := primary.scope.file? | continue
+    let words := originalWords text
+    let mut visited : Std.HashSet (Nat × Nat) := {}
+    let mut closest : Option (Nat × Offer) := none
+    for cue in cues do
+      if (← IO.monoMsNow) ≥ deadline || probes == limits.requests then return #[]
+      probes := probes+1
+      let tag := Synapses.Index.contentKey (Names.SourceTerm.option cue)
+      let some lines ← Names.matchingLines cache.blocks.snapshot (cache.blocks.space ++ ":names")
+          file tag limits.facts deadline | continue
+      for line in lines do
+        if (← IO.monoMsNow) ≥ deadline || probes == limits.requests then return #[]
+        probes := probes+1
+        for (lo,hi) in ← cache.blocks.enclosing file line line do
+          if visited.contains (lo,hi) then continue
+          visited := visited.insert (lo,hi)
+          let scope := Synapses.Range.mk file lo hi
+          if (primary.scope.intersection? scope).isSome then continue
+          let some block := cache.registry.resolve? scope | continue
+          unless inRead primary.origin block.rows do continue
+          let originalText := paragraphText block.rows
+          unless (QueryLiterals.query originalText).any cues.contains &&
+              (originalWords originalText).any words.contains do continue
+          let missing := block.rows.filter (fun row =>
+            !seen.contains row.key && !ack.contains (Delivery.rowKey row.key))
+          if missing.isEmpty then continue
+          let first := if lo > primary.scope.last then lo-primary.scope.last else primary.scope.first-hi
+          let chars := (missing.map (fun row => (Packet.rowText row).length)).sum
+          let offer : Offer := ⟨primary.destination,primary.origin,missing,chars,(toJson scope).compress,scope,block.rows⟩
+          if closest.all (fun (distance,prior) =>
+            first < distance || (first == distance && beforeOffer offer prior)) then
+            closest := some (first,offer)
+    if let some (_,companion) := closest then
+      let rows := primary.rows ++ companion.rows
+      let chars := primary.chars+companion.chars
+      pairs := pairs.push {primary with rows, chars}
+  return pairs.qsort beforeOffer
+
 def supplement (source : IndexedContext) (base : Handoff) (delivered : List String)
-    (chars bytes : Nat) : IO Handoff := do
+    (chars bytes : Nat) (paired := false) : IO Handoff := do
   let some packet := base.packet | return base
   if base.completed != 0 || base.blocksCurrent || base.controlDeltaChars != 0 then return base
   let locations := (packet.frames.flatMap (·.omitted.toList)).toArray
   if locations.isEmpty then return base
-  let offers ← propose locations packet source delivered ((← IO.monoMsNow)+1000)
+  let deadline := (← IO.monoMsNow)+1000
+  let offers ← propose locations packet source delivered deadline
   if offers.isEmpty then return base
+  let pairs ← if paired then companions source packet offers delivered deadline else pure #[]
   let compact := {packet with joinShared := true,groupReads := true}
   let compactText := compact.render
   let reserve := ownerStatusReserve (base.sourceUses.map (·.owner)) base.ownerStatusFormat
@@ -7951,7 +8021,7 @@ def supplement (source : IndexedContext) (base : Handoff) (delivered : List Stri
     compactText.utf8ByteSize+reserve.2+sourceStatusByteReserve)
   let mut taken : Std.HashSet Key := {}
   let mut added : Std.HashMap Nat (Array StoredRow) := {}
-  for offer in offers.qsort (fun a b => a.chars < b.chars || (a.chars == b.chars && a.tie < b.tie)) do
+  for offer in pairs ++ offers.qsort beforeOffer do
     let fresh := offer.rows.filter (!taken.contains ·.key)
     if fresh.isEmpty then continue
     let rows := fresh.map fun row =>
@@ -7977,7 +8047,8 @@ def supplement (source : IndexedContext) (base : Handoff) (delivered : List Stri
   if out.text != text || out.text.length+reserve.1+sourceStatusReserve > chars ||
       out.text.utf8ByteSize+reserve.2+sourceStatusByteReserve > bytes then return base
   Receipt.observe source.receipt "selected-location-evidence" (Json.mkObj [
-    ("locators",toJson locations.size),("offers",toJson offers.size),("addedRows",toJson taken.size),
+    ("locators",toJson locations.size),("offers",toJson offers.size),("pairs",toJson pairs.size),
+    ("addedRows",toJson taken.size),
     ("chars",toJson out.text.length)])
   return out
 
@@ -9253,9 +9324,10 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     else pure rendered
   let rendered ← if advisoryOnly && independentSourceRows && (← IO.getEnv "EGGSHELL_ADJACENT_FIELDS") == some "1" then
     rendered.mapM (fun prior => withAdjacentFields source prior delivered chars bytes) else pure rendered
-  let rendered ← if advisoryOnly && independentSourceRows && (← IO.getEnv "EGGSHELL_SELECTED_LOCATION_EVIDENCE") == some "1" then
+  let locations := (← IO.getEnv "EGGSHELL_SELECTED_LOCATION_EVIDENCE").getD ""
+  let rendered ← if advisoryOnly && independentSourceRows && (locations == "1" || locations == "pairs") then
     rendered.mapM fun prior => do
-      try SelectedLocationEvidence.supplement source prior delivered chars bytes
+      try SelectedLocationEvidence.supplement source prior delivered chars bytes (locations == "pairs")
       catch error =>
         Receipt.observe source.receipt "selected-location-evidence" (Json.mkObj [("error",toJson error.toString)])
         return prior
