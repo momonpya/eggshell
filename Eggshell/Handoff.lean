@@ -364,6 +364,8 @@ structure Handoff where
   equalitySelection : Option SelectionAudit.Reference := none
   synapticComplete : Bool := true
   ownerStatusFormat : OwnerStatusFormat := .full
+  /-- Ephemeral owner and interval decisions for the opt-in research receipt. -/
+  sourceSelectionAudit : Option Json := none
   deriving Lean.ToJson, Lean.FromJson
 
 /-- A memo decoder may return only the exact canonical captured payload. -/
@@ -5667,6 +5669,32 @@ def cuePieces (scale : Nat) (families : List Family)
         let graphWeight := (last-first)*(scale/(61+familyIndex)+scale/(61+cue.priority))
         pure {family := familyIndex,first,last,weight := max baseWeight graphWeight,baseWeight}
 
+def includeVote (pair : Nat × Nat) (value : Nat) : Nat × Nat :=
+  (max pair.1 value,max pair.2 (min pair.1 value))
+
+theorem includeVote_bounded (pair : Nat × Nat) (h : pair.2 ≤ pair.1) (value : Nat) :
+    (includeVote pair value).2 ≤ (includeVote pair value).1 :=
+  by unfold includeVote; dsimp; omega
+
+/-- A second independent Work can corroborate a base cue at the same
+fingerprinted row. Multiple slots or occurrences of one Work cast one vote. -/
+def corroborate (families : List Family) (pieces : List CuePiece) : List CuePiece := Id.run do
+  let works := families.toArray.map fun f => relationKey f.owner.work
+  let mut votes : Std.HashMap (Synapses.CanonicalSource.Key × String) Nat := {}
+  for piece in pieces do
+    let some key := piece.sourceKey | continue
+    let some work := works[piece.family]? | continue
+    if piece.baseWeight > 0 then
+      let k := (key,work)
+      votes := votes.insert k (max piece.baseWeight (votes.getD k 0))
+  let pairs := votes.fold (fun pairs (key,_) value =>
+    pairs.insert key (includeVote (pairs.getD key (0,0)) value))
+    ({} : Std.HashMap Synapses.CanonicalSource.Key (Nat × Nat))
+  return pieces.map fun piece =>
+    if piece.baseWeight == 0 then piece else
+    let bonus := (piece.sourceKey.bind (pairs[·]?)).map Prod.snd |>.getD 0
+    {piece with baseWeight := piece.baseWeight+bonus,weight := piece.weight+bonus}
+
 /-- Multiple original witnesses of one source row share one relevance cell.
 The strongest existing producer weight survives; duplicating an observation
 does not manufacture another vote. -/
@@ -6006,7 +6034,7 @@ The node-cost model is an admission aid, never permission to exceed the wire.
 def fit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
     (families : List Family) (mandatory : List TransportSlice := [])
     (bundles : Array Synapses.Bundles.Projected := #[])
-    (planningCost : Option (List TransportSlice → Nat × Nat) := none) : Option
+    (planningCost : Option (List TransportSlice → Nat × Nat) := none) (agreement := false) : Option
       {slices : List TransportSlice //
         (cost slices).1 ≤ ceiling.1 ∧ (cost slices).2 ≤ ceiling.2 ∧
         ∃ suffix, slices = mandatory ++ suffix} := do
@@ -6027,6 +6055,7 @@ def fit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
     let depth := max families.length (families.foldl (fun n family => max n (max family.windows.length family.references.length)) 0)
     let scale := (List.range depth).foldl (fun value rank => Nat.lcm value (61+rank)) 1
     let pieces := cuePieces scale families units
+    let pieces := if agreement then corroborate families pieces else pieces
     let p ← problem families units pieces fixed ceiling
     let keys := (families.map fun family => relationKey family.owner.relation).toArray
     let mut candidates : Std.HashMap Synapses.Range (List (Fin units.toArray.size)) := {}
@@ -6055,7 +6084,7 @@ def fit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
 def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
     (families : List Family) (mandatory : List TransportSlice := [])
     (bundles : Array Synapses.Bundles.Projected := #[])
-    (planningCost : Option (List TransportSlice → Nat × Nat) := none) : Option
+    (planningCost : Option (List TransportSlice → Nat × Nat) := none) (agreement := false) : Option
       {slices : List TransportSlice //
         (cost slices).1 ≤ ceiling.1 ∧ (cost slices).2 ≤ ceiling.2 ∧
         ∃ suffix, slices = mandatory ++ suffix} := do
@@ -6077,6 +6106,7 @@ def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat
     let depth := max families.length (families.foldl (fun n family => max n (max family.windows.length family.references.length)) 0)
     let scale := (List.range depth).foldl (fun value rank => Nat.lcm value (61+rank)) 1
     let pieces := cuePieces scale families units
+    let pieces := if agreement then corroborate families pieces else pieces
     let directory := cueDirectory pieces
     let entries := pieces.zipIdx
     let p ← problemUsingCues families units entries directory fixed ceiling
@@ -6231,6 +6261,27 @@ def render (entries : List Entry) (deduplicate : Bool := false) : String :=
 
 end RangeLocators
 
+/-- Diagnostic union before the budgeted choice. Distinct original observations and
+content-checked file coordinates keep separate identities. -/
+def offeredFootprint (families : List Family) : Array Synapses.Range := Id.run do
+  let mut seen : Std.HashSet Synapses.Range := {}
+  for (family,index) in (families.map Family.contextualOutputs).zipIdx do
+    let some source := Matcher.atomText? family.owner.outcome | continue
+    let original := Synapses.ObservationContext.originalSubject (relationKey family.owner.work) source
+    let (units,_) := prepare index family
+    for unit in units do
+      if let some part := unit.slice.shared then
+        for row in part.rows do
+          seen := seen.insert ⟨.file row.key.file,row.key.line,row.key.line⟩
+      else
+        let spans := match unit.slice.context with
+          | some context => fragmentRanges context.fragments
+          | none => if !source.isEmpty && unit.slice.text.contains source then [(0,original.chars)] else []
+        for (first,stop) in spans do
+          if first < stop && stop ≤ original.chars then
+            seen := seen.insert (.original original first stop)
+  return Synapses.Extraction.compactRanges seen.toArray
+
 end SharedRangeAdapter
 
 def observedContrastSlices (pair : Option (Value × Value)) (staged : List Value)
@@ -6273,7 +6324,8 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     (outputRanges : List (Value × List Synapses.Transport.OutputRange) := [])
     (observedContrast : Option (Value × Value) := none)
     (synapticBundles : Array Synapses.Bundles.Projected := #[])
-    (canonicalRows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow) := {}) : Option Handoff :=
+    (canonicalRows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow) := {})
+    (auditSelection : Bool := false) (agreement := false) : Option Handoff :=
   let extraction := prepared.val
   let attach := fun selected : Selected => {
     selected with
@@ -6555,7 +6607,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
       else none
     let fittedSlices := if meaningSelected && !enforce then
       (contrastSlices.orElse fun _ =>
-        (SharedRangeAdapter.fit (budget,byteBudget.getD (budget*4)) (packetCostWith true) families mandatory synapticBundles (some packetCost)).map Subtype.val).getD []
+        (SharedRangeAdapter.fit (budget,byteBudget.getD (budget*4)) (packetCostWith true) families mandatory synapticBundles (some packetCost) agreement).map Subtype.val).getD []
       else if meaningSelected then
       -- Fund the current original-data contexts and the selected interpretation.
       -- Other source-graph owners still compete within the same packet; native
@@ -6719,6 +6771,20 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
         (controlDeltaSelection staged stagedVisible transportable newlyCovered)
       let records := (sourceTable (visible ++ newlyCovered) ++ visibleSupport.flatMap (·.provenance)).eraseDups
       let result : Handoff := {
+        sourceSelectionAudit := if !auditSelection then none else some <| Json.mkObj [
+          ("budget",toJson budget),
+          ("nominated",toJson (nominated.map relationKey)),
+          ("excluded",toJson (advisoryExcluded.map relationKey)),
+          ("selected",toJson (selectedAll.map fun x => relationKey x.matched.edge.relation)),
+          ("transportable",toJson (transportable.map fun x => relationKey x.matched.edge.relation)),
+          ("support",toJson (support.map fun x => relationKey x.owner.relation)),
+          ("surrounding",toJson (surrounding.map fun x => relationKey x.owner.relation)),
+          ("choices",toJson (choices.map fun x => relationKey x.1)),
+          ("families",toJson (families.map fun f => (relationKey f.owner.relation,f.windows,f.cached.size))),
+          ("offeredRanges",toJson (SharedRangeAdapter.offeredFootprint families)),
+          ("contrast",toJson contrastSlices.isSome),
+          ("agreement",toJson agreement),
+          ("shown",toJson (visible.map ownerKey ++ visibleSupport.map fun x => relationKey x.owner.relation))]
         text := if fullText = "" then deltaText else if deltaText = "" then fullText
           else fullText ++ "\n\n" ++ deltaText
         reason := s!"selected={selectedAll.length} visible={visible.length} " ++
@@ -8369,6 +8435,8 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       pure decision.pair
     else pure pair
     else pure none
+  let auditSelection := (← IO.getEnv "EGGSHELL_WINDOW_EVIDENCE_AUDIT") == some "1"
+  let agreement := (← IO.getEnv "EGGSHELL_WORK_AGREEMENT") == some "1"
   let render := fun chars byteBudget => renderAutomatic staged chars current delivered enforce stagedVisible discovery
     ⟨extraction, rfl⟩
     (provenance := provenance) (refreshSources := refreshSources)
@@ -8393,6 +8461,8 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (observedContrast := contrast)
     (synapticBundles := synapticBundles)
     (canonicalRows := canonicalRows)
+    (auditSelection := auditSelection)
+    (agreement := agreement)
   let answers := (synapticRoots nominationRanking nominatedOwners).map fun (owner,_) => relationKey owner
   let advisoryOnly := recommendation && evidence.isNone && !enforce &&
     selected.all (fun item => item.applicability != .completed)
@@ -8559,7 +8629,9 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       Receipt.observe source.receipt "inquiry-calls" (Json.mkObj [("error",toJson error.toString)])
       return prior
     else pure rendered
-  let rendered := rendered.map fun handoff => {handoff with synapticComplete := synaptic.complete}
+  if let some audit := rendered.bind (·.sourceSelectionAudit) then
+    Receipt.observe source.receipt "source-selection" audit
+  let rendered := rendered.map fun handoff => {handoff with synapticComplete := synaptic.complete,sourceSelectionAudit := none}
   Receipt.observe source.receipt "synaptic-delivery"
     (Synapses.Bundles.receipt synaptic synapticBundles ((rendered.map (·.text)).getD ""))
   let rendered := rendered.map fun handoff =>

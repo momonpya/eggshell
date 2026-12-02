@@ -1,0 +1,1998 @@
+[
+  {
+    "mapping": false,
+    "agreement": false,
+    "topic": 1,
+    "sourceRoot": "6d63cc522ae2701905d82dca6704aa154f72df7d03560eed9fcc04b26165b6e5",
+    "runtime": "96aa0bf57328cd9239b89a3318dbb819151938b9e6959311a327e89be4a96f5e",
+    "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+    "bodySha256": "e33ed25e2ce3d5a73f1783a1ec3b0216ce203d255ff415da34e4912a8845f34e",
+    "elapsedMs": 11287,
+    "bodyBytes": 118724,
+    "semantic": "completed",
+    "compactRows": 5991,
+    "additionalRowBindings": 0,
+    "families": 71,
+    "ordinaryShownOwners": 16,
+    "offeredUnion": {
+      "delivered": 2,
+      "eligible": 2,
+      "initiallyUnavailable": [
+        "tracked-input-language",
+        "input-language-predicate",
+        "trailing-language-warning"
+      ],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "strict": {
+      "delivered": 1,
+      "eligible": 2,
+      "initiallyUnavailable": [
+        "tracked-input-language",
+        "input-language-predicate",
+        "trailing-language-warning"
+      ],
+      "missing": [
+        [
+          "complete-hlsl-branch-scope"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "includingVerifiedPrintedIntervals": {
+      "delivered": 1,
+      "eligible": 2,
+      "initiallyUnavailable": [
+        "tracked-input-language",
+        "input-language-predicate",
+        "trailing-language-warning"
+      ],
+      "missing": [
+        [
+          "complete-hlsl-branch-scope"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "checkedIntervals": [
+      {
+        "name": "toolchain-cache-key",
+        "owner": "v11709105874309283649",
+        "first": 7101,
+        "last": 7106,
+        "oldIndexRows": 6,
+        "boundRows": 6,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "toolchain-cache-key",
+        "owner": "v12238274799105428326",
+        "first": 7101,
+        "last": 7106,
+        "oldIndexRows": 6,
+        "boundRows": 6,
+        "displayedSharedRows": [
+          7101,
+          7102,
+          7103,
+          7104,
+          7105,
+          7106
+        ],
+        "displayedOriginalInterval": true
+      },
+      {
+        "name": "complete-hlsl-branch-scope",
+        "owner": "v11709105874309283649",
+        "first": 7244,
+        "last": 7252,
+        "oldIndexRows": 9,
+        "boundRows": 9,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "complete-hlsl-branch-scope",
+        "owner": "v12238274799105428326",
+        "first": 7244,
+        "last": 7252,
+        "oldIndexRows": 9,
+        "boundRows": 9,
+        "displayedSharedRows": [
+          7244
+        ],
+        "displayedOriginalInterval": false
+      }
+    ]
+  },
+  {
+    "mapping": false,
+    "agreement": false,
+    "topic": 2,
+    "sourceRoot": "6d63cc522ae2701905d82dca6704aa154f72df7d03560eed9fcc04b26165b6e5",
+    "runtime": "96aa0bf57328cd9239b89a3318dbb819151938b9e6959311a327e89be4a96f5e",
+    "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+    "bodySha256": "d754dd159afd7f1772909d5e7607398bea5ed81e6875086eb048653d11da59be",
+    "elapsedMs": 9997,
+    "bodyBytes": 119933,
+    "semantic": "completed",
+    "compactRows": 5991,
+    "additionalRowBindings": 0,
+    "families": 71,
+    "ordinaryShownOwners": 16,
+    "offeredUnion": {
+      "delivered": 5,
+      "eligible": 5,
+      "initiallyUnavailable": [
+        "tracked-input-language",
+        "dumpmachine-reports-toolchain-triple"
+      ],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "strict": {
+      "delivered": 3,
+      "eligible": 5,
+      "initiallyUnavailable": [
+        "tracked-input-language",
+        "dumpmachine-reports-toolchain-triple"
+      ],
+      "missing": [
+        [
+          "toolchain-cache-key"
+        ],
+        [
+          "complete-hlsl-branch-scope"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "includingVerifiedPrintedIntervals": {
+      "delivered": 3,
+      "eligible": 5,
+      "initiallyUnavailable": [
+        "tracked-input-language",
+        "dumpmachine-reports-toolchain-triple"
+      ],
+      "missing": [
+        [
+          "toolchain-cache-key"
+        ],
+        [
+          "complete-hlsl-branch-scope"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "checkedIntervals": [
+      {
+        "name": "toolchain-cache-key",
+        "owner": "v11709105874309283649",
+        "first": 7101,
+        "last": 7106,
+        "oldIndexRows": 6,
+        "boundRows": 6,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "toolchain-cache-key",
+        "owner": "v12238274799105428326",
+        "first": 7101,
+        "last": 7106,
+        "oldIndexRows": 6,
+        "boundRows": 6,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "complete-hlsl-branch-scope",
+        "owner": "v11709105874309283649",
+        "first": 7244,
+        "last": 7252,
+        "oldIndexRows": 9,
+        "boundRows": 9,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "complete-hlsl-branch-scope",
+        "owner": "v12238274799105428326",
+        "first": 7244,
+        "last": 7252,
+        "oldIndexRows": 9,
+        "boundRows": 9,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "mode-before-parse-and-config",
+        "owner": "v15827487200293443378",
+        "first": 1450,
+        "last": 1466,
+        "oldIndexRows": 17,
+        "boundRows": 17,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "mode-before-parse-and-config",
+        "owner": "v260769114949188046",
+        "first": 1450,
+        "last": 1466,
+        "oldIndexRows": 17,
+        "boundRows": 17,
+        "displayedSharedRows": [
+          1450,
+          1451,
+          1452,
+          1453,
+          1454,
+          1455,
+          1456,
+          1457,
+          1458,
+          1459,
+          1460,
+          1461,
+          1462,
+          1463,
+          1464,
+          1465,
+          1466
+        ],
+        "displayedOriginalInterval": true
+      },
+      {
+        "name": "clang-cl-pass-through-reparse",
+        "owner": "v15827487200293443378",
+        "first": 1479,
+        "last": 1497,
+        "oldIndexRows": 19,
+        "boundRows": 19,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "clang-cl-pass-through-reparse",
+        "owner": "v260769114949188046",
+        "first": 1479,
+        "last": 1497,
+        "oldIndexRows": 19,
+        "boundRows": 19,
+        "displayedSharedRows": [
+          1479,
+          1480,
+          1481,
+          1482,
+          1483,
+          1484,
+          1485,
+          1486,
+          1487,
+          1488,
+          1489,
+          1490,
+          1491,
+          1492,
+          1493,
+          1494,
+          1495,
+          1496,
+          1497
+        ],
+        "displayedOriginalInterval": true
+      },
+      {
+        "name": "default-toolchain-selection",
+        "owner": "v15827487200293443378",
+        "first": 1699,
+        "last": 1700,
+        "oldIndexRows": 2,
+        "boundRows": 2,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "default-toolchain-selection",
+        "owner": "v14281403430985956252",
+        "first": 1699,
+        "last": 1700,
+        "oldIndexRows": 2,
+        "boundRows": 2,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "default-toolchain-selection",
+        "owner": "v15792232244633996349",
+        "first": 1699,
+        "last": 1700,
+        "oldIndexRows": 2,
+        "boundRows": 2,
+        "displayedSharedRows": [
+          1699,
+          1700
+        ],
+        "displayedOriginalInterval": true
+      }
+    ]
+  },
+  {
+    "mapping": false,
+    "agreement": false,
+    "topic": 3,
+    "sourceRoot": "6d63cc522ae2701905d82dca6704aa154f72df7d03560eed9fcc04b26165b6e5",
+    "runtime": "96aa0bf57328cd9239b89a3318dbb819151938b9e6959311a327e89be4a96f5e",
+    "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+    "bodySha256": "5e7aa96c463d602a7276379d28d04fb997e33227b9b7398be8bfddd10467f774",
+    "elapsedMs": 10515,
+    "bodyBytes": 118643,
+    "semantic": "completed",
+    "compactRows": 5991,
+    "additionalRowBindings": 0,
+    "families": 71,
+    "ordinaryShownOwners": 16,
+    "offeredUnion": {
+      "delivered": 4,
+      "eligible": 4,
+      "initiallyUnavailable": [
+        "trailing-language-warning",
+        "syntax-only-no-output-action",
+        "frontend-job-construction"
+      ],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "strict": {
+      "delivered": 1,
+      "eligible": 4,
+      "initiallyUnavailable": [
+        "trailing-language-warning",
+        "syntax-only-no-output-action",
+        "frontend-job-construction"
+      ],
+      "missing": [
+        [
+          "toolchain-cache-key"
+        ],
+        [
+          "complete-hlsl-branch-scope"
+        ],
+        [
+          "syntax-only-compile-cutoff"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "includingVerifiedPrintedIntervals": {
+      "delivered": 1,
+      "eligible": 4,
+      "initiallyUnavailable": [
+        "trailing-language-warning",
+        "syntax-only-no-output-action",
+        "frontend-job-construction"
+      ],
+      "missing": [
+        [
+          "toolchain-cache-key"
+        ],
+        [
+          "complete-hlsl-branch-scope"
+        ],
+        [
+          "syntax-only-compile-cutoff"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "checkedIntervals": [
+      {
+        "name": "toolchain-cache-key",
+        "owner": "v11709105874309283649",
+        "first": 7101,
+        "last": 7106,
+        "oldIndexRows": 6,
+        "boundRows": 6,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "toolchain-cache-key",
+        "owner": "v12238274799105428326",
+        "first": 7101,
+        "last": 7106,
+        "oldIndexRows": 6,
+        "boundRows": 6,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "complete-hlsl-branch-scope",
+        "owner": "v11709105874309283649",
+        "first": 7244,
+        "last": 7252,
+        "oldIndexRows": 9,
+        "boundRows": 9,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "complete-hlsl-branch-scope",
+        "owner": "v12238274799105428326",
+        "first": 7244,
+        "last": 7252,
+        "oldIndexRows": 9,
+        "boundRows": 9,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "default-toolchain-selection",
+        "owner": "v15827487200293443378",
+        "first": 1699,
+        "last": 1700,
+        "oldIndexRows": 2,
+        "boundRows": 2,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "default-toolchain-selection",
+        "owner": "v14281403430985956252",
+        "first": 1699,
+        "last": 1700,
+        "oldIndexRows": 2,
+        "boundRows": 2,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "default-toolchain-selection",
+        "owner": "v15792232244633996349",
+        "first": 1699,
+        "last": 1700,
+        "oldIndexRows": 2,
+        "boundRows": 2,
+        "displayedSharedRows": [
+          1699,
+          1700
+        ],
+        "displayedOriginalInterval": true
+      },
+      {
+        "name": "syntax-only-compile-cutoff",
+        "owner": "v7020952370872603875",
+        "first": 360,
+        "last": 371,
+        "oldIndexRows": 0,
+        "boundRows": 12,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      }
+    ]
+  },
+  {
+    "mapping": false,
+    "agreement": true,
+    "topic": 1,
+    "sourceRoot": "6d63cc522ae2701905d82dca6704aa154f72df7d03560eed9fcc04b26165b6e5",
+    "runtime": "96aa0bf57328cd9239b89a3318dbb819151938b9e6959311a327e89be4a96f5e",
+    "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+    "bodySha256": "04ea6956cae4c77b9250726b5bc1d5cd2e9da43a4d5b081dbf203ca99df8e706",
+    "elapsedMs": 11044,
+    "bodyBytes": 118484,
+    "semantic": "completed",
+    "compactRows": 5991,
+    "additionalRowBindings": 0,
+    "families": 71,
+    "ordinaryShownOwners": 19,
+    "offeredUnion": {
+      "delivered": 2,
+      "eligible": 2,
+      "initiallyUnavailable": [
+        "tracked-input-language",
+        "input-language-predicate",
+        "trailing-language-warning"
+      ],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "strict": {
+      "delivered": 0,
+      "eligible": 2,
+      "initiallyUnavailable": [
+        "tracked-input-language",
+        "input-language-predicate",
+        "trailing-language-warning"
+      ],
+      "missing": [
+        [
+          "toolchain-cache-key"
+        ],
+        [
+          "complete-hlsl-branch-scope"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "includingVerifiedPrintedIntervals": {
+      "delivered": 0,
+      "eligible": 2,
+      "initiallyUnavailable": [
+        "tracked-input-language",
+        "input-language-predicate",
+        "trailing-language-warning"
+      ],
+      "missing": [
+        [
+          "toolchain-cache-key"
+        ],
+        [
+          "complete-hlsl-branch-scope"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "checkedIntervals": [
+      {
+        "name": "toolchain-cache-key",
+        "owner": "v11709105874309283649",
+        "first": 7101,
+        "last": 7106,
+        "oldIndexRows": 6,
+        "boundRows": 6,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "toolchain-cache-key",
+        "owner": "v12238274799105428326",
+        "first": 7101,
+        "last": 7106,
+        "oldIndexRows": 6,
+        "boundRows": 6,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "complete-hlsl-branch-scope",
+        "owner": "v11709105874309283649",
+        "first": 7244,
+        "last": 7252,
+        "oldIndexRows": 9,
+        "boundRows": 9,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "complete-hlsl-branch-scope",
+        "owner": "v12238274799105428326",
+        "first": 7244,
+        "last": 7252,
+        "oldIndexRows": 9,
+        "boundRows": 9,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      }
+    ]
+  },
+  {
+    "mapping": false,
+    "agreement": true,
+    "topic": 2,
+    "sourceRoot": "6d63cc522ae2701905d82dca6704aa154f72df7d03560eed9fcc04b26165b6e5",
+    "runtime": "96aa0bf57328cd9239b89a3318dbb819151938b9e6959311a327e89be4a96f5e",
+    "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+    "bodySha256": "00d93b3742744263ad140382127db7f86fc5ada04e98aa6a52ba649996c863d3",
+    "elapsedMs": 10010,
+    "bodyBytes": 119925,
+    "semantic": "completed",
+    "compactRows": 5991,
+    "additionalRowBindings": 0,
+    "families": 71,
+    "ordinaryShownOwners": 18,
+    "offeredUnion": {
+      "delivered": 5,
+      "eligible": 5,
+      "initiallyUnavailable": [
+        "tracked-input-language",
+        "dumpmachine-reports-toolchain-triple"
+      ],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "strict": {
+      "delivered": 3,
+      "eligible": 5,
+      "initiallyUnavailable": [
+        "tracked-input-language",
+        "dumpmachine-reports-toolchain-triple"
+      ],
+      "missing": [
+        [
+          "toolchain-cache-key"
+        ],
+        [
+          "complete-hlsl-branch-scope"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "includingVerifiedPrintedIntervals": {
+      "delivered": 3,
+      "eligible": 5,
+      "initiallyUnavailable": [
+        "tracked-input-language",
+        "dumpmachine-reports-toolchain-triple"
+      ],
+      "missing": [
+        [
+          "toolchain-cache-key"
+        ],
+        [
+          "complete-hlsl-branch-scope"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "checkedIntervals": [
+      {
+        "name": "toolchain-cache-key",
+        "owner": "v11709105874309283649",
+        "first": 7101,
+        "last": 7106,
+        "oldIndexRows": 6,
+        "boundRows": 6,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "toolchain-cache-key",
+        "owner": "v12238274799105428326",
+        "first": 7101,
+        "last": 7106,
+        "oldIndexRows": 6,
+        "boundRows": 6,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "complete-hlsl-branch-scope",
+        "owner": "v11709105874309283649",
+        "first": 7244,
+        "last": 7252,
+        "oldIndexRows": 9,
+        "boundRows": 9,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "complete-hlsl-branch-scope",
+        "owner": "v12238274799105428326",
+        "first": 7244,
+        "last": 7252,
+        "oldIndexRows": 9,
+        "boundRows": 9,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "mode-before-parse-and-config",
+        "owner": "v15827487200293443378",
+        "first": 1450,
+        "last": 1466,
+        "oldIndexRows": 17,
+        "boundRows": 17,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "mode-before-parse-and-config",
+        "owner": "v260769114949188046",
+        "first": 1450,
+        "last": 1466,
+        "oldIndexRows": 17,
+        "boundRows": 17,
+        "displayedSharedRows": [
+          1450,
+          1451,
+          1452,
+          1453,
+          1454,
+          1455,
+          1456,
+          1457,
+          1458,
+          1459,
+          1460,
+          1461,
+          1462,
+          1463,
+          1464,
+          1465,
+          1466
+        ],
+        "displayedOriginalInterval": true
+      },
+      {
+        "name": "clang-cl-pass-through-reparse",
+        "owner": "v15827487200293443378",
+        "first": 1479,
+        "last": 1497,
+        "oldIndexRows": 19,
+        "boundRows": 19,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "clang-cl-pass-through-reparse",
+        "owner": "v260769114949188046",
+        "first": 1479,
+        "last": 1497,
+        "oldIndexRows": 19,
+        "boundRows": 19,
+        "displayedSharedRows": [
+          1479,
+          1480,
+          1481,
+          1482,
+          1483,
+          1484,
+          1485,
+          1486,
+          1487,
+          1488,
+          1489,
+          1490,
+          1491,
+          1492,
+          1493,
+          1494,
+          1495,
+          1496,
+          1497
+        ],
+        "displayedOriginalInterval": true
+      },
+      {
+        "name": "default-toolchain-selection",
+        "owner": "v15827487200293443378",
+        "first": 1699,
+        "last": 1700,
+        "oldIndexRows": 2,
+        "boundRows": 2,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "default-toolchain-selection",
+        "owner": "v14281403430985956252",
+        "first": 1699,
+        "last": 1700,
+        "oldIndexRows": 2,
+        "boundRows": 2,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "default-toolchain-selection",
+        "owner": "v15792232244633996349",
+        "first": 1699,
+        "last": 1700,
+        "oldIndexRows": 2,
+        "boundRows": 2,
+        "displayedSharedRows": [
+          1699,
+          1700
+        ],
+        "displayedOriginalInterval": true
+      }
+    ]
+  },
+  {
+    "mapping": false,
+    "agreement": true,
+    "topic": 3,
+    "sourceRoot": "6d63cc522ae2701905d82dca6704aa154f72df7d03560eed9fcc04b26165b6e5",
+    "runtime": "96aa0bf57328cd9239b89a3318dbb819151938b9e6959311a327e89be4a96f5e",
+    "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+    "bodySha256": "c074ab75bce3f43e08643a862d5aa4f46975a00e5f748bb71c61c29ec2a6f775",
+    "elapsedMs": 10821,
+    "bodyBytes": 118766,
+    "semantic": "completed",
+    "compactRows": 5991,
+    "additionalRowBindings": 0,
+    "families": 71,
+    "ordinaryShownOwners": 19,
+    "offeredUnion": {
+      "delivered": 4,
+      "eligible": 4,
+      "initiallyUnavailable": [
+        "trailing-language-warning",
+        "syntax-only-no-output-action",
+        "frontend-job-construction"
+      ],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "strict": {
+      "delivered": 1,
+      "eligible": 4,
+      "initiallyUnavailable": [
+        "trailing-language-warning",
+        "syntax-only-no-output-action",
+        "frontend-job-construction"
+      ],
+      "missing": [
+        [
+          "toolchain-cache-key"
+        ],
+        [
+          "complete-hlsl-branch-scope"
+        ],
+        [
+          "syntax-only-compile-cutoff"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "includingVerifiedPrintedIntervals": {
+      "delivered": 1,
+      "eligible": 4,
+      "initiallyUnavailable": [
+        "trailing-language-warning",
+        "syntax-only-no-output-action",
+        "frontend-job-construction"
+      ],
+      "missing": [
+        [
+          "toolchain-cache-key"
+        ],
+        [
+          "complete-hlsl-branch-scope"
+        ],
+        [
+          "syntax-only-compile-cutoff"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "checkedIntervals": [
+      {
+        "name": "toolchain-cache-key",
+        "owner": "v11709105874309283649",
+        "first": 7101,
+        "last": 7106,
+        "oldIndexRows": 6,
+        "boundRows": 6,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "toolchain-cache-key",
+        "owner": "v12238274799105428326",
+        "first": 7101,
+        "last": 7106,
+        "oldIndexRows": 6,
+        "boundRows": 6,
+        "displayedSharedRows": [
+          7101,
+          7102,
+          7104
+        ],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "complete-hlsl-branch-scope",
+        "owner": "v11709105874309283649",
+        "first": 7244,
+        "last": 7252,
+        "oldIndexRows": 9,
+        "boundRows": 9,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "complete-hlsl-branch-scope",
+        "owner": "v12238274799105428326",
+        "first": 7244,
+        "last": 7252,
+        "oldIndexRows": 9,
+        "boundRows": 9,
+        "displayedSharedRows": [
+          7244,
+          7246,
+          7247,
+          7248,
+          7249,
+          7250,
+          7251
+        ],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "default-toolchain-selection",
+        "owner": "v15827487200293443378",
+        "first": 1699,
+        "last": 1700,
+        "oldIndexRows": 2,
+        "boundRows": 2,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "default-toolchain-selection",
+        "owner": "v14281403430985956252",
+        "first": 1699,
+        "last": 1700,
+        "oldIndexRows": 2,
+        "boundRows": 2,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "default-toolchain-selection",
+        "owner": "v15792232244633996349",
+        "first": 1699,
+        "last": 1700,
+        "oldIndexRows": 2,
+        "boundRows": 2,
+        "displayedSharedRows": [
+          1699,
+          1700
+        ],
+        "displayedOriginalInterval": true
+      },
+      {
+        "name": "syntax-only-compile-cutoff",
+        "owner": "v7020952370872603875",
+        "first": 360,
+        "last": 371,
+        "oldIndexRows": 0,
+        "boundRows": 12,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      }
+    ]
+  },
+  {
+    "mapping": true,
+    "agreement": false,
+    "topic": 1,
+    "sourceRoot": "6d63cc522ae2701905d82dca6704aa154f72df7d03560eed9fcc04b26165b6e5",
+    "runtime": "96aa0bf57328cd9239b89a3318dbb819151938b9e6959311a327e89be4a96f5e",
+    "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+    "bodySha256": "599ba34c5c170e5a09b6bb2a2e44ad97ca2019549d8e08b84a0ccae71dbe8a9a",
+    "elapsedMs": 10764,
+    "bodyBytes": 118906,
+    "semantic": "completed",
+    "compactRows": 8963,
+    "additionalRowBindings": 8963,
+    "families": 71,
+    "ordinaryShownOwners": 15,
+    "offeredUnion": {
+      "delivered": 2,
+      "eligible": 2,
+      "initiallyUnavailable": [
+        "tracked-input-language",
+        "input-language-predicate",
+        "trailing-language-warning"
+      ],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "strict": {
+      "delivered": 0,
+      "eligible": 2,
+      "initiallyUnavailable": [
+        "tracked-input-language",
+        "input-language-predicate",
+        "trailing-language-warning"
+      ],
+      "missing": [
+        [
+          "toolchain-cache-key"
+        ],
+        [
+          "complete-hlsl-branch-scope"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "includingVerifiedPrintedIntervals": {
+      "delivered": 0,
+      "eligible": 2,
+      "initiallyUnavailable": [
+        "tracked-input-language",
+        "input-language-predicate",
+        "trailing-language-warning"
+      ],
+      "missing": [
+        [
+          "toolchain-cache-key"
+        ],
+        [
+          "complete-hlsl-branch-scope"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "checkedIntervals": [
+      {
+        "name": "toolchain-cache-key",
+        "owner": "v11709105874309283649",
+        "first": 7101,
+        "last": 7106,
+        "oldIndexRows": 6,
+        "boundRows": 6,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "toolchain-cache-key",
+        "owner": "v12238274799105428326",
+        "first": 7101,
+        "last": 7106,
+        "oldIndexRows": 6,
+        "boundRows": 6,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "complete-hlsl-branch-scope",
+        "owner": "v11709105874309283649",
+        "first": 7244,
+        "last": 7252,
+        "oldIndexRows": 9,
+        "boundRows": 9,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "complete-hlsl-branch-scope",
+        "owner": "v12238274799105428326",
+        "first": 7244,
+        "last": 7252,
+        "oldIndexRows": 9,
+        "boundRows": 9,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      }
+    ]
+  },
+  {
+    "mapping": true,
+    "agreement": false,
+    "topic": 2,
+    "sourceRoot": "6d63cc522ae2701905d82dca6704aa154f72df7d03560eed9fcc04b26165b6e5",
+    "runtime": "96aa0bf57328cd9239b89a3318dbb819151938b9e6959311a327e89be4a96f5e",
+    "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+    "bodySha256": "dcfef7bdc03b46e3f87635b09316947851eba501a8f407c86ee09d48b90d9998",
+    "elapsedMs": 9587,
+    "bodyBytes": 119907,
+    "semantic": "completed",
+    "compactRows": 8963,
+    "additionalRowBindings": 8963,
+    "families": 71,
+    "ordinaryShownOwners": 15,
+    "offeredUnion": {
+      "delivered": 5,
+      "eligible": 5,
+      "initiallyUnavailable": [
+        "tracked-input-language",
+        "dumpmachine-reports-toolchain-triple"
+      ],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "strict": {
+      "delivered": 3,
+      "eligible": 5,
+      "initiallyUnavailable": [
+        "tracked-input-language",
+        "dumpmachine-reports-toolchain-triple"
+      ],
+      "missing": [
+        [
+          "toolchain-cache-key"
+        ],
+        [
+          "complete-hlsl-branch-scope"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "includingVerifiedPrintedIntervals": {
+      "delivered": 3,
+      "eligible": 5,
+      "initiallyUnavailable": [
+        "tracked-input-language",
+        "dumpmachine-reports-toolchain-triple"
+      ],
+      "missing": [
+        [
+          "toolchain-cache-key"
+        ],
+        [
+          "complete-hlsl-branch-scope"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "checkedIntervals": [
+      {
+        "name": "toolchain-cache-key",
+        "owner": "v11709105874309283649",
+        "first": 7101,
+        "last": 7106,
+        "oldIndexRows": 6,
+        "boundRows": 6,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "toolchain-cache-key",
+        "owner": "v12238274799105428326",
+        "first": 7101,
+        "last": 7106,
+        "oldIndexRows": 6,
+        "boundRows": 6,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "complete-hlsl-branch-scope",
+        "owner": "v11709105874309283649",
+        "first": 7244,
+        "last": 7252,
+        "oldIndexRows": 9,
+        "boundRows": 9,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "complete-hlsl-branch-scope",
+        "owner": "v12238274799105428326",
+        "first": 7244,
+        "last": 7252,
+        "oldIndexRows": 9,
+        "boundRows": 9,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "mode-before-parse-and-config",
+        "owner": "v15827487200293443378",
+        "first": 1450,
+        "last": 1466,
+        "oldIndexRows": 17,
+        "boundRows": 17,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "mode-before-parse-and-config",
+        "owner": "v260769114949188046",
+        "first": 1450,
+        "last": 1466,
+        "oldIndexRows": 17,
+        "boundRows": 17,
+        "displayedSharedRows": [
+          1450,
+          1451,
+          1452,
+          1453,
+          1454,
+          1455,
+          1456,
+          1457,
+          1458,
+          1459,
+          1460,
+          1461,
+          1462,
+          1463,
+          1464,
+          1465,
+          1466
+        ],
+        "displayedOriginalInterval": true
+      },
+      {
+        "name": "clang-cl-pass-through-reparse",
+        "owner": "v15827487200293443378",
+        "first": 1479,
+        "last": 1497,
+        "oldIndexRows": 19,
+        "boundRows": 19,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "clang-cl-pass-through-reparse",
+        "owner": "v260769114949188046",
+        "first": 1479,
+        "last": 1497,
+        "oldIndexRows": 19,
+        "boundRows": 19,
+        "displayedSharedRows": [
+          1479,
+          1480,
+          1481,
+          1482,
+          1483,
+          1484,
+          1485,
+          1486,
+          1487,
+          1488,
+          1489,
+          1490,
+          1491,
+          1492,
+          1493,
+          1494,
+          1495,
+          1496,
+          1497
+        ],
+        "displayedOriginalInterval": true
+      },
+      {
+        "name": "default-toolchain-selection",
+        "owner": "v15827487200293443378",
+        "first": 1699,
+        "last": 1700,
+        "oldIndexRows": 2,
+        "boundRows": 2,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "default-toolchain-selection",
+        "owner": "v14281403430985956252",
+        "first": 1699,
+        "last": 1700,
+        "oldIndexRows": 2,
+        "boundRows": 2,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "default-toolchain-selection",
+        "owner": "v15792232244633996349",
+        "first": 1699,
+        "last": 1700,
+        "oldIndexRows": 2,
+        "boundRows": 2,
+        "displayedSharedRows": [
+          1699,
+          1700
+        ],
+        "displayedOriginalInterval": true
+      }
+    ]
+  },
+  {
+    "mapping": true,
+    "agreement": false,
+    "topic": 3,
+    "sourceRoot": "6d63cc522ae2701905d82dca6704aa154f72df7d03560eed9fcc04b26165b6e5",
+    "runtime": "96aa0bf57328cd9239b89a3318dbb819151938b9e6959311a327e89be4a96f5e",
+    "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+    "bodySha256": "776745c325621c151dac4fa7f065e48be3c3af78c2255c73fc6017ce37b8d433",
+    "elapsedMs": 10241,
+    "bodyBytes": 118725,
+    "semantic": "completed",
+    "compactRows": 8963,
+    "additionalRowBindings": 8963,
+    "families": 71,
+    "ordinaryShownOwners": 16,
+    "offeredUnion": {
+      "delivered": 3,
+      "eligible": 4,
+      "initiallyUnavailable": [
+        "trailing-language-warning",
+        "syntax-only-no-output-action",
+        "frontend-job-construction"
+      ],
+      "missing": [
+        [
+          "syntax-only-compile-cutoff"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "strict": {
+      "delivered": 1,
+      "eligible": 4,
+      "initiallyUnavailable": [
+        "trailing-language-warning",
+        "syntax-only-no-output-action",
+        "frontend-job-construction"
+      ],
+      "missing": [
+        [
+          "toolchain-cache-key"
+        ],
+        [
+          "complete-hlsl-branch-scope"
+        ],
+        [
+          "syntax-only-compile-cutoff"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "includingVerifiedPrintedIntervals": {
+      "delivered": 2,
+      "eligible": 4,
+      "initiallyUnavailable": [
+        "trailing-language-warning",
+        "syntax-only-no-output-action",
+        "frontend-job-construction"
+      ],
+      "missing": [
+        [
+          "toolchain-cache-key"
+        ],
+        [
+          "complete-hlsl-branch-scope"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "checkedIntervals": [
+      {
+        "name": "toolchain-cache-key",
+        "owner": "v11709105874309283649",
+        "first": 7101,
+        "last": 7106,
+        "oldIndexRows": 6,
+        "boundRows": 6,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "toolchain-cache-key",
+        "owner": "v12238274799105428326",
+        "first": 7101,
+        "last": 7106,
+        "oldIndexRows": 6,
+        "boundRows": 6,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "complete-hlsl-branch-scope",
+        "owner": "v11709105874309283649",
+        "first": 7244,
+        "last": 7252,
+        "oldIndexRows": 9,
+        "boundRows": 9,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "complete-hlsl-branch-scope",
+        "owner": "v12238274799105428326",
+        "first": 7244,
+        "last": 7252,
+        "oldIndexRows": 9,
+        "boundRows": 9,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "default-toolchain-selection",
+        "owner": "v15827487200293443378",
+        "first": 1699,
+        "last": 1700,
+        "oldIndexRows": 2,
+        "boundRows": 2,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "default-toolchain-selection",
+        "owner": "v14281403430985956252",
+        "first": 1699,
+        "last": 1700,
+        "oldIndexRows": 2,
+        "boundRows": 2,
+        "displayedSharedRows": [
+          1699,
+          1700
+        ],
+        "displayedOriginalInterval": true
+      },
+      {
+        "name": "default-toolchain-selection",
+        "owner": "v15792232244633996349",
+        "first": 1699,
+        "last": 1700,
+        "oldIndexRows": 2,
+        "boundRows": 2,
+        "displayedSharedRows": [
+          1699,
+          1700
+        ],
+        "displayedOriginalInterval": true
+      },
+      {
+        "name": "syntax-only-compile-cutoff",
+        "owner": "v7020952370872603875",
+        "first": 360,
+        "last": 371,
+        "oldIndexRows": 0,
+        "boundRows": 12,
+        "displayedSharedRows": [
+          360,
+          361,
+          362,
+          363,
+          364,
+          365,
+          366,
+          367,
+          368,
+          369,
+          370,
+          371
+        ],
+        "displayedOriginalInterval": true
+      }
+    ]
+  },
+  {
+    "mapping": true,
+    "agreement": true,
+    "topic": 1,
+    "sourceRoot": "6d63cc522ae2701905d82dca6704aa154f72df7d03560eed9fcc04b26165b6e5",
+    "runtime": "96aa0bf57328cd9239b89a3318dbb819151938b9e6959311a327e89be4a96f5e",
+    "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+    "bodySha256": "babdfe8ebbca3071207440184589b741072fbd33cde8af40d02a1a7bcacfb80a",
+    "elapsedMs": 10647,
+    "bodyBytes": 118851,
+    "semantic": "completed",
+    "compactRows": 8963,
+    "additionalRowBindings": 8963,
+    "families": 71,
+    "ordinaryShownOwners": 19,
+    "offeredUnion": {
+      "delivered": 2,
+      "eligible": 2,
+      "initiallyUnavailable": [
+        "tracked-input-language",
+        "input-language-predicate",
+        "trailing-language-warning"
+      ],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "strict": {
+      "delivered": 0,
+      "eligible": 2,
+      "initiallyUnavailable": [
+        "tracked-input-language",
+        "input-language-predicate",
+        "trailing-language-warning"
+      ],
+      "missing": [
+        [
+          "toolchain-cache-key"
+        ],
+        [
+          "complete-hlsl-branch-scope"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "includingVerifiedPrintedIntervals": {
+      "delivered": 0,
+      "eligible": 2,
+      "initiallyUnavailable": [
+        "tracked-input-language",
+        "input-language-predicate",
+        "trailing-language-warning"
+      ],
+      "missing": [
+        [
+          "toolchain-cache-key"
+        ],
+        [
+          "complete-hlsl-branch-scope"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "checkedIntervals": [
+      {
+        "name": "toolchain-cache-key",
+        "owner": "v11709105874309283649",
+        "first": 7101,
+        "last": 7106,
+        "oldIndexRows": 6,
+        "boundRows": 6,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "toolchain-cache-key",
+        "owner": "v12238274799105428326",
+        "first": 7101,
+        "last": 7106,
+        "oldIndexRows": 6,
+        "boundRows": 6,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "complete-hlsl-branch-scope",
+        "owner": "v11709105874309283649",
+        "first": 7244,
+        "last": 7252,
+        "oldIndexRows": 9,
+        "boundRows": 9,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "complete-hlsl-branch-scope",
+        "owner": "v12238274799105428326",
+        "first": 7244,
+        "last": 7252,
+        "oldIndexRows": 9,
+        "boundRows": 9,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      }
+    ]
+  },
+  {
+    "mapping": true,
+    "agreement": true,
+    "topic": 2,
+    "sourceRoot": "6d63cc522ae2701905d82dca6704aa154f72df7d03560eed9fcc04b26165b6e5",
+    "runtime": "96aa0bf57328cd9239b89a3318dbb819151938b9e6959311a327e89be4a96f5e",
+    "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+    "bodySha256": "37d444b8a311eb5fde610f4f18150cc6742c103d266a523465bd6f8f80119197",
+    "elapsedMs": 9597,
+    "bodyBytes": 119921,
+    "semantic": "completed",
+    "compactRows": 8963,
+    "additionalRowBindings": 8963,
+    "families": 71,
+    "ordinaryShownOwners": 16,
+    "offeredUnion": {
+      "delivered": 5,
+      "eligible": 5,
+      "initiallyUnavailable": [
+        "tracked-input-language",
+        "dumpmachine-reports-toolchain-triple"
+      ],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "strict": {
+      "delivered": 3,
+      "eligible": 5,
+      "initiallyUnavailable": [
+        "tracked-input-language",
+        "dumpmachine-reports-toolchain-triple"
+      ],
+      "missing": [
+        [
+          "toolchain-cache-key"
+        ],
+        [
+          "complete-hlsl-branch-scope"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "includingVerifiedPrintedIntervals": {
+      "delivered": 5,
+      "eligible": 5,
+      "initiallyUnavailable": [
+        "tracked-input-language",
+        "dumpmachine-reports-toolchain-triple"
+      ],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "checkedIntervals": [
+      {
+        "name": "toolchain-cache-key",
+        "owner": "v11709105874309283649",
+        "first": 7101,
+        "last": 7106,
+        "oldIndexRows": 6,
+        "boundRows": 6,
+        "displayedSharedRows": [
+          7101,
+          7102,
+          7103,
+          7104,
+          7105,
+          7106
+        ],
+        "displayedOriginalInterval": true
+      },
+      {
+        "name": "toolchain-cache-key",
+        "owner": "v12238274799105428326",
+        "first": 7101,
+        "last": 7106,
+        "oldIndexRows": 6,
+        "boundRows": 6,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "complete-hlsl-branch-scope",
+        "owner": "v11709105874309283649",
+        "first": 7244,
+        "last": 7252,
+        "oldIndexRows": 9,
+        "boundRows": 9,
+        "displayedSharedRows": [
+          7244,
+          7245,
+          7246,
+          7247,
+          7248,
+          7249,
+          7250,
+          7251,
+          7252
+        ],
+        "displayedOriginalInterval": true
+      },
+      {
+        "name": "complete-hlsl-branch-scope",
+        "owner": "v12238274799105428326",
+        "first": 7244,
+        "last": 7252,
+        "oldIndexRows": 9,
+        "boundRows": 9,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "mode-before-parse-and-config",
+        "owner": "v15827487200293443378",
+        "first": 1450,
+        "last": 1466,
+        "oldIndexRows": 17,
+        "boundRows": 17,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "mode-before-parse-and-config",
+        "owner": "v260769114949188046",
+        "first": 1450,
+        "last": 1466,
+        "oldIndexRows": 17,
+        "boundRows": 17,
+        "displayedSharedRows": [
+          1450,
+          1451,
+          1452,
+          1453,
+          1454,
+          1455,
+          1456,
+          1457,
+          1458,
+          1459,
+          1460,
+          1461,
+          1462,
+          1463,
+          1464,
+          1465,
+          1466
+        ],
+        "displayedOriginalInterval": true
+      },
+      {
+        "name": "clang-cl-pass-through-reparse",
+        "owner": "v15827487200293443378",
+        "first": 1479,
+        "last": 1497,
+        "oldIndexRows": 19,
+        "boundRows": 19,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "clang-cl-pass-through-reparse",
+        "owner": "v260769114949188046",
+        "first": 1479,
+        "last": 1497,
+        "oldIndexRows": 19,
+        "boundRows": 19,
+        "displayedSharedRows": [
+          1479,
+          1480,
+          1481,
+          1482,
+          1483,
+          1484,
+          1485,
+          1486,
+          1487,
+          1488,
+          1489,
+          1490,
+          1491,
+          1492,
+          1493,
+          1494,
+          1495,
+          1496,
+          1497
+        ],
+        "displayedOriginalInterval": true
+      },
+      {
+        "name": "default-toolchain-selection",
+        "owner": "v15827487200293443378",
+        "first": 1699,
+        "last": 1700,
+        "oldIndexRows": 2,
+        "boundRows": 2,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "default-toolchain-selection",
+        "owner": "v14281403430985956252",
+        "first": 1699,
+        "last": 1700,
+        "oldIndexRows": 2,
+        "boundRows": 2,
+        "displayedSharedRows": [
+          1699,
+          1700
+        ],
+        "displayedOriginalInterval": true
+      },
+      {
+        "name": "default-toolchain-selection",
+        "owner": "v15792232244633996349",
+        "first": 1699,
+        "last": 1700,
+        "oldIndexRows": 2,
+        "boundRows": 2,
+        "displayedSharedRows": [
+          1699,
+          1700
+        ],
+        "displayedOriginalInterval": true
+      }
+    ]
+  },
+  {
+    "mapping": true,
+    "agreement": true,
+    "topic": 3,
+    "sourceRoot": "6d63cc522ae2701905d82dca6704aa154f72df7d03560eed9fcc04b26165b6e5",
+    "runtime": "96aa0bf57328cd9239b89a3318dbb819151938b9e6959311a327e89be4a96f5e",
+    "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+    "bodySha256": "4835b3356a871203ffa266f65a25aca7bc705f08e067ce6a757fc1905f0ee3a4",
+    "elapsedMs": 10276,
+    "bodyBytes": 118698,
+    "semantic": "completed",
+    "compactRows": 8963,
+    "additionalRowBindings": 8963,
+    "families": 71,
+    "ordinaryShownOwners": 18,
+    "offeredUnion": {
+      "delivered": 3,
+      "eligible": 4,
+      "initiallyUnavailable": [
+        "trailing-language-warning",
+        "syntax-only-no-output-action",
+        "frontend-job-construction"
+      ],
+      "missing": [
+        [
+          "syntax-only-compile-cutoff"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "strict": {
+      "delivered": 1,
+      "eligible": 4,
+      "initiallyUnavailable": [
+        "trailing-language-warning",
+        "syntax-only-no-output-action",
+        "frontend-job-construction"
+      ],
+      "missing": [
+        [
+          "toolchain-cache-key"
+        ],
+        [
+          "complete-hlsl-branch-scope"
+        ],
+        [
+          "syntax-only-compile-cutoff"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "includingVerifiedPrintedIntervals": {
+      "delivered": 4,
+      "eligible": 4,
+      "initiallyUnavailable": [
+        "trailing-language-warning",
+        "syntax-only-no-output-action",
+        "frontend-job-construction"
+      ],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "checkedIntervals": [
+      {
+        "name": "toolchain-cache-key",
+        "owner": "v11709105874309283649",
+        "first": 7101,
+        "last": 7106,
+        "oldIndexRows": 6,
+        "boundRows": 6,
+        "displayedSharedRows": [
+          7101,
+          7102,
+          7103,
+          7104,
+          7105,
+          7106
+        ],
+        "displayedOriginalInterval": true
+      },
+      {
+        "name": "toolchain-cache-key",
+        "owner": "v12238274799105428326",
+        "first": 7101,
+        "last": 7106,
+        "oldIndexRows": 6,
+        "boundRows": 6,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "complete-hlsl-branch-scope",
+        "owner": "v11709105874309283649",
+        "first": 7244,
+        "last": 7252,
+        "oldIndexRows": 9,
+        "boundRows": 9,
+        "displayedSharedRows": [
+          7244,
+          7245,
+          7246,
+          7247,
+          7248,
+          7249,
+          7250,
+          7251,
+          7252
+        ],
+        "displayedOriginalInterval": true
+      },
+      {
+        "name": "complete-hlsl-branch-scope",
+        "owner": "v12238274799105428326",
+        "first": 7244,
+        "last": 7252,
+        "oldIndexRows": 9,
+        "boundRows": 9,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "default-toolchain-selection",
+        "owner": "v15827487200293443378",
+        "first": 1699,
+        "last": 1700,
+        "oldIndexRows": 2,
+        "boundRows": 2,
+        "displayedSharedRows": [],
+        "displayedOriginalInterval": false
+      },
+      {
+        "name": "default-toolchain-selection",
+        "owner": "v14281403430985956252",
+        "first": 1699,
+        "last": 1700,
+        "oldIndexRows": 2,
+        "boundRows": 2,
+        "displayedSharedRows": [
+          1699,
+          1700
+        ],
+        "displayedOriginalInterval": true
+      },
+      {
+        "name": "default-toolchain-selection",
+        "owner": "v15792232244633996349",
+        "first": 1699,
+        "last": 1700,
+        "oldIndexRows": 2,
+        "boundRows": 2,
+        "displayedSharedRows": [
+          1699,
+          1700
+        ],
+        "displayedOriginalInterval": true
+      },
+      {
+        "name": "syntax-only-compile-cutoff",
+        "owner": "v7020952370872603875",
+        "first": 360,
+        "last": 371,
+        "oldIndexRows": 0,
+        "boundRows": 12,
+        "displayedSharedRows": [
+          360,
+          361,
+          362,
+          363,
+          364,
+          365,
+          366,
+          367,
+          368,
+          369,
+          370,
+          371
+        ],
+        "displayedOriginalInterval": true
+      }
+    ]
+  }
+]
