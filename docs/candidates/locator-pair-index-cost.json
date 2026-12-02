@@ -1,0 +1,62 @@
+[
+  {
+    "addedRows": 39,
+    "blockReads": 69,
+    "chars": 118242,
+    "locators": 20,
+    "offers": 17,
+    "pairs": 2,
+    "postingReads": 2,
+    "searchComplete": true
+  },
+  {
+    "addedRows": 47,
+    "blockReads": 10,
+    "chars": 118737,
+    "locators": 20,
+    "offers": 12,
+    "pairs": 2,
+    "postingReads": 1,
+    "searchComplete": true
+  },
+  {
+    "addedRows": 53,
+    "blockReads": 10,
+    "chars": 118827,
+    "locators": 20,
+    "offers": 15,
+    "pairs": 2,
+    "postingReads": 1,
+    "searchComplete": true
+  },
+  {
+    "addedRows": 39,
+    "blockReads": 69,
+    "chars": 118242,
+    "locators": 20,
+    "offers": 17,
+    "pairs": 2,
+    "postingReads": 2,
+    "searchComplete": true
+  },
+  {
+    "addedRows": 47,
+    "blockReads": 10,
+    "chars": 118737,
+    "locators": 20,
+    "offers": 12,
+    "pairs": 2,
+    "postingReads": 1,
+    "searchComplete": true
+  },
+  {
+    "addedRows": 53,
+    "blockReads": 10,
+    "chars": 118827,
+    "locators": 20,
+    "offers": 15,
+    "pairs": 2,
+    "postingReads": 1,
+    "searchComplete": true
+  }
+]
