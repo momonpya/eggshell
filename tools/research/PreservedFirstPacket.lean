@@ -70,8 +70,8 @@ private def sourceDecisions (cell : FilePath) : IO (Json × Array (String × Boo
   let #[result] := results | throw (IO.userError "expected one freshness ledger for the published packet")
   return result
 
-/-- Deserialize neither the header nor the source text. Compare the full
-    multiset including unrecognized source lines and every printed origin. -/
+/-- Compare every source line with its complete origin list in the original
+    byte representation. Independently expand the grouped wire format. -/
 private def printed (text : String) : IO (Array String) := do
   let mut rows := #[]
   for frameText in (text.splitOn Packet.wrapper).tail do
@@ -82,6 +82,18 @@ private def printed (text : String) : IO (Array String) := do
       let compactHeader := "\n" ++ ContinuedRows.marker ++ "\n"
       let compact := item.contains compactHeader
       let [header,code] := item.splitOn (if compact then compactHeader else "\nCODE\n") | throw (IO.userError "ambiguous file")
+      let header ← match header.splitOn "\n" with
+        | [file,ledger] => do
+          if let some data := ledger.dropPrefix? ReadOrigins.groupMarker then
+            let gs ← IO.ofExcept (Json.parse data.toString >>= fromJson? (α := Array ReadOrigins.Group))
+            let mut entries := #[]
+            for g in gs do
+              for (owner,work,useId) in g.reads do
+                let occurrence : Occurrence := ⟨g.scope.session,g.scope.turn,useId⟩
+                entries := entries.push (toJson (g.scope.database,owner,work,occurrence)).compress
+            pure (file ++ "\nORIGINAL READS " ++ (toJson entries).compress)
+          else pure header
+        | _ => throw (IO.userError "invalid origin lines")
       unless header.startsWith "SOURCE " && header.contains "\nORIGINAL READS " && code.endsWith "\n" do
         throw (IO.userError "bad source frame")
       let mut prior : Option Nat := none

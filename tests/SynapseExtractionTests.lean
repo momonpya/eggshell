@@ -239,6 +239,14 @@ private def checkKinds : IO Unit := do
   check (trace.graph.snapshot.isEmpty) "numeric literals or delimiters created a consumption relation"
 
 def main : IO Unit := do
+  let reads : List ReadOrigins.ReadId := [("db","owner","work",occurrence "α\""),
+    ("db","owner","work",occurrence "β"),("db","owner","work",occurrence "β"),
+    ("private","owner","work",⟨"other","resume","β"⟩),("db","owner","work",occurrence "δ")]
+  let full := ReadOrigins.full reads
+  let grouped := ReadOrigins.groupMarker ++ (toJson (ReadOrigins.pack reads)).compress
+  check (ReadOrigins.parse? grouped == some reads && ReadOrigins.unpack grouped == full &&
+    ReadOrigins.unpack (ReadOrigins.compact full) == full && ReadOrigins.parse? "ORIGINAL READ GROUPS [{}]" == none)
+    "origin encoding lost ordering, a distinct scope or a repeated occurrence"
   checkReadPrograms
   checkElidedReads
   let (rows, packet) ← checkSource

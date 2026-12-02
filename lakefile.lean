@@ -170,7 +170,8 @@ lean_lib ForwardEvidenceSupport where
   roots := #[`tools.RetrievalCategories, `tools.research.CitationRows, `tools.research.ForwardEvidence,
     `tools.research.RequiredDelivery, `tools.research.OriginalEvidence, `tools.research.RepeatedSourceRuns,
     `tools.research.EdgeSourceIntersection, `tools.research.ConsumerResultPassages,
-    `tools.research.RawPacketFit, `tools.research.RegionSimilarity, `tools.research.WitnessedFileCover,
+    `tools.research.RawPacketFit, `tools.research.ObservedControlEvidence,
+    `tools.research.RegionSimilarity, `tools.research.WitnessedFileCover,
     `tools.research.ObservedOptionInventory, `tools.research.InvestigationTransitions]
 
 lean_exe forward_evidence_check where

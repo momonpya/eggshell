@@ -165,6 +165,7 @@ structure DeliveryPacket where
   frames : List DeliveryFrame := []
   joinShared : Bool := false
   continueRows : Bool := false
+  groupReads : Bool := false
   deriving ToJson, FromJson
 
 /-- Shared records keep explicit line numbers. Only byte-identical file and
@@ -182,7 +183,7 @@ def sharedSections? (part : DeliveryPart) : Option (List (String × String)) := 
   guard (!parsed.isEmpty && wrapper ++ String.join (parsed.map (fun (h,r) => h++r++"END SOURCE\n")) ++ footer == part.text)
   return parsed
 
-def sharedRunText (blocks : Array (String × String)) (continueRows := false) : String := Id.run do
+def sharedRunText (blocks : Array (String × String)) (continueRows := false) (groupReads := false) : String := Id.run do
   let mut keys := #[]
   let mut rows : Std.HashMap String (Array String) := {}
   for (h,data) in blocks do
@@ -190,6 +191,11 @@ def sharedRunText (blocks : Array (String × String)) (continueRows := false) : 
     rows := rows.insert h ((rows.getD h #[]).push data)
   return Synapses.CanonicalSource.Packet.wrapper ++ String.join (keys.toList.map fun h => Id.run do
     let data := String.join (rows.getD h #[]).toList
+    let h := if groupReads then
+        match h.splitOn "\n" with
+        | [file,reads,"CODE",""] => file ++ "\n" ++ Synapses.ReadOrigins.compact reads ++ "\nCODE\n"
+        | _ => h
+      else h
     if continueRows then
       let compact := Synapses.Extraction.ContinuedRows.encode data
       let marker := Synapses.Extraction.ContinuedRows.marker
@@ -197,20 +203,20 @@ def sharedRunText (blocks : Array (String × String)) (continueRows := false) : 
         return (h.dropEnd "CODE\n".length).toString ++ marker ++ "\n" ++ compact ++ "END SOURCE\n"
     return h ++ data ++ "END SOURCE\n") ++ Synapses.CanonicalSource.Packet.footer
 
-def joinedSharedText (parts : List DeliveryPart) (continueRows := false) : List String := Id.run do
+def joinedSharedText (parts : List DeliveryPart) (continueRows := false) (groupReads := false) : List String := Id.run do
   let mut result := #[]
   let mut blocks := #[]
   for part in parts do
     if let some sections := sharedSections? part then blocks := blocks ++ sections.toArray
     else
-      unless blocks.isEmpty do result := result.push (sharedRunText blocks continueRows); blocks := #[]
+      unless blocks.isEmpty do result := result.push (sharedRunText blocks continueRows groupReads); blocks := #[]
       result := result.push part.text
-  unless blocks.isEmpty do result := result.push (sharedRunText blocks continueRows)
+  unless blocks.isEmpty do result := result.push (sharedRunText blocks continueRows groupReads)
   return result.toList
 
 def DeliveryPacket.render (packet : DeliveryPacket) : String :=
   packet.header ++ "".intercalate (packet.frames.map (·.text)) ++
-    "\n" ++ "\n".intercalate (if packet.joinShared then joinedSharedText packet.parts packet.continueRows else packet.parts.map (·.text)) ++ packet.footer
+    "\n" ++ "\n".intercalate (if packet.joinShared then joinedSharedText packet.parts packet.continueRows packet.groupReads else packet.parts.map (·.text)) ++ packet.footer
 
 def DeliveryPart.owners (part : DeliveryPart) : List String :=
   (part.context.map (fun context => [context.owner])).getD [] ++
@@ -8034,6 +8040,63 @@ def withPublishedPeers (source : IndexedContext) (base : Handoff) (originals : A
     ("lookupBytes",toJson (1048576-left.bytes)),("lookups",toJson (256-left.reads)),("included",toJson result.isSome)])
   return result.getD base
 
+def withObservedControl (source : IndexedContext) (base : Handoff) (originals : Array Synapses.Transport.Owner)
+    (excluded : List Value) (question : String) (delivered : List String) (chars bytes : Nat) : IO Handoff := do
+  let some packet := base.packet | return base
+  if base.completed != 0 || base.blocksCurrent || base.controlDeltaChars != 0 then return base
+  let budget ← IO.mkRef ({deadline := (← IO.monoMsNow)+1000} : Synapses.PublishedPeers.Budget)
+  let visible := packet.sharedRows
+  let mut offers := #[]
+  for db in source.synaptic do
+    let some index := db.controls | continue
+    let id := db.source.head.identity
+    let eligible := originals.filter fun o => o.database == id && !excluded.contains o.original.relation &&
+      base.sourceUses.any (fun u => u.owner == relationKey o.original.relation &&
+        resolveSourceReferences? base.sourceRecords u.references ==
+        some (if o.provenance.isEmpty then [SourceEvidence.unverified] else o.provenance))
+    let byOwner := Std.HashMap.ofList (eligible.toList.map fun o => (relationKey o.original.relation,o))
+    let mut printed := {}
+    let mut calls : Synapses.ObservedDefinitions.Calls := {}
+    for row in visible do
+      if printed.contains row.key || !row.origins.any (fun o => o.binding.database == id && byOwner.contains o.binding.owner) then continue
+      printed := printed.insert row.key
+      for name in ObservedCalls.callNames row.code do
+        let k := (row.key.file,name)
+        calls := calls.insert k ((calls.getD k {}).insert row.key.line)
+    for o in ← Synapses.ControlEvidence.lookup index (Std.HashSet.ofList byOwner.keys) printed calls question budget do
+      let s := o.span
+      let some owner := byOwner[s.owner]? | continue
+      if let some part := nativeObservedPart owner s.file o.cue s.first s.last s.extent delivered then
+        offers := offers.push (o,part)
+  let compact := {packet with joinShared := true, groupReads := true}
+  let text := compact.render
+  let status := ownerStatusReserve (base.sourceUses.map (·.owner)) base.ownerStatusFormat
+  let mut spent := (text.length+status.1+sourceStatusReserve,text.utf8ByteSize+status.2+sourceStatusByteReserve)
+  let mut kept := #[]
+  let mut keys : Std.HashSet (String × Synapses.File × Nat × Nat) := {}
+  let mut chosen := #[]
+  for (_,p) in offers.qsort (fun (a,p) (b,q) =>
+      if Synapses.ControlEvidence.before a b then true else if Synapses.ControlEvidence.before b a then false else p.database < q.database) do
+    let k := (p.database,p.file,p.first,p.last)
+    if keys.contains k then continue
+    let cost := (spent.1+p.part.text.length+1,spent.2+p.part.text.utf8ByteSize+1)
+    unless cost.1 ≤ chars && cost.2 ≤ bytes do continue
+    keys := keys.insert k
+    spent := cost
+    kept := kept.push p.part
+    chosen := chosen.push (p.database,p.owner,p.first,p.last)
+  let result := do
+    guard (!kept.isEmpty)
+    let next := {compact with parts := compact.parts ++ kept.toList}
+    let done := (← ({base with packet := some next,text := next.render} : Handoff).reconcileDelivery delivered chars bytes).handoff
+    guard (done.text.length+status.1+sourceStatusReserve ≤ chars && done.text.utf8ByteSize+status.2+sourceStatusByteReserve ≤ bytes)
+    return done
+  let left ← budget.get
+  Receipt.observe source.receipt "observed-control" (Json.mkObj [
+    ("offered",toJson offers.size),("chosen",toJson chosen),("included",toJson result.isSome),
+    ("reclaimedChars",toJson (base.text.length-text.length)),("reads",toJson (256-left.reads)),("bytes",toJson (1048576-left.bytes))])
+  return result.getD base
+
 inductive NativeCallOrigin where
   | sibling | receiver | inquiry
   deriving BEq
@@ -9007,6 +9070,13 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       try withPublishedPeers source prior synapticOwners advisoryExcluded delivered chars bytes
       catch e =>
         Receipt.observe source.receipt "published-peers" (Json.mkObj [("error",toJson e.toString)])
+        pure prior
+    else pure rendered
+  let rendered ← if advisoryOnly && independentSourceRows && source.synaptic.any (·.controls.isSome) then
+    rendered.mapM fun prior => do
+      try withObservedControl source prior synapticOwners advisoryExcluded (meaningQuery.getD current) delivered chars bytes
+      catch error =>
+        Receipt.observe source.receipt "observed-control" (Json.mkObj [("error",toJson error.toString)])
         pure prior
     else pure rendered
   if let some audit := rendered.bind (·.sourceSelectionAudit) then

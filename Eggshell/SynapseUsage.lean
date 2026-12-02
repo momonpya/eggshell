@@ -2,6 +2,7 @@ module
 
 public import Eggshell.SynapseSource
 public import Eggshell.ContinuedSourceRows
+public import Eggshell.ReadOrigins
 
 @[expose] public section
 
@@ -51,17 +52,14 @@ def sharedSpellings (body : String) : Array SharedSpelling := Id.run do
       let fileLine :: originsLine :: marker :: codeLines := parts.head!.splitOn "\n" | continue
       if marker != "CODE" && marker != ContinuedRows.marker then continue
       let some file := (Json.parse fileLine >>= fromJson? (α := File)).toOption | continue
-      if !file.valid || !originsLine.startsWith "ORIGINAL READS " then continue
-      let encoded := String.ofList (originsLine.toList.drop "ORIGINAL READS ".length)
-      let some origins := (Json.parse encoded >>= fromJson? (α := Array String)).toOption | continue
-      let origins := origins.filterMap fun origin =>
-        (Json.parse origin >>= fromJson? (α := String × String × String × Occurrence)).toOption
+      if !file.valid then continue
+      let some origins := ReadOrigins.parse? originsLine | continue
       let mut previous := none
       for line in codeLines do
         let parsed := if marker == ContinuedRows.marker then ContinuedRows.decode previous line else numbered line
         let some (number,code) := parsed | previous := none; continue
         previous := some number
-        found := found.push ⟨file,number,code,origins⟩
+        found := found.push ⟨file,number,code,origins.toArray⟩
   return found
 
 /-- A shared spelling can report only a range belonging to an original saved
