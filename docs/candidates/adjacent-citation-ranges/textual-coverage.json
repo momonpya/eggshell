@@ -1,0 +1,157 @@
+{
+  "root": "19c591152f2ff0376e3332a937592d5530dfd2abd2584f9e4c4a7853d09d670e",
+  "answerSha256": "dfa04c426a6f5881084d84544c565c35efeee1c295fd9155d427f09bcb73524a",
+  "links": 45,
+  "boundedFileLinks": 18,
+  "expanded": 18,
+  "topics": [
+    {
+      "adjacentRanges": {
+        "delivered": 2,
+        "eligible": 5,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "input-language-predicate"
+          ],
+          [
+            "trailing-language-warning"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "anchorOnly": {
+        "delivered": 0,
+        "eligible": 5,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "tracked-input-language"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "input-language-predicate"
+          ],
+          [
+            "trailing-language-warning"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "eligible": 5
+    },
+    {
+      "adjacentRanges": {
+        "delivered": 4,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "mode-before-parse-and-config"
+          ],
+          [
+            "dumpmachine-reports-toolchain-triple"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "anchorOnly": {
+        "delivered": 0,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "tracked-input-language"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "mode-before-parse-and-config"
+          ],
+          [
+            "clang-cl-pass-through-reparse"
+          ],
+          [
+            "dumpmachine-reports-toolchain-triple"
+          ],
+          [
+            "default-toolchain-selection"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "eligible": 7
+    },
+    {
+      "adjacentRanges": {
+        "delivered": 3,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action"
+        ],
+        "missing": [
+          [
+            "syntax-only-compile-cutoff"
+          ],
+          [
+            "trailing-language-warning"
+          ],
+          [
+            "frontend-job-construction"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "anchorOnly": {
+        "delivered": 0,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action"
+        ],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "default-toolchain-selection"
+          ],
+          [
+            "syntax-only-compile-cutoff"
+          ],
+          [
+            "trailing-language-warning"
+          ],
+          [
+            "frontend-job-construction"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "eligible": 6
+    }
+  ]
+}

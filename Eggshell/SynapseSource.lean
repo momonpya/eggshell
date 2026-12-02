@@ -320,13 +320,31 @@ def percentDecode (text : String) : Option String := do
       position := position+1
   String.fromUTF8? bytes
 
-/-- Collect labels and destinations in document order without resolving any path. -/
-def markdownLinks (text : String) : List (String × String) :=
+structure SourceLink where
+  label : String
+  destination : String
+  adjacent : Option (Nat × Nat)
+  deriving BEq
+
+/-- Printed coordinates may occupy the remainder of the link's physical line.
+Only its first interval can repeat the anchor in the destination. -/
+def adjacentInterval? (following : String.Slice) : Option (Nat × Nat) := do
+  let horizontal := fun (c : Char) => c == ' ' || c == '\t'
+  let some firstChar := following.front? | none
+  guard (horizontal firstChar)
+  let line := ((following.dropWhile horizontal).takeWhile (fun c => c != '\n' && c != '\r')).toString
+  let coordinates ← (line.trimAscii.toString.splitOn ",").mapM (fun field => parseBounds field.trimAscii.toString)
+  let first :: _ := coordinates | none
+  guard (first.1 < first.2)
+  return first
+
+/-- Collect source links in document order without resolving any path. -/
+def markdownLinks (text : String) : List SourceLink :=
   let parts := text.splitOn "]("
   (parts.zip (parts.drop 1)).filterMap fun (before,after) => do
     let label ← (before.splitOn "[").getLast?
-    let destination ← (after.splitOn ")").head?
-    return (label,destination)
+    let endPos ← after.find? ')'
+    return ⟨label,(after.sliceTo endPos).toString,adjacentInterval? ((after.sliceFrom endPos).drop 1)⟩
 
 /-- A citation label may consist of one inline code span. Strip its matching
 delimiters only when the span occupies the whole label. -/
@@ -355,7 +373,7 @@ def labelBounds? (label relative : String) : Option String := Id.run do
 
 /-- Both the stored support edge and the original-output selector interpret
 the same link. The destination fixes the start and any expressly written end. -/
-def linkedInterval? (label destination relative : String) : Option (Nat × Nat) := do
+def linkedInterval? (label destination relative : String) (adjacent : Option (Nat × Nat) := none) : Option (Nat × Nat) := do
   let destination ← percentDecode destination
   let destination := destination.trimAscii.copy
   let target := if destination.startsWith "<" && destination.endsWith ">" then
@@ -364,20 +382,26 @@ def linkedInterval? (label destination relative : String) : Option (Nat × Nat) 
     let [leading,bounds] := target.splitOn (relative ++ separator) | none
     guard (leading.isEmpty || leading.endsWith "/")
     let (first,last) ← parseBounds bounds
-    let some shown := labelBounds? label relative | return (first,last)
-    let (a,b) ← parseBounds shown
-    guard (a == first && (bounds.toList.all Char.isDigit || b == last))
-    return (a,b)
+    let point := bounds.toList.all Char.isDigit
+    if let some shown := labelBounds? label relative then
+      let (a,b) ← parseBounds shown
+      guard (a == first && (point || b == last))
+      if !shown.toList.all Char.isDigit then return (a,b)
+    if point then
+      if let some (a,b) := adjacent then
+        if a == first && a < b then return (first,b)
+    return (first,last)
 
 /-- A path shared by distinct fingerprints cannot create a support edge. -/
-def citation (label destination : String) (files : Array File) : Option Range := do
-  let #[range] := files.filterMap (fun file => (linkedInterval? label destination file.relative).map
+def citation (label destination : String) (files : Array File)
+    (adjacent : Option (Nat × Nat) := none) : Option Range := do
+  let #[range] := files.filterMap (fun file => (linkedInterval? label destination file.relative adjacent).map
     (fun (first,last) => Range.mk file first last)) | none
   return range
 
 def paragraphCitations (text : String) (files : Array File) : Array Range :=
-  ((markdownLinks text).foldl (fun result (label,dest) =>
-    (citation label dest files).map result.insert |>.getD result) ({} : Std.HashSet Range)).toArray
+  ((markdownLinks text).foldl (fun result link =>
+    (citation link.label link.destination files link.adjacent).map result.insert |>.getD result) ({} : Std.HashSet Range)).toArray
 
 def addAnswer (database : String) (doc : Document) (reads : Array LocatedRead) (graph : Graph) :
     Except String Graph := do

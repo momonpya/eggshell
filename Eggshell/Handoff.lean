@@ -3278,8 +3278,8 @@ def citedLineNumbers (texts : List String) (relative : String) : List Nat :=
 /-- Resolve only hints into the declared dependency of this observation. -/
 def citedLineIntervals (text relative : String) : List (Nat × Nat) :=
   if !SourceEvidence.safeRelative relative then [] else
-    (Synapses.Extraction.markdownLinks text).filterMap fun (label,target) =>
-      Synapses.Extraction.linkedInterval? label target relative
+    (Synapses.Extraction.markdownLinks text).filterMap fun link =>
+      Synapses.Extraction.linkedInterval? link.label link.destination relative link.adjacent
 
 def observedLineNumber? (text : String) : Option (Nat × Char) := do
   let chars := text.toList.dropWhile (· == ' ')

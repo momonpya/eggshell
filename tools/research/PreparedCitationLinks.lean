@@ -4,14 +4,14 @@ public import Std.Data.HashMap.Lemmas
 @[expose] public section
 namespace Eggshell.Plugin.PreparedCitationLinks
 open Lean
-abbrev Links := List (String × String)
+abbrev Links := List Synapses.Extraction.SourceLink
 
 /-- Markdown structure, independent of the later target file or rank. -/
 def prepare (text : String) : Links := Synapses.Extraction.markdownLinks text
 
 def intervals (links : Links) (relative : String) : List (Nat × Nat) :=
   if !SourceEvidence.safeRelative relative then [] else
-    links.filterMap fun (label,target) => Synapses.Extraction.linkedInterval? label target relative
+    links.filterMap fun link => Synapses.Extraction.linkedInterval? link.label link.destination relative link.adjacent
 
 theorem prepared_intervals_exact (text relative : String) :
     intervals (prepare text) relative = citedLineIntervals text relative := rfl

@@ -54,6 +54,18 @@ private def checkSource : IO (Array Read × Presentation) := do
     "a different path in a colon-style label extended the linked range"
   check ((citation "日本語.cpp 10–12" "src/日本語.cpp#L10-L10" #[file]).isNone)
     "an explicit point interval was extended using the label"
+  let link := "[日本語.cpp](src/日本語.cpp:10)"
+  for following in [" 10–12","\t10—12, 18-22\nparagraph"] do
+    check (paragraphCitations (link ++ following) #[file] == #[range]) "adjacent range lost its end"
+  for following in ["10–12"," 9–12"," 10–9","\n10–12"," 10–12 milliseconds",
+      " 10–12, unavailable"," [other](src/日本語.cpp:10) 8–13"] do
+    check ((paragraphCitations (link ++ following) #[file]).map (·.last) == #[10])
+      "unrelated following text extended a point citation"
+  check ((paragraphCitations "[日本語.cpp](src/日本語.cpp#L10-L10) 10–12" #[file]).map (·.last) == #[10] &&
+    (paragraphCitations "[日本語.cpp 10–11](src/日本語.cpp:10) 10–12" #[file]).map (·.last) == #[11])
+    "surrounding text overrode explicit coordinates"
+  check ((paragraphCitations (link ++ " 10–12") #[file,{file with fingerprint := query}]).isEmpty)
+    "ambiguous source fingerprint acquired a support edge"
   let answer := {doc with
     owner := "answer"
     native := false
