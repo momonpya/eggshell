@@ -1,0 +1,5 @@
+# Test whether a completed recommendation walk restores original evidence
+
+Freeze the three original questions, their available required evidence on LLVM publication 70 and the output allowance from the adjacent-citation comparison. The primary queries all returned incomplete in the 500 ms synaptic allowance. On the same topic, newly started clients sometimes returned 348 proposals and sometimes none. Both variants of that topic delivered the same 6/7 required originals.
+
+For a reference measurement, keep the algorithm, snapshot, stored support facts, checks, relevance ranking and final packing unchanged. Give the same walk five seconds and 8,192 point requests while retaining its existing limits on returned facts and bytes. The actual hook retains its 30-second ceiling. Compare three new writable clients to the measured parent. Record the graph completion bit, fact and request counts, actually admitted proposals, exact model-facing originals and elapsed time for each topic. Two repetitions. Treat a partial response as partial. This experiment tests causation before porting a prepared routing index and is not proposed as a deployment setting.
