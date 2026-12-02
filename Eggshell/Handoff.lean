@@ -9072,6 +9072,9 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
         Receipt.observe source.receipt "published-peers" (Json.mkObj [("error",toJson e.toString)])
         pure prior
     else pure rendered
+  for db in source.synaptic do
+    if let some error := db.controlFailure then
+      Receipt.observe source.receipt "observed-control-index" (Json.mkObj [("database",toJson db.source.head.identity),("error",toJson error)])
   let rendered ← if advisoryOnly && independentSourceRows && source.synaptic.any (·.controls.isSome) then
     rendered.mapM fun prior => do
       try withObservedControl source prior synapticOwners advisoryExcluded (meaningQuery.getD current) delivered chars bytes
