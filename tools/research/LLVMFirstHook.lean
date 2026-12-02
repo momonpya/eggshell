@@ -354,8 +354,9 @@ def main (args : List String) : IO Unit := do
   if let [mode,trial,workspace,manifest,installation,digest,count,output] := args then
     if mode == "burst" || mode == "burst-resident" then
       return ← burst trial workspace manifest installation digest count output interrupted (mode == "burst-resident") paraphrases
+  let diagnostic := args.head? == some "inspect-delivery"
   let (answerPreflight,args) := match args with
-    | "answer-preflight" :: rest => (true,rest)
+    | "inspect-delivery" :: rest | "answer-preflight" :: rest => (true,rest)
     | _ => (false,args)
   let trial :: workspace :: manifest :: number :: rep :: runtime := args |
     throw (IO.userError "llvm_first_hook TRIAL LLVM SEED-RESULT TOPIC REPETITION [PREFIX SHA256]")
@@ -370,7 +371,13 @@ def main (args : List String) : IO Unit := do
   let exe := installation / "libexec/eggshell"
   let actualRuntime ← ArtifactHash.hex exe
   require (expectedRuntime == actualRuntime) "runtime differs"
-  let audit ← frozenAudit frozen interrupted
+  let audit ← if diagnostic then do
+      let audit := frozen.getObjValD "storageInspection"
+      require (!interrupted && frozen.getObjValD "audit" == Json.null &&
+        audit.getObjValD "accepted" == toJson false && audit.getObjValD "terminalOriginalsVerified" == toJson true)
+        "diagnostic needs verified terminal originals in a separate rejected-seed inspection"
+      pure audit
+    else frozenAudit frozen interrupted
   let db := t / "work.egg"
   let snapshot ← DB.PageMap.pin db
   require (audit.getObjValD "head" == toJson snapshot.head) "different seed snapshot"
@@ -381,7 +388,7 @@ def main (args : List String) : IO Unit := do
   let expected ← IO.ofExcept (frozen.getObjValAs? (Array String) "followupPromptSha256")
   require (expected[n-1]? == some (Sha256.hex prompt.toUTF8)) "different follow-up prompt"
   let (prompt,sessionPrefix) ← wording paraphrases snapshot n prompt
-  let session := sessionPrefix ++ number ++ "-" ++ rep
+  let session := (if diagnostic then "inspect-" else "") ++ sessionPrefix ++ number ++ "-" ++ rep
   let results := if runtime.isEmpty then t else t / actualRuntime
   IO.FS.createDirAll results
   let cell := results / session
@@ -412,5 +419,6 @@ def main (args : List String) : IO Unit := do
     ("warmRequests",trace.getObjValD "warmRequests"),("coverage",toJson coverage),
     ("withinDeadline",toJson (decide (ms < 30000))),("answerModelCalls",toJson (0 : Nat))]
   let result := if interrupted then result.setObjVal! "interruptedPrefix" (toJson true) else result
+  let result := if diagnostic then result.setObjVal! "storageInspectionOnly" (toJson true) else result
   IO.FS.writeFile (cell / "result.json") result.compress
   IO.println result.compress

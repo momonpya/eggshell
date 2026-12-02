@@ -703,6 +703,8 @@ def main (args : List String) : IO Unit := do
   let mut starts : Std.HashSet String := {}
   let mut finishes : Std.HashSet String := {}
   let mut nativeExact := 0
+  let mut startedWorks : Std.HashMap String (String × Journal.Clock) := {}
+  let mut observedWorks : Array (String × String × Journal.Clock) := #[]
   let mut terminalSuffixes := 0
   let mut excerpts : Array Json := #[]
   let mut emptyCommands := 0
@@ -713,9 +715,10 @@ def main (args : List String) : IO Unit := do
   let question ← IO.FS.readFile (root / "questions/0.txt")
   for event in events do
     match event.payload with
-    | .start occurrence .. =>
+    | .start occurrence work .. =>
       if starts.contains occurrence.useId then issues := issues.push s!"duplicate start {occurrence.useId}"
       starts := starts.insert occurrence.useId
+      startedWorks := startedWorks.insert occurrence.useId (work,event.clock)
     | .finish occurrence name input response _ =>
       let id := occurrence.useId
       if finishes.contains id then issues := issues.push s!"duplicate finish {id}"
@@ -725,6 +728,8 @@ def main (args : List String) : IO Unit := do
         let doc ← Provenance.checkedDocument reader record.origin
         if doc.source == some response && doc.workText == some (name ++ "\n" ++ input) then
           originalExact := originalExact + 1
+          if (terminal[id]?.map (·.succeeded)) == some true then
+            observedWorks := observedWorks.push (id,name ++ "\n" ++ Plugin.canonicalJson input,event.clock)
         else issues := issues.push s!"stored Work or output differs for {id}"
       else issues := issues.push s!"expected one stored occurrence for {id}"
       if let some command := terminal[id]? then
@@ -750,21 +755,33 @@ def main (args : List String) : IO Unit := do
       if q == Sha256.hex question.toUTF8 && a == modelAnswer then answerEvents := answerEvents + 1
   for (id,_) in terminal do
     unless starts.contains id && finishes.contains id do issues := issues.push s!"missing journal entry for {id}"
+  for (id,work,_) in observedWorks do
+    unless (startedWorks[id]?.map Prod.fst) == some work do issues := issues.push s!"invocation changed for {id}"
   let openStarts := (starts.toArray.filter (!finishes.contains ·)).qsortOrd
-  for id in openStarts do issues := issues.push s!"unclosed tool {id}"
   for id in finishes do
     unless starts.contains id do issues := issues.push s!"finish without a start {id}"
   let (documents,reads) ← originalDocuments snapshot
   let savedAnswer := documents.any (fun doc => doc.source == some modelAnswer && doc.workText == some question)
   let availability ← freeze snapshot documents reads workspace references
   require ((← DB.PageMap.pin (root / "work.egg")).head == snapshot.head) "source changed during audit"
-  let contentVerified := !terminal.isEmpty && originalExact == finishes.size &&
+  let finishedVerified := !terminal.isEmpty && originalExact == finishes.size &&
     nativeExact + terminalSuffixes + emptyCommands + excerpts.size == terminal.size &&
     answerEvents == 1 && savedAnswer && issues.isEmpty
+  let terminalOriginalsVerified := finishedVerified && terminal.size == finishes.size
+  let contentVerified := finishedVerified && openStarts.isEmpty
+  for id in openStarts do issues := issues.push s!"unclosed tool {id}"
   let accepted := contentVerified && protocolPassed
-  let openHostEvents ← hostEventsForOpenStarts exchange thread turn openStarts
+  let openHostEvents ← (← hostEventsForOpenStarts exchange thread turn openStarts).mapM fun row => do
+    let id ← IO.ofExcept (row.getObjValAs? String "useId")
+    let some (work,clock) := startedWorks[id]? | throw (IO.userError "unknown open work")
+    let matching := observedWorks.filter (fun (_,other,time) => work == other && clock.domain == time.domain)
+    let related := matching.map fun (other,_,time) => Json.mkObj [("useId",toJson other),
+      ("order",toJson (match compare time.nanos clock.nanos with
+        | .lt => "before" | .gt => "after" | .eq => "simultaneous"))]
+    return (row.setObjVal! "workSha256" (toJson (Sha256.hex work.toUTF8))).setObjVal! "sameWorkFinished" (toJson related)
   let report := Json.mkObj [("thread",toJson thread),("turn",toJson turn),("head",toJson snapshot.head),
     ("openToolStarts",toJson openHostEvents),
+    ("terminalOriginalsVerified",toJson terminalOriginalsVerified),
     ("contentVerified",toJson contentVerified),("acquisitionProtocolPassed",toJson protocolPassed),
     ("terminalCommands",toJson terminal.size),("terminalOutputsExact",toJson nativeExact),("starts",toJson starts.size),
     ("terminalStreamedSuffixes",toJson terminalSuffixes),("terminalNullWithEmptyCapture",toJson emptyCommands),
