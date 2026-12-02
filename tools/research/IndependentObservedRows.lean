@@ -2,6 +2,7 @@ import Eggshell.ObservedFileRuns
 import Eggshell.CanonicalSourceDelivery
 import Eggshell.SynapseLive
 import tools.SourceWindow
+import tools.QueryLiterals
 import tools.research.RegionSimilarity
 import Eggshell.CanonicalSourceRecords
 import tools.research.RequiredDelivery
@@ -765,8 +766,52 @@ private def locatorOffers (h : History) (locations : Array Range) (records : Arr
     if seen.contains key then continue
     seen := seen.insert key
     let cost := (missing.map (fun row => (Packet.rowText row).length)).sum
-    result := result.push (activation,cost,⟨key,"","",missing,dest.piece⟩)
+    result := result.push (activation,cost,⟨key,"\n".intercalate (rows.toList.map (·.code)),"",missing,dest.piece⟩)
   return result
+
+private def originalWords (text : String) : Std.HashSet String :=
+  Std.HashSet.ofList ((text.toLower.splitToList (!Char.isAlpha ·)).filter (·.length ≥ 3))
+
+private def locatorParagraphText (rows : Array StoredRow) : String :=
+  "\n".intercalate (rows.toList.map (·.code))
+
+/-- One-hop proposals are bound to the very same recorded occurrence as
+their antecedent. The ranking does not use the frozen requirement names. -/
+private def relatedParagraphs (h : History) (p : Layout) (ordered : Array Completion)
+    (records : Array (Array StoredRow)) : IO (Array Completion) := do
+  let visible := Std.HashSet.ofArray (p.slots.flatMap (·.seen.toArray))
+  let slots := Std.HashMap.ofArray (p.slots.map (fun s => (s.piece,s)))
+  let mut out := #[]
+  for main in ordered do
+    out := out.push main
+    let options := QueryLiterals.query main.complete
+    if options.isEmpty then continue
+    let SomeSlot := slots[main.piece]?
+    let some slot := SomeSlot | continue
+    let marks := originalWords main.complete
+    let mainRange ← IO.ofExcept (Json.parse main.tie >>= fromJson? (α := Range))
+    let shared := fun (origin : Packet.ReadOrigin) (row : StoredRow) =>
+      (h.origins.getD row.key #[]).any (fun o => Packet.readOrigin o == origin)
+    let common := slot.allowed.filter (fun origin => main.missing.all (shared origin))
+    let mut closest : Option (Nat × Nat × Completion) := none
+    for rows in records do
+      let some first := rows[0]? | continue
+      let some last := rows.back? | continue
+      if first.key.file != slot.file then continue
+      let scope := Range.mk first.key.file first.key.line last.key.line
+      if (mainRange.intersection? scope).isSome then continue
+      let body := locatorParagraphText rows
+      unless (QueryLiterals.query body).any options.contains && (originalWords body).any marks.contains do continue
+      unless common.any (fun origin => rows.all (shared origin)) do continue
+      let missing := rows.filter (!visible.contains ·.key)
+      if missing.isEmpty then continue
+      let gap := if scope.first > mainRange.last then scope.first-mainRange.last else mainRange.first-scope.last
+      let chars := (missing.map (fun r => (Packet.rowText r).length)).sum
+      let key := (toJson scope).compress
+      if closest.all (fun (d,c,old) => gap < d || (gap == d && (chars < c || (chars == c && key < old.tie)))) then
+        closest := some (gap,chars,⟨key,body,"",missing,slot.piece⟩)
+    if let some (_,_,c) := closest then out := out.push c
+  return out
 
 private def locationReplay (db workspace audit : FilePath) (cells : Array FilePath) : IO Json := do
   let source ← DB.PageMap.pin db
@@ -784,13 +829,14 @@ private def locationReplay (db workspace audit : FilePath) (cells : Array FilePa
       a < b || (a == b && (c < d || (c == d && x.tie < y.tie))))
     let shortest := proposals.qsort (fun (a,c,x) (b,d,y) =>
       c < d || (c == d && (a < b || (a == b && x.tie < y.tie))))
-    return (data,body,layout,locations,printOrder,shortest)
+    let linked ← relatedParagraphs history layout (shortest.map (·.2.2)) records
+    return (data,body,layout,locations,printOrder,shortest,linked)
   let frozen ← readJson audit
   check (frozen.getObjValD "accepted" == true && frozen.getObjValD "head" == toJson source.head)
     "wrong evidence freeze"
   let topics ← IO.ofExcept (frozen.getObjValAs? (Array Json) "topics")
   check (topics.size == cases.size) "missing input question"
-  let observed ← (cases.zip topics).mapM fun ((data,base,layout,locations,ordered,shortest),topic) => do
+  let observed ← (cases.zip topics).mapM fun ((data,base,layout,locations,ordered,shortest,linked),topic) => do
     check (data.getObjValD "topic" == topic.getObjValD "topic") "different question"
     let budget ← IO.ofExcept (data.getObjValAs? Nat "handoffChars")
     let ordinary ← measureBody history source.head.identity base topic
@@ -799,7 +845,7 @@ private def locationReplay (db workspace audit : FilePath) (cells : Array FilePa
     let selected := fun (xs : Array (Nat × Nat × Completion)) => xs.map (·.2.2)
     let mut outcomes := #[]
     for (name,order,cap) in [("all",selected ordered,none),("printed",selected ordered,some free),
-      ("shortest",selected shortest,some free)] do
+      ("shortest",selected shortest,some free),("withCompanion",linked,some free)] do
       let (body,records,rows) := supplement layout order cap
       let body ← packReads body
       let actual ← measureBody history source.head.identity body topic

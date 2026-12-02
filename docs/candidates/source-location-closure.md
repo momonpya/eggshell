@@ -15,3 +15,5 @@ Each first packet listed 20 omitted coordinates. The bounded whole-paragraph pro
 ## A second proposal from the same original observation
 
 Test one additional link per selected original paragraph under the same budget. A nearby observed paragraph corroborates a selected paragraph if it shares a printed option spelling and a separate original word of at least three letters, and both can be attributed to an identical original read. Among plausible companions consider only the nearest original coordinates. Interleave each with the already ordered primary proposal. The same publication supplies both intervals and all options. The selection does not receive the frozen answer labels. Independently report every topic and each displacement of a primary paragraph if the new packet changes the result.
+
+Selecting a second paragraph by this rule changed the packets for topics 2 and 3, but retained exactly the same required counts of 3/4, 7/7 and 7/7 as the shortest-first locator replay. For topic 1 the bounded packet was byte-identical. This test did not recover the warning. [Companion comparison](source-location-companions.json)
