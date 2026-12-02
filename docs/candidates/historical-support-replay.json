@@ -1,0 +1,870 @@
+{
+  "cells": [
+    {
+      "question": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "readout": [
+        {
+          "claims": 1,
+          "links": "authentic",
+          "evidence": 1,
+          "eligible": 4,
+          "recoverable": 0,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 1,
+          "links": "rewired-3",
+          "evidence": 1,
+          "eligible": 4,
+          "recoverable": 0,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 1,
+          "links": "rewired-5",
+          "evidence": 1,
+          "eligible": 4,
+          "recoverable": 0,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 1,
+          "links": "rewired-7",
+          "evidence": 1,
+          "eligible": 4,
+          "recoverable": 1,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 1,
+          "links": "rewired-11",
+          "evidence": 1,
+          "eligible": 4,
+          "recoverable": 0,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 1,
+          "links": "rewired-13",
+          "evidence": 1,
+          "eligible": 4,
+          "recoverable": 0,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 2,
+          "links": "authentic",
+          "evidence": 2,
+          "eligible": 4,
+          "recoverable": 0,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 2,
+          "links": "rewired-3",
+          "evidence": 2,
+          "eligible": 4,
+          "recoverable": 0,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 2,
+          "links": "rewired-5",
+          "evidence": 2,
+          "eligible": 4,
+          "recoverable": 0,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 2,
+          "links": "rewired-7",
+          "evidence": 2,
+          "eligible": 4,
+          "recoverable": 1,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 2,
+          "links": "rewired-11",
+          "evidence": 2,
+          "eligible": 4,
+          "recoverable": 0,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 2,
+          "links": "rewired-13",
+          "evidence": 2,
+          "eligible": 4,
+          "recoverable": 1,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 4,
+          "links": "authentic",
+          "evidence": 4,
+          "eligible": 4,
+          "recoverable": 0,
+          "directAtSameCount": 1
+        },
+        {
+          "claims": 4,
+          "links": "rewired-3",
+          "evidence": 4,
+          "eligible": 4,
+          "recoverable": 0,
+          "directAtSameCount": 1
+        },
+        {
+          "claims": 4,
+          "links": "rewired-5",
+          "evidence": 4,
+          "eligible": 4,
+          "recoverable": 0,
+          "directAtSameCount": 1
+        },
+        {
+          "claims": 4,
+          "links": "rewired-7",
+          "evidence": 4,
+          "eligible": 4,
+          "recoverable": 1,
+          "directAtSameCount": 1
+        },
+        {
+          "claims": 4,
+          "links": "rewired-11",
+          "evidence": 4,
+          "eligible": 4,
+          "recoverable": 1,
+          "directAtSameCount": 1
+        },
+        {
+          "claims": 4,
+          "links": "rewired-13",
+          "evidence": 4,
+          "eligible": 4,
+          "recoverable": 1,
+          "directAtSameCount": 1
+        },
+        {
+          "claims": 8,
+          "links": "authentic",
+          "evidence": 6,
+          "eligible": 4,
+          "recoverable": 1,
+          "directAtSameCount": 1
+        },
+        {
+          "claims": 8,
+          "links": "rewired-3",
+          "evidence": 6,
+          "eligible": 4,
+          "recoverable": 0,
+          "directAtSameCount": 1
+        },
+        {
+          "claims": 8,
+          "links": "rewired-5",
+          "evidence": 6,
+          "eligible": 4,
+          "recoverable": 0,
+          "directAtSameCount": 1
+        },
+        {
+          "claims": 8,
+          "links": "rewired-7",
+          "evidence": 6,
+          "eligible": 4,
+          "recoverable": 1,
+          "directAtSameCount": 1
+        },
+        {
+          "claims": 8,
+          "links": "rewired-11",
+          "evidence": 6,
+          "eligible": 4,
+          "recoverable": 1,
+          "directAtSameCount": 1
+        },
+        {
+          "claims": 8,
+          "links": "rewired-13",
+          "evidence": 6,
+          "eligible": 4,
+          "recoverable": 1,
+          "directAtSameCount": 1
+        },
+        {
+          "claims": 25,
+          "links": "authentic",
+          "evidence": 26,
+          "eligible": 4,
+          "recoverable": 2,
+          "directAtSameCount": 2
+        },
+        {
+          "claims": 25,
+          "links": "rewired-3",
+          "evidence": 26,
+          "eligible": 4,
+          "recoverable": 2,
+          "directAtSameCount": 2
+        },
+        {
+          "claims": 25,
+          "links": "rewired-5",
+          "evidence": 26,
+          "eligible": 4,
+          "recoverable": 2,
+          "directAtSameCount": 2
+        },
+        {
+          "claims": 25,
+          "links": "rewired-7",
+          "evidence": 26,
+          "eligible": 4,
+          "recoverable": 2,
+          "directAtSameCount": 2
+        },
+        {
+          "claims": 25,
+          "links": "rewired-11",
+          "evidence": 26,
+          "eligible": 4,
+          "recoverable": 2,
+          "directAtSameCount": 2
+        },
+        {
+          "claims": 25,
+          "links": "rewired-13",
+          "evidence": 26,
+          "eligible": 4,
+          "recoverable": 2,
+          "directAtSameCount": 2
+        }
+      ],
+      "topic": 1,
+      "elapsedMs": 47
+    },
+    {
+      "question": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "readout": [
+        {
+          "claims": 1,
+          "links": "authentic",
+          "evidence": 1,
+          "eligible": 7,
+          "recoverable": 0,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 1,
+          "links": "rewired-3",
+          "evidence": 1,
+          "eligible": 7,
+          "recoverable": 0,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 1,
+          "links": "rewired-5",
+          "evidence": 1,
+          "eligible": 7,
+          "recoverable": 0,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 1,
+          "links": "rewired-7",
+          "evidence": 1,
+          "eligible": 7,
+          "recoverable": 0,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 1,
+          "links": "rewired-11",
+          "evidence": 1,
+          "eligible": 7,
+          "recoverable": 0,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 1,
+          "links": "rewired-13",
+          "evidence": 1,
+          "eligible": 7,
+          "recoverable": 0,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 2,
+          "links": "authentic",
+          "evidence": 2,
+          "eligible": 7,
+          "recoverable": 0,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 2,
+          "links": "rewired-3",
+          "evidence": 2,
+          "eligible": 7,
+          "recoverable": 0,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 2,
+          "links": "rewired-5",
+          "evidence": 2,
+          "eligible": 7,
+          "recoverable": 0,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 2,
+          "links": "rewired-7",
+          "evidence": 2,
+          "eligible": 7,
+          "recoverable": 0,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 2,
+          "links": "rewired-11",
+          "evidence": 2,
+          "eligible": 7,
+          "recoverable": 0,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 2,
+          "links": "rewired-13",
+          "evidence": 2,
+          "eligible": 7,
+          "recoverable": 1,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 4,
+          "links": "authentic",
+          "evidence": 4,
+          "eligible": 7,
+          "recoverable": 0,
+          "directAtSameCount": 1
+        },
+        {
+          "claims": 4,
+          "links": "rewired-3",
+          "evidence": 4,
+          "eligible": 7,
+          "recoverable": 1,
+          "directAtSameCount": 1
+        },
+        {
+          "claims": 4,
+          "links": "rewired-5",
+          "evidence": 4,
+          "eligible": 7,
+          "recoverable": 1,
+          "directAtSameCount": 1
+        },
+        {
+          "claims": 4,
+          "links": "rewired-7",
+          "evidence": 4,
+          "eligible": 7,
+          "recoverable": 2,
+          "directAtSameCount": 1
+        },
+        {
+          "claims": 4,
+          "links": "rewired-11",
+          "evidence": 4,
+          "eligible": 7,
+          "recoverable": 1,
+          "directAtSameCount": 1
+        },
+        {
+          "claims": 4,
+          "links": "rewired-13",
+          "evidence": 4,
+          "eligible": 7,
+          "recoverable": 2,
+          "directAtSameCount": 1
+        },
+        {
+          "claims": 8,
+          "links": "authentic",
+          "evidence": 12,
+          "eligible": 7,
+          "recoverable": 1,
+          "directAtSameCount": 2
+        },
+        {
+          "claims": 8,
+          "links": "rewired-3",
+          "evidence": 12,
+          "eligible": 7,
+          "recoverable": 2,
+          "directAtSameCount": 2
+        },
+        {
+          "claims": 8,
+          "links": "rewired-5",
+          "evidence": 12,
+          "eligible": 7,
+          "recoverable": 1,
+          "directAtSameCount": 2
+        },
+        {
+          "claims": 8,
+          "links": "rewired-7",
+          "evidence": 12,
+          "eligible": 7,
+          "recoverable": 4,
+          "directAtSameCount": 2
+        },
+        {
+          "claims": 8,
+          "links": "rewired-11",
+          "evidence": 11,
+          "eligible": 7,
+          "recoverable": 1,
+          "directAtSameCount": 2
+        },
+        {
+          "claims": 8,
+          "links": "rewired-13",
+          "evidence": 12,
+          "eligible": 7,
+          "recoverable": 3,
+          "directAtSameCount": 2
+        },
+        {
+          "claims": 25,
+          "links": "authentic",
+          "evidence": 26,
+          "eligible": 7,
+          "recoverable": 4,
+          "directAtSameCount": 4
+        },
+        {
+          "claims": 25,
+          "links": "rewired-3",
+          "evidence": 26,
+          "eligible": 7,
+          "recoverable": 4,
+          "directAtSameCount": 4
+        },
+        {
+          "claims": 25,
+          "links": "rewired-5",
+          "evidence": 26,
+          "eligible": 7,
+          "recoverable": 4,
+          "directAtSameCount": 4
+        },
+        {
+          "claims": 25,
+          "links": "rewired-7",
+          "evidence": 26,
+          "eligible": 7,
+          "recoverable": 4,
+          "directAtSameCount": 4
+        },
+        {
+          "claims": 25,
+          "links": "rewired-11",
+          "evidence": 26,
+          "eligible": 7,
+          "recoverable": 4,
+          "directAtSameCount": 4
+        },
+        {
+          "claims": 25,
+          "links": "rewired-13",
+          "evidence": 26,
+          "eligible": 7,
+          "recoverable": 4,
+          "directAtSameCount": 4
+        }
+      ],
+      "topic": 2,
+      "elapsedMs": 46
+    },
+    {
+      "question": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "readout": [
+        {
+          "claims": 1,
+          "links": "authentic",
+          "evidence": 1,
+          "eligible": 7,
+          "recoverable": 0,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 1,
+          "links": "rewired-3",
+          "evidence": 1,
+          "eligible": 7,
+          "recoverable": 0,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 1,
+          "links": "rewired-5",
+          "evidence": 1,
+          "eligible": 7,
+          "recoverable": 0,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 1,
+          "links": "rewired-7",
+          "evidence": 1,
+          "eligible": 7,
+          "recoverable": 0,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 1,
+          "links": "rewired-11",
+          "evidence": 1,
+          "eligible": 7,
+          "recoverable": 0,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 1,
+          "links": "rewired-13",
+          "evidence": 1,
+          "eligible": 7,
+          "recoverable": 0,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 2,
+          "links": "authentic",
+          "evidence": 2,
+          "eligible": 7,
+          "recoverable": 0,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 2,
+          "links": "rewired-3",
+          "evidence": 2,
+          "eligible": 7,
+          "recoverable": 0,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 2,
+          "links": "rewired-5",
+          "evidence": 2,
+          "eligible": 7,
+          "recoverable": 0,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 2,
+          "links": "rewired-7",
+          "evidence": 2,
+          "eligible": 7,
+          "recoverable": 1,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 2,
+          "links": "rewired-11",
+          "evidence": 2,
+          "eligible": 7,
+          "recoverable": 0,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 2,
+          "links": "rewired-13",
+          "evidence": 2,
+          "eligible": 7,
+          "recoverable": 0,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 4,
+          "links": "authentic",
+          "evidence": 4,
+          "eligible": 7,
+          "recoverable": 0,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 4,
+          "links": "rewired-3",
+          "evidence": 4,
+          "eligible": 7,
+          "recoverable": 1,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 4,
+          "links": "rewired-5",
+          "evidence": 4,
+          "eligible": 7,
+          "recoverable": 1,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 4,
+          "links": "rewired-7",
+          "evidence": 4,
+          "eligible": 7,
+          "recoverable": 2,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 4,
+          "links": "rewired-11",
+          "evidence": 4,
+          "eligible": 7,
+          "recoverable": 1,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 4,
+          "links": "rewired-13",
+          "evidence": 4,
+          "eligible": 7,
+          "recoverable": 1,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 8,
+          "links": "authentic",
+          "evidence": 7,
+          "eligible": 7,
+          "recoverable": 1,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 8,
+          "links": "rewired-3",
+          "evidence": 8,
+          "eligible": 7,
+          "recoverable": 2,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 8,
+          "links": "rewired-5",
+          "evidence": 8,
+          "eligible": 7,
+          "recoverable": 3,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 8,
+          "links": "rewired-7",
+          "evidence": 8,
+          "eligible": 7,
+          "recoverable": 2,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 8,
+          "links": "rewired-11",
+          "evidence": 8,
+          "eligible": 7,
+          "recoverable": 1,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 8,
+          "links": "rewired-13",
+          "evidence": 8,
+          "eligible": 7,
+          "recoverable": 2,
+          "directAtSameCount": 0
+        },
+        {
+          "claims": 25,
+          "links": "authentic",
+          "evidence": 26,
+          "eligible": 7,
+          "recoverable": 3,
+          "directAtSameCount": 3
+        },
+        {
+          "claims": 25,
+          "links": "rewired-3",
+          "evidence": 26,
+          "eligible": 7,
+          "recoverable": 3,
+          "directAtSameCount": 3
+        },
+        {
+          "claims": 25,
+          "links": "rewired-5",
+          "evidence": 26,
+          "eligible": 7,
+          "recoverable": 3,
+          "directAtSameCount": 3
+        },
+        {
+          "claims": 25,
+          "links": "rewired-7",
+          "evidence": 26,
+          "eligible": 7,
+          "recoverable": 3,
+          "directAtSameCount": 3
+        },
+        {
+          "claims": 25,
+          "links": "rewired-11",
+          "evidence": 26,
+          "eligible": 7,
+          "recoverable": 3,
+          "directAtSameCount": 3
+        },
+        {
+          "claims": 25,
+          "links": "rewired-13",
+          "evidence": 26,
+          "eligible": 7,
+          "recoverable": 3,
+          "directAtSameCount": 3
+        }
+      ],
+      "topic": 3,
+      "elapsedMs": 68
+    }
+  ],
+  "claims": 25,
+  "domain": "3f0c44e33b6f830033b7c636fb5bdc77323a9aa1ac547b4cb8f10bca3037e700",
+  "edges": 27,
+  "encoder": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "encoderContract": "1417508ca8aee8ee45bff632925ff6a23447d0d1a766d1c7411b775bc10a83f4",
+  "fileEvidence": 26,
+  "reference": "8b9776bf0aca07617440f4ea2dc07d77ab652c9df5fe1791b575c203217488da",
+  "shuffles": [
+    {
+      "changed": 24,
+      "seed": 3,
+      "switches": 791
+    },
+    {
+      "changed": 25,
+      "seed": 5,
+      "switches": 802
+    },
+    {
+      "changed": 26,
+      "seed": 7,
+      "switches": 794
+    },
+    {
+      "changed": 25,
+      "seed": 11,
+      "switches": 788
+    },
+    {
+      "changed": 26,
+      "seed": 13,
+      "switches": 809
+    }
+  ],
+  "supportFacts": 36,
+  "target": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+  "unavailableImages": 0,
+  "uncheckedOrder": 0,
+  "uniqueEvidence": 26,
+  "unmappedRanges": 9,
+  "answerModelCalls": 0,
+  "externalNetwork": "denied during extract, score, assess and diagnose",
+  "lossAttribution": [
+    {
+      "alreadyObservedInReference": true,
+      "names": [
+        "tracked-input-language"
+      ],
+      "recognizedReferenceCitation": false,
+      "referenceSupportCoversTargetAlternative": false,
+      "topic": 1
+    },
+    {
+      "alreadyObservedInReference": true,
+      "names": [
+        "trailing-language-warning"
+      ],
+      "recognizedReferenceCitation": false,
+      "referenceSupportCoversTargetAlternative": false,
+      "topic": 1
+    },
+    {
+      "alreadyObservedInReference": true,
+      "names": [
+        "tracked-input-language"
+      ],
+      "recognizedReferenceCitation": false,
+      "referenceSupportCoversTargetAlternative": false,
+      "topic": 2
+    },
+    {
+      "alreadyObservedInReference": true,
+      "names": [
+        "mode-before-parse-and-config"
+      ],
+      "recognizedReferenceCitation": false,
+      "referenceSupportCoversTargetAlternative": false,
+      "topic": 2
+    },
+    {
+      "alreadyObservedInReference": true,
+      "names": [
+        "dumpmachine-reports-toolchain-triple"
+      ],
+      "recognizedReferenceCitation": false,
+      "referenceSupportCoversTargetAlternative": false,
+      "topic": 2
+    },
+    {
+      "alreadyObservedInReference": true,
+      "names": [
+        "syntax-only-compile-cutoff"
+      ],
+      "recognizedReferenceCitation": false,
+      "referenceSupportCoversTargetAlternative": false,
+      "topic": 3
+    },
+    {
+      "alreadyObservedInReference": true,
+      "names": [
+        "trailing-language-warning"
+      ],
+      "recognizedReferenceCitation": false,
+      "referenceSupportCoversTargetAlternative": false,
+      "topic": 3
+    },
+    {
+      "alreadyObservedInReference": false,
+      "names": [
+        "syntax-only-no-output-action"
+      ],
+      "recognizedReferenceCitation": false,
+      "referenceSupportCoversTargetAlternative": false,
+      "topic": 3
+    },
+    {
+      "alreadyObservedInReference": true,
+      "names": [
+        "frontend-job-construction"
+      ],
+      "recognizedReferenceCitation": false,
+      "referenceSupportCoversTargetAlternative": false,
+      "topic": 3
+    }
+  ]
+}
