@@ -5678,11 +5678,13 @@ theorem includeVote_bounded (pair : Nat × Nat) (h : pair.2 ≤ pair.1) (value :
 
 /-- A second independent Work can corroborate a base cue at the same
 fingerprinted row. Multiple slots or occurrences of one Work cast one vote. -/
-def corroborate (families : List Family) (pieces : List CuePiece) : List CuePiece := Id.run do
+def corroborate (families : List Family) (pieces : List CuePiece)
+    (scope : Option (Std.HashSet Synapses.File)) : List CuePiece := Id.run do
   let works := families.toArray.map fun f => relationKey f.owner.work
   let mut votes : Std.HashMap (Synapses.CanonicalSource.Key × String) Nat := {}
   for piece in pieces do
     let some key := piece.sourceKey | continue
+    if scope.any (fun files => !files.contains key.file) then continue
     let some work := works[piece.family]? | continue
     if piece.baseWeight > 0 then
       let k := (key,work)
@@ -6034,7 +6036,8 @@ The node-cost model is an admission aid, never permission to exceed the wire.
 def fit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
     (families : List Family) (mandatory : List TransportSlice := [])
     (bundles : Array Synapses.Bundles.Projected := #[])
-    (planningCost : Option (List TransportSlice → Nat × Nat) := none) (agreement := false) : Option
+    (planningCost : Option (List TransportSlice → Nat × Nat) := none) (agreement := false)
+    (scope : Option (Std.HashSet Synapses.File) := none) : Option
       {slices : List TransportSlice //
         (cost slices).1 ≤ ceiling.1 ∧ (cost slices).2 ≤ ceiling.2 ∧
         ∃ suffix, slices = mandatory ++ suffix} := do
@@ -6055,7 +6058,7 @@ def fit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
     let depth := max families.length (families.foldl (fun n family => max n (max family.windows.length family.references.length)) 0)
     let scale := (List.range depth).foldl (fun value rank => Nat.lcm value (61+rank)) 1
     let pieces := cuePieces scale families units
-    let pieces := if agreement then corroborate families pieces else pieces
+    let pieces := if agreement then corroborate families pieces scope else pieces
     let p ← problem families units pieces fixed ceiling
     let keys := (families.map fun family => relationKey family.owner.relation).toArray
     let mut candidates : Std.HashMap Synapses.Range (List (Fin units.toArray.size)) := {}
@@ -6084,7 +6087,8 @@ def fit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
 def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
     (families : List Family) (mandatory : List TransportSlice := [])
     (bundles : Array Synapses.Bundles.Projected := #[])
-    (planningCost : Option (List TransportSlice → Nat × Nat) := none) (agreement := false) : Option
+    (planningCost : Option (List TransportSlice → Nat × Nat) := none) (agreement := false)
+    (scope : Option (Std.HashSet Synapses.File) := none) : Option
       {slices : List TransportSlice //
         (cost slices).1 ≤ ceiling.1 ∧ (cost slices).2 ≤ ceiling.2 ∧
         ∃ suffix, slices = mandatory ++ suffix} := do
@@ -6106,7 +6110,7 @@ def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat
     let depth := max families.length (families.foldl (fun n family => max n (max family.windows.length family.references.length)) 0)
     let scale := (List.range depth).foldl (fun value rank => Nat.lcm value (61+rank)) 1
     let pieces := cuePieces scale families units
-    let pieces := if agreement then corroborate families pieces else pieces
+    let pieces := if agreement then corroborate families pieces scope else pieces
     let directory := cueDirectory pieces
     let entries := pieces.zipIdx
     let p ← problemUsingCues families units entries directory fixed ceiling
@@ -6325,7 +6329,8 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     (observedContrast : Option (Value × Value) := none)
     (synapticBundles : Array Synapses.Bundles.Projected := #[])
     (canonicalRows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow) := {})
-    (auditSelection : Bool := false) (agreement := false) : Option Handoff :=
+    (auditSelection : Bool := false) (agreement := false)
+    (scope : Option (Std.HashSet Synapses.File) := none) : Option Handoff :=
   let extraction := prepared.val
   let attach := fun selected : Selected => {
     selected with
@@ -6607,7 +6612,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
       else none
     let fittedSlices := if meaningSelected && !enforce then
       (contrastSlices.orElse fun _ =>
-        (SharedRangeAdapter.fit (budget,byteBudget.getD (budget*4)) (packetCostWith true) families mandatory synapticBundles (some packetCost) agreement).map Subtype.val).getD []
+        (SharedRangeAdapter.fit (budget,byteBudget.getD (budget*4)) (packetCostWith true) families mandatory synapticBundles (some packetCost) agreement scope).map Subtype.val).getD []
       else if meaningSelected then
       -- Fund the current original-data contexts and the selected interpretation.
       -- Other source-graph owners still compete within the same packet; native
@@ -6784,6 +6789,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
           ("offeredRanges",toJson (SharedRangeAdapter.offeredFootprint families)),
           ("contrast",toJson contrastSlices.isSome),
           ("agreement",toJson agreement),
+          ("addressedFiles",toJson (scope.map fun files => files.toArray.map (·.relative))),
           ("shown",toJson (visible.map ownerKey ++ visibleSupport.map fun x => relationKey x.owner.relation))]
         text := if fullText = "" then deltaText else if deltaText = "" then fullText
           else fullText ++ "\n\n" ++ deltaText
@@ -8327,6 +8333,16 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let allowed := synapticOwners.foldl (fun found owner =>
     found.insert (owner.database,relationKey owner.original.relation))
     ({} : Std.HashSet (String × String))
+  let mode ← IO.getEnv "EGGSHELL_WORK_AGREEMENT"
+  let advisoryExcluded ← if recommendation then
+      (entries.map (·.relation) ++ selected.map (·.matched.edge.relation) ++
+        support.map (·.owner.relation)).eraseDups.filterM fun owner => do
+        pure (!advisoryOwnerAllowed referenceQuery delivered (← source.advisoryPositions owner))
+    else pure []
+  let scope := if mode == some "requested" then
+      some (Synapses.ObservedBlocks.requestedFiles
+        (Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded) (meaningQuery.getD current))
+    else none
   let mut canonicalRows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow) := {}
   let independentSourceRows := source.synaptic.any (·.operations.isSome)
   let mut observedLineCount := 0
@@ -8339,9 +8355,13 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
           | .ok merged => canonicalRows := canonicalRows.insert owner merged
           | .error _ => canonicalRows := canonicalRows.erase owner
       if let some table := prepared.observedLines then
+        if scope.any (·.isEmpty) then continue
         for (database,owner) in allowed do
           if database != prepared.source.head.identity then continue
           let extra ← Synapses.ObservedLineIndex.readOwner table database owner
+          let extra := match scope with
+            | none => extra
+            | some files => extra.filter (fun row => files.contains row.key.file)
           if extra.isEmpty then continue
           let merged ← IO.ofExcept (Synapses.CanonicalSource.Delivery.merge (canonicalRows.getD owner #[] ++ extra))
           canonicalRows := canonicalRows.insert owner merged
@@ -8399,11 +8419,6 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       ("publications",toJson (source.synaptic.map fun db => db.source.head.root.map (·.checksum))),
       ("initial",toJson (slots originalEvidence)),("numericalFocus",toJson numericalFocus),
       ("refinedFocus",toJson (slots focusedWindows)),("renderer",toJson (slots renderEvidence))])
-  let advisoryExcluded ← if recommendation then
-      (entries.map (·.relation) ++ selected.map (·.matched.edge.relation) ++
-        support.map (·.owner.relation)).eraseDups.filterM fun owner => do
-        pure (!advisoryOwnerAllowed referenceQuery delivered (← source.advisoryPositions owner))
-    else pure []
   let mut graphRanges := synaptic.ranges
   let mut entryScopes : Std.HashMap Value (List Synapses.Range) := {}
   if recommendation && evidence.isNone && !enforce && synaptic.complete then
@@ -8436,7 +8451,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     else pure pair
     else pure none
   let auditSelection := (← IO.getEnv "EGGSHELL_WINDOW_EVIDENCE_AUDIT") == some "1"
-  let agreement := (← IO.getEnv "EGGSHELL_WORK_AGREEMENT") == some "1"
+  let agreement := mode == some "1" || scope.any (fun files => !files.isEmpty)
   let render := fun chars byteBudget => renderAutomatic staged chars current delivered enforce stagedVisible discovery
     ⟨extraction, rfl⟩
     (provenance := provenance) (refreshSources := refreshSources)
@@ -8463,6 +8478,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (canonicalRows := canonicalRows)
     (auditSelection := auditSelection)
     (agreement := agreement)
+    (scope := scope)
   let answers := (synapticRoots nominationRanking nominatedOwners).map fun (owner,_) => relationKey owner
   let advisoryOnly := recommendation && evidence.isNone && !enforce &&
     selected.all (fun item => item.applicability != .completed)
@@ -9082,7 +9098,8 @@ def automaticHandoff (selection : Config.Selection) (current : String)
   let paths := selection.read.map (·.path)
   let snapshots ← paths.mapM DB.PageMap.open?
   let synaptic ← (snapshots.filterMap id).toArray.mapM Synapses.Recommend.prepare
-  let synapticIdentity := (toJson (synaptic.map Synapses.Recommend.Prepared.identity)).compress
+  let agreementMode ← IO.getEnv "EGGSHELL_WORK_AGREEMENT"
+  let synapticIdentity := (toJson (synaptic.map Synapses.Recommend.Prepared.identity,agreementMode)).compress
   let cacheable := demandCacheable staged
   let externalSemantic := evidenceText.isNone && selection.semanticMatcher.isSome
   -- The human request defines advisory relevance. A proposed probe is not a
