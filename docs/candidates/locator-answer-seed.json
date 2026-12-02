@@ -60,5 +60,25 @@
       "missing": 0,
       "invalid": 0
     }
-  }
+  },
+  "unavailableInSeed": [
+    {
+      "topic": 1,
+      "name": "input-language-predicate",
+      "file": "clang/lib/Driver/Driver.cpp",
+      "terminalCopies": 0
+    },
+    {
+      "topic": 3,
+      "name": "syntax-only-no-output-action",
+      "file": "clang/lib/Driver/Driver.cpp",
+      "terminalCopies": 0
+    },
+    {
+      "topic": 3,
+      "name": "frontend-job-construction",
+      "file": "clang/lib/Driver/Driver.cpp",
+      "terminalCopies": 0
+    }
+  ]
 }
