@@ -1,0 +1,653 @@
+[
+  {
+    "mode": 0,
+    "wording": "original",
+    "round": 1,
+    "topic": 1,
+    "publication": "19c591152f2ff0376e3332a937592d5530dfd2abd2584f9e4c4a7853d09d670e",
+    "runtime": "25dc09bca3c83cb4a52eae0684e7a02b4192970634bb971e87db643b8470e1ec",
+    "prompt": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+    "body": "b5ceddcecb7500177dcc9117c98c238b3808007711be9f69bc714232e4266bc9",
+    "elapsedMs": 7360,
+    "bytes": 119096,
+    "limitChars": 120000,
+    "semantic": "completed",
+    "warmRequests": 0,
+    "graphComplete": false,
+    "bridge": null,
+    "originals": {
+      "delivered": 3,
+      "eligible": 5,
+      "initiallyUnavailable": [],
+      "missing": [
+        [
+          "tracked-input-language"
+        ],
+        [
+          "trailing-language-warning"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "retainedPriorSourceRows": 1627,
+    "retainedPriorBindings": 1673,
+    "priorSourceRowsDigest": "c871a9f138f4bca7446098e4686c2136ac2110a073053b6ae95efceef89ba2d9",
+    "priorStatusCount": 18,
+    "actualStatusCount": 20,
+    "processTreePeakKiB": 1517072
+  },
+  {
+    "mode": 1,
+    "wording": "original",
+    "round": 1,
+    "topic": 1,
+    "publication": "19c591152f2ff0376e3332a937592d5530dfd2abd2584f9e4c4a7853d09d670e",
+    "runtime": "25dc09bca3c83cb4a52eae0684e7a02b4192970634bb971e87db643b8470e1ec",
+    "prompt": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+    "body": "3c8f5d09206d5ba961e3b02d32840956e799cb34b3fa37480f8bdb97af93894e",
+    "elapsedMs": 7189,
+    "bytes": 116542,
+    "limitChars": 120000,
+    "semantic": "completed",
+    "warmRequests": 0,
+    "graphComplete": false,
+    "bridge": {
+      "definitions": [
+        "usesInput",
+        "isPIEDefault"
+      ],
+      "fitted": true,
+      "rows": 25,
+      "savedLineNumberChars": 5442
+    },
+    "originals": {
+      "delivered": 5,
+      "eligible": 5,
+      "initiallyUnavailable": [],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "retainedPriorSourceRows": 1627,
+    "retainedPriorBindings": 1673,
+    "priorSourceRowsDigest": "c871a9f138f4bca7446098e4686c2136ac2110a073053b6ae95efceef89ba2d9",
+    "priorStatusCount": 18,
+    "actualStatusCount": 20,
+    "processTreePeakKiB": 1523520
+  },
+  {
+    "mode": 0,
+    "wording": "original",
+    "round": 1,
+    "topic": 2,
+    "publication": "19c591152f2ff0376e3332a937592d5530dfd2abd2584f9e4c4a7853d09d670e",
+    "runtime": "25dc09bca3c83cb4a52eae0684e7a02b4192970634bb971e87db643b8470e1ec",
+    "prompt": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+    "body": "e6a8d8daeda20e6f8ce3be82e6847c381b88a9ffa54d5aad3f8ee71b4f4fd4fd",
+    "elapsedMs": 10841,
+    "bytes": 119231,
+    "limitChars": 120000,
+    "semantic": "completed",
+    "warmRequests": 0,
+    "graphComplete": true,
+    "bridge": null,
+    "originals": {
+      "delivered": 6,
+      "eligible": 7,
+      "initiallyUnavailable": [],
+      "missing": [
+        [
+          "tracked-input-language"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "retainedPriorSourceRows": 1741,
+    "retainedPriorBindings": 2017,
+    "priorSourceRowsDigest": "71513d610a3c32c53835c85d356441c6a0332363bf542c1c50706464da7938e7",
+    "priorStatusCount": 25,
+    "actualStatusCount": 29,
+    "processTreePeakKiB": 1583360
+  },
+  {
+    "mode": 1,
+    "wording": "original",
+    "round": 1,
+    "topic": 2,
+    "publication": "19c591152f2ff0376e3332a937592d5530dfd2abd2584f9e4c4a7853d09d670e",
+    "runtime": "25dc09bca3c83cb4a52eae0684e7a02b4192970634bb971e87db643b8470e1ec",
+    "prompt": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+    "body": "804019bd82f0c8348f7ad18e74728deb61650ff286488e982dbdf0de56aca3bd",
+    "elapsedMs": 10939,
+    "bytes": 116852,
+    "limitChars": 120000,
+    "semantic": "completed",
+    "warmRequests": 0,
+    "graphComplete": true,
+    "bridge": {
+      "definitions": [
+        "usesInput",
+        "getFlang",
+        "getClangAs"
+      ],
+      "fitted": true,
+      "rows": 27,
+      "savedLineNumberChars": 5861
+    },
+    "originals": {
+      "delivered": 7,
+      "eligible": 7,
+      "initiallyUnavailable": [],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "retainedPriorSourceRows": 1741,
+    "retainedPriorBindings": 2017,
+    "priorSourceRowsDigest": "71513d610a3c32c53835c85d356441c6a0332363bf542c1c50706464da7938e7",
+    "priorStatusCount": 25,
+    "actualStatusCount": 29,
+    "processTreePeakKiB": 1591312
+  },
+  {
+    "mode": 0,
+    "wording": "original",
+    "round": 1,
+    "topic": 3,
+    "publication": "19c591152f2ff0376e3332a937592d5530dfd2abd2584f9e4c4a7853d09d670e",
+    "runtime": "25dc09bca3c83cb4a52eae0684e7a02b4192970634bb971e87db643b8470e1ec",
+    "prompt": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+    "body": "84ec0b166ee35f6dfdcba2f3168cb1ad1f989097e7cbd82dbc4fe27d5e6fa5e9",
+    "elapsedMs": 7809,
+    "bytes": 118384,
+    "limitChars": 120000,
+    "semantic": "completed",
+    "warmRequests": 0,
+    "graphComplete": false,
+    "bridge": null,
+    "originals": {
+      "delivered": 6,
+      "eligible": 6,
+      "initiallyUnavailable": [
+        "syntax-only-no-output-action"
+      ],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "retainedPriorSourceRows": 1755,
+    "retainedPriorBindings": 1890,
+    "priorSourceRowsDigest": "baa460c950482a8afa86904cdd5448327364482ccd99c6c0a25e142d8bb236b2",
+    "priorStatusCount": 26,
+    "actualStatusCount": 26,
+    "processTreePeakKiB": 1566800
+  },
+  {
+    "mode": 1,
+    "wording": "original",
+    "round": 1,
+    "topic": 3,
+    "publication": "19c591152f2ff0376e3332a937592d5530dfd2abd2584f9e4c4a7853d09d670e",
+    "runtime": "25dc09bca3c83cb4a52eae0684e7a02b4192970634bb971e87db643b8470e1ec",
+    "prompt": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+    "body": "84ec0b166ee35f6dfdcba2f3168cb1ad1f989097e7cbd82dbc4fe27d5e6fa5e9",
+    "elapsedMs": 7847,
+    "bytes": 118384,
+    "limitChars": 120000,
+    "semantic": "completed",
+    "warmRequests": 0,
+    "graphComplete": false,
+    "bridge": null,
+    "originals": {
+      "delivered": 6,
+      "eligible": 6,
+      "initiallyUnavailable": [
+        "syntax-only-no-output-action"
+      ],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "retainedPriorSourceRows": 1755,
+    "retainedPriorBindings": 1890,
+    "priorSourceRowsDigest": "baa460c950482a8afa86904cdd5448327364482ccd99c6c0a25e142d8bb236b2",
+    "priorStatusCount": 26,
+    "actualStatusCount": 26,
+    "processTreePeakKiB": 1566736
+  },
+  {
+    "mode": 0,
+    "wording": "original",
+    "round": 2,
+    "topic": 1,
+    "publication": "19c591152f2ff0376e3332a937592d5530dfd2abd2584f9e4c4a7853d09d670e",
+    "runtime": "25dc09bca3c83cb4a52eae0684e7a02b4192970634bb971e87db643b8470e1ec",
+    "prompt": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+    "body": "b5ceddcecb7500177dcc9117c98c238b3808007711be9f69bc714232e4266bc9",
+    "elapsedMs": 7196,
+    "bytes": 119096,
+    "limitChars": 120000,
+    "semantic": "completed",
+    "warmRequests": 0,
+    "graphComplete": false,
+    "bridge": null,
+    "originals": {
+      "delivered": 3,
+      "eligible": 5,
+      "initiallyUnavailable": [],
+      "missing": [
+        [
+          "tracked-input-language"
+        ],
+        [
+          "trailing-language-warning"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "retainedPriorSourceRows": 1627,
+    "retainedPriorBindings": 1673,
+    "priorSourceRowsDigest": "c871a9f138f4bca7446098e4686c2136ac2110a073053b6ae95efceef89ba2d9",
+    "priorStatusCount": 18,
+    "actualStatusCount": 20,
+    "processTreePeakKiB": 1520240
+  },
+  {
+    "mode": 1,
+    "wording": "original",
+    "round": 2,
+    "topic": 1,
+    "publication": "19c591152f2ff0376e3332a937592d5530dfd2abd2584f9e4c4a7853d09d670e",
+    "runtime": "25dc09bca3c83cb4a52eae0684e7a02b4192970634bb971e87db643b8470e1ec",
+    "prompt": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+    "body": "3c8f5d09206d5ba961e3b02d32840956e799cb34b3fa37480f8bdb97af93894e",
+    "elapsedMs": 7227,
+    "bytes": 116542,
+    "limitChars": 120000,
+    "semantic": "completed",
+    "warmRequests": 0,
+    "graphComplete": false,
+    "bridge": {
+      "definitions": [
+        "usesInput",
+        "isPIEDefault"
+      ],
+      "fitted": true,
+      "rows": 25,
+      "savedLineNumberChars": 5442
+    },
+    "originals": {
+      "delivered": 5,
+      "eligible": 5,
+      "initiallyUnavailable": [],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "retainedPriorSourceRows": 1627,
+    "retainedPriorBindings": 1673,
+    "priorSourceRowsDigest": "c871a9f138f4bca7446098e4686c2136ac2110a073053b6ae95efceef89ba2d9",
+    "priorStatusCount": 18,
+    "actualStatusCount": 20,
+    "processTreePeakKiB": 1527216
+  },
+  {
+    "mode": 0,
+    "wording": "original",
+    "round": 2,
+    "topic": 2,
+    "publication": "19c591152f2ff0376e3332a937592d5530dfd2abd2584f9e4c4a7853d09d670e",
+    "runtime": "25dc09bca3c83cb4a52eae0684e7a02b4192970634bb971e87db643b8470e1ec",
+    "prompt": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+    "body": "e6a8d8daeda20e6f8ce3be82e6847c381b88a9ffa54d5aad3f8ee71b4f4fd4fd",
+    "elapsedMs": 11009,
+    "bytes": 119231,
+    "limitChars": 120000,
+    "semantic": "completed",
+    "warmRequests": 0,
+    "graphComplete": true,
+    "bridge": null,
+    "originals": {
+      "delivered": 6,
+      "eligible": 7,
+      "initiallyUnavailable": [],
+      "missing": [
+        [
+          "tracked-input-language"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "retainedPriorSourceRows": 1741,
+    "retainedPriorBindings": 2017,
+    "priorSourceRowsDigest": "71513d610a3c32c53835c85d356441c6a0332363bf542c1c50706464da7938e7",
+    "priorStatusCount": 25,
+    "actualStatusCount": 29,
+    "processTreePeakKiB": 1586064
+  },
+  {
+    "mode": 1,
+    "wording": "original",
+    "round": 2,
+    "topic": 2,
+    "publication": "19c591152f2ff0376e3332a937592d5530dfd2abd2584f9e4c4a7853d09d670e",
+    "runtime": "25dc09bca3c83cb4a52eae0684e7a02b4192970634bb971e87db643b8470e1ec",
+    "prompt": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+    "body": "804019bd82f0c8348f7ad18e74728deb61650ff286488e982dbdf0de56aca3bd",
+    "elapsedMs": 11032,
+    "bytes": 116852,
+    "limitChars": 120000,
+    "semantic": "completed",
+    "warmRequests": 0,
+    "graphComplete": true,
+    "bridge": {
+      "definitions": [
+        "usesInput",
+        "getFlang",
+        "getClangAs"
+      ],
+      "fitted": true,
+      "rows": 27,
+      "savedLineNumberChars": 5861
+    },
+    "originals": {
+      "delivered": 7,
+      "eligible": 7,
+      "initiallyUnavailable": [],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "retainedPriorSourceRows": 1741,
+    "retainedPriorBindings": 2017,
+    "priorSourceRowsDigest": "71513d610a3c32c53835c85d356441c6a0332363bf542c1c50706464da7938e7",
+    "priorStatusCount": 25,
+    "actualStatusCount": 29,
+    "processTreePeakKiB": 1589248
+  },
+  {
+    "mode": 0,
+    "wording": "original",
+    "round": 2,
+    "topic": 3,
+    "publication": "19c591152f2ff0376e3332a937592d5530dfd2abd2584f9e4c4a7853d09d670e",
+    "runtime": "25dc09bca3c83cb4a52eae0684e7a02b4192970634bb971e87db643b8470e1ec",
+    "prompt": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+    "body": "84ec0b166ee35f6dfdcba2f3168cb1ad1f989097e7cbd82dbc4fe27d5e6fa5e9",
+    "elapsedMs": 7897,
+    "bytes": 118384,
+    "limitChars": 120000,
+    "semantic": "completed",
+    "warmRequests": 0,
+    "graphComplete": false,
+    "bridge": null,
+    "originals": {
+      "delivered": 6,
+      "eligible": 6,
+      "initiallyUnavailable": [
+        "syntax-only-no-output-action"
+      ],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "retainedPriorSourceRows": 1755,
+    "retainedPriorBindings": 1890,
+    "priorSourceRowsDigest": "baa460c950482a8afa86904cdd5448327364482ccd99c6c0a25e142d8bb236b2",
+    "priorStatusCount": 26,
+    "actualStatusCount": 26,
+    "processTreePeakKiB": 1539280
+  },
+  {
+    "mode": 1,
+    "wording": "original",
+    "round": 2,
+    "topic": 3,
+    "publication": "19c591152f2ff0376e3332a937592d5530dfd2abd2584f9e4c4a7853d09d670e",
+    "runtime": "25dc09bca3c83cb4a52eae0684e7a02b4192970634bb971e87db643b8470e1ec",
+    "prompt": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+    "body": "84ec0b166ee35f6dfdcba2f3168cb1ad1f989097e7cbd82dbc4fe27d5e6fa5e9",
+    "elapsedMs": 7876,
+    "bytes": 118384,
+    "limitChars": 120000,
+    "semantic": "completed",
+    "warmRequests": 0,
+    "graphComplete": false,
+    "bridge": null,
+    "originals": {
+      "delivered": 6,
+      "eligible": 6,
+      "initiallyUnavailable": [
+        "syntax-only-no-output-action"
+      ],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "retainedPriorSourceRows": 1755,
+    "retainedPriorBindings": 1890,
+    "priorSourceRowsDigest": "baa460c950482a8afa86904cdd5448327364482ccd99c6c0a25e142d8bb236b2",
+    "priorStatusCount": 26,
+    "actualStatusCount": 26,
+    "processTreePeakKiB": 1561536
+  },
+  {
+    "mode": 0,
+    "wording": "paraphrase",
+    "round": 3,
+    "topic": 1,
+    "publication": "19c591152f2ff0376e3332a937592d5530dfd2abd2584f9e4c4a7853d09d670e",
+    "runtime": "25dc09bca3c83cb4a52eae0684e7a02b4192970634bb971e87db643b8470e1ec",
+    "prompt": "1d80081a74ed89edbd2b6572d28a6750f846addf12fe00535585656600a74112",
+    "body": "53720a5c165108d4846379273da2cb8078f98f90df051dc330d4ec1d5001f7a9",
+    "elapsedMs": 7344,
+    "bytes": 119996,
+    "limitChars": 120000,
+    "semantic": "completed",
+    "warmRequests": 0,
+    "graphComplete": false,
+    "bridge": null,
+    "originals": {
+      "delivered": 3,
+      "eligible": 5,
+      "initiallyUnavailable": [],
+      "missing": [
+        [
+          "tracked-input-language"
+        ],
+        [
+          "trailing-language-warning"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "retainedPriorSourceRows": 1655,
+    "retainedPriorBindings": 1776,
+    "priorSourceRowsDigest": "30686904ae34a9b9ede202cc3eb37b0ef31197af3ad27d1010826073656fd790",
+    "priorStatusCount": 18,
+    "actualStatusCount": 20,
+    "processTreePeakKiB": 1526176
+  },
+  {
+    "mode": 1,
+    "wording": "paraphrase",
+    "round": 3,
+    "topic": 1,
+    "publication": "19c591152f2ff0376e3332a937592d5530dfd2abd2584f9e4c4a7853d09d670e",
+    "runtime": "25dc09bca3c83cb4a52eae0684e7a02b4192970634bb971e87db643b8470e1ec",
+    "prompt": "1d80081a74ed89edbd2b6572d28a6750f846addf12fe00535585656600a74112",
+    "body": "bca794f785942ed072aa7b2eb62595f1b37ad3ae8231e3f517886aad3b18e3be",
+    "elapsedMs": 7394,
+    "bytes": 117598,
+    "limitChars": 120000,
+    "semantic": "completed",
+    "warmRequests": 0,
+    "graphComplete": false,
+    "bridge": {
+      "definitions": [
+        "usesInput"
+      ],
+      "fitted": true,
+      "rows": 25,
+      "savedLineNumberChars": 5428
+    },
+    "originals": {
+      "delivered": 5,
+      "eligible": 5,
+      "initiallyUnavailable": [],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "retainedPriorSourceRows": 1655,
+    "retainedPriorBindings": 1776,
+    "priorSourceRowsDigest": "30686904ae34a9b9ede202cc3eb37b0ef31197af3ad27d1010826073656fd790",
+    "priorStatusCount": 18,
+    "actualStatusCount": 20,
+    "processTreePeakKiB": 1525888
+  },
+  {
+    "mode": 0,
+    "wording": "paraphrase",
+    "round": 3,
+    "topic": 2,
+    "publication": "19c591152f2ff0376e3332a937592d5530dfd2abd2584f9e4c4a7853d09d670e",
+    "runtime": "25dc09bca3c83cb4a52eae0684e7a02b4192970634bb971e87db643b8470e1ec",
+    "prompt": "8f3e2325b4c554eba0a8ab01e58c3e0eb034dd6809eebeada77ce8a06904d53f",
+    "body": "d2fb6a215a71b65b59650f4ef1de11be00807f4887f3ccbea3dcc2ce05d81df3",
+    "elapsedMs": 11007,
+    "bytes": 119208,
+    "limitChars": 120000,
+    "semantic": "completed",
+    "warmRequests": 0,
+    "graphComplete": true,
+    "bridge": null,
+    "originals": {
+      "delivered": 6,
+      "eligible": 7,
+      "initiallyUnavailable": [],
+      "missing": [
+        [
+          "tracked-input-language"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "retainedPriorSourceRows": 1759,
+    "retainedPriorBindings": 1803,
+    "priorSourceRowsDigest": "20ad82b9c67bee00eb6a8c38f7516ab5f10e402c22dc7b9a5a5e3769945a5907",
+    "priorStatusCount": 23,
+    "actualStatusCount": 27,
+    "processTreePeakKiB": 1586784
+  },
+  {
+    "mode": 1,
+    "wording": "paraphrase",
+    "round": 3,
+    "topic": 2,
+    "publication": "19c591152f2ff0376e3332a937592d5530dfd2abd2584f9e4c4a7853d09d670e",
+    "runtime": "25dc09bca3c83cb4a52eae0684e7a02b4192970634bb971e87db643b8470e1ec",
+    "prompt": "8f3e2325b4c554eba0a8ab01e58c3e0eb034dd6809eebeada77ce8a06904d53f",
+    "body": "2210a5e1704e98c648377674d82e9fc420ea4cf06be67bd25e69eb7a14ddac71",
+    "elapsedMs": 11156,
+    "bytes": 116772,
+    "limitChars": 120000,
+    "semantic": "completed",
+    "warmRequests": 0,
+    "graphComplete": true,
+    "bridge": {
+      "definitions": [
+        "usesInput"
+      ],
+      "fitted": true,
+      "rows": 27,
+      "savedLineNumberChars": 5918
+    },
+    "originals": {
+      "delivered": 7,
+      "eligible": 7,
+      "initiallyUnavailable": [],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "retainedPriorSourceRows": 1759,
+    "retainedPriorBindings": 1803,
+    "priorSourceRowsDigest": "20ad82b9c67bee00eb6a8c38f7516ab5f10e402c22dc7b9a5a5e3769945a5907",
+    "priorStatusCount": 23,
+    "actualStatusCount": 27,
+    "processTreePeakKiB": 1591744
+  },
+  {
+    "mode": 0,
+    "wording": "paraphrase",
+    "round": 3,
+    "topic": 3,
+    "publication": "19c591152f2ff0376e3332a937592d5530dfd2abd2584f9e4c4a7853d09d670e",
+    "runtime": "25dc09bca3c83cb4a52eae0684e7a02b4192970634bb971e87db643b8470e1ec",
+    "prompt": "266d17e470036611734ac5d6965de1f749c52ed3bcd41a312f6f5f105cfc4f6c",
+    "body": "0a8fb1016ba0229828b3ae51cb0f6f619a63bf5b5206d00c699b1032de361bc7",
+    "elapsedMs": 7918,
+    "bytes": 118411,
+    "limitChars": 120000,
+    "semantic": "completed",
+    "warmRequests": 0,
+    "graphComplete": false,
+    "bridge": null,
+    "originals": {
+      "delivered": 6,
+      "eligible": 6,
+      "initiallyUnavailable": [
+        "syntax-only-no-output-action"
+      ],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "retainedPriorSourceRows": 1763,
+    "retainedPriorBindings": 1910,
+    "priorSourceRowsDigest": "1ca9501874851bef981fa361da0687668a0781ba0f8bf3a165a662df1517ba72",
+    "priorStatusCount": 26,
+    "actualStatusCount": 26,
+    "processTreePeakKiB": 1570448
+  },
+  {
+    "mode": 1,
+    "wording": "paraphrase",
+    "round": 3,
+    "topic": 3,
+    "publication": "19c591152f2ff0376e3332a937592d5530dfd2abd2584f9e4c4a7853d09d670e",
+    "runtime": "25dc09bca3c83cb4a52eae0684e7a02b4192970634bb971e87db643b8470e1ec",
+    "prompt": "266d17e470036611734ac5d6965de1f749c52ed3bcd41a312f6f5f105cfc4f6c",
+    "body": "0a8fb1016ba0229828b3ae51cb0f6f619a63bf5b5206d00c699b1032de361bc7",
+    "elapsedMs": 7960,
+    "bytes": 118411,
+    "limitChars": 120000,
+    "semantic": "completed",
+    "warmRequests": 0,
+    "graphComplete": false,
+    "bridge": null,
+    "originals": {
+      "delivered": 6,
+      "eligible": 6,
+      "initiallyUnavailable": [
+        "syntax-only-no-output-action"
+      ],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "retainedPriorSourceRows": 1763,
+    "retainedPriorBindings": 1910,
+    "priorSourceRowsDigest": "1ca9501874851bef981fa361da0687668a0781ba0f8bf3a165a662df1517ba72",
+    "priorStatusCount": 26,
+    "actualStatusCount": 26,
+    "processTreePeakKiB": 1542352
+  }
+]
