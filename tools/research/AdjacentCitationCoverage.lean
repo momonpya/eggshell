@@ -1,4 +1,5 @@
 import Eggshell.Sha256
+import Eggshell.SynapseQuotes
 import tools.research.RequiredDelivery
 
 open Lean System Eggshell Eggshell.Synapses Eggshell.Synapses.Extraction Eggshell.Research
@@ -22,13 +23,23 @@ def main (args : List String) : IO Unit := do
   let frozen ← topics.mapM fun topic => IO.ofExcept (topic.getObjValAs? RequiredDelivery.Frozen "items")
   let files := (frozen.flatMap fun f => f.units.flatMap fun u => u.alternatives.filterMap (·.file?)).toList.eraseDups.toArray
   let links := markdownLinks answer
+  let printed := (Quotes.extract answer).filterMap fun q => do
+    let [path,bounds] := q.text.splitOn ":" | none
+    guard (SourceEvidence.safeRelative path && !q.text.contains '\n' && !q.text.contains '\r')
+    let (first,last) ← parseBounds bounds
+    return (path,first,last)
+  let quotedFiles := printed.filterMap fun (path,first,last) => do
+    let #[file] := files.filter (·.relative == path) | none
+    return Range.mk (.file file) first last
   let before := (links.filterMap fun l => citation l.label l.destination files).toArray
   let after := (links.filterMap fun l => citation l.label l.destination files l.adjacent).toArray
   let results := frozen.map fun f => Json.mkObj [
     ("eligible",toJson f.units.size),("anchorOnly",toJson (RequiredDelivery.assess f before)),
-    ("adjacentRanges",toJson (RequiredDelivery.assess f after))]
+    ("adjacentRanges",toJson (RequiredDelivery.assess f after)),
+    ("literalFileCoordinates",toJson (RequiredDelivery.assess f quotedFiles))]
   IO.println (Json.mkObj [("head",inspect.getObjValD "head"),("answerSha256",usage.getObjValD "answerSha256"),
     ("links",toJson links.length),("boundedFileLinks",toJson before.size),
+    ("distinctQuotedCoordinates",toJson printed.toList.eraseDups.length),
     ("expanded",toJson (links.countP fun l =>
       citation l.label l.destination files != citation l.label l.destination files l.adjacent)),
     ("topics",toJson results)]).compress
