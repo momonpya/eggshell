@@ -220,20 +220,60 @@ structure Resolved (registry : Registry) (source : Range) where
   original : rows.all (fun row => Subject.file row.key.file == source.subject &&
     (registry.atoms[row.key]?).any (fun atom => atom.code == row.code)) = true
 
-def Registry.resolve? (registry : Registry) (source : Range) : Option (Resolved registry source) := do
-  let .file file := source.subject | none
-  if !source.valid || registry.atoms.size < source.last+1-source.first then none else do
+def Registry.lookupRow (registry : Registry) (file : File) (number : Nat) : Option StoredRow := do
+  let key := Key.mk file number
+  let atom ← registry.atoms[key]?
+  return {key, code := atom.code, origins := atom.origins.toArray}
+
+theorem Registry.lookupRows_list (registry : Registry) (file : File) (numbers : List Nat)
+    (rows : List StoredRow) (found : numbers.mapM (registry.lookupRow file) = some rows) :
+    rows.map (·.key.line) = numbers ∧ ∀ row ∈ rows, row.key.file = file ∧
+      (registry.atoms[row.key]?).any (fun atom => atom.code == row.code) = true := by
+  induction numbers generalizing rows with
+  | nil => simp_all
+  | cons n ns ih =>
+    cases atKey : registry.atoms[Key.mk file n]? with
+    | none => simp [List.mapM_cons, lookupRow, atKey] at found
+    | some atom =>
+      cases tail : ns.mapM (lookupRow registry file) with
+      | none => simp [List.mapM_cons, lookupRow, atKey, tail] at found
+      | some rs =>
+        simp [List.mapM_cons, lookupRow, atKey, tail] at found
+        subst rows
+        obtain ⟨order, original⟩ := ih rs tail
+        simpa [order, atKey] using original
+
+theorem Registry.lookupRows_sound (registry : Registry) (file : File) (numbers : Array Nat)
+    (rows : Array StoredRow) (found : numbers.mapM (lookupRow registry file) = some rows) :
+    rows.map (·.key.line) = numbers ∧ rows.all (fun row => Subject.file row.key.file == .file file &&
+      (registry.atoms[row.key]?).any (fun atom => atom.code == row.code)) = true := by
+  rw [Array.mapM_eq_mapM_toList] at found
+  cases result : numbers.toList.mapM (lookupRow registry file) with
+  | none => simp [result] at found
+  | some rs =>
+    simp [result] at found
+    subst rows
+    obtain ⟨order, original⟩ := lookupRows_list registry file _ _ result
+    constructor
+    · simpa using congrArg List.toArray order
+    · apply Array.all_eq_true'.mpr
+      intro row member
+      obtain ⟨same, present⟩ := original row (by simpa using member)
+      simp [same, present]
+
+/-- The successful lookup already supplies both the ordered coordinates and
+the original bytes for this immutable registry. Its proofs erase at runtime. -/
+def Registry.resolve? (registry : Registry) (source : Range) : Option (Resolved registry source) :=
+  match subject : source.subject with
+  | .file file => do
+    guard (source.valid && !(registry.atoms.size < source.last+1-source.first))
     let numbers := (Array.range (source.last+1-source.first)).map (source.first+·)
-    let rows ← numbers.mapM fun number => do
-      let key := Key.mk file number
-      let atom ← registry.atoms[key]?
-      return {key,code := atom.code,origins := atom.origins.toArray : StoredRow}
-    if complete : rows.map (·.key.line) = numbers then
-      if original : rows.all (fun row => Subject.file row.key.file == source.subject &&
-          (registry.atoms[row.key]?).any (fun atom => atom.code == row.code)) = true then
-        some ⟨rows,complete,original⟩
-      else none
-    else none
+    match found : numbers.mapM (lookupRow registry file) with
+    | none => none
+    | some rows =>
+      have sound := lookupRows_sound registry file numbers rows found
+      return ⟨rows,sound.1,by simpa [subject] using sound.2⟩
+  | _ => none
 
 theorem resolved_original (resolved : Resolved registry source) (row : StoredRow)
     (member : row ∈ resolved.rows) : Subject.file row.key.file = source.subject ∧
