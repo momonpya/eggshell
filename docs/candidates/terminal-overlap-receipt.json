@@ -1,0 +1,33 @@
+{
+  "accepted": true,
+  "revision": 114,
+  "root": "cf31e485de401db2f4f0ef8c259e12217c72225c7defe354d575ac9ea0faf545",
+  "storedWorkAndOutputExact": 6,
+  "terminalCommands": 6,
+  "terminalOutputsExact": 5,
+  "overlappingTerminalViews": [
+    {
+      "capturedSha256": "62ed52f28d84006d0b4f68a347ffc4f29aed7807d30a16c08de05f12b2824b65",
+      "omittedCaptureBytes": 15672,
+      "overlapBytes": 3616,
+      "reconstructedBytes": 55672,
+      "reconstructedSha256": "239ed9bc4d74ee3bafe5424b676d1484bf681d48e05a69926c75e6b6ed64e936",
+      "streamedSha256": "1ce576a83aec0a31809d256fa4c5ad2afdf6169a47beb750e0ffa5ff0643080c",
+      "streamedSuffixBytes": 39288
+    }
+  ],
+  "eligible": [
+    {
+      "topic": 1,
+      "eligible": 5
+    },
+    {
+      "topic": 2,
+      "eligible": 7
+    },
+    {
+      "topic": 3,
+      "eligible": 5
+    }
+  ]
+}

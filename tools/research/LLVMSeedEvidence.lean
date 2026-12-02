@@ -37,29 +37,74 @@ private def sameNativeAction (action : Option String) (tool : Plugin.ToolEvent) 
       args == Json.mkObj [("command", toJson command)]
   | _, _ => false
 
-/-- Check the host's visible excerpt against the independent terminal output.
-Both visible slices must match exactly and the omitted middle must exist. -/
-private def visibleExcerpt? (terminal captured : String) : Option Nat := do
-  let heading :: lineCount :: "" :: lines := captured.splitOn "\n" | none
+private structure VisibleExcerpt where
+  lines : Nat
+  leading : String
+  trailing : String
+
+private def outputLines (output : String) : Nat :=
+  (output.splitOn "\n").length - (if output.endsWith "\n" then 1 else 0)
+
+private def excerpt? (captured : String) : Option VisibleExcerpt := do
+  let heading :: lineHeader :: "" :: lines := captured.splitOn "\n" | none
   let count ← heading.dropPrefix? "Warning: truncated output (original token count: "
   let total ← (← count.toString.dropSuffix? ")").toString.toNat?
-  let expectedLines := (terminal.splitOn "\n").length - (if terminal.endsWith "\n" then 1 else 0)
-  guard (lineCount == "Total output lines: " ++ toString expectedLines)
+  let lineCount ← (← lineHeader.dropPrefix? "Total output lines: ").toString.toNat?
+  guard (lineHeader == "Total output lines: " ++ toString lineCount)
   let [left,right] := (String.intercalate "\n" lines).splitOn " tokens truncated…" | none
   let amount :: parts := (left.splitOn "…").reverse | none
   let omittedTokens ← amount.toNat?
   let prefixText := String.intercalate "…" parts.reverse
   guard (0 < omittedTokens && omittedTokens < total && !prefixText.isEmpty && !right.isEmpty)
-  guard (terminal.startsWith prefixText && terminal.endsWith right)
-  let visibleBytes := prefixText.utf8ByteSize + right.utf8ByteSize
+  return ⟨lineCount,prefixText,right⟩
+
+/-- Both visible slices must match exactly and the omitted middle must exist. -/
+private def VisibleExcerpt.missingBytes? (excerpt : VisibleExcerpt) (terminal : String) : Option Nat := do
+  guard (outputLines terminal == excerpt.lines &&
+    terminal.startsWith excerpt.leading && terminal.endsWith excerpt.trailing)
+  let visibleBytes := excerpt.leading.utf8ByteSize + excerpt.trailing.utf8ByteSize
   guard (visibleBytes < terminal.utf8ByteSize)
   return terminal.utf8ByteSize - visibleBytes
+
+private def visibleExcerpt? (terminal captured : String) : Option Nat := do
+  (← excerpt? captured).missingBytes? terminal
+
+/-- The host can retain only a terminal suffix while PostToolUse retains a
+head and tail. Join them only at a unique overlap that corroborates a
+complete line as well as the declared line count and both visible slices. -/
+private def overlappingTerminal? (terminal captured : String) : Option (String × Nat × Nat) := do
+  let excerpt ← excerpt? captured
+  let firstPart :: whole :: _ :: _ := terminal.splitOn "\n" | none
+  let anchor := firstPart ++ "\n" ++ whole ++ "\n"
+  let terminalLines := outputLines terminal
+  guard (terminalLines ≤ excerpt.lines && terminal.endsWith excerpt.trailing &&
+    excerpt.trailing.utf8ByteSize < terminal.utf8ByteSize)
+  let missingLines := excerpt.lines - terminalLines
+  let mut previousLines := 0
+  let mut resolved := none
+  for (char, index) in excerpt.leading.toList.zipIdx do
+    if index > 0 && previousLines == missingLines then
+      let overlap := (excerpt.leading.drop index).toString
+      if overlap.startsWith anchor && terminal.startsWith overlap then
+        let joined := (excerpt.leading.take index).toString ++ terminal
+        if let some omitted := excerpt.missingBytes? joined then
+          guard resolved.isNone
+          resolved := some (joined,overlap.utf8ByteSize,omitted)
+    if char == '\n' then previousLines := previousLines + 1
+  resolved
 
 private def sampleExcerpt := "Warning: truncated output (original token count: 9)\nTotal output lines: 2\n\n前…2 tokens truncated…後\n"
 #guard visibleExcerpt? "前中\n段後\n" sampleExcerpt == some 7
 #guard (visibleExcerpt? "別中\n段後\n" sampleExcerpt).isNone
 #guard (visibleExcerpt? "前中\n段外\n" sampleExcerpt).isNone
 #guard (visibleExcerpt? "前中段後\n" sampleExcerpt).isNone
+
+private def sampleOverlap :=
+  "Warning: truncated output (original token count: 9)\nTotal output lines: 5\n\nfirst\npartial\nshared\n…2 tokens truncated…tail\n"
+#guard overlappingTerminal? "partial\nshared\nmissing\ntail\n" sampleOverlap ==
+  some ("first\npartial\nshared\nmissing\ntail\n",15,8)
+#guard (overlappingTerminal? "partial\nwrong\nmissing\ntail\n" sampleOverlap).isNone
+#guard (overlappingTerminal? "partial\nshared\nextra\nmissing\ntail\n" sampleOverlap).isNone
 
 private def terminalOutputs (file : FilePath) (thread turn : String) : IO (Std.HashMap String CommandOutput) := do
   let stream ← IO.FS.Handle.mk file .read
@@ -135,6 +180,7 @@ def main (args : List String) : IO Unit := do
   let mut nativeExact := 0
   let mut terminalSuffixes := 0
   let mut excerpts := #[]
+  let mut overlappingViews := #[]
   let mut emptyCommands := 0
   let mut hookOnly : Array Json := #[]
   let mut hookOnlyOwners : Std.HashSet String := {}
@@ -172,6 +218,19 @@ def main (args : List String) : IO Unit := do
                 excerpts := excerpts.push (Json.mkObj [("useId",toJson id),("terminalSha256",toJson (Sha256.hex text.toUTF8)),
                   ("capturedSha256",toJson (Sha256.hex stored.toUTF8)),("omittedTerminalBytes",toJson omitted)])
               else issues := issues.push s!"stream disagrees with completed output for {id}"
+            else if let some (joined, overlap, omitted) := overlappingTerminal? text stored then
+              let tool : Plugin.ToolEvent := {name, useId := id, input, response}
+              let files ← Plugin.sessionFiles thread
+              let retained ← Plugin.recordedTool? files turn tool
+              if command.succeeded && command.streamed == text && retained.isSome then
+                overlappingViews := overlappingViews.push (Json.mkObj [
+                  ("useId", toJson id), ("streamedSuffixBytes", toJson text.utf8ByteSize),
+                  ("streamedSha256", toJson (Sha256.hex text.toUTF8)),
+                  ("capturedSha256", toJson (Sha256.hex stored.toUTF8)),
+                  ("reconstructedSha256", toJson (Sha256.hex joined.toUTF8)),
+                  ("reconstructedBytes", toJson joined.utf8ByteSize),
+                  ("overlapBytes", toJson overlap), ("omittedCaptureBytes", toJson omitted)])
+              else issues := issues.push s!"overlapping output lacks an exact capture and stream for {id}"
             else issues := issues.push s!"terminal transcript disagrees with captured output for {id}"
           | none =>
             if stored.isEmpty && command.succeeded && command.streamed.isEmpty then emptyCommands := emptyCommands + 1
@@ -219,12 +278,13 @@ def main (args : List String) : IO Unit := do
       ("items",toJson frozen),("bindings",toJson resolved.bindings)])
   require ((← DB.PageMap.pin (root / "work.egg")).head == snapshot.head) "source changed during audit"
   let accepted := (stage.isSome || !terminal.isEmpty) && originalExact == finishes.size &&
-    nativeExact + terminalSuffixes + emptyCommands + excerpts.size + hookOnly.size == terminal.size &&
+    nativeExact + terminalSuffixes + emptyCommands + excerpts.size + overlappingViews.size + hookOnly.size == terminal.size &&
     answerEvents == 1 && savedAnswer && issues.isEmpty
   let report := Json.mkObj [("thread",toJson thread),("turn",toJson turn),("head",toJson snapshot.head),
     ("terminalCommands",toJson terminal.size),("terminalOutputsExact",toJson nativeExact),("starts",toJson starts.size),
     ("terminalStreamedSuffixes",toJson terminalSuffixes),("terminalNullWithEmptyCapture",toJson emptyCommands),
     ("terminalVisibleExcerpts",Json.arr excerpts),
+    ("overlappingTerminalViews",Json.arr overlappingViews),
     ("nonemptyHookReceiptsWithoutTerminalBody",Json.arr hookOnly),
     ("finishes",toJson finishes.size),("storedWorkAndOutputExact",toJson originalExact),("answerEvents",toJson answerEvents),
     ("originalAnswerAndPromptExact",toJson savedAnswer),("issues",toJson issues),("accepted",toJson accepted),
