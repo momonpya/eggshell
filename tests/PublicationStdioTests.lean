@@ -20,10 +20,11 @@ private def test : IO Unit := do
     cmd := (← IO.appPath).toString, args := #["launch-publisher"]
     stdin := .null, stdout := .null, stderr := .piped }
   let errors ← IO.asTask launcher.stderr.readToEnd .dedicated
+  let exit ← IO.asTask launcher.wait .dedicated
   try
-    unless ← waitUntil ((← IO.monoMsNow)+15000) (return (← launcher.tryWait).isSome) do
+    unless ← waitUntil ((← IO.monoMsNow)+15000) (IO.hasFinished exit) do
       throw (IO.userError "publisher launcher failed to exit")
-    unless (← launcher.wait) == 0 do
+    unless (← IO.ofExcept (← IO.wait exit)) == 0 do
       throw (IO.userError "publisher launcher failed")
     let some endpoint ← Client.endpoint? | throw (IO.userError "publisher is absent")
     unless ← waitUntil ((← IO.monoMsNow)+1500) (IO.hasFinished errors) do
@@ -32,8 +33,10 @@ private def test : IO Unit := do
     Client.ready endpoint
     IO.println "launcher exited, stderr reached EOF, publisher still responds"
   finally
-    if (← launcher.tryWait).isNone then launcher.kill
+    unless ← IO.hasFinished exit do launcher.kill
     let _ ← Client.control "shutdown"
+    unless ← waitUntil ((← IO.monoMsNow)+5000) (return (← Client.endpoint?).isNone) do
+      throw (IO.userError "test publisher failed to stop")
 
 def main : List String → IO UInt32
   | ["codex-publication-daemon"] => Service.run
