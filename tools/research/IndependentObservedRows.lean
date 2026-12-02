@@ -568,10 +568,122 @@ private def labelledRoom (db workspace audit : FilePath) (cells : Array FilePath
   check ((← DB.PageMap.pin db).head == s.head) "publication changed"
   return Json.mkObj [("labelledDiagnostic",toJson true),("root",toJson s.head),("cells",toJson results)]
 
+private structure CitedCompletion where
+  completion : Completion
+  citation : String
+
+private def citedOffers (h : History) (records : Array (Array StoredRow)) (p : Layout)
+    (edges : Array Support) : Array CitedCompletion := Id.run do
+  let visible := Std.HashSet.ofArray (p.slots.flatMap (·.seen.toArray))
+  let mut chosen : Std.HashMap String CitedCompletion := {}
+  for rows in records do
+    let some first := rows[0]? | continue
+    let some last := rows.back? | continue
+    let missing := rows.filter (fun r => !visible.contains r.key)
+    if missing.isEmpty then continue
+    let range : Range := ⟨.file first.key.file,first.key.line,last.key.line⟩
+    let name := (toJson range).compress
+    let text := "\n".intercalate (rows.toList.map (·.code))
+    if text.trimAscii.isEmpty then continue
+    for support in edges do
+      unless support.source.contains range do continue
+      let b := support.binding
+      let origin := (b.database,b.owner,b.work,support.read.occurrence)
+      let authorized := fun (row : StoredRow) =>
+        (h.origins.getD row.key #[]).any (fun o => Packet.readOrigin o == origin &&
+          b.first ≤ o.binding.first && o.binding.limit ≤ b.limit)
+      unless missing.all authorized do continue
+      let some slot := p.slots.find? (fun s => s.file == first.key.file && s.allowed.contains origin) | continue
+      let citation := (toJson support.cited).compress
+      let entry : CitedCompletion := ⟨⟨name,text,"",missing,slot.piece⟩,citation⟩
+      if (chosen[name]?).all (fun previous => citation < previous.citation) then
+        chosen := chosen.insert name entry
+  return (chosen.toArray.map Prod.snd).qsort (fun a b => a.completion.tie < b.completion.tie)
+
+private def sweepCitations (ranked : Array CitedCompletion) : Array Completion := Id.run do
+  let mut queues : Std.HashMap String (Array Completion) := {}
+  let mut order := #[]
+  let mut rounds := 0
+  for offer in ranked do
+    unless queues.contains offer.citation do order := order.push offer.citation
+    let queue := (queues.getD offer.citation #[]).push offer.completion
+    rounds := max rounds queue.size
+    queues := queues.insert offer.citation queue
+  let mut result := #[]
+  for round in [:rounds] do
+    for citation in order do
+      if let some entry := (queues.getD citation #[])[round]? then result := result.push entry
+  return result
+
+private def citedRerank (db workspace installation lease audit delta qs : FilePath) (cells : Array FilePath) : IO Json := do
+  let s ← DB.PageMap.pin db
+  let h ← loadHistory s workspace
+  let edges ← IO.ofExcept ((← readJson delta).getObjValAs? (Array Support) "newSupports")
+  check (!edges.isEmpty && edges.all (fun e => e.binding.database == s.head.identity && e.valid)) "foreign citation supports"
+  let records := recordRows h
+  let mut cases := #[]
+  let mut terms := ({} : Std.HashSet String)
+  let mut questions := #[]
+  for cell in cells do
+    let result ← readJson (cell / "result.json")
+    let body ← IO.FS.readFile (cell / "body.txt")
+    let number ← IO.ofExcept (result.getObjValAs? Nat "topic")
+    let question ← IO.FS.readFile (qs / s!"{number}.txt")
+    check (result.getObjValD "sourceRoot" == toJson (s.head.root.map (·.checksum)) &&
+      result.getObjValD "bodySha256" == toJson (Sha256.hex body.toUTF8) &&
+      result.getObjValD "promptSha256" == toJson (Sha256.hex question.toUTF8)) "unmatched input"
+    let layout ← splitPacket body
+    let offers := citedOffers h records layout edges
+    for offer in offers do terms := terms.insert offer.completion.complete
+    cases := cases.push (result,body,layout,offers)
+    questions := questions.push question
+  let passage := fun (v : String) => (⟨0,v.length,v⟩ : RegionSimilarity.Passage)
+  let scored ← RegionSimilarity.score installation lease ((terms.toArray.qsortOrd).map passage) questions
+  let mut prepared := #[]
+  for ((_,_,_,offers),q) in cases.zip questions do
+    let scores := ((scored.getObjValD "byQuery").getObjValD (Sha256.hex q.toUTF8)).getObjValD "scores"
+    let ranked ← offers.mapM fun o => do
+      let v ← IO.ofExcept (scores.getObjVal? (passage o.completion.complete).key >>= SearchProvider.number)
+      check v.isFinite "nonfinite cosine"
+      return (o,v)
+    prepared := prepared.push ((ranked.qsort (fun (a,v) (b,w) =>
+      if v == w then a.completion.tie < b.completion.tie else v > w)).map Prod.fst)
+  let labels ← readJson audit
+  check (labels.getObjValD "accepted" == true && labels.getObjValD "head" == toJson s.head) "invalid freeze"
+  let topics ← IO.ofExcept (labels.getObjValAs? (Array Json) "topics")
+  check (topics.size == cases.size) "incomplete comparison"
+  let mut data := #[]
+  for (((result,body,layout,offers),ranked),topic) in (cases.zip prepared).zip topics do
+    check (result.getObjValD "topic" == topic.getObjValD "topic") "unexpected comparison order"
+    let budget ← IO.ofExcept (result.getObjValAs? Nat "handoffChars")
+    let packed ← packReads body
+    let remaining := budget-packed.length
+    let baseline ← measureBody h s.head.identity body topic
+    let mut outcomes := #[]
+    for (name,order,cap) in [("ceiling",offers.map (·.completion),none),
+      ("cosine",ranked.map (·.completion),some remaining),("byCitation",sweepCitations ranked,some remaining)] do
+      let (body,records,rows) := supplement layout order cap
+      let body ← packReads body
+      let verified ← measureBody h s.head.identity body topic
+      check (cap.all (fun _ => body.length ≤ budget) && verified.missing.all baseline.missing.contains)
+        "added rows changed prior coverage or exceeded budget"
+      outcomes := outcomes.push (Json.mkObj [("arm",toJson name),("records",toJson records),
+        ("rows",toJson rows),("chars",toJson body.length),("coverage",toJson verified),
+        ("sha256",toJson (Sha256.hex body.toUTF8))])
+    data := data.push (Json.mkObj [("topic",topic.getObjValD "topic"),("before",toJson baseline),
+      ("baseSha256",result.getObjValD "bodySha256"),("offers",toJson offers.size),
+      ("heldRoomChars",toJson remaining),("outcomes",toJson outcomes)])
+  check ((← DB.PageMap.pin db).head == s.head) "read-only comparison changed the project"
+  return Json.mkObj [("localModel",scored.getObjValD "model"),("candidatePassages",scored.getObjValD "regions"),
+    ("encoderPrepareMs",scored.getObjValD "prepareMs"),("sourceRoot",toJson (s.head.root.map (·.checksum))),("topics",toJson data)]
+
 end IndependentObservedRows
 
 open IndependentObservedRows in
 def main (args : List String) : IO Unit := do
+  if let "cited-rerank" :: db :: workspace :: install :: lease :: audit :: delta :: qs :: cells := args then
+    IO.println (← citedRerank (.mk db) (.mk workspace) (.mk install) (.mk lease) (.mk audit) (.mk delta) (.mk qs) (cells.toArray.map FilePath.mk)).pretty
+    return
   if let "labelled-room" :: db :: workspace :: audit :: cells := args then
     IO.println (← labelledRoom (.mk db) (.mk workspace) (.mk audit) (cells.toArray.map FilePath.mk)).compress
     return
