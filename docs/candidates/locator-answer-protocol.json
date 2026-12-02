@@ -1,0 +1,87 @@
+{
+  "runtimeRevision": "20d940be",
+  "runtimeSha256": "53adeaf3d42e5683f454ff8e62f01252658f5a466e121c805639b3b84e845087",
+  "answerHarnessSha256": "5edc6330ab9906cbf41361aa0460935b4c6f000c87fd82a05ed08a62f1a2d6b5",
+  "seedAndFollowupPromptSha256": [
+    "1c6b807d6fecb736b89c3270e019d09556e385ed18e256bac98a330f2e9a93c0",
+    "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+    "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+    "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147"
+  ],
+  "sourceCommit": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+  "model": "gpt-5.6-luna",
+  "reasoning": "xhigh",
+  "contexts": 120000,
+  "projectInstructions": "disabled",
+  "maxOneExperimentProcessFamily": true,
+  "commonEnvironment": {
+    "EGGSHELL_OBSERVED_CONTROL": "1",
+    "EGGSHELL_ADJACENT_FIELDS": "1",
+    "EGGSHELL_WORK_AGREEMENT": "requested",
+    "EGGSHELL_FIRST_PACKET_DEPENDENCIES": "preserve",
+    "EGGSHELL_ANCHORED_CITATIONS": "append",
+    "EGGSHELL_OBSERVED_LINE_BINDINGS": "1",
+    "HF_HUB_OFFLINE": "1"
+  },
+  "treatment": {
+    "control": null,
+    "candidate": "pairs",
+    "fresh": "hooks-disabled"
+  },
+  "subjects": [
+    1,
+    2,
+    3,
+    1,
+    2,
+    3
+  ],
+  "repetitions": [
+    {
+      "carrier": "candidate",
+      "orders": [
+        [
+          "candidate",
+          "fresh",
+          "control"
+        ],
+        [
+          "fresh",
+          "control",
+          "candidate"
+        ],
+        [
+          "control",
+          "candidate",
+          "fresh"
+        ]
+      ]
+    },
+    {
+      "carrier": "control",
+      "orders": [
+        [
+          "fresh",
+          "control",
+          "candidate"
+        ],
+        [
+          "control",
+          "candidate",
+          "fresh"
+        ],
+        [
+          "candidate",
+          "fresh",
+          "control"
+        ]
+      ]
+    }
+  ],
+  "metrics": {
+    "evidence": "frozen DB-present originals in actual first body",
+    "timeLimitMs": 30000,
+    "tokens": "inclusive across attempts",
+    "quality": "question-specific blind source review"
+  }
+}
