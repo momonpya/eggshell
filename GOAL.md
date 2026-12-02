@@ -2,11 +2,13 @@
 
 ## 現在地
 
-### 新しいLLVM seedの保存を監査し、題材1の実回答を開始した（2026-12-03）
+### 新しいLLVM seedで題材1の回答比較を完了した（2026-12-03）
 
 原文段落の補完候補を使い、空DBと新規チャットから同じ実行体・gpt-5.6-luna/xhighでseedを取得した。159回のフックはすべて完了し、seed取得は2,926,272総トークン。操作の開始・終了78組、Workと元出力78件、最終回答・質問を保存済みの原文と照合した。出版80を固定してから必要原文を題材ごとに4・7・5件に凍結した。別の3項目はツールの終了出力にも原文が揃っていない。候補検索1,738窓・focus 1,736窓は有効で、準備保留の所有者は0。記憶の準備と監査はローカルで実施した。[seedの保存と索引の監査](https://github.com/momonpya/eggshell/blob/abbdf79c/docs/candidates/locator-answer-seed.json)
 
-1周目の題材1は、同じ実行体で原文補完を切った対照と有効にした候補の事前フックがともに4/4。候補の実回答に配られた本文は事前試行とバイト一致し、8.004秒で4/4件届いた。両周2反復の順番を固定し、同じ段階では対照と候補が同じ保存状態から回答する。比較は補完の効果を測るもので、本体への採用には開発版との照合も必要。80人・複数業務での継続試験は未検証。[最初の実フックの監査](https://github.com/momonpya/eggshell/blob/abbdf79c/docs/candidates/locator-answer-first-hook.json)・[全段階の試験条件](https://github.com/momonpya/eggshell/blob/5f26421c/docs/candidates/locator-answer-protocol.md)
+1周目の題材1は、同じ実行体で原文補完を切った対照と有効にした候補の実フックがともに4/4。対照は8.322秒、候補は8.004秒で、両方とも事前試行と本文がバイト一致した。fresh 3,432,050・対照2,273,877・候補808,630総トークン。候補はこの1回でfresh比76.44%、対照比64.44%少ない。条件名を伏せて原典と照合し、候補のツールチェーン選択と転送引数の説明を確認した。各回答とも組合せの再現はピンしたビルドで未実行。候補の操作25件と回答を保存した出版107を題材2の入力に固定した。[3条件の受領記録](https://github.com/momonpya/eggshell/blob/0b2df6c0/docs/candidates/locator-answer-first-comparison.json)・[回答の原典照合](https://github.com/momonpya/eggshell/blob/0b2df6c0/docs/candidates/locator-answer-first-review.md)
+
+両周2反復の順番を固定し、同じ段階では対照と候補が同じ保存状態から回答する。今回の対照は原文補完だけを切った実行体で、本体への採用には開発版との照合も必要。題材2・3、2周目、80人・複数業務での継続試験は未検証。[全段階の試験条件](https://github.com/momonpya/eggshell/blob/5f26421c/docs/candidates/locator-answer-protocol.md)
 
 ### 固定したLLVMの初回本文で18/18件を配送した（2026-12-03）
 
