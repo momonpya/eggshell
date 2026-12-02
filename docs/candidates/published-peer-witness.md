@@ -1,0 +1,5 @@
+# Published alternatives with a displayed value use
+
+Pin the additive citation arm and its 120,000-character first packet. Vary only whether an observed alternative in the same structural family must have appeared in the packet. Its output-producing call must still have an independent visible use in the same database and fingerprint. Prepare the relationship at publication, restrict original evidence to admitted owners and append a whole verified native interval when its marginal envelope fits. A similar guard never supplies equality. Keep the existing numerical provider, prompts, source, certification and freshness rules fixed.
+
+Use independent first chats, one control and two enabled repetitions on all three questions of the accepted LLVM publications 35 and 72 and diagnostic publication 70. Check actual published stdout against the original source ranges. Compare prior origins and owner status. Keep every miss and any timeout. Evaluate a genuinely held-out interrupted case separately from these historical questions. Candidate adoption still needs matched inclusive answering tokens and quality for the full two-round sequence.
