@@ -1,0 +1,156 @@
+{
+  "cells": [
+    {
+      "addedChars": 809,
+      "addedRows": 13,
+      "base": {
+        "delivered": 2,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "trailing-language-warning"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "bodySha256": "e7006bd40ac8b317c62820711e68df3080a2549f6668645d54ea54fa3aec084f",
+      "budget": 120000,
+      "combinedChars": 120166,
+      "fits": false,
+      "items": [
+        {
+          "addedChars": 495,
+          "names": [
+            "tracked-input-language"
+          ]
+        },
+        {
+          "addedChars": 314,
+          "names": [
+            "trailing-language-warning"
+          ]
+        }
+      ],
+      "packedChars": 118240,
+      "packedSha256": "6b24595ec9dc6bc14c6e8add6b43c8299ff9cb92547b6ee1dbc12117a79330e1",
+      "proposalSha256": "50099285af84b9bb25182c553aa02ae52473131ef1f52aedc7a7c8fc70eb7c06",
+      "result": {
+        "delivered": 4,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "room": 643,
+      "topic": 1
+    },
+    {
+      "addedChars": 495,
+      "addedRows": 8,
+      "base": {
+        "delivered": 6,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "tracked-input-language"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "bodySha256": "90294cd6a435776e6369d253dc54d54563d3194664f4bfdcbbde207a0bbf42b6",
+      "budget": 120000,
+      "combinedChars": 119951,
+      "fits": true,
+      "items": [
+        {
+          "addedChars": 495,
+          "names": [
+            "tracked-input-language"
+          ]
+        }
+      ],
+      "packedChars": 117831,
+      "packedSha256": "34a0fca0558787b8efa07a8ef274df464fdb674abe81e7431ae721d1bca21da1",
+      "proposalSha256": "b6cda4008d7c18027b2bb3c49c12575860d42fea7cd0a222e20bc56f2466bbfb",
+      "result": {
+        "delivered": 7,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "room": 544,
+      "topic": 2
+    },
+    {
+      "addedChars": 129,
+      "addedRows": 2,
+      "base": {
+        "delivered": 6,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "syntax-only-no-output-action"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "bodySha256": "56df14ba658c316327427639582b0ba032f10a97f48753efc6695d5d05828ef4",
+      "budget": 120000,
+      "combinedChars": 119939,
+      "fits": true,
+      "items": [
+        {
+          "addedChars": 129,
+          "names": [
+            "syntax-only-no-output-action"
+          ]
+        }
+      ],
+      "packedChars": 116468,
+      "packedSha256": "c434a09f83d8cd2bec1e3532927a87b688b5d2a7db6f9693af4f87cec8e4dccb",
+      "proposalSha256": "8f0336a4c6a9aeb2cb14c9db92535d71e58af04d251786285b26b096f9e7a465",
+      "result": {
+        "delivered": 7,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "room": 190,
+      "topic": 3
+    }
+  ],
+  "labelledDiagnostic": true,
+  "root": {
+    "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,51,49,55,100,56,102,53,49,50,53,51,53,49,52,99,102,57,50,98,48,97,51,101,102,54,48,101,52,54,52,99,97,97,49,50,99,49,50,56,57,53,55,101,57,57,100,54,54,98,98,48,55,48,50,50,50,101,48,100,49,52,57,99,55]]",
+    "bytes": 63386468,
+    "identity": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+    "revision": 37,
+    "root": {
+      "bytes": 2357,
+      "checksum": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+      "first": "all:0",
+      "height": 3,
+      "last": "workSurfaces:98:0",
+      "offset": 63384111,
+      "rows": 157671
+    }
+  }
+}

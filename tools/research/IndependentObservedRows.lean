@@ -495,10 +495,86 @@ private def marginal (db workspace installation lease audit : FilePath) (cells :
   return Json.mkObj [("root",toJson s.head),("model",scored.getObjValD "model"),("contract",scored.getObjValD "contract"),
     ("passages",scored.getObjValD "regions"),("prepareMs",scored.getObjValD "prepareMs"),("cells",toJson outputs)]
 
+private def packReads (body : String) : IO String := do
+  let p ← splitPacket body
+  let mut pieces := p.pieces
+  for slot in p.slots do
+    let index := slot.piece-1
+    let some piece := pieces[index]? | throw (IO.userError "missing shared header")
+    let first :: reads :: rest := piece.splitOn "\n" | throw (IO.userError "invalid shared header")
+    let packed := ReadOrigins.compact reads
+    check (ReadOrigins.unpack packed == reads) "provenance compression failed to round-trip"
+    pieces := pieces.set! index ("\n".intercalate (first :: packed :: rest))
+  return String.join pieces.toList
+
+/-- Upper-bound diagnosis only. The selector never receives these labels. Insert
+one verified alternative for each missing item into already authorized file frames. -/
+private def labelledRoom (db workspace audit : FilePath) (cells : Array FilePath) : IO Json := do
+  let s ← DB.PageMap.pin db
+  let h ← loadHistory s workspace
+  let labels ← readJson audit
+  check (labels.getObjValD "accepted" == true && labels.getObjValD "head" == toJson s.head) "foreign freeze"
+  let topics ← IO.ofExcept (labels.getObjValAs? (Array Json) "topics")
+  check (topics.size == cells.size) "missing cell"
+  let mut results := #[]
+  for (topic,cell) in topics.zip cells do
+    let result ← readJson (cell / "result.json")
+    let body ← IO.FS.readFile (cell / "body.txt")
+    check (topic.getObjValD "topic" == result.getObjValD "topic" && result.getObjValD "sourceRoot" ==
+      toJson (s.head.root.map (·.checksum)) && result.getObjValD "bodySha256" == toJson (Sha256.hex body.toUTF8)) "unmatched packet"
+    let layout ← splitPacket body
+    let base ← measureBody h s.head.identity body topic
+    let inputs ← IO.ofExcept (topic.getObjValAs? (Array Json) "bindings")
+    let mut order := #[]
+    let mut costs := #[]
+    for item in base.missing do
+      let mut best : Option (Nat × Array Completion) := none
+      for b in inputs do
+        unless item.contains (← IO.ofExcept (b.getObjValAs? String "name")) do continue
+        let f ← IO.ofExcept (b.getObjValAs? Synapses.File "file")
+        let lo ← IO.ofExcept (b.getObjValAs? Nat "referenceFirst")
+        let hi ← IO.ofExcept (b.getObjValAs? Nat "referenceLast")
+        let mut rows := #[]
+        let mut valid := true
+        for line in [lo:hi+1] do
+          let k := Key.mk f line
+          let origins := h.origins.getD k #[]
+          let supports := fun (slot : SourceSlot) => slot.file == f &&
+            origins.any (fun o => slot.allowed.contains (Packet.readOrigin o))
+          if layout.slots.any (fun slot => slot.seen.contains k && supports slot) then continue
+          let some saved := h.rows[k]? | valid := false; break
+          let some dest := layout.slots.find? supports | valid := false; break
+          rows := rows.push (⟨"","","",#[saved],dest.piece⟩ : Completion)
+        unless valid do continue
+        let (proposal,_,_) := supplement layout rows none
+        let measure ← measureBody h s.head.identity proposal topic
+        unless !measure.missing.contains item && measure.missing.all base.missing.contains do continue
+        let n := proposal.length-body.length
+        if best.all (fun prior => n < prior.1) then best := some (n,rows)
+      if let some (n,rows) := best then
+        order := order ++ rows
+        costs := costs.push (Json.mkObj [("names",toJson item),("addedChars",toJson n)])
+    let (proposal,_,added) := supplement layout order none
+    let coverage ← measureBody h s.head.identity proposal topic
+    let packed ← packReads proposal
+    let packedCoverage ← measureBody h s.head.identity packed topic
+    check (toJson packedCoverage == toJson coverage) "compact headers changed verified original coverage"
+    let budget ← IO.ofExcept (result.getObjValAs? Nat "handoffChars")
+    let room := budget-body.length
+    results := results.push (Json.mkObj [("topic",topic.getObjValD "topic"),("bodySha256",result.getObjValD "bodySha256"),
+      ("budget",toJson budget),("base",toJson base),("room",toJson room),("items",toJson costs),("addedRows",toJson added),
+      ("addedChars",toJson (proposal.length-body.length)),("combinedChars",toJson proposal.length),("packedChars",toJson packed.length),("packedSha256",toJson (Sha256.hex packed.toUTF8)),
+      ("fits",toJson (decide (proposal.length ≤ budget))),("result",toJson coverage),("proposalSha256",toJson (Sha256.hex proposal.toUTF8))])
+  check ((← DB.PageMap.pin db).head == s.head) "publication changed"
+  return Json.mkObj [("labelledDiagnostic",toJson true),("root",toJson s.head),("cells",toJson results)]
+
 end IndependentObservedRows
 
 open IndependentObservedRows in
 def main (args : List String) : IO Unit := do
+  if let "labelled-room" :: db :: workspace :: audit :: cells := args then
+    IO.println (← labelledRoom (.mk db) (.mk workspace) (.mk audit) (cells.toArray.map FilePath.mk)).compress
+    return
   if let "marginal" :: db :: workspace :: installation :: lease :: audit :: cells := args then
     IO.println (← marginal (.mk db) (.mk workspace) (.mk installation) (.mk lease) (.mk audit) (cells.toArray.map FilePath.mk)).compress
     return
