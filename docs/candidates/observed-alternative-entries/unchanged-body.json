@@ -1,0 +1,151 @@
+[
+  {
+    "publication": 72,
+    "wording": "original",
+    "topic": 1,
+    "prior": "e33ed25e2ce3d5a73f1783a1ec3b0216ce203d255ff415da34e4912a8845f34e",
+    "body": "a7b7973bba2db8de60933d0b4d679df75f2ead6f640152890fe5bc0c796e9e22",
+    "originalLinesAdded": [
+      [
+        "clang/lib/Driver/Driver.cpp",
+        7138
+      ],
+      [
+        "clang/lib/Driver/Driver.cpp",
+        7245
+      ],
+      [
+        "clang/lib/Driver/Driver.cpp",
+        7246
+      ],
+      [
+        "clang/lib/Driver/Driver.cpp",
+        7247
+      ],
+      [
+        "clang/lib/Driver/Driver.cpp",
+        7248
+      ],
+      [
+        "clang/lib/Driver/Driver.cpp",
+        7249
+      ],
+      [
+        "clang/lib/Driver/Driver.cpp",
+        7250
+      ],
+      [
+        "clang/lib/Driver/Driver.cpp",
+        7251
+      ],
+      [
+        "clang/lib/Driver/Driver.cpp",
+        7252
+      ],
+      [
+        "clang/lib/Driver/Driver.cpp",
+        7280
+      ],
+      [
+        "clang/lib/Driver/Driver.cpp",
+        7300
+      ],
+      [
+        "clang/lib/Driver/Driver.cpp",
+        7301
+      ],
+      [
+        "clang/lib/Driver/Driver.cpp",
+        7302
+      ]
+    ]
+  },
+  {
+    "publication": 72,
+    "wording": "original",
+    "topic": 2,
+    "prior": "3bd73f43f86e313949d88dc0459fcbf6ce12fb3236692a2b8b37ef92a2f6f40d",
+    "body": "3bd73f43f86e313949d88dc0459fcbf6ce12fb3236692a2b8b37ef92a2f6f40d",
+    "originalLinesAdded": []
+  },
+  {
+    "publication": 72,
+    "wording": "original",
+    "topic": 3,
+    "prior": "affba6955393ef5b0bc5c2c6b43d107fd7acc19c14ab5694086802d6ae02e3f6",
+    "body": "affba6955393ef5b0bc5c2c6b43d107fd7acc19c14ab5694086802d6ae02e3f6",
+    "originalLinesAdded": []
+  },
+  {
+    "publication": 72,
+    "wording": "paraphrase",
+    "topic": 1,
+    "prior": "355c56c13f1cc46213f0c9b9b3685ad454d8de5d82423055dffd96043d3515ba",
+    "body": "355c56c13f1cc46213f0c9b9b3685ad454d8de5d82423055dffd96043d3515ba",
+    "originalLinesAdded": []
+  },
+  {
+    "publication": 72,
+    "wording": "paraphrase",
+    "topic": 2,
+    "prior": "ffa9c84f528dac497fe716016583b77fbdbf2935e6c0c282d65b86283b066ea4",
+    "body": "ffa9c84f528dac497fe716016583b77fbdbf2935e6c0c282d65b86283b066ea4",
+    "originalLinesAdded": []
+  },
+  {
+    "publication": 72,
+    "wording": "paraphrase",
+    "topic": 3,
+    "prior": "79f5acf39675d277d92d90c7e9c85e2f9e6af49d4aa950f81134cae76d1787f9",
+    "body": "79f5acf39675d277d92d90c7e9c85e2f9e6af49d4aa950f81134cae76d1787f9",
+    "originalLinesAdded": []
+  },
+  {
+    "publication": 30,
+    "wording": "original",
+    "topic": 1,
+    "prior": "2100c3e23af40052577cf2a8504aae7f81194a8624b7668a357f2b0e66a02e69",
+    "body": "2100c3e23af40052577cf2a8504aae7f81194a8624b7668a357f2b0e66a02e69",
+    "originalLinesAdded": []
+  },
+  {
+    "publication": 30,
+    "wording": "original",
+    "topic": 2,
+    "prior": "bc86cab558e1caab3ff1692099d069f94add0f71eb0df81143da1679b405d0eb",
+    "body": "bc86cab558e1caab3ff1692099d069f94add0f71eb0df81143da1679b405d0eb",
+    "originalLinesAdded": []
+  },
+  {
+    "publication": 30,
+    "wording": "original",
+    "topic": 3,
+    "prior": "375fdccabaca12f8d90a167b8e5d94c8be7fb5ba7a40d1c4ae34fe6b5fe8874a",
+    "body": "375fdccabaca12f8d90a167b8e5d94c8be7fb5ba7a40d1c4ae34fe6b5fe8874a",
+    "originalLinesAdded": []
+  },
+  {
+    "publication": 30,
+    "wording": "paraphrase",
+    "topic": 1,
+    "prior": "124946b6c82e39330481bc2d4acc059c2a3fc72dfc6c19f41da17861ad2f53c2",
+    "body": "124946b6c82e39330481bc2d4acc059c2a3fc72dfc6c19f41da17861ad2f53c2",
+    "originalLinesAdded": []
+  },
+  {
+    "publication": 30,
+    "wording": "paraphrase",
+    "topic": 2,
+    "prior": "29d5f136072715b7fa7eefb7ea27c1e829a384f6d662d62183431478783d90a6",
+    "body": "29d5f136072715b7fa7eefb7ea27c1e829a384f6d662d62183431478783d90a6",
+    "originalLinesAdded": []
+  },
+  {
+    "publication": 30,
+    "wording": "paraphrase",
+    "topic": 3,
+    "prior": "f9901d96f3e57c26609db4081c8dcc5ee101a22ec251bf23229bf587ad4bb12f",
+    "body": "f9901d96f3e57c26609db4081c8dcc5ee101a22ec251bf23229bf587ad4bb12f",
+    "originalLinesAdded": []
+  }
+]
