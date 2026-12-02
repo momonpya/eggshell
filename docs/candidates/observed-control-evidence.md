@@ -15,3 +15,16 @@ For live checks, publish the deduplicated intervals by owner on a clone of the s
 Publication 58 passed all nine first-hook checks. The reference delivered 3/4, 6/7 and 6/7. Both enabled repetitions delivered 4/4, 7/7 and 7/7 from the same warm DB, in 7.800–9.896 seconds. Their stdout contained 116,592, 112,113 and 113,542 UTF-8 bytes respectively, below the corresponding reference sizes of 119,896, 116,831 and 117,602 bytes. An independent decoder compared every previous shared-source row and its full origin list, native intervals and source freshness across each of the six pairs. All were retained. These hooks issued zero warm requests and used no answering model. [Per-reader bodies by digest, source coverage and elapsed time](observed-control-evidence.jsonl)
 
 Preparation for the separate completed snapshot exposed an unnamed lambda call operator. Clang located its body opening after its own parameter, outside the accepted named-entry geometry. Exclude lambda closure methods when querying for externally named calls. The direct-return matcher still covers returns in their original source. A failed optional index open is recorded independently of ordinary synaptic search. Repeat the complete live cohort on the resulting fixed binary. For the prospective answering experiment, acquire one independent seed on that binary under the existing five-million-inclusive-token ceiling. Reuse the pinned answering protocol, count any incomplete acquisition separately, and freeze availability before opening follow-up packets.
+
+## Fixed runtime on two publications
+
+The binary with the closure correction repeated the full comparison on the two predeclared snapshots. Each candidate cell is an independent new chat on the same publication as its control. Coverage counts source-confirmed original lines in the actual first packet.
+
+| Publication | Arm | Topic 1 | Topic 2 | Topic 3 | Elapsed per first hook |
+| --- | --- | --- | --- | --- | --- |
+| Interrupted 58 | Control | 3/4 | 6/7 | 6/7 | 8.080–9.706 s |
+| Interrupted 58 | Candidate, two repetitions | 4/4 | 7/7 | 7/7 | 8.122–9.951 s |
+| Completed 35 | Control | 5/5 | 7/7 | 6/6 | 8.650–9.153 s |
+| Completed 35 | Candidate, two repetitions | 5/5 | 7/7 | 6/6 | 8.647–9.202 s |
+
+All twelve candidate receipts retained the control's native source intervals, shared rows and source decisions. Semantic retrieval completed in every cell with zero warm requests. A barrier released ten independent warmed readers of publication 35. All ten completed semantic search and returned their complete source-confirmed evidence, 59/59 repeated items, in 15.011–16.779 seconds. The guarded process tree peaked at 3,993,520 KiB. The ten requests repeated the same three topics. This workload exceeded the desired few seconds. These results measure first-packet delivery. They do not measure answering tokens, preparation cost per publication or capacity for eighty concurrent staff.
