@@ -18,6 +18,7 @@ public import tools.BudgetPlan
 public import tools.SharedCoverage
 public import tools.DeferredCoverage
 public import Eggshell.CanonicalSourceRecords
+public import Eggshell.AdjacentFields
 public import tools.ClosedCoverage
 public import tools.FocusWindows
 public import tools.SourceWindow
@@ -7813,6 +7814,61 @@ def withAlternativeEntries (source : IndexedContext) (base : Handoff) (delivered
     ("included",toJson included),("fitted",toJson result.isSome)])
   return result.getD base
 
+/-- Only inspect holes next to currently visible source. Native registry lookup
+is scoped to the anchor DB. Each added row keeps an already-present read origin. -/
+def withAdjacentFields (source : IndexedContext) (base : Handoff) (delivered : List String)
+    (chars bytes : Nat) : IO Handoff := do
+  let some packet := base.packet | return base
+  if base.completed != 0 || base.blocksCurrent || base.controlDeltaChars != 0 then return base
+  let visible := Std.HashSet.ofArray (packet.sharedRows.map (·.key))
+  let ack := Std.HashSet.ofList delivered
+  let parts := packet.parts.toArray
+  let mut candidates := #[]
+  for db in source.synaptic do
+    let some cache := db.canonical | continue
+    for (part,p) in parts.zipIdx do
+      let some shared := part.shared | continue
+      for (anchor,i) in shared.rows.zipIdx do
+        for line in [anchor.key.line-1,anchor.key.line+1] do
+          let key := {anchor.key with line}
+          if line == 0 || visible.contains key then continue
+          let members := anchor.origins.filter (fun o => o.binding.database == db.source.head.identity)
+          if members.isEmpty then continue
+          let some row := Synapses.CanonicalSource.AdjacentFields.neighbour? cache.registry {anchor with origins := members} line | continue
+          if ack.contains (Synapses.CanonicalSource.Delivery.rowKey row.key) then continue
+          let text := Synapses.CanonicalSource.Packet.rowText row
+          let tie := (toJson (row.key,p,i)).compress
+          candidates := candidates.push (text.length,tie,text.utf8ByteSize,p,i,decide (line < anchor.key.line),row)
+  if candidates.isEmpty then return base
+  let reserve := ownerStatusReserve (base.sourceUses.map (·.owner)) base.ownerStatusFormat
+  let mut used := (base.text.length+reserve.1+sourceStatusReserve,base.text.utf8ByteSize+reserve.2+sourceStatusByteReserve)
+  let mut claimed := visible
+  let mut inserts : Std.HashMap (Nat × Nat × Bool) Synapses.CanonicalSource.StoredRow := {}
+  let mut changed : Std.HashSet Nat := {}
+  for (cost,_,size,p,i,before,row) in candidates.qsort (fun a b => a.1 < b.1 || (a.1 == b.1 && a.2.1 < b.2.1)) do
+    if claimed.contains row.key || used.1+cost > chars || used.2+size > bytes then continue
+    claimed := claimed.insert row.key
+    used := (used.1+cost,used.2+size)
+    inserts := inserts.insert (p,i,before) row
+    changed := changed.insert p
+  if inserts.isEmpty then return base
+  let revised := parts.zipIdx.map fun (part,p) => Id.run do
+    unless changed.contains p do return part
+    let some shared := part.shared | return part
+    let rows := shared.rows.zipIdx.flatMap fun (row,i) =>
+      ((inserts[(p,i,true)]?).toArray.push row) ++ (inserts[(p,i,false)]?).toArray
+    let shared := {shared with rows}
+    return {part with shared := some shared,text := shared.render,keys := shared.keys}
+  let next := {packet with parts := revised.toList}
+  let out := {base with packet := some next,text := next.render}
+  if out.text.length+reserve.1+sourceStatusReserve > chars ||
+      out.text.utf8ByteSize+reserve.2+sourceStatusByteReserve > bytes then return base
+  let some checked := out.reconcileDelivery delivered chars bytes | return base
+  if checked.handoff.text != out.text then return base
+  Receipt.observe source.receipt "adjacent-fields" (Json.mkObj [
+    ("matched",toJson candidates.size),("inserted",toJson inserts.size)])
+  return checked.handoff
+
 structure ObservedDefinitionPart where
   file : Synapses.File
   name : String
@@ -9081,6 +9137,8 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
         Receipt.observe source.receipt "observed-control" (Json.mkObj [("error",toJson error.toString)])
         pure prior
     else pure rendered
+  let rendered ← if advisoryOnly && independentSourceRows && (← IO.getEnv "EGGSHELL_ADJACENT_FIELDS") == some "1" then
+    rendered.mapM (fun prior => withAdjacentFields source prior delivered chars bytes) else pure rendered
   if let some audit := rendered.bind (·.sourceSelectionAudit) then
     Receipt.observe source.receipt "source-selection" audit
   let rendered := rendered.map fun handoff => {handoff with synapticComplete := synaptic.complete,sourceSelectionAudit := none}
