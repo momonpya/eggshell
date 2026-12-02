@@ -1,0 +1,302 @@
+[
+  {
+    "publication": 72,
+    "wording": "original",
+    "topic": 1,
+    "prompt": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+    "sourceRoot": "6d63cc522ae2701905d82dca6704aa154f72df7d03560eed9fcc04b26165b6e5",
+    "controlRuntime": "3d224745efb088683e0d23282eb3455aede9909097dd06d6a705b75641651013",
+    "candidateRuntime": "5bc0a8801e2681610d8f2ee9db5dffd7457f372c88a0bdf6fbee6c60c2c90e25",
+    "controlBody": "a7b7973bba2db8de60933d0b4d679df75f2ead6f640152890fe5bc0c796e9e22",
+    "candidateBody": "a7b7973bba2db8de60933d0b4d679df75f2ead6f640152890fe5bc0c796e9e22",
+    "controlMs": 10717,
+    "candidateMs": 10582,
+    "controlCoverage": [
+      2,
+      2
+    ],
+    "coverage": [
+      2,
+      2
+    ],
+    "controlMissing": [],
+    "missing": []
+  },
+  {
+    "publication": 72,
+    "wording": "original",
+    "topic": 2,
+    "prompt": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+    "sourceRoot": "6d63cc522ae2701905d82dca6704aa154f72df7d03560eed9fcc04b26165b6e5",
+    "controlRuntime": "3d224745efb088683e0d23282eb3455aede9909097dd06d6a705b75641651013",
+    "candidateRuntime": "5bc0a8801e2681610d8f2ee9db5dffd7457f372c88a0bdf6fbee6c60c2c90e25",
+    "controlBody": "3bd73f43f86e313949d88dc0459fcbf6ce12fb3236692a2b8b37ef92a2f6f40d",
+    "candidateBody": "3bd73f43f86e313949d88dc0459fcbf6ce12fb3236692a2b8b37ef92a2f6f40d",
+    "controlMs": 9546,
+    "candidateMs": 9245,
+    "controlCoverage": [
+      5,
+      5
+    ],
+    "coverage": [
+      5,
+      5
+    ],
+    "controlMissing": [],
+    "missing": []
+  },
+  {
+    "publication": 72,
+    "wording": "original",
+    "topic": 3,
+    "prompt": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+    "sourceRoot": "6d63cc522ae2701905d82dca6704aa154f72df7d03560eed9fcc04b26165b6e5",
+    "controlRuntime": "3d224745efb088683e0d23282eb3455aede9909097dd06d6a705b75641651013",
+    "candidateRuntime": "5bc0a8801e2681610d8f2ee9db5dffd7457f372c88a0bdf6fbee6c60c2c90e25",
+    "controlBody": "affba6955393ef5b0bc5c2c6b43d107fd7acc19c14ab5694086802d6ae02e3f6",
+    "candidateBody": "affba6955393ef5b0bc5c2c6b43d107fd7acc19c14ab5694086802d6ae02e3f6",
+    "controlMs": 10350,
+    "candidateMs": 9900,
+    "controlCoverage": [
+      4,
+      4
+    ],
+    "coverage": [
+      4,
+      4
+    ],
+    "controlMissing": [],
+    "missing": []
+  },
+  {
+    "publication": 72,
+    "wording": "paraphrase",
+    "topic": 1,
+    "prompt": "1d80081a74ed89edbd2b6572d28a6750f846addf12fe00535585656600a74112",
+    "sourceRoot": "6d63cc522ae2701905d82dca6704aa154f72df7d03560eed9fcc04b26165b6e5",
+    "controlRuntime": "3d224745efb088683e0d23282eb3455aede9909097dd06d6a705b75641651013",
+    "candidateRuntime": "5bc0a8801e2681610d8f2ee9db5dffd7457f372c88a0bdf6fbee6c60c2c90e25",
+    "controlBody": "355c56c13f1cc46213f0c9b9b3685ad454d8de5d82423055dffd96043d3515ba",
+    "candidateBody": "355c56c13f1cc46213f0c9b9b3685ad454d8de5d82423055dffd96043d3515ba",
+    "controlMs": 10511,
+    "candidateMs": 10367,
+    "controlCoverage": [
+      2,
+      2
+    ],
+    "coverage": [
+      2,
+      2
+    ],
+    "controlMissing": [],
+    "missing": []
+  },
+  {
+    "publication": 72,
+    "wording": "paraphrase",
+    "topic": 2,
+    "prompt": "8f3e2325b4c554eba0a8ab01e58c3e0eb034dd6809eebeada77ce8a06904d53f",
+    "sourceRoot": "6d63cc522ae2701905d82dca6704aa154f72df7d03560eed9fcc04b26165b6e5",
+    "controlRuntime": "3d224745efb088683e0d23282eb3455aede9909097dd06d6a705b75641651013",
+    "candidateRuntime": "5bc0a8801e2681610d8f2ee9db5dffd7457f372c88a0bdf6fbee6c60c2c90e25",
+    "controlBody": "ffa9c84f528dac497fe716016583b77fbdbf2935e6c0c282d65b86283b066ea4",
+    "candidateBody": "ffa9c84f528dac497fe716016583b77fbdbf2935e6c0c282d65b86283b066ea4",
+    "controlMs": 9758,
+    "candidateMs": 9617,
+    "controlCoverage": [
+      4,
+      5
+    ],
+    "coverage": [
+      4,
+      5
+    ],
+    "controlMissing": [
+      [
+        "complete-hlsl-branch-scope"
+      ]
+    ],
+    "missing": [
+      [
+        "complete-hlsl-branch-scope"
+      ]
+    ]
+  },
+  {
+    "publication": 72,
+    "wording": "paraphrase",
+    "topic": 3,
+    "prompt": "266d17e470036611734ac5d6965de1f749c52ed3bcd41a312f6f5f105cfc4f6c",
+    "sourceRoot": "6d63cc522ae2701905d82dca6704aa154f72df7d03560eed9fcc04b26165b6e5",
+    "controlRuntime": "3d224745efb088683e0d23282eb3455aede9909097dd06d6a705b75641651013",
+    "candidateRuntime": "5bc0a8801e2681610d8f2ee9db5dffd7457f372c88a0bdf6fbee6c60c2c90e25",
+    "controlBody": "79f5acf39675d277d92d90c7e9c85e2f9e6af49d4aa950f81134cae76d1787f9",
+    "candidateBody": "79f5acf39675d277d92d90c7e9c85e2f9e6af49d4aa950f81134cae76d1787f9",
+    "controlMs": 10225,
+    "candidateMs": 10164,
+    "controlCoverage": [
+      3,
+      4
+    ],
+    "coverage": [
+      3,
+      4
+    ],
+    "controlMissing": [
+      [
+        "syntax-only-compile-cutoff"
+      ]
+    ],
+    "missing": [
+      [
+        "syntax-only-compile-cutoff"
+      ]
+    ]
+  },
+  {
+    "publication": 30,
+    "wording": "original",
+    "topic": 1,
+    "prompt": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+    "sourceRoot": "3286ff9c1b9cc9e2f0cd5949002c64c58e2f8f8a06f6813e3357c7363a408a92",
+    "controlRuntime": "3d224745efb088683e0d23282eb3455aede9909097dd06d6a705b75641651013",
+    "candidateRuntime": "5bc0a8801e2681610d8f2ee9db5dffd7457f372c88a0bdf6fbee6c60c2c90e25",
+    "controlBody": "2100c3e23af40052577cf2a8504aae7f81194a8624b7668a357f2b0e66a02e69",
+    "candidateBody": "2100c3e23af40052577cf2a8504aae7f81194a8624b7668a357f2b0e66a02e69",
+    "controlMs": 10138,
+    "candidateMs": 10122,
+    "controlCoverage": [
+      5,
+      5
+    ],
+    "coverage": [
+      5,
+      5
+    ],
+    "controlMissing": [],
+    "missing": []
+  },
+  {
+    "publication": 30,
+    "wording": "original",
+    "topic": 2,
+    "prompt": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+    "sourceRoot": "3286ff9c1b9cc9e2f0cd5949002c64c58e2f8f8a06f6813e3357c7363a408a92",
+    "controlRuntime": "3d224745efb088683e0d23282eb3455aede9909097dd06d6a705b75641651013",
+    "candidateRuntime": "5bc0a8801e2681610d8f2ee9db5dffd7457f372c88a0bdf6fbee6c60c2c90e25",
+    "controlBody": "bc86cab558e1caab3ff1692099d069f94add0f71eb0df81143da1679b405d0eb",
+    "candidateBody": "bc86cab558e1caab3ff1692099d069f94add0f71eb0df81143da1679b405d0eb",
+    "controlMs": 8706,
+    "candidateMs": 8546,
+    "controlCoverage": [
+      7,
+      7
+    ],
+    "coverage": [
+      7,
+      7
+    ],
+    "controlMissing": [],
+    "missing": []
+  },
+  {
+    "publication": 30,
+    "wording": "original",
+    "topic": 3,
+    "prompt": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+    "sourceRoot": "3286ff9c1b9cc9e2f0cd5949002c64c58e2f8f8a06f6813e3357c7363a408a92",
+    "controlRuntime": "3d224745efb088683e0d23282eb3455aede9909097dd06d6a705b75641651013",
+    "candidateRuntime": "5bc0a8801e2681610d8f2ee9db5dffd7457f372c88a0bdf6fbee6c60c2c90e25",
+    "controlBody": "375fdccabaca12f8d90a167b8e5d94c8be7fb5ba7a40d1c4ae34fe6b5fe8874a",
+    "candidateBody": "375fdccabaca12f8d90a167b8e5d94c8be7fb5ba7a40d1c4ae34fe6b5fe8874a",
+    "controlMs": 9269,
+    "candidateMs": 9209,
+    "controlCoverage": [
+      6,
+      6
+    ],
+    "coverage": [
+      6,
+      6
+    ],
+    "controlMissing": [],
+    "missing": []
+  },
+  {
+    "publication": 30,
+    "wording": "paraphrase",
+    "topic": 1,
+    "prompt": "1d80081a74ed89edbd2b6572d28a6750f846addf12fe00535585656600a74112",
+    "sourceRoot": "3286ff9c1b9cc9e2f0cd5949002c64c58e2f8f8a06f6813e3357c7363a408a92",
+    "controlRuntime": "3d224745efb088683e0d23282eb3455aede9909097dd06d6a705b75641651013",
+    "candidateRuntime": "5bc0a8801e2681610d8f2ee9db5dffd7457f372c88a0bdf6fbee6c60c2c90e25",
+    "controlBody": "124946b6c82e39330481bc2d4acc059c2a3fc72dfc6c19f41da17861ad2f53c2",
+    "candidateBody": "124946b6c82e39330481bc2d4acc059c2a3fc72dfc6c19f41da17861ad2f53c2",
+    "controlMs": 10279,
+    "candidateMs": 10173,
+    "controlCoverage": [
+      5,
+      5
+    ],
+    "coverage": [
+      5,
+      5
+    ],
+    "controlMissing": [],
+    "missing": []
+  },
+  {
+    "publication": 30,
+    "wording": "paraphrase",
+    "topic": 2,
+    "prompt": "8f3e2325b4c554eba0a8ab01e58c3e0eb034dd6809eebeada77ce8a06904d53f",
+    "sourceRoot": "3286ff9c1b9cc9e2f0cd5949002c64c58e2f8f8a06f6813e3357c7363a408a92",
+    "controlRuntime": "3d224745efb088683e0d23282eb3455aede9909097dd06d6a705b75641651013",
+    "candidateRuntime": "5bc0a8801e2681610d8f2ee9db5dffd7457f372c88a0bdf6fbee6c60c2c90e25",
+    "controlBody": "29d5f136072715b7fa7eefb7ea27c1e829a384f6d662d62183431478783d90a6",
+    "candidateBody": "29d5f136072715b7fa7eefb7ea27c1e829a384f6d662d62183431478783d90a6",
+    "controlMs": 8724,
+    "candidateMs": 8668,
+    "controlCoverage": [
+      7,
+      7
+    ],
+    "coverage": [
+      7,
+      7
+    ],
+    "controlMissing": [],
+    "missing": []
+  },
+  {
+    "publication": 30,
+    "wording": "paraphrase",
+    "topic": 3,
+    "prompt": "266d17e470036611734ac5d6965de1f749c52ed3bcd41a312f6f5f105cfc4f6c",
+    "sourceRoot": "3286ff9c1b9cc9e2f0cd5949002c64c58e2f8f8a06f6813e3357c7363a408a92",
+    "controlRuntime": "3d224745efb088683e0d23282eb3455aede9909097dd06d6a705b75641651013",
+    "candidateRuntime": "5bc0a8801e2681610d8f2ee9db5dffd7457f372c88a0bdf6fbee6c60c2c90e25",
+    "controlBody": "f9901d96f3e57c26609db4081c8dcc5ee101a22ec251bf23229bf587ad4bb12f",
+    "candidateBody": "f9901d96f3e57c26609db4081c8dcc5ee101a22ec251bf23229bf587ad4bb12f",
+    "controlMs": 9513,
+    "candidateMs": 9202,
+    "controlCoverage": [
+      5,
+      6
+    ],
+    "coverage": [
+      5,
+      6
+    ],
+    "controlMissing": [
+      [
+        "frontend-job-construction"
+      ]
+    ],
+    "missing": [
+      [
+        "frontend-job-construction"
+      ]
+    ]
+  }
+]
