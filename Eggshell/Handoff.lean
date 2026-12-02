@@ -157,6 +157,8 @@ structure DeliveryFrame where
   text : String
   /-- Empty for request policy; otherwise only live evidence owners admit it. -/
   owners : List String := []
+  /-- Selected coordinates only. The larger source inventory is separate. -/
+  omitted : Array Synapses.Range := #[]
   deriving ToJson, FromJson
 
 structure DeliveryPacket where
@@ -6174,6 +6176,12 @@ structure Entry where
   last : Nat
   bindings : List Binding
 
+def Entry.sourceRange? (entry : Entry) : Option Synapses.Range := do
+  let content ← entry.file.content
+  let file : Synapses.File := ⟨entry.file.relative,content.root,content.bytes⟩
+  let range := Synapses.Range.mk file entry.first entry.last
+  if range.valid then some range else none
+
 /-- Never attribute anonymous multi-file line numbers to an arbitrary file.
 Only one unambiguous recorded content fingerprint can locate these rows. -/
 def locatedRows (family : Family) : List (SourceEvidence.File × Nat × Nat × Nat) := Id.run do
@@ -6754,12 +6762,13 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     let visible := visibleFor fittedSlices
     let newlyCovered := checkpointed.filter (graphVisibleFor fittedSlices)
     let visibleSupport := supportFor fittedSlices
-    let remainingLocations := SharedRangeAdapter.RangeLocators.render
-      (SharedRangeAdapter.RangeLocators.remaining locations fittedSlices) true ++
+    let omittedLocations := SharedRangeAdapter.RangeLocators.remaining locations fittedSlices
+    let remainingLocations := SharedRangeAdapter.RangeLocators.render omittedLocations true ++
       Synapses.CanonicalSource.Delivery.renderLocators locationRanges true
     let frames := (framesFor fittedSlices).filter (·.key != locationKey)
+    let omitted := omittedLocations.toArray.filterMap SharedRangeAdapter.RangeLocators.Entry.sourceRange?
     let frames := frames ++ if remainingLocations.isEmpty then [] else
-      [{locationFrame with text := remainingLocations}]
+      [{locationFrame with text := remainingLocations, omitted}]
     let header := "".intercalate (frames.map (·.text))
     let deliveredNow :=
       (fittedKeys ++ newlyCovered.map deliveryKey).eraseDups
@@ -7868,6 +7877,111 @@ def withAdjacentFields (source : IndexedContext) (base : Handoff) (delivered : L
   Receipt.observe source.receipt "adjacent-fields" (Json.mkObj [
     ("matched",toJson candidates.size),("inserted",toJson inserts.size)])
   return checked.handoff
+
+namespace SelectedLocationEvidence
+open Synapses.CanonicalSource
+
+/-- Only rows under one original read may form a new source paragraph. -/
+def inRead (origin : Packet.ReadOrigin) (rows : Array StoredRow) : Bool :=
+  rows.all (fun row => row.origins.any (fun r => Packet.readOrigin r == origin))
+
+theorem inRead_identifies_original (origin : Packet.ReadOrigin) (rows : Array StoredRow)
+    (whole : inRead origin rows = true) (row : StoredRow) (member : row ∈ rows) :
+    row.origins.any (fun witness => Packet.readOrigin witness == origin) = true :=
+  Array.all_eq_true'.mp whole row member
+
+structure Offer where
+  destination : Nat
+  origin : Packet.ReadOrigin
+  rows : Array StoredRow
+  chars : Nat
+  tie : String
+
+def propose (spans : Array Synapses.Range) (packet : DeliveryPacket) (source : IndexedContext)
+    (delivered : List String) (deadline : Nat) : IO (Array Offer) := do
+  let parts := packet.parts.toArray
+  let visible := Std.HashSet.ofArray (packet.sharedRows.map (·.key))
+  let acknowledged := Std.HashSet.ofList delivered
+  let mut headers : Std.HashMap (String × Synapses.File) (Array (Nat × Packet.ReadOrigin)) := {}
+  for (part,i) in parts.zipIdx do
+    let some shared := part.shared | continue
+    let mut seen : Std.HashSet (Synapses.File × Packet.ReadOrigin) := {}
+    for row in shared.rows do
+      for origin in row.origins do
+        let id := Packet.readOrigin origin
+        let witness := (row.key.file,id)
+        if seen.contains witness then continue
+        seen := seen.insert witness
+        let key := (origin.binding.database,row.key.file)
+        headers := headers.insert key ((headers.getD key #[]).push (i,id))
+  let mut offers := #[]
+  for db in source.synaptic do
+    let some cache := db.canonical | continue
+    let mut seen : Std.HashSet Synapses.Range := {}
+    for span in spans do
+      if (← IO.monoMsNow) ≥ deadline then return #[]
+      let some file := span.file? | continue
+      let refs := headers.getD (db.source.head.identity,file) #[]
+      if refs.isEmpty then continue
+      for (lo,hi) in ← cache.blocks.enclosing file span.first span.first do
+        let range := Synapses.Range.mk file lo hi
+        if seen.contains range then continue
+        seen := seen.insert range
+        let some paragraph := cache.registry.resolve? range | continue
+        let some (destination,origin) := refs.find? (fun (_,o) => inRead o paragraph.rows) | continue
+        let missing := paragraph.rows.filter fun row =>
+          !visible.contains row.key && !acknowledged.contains (Delivery.rowKey row.key)
+        if missing.isEmpty then continue
+        let chars := (missing.map (fun row => (Packet.rowText row).length)).sum
+        offers := offers.push ⟨destination,origin,missing,chars,(toJson range).compress⟩
+  return offers
+
+def supplement (source : IndexedContext) (base : Handoff) (delivered : List String)
+    (chars bytes : Nat) : IO Handoff := do
+  let some packet := base.packet | return base
+  if base.completed != 0 || base.blocksCurrent || base.controlDeltaChars != 0 then return base
+  let locations := (packet.frames.flatMap (·.omitted.toList)).toArray
+  if locations.isEmpty then return base
+  let offers ← propose locations packet source delivered ((← IO.monoMsNow)+1000)
+  if offers.isEmpty then return base
+  let compact := {packet with joinShared := true,groupReads := true}
+  let compactText := compact.render
+  let reserve := ownerStatusReserve (base.sourceUses.map (·.owner)) base.ownerStatusFormat
+  let mut spent := (compactText.length+reserve.1+sourceStatusReserve,
+    compactText.utf8ByteSize+reserve.2+sourceStatusByteReserve)
+  let mut taken : Std.HashSet Key := {}
+  let mut added : Std.HashMap Nat (Array StoredRow) := {}
+  for offer in offers.qsort (fun a b => a.chars < b.chars || (a.chars == b.chars && a.tie < b.tie)) do
+    let fresh := offer.rows.filter (!taken.contains ·.key)
+    if fresh.isEmpty then continue
+    let rows := fresh.map fun row =>
+      {row with origins := row.origins.filter (fun o => Packet.readOrigin o == offer.origin)}
+    let charge := rows.foldl (fun (c,b) row =>
+      let line := Packet.rowText row
+      (c+line.length,b+line.utf8ByteSize)) spent
+    if charge.1 > chars || charge.2 > bytes then continue
+    spent := charge
+    for row in rows do taken := taken.insert row.key
+    added := added.insert offer.destination ((added.getD offer.destination #[]) ++ rows)
+  if added.isEmpty then return base
+  let parts := compact.parts.toArray.zipIdx.map fun (part,index) => Id.run do
+    let some extra := added[index]? | return part
+    let some shared := part.shared | return part
+    let shared := {shared with rows := shared.rows ++ extra}
+    return {part with shared := some shared,text := shared.render,keys := shared.keys}
+  let packet := {compact with parts := parts.toList}
+  let text := packet.render
+  let proposed := {base with packet := some packet,text}
+  let some checked := proposed.reconcileDelivery delivered chars bytes | return base
+  let out := checked.handoff
+  if out.text != text || out.text.length+reserve.1+sourceStatusReserve > chars ||
+      out.text.utf8ByteSize+reserve.2+sourceStatusByteReserve > bytes then return base
+  Receipt.observe source.receipt "selected-location-evidence" (Json.mkObj [
+    ("locators",toJson locations.size),("offers",toJson offers.size),("addedRows",toJson taken.size),
+    ("chars",toJson out.text.length)])
+  return out
+
+end SelectedLocationEvidence
 
 structure ObservedDefinitionPart where
   file : Synapses.File
@@ -9139,6 +9253,13 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     else pure rendered
   let rendered ← if advisoryOnly && independentSourceRows && (← IO.getEnv "EGGSHELL_ADJACENT_FIELDS") == some "1" then
     rendered.mapM (fun prior => withAdjacentFields source prior delivered chars bytes) else pure rendered
+  let rendered ← if advisoryOnly && independentSourceRows && (← IO.getEnv "EGGSHELL_SELECTED_LOCATION_EVIDENCE") == some "1" then
+    rendered.mapM fun prior => do
+      try SelectedLocationEvidence.supplement source prior delivered chars bytes
+      catch error =>
+        Receipt.observe source.receipt "selected-location-evidence" (Json.mkObj [("error",toJson error.toString)])
+        return prior
+    else pure rendered
   if let some audit := rendered.bind (·.sourceSelectionAudit) then
     Receipt.observe source.receipt "source-selection" audit
   let rendered := rendered.map fun handoff => {handoff with synapticComplete := synaptic.complete,sourceSelectionAudit := none}

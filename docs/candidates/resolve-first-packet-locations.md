@@ -1,0 +1,5 @@
+# Delivering original paragraphs at already selected locations
+
+The packet's omitted locations now retain structured file identities internally. When the optional selector is enabled, each admitted location opens the corresponding published source-block page. It reuses an existing file-frame header only if every original row in the paragraph has the same DB, owner, Work and occurrence named in that header. A short paragraph pays only for its previously unprinted and unacknowledged rows. The result stays an advisory packet. The existing renderer checks the character and byte limits after reconstruction, including reserved source status text. The Lean theorem verifies that checking one read across the paragraph establishes that witness on every member.
+
+Compare the prior first-hook setting and the enabled rule on the same binary, source publication, MiniLM, prompts and 120,000-character limit. Retain all original coverage and provenance. The control's observed-condition postings are enabled in both arms.
