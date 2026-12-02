@@ -75,6 +75,21 @@ def alive (pid : Nat) : IO Bool := do
 def endpoint? (config : Config) : IO (Option Endpoint) := do
   Plugin.readJson? ((← directory config) / "endpoint.json") endpointJsonDefaults
 
+/-- Only the serving process holds this descriptor exclusively, from before it
+publishes its endpoint until after it joins its children. The kernel releases
+it on process exit, even when process-table inspection is unavailable. -/
+def serving (lifetime : FileSystem.ReadHandle) : IO Bool := do
+  if ← FileSystem.tryReadLock lifetime false then
+    FileSystem.unlockRead lifetime
+    return false
+  return true
+
+def reapService (pid : Nat) : IO Unit := do
+  let child ← ownedServices.modifyGet fun services =>
+    (services.find? (·.pid.toNat == pid),services.filter (·.pid.toNat != pid))
+  if let some child := child then
+    let _ ← child.wait
+
 def resolve (config : Config) : IO Endpoint := do
   let root ← directory config
   let starting ← lockFile (root / "starting.guard")
@@ -82,11 +97,12 @@ def resolve (config : Config) : IO Endpoint := do
   try
     let generation := config.key
     if let some endpoint ← endpoint? config then
-      if ← alive endpoint.pid then
+      if ← serving (← lockFile (root / "service.guard")) then
         unless endpoint.session == config.key && endpoint.compatible generation do
           throw (IO.userError "numerical endpoint belongs to another executable or model")
         let _ ← exchange endpoint "ping" (budget := 500)
         return endpoint
+      reapService endpoint.pid
       IO.FS.removeFile (root / "endpoint.json")
     let child ← IO.Process.spawn {
       cmd := (← IO.appPath).toString
@@ -108,7 +124,6 @@ def resolve (config : Config) : IO Endpoint := do
 /-- The last live caller prevents new owners from entering until the model
 and service really exit. Another chat's live claim is never cancelled. -/
 def release (keeper : Keeper) (drainMs : Nat := 0) : IO Unit := do
-  let retained ← endpoint? keeper.config
   FileSystem.unlockRead keeper.handle
   let deadline := (← IO.monoMsNow)+drainMs
   repeat
@@ -116,18 +131,21 @@ def release (keeper : Keeper) (drainMs : Nat := 0) : IO Unit := do
     if (← IO.monoMsNow) ≥ deadline then return
     IO.sleep 5
   try
-    if let some endpoint := retained then
-      if ← alive endpoint.pid then
+    if let some endpoint ← endpoint? keeper.config then
+      let lifetime ← lockFile ((← directory keeper.config) / "service.guard")
+      if ← serving lifetime then
         let generation := keeper.config.key
         unless endpoint.session == keeper.config.key && endpoint.compatible generation do
           throw (IO.userError "cannot stop a foreign numerical owner")
-        if (← endpoint? keeper.config).isSome then
+        try
           let _ ← exchange endpoint "shutdown" (budget := 500)
-          pure ()
+        catch error =>
+          if (← endpoint? keeper.config).isSome && (← serving lifetime) then throw error
         let deadline := (← IO.monoMsNow)+10000
-        while ← alive endpoint.pid do
+        while ← serving lifetime do
           unless (← IO.monoMsNow) < deadline do throw (IO.userError "numerical model did not exit after shutdown")
           IO.sleep 5
+      reapService endpoint.pid
   finally FileSystem.unlockRead keeper.handle
 
 def withKeeper (config : Config) (action : IO α) : IO α := do
@@ -324,7 +342,7 @@ def serveClient (backend : Backend) (config : Config) (secret : String) (client 
   catch error => pure (response (.error error.toString))
   sendFrame client reply.compress.toUTF8
 
-def serve (config : Config) : IO UInt32 := do
+def serveOwned (config : Config) : IO UInt32 := do
   let root ← directory config
   let owners ← lockFile (root / "owners.guard")
   let server ← Socket.Server.mk
@@ -368,6 +386,12 @@ def serve (config : Config) : IO UInt32 := do
     if let some current ← endpoint? config then
       if current.pid == endpoint.pid && current.secret == endpoint.secret then IO.FS.removeFile (root / "endpoint.json")
     if ← exclusive.get then FileSystem.unlockRead owners
+
+def serve (config : Config) : IO UInt32 := do
+  let lifetime ← lockFile ((← directory config) / "service.guard")
+  unless ← FileSystem.tryReadLock lifetime true do
+    throw (IO.userError "numerical service already owns this model")
+  try serveOwned config finally FileSystem.unlockRead lifetime
 
 /-- A provider handles one request at a time and owns one numerical session.
 The large unindexed scoring request stays on its local pipe. -/

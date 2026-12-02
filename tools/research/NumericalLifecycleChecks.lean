@@ -148,6 +148,36 @@ private def vanishedOwner (directory : String) : IO UInt32 := do
       let _ ← owner.wait
       pure ()
 
+/-- Run with loopback allowed and process inspection denied. A second client
+must reuse the authenticated service. A crashed service leaves a stale
+endpoint but releases its ownership, so the next client must replace it. -/
+private def sharedLifetime (directory : String) : IO UInt32 := do
+  let root := System.FilePath.mk directory
+  unless root.isAbsolute && !(← root.pathExists) do throw (IO.userError "new test directory required")
+  FileSystem.privateDirectory root
+  let config : Numerical.Config := ⟨"offline-lifetime",root,.mk "/usr/bin/false"⟩
+  Numerical.withKeeper config do
+    let first ← Numerical.resolve config
+    Numerical.withKeeper config do
+      let second ← Numerical.resolve config
+      unless first.pid == second.pid && first.secret == second.secret do
+        throw (IO.userError "second client replaced a live service")
+    let _ ← Plugin.Daemon.exchange first "ping"
+    let some child := (← Numerical.ownedServices.get).find? (·.pid.toNat == first.pid)
+      | throw (IO.userError "missing test-owned child")
+    child.kill
+    let lease ← Numerical.lockFile ((← Numerical.directory config) / "service.guard")
+    Numerical.claim lease true ((← IO.monoMsNow)+1000)
+    FileSystem.unlockRead lease
+    unless (← Numerical.endpoint? config).any (·.secret == first.secret) do
+      throw (IO.userError "test failed to leave a stale endpoint")
+    let replacement ← Numerical.resolve config
+    unless replacement.secret != first.secret do throw (IO.userError "dead service was reused")
+    let _ ← Plugin.Daemon.exchange replacement "ping"
+  unless (← Numerical.endpoint? config).isNone do throw (IO.userError "last client retained the endpoint")
+  IO.println "live service reused, stale endpoint replaced, final endpoint retired"
+  return 0
+
 def main (args : List String) : IO UInt32 := do
   match args with
   | ["codex-numerical-daemon",model,models,python] =>
@@ -158,5 +188,6 @@ def main (args : List String) : IO UInt32 := do
   | ["fragmented",directory] => fragmented directory
   | ["holder",directory] => holder directory
   | ["vanished-owner",directory] => vanishedOwner directory
+  | ["shared-lifetime",directory] => sharedLifetime directory
   | [output] => defunct output
-  | _ => throw (IO.userError "NumericalLifecycleChecks NEW-REPORT | idle|fragmented|vanished-owner NEW-DIRECTORY")
+  | _ => throw (IO.userError "NumericalLifecycleChecks NEW-REPORT | idle|fragmented|vanished-owner|shared-lifetime NEW-DIRECTORY")

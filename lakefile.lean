@@ -253,5 +253,8 @@ lean_exe semantic_operation_rank where
 lean_exe receiver_uses where
   root := `tools.research.ReceiverUses
 
+lean_exe numerical_lifecycle_checks where
+  root := `tools.research.NumericalLifecycleChecks
+
 lean_exe read_only_preparation_checks where
   root := `tools.research.ReadOnlyPreparationChecks
