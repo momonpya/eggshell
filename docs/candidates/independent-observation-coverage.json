@@ -1,0 +1,1288 @@
+{
+  "scopes": {
+    "candidateDomain": "offline source frames",
+    "budgetReplay": "counterfactual replacement of the first shared-source frame",
+    "firstHooks": "actual UserPromptSubmit stdout"
+  },
+  "domain": {
+    "domains": [
+      {
+        "domain": "historicalCitations",
+        "rows": 962,
+        "standaloneBytes": 46499,
+        "standaloneChars": 46499,
+        "standaloneSha256": "ac8ca76ba3dd43bdf002393b45ec00db42e2b8cf2dc6a76353fb6649aa9ad6e0",
+        "topics": [
+          {
+            "coverage": {
+              "delivered": 2,
+              "eligible": 4,
+              "initiallyUnavailable": [
+                "input-language-predicate"
+              ],
+              "missing": [
+                [
+                  "tracked-input-language"
+                ],
+                [
+                  "trailing-language-warning"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "topic": 1
+          },
+          {
+            "coverage": {
+              "delivered": 4,
+              "eligible": 7,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "tracked-input-language"
+                ],
+                [
+                  "mode-before-parse-and-config"
+                ],
+                [
+                  "dumpmachine-reports-toolchain-triple"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "topic": 2
+          },
+          {
+            "coverage": {
+              "delivered": 3,
+              "eligible": 7,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "syntax-only-compile-cutoff"
+                ],
+                [
+                  "trailing-language-warning"
+                ],
+                [
+                  "syntax-only-no-output-action"
+                ],
+                [
+                  "frontend-job-construction"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "topic": 3
+          }
+        ],
+        "uncitedRows": 0
+      },
+      {
+        "domain": "historicalWitnessRows",
+        "rows": 554,
+        "standaloneBytes": 43877,
+        "standaloneChars": 43877,
+        "standaloneSha256": "f4eec3849155fcb3bdf4cf162a821cc34b0c5f2d19eaa9626456d30d76f50e54",
+        "topics": [
+          {
+            "coverage": {
+              "delivered": 0,
+              "eligible": 4,
+              "initiallyUnavailable": [
+                "input-language-predicate"
+              ],
+              "missing": [
+                [
+                  "toolchain-cache-key"
+                ],
+                [
+                  "tracked-input-language"
+                ],
+                [
+                  "complete-hlsl-branch-scope"
+                ],
+                [
+                  "trailing-language-warning"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "topic": 1
+          },
+          {
+            "coverage": {
+              "delivered": 0,
+              "eligible": 7,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "toolchain-cache-key"
+                ],
+                [
+                  "tracked-input-language"
+                ],
+                [
+                  "complete-hlsl-branch-scope"
+                ],
+                [
+                  "mode-before-parse-and-config"
+                ],
+                [
+                  "clang-cl-pass-through-reparse"
+                ],
+                [
+                  "dumpmachine-reports-toolchain-triple"
+                ],
+                [
+                  "default-toolchain-selection"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "topic": 2
+          },
+          {
+            "coverage": {
+              "delivered": 1,
+              "eligible": 7,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "toolchain-cache-key"
+                ],
+                [
+                  "complete-hlsl-branch-scope"
+                ],
+                [
+                  "default-toolchain-selection"
+                ],
+                [
+                  "syntax-only-compile-cutoff"
+                ],
+                [
+                  "trailing-language-warning"
+                ],
+                [
+                  "syntax-only-no-output-action"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "topic": 3
+          }
+        ],
+        "uncitedRows": 397
+      },
+      {
+        "domain": "historicalProducers",
+        "rows": 5182,
+        "standaloneBytes": 231612,
+        "standaloneChars": 231612,
+        "standaloneSha256": "7fd28c0923c36e110f777b8628c6489643fe918ddb88a6a1f3d23db2dd767c41",
+        "topics": [
+          {
+            "coverage": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [
+                "input-language-predicate"
+              ],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "topic": 1
+          },
+          {
+            "coverage": {
+              "delivered": 6,
+              "eligible": 7,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "dumpmachine-reports-toolchain-triple"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "topic": 2
+          },
+          {
+            "coverage": {
+              "delivered": 6,
+              "eligible": 7,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "syntax-only-no-output-action"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "topic": 3
+          }
+        ],
+        "uncitedRows": 4232
+      },
+      {
+        "domain": "allIndependentOverlap",
+        "rows": 5458,
+        "standaloneBytes": 242718,
+        "standaloneChars": 242718,
+        "standaloneSha256": "6234b2b192414192a4b82e1daa4a78c3120d78463cce480ce9f6f97f655854b7",
+        "topics": [
+          {
+            "coverage": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [
+                "input-language-predicate"
+              ],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "topic": 1
+          },
+          {
+            "coverage": {
+              "delivered": 7,
+              "eligible": 7,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "topic": 2
+          },
+          {
+            "coverage": {
+              "delivered": 6,
+              "eligible": 7,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "syntax-only-no-output-action"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "topic": 3
+          }
+        ],
+        "uncitedRows": 4496
+      },
+      {
+        "domain": "targetOnly",
+        "rows": 5399,
+        "standaloneBytes": 286726,
+        "standaloneChars": 286726,
+        "standaloneSha256": "a15f02a3aeb1c2a80e37993168b87dc9a025304505dec5196391aa100d9e2305",
+        "topics": [
+          {
+            "coverage": {
+              "delivered": 0,
+              "eligible": 4,
+              "initiallyUnavailable": [
+                "input-language-predicate"
+              ],
+              "missing": [
+                [
+                  "toolchain-cache-key"
+                ],
+                [
+                  "tracked-input-language"
+                ],
+                [
+                  "complete-hlsl-branch-scope"
+                ],
+                [
+                  "trailing-language-warning"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "topic": 1
+          },
+          {
+            "coverage": {
+              "delivered": 0,
+              "eligible": 7,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "toolchain-cache-key"
+                ],
+                [
+                  "tracked-input-language"
+                ],
+                [
+                  "complete-hlsl-branch-scope"
+                ],
+                [
+                  "mode-before-parse-and-config"
+                ],
+                [
+                  "clang-cl-pass-through-reparse"
+                ],
+                [
+                  "dumpmachine-reports-toolchain-triple"
+                ],
+                [
+                  "default-toolchain-selection"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "topic": 2
+          },
+          {
+            "coverage": {
+              "delivered": 1,
+              "eligible": 7,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "toolchain-cache-key"
+                ],
+                [
+                  "complete-hlsl-branch-scope"
+                ],
+                [
+                  "default-toolchain-selection"
+                ],
+                [
+                  "syntax-only-compile-cutoff"
+                ],
+                [
+                  "trailing-language-warning"
+                ],
+                [
+                  "frontend-job-construction"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "topic": 3
+          }
+        ],
+        "uncitedRows": 5399
+      },
+      {
+        "domain": "targetNative",
+        "rows": 10857,
+        "standaloneBytes": 522925,
+        "standaloneChars": 522925,
+        "standaloneSha256": "ea700e8b9a7c173d93f7d208a40d8b736c789e58e5f6918168e5c21f83cd572e",
+        "topics": [
+          {
+            "coverage": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [
+                "input-language-predicate"
+              ],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "topic": 1
+          },
+          {
+            "coverage": {
+              "delivered": 7,
+              "eligible": 7,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "topic": 2
+          },
+          {
+            "coverage": {
+              "delivered": 7,
+              "eligible": 7,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "topic": 3
+          }
+        ],
+        "uncitedRows": 9895
+      }
+    ],
+    "reference": {
+      "bytes": 2191,
+      "checksum": "8b9776bf0aca07617440f4ea2dc07d77ab652c9df5fe1791b575c203217488da",
+      "first": "all:0",
+      "height": 3,
+      "last": "workSurfaces:95:0",
+      "offset": 60289694,
+      "rows": 153992
+    },
+    "referenceEdges": 2435,
+    "referenceOriginalBindings": 2435,
+    "referenceSessions": 1,
+    "target": {
+      "bytes": 2357,
+      "checksum": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+      "first": "all:0",
+      "height": 3,
+      "last": "workSurfaces:98:0",
+      "offset": 63384111,
+      "rows": 157671
+    },
+    "targetSessions": 1,
+    "unavailableFileImages": [
+      0,
+      0
+    ]
+  },
+  "replay": {
+    "counterfactual": true,
+    "reference": {
+      "bytes": 2191,
+      "checksum": "8b9776bf0aca07617440f4ea2dc07d77ab652c9df5fe1791b575c203217488da",
+      "first": "all:0",
+      "height": 3,
+      "last": "workSurfaces:95:0",
+      "offset": 60289694,
+      "rows": 153992
+    },
+    "target": {
+      "bytes": 2357,
+      "checksum": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+      "first": "all:0",
+      "height": 3,
+      "last": "workSurfaces:98:0",
+      "offset": 63384111,
+      "rows": 157671
+    },
+    "topics": [
+      {
+        "allWindowRows": 2364,
+        "alternatives": [
+          {
+            "arm": "vector",
+            "bodySha256": "82db4a592bdf4a0ac5fb2b7ae757afe5a3c6552b8eb1413fc688dc054c0cfbdc",
+            "coverage": {
+              "delivered": 2,
+              "eligible": 4,
+              "initiallyUnavailable": [
+                "input-language-predicate"
+              ],
+              "missing": [
+                [
+                  "tracked-input-language"
+                ],
+                [
+                  "trailing-language-warning"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "frameChars": 85908,
+            "windows": 173
+          },
+          {
+            "arm": "independentAndRemaining",
+            "bodySha256": "0935a34465071c96e4266da0dfe13acb98c8b9bb8a3d67b3f4fa75ae79f4b348",
+            "coverage": {
+              "delivered": 2,
+              "eligible": 4,
+              "initiallyUnavailable": [
+                "input-language-predicate"
+              ],
+              "missing": [
+                [
+                  "tracked-input-language"
+                ],
+                [
+                  "trailing-language-warning"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "frameChars": 85910,
+            "windows": 168
+          }
+        ],
+        "availableBlocks": 284,
+        "historicalBlocks": 167,
+        "original": {
+          "delivered": 2,
+          "eligible": 4,
+          "initiallyUnavailable": [
+            "input-language-predicate"
+          ],
+          "missing": [
+            [
+              "tracked-input-language"
+            ],
+            [
+              "trailing-language-warning"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "originalFrameBytes": 86151,
+        "originalFrameChars": 86151,
+        "question": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "sourceBodySha256": "a0149a4fa0ae5af8b15c9169cc33eeb56e4bd86fd7c263b0c5bc4b4f0a5efaba",
+        "topic": 1,
+        "unbudgetedCoverage": {
+          "delivered": 3,
+          "eligible": 4,
+          "initiallyUnavailable": [
+            "input-language-predicate"
+          ],
+          "missing": [
+            [
+              "tracked-input-language"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "unbudgetedFrameChars": 126627
+      },
+      {
+        "allWindowRows": 2209,
+        "alternatives": [
+          {
+            "arm": "vector",
+            "bodySha256": "f34bb42367c38544f33ef5e9764b205ceeeda9f1fda76ed0020f0a1f28deff0e",
+            "coverage": {
+              "delivered": 3,
+              "eligible": 7,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "tracked-input-language"
+                ],
+                [
+                  "complete-hlsl-branch-scope"
+                ],
+                [
+                  "dumpmachine-reports-toolchain-triple"
+                ],
+                [
+                  "default-toolchain-selection"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "frameChars": 69674,
+            "windows": 135
+          },
+          {
+            "arm": "independentAndRemaining",
+            "bodySha256": "8a7c3c93060a736b92297842e112e18413224e53af0ce51a4ece616e2e08886f",
+            "coverage": {
+              "delivered": 2,
+              "eligible": 7,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "tracked-input-language"
+                ],
+                [
+                  "complete-hlsl-branch-scope"
+                ],
+                [
+                  "mode-before-parse-and-config"
+                ],
+                [
+                  "dumpmachine-reports-toolchain-triple"
+                ],
+                [
+                  "default-toolchain-selection"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "frameChars": 69707,
+            "windows": 132
+          }
+        ],
+        "availableBlocks": 264,
+        "historicalBlocks": 148,
+        "original": {
+          "delivered": 4,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "tracked-input-language"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "dumpmachine-reports-toolchain-triple"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "originalFrameBytes": 69989,
+        "originalFrameChars": 69989,
+        "question": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "sourceBodySha256": "a542d8949e7fa13a6f58d6e25a2790cb0893c4ba1c5a7c7dff05e3640450b118",
+        "topic": 2,
+        "unbudgetedCoverage": {
+          "delivered": 4,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "tracked-input-language"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "dumpmachine-reports-toolchain-triple"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "unbudgetedFrameChars": 120589
+      },
+      {
+        "allWindowRows": 2314,
+        "alternatives": [
+          {
+            "arm": "vector",
+            "bodySha256": "e02fc2e1d61b5fc525e88e2a78764199e7837204d82f65cd26608445db6a3d92",
+            "coverage": {
+              "delivered": 2,
+              "eligible": 7,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "complete-hlsl-branch-scope"
+                ],
+                [
+                  "default-toolchain-selection"
+                ],
+                [
+                  "syntax-only-compile-cutoff"
+                ],
+                [
+                  "trailing-language-warning"
+                ],
+                [
+                  "syntax-only-no-output-action"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "frameChars": 76831,
+            "windows": 153
+          },
+          {
+            "arm": "independentAndRemaining",
+            "bodySha256": "20116cc50a27d3571bf2a56a9f47372a9e29e94ce6051c73ea622c93d7868b2a",
+            "coverage": {
+              "delivered": 2,
+              "eligible": 7,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "complete-hlsl-branch-scope"
+                ],
+                [
+                  "default-toolchain-selection"
+                ],
+                [
+                  "syntax-only-compile-cutoff"
+                ],
+                [
+                  "trailing-language-warning"
+                ],
+                [
+                  "syntax-only-no-output-action"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "frameChars": 76800,
+            "windows": 148
+          }
+        ],
+        "availableBlocks": 283,
+        "historicalBlocks": 168,
+        "original": {
+          "delivered": 5,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "syntax-only-no-output-action"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "originalFrameBytes": 77226,
+        "originalFrameChars": 77226,
+        "question": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "sourceBodySha256": "3855e7aea8c87d4281847d9e72735e104a51edd5d074c859637514d3bc39b4d0",
+        "topic": 3,
+        "unbudgetedCoverage": {
+          "delivered": 4,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "trailing-language-warning"
+            ],
+            [
+              "syntax-only-no-output-action"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "unbudgetedFrameChars": 128398
+      }
+    ]
+  },
+  "actual": [
+    {
+      "rep": 1,
+      "topic": 1,
+      "root": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+      "runtime": "04d98db2627518ac614fdda7bcb0f8f5efb6776c5d16b1c22cba9f59dca63298",
+      "question": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "body": "a0149a4fa0ae5af8b15c9169cc33eeb56e4bd86fd7c263b0c5bc4b4f0a5efaba",
+      "elapsedMs": 8190,
+      "bytes": 119765,
+      "semantic": "completed",
+      "answerModelCalls": 0,
+      "warmRequests": 0,
+      "delivered": {
+        "delivered": 2,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "trailing-language-warning"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "offered": {
+        "delivered": 4,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "synapseComplete": false,
+      "synapseOffers": 0
+    },
+    {
+      "rep": 1,
+      "topic": 2,
+      "root": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+      "runtime": "04d98db2627518ac614fdda7bcb0f8f5efb6776c5d16b1c22cba9f59dca63298",
+      "question": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "body": "a542d8949e7fa13a6f58d6e25a2790cb0893c4ba1c5a7c7dff05e3640450b118",
+      "elapsedMs": 7817,
+      "bytes": 119665,
+      "semantic": "completed",
+      "answerModelCalls": 0,
+      "warmRequests": 0,
+      "delivered": {
+        "delivered": 4,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "dumpmachine-reports-toolchain-triple"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "offered": {
+        "delivered": 5,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "synapseComplete": false,
+      "synapseOffers": 0
+    },
+    {
+      "rep": 1,
+      "topic": 3,
+      "root": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+      "runtime": "04d98db2627518ac614fdda7bcb0f8f5efb6776c5d16b1c22cba9f59dca63298",
+      "question": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "body": "3855e7aea8c87d4281847d9e72735e104a51edd5d074c859637514d3bc39b4d0",
+      "elapsedMs": 8438,
+      "bytes": 119771,
+      "semantic": "completed",
+      "answerModelCalls": 0,
+      "warmRequests": 0,
+      "delivered": {
+        "delivered": 5,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "syntax-only-no-output-action"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "offered": {
+        "delivered": 5,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "frontend-job-construction"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "synapseComplete": false,
+      "synapseOffers": 0
+    },
+    {
+      "rep": 2,
+      "topic": 1,
+      "root": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+      "runtime": "04d98db2627518ac614fdda7bcb0f8f5efb6776c5d16b1c22cba9f59dca63298",
+      "question": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "body": "4aa3ffedc552b3dc07d71535aa11b73f662b87627672dc1a785ff66b6a28e847",
+      "elapsedMs": 7801,
+      "bytes": 119909,
+      "semantic": "completed",
+      "answerModelCalls": 0,
+      "warmRequests": 0,
+      "delivered": {
+        "delivered": 2,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "trailing-language-warning"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "offered": {
+        "delivered": 4,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "synapseComplete": false,
+      "synapseOffers": 0
+    },
+    {
+      "rep": 2,
+      "topic": 2,
+      "root": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+      "runtime": "04d98db2627518ac614fdda7bcb0f8f5efb6776c5d16b1c22cba9f59dca63298",
+      "question": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "body": "6a9392a1c79baa2cab04a50e818072a44529cfe78a900454ba5d40e43c1bc02d",
+      "elapsedMs": 7408,
+      "bytes": 119466,
+      "semantic": "completed",
+      "answerModelCalls": 0,
+      "warmRequests": 0,
+      "delivered": {
+        "delivered": 5,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "offered": {
+        "delivered": 4,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "dumpmachine-reports-toolchain-triple"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "synapseComplete": false,
+      "synapseOffers": 0
+    },
+    {
+      "rep": 2,
+      "topic": 3,
+      "root": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+      "runtime": "04d98db2627518ac614fdda7bcb0f8f5efb6776c5d16b1c22cba9f59dca63298",
+      "question": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "body": "c3b0052f030e3679b4e360ca078ca4deff21be07939cda392342cf53667a13d3",
+      "elapsedMs": 7992,
+      "bytes": 119732,
+      "semantic": "completed",
+      "answerModelCalls": 0,
+      "warmRequests": 0,
+      "delivered": {
+        "delivered": 4,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "syntax-only-no-output-action"
+          ],
+          [
+            "frontend-job-construction"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "offered": {
+        "delivered": 5,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "frontend-job-construction"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "synapseComplete": false,
+      "synapseOffers": 0
+    },
+    {
+      "rep": 3,
+      "topic": 1,
+      "root": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+      "runtime": "04d98db2627518ac614fdda7bcb0f8f5efb6776c5d16b1c22cba9f59dca63298",
+      "question": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "body": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+      "elapsedMs": 7901,
+      "bytes": 119320,
+      "semantic": "completed",
+      "answerModelCalls": 0,
+      "warmRequests": 0,
+      "delivered": {
+        "delivered": 2,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "trailing-language-warning"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "offered": {
+        "delivered": 4,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "synapseComplete": false,
+      "synapseOffers": 0
+    },
+    {
+      "rep": 3,
+      "topic": 2,
+      "root": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+      "runtime": "04d98db2627518ac614fdda7bcb0f8f5efb6776c5d16b1c22cba9f59dca63298",
+      "question": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "body": "861fb361986da883fd9e61bd4a79f38b9486390639efe7109661c1398d662833",
+      "elapsedMs": 7930,
+      "bytes": 119387,
+      "semantic": "completed",
+      "answerModelCalls": 0,
+      "warmRequests": 0,
+      "delivered": {
+        "delivered": 5,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "offered": {
+        "delivered": 4,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "dumpmachine-reports-toolchain-triple"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "synapseComplete": false,
+      "synapseOffers": 0
+    },
+    {
+      "rep": 3,
+      "topic": 3,
+      "root": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+      "runtime": "04d98db2627518ac614fdda7bcb0f8f5efb6776c5d16b1c22cba9f59dca63298",
+      "question": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "body": "a4470ae46f448274c8b261773b8f60b93829c440184125b1a57cbe1d681eb62d",
+      "elapsedMs": 8474,
+      "bytes": 119741,
+      "semantic": "completed",
+      "answerModelCalls": 0,
+      "warmRequests": 0,
+      "delivered": {
+        "delivered": 5,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "syntax-only-no-output-action"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "offered": {
+        "delivered": 5,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "frontend-job-construction"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "synapseComplete": false,
+      "synapseOffers": 0
+    },
+    {
+      "rep": 4,
+      "topic": 1,
+      "root": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+      "runtime": "04d98db2627518ac614fdda7bcb0f8f5efb6776c5d16b1c22cba9f59dca63298",
+      "question": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "body": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+      "elapsedMs": 7400,
+      "bytes": 119320,
+      "semantic": "completed",
+      "answerModelCalls": 0,
+      "warmRequests": 0,
+      "delivered": {
+        "delivered": 2,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "trailing-language-warning"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "offered": null,
+      "synapseComplete": false,
+      "synapseOffers": 0
+    },
+    {
+      "rep": 4,
+      "topic": 2,
+      "root": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+      "runtime": "04d98db2627518ac614fdda7bcb0f8f5efb6776c5d16b1c22cba9f59dca63298",
+      "question": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "body": "861fb361986da883fd9e61bd4a79f38b9486390639efe7109661c1398d662833",
+      "elapsedMs": 7378,
+      "bytes": 119387,
+      "semantic": "completed",
+      "answerModelCalls": 0,
+      "warmRequests": 0,
+      "delivered": {
+        "delivered": 5,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "offered": null,
+      "synapseComplete": false,
+      "synapseOffers": 0
+    },
+    {
+      "rep": 4,
+      "topic": 3,
+      "root": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+      "runtime": "04d98db2627518ac614fdda7bcb0f8f5efb6776c5d16b1c22cba9f59dca63298",
+      "question": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "body": "a4470ae46f448274c8b261773b8f60b93829c440184125b1a57cbe1d681eb62d",
+      "elapsedMs": 8070,
+      "bytes": 119741,
+      "semantic": "completed",
+      "answerModelCalls": 0,
+      "warmRequests": 0,
+      "delivered": {
+        "delivered": 5,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "syntax-only-no-output-action"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "offered": null,
+      "synapseComplete": false,
+      "synapseOffers": 0
+    }
+  ],
+  "replayPeakTreeKiB": 83472
+}

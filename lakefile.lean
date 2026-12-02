@@ -115,6 +115,9 @@ lean_exe observed_line_delivery_audit where
 lean_exe historical_support_replay where
   root := `tools.research.HistoricalSupportReplay
 
+lean_exe independent_observed_rows where
+  root := `tools.research.IndependentObservedRows
+
 lean_exe recorded_citation_audit where
   root := `tools.research.RecordedCitationAudit
 
