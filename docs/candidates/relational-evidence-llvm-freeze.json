@@ -1,0 +1,39 @@
+{
+  "followupPacketsOpened": 0,
+  "sourceRoot": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+  "revision": 37,
+  "accepted": true,
+  "starts": 35,
+  "finishes": 35,
+  "storedWorkAndOutputExact": 35,
+  "terminalOriginalsVerified": true,
+  "originalAnswerAndPromptExact": true,
+  "references": "737b894736cb00828f3973bd481a734ac38bac41ef468f562c92afaa3c983b2f",
+  "topicAvailability": [
+    {
+      "topic": 1,
+      "eligible": 4
+    },
+    {
+      "topic": 2,
+      "eligible": 7
+    },
+    {
+      "topic": 3,
+      "eligible": 7
+    }
+  ],
+  "model": "gpt-5.6-luna",
+  "effort": "xhigh",
+  "llvm": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+  "runtime": "2a844e52f2801d3ed7627c59504f0a47fb4b4db3937ad8e1fd0e05736281a803",
+  "prompts": [
+    "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+    "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+    "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147"
+  ],
+  "seedInclusiveTokens": 4234163,
+  "seedFinalUsageKnown": true,
+  "seedHooks": 75,
+  "failedHooks": []
+}
