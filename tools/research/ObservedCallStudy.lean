@@ -42,6 +42,37 @@ private def select (defs : Array Definition) (seen : Seen) (body : String) (allo
 
 private def json (p : FilePath) := IO.FS.readFile p >>= fun t => IO.ofExcept (Json.parse t)
 
+/-- Diagnose the actual selector by varying one source of its witnesses.
+Keep the target's own displayed rows fixed in every counterfactual. -/
+private def siblingWitnesses (branches : Array ObservedSiblingEffects.Branch)
+    (owners : Std.HashSet String) (shown : Std.HashSet Key)
+    (calls : Std.HashMap (File × String) (Std.HashSet Nat)) (evidence : Seen) :
+    Array Json × Array (String × Range) := Id.run do
+  let mut storedCalls := calls
+  for ((key,code),origins) in evidence do
+    unless origins.isEmpty do
+      for name in ObservedCalls.callNames code do
+        let tag := (key.file,name)
+        storedCalls := storedCalls.insert tag ((storedCalls.getD tag {}).insert key.line)
+  let mut rows := #[]
+  let mut peerSpans := #[]
+  for branch in branches do
+    let mut otherRows := shown
+    for b in branches do
+      if b.file == branch.file then
+        for line in [b.first:b.last+1] do
+          if line < branch.first || branch.last < line then
+            otherRows := otherRows.insert ⟨b.file,line⟩
+    let selected := fun visible valueUses =>
+      (ObservedSiblingEffects.propose branches visible valueUses owners).contains branch
+    let fromStoredPeers := selected otherRows calls
+    if fromStoredPeers then peerSpans := peerSpans.push (branch.owner,branch.extent)
+    rows := rows.push <| Json.mkObj [("owner",toJson branch.owner),("file",toJson branch.file),
+      ("first",toJson branch.first),("last",toJson branch.last),("admitted",toJson (owners.contains branch.owner)),
+      ("printedInputs",toJson (selected shown calls)),("storedPeers",toJson fromStoredPeers),
+      ("storedUses",toJson (selected shown storedCalls)),("storedBoth",toJson (selected otherRows storedCalls))]
+  return (rows,peerSpans)
+
 def study (trial workspace cell : FilePath) (useRenderer : Bool) (inquiry : Bool := false)
     (siblings : Bool := false) : IO Json := do
   let source ← DB.PageMap.pin (trial / "work.egg")
@@ -69,6 +100,8 @@ def study (trial workspace cell : FilePath) (useRenderer : Bool) (inquiry : Bool
       if allowed.isSome then throw (IO.userError "ambiguous renderer")
       allowed := some (Std.HashSet.ofArray (rows.map (·.1)))
     if allowed.isNone then throw (IO.userError "renderer receipt missing")
+  let mut witnessTrace := #[]
+  let mut peerSpans := #[]
   let (proposed,spans) ← if siblings then do
     let some owners := allowed | throw (IO.userError "missing renderer for sibling effects")
     let evidence := witnesses runs docs source.head.identity
@@ -82,7 +115,9 @@ def study (trial workspace cell : FilePath) (useRenderer : Bool) (inquiry : Bool
       for name in ObservedCalls.callNames row.code do
         let tag := (row.file,name)
         names := names.insert tag ((names.getD tag {}).insert row.number)
-    let hits := ObservedSiblingEffects.propose (ObservedSiblingEffects.branches runs) shown names owners
+    let branches := ObservedSiblingEffects.branches runs
+    let hits := ObservedSiblingEffects.propose branches shown names owners
+    (witnessTrace,peerSpans) := siblingWitnesses branches owners shown names evidence
     pure (toJson hits, hits.map fun h => (h.owner,h.extent))
   else if inquiry then do
     let some owners := allowed | throw (IO.userError "missing renderer for inquiry")
@@ -110,11 +145,18 @@ def study (trial workspace cell : FilePath) (useRenderer : Bool) (inquiry : Bool
     let shown := presented text docs reads
     return RequiredDelivery.assess frozen (shown.ranges ++ (reads.filter (fun r => shown.coversBinding r.binding)).map (·.source))
   unless toJson (assess body) == result.getObjValD "coverage" do throw (IO.userError "original coverage disagrees")
-  return Json.mkObj [("topic",result.getObjValD "topic"),("bodySha256",result.getObjValD "bodySha256"),
+  let report := Json.mkObj [("topic",result.getObjValD "topic"),("bodySha256",result.getObjValD "bodySha256"),
     ("definitions",toJson defs.size),("skippedDependencyOwners",toJson skipped),("selected",toJson proposed),
     ("appendixChars",toJson appendix.length),("combinedChars",toJson (body++appendix).length),
     ("appendixSha256",toJson (Sha256.hex appendix.toUTF8)),("original",result.getObjValD "coverage"),
     ("includingProposals",toJson (assess (body++appendix)))]
+  unless siblings do return report
+  let mut observed := {}
+  for (owner,extent) in peerSpans do observed := observed.insert owner ((observed.getD owner #[]).push extent)
+  let alternative ← IO.ofExcept (RawPacketFit.renderOriginals docs observed)
+  let withPeers := Json.mkObj [("appendixChars",toJson alternative.length),("combinedChars",toJson (body++alternative).length),
+    ("appendixSha256",toJson (Sha256.hex alternative.toUTF8)),("strictIncludingProposals",toJson (assess (body++alternative)))]
+  return (report.setObjVal! "witnessTrace" (toJson witnessTrace)).setObjVal! "fromStoredPeers" withPeers
 
 end ObservedCallStudy
 
