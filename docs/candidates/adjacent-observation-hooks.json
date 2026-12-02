@@ -1,0 +1,208 @@
+{"sourceRoot":
+ "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+ "runtimeSha256":
+ "1e4e573cf514373b83c38ad1d4728b313de22d3732fd96326f7264642e0e1395",
+ "cells":
+ [{"topic": 1,
+   "measurements":
+   [{"topic": 1,
+     "rep": 1,
+     "question":
+     "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+     "ms": 7122,
+     "coverage":
+     {"targetPercent": 98,
+      "targetMet": false,
+      "missing": [["tracked-input-language"], ["trailing-language-warning"]],
+      "initiallyUnavailable": ["input-language-predicate"],
+      "eligible": 4,
+      "delivered": 2},
+     "chars": 119318,
+     "bodySha256":
+     "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+     "adjacent": null},
+    {"topic": 1,
+     "rep": 2,
+     "question":
+     "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+     "ms": 7082,
+     "coverage":
+     {"targetPercent": 98,
+      "targetMet": false,
+      "missing": [["tracked-input-language"], ["trailing-language-warning"]],
+      "initiallyUnavailable": ["input-language-predicate"],
+      "eligible": 4,
+      "delivered": 2},
+     "chars": 119357,
+     "bodySha256":
+     "e7006bd40ac8b317c62820711e68df3080a2549f6668645d54ea54fa3aec084f",
+     "adjacent": {"matched": 1, "inserted": 1}},
+    {"topic": 1,
+     "rep": 3,
+     "question":
+     "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+     "ms": 7163,
+     "coverage":
+     {"targetPercent": 98,
+      "targetMet": false,
+      "missing": [["tracked-input-language"], ["trailing-language-warning"]],
+      "initiallyUnavailable": ["input-language-predicate"],
+      "eligible": 4,
+      "delivered": 2},
+     "chars": 119357,
+     "bodySha256":
+     "e7006bd40ac8b317c62820711e68df3080a2549f6668645d54ea54fa3aec084f",
+     "adjacent": {"matched": 1, "inserted": 1}},
+    {"topic": 1,
+     "rep": 4,
+     "question":
+     "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+     "ms": 7127,
+     "coverage":
+     {"targetPercent": 98,
+      "targetMet": false,
+      "missing": [["tracked-input-language"], ["trailing-language-warning"]],
+      "initiallyUnavailable": ["input-language-predicate"],
+      "eligible": 4,
+      "delivered": 2},
+     "chars": 119318,
+     "bodySha256":
+     "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+     "adjacent": null}],
+   "addedDisplayedRows": 1},
+  {"topic": 2,
+   "measurements":
+   [{"topic": 2,
+     "rep": 1,
+     "question":
+     "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+     "ms": 7028,
+     "coverage":
+     {"targetPercent": 98,
+      "targetMet": false,
+      "missing": [["tracked-input-language"], ["complete-hlsl-branch-scope"]],
+      "initiallyUnavailable": [],
+      "eligible": 7,
+      "delivered": 5},
+     "chars": 119385,
+     "bodySha256":
+     "861fb361986da883fd9e61bd4a79f38b9486390639efe7109661c1398d662833",
+     "adjacent": null},
+    {"topic": 2,
+     "rep": 2,
+     "question":
+     "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+     "ms": 7136,
+     "coverage":
+     {"targetPercent": 98,
+      "targetMet": false,
+      "missing": [["tracked-input-language"]],
+      "initiallyUnavailable": [],
+      "eligible": 7,
+      "delivered": 6},
+     "chars": 119456,
+     "bodySha256":
+     "90294cd6a435776e6369d253dc54d54563d3194664f4bfdcbbde207a0bbf42b6",
+     "adjacent": {"matched": 2, "inserted": 2}},
+    {"topic": 2,
+     "rep": 3,
+     "question":
+     "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+     "ms": 7122,
+     "coverage":
+     {"targetPercent": 98,
+      "targetMet": false,
+      "missing": [["tracked-input-language"]],
+      "initiallyUnavailable": [],
+      "eligible": 7,
+      "delivered": 6},
+     "chars": 119456,
+     "bodySha256":
+     "90294cd6a435776e6369d253dc54d54563d3194664f4bfdcbbde207a0bbf42b6",
+     "adjacent": {"matched": 2, "inserted": 2}},
+    {"topic": 2,
+     "rep": 4,
+     "question":
+     "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+     "ms": 7190,
+     "coverage":
+     {"targetPercent": 98,
+      "targetMet": false,
+      "missing": [["tracked-input-language"], ["complete-hlsl-branch-scope"]],
+      "initiallyUnavailable": [],
+      "eligible": 7,
+      "delivered": 5},
+     "chars": 119385,
+     "bodySha256":
+     "861fb361986da883fd9e61bd4a79f38b9486390639efe7109661c1398d662833",
+     "adjacent": null}],
+   "addedDisplayedRows": 2},
+  {"topic": 3,
+   "measurements":
+   [{"topic": 3,
+     "rep": 1,
+     "question":
+     "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+     "ms": 7525,
+     "coverage":
+     {"targetPercent": 98,
+      "targetMet": false,
+      "missing":
+      [["complete-hlsl-branch-scope"], ["syntax-only-no-output-action"]],
+      "initiallyUnavailable": [],
+      "eligible": 7,
+      "delivered": 5},
+     "chars": 119739,
+     "bodySha256":
+     "a4470ae46f448274c8b261773b8f60b93829c440184125b1a57cbe1d681eb62d",
+     "adjacent": null},
+    {"topic": 3,
+     "rep": 2,
+     "question":
+     "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+     "ms": 7613,
+     "coverage":
+     {"targetPercent": 98,
+      "targetMet": false,
+      "missing": [["syntax-only-no-output-action"]],
+      "initiallyUnavailable": [],
+      "eligible": 7,
+      "delivered": 6},
+     "chars": 119810,
+     "bodySha256":
+     "56df14ba658c316327427639582b0ba032f10a97f48753efc6695d5d05828ef4",
+     "adjacent": {"matched": 3, "inserted": 2}},
+    {"topic": 3,
+     "rep": 3,
+     "question":
+     "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+     "ms": 7635,
+     "coverage":
+     {"targetPercent": 98,
+      "targetMet": false,
+      "missing": [["syntax-only-no-output-action"]],
+      "initiallyUnavailable": [],
+      "eligible": 7,
+      "delivered": 6},
+     "chars": 119810,
+     "bodySha256":
+     "56df14ba658c316327427639582b0ba032f10a97f48753efc6695d5d05828ef4",
+     "adjacent": {"matched": 3, "inserted": 2}},
+    {"topic": 3,
+     "rep": 4,
+     "question":
+     "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+     "ms": 7599,
+     "coverage":
+     {"targetPercent": 98,
+      "targetMet": false,
+      "missing":
+      [["complete-hlsl-branch-scope"], ["syntax-only-no-output-action"]],
+      "initiallyUnavailable": [],
+      "eligible": 7,
+      "delivered": 5},
+     "chars": 119739,
+     "bodySha256":
+     "a4470ae46f448274c8b261773b8f60b93829c440184125b1a57cbe1d681eb62d",
+     "adjacent": null}],
+   "addedDisplayedRows": 2}]}
