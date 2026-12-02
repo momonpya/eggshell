@@ -41,6 +41,7 @@ public import Eggshell.ObservedOptionState
 public import Eggshell.ObservedSpellingBridge
 public import Eggshell.SynapseBundles
 public import Eggshell.ObservedBlockOffers
+public import Eggshell.AnchoredCitations
 public import Eggshell.CanonicalSourceDelivery
 public import tools.RetrievalIndex
 
@@ -7698,6 +7699,33 @@ def DeliveryPacket.observedFragments (packet : DeliveryPacket) : Array Synapses.
 def DeliveryPacket.sharedRows (packet : DeliveryPacket) : Array Synapses.CanonicalSource.StoredRow :=
   packet.parts.toArray.flatMap fun part => (part.shared.map (·.rows)).getD #[]
 
+def withAnchoredCitations (source : IndexedContext) (base : Handoff)
+    (originals : Array Synapses.Transport.Owner) (excluded : List Value) (answers delivered : List String)
+    (chars bytes : Nat) : IO Handoff := do
+  let some packet := base.packet | return base
+  if base.blocksCurrent || base.completed != 0 || base.controlDeltaChars != 0 then return base
+  let owners := Synapses.ObservedBlocks.admittedOwners originals excluded
+  let report ← Synapses.AnchoredCitations.collect source.synaptic owners answers
+    packet.observedFragments packet.sharedRows ((← IO.monoMsNow)+1500)
+  let offers := report.ranked.qsort Synapses.AnchoredCitations.prefer
+  let compact := {packet with joinShared := true, continueRows := true}
+  let text := compact.render
+  let names := (offers.flatMap (fun o => o.block.rows.flatMap (fun row =>
+    row.origins.map (·.binding.owner)))).toList ++ base.sourceUses.map (·.owner)
+  let reserve := ownerStatusReserve names base.ownerStatusFormat
+  let groups := Synapses.ObservedBlocks.fitProducerBlocks (offers.map (·.block))
+    (chars-text.length-reserve.1-sourceStatusReserve-1)
+    (bytes-text.utf8ByteSize-reserve.2-sourceStatusByteReserve-1)
+  let next := (addObservedBlockPart {base with packet := some compact,text} compact owners groups
+    delivered chars bytes base.ownerStatusFormat).filter fun h =>
+      let actual := ownerStatusReserve (h.sourceUses.map (·.owner)) h.ownerStatusFormat
+      h.text.length+actual.1+sourceStatusReserve ≤ chars && h.text.utf8ByteSize+actual.2+sourceStatusByteReserve ≤ bytes
+  Receipt.observe source.receipt "anchored-citations" (Json.mkObj [
+    ("complete", toJson report.complete),("queries", toJson report.queries),("facts", toJson report.facts),
+    ("tiers",toJson ((List.range 3).map fun tier => offers.countP (·.tier == tier))),
+    ("fitGroups",toJson groups.size),("rows",toJson (groups.map Array.size).sum),("included",toJson next.isSome)])
+  return next.getD base
+
 def withAlternativeEntries (source : IndexedContext) (base : Handoff) (delivered : List String)
     (chars bytes : Nat) : IO Handoff := do
   let some packet := base.packet | return base
@@ -8795,10 +8823,12 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let rendered ← match aliases with
     | some handoff => pure (some handoff)
     | none => ordinary chars selection.handoffBytes
+  let completeCitations := advisoryOnly && independentSourceRows &&
+    (← IO.getEnv "EGGSHELL_ANCHORED_CITATIONS") == some "1"
   let rendered ← if recommendation && evidence.isNone && !enforce then rendered.mapM fun handoff => do
     try
       withObservedBlocks source selection handoff synapticOwners
-        answers
+        (if completeCitations then [] else answers)
         advisoryExcluded entryWorks (meaningQuery.getD current) delivered
     catch error =>
       Receipt.observe source.receipt "observed-source-blocks" (Json.mkObj [("error",toJson error.toString)])
@@ -8915,6 +8945,12 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     catch e =>
       Receipt.observe source.receipt "preserved-dependencies" (Json.mkObj [("error",toJson e.toString)])
       return parent
+    else pure rendered
+  let rendered ← if completeCitations then rendered.mapM fun prior => do
+    try withAnchoredCitations source prior synapticOwners advisoryExcluded answers delivered chars bytes
+    catch error =>
+      Receipt.observe source.receipt "anchored-citations" (Json.mkObj [("error",toJson error.toString)])
+      return prior
     else pure rendered
   if let some audit := rendered.bind (·.sourceSelectionAudit) then
     Receipt.observe source.receipt "source-selection" audit
@@ -9381,7 +9417,7 @@ def automaticHandoff (selection : Config.Selection) (current : String)
         | none => Synapses.SpellingBridge.at? prepared.source .user
       spellingRoots := spellingRoots.push (table.map (·.head))
   let synapticIdentity := (toJson (synaptic.map Synapses.Recommend.Prepared.identity,agreementMode,
-    alternatives,bridgeMode,dependencyMode,spellingRoots)).compress
+    alternatives,bridgeMode,dependencyMode,spellingRoots,(← IO.getEnv "EGGSHELL_ANCHORED_CITATIONS"))).compress
   let cacheable := demandCacheable staged
   let externalSemantic := evidenceText.isNone && selection.semanticMatcher.isSome
   -- The human request defines advisory relevance. A proposed probe is not a

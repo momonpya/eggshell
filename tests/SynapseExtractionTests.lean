@@ -1,4 +1,5 @@
 import Eggshell.SynapseUsage
+import Eggshell.AnchoredCitations
 
 open Lean Eggshell.Synapses Eggshell.Synapses.Extraction
 
@@ -93,6 +94,18 @@ private def checkSource : IO (Array Read × Presentation) := do
     | throw (IO.userError "literal did not produce one recorded support edge")
   check (support.binding == precise.binding && support.claim.first == "根拠\n\n".length &&
     support.cited == precise.cited) "literal did not bind to the exact original row and claim"
+  let (registry,_) ← IO.ofExcept (CanonicalSource.addDocument {} {} "database" doc)
+  let cited ← IO.ofExcept (addAnswer "database" {answer with source := some literal} reads Graph.empty)
+  let owners : ObservedBlocks.Owners := ({} : ObservedBlocks.Owners).insert
+    ("database",doc.owner) ⟨doc.work,doc.files,[]⟩
+  let seen := ({} : Std.HashSet CanonicalSource.Key).insert ⟨file,11⟩
+  let complete := fun registry scope => AnchoredCitations.fromAnswer registry scope answer.owner 0 owners seen cited.snapshot
+  let #[offer] := complete registry "database" | throw (IO.userError "missing partial citation")
+  check (offer.tier == 0 && offer.block.rows.map (·.key.line) == #[10,12])
+    "the already visible interior row hid the missing boundaries"
+  check ((complete registry "other").isEmpty &&
+    (complete {atoms := registry.atoms.erase ⟨file,12⟩} "database").isEmpty)
+    "a different DB or an incomplete recorded interval supplied a completion"
   return (rows, presented)
 
 private def checkElidedReads : IO Unit := do
