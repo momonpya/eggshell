@@ -2,6 +2,8 @@ import Eggshell.ObservedFileRuns
 import Eggshell.CanonicalSourceDelivery
 import Eggshell.SynapseLive
 import tools.SourceWindow
+import tools.research.RegionSimilarity
+import Eggshell.CanonicalSourceRecords
 import tools.research.RequiredDelivery
 
 open Lean System Eggshell Eggshell.Synapses Eggshell.Synapses.Extraction
@@ -306,10 +308,162 @@ private def replay (reference target workspace audit : FilePath) (cells : Array 
   check ((← DB.PageMap.pin reference).head == r.head && (← DB.PageMap.pin target).head == t.head) "publication changed"
   return Json.mkObj [("reference",toJson r.head.root),("target",toJson t.head.root),("counterfactual",toJson true),("topics",toJson measured)]
 
+/-- Pieces are kept byte-for-byte. A numbered row can be inserted immediately
+before a checked SOURCE footer without changing the previous-number decoder. -/
+private structure SourceSlot where
+  file : Synapses.File
+  allowed : Array Packet.ReadOrigin
+  seen : Std.HashSet Key
+  piece : Nat
+
+private structure Layout where
+  pieces : Array String
+  slots : Array SourceSlot
+
+private def splitPacket (body : String) : IO Layout := do
+  let head :: frames := body.splitOn Packet.wrapper | throw (IO.userError "empty packet")
+  let mut pieces := #[head]
+  let mut slots := #[]
+  for frame in frames do
+    let [inside,rest] := frame.splitOn Packet.footer | throw (IO.userError "bad frame boundary")
+    pieces := pieces.push Packet.wrapper
+    let chunks := inside.splitOn "END SOURCE\n"
+    check (chunks.getLast? == some "") "bad file ending"
+    for chunk in chunks.dropLast do
+      let rows := sharedSpellings (Packet.wrapper ++ chunk ++ "END SOURCE\n" ++ Packet.footer)
+      let some first := rows[0]? | throw (IO.userError "undecodable source frame")
+      check (rows.all fun r => r.file == first.file && r.origins == first.origins) "ambiguous shared origin"
+      pieces := pieces.push chunk
+      slots := slots.push ⟨first.file,first.origins,Std.HashSet.ofArray (rows.map (fun r => ⟨r.file,r.number⟩)),pieces.size⟩
+      pieces := pieces.push "END SOURCE\n"
+    pieces := pieces.push (Packet.footer ++ rest)
+  check (String.join pieces.toList == body) "split changed original packet"
+  return ⟨pieces,slots⟩
+
+private structure Completion where
+  tie : String
+  complete : String
+  visible : String
+  missing : Array StoredRow
+  piece : Nat
+
+private def recordRows (h : History) : Array (Array StoredRow) := Id.run do
+  let files := h.rows.toArray.foldl (fun m (k,v) =>
+    m.insert k.file ((m.getD k.file #[]).push v)) ({} : Std.HashMap Synapses.File (Array StoredRow))
+  let mut result := #[]
+  for (_,rows) in files do
+    for r in Records.prepare rows do
+      result := result.push (r.indices.toArray.map (fun i => rows[i]))
+  return result
+
+private def available (h : History) (rs : Array (Array StoredRow)) (p : Layout) : Array Completion := Id.run do
+  let allVisible := Std.HashSet.ofArray (p.slots.flatMap (·.seen.toArray))
+  let mut out := #[]
+  let mut known := ({} : Std.HashSet String)
+  for rows in rs do
+    let some start := rows[0]? | continue
+    let observed := rows.filter (fun r => allVisible.contains r.key)
+    let missing := rows.filter (fun r => !allVisible.contains r.key)
+    if observed.isEmpty || missing.isEmpty then continue
+    let some slot := p.slots.find? (fun s => s.file == start.key.file &&
+      observed.any (fun r => s.seen.contains r.key) &&
+      missing.all (fun r => (h.origins.getD r.key #[]).any fun o => s.allowed.contains (Packet.readOrigin o))) | continue
+    let tie := (toJson (start.key.file, rows.map (·.key.line))).compress
+    if known.contains tie then continue
+    known := known.insert tie
+    let text := fun (v : Array StoredRow) => "\n".intercalate (v.toList.map (·.code))
+    unless (text observed).trimAscii.isEmpty || (text missing).trimAscii.isEmpty do
+      out := out.push ⟨tie,text rows,text observed,missing,slot.piece⟩
+  return out.qsort (fun a b => a.tie < b.tie)
+
+private def supplement (p : Layout) (order : Array Completion) (room : Option Nat) : String × Nat × Nat := Id.run do
+  let mut included := ({} : Std.HashSet Key)
+  let mut insertions := ({} : Std.HashMap Nat (Array StoredRow))
+  let mut chars := 0
+  let mut choices := 0
+  for r in order do
+    let extra := r.missing.filter (fun v => !included.contains v.key)
+    if extra.isEmpty then continue
+    let added := (extra.map (fun v => (Packet.rowText v).length)).sum
+    if room.any (chars+added > ·) then continue
+    choices := choices+1
+    chars := chars+added
+    for row in extra do included := included.insert row.key
+    insertions := insertions.insert r.piece ((insertions.getD r.piece #[]) ++ extra)
+  let mut body := ""
+  for (part,i) in p.pieces.zipIdx do
+    if let some rows := insertions[i]? then
+      for row in rows.qsort (fun a b => a.key.line < b.key.line) do body := body ++ Packet.rowText row
+    body := body ++ part
+  return (body,choices,included.size)
+
+private def marginal (db workspace installation lease audit : FilePath) (cells : Array FilePath) : IO Json := do
+  let s ← DB.PageMap.pin db
+  let h ← loadHistory s workspace
+  let rs := recordRows h
+  let mut cases := #[]
+  let mut terms := ({} : Std.HashSet String)
+  let mut questions := #[]
+  for cell in cells do
+    let result ← readJson (cell / "result.json")
+    let body ← IO.FS.readFile (cell / "body.txt")
+    let query ← IO.FS.readFile ((cell.parent.get!).parent.get! / "questions" /
+      (toString (← IO.ofExcept (result.getObjValAs? Nat "topic")) ++ ".txt"))
+    check (result.getObjValD "sourceRoot" == toJson (s.head.root.map (·.checksum)) &&
+      result.getObjValD "bodySha256" == toJson (Sha256.hex body.toUTF8) &&
+      result.getObjValD "promptSha256" == toJson (Sha256.hex query.toUTF8)) "foreign publication, query or first packet"
+    let p ← splitPacket body
+    let offers := available h rs p
+    for o in offers do terms := (terms.insert o.complete).insert o.visible
+    questions := questions.push query
+    cases := cases.push (result,body,p,offers)
+  let passage := fun (v : String) => (⟨0,v.length,v⟩ : RegionSimilarity.Passage)
+  let scored ← RegionSimilarity.score installation lease ((terms.toArray.qsortOrd).map passage) questions
+  let mut orders := #[]
+  for ((_,_,_,offers),q) in cases.zip questions do
+    let scores := ((scored.getObjValD "byQuery").getObjValD (Sha256.hex q.toUTF8)).getObjValD "scores"
+    let val := fun v => IO.ofExcept (scores.getObjVal? (passage v).key >>= SearchProvider.number)
+    let ranked ← offers.mapM fun o => do
+      let full ← val o.complete
+      let fragment ← val o.visible
+      check (full.isFinite && fragment.isFinite) "nonfinite cosine"
+      return (o,full,full-fragment)
+    let sorted := fun (f : Completion × Float × Float → Float) =>
+      (ranked.qsort (fun x y => if f x == f y then x.1.tie < y.1.tie else f x > f y)).map Prod.fst
+    orders := orders.push (sorted (·.2.1),sorted (·.2.2))
+  let labels ← readJson audit
+  check (labels.getObjValD "accepted" == true && labels.getObjValD "head" == toJson s.head) "foreign freeze"
+  let topics ← IO.ofExcept (labels.getObjValAs? (Array Json) "topics")
+  check (topics.size == cases.size) "incomplete experiment"
+  let mut outputs := #[]
+  for (((result,body,p,offers),(full,gain)),topic) in (cases.zip orders).zip topics do
+    check (result.getObjValD "topic" == topic.getObjValD "topic") "wrong topic order"
+    let budget ← IO.ofExcept (result.getObjValAs? Nat "handoffChars")
+    check (body.length ≤ budget) "invalid base budget"
+    let room := budget-body.length
+    let base ← measureBody h s.head.identity body topic
+    let mut arms := #[]
+    for (name,sorted,cap) in [("all",offers,none),("full",full,some room),("gain",gain,some room)] do
+      let (packet,choices,rows) := supplement p sorted cap
+      check (cap.all (packet.length ≤ body.length+·)) "exceeded allowance"
+      let measured ← measureBody h s.head.identity packet topic
+      check (measured.missing.all base.missing.contains) "previously delivered original lost"
+      arms := arms.push (Json.mkObj [("arm",toJson name),("acceptedRecords",toJson choices),("addedRows",toJson rows),
+        ("addedChars",toJson (packet.length-body.length)),("packetSha256",toJson (Sha256.hex packet.toUTF8)),("coverage",toJson measured)])
+    outputs := outputs.push (Json.mkObj [("topic",topic.getObjValD "topic"),("base",toJson base),
+      ("baseSha256",result.getObjValD "bodySha256"),("querySha256",result.getObjValD "promptSha256"),
+      ("budget",toJson budget),("room",toJson room),("offered",toJson offers.size),("arms",toJson arms)])
+  check ((← DB.PageMap.pin db).head == s.head) "publication changed"
+  return Json.mkObj [("root",toJson s.head),("model",scored.getObjValD "model"),("contract",scored.getObjValD "contract"),
+    ("passages",scored.getObjValD "regions"),("prepareMs",scored.getObjValD "prepareMs"),("cells",toJson outputs)]
+
 end IndependentObservedRows
 
 open IndependentObservedRows in
 def main (args : List String) : IO Unit := do
+  if let "marginal" :: db :: workspace :: installation :: lease :: audit :: cells := args then
+    IO.println (← marginal (.mk db) (.mk workspace) (.mk installation) (.mk lease) (.mk audit) (cells.toArray.map FilePath.mk)).compress
+    return
   if let "replay" :: reference :: target :: workspace :: audit :: cells := args then
     IO.println (← replay (.mk reference) (.mk target) (.mk workspace) (.mk audit) (cells.toArray.map FilePath.mk)).compress
     return

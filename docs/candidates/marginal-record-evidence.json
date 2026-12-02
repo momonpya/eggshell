@@ -1,0 +1,304 @@
+{
+  "cells": [
+    {
+      "arms": [
+        {
+          "acceptedRecords": 10,
+          "addedChars": 4095,
+          "addedRows": 75,
+          "arm": "all",
+          "coverage": {
+            "delivered": 2,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [
+              [
+                "tracked-input-language"
+              ],
+              [
+                "trailing-language-warning"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "packetSha256": "2315c25f6952888b042e9b13290fb346643138ae602302d1ff386a573cedea78"
+        },
+        {
+          "acceptedRecords": 7,
+          "addedChars": 655,
+          "addedRows": 14,
+          "arm": "full",
+          "coverage": {
+            "delivered": 2,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [
+              [
+                "tracked-input-language"
+              ],
+              [
+                "trailing-language-warning"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "packetSha256": "39828ea4669bb038b31d87cf017d476219cf8ea88447a1a80b06696b121ee235"
+        },
+        {
+          "acceptedRecords": 4,
+          "addedChars": 681,
+          "addedRows": 14,
+          "arm": "gain",
+          "coverage": {
+            "delivered": 2,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [
+              [
+                "tracked-input-language"
+              ],
+              [
+                "trailing-language-warning"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "packetSha256": "42359c0cb7dca9a7c8435bc2b17a541e8520b5cfa15468371ed83f4e99ce510f"
+        }
+      ],
+      "base": {
+        "delivered": 2,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "trailing-language-warning"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "baseSha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+      "budget": 120000,
+      "offered": 19,
+      "querySha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "room": 682,
+      "topic": 1
+    },
+    {
+      "arms": [
+        {
+          "acceptedRecords": 9,
+          "addedChars": 3123,
+          "addedRows": 61,
+          "arm": "all",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "tracked-input-language"
+              ],
+              [
+                "complete-hlsl-branch-scope"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "packetSha256": "ae55b525469870f64037f80d61b46c8740ae5ce7ebe71fd71d5b16d1efc5d1e1"
+        },
+        {
+          "acceptedRecords": 4,
+          "addedChars": 608,
+          "addedRows": 10,
+          "arm": "full",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "tracked-input-language"
+              ],
+              [
+                "complete-hlsl-branch-scope"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "packetSha256": "b9b9eb48796a994c4ad1d3fce018c36fb0cc748d3105efb003b10064f7a83149"
+        },
+        {
+          "acceptedRecords": 4,
+          "addedChars": 615,
+          "addedRows": 12,
+          "arm": "gain",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "tracked-input-language"
+              ],
+              [
+                "complete-hlsl-branch-scope"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "packetSha256": "18de1ec4590b8d3236968a11396637e58b493e87fed982f196036a042f9195f1"
+        }
+      ],
+      "base": {
+        "delivered": 5,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "baseSha256": "861fb361986da883fd9e61bd4a79f38b9486390639efe7109661c1398d662833",
+      "budget": 120000,
+      "offered": 19,
+      "querySha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "room": 615,
+      "topic": 2
+    },
+    {
+      "arms": [
+        {
+          "acceptedRecords": 17,
+          "addedChars": 9320,
+          "addedRows": 183,
+          "arm": "all",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "complete-hlsl-branch-scope"
+              ],
+              [
+                "syntax-only-no-output-action"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "packetSha256": "8269306ce195383c0fb3a212b8b736d1b88fa79c0e0437a3a7a822695d5ffdd5"
+        },
+        {
+          "acceptedRecords": 5,
+          "addedChars": 258,
+          "addedRows": 6,
+          "arm": "full",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "complete-hlsl-branch-scope"
+              ],
+              [
+                "syntax-only-no-output-action"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "packetSha256": "112f0d2c9336005485c8a1e181474c6bee278fa60cb6829cca2f1712c093daa6"
+        },
+        {
+          "acceptedRecords": 5,
+          "addedChars": 239,
+          "addedRows": 5,
+          "arm": "gain",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "complete-hlsl-branch-scope"
+              ],
+              [
+                "syntax-only-no-output-action"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "packetSha256": "72633b8e629013a7314ff58880d208fb1835a638c78cd7fae1f0b109a20a436b"
+        }
+      ],
+      "base": {
+        "delivered": 5,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "syntax-only-no-output-action"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "baseSha256": "a4470ae46f448274c8b261773b8f60b93829c440184125b1a57cbe1d681eb62d",
+      "budget": 120000,
+      "offered": 34,
+      "querySha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "room": 261,
+      "topic": 3
+    }
+  ],
+  "contract": "1417508ca8aee8ee45bff632925ff6a23447d0d1a766d1c7411b775bc10a83f4",
+  "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "passages": 80,
+  "prepareMs": 3418,
+  "root": {
+    "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,51,49,55,100,56,102,53,49,50,53,51,53,49,52,99,102,57,50,98,48,97,51,101,102,54,48,101,52,54,52,99,97,97,49,50,99,49,50,56,57,53,55,101,57,57,100,54,54,98,98,48,55,48,50,50,50,101,48,100,49,52,57,99,55]]",
+    "bytes": 63386468,
+    "identity": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+    "revision": 37,
+    "root": {
+      "bytes": 2357,
+      "checksum": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+      "first": "all:0",
+      "height": 3,
+      "last": "workSurfaces:98:0",
+      "offset": 63384111,
+      "rows": 157671
+    }
+  }
+}
