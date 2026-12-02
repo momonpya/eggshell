@@ -615,6 +615,49 @@ private def sweepCitations (ranked : Array CitedCompletion) : Array Completion :
       if let some entry := (queues.getD citation #[])[round]? then result := result.push entry
   return result
 
+/-- Keep each sentence verbatim after trimming leading and trailing whitespace.
+A dot inside a path, identifier, or version does not end a sentence. -/
+private def sentences (question : String) : Array String := Id.run do
+  let chars := question.toList.toArray
+  let mut parts := #[]
+  let mut start := 0
+  for i in [:chars.size] do
+    if ".!?。？！".contains chars[i]! && (chars[i+1]?).all Char.isWhitespace then
+      let fragment := (String.ofList (chars.extract start (i+1)).toList).trimAscii.toString
+      if !fragment.isEmpty && !parts.contains fragment then parts := parts.push fragment
+      start := i+1
+  let rest := (String.ofList (chars.extract start chars.size).toList).trimAscii.toString
+  return if rest.isEmpty || parts.contains rest then parts else parts.push rest
+
+private def rankedCompletions (offers : Array CitedCompletion) (scores : Json) :
+    IO (Array (CitedCompletion × Float)) := do
+  let values ← offers.mapM fun offer => do
+    let text := offer.completion.complete
+    let passage : RegionSimilarity.Passage := ⟨0,text.length,text⟩
+    let v ← IO.ofExcept (scores.getObjVal? passage.key >>= SearchProvider.number)
+    check v.isFinite "nonfinite cosine"
+    return (offer,v)
+  return values.qsort (fun (a,v) (b,w) =>
+    if v == w then a.completion.tie < b.completion.tie else v > w)
+
+private def sweepSentences (offers : Array CitedCompletion) (score : String → Json) (question : String) :
+    IO (Array Completion) := do
+  let lists ← (sentences question).mapM fun sentence => do
+    let order ← rankedCompletions offers (score sentence)
+    let distinctiveness := (order[0]?.map Prod.snd).getD 0.0 - (order[order.size/2]?.map Prod.snd).getD 0.0
+    return (distinctiveness,sentence,order)
+  let lists := lists.qsort (fun (a,s,_) (b,t,_) => if a == b then s < t else a > b)
+  let mut out := #[]
+  let mut used := ({} : Std.HashSet String)
+  for i in [:offers.size] do
+    for (_,_,ranked) in lists do
+      let some (hit,_) := ranked[i]? | continue
+      let c := hit.completion
+      unless used.contains c.tie do
+        used := used.insert c.tie
+        out := out.push c
+  return out
+
 private def citedRerank (db workspace installation lease audit delta qs : FilePath) (cells : Array FilePath) : IO Json := do
   let s ← DB.PageMap.pin db
   let h ← loadHistory s workspace
@@ -638,22 +681,20 @@ private def citedRerank (db workspace installation lease audit delta qs : FilePa
     cases := cases.push (result,body,layout,offers)
     questions := questions.push question
   let passage := fun (v : String) => (⟨0,v.length,v⟩ : RegionSimilarity.Passage)
-  let scored ← RegionSimilarity.score installation lease ((terms.toArray.qsortOrd).map passage) questions
-  let mut prepared := #[]
+  let allQuestions := (questions ++ questions.flatMap sentences).toList.eraseDups.toArray
+  let scored ← RegionSimilarity.score installation lease ((terms.toArray.qsortOrd).map passage) allQuestions
+  let mut prepared : Array (Array CitedCompletion × Array Completion) := #[]
   for ((_,_,_,offers),q) in cases.zip questions do
-    let scores := ((scored.getObjValD "byQuery").getObjValD (Sha256.hex q.toUTF8)).getObjValD "scores"
-    let ranked ← offers.mapM fun o => do
-      let v ← IO.ofExcept (scores.getObjVal? (passage o.completion.complete).key >>= SearchProvider.number)
-      check v.isFinite "nonfinite cosine"
-      return (o,v)
-    prepared := prepared.push ((ranked.qsort (fun (a,v) (b,w) =>
-      if v == w then a.completion.tie < b.completion.tie else v > w)).map Prod.fst)
+    let score := fun text => ((scored.getObjValD "byQuery").getObjValD (Sha256.hex text.toUTF8)).getObjValD "scores"
+    let baseline ← rankedCompletions offers (score q)
+    let order ← sweepSentences offers score q
+    prepared := prepared.push (baseline.map Prod.fst,order)
   let labels ← readJson audit
   check (labels.getObjValD "accepted" == true && labels.getObjValD "head" == toJson s.head) "invalid freeze"
   let topics ← IO.ofExcept (labels.getObjValAs? (Array Json) "topics")
   check (topics.size == cases.size) "incomplete comparison"
   let mut data := #[]
-  for (((result,body,layout,offers),ranked),topic) in (cases.zip prepared).zip topics do
+  for (((result,body,layout,offers),(ranked,sentenceOrder)),topic) in (cases.zip prepared).zip topics do
     check (result.getObjValD "topic" == topic.getObjValD "topic") "unexpected comparison order"
     let budget ← IO.ofExcept (result.getObjValAs? Nat "handoffChars")
     let packed ← packReads body
@@ -661,7 +702,7 @@ private def citedRerank (db workspace installation lease audit delta qs : FilePa
     let baseline ← measureBody h s.head.identity body topic
     let mut outcomes := #[]
     for (name,order,cap) in [("ceiling",offers.map (·.completion),none),
-      ("cosine",ranked.map (·.completion),some remaining),("byCitation",sweepCitations ranked,some remaining)] do
+      ("cosine",ranked.map (·.completion),some remaining),("sentences",sentenceOrder,some remaining)] do
       let (body,records,rows) := supplement layout order cap
       let body ← packReads body
       let verified ← measureBody h s.head.identity body topic

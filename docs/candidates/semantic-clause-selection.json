@@ -1,0 +1,248 @@
+{
+  "candidatePassages": 743,
+  "encoderPrepareMs": 15942,
+  "localModel": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "sourceRoot": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+  "topics": [
+    {
+      "baseSha256": "e7006bd40ac8b317c62820711e68df3080a2549f6668645d54ea54fa3aec084f",
+      "before": {
+        "delivered": 2,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "trailing-language-warning"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "heldRoomChars": 2569,
+      "offers": 588,
+      "outcomes": [
+        {
+          "arm": "ceiling",
+          "chars": 189567,
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "records": 201,
+          "rows": 1453,
+          "sha256": "c396bc045538e55166d30252ba6c9f84048924258cb9dd3c82fb987e15ff9b39"
+        },
+        {
+          "arm": "cosine",
+          "chars": 119985,
+          "coverage": {
+            "delivered": 2,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [
+              [
+                "tracked-input-language"
+              ],
+              [
+                "trailing-language-warning"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "records": 7,
+          "rows": 39,
+          "sha256": "965315c0bc83758299c5cc588a772328e1fade53ff9345663f5d72dd0abeaa36"
+        },
+        {
+          "arm": "sentences",
+          "chars": 119984,
+          "coverage": {
+            "delivered": 2,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [
+              [
+                "tracked-input-language"
+              ],
+              [
+                "trailing-language-warning"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "records": 6,
+          "rows": 50,
+          "sha256": "5953f42cd6c86936eeedcb2f0f3eee81980383a5565131d27e9d10a2250fe293"
+        }
+      ],
+      "topic": 1
+    },
+    {
+      "baseSha256": "90294cd6a435776e6369d253dc54d54563d3194664f4bfdcbbde207a0bbf42b6",
+      "before": {
+        "delivered": 6,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "tracked-input-language"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "heldRoomChars": 2664,
+      "offers": 644,
+      "outcomes": [
+        {
+          "arm": "ceiling",
+          "chars": 194381,
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "records": 224,
+          "rows": 1588,
+          "sha256": "5c74fa146e1a62562785095ba04a601a86df17a16b4cd8d356e4520ab309a29c"
+        },
+        {
+          "arm": "cosine",
+          "chars": 119994,
+          "coverage": {
+            "delivered": 6,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "tracked-input-language"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "records": 5,
+          "rows": 55,
+          "sha256": "b0cb0d0f7a70b8809b63620eb444b15718eeecef710a757c5e2eacbb3b67acc1"
+        },
+        {
+          "arm": "sentences",
+          "chars": 119991,
+          "coverage": {
+            "delivered": 6,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "tracked-input-language"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "records": 7,
+          "rows": 58,
+          "sha256": "f9246fe2d28cbc57c0131bdfaa20c5356653518f79abc837c084ba78270f11f2"
+        }
+      ],
+      "topic": 2
+    },
+    {
+      "baseSha256": "56df14ba658c316327427639582b0ba032f10a97f48753efc6695d5d05828ef4",
+      "before": {
+        "delivered": 6,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "syntax-only-no-output-action"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "heldRoomChars": 3661,
+      "offers": 630,
+      "outcomes": [
+        {
+          "arm": "ceiling",
+          "chars": 192669,
+          "coverage": {
+            "delivered": 6,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "syntax-only-no-output-action"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "records": 218,
+          "rows": 1564,
+          "sha256": "4ce43300218633e05e09954b701936ba293430f923c18cf62a9f0d1950c93401"
+        },
+        {
+          "arm": "cosine",
+          "chars": 120000,
+          "coverage": {
+            "delivered": 6,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "syntax-only-no-output-action"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "records": 7,
+          "rows": 77,
+          "sha256": "167e02ea26617cebbbd55e4edc20ff13dc53987c61400db091b04dd46c76ae02"
+        },
+        {
+          "arm": "sentences",
+          "chars": 119984,
+          "coverage": {
+            "delivered": 6,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "syntax-only-no-output-action"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "records": 17,
+          "rows": 75,
+          "sha256": "faca3e02c25856faabb1bfdfac51ca0939fb81c9fcef2ecbc18fd623951f128e"
+        }
+      ],
+      "topic": 3
+    }
+  ]
+}
