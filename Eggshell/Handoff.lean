@@ -7789,9 +7789,37 @@ structure ObservedDefinitionPart where
   owner : String
   provenance : List SourceEvidence.Record
 
+/-- Only native fragments bound to the same admitted outcome and its original
+    bytes can supply a spelling cue in this database. -/
+def DeliveryPacket.nativeSymbols (packet : DeliveryPacket) (base : Handoff) (db : String)
+    (originals : Array Synapses.Transport.Owner) (excluded : List Value) : List Synapses.SpellingBridge.Symbol := Id.run do
+  let contexts := packet.parts.filterMap (·.context)
+  let grouped := contexts.foldl (fun groups c => groups.insert c.owner (c :: groups.getD c.owner []))
+    ({} : Std.HashMap String (List ContextDelivery))
+  let mut symbols := {}
+  for item in originals do
+    if item.database != db || excluded.contains item.original.relation then continue
+    let owner := relationKey item.original.relation
+    let some pieces := grouped[owner]? | continue
+    let provenance := if item.provenance.isEmpty then [SourceEvidence.unverified] else item.provenance
+    unless base.sourceUses.any (fun u => u.owner == owner &&
+      resolveSourceReferences? base.sourceRecords u.references == some provenance) do continue
+    let .ok doc := item.document | continue
+    unless doc.native do continue
+    let some raw := doc.source | continue
+    let chars := raw.toList.toArray
+    for c in pieces do
+      unless c.outcome == relationKey item.original.outcome && c.sourceChars == chars.size do continue
+      for f in c.fragments do
+        let limit := f.first + f.original.length
+        unless limit ≤ chars.size && String.ofList (chars.extract f.first limit).toList == f.original do continue
+        for symbol in Synapses.SpellingBridge.qualified f.original do symbols := symbols.insert symbol
+  return (symbols : Std.HashSet Synapses.SpellingBridge.Symbol).toList
+
 def withDefinitionSpellings (source : IndexedContext) (base : Handoff)
     (definitions : Array ObservedDefinitionPart) (originals : Array Synapses.Transport.Owner)
-    (excluded : List Value) (delivered : List String) (chars bytes : Nat) : IO Handoff := do
+    (excluded : List Value) (delivered : List String) (chars bytes : Nat)
+    (usePrinted : Bool := false) : IO Handoff := do
   let some packet := base.packet | return base
   if base.completed != 0 || base.blocksCurrent || base.controlDeltaChars != 0 then return base
   let owners := Synapses.ObservedBlocks.admittedOwners originals excluded
@@ -7800,7 +7828,7 @@ def withDefinitionSpellings (source : IndexedContext) (base : Handoff)
   for db in source.synaptic do
     let some cache := db.canonical | continue
     let id := db.source.head.identity
-    let mut symbols := []
+    let mut symbols := if usePrinted then packet.nativeSymbols base id originals excluded else []
     for d in definitions do
       unless d.database == id && packet.parts.any (fun p => p.keys == d.part.keys && p.text == d.part.text) do continue
       let some context := d.part.context | continue
@@ -8731,6 +8759,32 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       return handoff
     else pure rendered
   let useBridge := (← IO.getEnv "EGGSHELL_OBSERVED_SPELLING_BRIDGE") == some "1"
+  let closeFirst := (← IO.getEnv "EGGSHELL_FIRST_PACKET_DEPENDENCIES") == some "1"
+  let alternatives := (← IO.getEnv "EGGSHELL_ALTERNATIVE_ENTRIES") == some "1"
+  let rendered ← if closeFirst && advisoryOnly && independentSourceRows then rendered.mapM fun base => do
+    let some packet := base.packet | return base
+    if base.completed != 0 || base.blocksCurrent || base.controlDeltaChars != 0 then return base
+    let compact := {packet with joinShared := true, continueRows := true}
+    let text := compact.render
+    let start := if text.length ≤ base.text.length && text.utf8ByteSize ≤ base.text.utf8ByteSize then
+      {base with packet := some compact, text} else base
+    let branches ← if alternatives then do
+        try withAlternativeEntries source start delivered chars bytes
+        catch e =>
+          Receipt.observe source.receipt "alternative-entries" (Json.mkObj [("error",toJson e.toString)])
+          return start
+      else pure start
+    let dependent ← if useBridge then do
+        try withDefinitionSpellings source branches #[] synapticOwners advisoryExcluded delivered chars bytes true
+        catch e =>
+          Receipt.observe source.receipt "printed-spellings" (Json.mkObj [("error",toJson e.toString)])
+          return branches
+      else pure branches
+    Receipt.observe source.receipt "first-packet-dependencies" (Json.mkObj [
+      ("priorChars",toJson base.text.length),("compactedChars",toJson start.text.length),
+      ("branchChars",toJson branches.text.length),("dependentChars",toJson dependent.text.length)])
+    return dependent
+    else pure rendered
   let bridgeDefinitions ← IO.mkRef (#[] : Array ObservedDefinitionPart)
   let rendered ← if advisoryOnly && independentSourceRows then rendered.mapM fun first => do
     let some packet := first.packet | return first
@@ -8776,7 +8830,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       Receipt.observe source.receipt "inquiry-calls" (Json.mkObj [("error",toJson error.toString)])
       return prior
     else pure rendered
-  let rendered ← if advisoryOnly && (← IO.getEnv "EGGSHELL_ALTERNATIVE_ENTRIES") == some "1" then
+  let rendered ← if advisoryOnly && alternatives && !(closeFirst && independentSourceRows) then
       rendered.mapM fun prior => withAlternativeEntries source prior delivered chars bytes
     else pure rendered
   let rendered ← if advisoryOnly && useBridge then rendered.mapM fun prior => do
@@ -9241,7 +9295,16 @@ def automaticHandoff (selection : Config.Selection) (current : String)
   let agreementMode ← IO.getEnv "EGGSHELL_WORK_AGREEMENT"
   let alternatives ← IO.getEnv "EGGSHELL_ALTERNATIVE_ENTRIES"
   let bridgeMode ← IO.getEnv "EGGSHELL_OBSERVED_SPELLING_BRIDGE"
-  let synapticIdentity := (toJson (synaptic.map Synapses.Recommend.Prepared.identity,agreementMode,alternatives,bridgeMode)).compress
+  let dependencyMode ← IO.getEnv "EGGSHELL_FIRST_PACKET_DEPENDENCIES"
+  let mut spellingRoots := #[]
+  if dependencyMode == some "1" && bridgeMode == some "1" then
+    for prepared in synaptic do
+      let table ← match ← Synapses.SpellingBridge.at? prepared.source .database with
+        | some ready => pure (some ready)
+        | none => Synapses.SpellingBridge.at? prepared.source .user
+      spellingRoots := spellingRoots.push (table.map (·.head))
+  let synapticIdentity := (toJson (synaptic.map Synapses.Recommend.Prepared.identity,agreementMode,
+    alternatives,bridgeMode,dependencyMode,spellingRoots)).compress
   let cacheable := demandCacheable staged
   let externalSemantic := evidenceText.isNone && selection.semanticMatcher.isSome
   -- The human request defines advisory relevance. A proposed probe is not a
