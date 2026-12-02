@@ -13,3 +13,5 @@ The three input bodies matched the recorded SHA-256 and pinned publication. The 
 | 3 | 261 | 34 | 6 / 5 | 5/7 | 5/7 |
 
 Removing the budget added 75, 61 and 183 rows respectively. None completed a missing item. A different ordering of this exact set cannot recover the six missing requirements. This finding applies to partially displayed layout records with existing frame provenance. It does not measure an unconstrained local model or a live change. [Per-topic results and packet digests](marginal-record-evidence.json)
+
+A second run reproduced every ranked packet digest. The four distinct missing file spans all had a compatible original read in a printed frame. For the 8-line tracked-language span, the 5-line warning, and the 2-line no-output condition, every row was in a checked layout record, but none shared a record with a row already printed. For the nine-line HLSL span, eight rows were already printed. Its missing first row belonged to no accepted layout record at all. These are two distinct loss mechanisms. Completing the same partially printed record cannot address either. [Per-row native source comparison](marginal-record-losses.json)

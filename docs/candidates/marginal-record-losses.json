@@ -1,0 +1,240 @@
+{
+  "cells": [
+    {
+      "attribution": [
+        {
+          "displayedSharedRows": 0,
+          "file": {
+            "bytes": 303314,
+            "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+            "relative": "clang/lib/Driver/Driver.cpp"
+          },
+          "item": "tracked-input-language",
+          "missingFromSharedFrame": [
+            3097,
+            3098,
+            3099,
+            3100,
+            3101,
+            3102,
+            3103,
+            3104
+          ],
+          "missingRowsInsideAnyRecord": [
+            3097,
+            3098,
+            3099,
+            3100,
+            3101,
+            3102,
+            3103,
+            3104
+          ],
+          "missingRowsInsideOffers": [],
+          "missingRowsInsideTouchedRecords": [],
+          "missingRowsWithPrintedOrigin": [
+            3097,
+            3098,
+            3099,
+            3100,
+            3101,
+            3102,
+            3103,
+            3104
+          ],
+          "observedRows": 8,
+          "range": [
+            3097,
+            3104
+          ]
+        },
+        {
+          "displayedSharedRows": 0,
+          "file": {
+            "bytes": 303314,
+            "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+            "relative": "clang/lib/Driver/Driver.cpp"
+          },
+          "item": "trailing-language-warning",
+          "missingFromSharedFrame": [
+            3131,
+            3132,
+            3133,
+            3134,
+            3135
+          ],
+          "missingRowsInsideAnyRecord": [
+            3131,
+            3132,
+            3133,
+            3134,
+            3135
+          ],
+          "missingRowsInsideOffers": [],
+          "missingRowsInsideTouchedRecords": [],
+          "missingRowsWithPrintedOrigin": [
+            3131,
+            3132,
+            3133,
+            3134,
+            3135
+          ],
+          "observedRows": 5,
+          "range": [
+            3131,
+            3135
+          ]
+        }
+      ],
+      "baseSha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+      "topic": 1
+    },
+    {
+      "attribution": [
+        {
+          "displayedSharedRows": 0,
+          "file": {
+            "bytes": 303314,
+            "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+            "relative": "clang/lib/Driver/Driver.cpp"
+          },
+          "item": "tracked-input-language",
+          "missingFromSharedFrame": [
+            3097,
+            3098,
+            3099,
+            3100,
+            3101,
+            3102,
+            3103,
+            3104
+          ],
+          "missingRowsInsideAnyRecord": [
+            3097,
+            3098,
+            3099,
+            3100,
+            3101,
+            3102,
+            3103,
+            3104
+          ],
+          "missingRowsInsideOffers": [],
+          "missingRowsInsideTouchedRecords": [],
+          "missingRowsWithPrintedOrigin": [
+            3097,
+            3098,
+            3099,
+            3100,
+            3101,
+            3102,
+            3103,
+            3104
+          ],
+          "observedRows": 8,
+          "range": [
+            3097,
+            3104
+          ]
+        },
+        {
+          "displayedSharedRows": 8,
+          "file": {
+            "bytes": 303314,
+            "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+            "relative": "clang/lib/Driver/Driver.cpp"
+          },
+          "item": "complete-hlsl-branch-scope",
+          "missingFromSharedFrame": [
+            7244
+          ],
+          "missingRowsInsideAnyRecord": [],
+          "missingRowsInsideOffers": [],
+          "missingRowsInsideTouchedRecords": [],
+          "missingRowsWithPrintedOrigin": [
+            7244
+          ],
+          "observedRows": 9,
+          "range": [
+            7244,
+            7252
+          ]
+        }
+      ],
+      "baseSha256": "861fb361986da883fd9e61bd4a79f38b9486390639efe7109661c1398d662833",
+      "topic": 2
+    },
+    {
+      "attribution": [
+        {
+          "displayedSharedRows": 8,
+          "file": {
+            "bytes": 303314,
+            "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+            "relative": "clang/lib/Driver/Driver.cpp"
+          },
+          "item": "complete-hlsl-branch-scope",
+          "missingFromSharedFrame": [
+            7244
+          ],
+          "missingRowsInsideAnyRecord": [],
+          "missingRowsInsideOffers": [],
+          "missingRowsInsideTouchedRecords": [],
+          "missingRowsWithPrintedOrigin": [
+            7244
+          ],
+          "observedRows": 9,
+          "range": [
+            7244,
+            7252
+          ]
+        },
+        {
+          "displayedSharedRows": 0,
+          "file": {
+            "bytes": 303314,
+            "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+            "relative": "clang/lib/Driver/Driver.cpp"
+          },
+          "item": "syntax-only-no-output-action",
+          "missingFromSharedFrame": [
+            5327,
+            5328
+          ],
+          "missingRowsInsideAnyRecord": [
+            5327,
+            5328
+          ],
+          "missingRowsInsideOffers": [],
+          "missingRowsInsideTouchedRecords": [],
+          "missingRowsWithPrintedOrigin": [
+            5327,
+            5328
+          ],
+          "observedRows": 2,
+          "range": [
+            5327,
+            5328
+          ]
+        }
+      ],
+      "baseSha256": "a4470ae46f448274c8b261773b8f60b93829c440184125b1a57cbe1d681eb62d",
+      "topic": 3
+    }
+  ],
+  "root": {
+    "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,51,49,55,100,56,102,53,49,50,53,51,53,49,52,99,102,57,50,98,48,97,51,101,102,54,48,101,52,54,52,99,97,97,49,50,99,49,50,56,57,53,55,101,57,57,100,54,54,98,98,48,55,48,50,50,50,101,48,100,49,52,57,99,55]]",
+    "bytes": 63386468,
+    "identity": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+    "revision": 37,
+    "root": {
+      "bytes": 2357,
+      "checksum": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+      "first": "all:0",
+      "height": 3,
+      "last": "workSurfaces:98:0",
+      "offset": 63384111,
+      "rows": 157671
+    }
+  }
+}

@@ -397,6 +397,43 @@ private def supplement (p : Layout) (order : Array Completion) (room : Option Na
     body := body ++ part
   return (body,choices,included.size)
 
+/-- After ranking, attribute each frozen missing interval to the successive
+source domains. File-coordinate counts do not replace the native body verifier. -/
+private def recordLoss (h : History) (rs : Array (Array StoredRow)) (body : String) (p : Layout)
+    (offers : Array Completion) (topic : Json) (base : RequiredDelivery.Result) : IO Json := do
+  let names := base.missing.toList.flatMap (·.toList)
+  let mut shown := ({} : Std.HashSet Key)
+  for r in sharedSpellings body do
+    let k := Key.mk r.file r.number
+    if h.rows[k]?.any (·.code == r.code) && (h.origins.getD k #[]).any (fun o => r.origins.contains (Packet.readOrigin o)) then
+      shown := shown.insert k
+  let every := Std.HashSet.ofArray (rs.flatMap (fun record => record.map (·.key)))
+  let touched := Std.HashSet.ofArray ((rs.filter (fun g => g.any (fun r => shown.contains r.key))).flatMap (fun g => g.map (·.key)))
+  let admitted := Std.HashSet.ofArray (offers.flatMap (fun o => o.missing.map (·.key)))
+  let mut out := #[]
+  let mut seen := ({} : Std.HashSet String)
+  for b in ← IO.ofExcept (topic.getObjValAs? (Array Json) "bindings") do
+    let n ← IO.ofExcept (b.getObjValAs? String "name")
+    unless names.contains n do continue
+    let f ← IO.ofExcept (b.getObjValAs? Synapses.File "file")
+    let lo ← IO.ofExcept (b.getObjValAs? Nat "referenceFirst")
+    let hi ← IO.ofExcept (b.getObjValAs? Nat "referenceLast")
+    let id := (toJson (n,f,lo,hi)).compress
+    if seen.contains id then continue
+    seen := seen.insert id
+    let keys := (Array.range (hi+1-lo)).map (fun i => Key.mk f (lo+i))
+    let absent := keys.filter (fun k => !shown.contains k)
+    let frameOrigin := fun (k : Key) => p.slots.any fun s => s.file == k.file &&
+      (h.origins.getD k #[]).any (fun o => s.allowed.contains (Packet.readOrigin o))
+    out := out.push (Json.mkObj [("item",toJson n),("file",toJson f),("range",toJson (lo,hi)),
+      ("observedRows",toJson (keys.countP h.rows.contains)),("displayedSharedRows",toJson (keys.size-absent.size)),
+      ("missingFromSharedFrame",toJson (absent.map (·.line))),
+      ("missingRowsInsideAnyRecord",toJson ((absent.filter every.contains).map (·.line))),
+      ("missingRowsInsideTouchedRecords",toJson ((absent.filter touched.contains).map (·.line))),
+      ("missingRowsWithPrintedOrigin",toJson ((absent.filter frameOrigin).map (·.line))),
+      ("missingRowsInsideOffers",toJson ((absent.filter admitted.contains).map (·.line)))])
+  return toJson out
+
 private def marginal (db workspace installation lease audit : FilePath) (cells : Array FilePath) : IO Json := do
   let s ← DB.PageMap.pin db
   let h ← loadHistory s workspace
@@ -442,6 +479,7 @@ private def marginal (db workspace installation lease audit : FilePath) (cells :
     check (body.length ≤ budget) "invalid base budget"
     let room := budget-body.length
     let base ← measureBody h s.head.identity body topic
+    let attribution ← recordLoss h rs body p offers topic base
     let mut arms := #[]
     for (name,sorted,cap) in [("all",offers,none),("full",full,some room),("gain",gain,some room)] do
       let (packet,choices,rows) := supplement p sorted cap
@@ -452,7 +490,7 @@ private def marginal (db workspace installation lease audit : FilePath) (cells :
         ("addedChars",toJson (packet.length-body.length)),("packetSha256",toJson (Sha256.hex packet.toUTF8)),("coverage",toJson measured)])
     outputs := outputs.push (Json.mkObj [("topic",topic.getObjValD "topic"),("base",toJson base),
       ("baseSha256",result.getObjValD "bodySha256"),("querySha256",result.getObjValD "promptSha256"),
-      ("budget",toJson budget),("room",toJson room),("offered",toJson offers.size),("arms",toJson arms)])
+      ("budget",toJson budget),("room",toJson room),("offered",toJson offers.size),("attribution",attribution),("arms",toJson arms)])
   check ((← DB.PageMap.pin db).head == s.head) "publication changed"
   return Json.mkObj [("root",toJson s.head),("model",scored.getObjValD "model"),("contract",scored.getObjValD "contract"),
     ("passages",scored.getObjValD "regions"),("prepareMs",scored.getObjValD "prepareMs"),("cells",toJson outputs)]
