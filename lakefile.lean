@@ -112,6 +112,9 @@ lean_exe prepare_observed_line_bindings where
 lean_exe observed_line_delivery_audit where
   root := `tools.research.ObservedLineDeliveryAudit
 
+lean_exe alternative_entry_comparison where
+  root := `tools.research.AlternativeEntryComparison
+
 lean_exe observed_call_study where
   root := `tools.research.ObservedCallStudy
 

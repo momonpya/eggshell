@@ -7707,21 +7707,60 @@ def withAlternativeEntries (source : IndexedContext) (base : Handoff) (delivered
   let reserve := ownerStatusReserve owners base.ownerStatusFormat
   let text := packet.render
   let mut used := (text.length+reserve.1+sourceStatusReserve,text.utf8ByteSize+reserve.2+sourceStatusByteReserve)
-  let mut extra := #[]
+  let parts := packet.parts.toArray
+  let mut anchors : Std.HashMap (Synapses.CanonicalSource.Key × Synapses.CanonicalSource.AlternativeEntries.Witness) Nat := {}
+  let mut positions : Std.HashMap (Nat × Synapses.CanonicalSource.Key) Nat := {}
+  for (part,p) in parts.zipIdx do
+    let some shared := part.shared | continue
+    for (row,i) in shared.rows.zipIdx do
+      positions := positions.insert (p,row.key) i
+      if Synapses.CanonicalSource.AlternativeEntries.label row.code then
+        for o in row.origins do
+          anchors := anchors.insert (row.key,Synapses.CanonicalSource.AlternativeEntries.witness o) p
+  let mut inserts : Std.HashMap (Nat × Nat × Bool) (Array Synapses.CanonicalSource.StoredRow) := {}
+  let mut changed : Std.HashSet Nat := {}
+  let mut claimed : Std.HashSet (Nat × Synapses.CanonicalSource.Key) := {}
   let mut included := #[]
   for offer in offers.qsort Synapses.CanonicalSource.AlternativeEntries.before do
     let part : Synapses.CanonicalSource.Delivery.Part := {rows := offer.additions}
     let some part := part.remaining delivered | continue
     unless part.owners.all owners.contains do continue
-    let content := part.render
-    let next := (used.1+content.length+1,used.2+content.utf8ByteSize+1)
+    let some o := part.rows[0]?.bind (fun row => row.origins[0]?) | continue
+    let id := Synapses.CanonicalSource.AlternativeEntries.witness o
+    unless part.rows.all (fun r => r.key.file == offer.file && r.origins.size == 1 &&
+        r.origins.all (fun ref => Synapses.CanonicalSource.AlternativeEntries.witness ref == id)) do continue
+    let labels := (Array.range (offer.group.lastLabel+1-offer.group.first)).map (offer.group.first+·)
+    let some dest := labels.findSome? (fun line => anchors[(Synapses.CanonicalSource.Key.mk offer.file line,id)]?) | continue
+    let siblings := (Array.range (offer.group.last+1-offer.group.first)).filterMap fun delta => do
+      let line := offer.group.first+delta
+      return (line,← positions[(dest,Synapses.CanonicalSource.Key.mk offer.file line)]?)
+    let some (_,last) := siblings.back? | continue
+    let fresh := part.rows.filter fun row => !positions.contains (dest,row.key) && !claimed.contains (dest,row.key)
+    if fresh.isEmpty then continue
+    let next := fresh.foldl (fun (cost : Nat × Nat) row =>
+      let text := Synapses.CanonicalSource.Packet.rowText row
+      (cost.1+text.length,cost.2+text.utf8ByteSize)) used
     if next.1 > chars || next.2 > bytes then continue
     used := next
-    extra := extra.push ({text := content,keys := part.keys,shared := some part} : DeliveryPart)
-    included := included.push (offer.file.relative,offer.group.first,offer.group.last,part.rows.size)
+    changed := changed.insert dest
+    for row in fresh do
+      claimed := claimed.insert (dest,row.key)
+      let slot := match siblings.find? (fun (line,_) => row.key.line < line) with
+        | some (_,i) => (dest,i,true)
+        | none => (dest,last,false)
+      inserts := inserts.insert slot ((inserts.getD slot #[]).push row)
+    included := included.push (offer.file.relative,offer.group.first,offer.group.last,fresh.size)
   let result := do
-    guard (!extra.isEmpty)
-    let packet := {packet with parts := packet.parts ++ extra.toList}
+    guard (!changed.isEmpty)
+    let rebuilt : Array DeliveryPart := parts.zipIdx.map fun (entry : DeliveryPart × Nat) => Id.run do
+      let (part,p) := entry
+      unless changed.contains p do return part
+      let some shared := part.shared | return part
+      let rows := shared.rows.zipIdx.flatMap fun (row,i) =>
+        (inserts.getD (p,i,true) #[]).push row ++ inserts.getD (p,i,false) #[]
+      let revised := {shared with rows}
+      return {part with text := revised.render,keys := revised.keys,shared := some revised}
+    let packet := {packet with parts := rebuilt.toList}
     let next := {base with packet := some packet,text := packet.render}
     let chosen := (← next.reconcileDelivery delivered chars bytes).handoff
     guard (chosen.text.length+reserve.1+sourceStatusReserve ≤ chars &&
