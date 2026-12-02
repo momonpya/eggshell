@@ -1,0 +1,5 @@
+# Observed conditions and consequences
+
+Freeze the nine first bodies from the interrupted LLVM publication 58 and the three questions. Test whether the compiler's control-flow structure can supply short, original evidence from admitted observations. A direct return controlled by an option in the question is one cue. A previously displayed call and a partially displayed function entry are another. Use the first direct conditional and the beginning of its controlled statement for the entry. Compile the relations from source matched to the publication. Require consecutive lines witnessed by one admitted Work. Choose and price ranges without opening the frozen references. Compare the previous packet and the supplemented packet at the same 120,000-character limit and record unmatched items. The compiler contributes advisory locations only. A changed dependency, a different file fingerprint or a gap in the recorded output cannot supply original evidence.
+
+This diagnostic tests file-backed observations with a unique compile command. Runtime adoption requires real first hooks and matched answering tokens for the two-round sequence.
