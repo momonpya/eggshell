@@ -778,16 +778,16 @@ private def locatorParagraphText (rows : Array StoredRow) : String :=
 /-- One-hop proposals are bound to the very same recorded occurrence as
 their antecedent. The ranking does not use the frozen requirement names. -/
 private def relatedParagraphs (h : History) (p : Layout) (ordered : Array Completion)
-    (records : Array (Array StoredRow)) : IO (Array Completion) := do
+    (records : Array (Array StoredRow)) : IO (Array (Completion × Option Completion)) := do
   let visible := Std.HashSet.ofArray (p.slots.flatMap (·.seen.toArray))
   let slots := Std.HashMap.ofArray (p.slots.map (fun s => (s.piece,s)))
   let mut out := #[]
   for main in ordered do
-    out := out.push main
     let options := QueryLiterals.query main.complete
-    if options.isEmpty then continue
-    let SomeSlot := slots[main.piece]?
-    let some slot := SomeSlot | continue
+    if options.isEmpty then
+      out := out.push (main,none)
+      continue
+    let some slot := slots[main.piece]? | throw (IO.userError "unbound paragraph")
     let marks := originalWords main.complete
     let mainRange ← IO.ofExcept (Json.parse main.tie >>= fromJson? (α := Range))
     let shared := fun (origin : Packet.ReadOrigin) (row : StoredRow) =>
@@ -810,8 +810,19 @@ private def relatedParagraphs (h : History) (p : Layout) (ordered : Array Comple
       let key := (toJson scope).compress
       if closest.all (fun (d,c,old) => gap < d || (gap == d && (chars < c || (chars == c && key < old.tie)))) then
         closest := some (gap,chars,⟨key,body,"",missing,slot.piece⟩)
-    if let some (_,_,c) := closest then out := out.push c
+    out := out.push (main,closest.map (·.2.2))
   return out
+
+private def combinedParagraphs (linked : Array (Completion × Option Completion)) : Array Completion := Id.run do
+  let combined := linked.filterMap fun (primary,peer) => do
+    let peer ← peer
+    guard (primary.piece == peer.piece && primary.tie != peer.tie)
+    let keys := Std.HashSet.ofArray (primary.missing.map (·.key))
+    let missing := primary.missing ++ peer.missing.filter (!keys.contains ·.key)
+    let cost := (missing.map (fun row => (Packet.rowText row).length)).sum
+    return (cost,{primary with missing})
+  let sorted := combined.qsort (fun (a,x) (b,y) => a < b || (a == b && x.tie < y.tie))
+  return sorted.map Prod.snd ++ linked.map Prod.fst
 
 private def locationReplay (db workspace audit : FilePath) (cells : Array FilePath) : IO Json := do
   let source ← DB.PageMap.pin db
@@ -844,8 +855,10 @@ private def locationReplay (db workspace audit : FilePath) (cells : Array FilePa
     let free := budget-packed.length
     let selected := fun (xs : Array (Nat × Nat × Completion)) => xs.map (·.2.2)
     let mut outcomes := #[]
+    let interleaved := linked.flatMap (fun (main,companion) => #[main] ++ companion.toArray)
     for (name,order,cap) in [("all",selected ordered,none),("printed",selected ordered,some free),
-      ("shortest",selected shortest,some free),("withCompanion",linked,some free)] do
+      ("shortest",selected shortest,some free),("withCompanion",interleaved,some free),
+      ("wholePairs",combinedParagraphs linked,some free)] do
       let (body,records,rows) := supplement layout order cap
       let body ← packReads body
       let actual ← measureBody history source.head.identity body topic

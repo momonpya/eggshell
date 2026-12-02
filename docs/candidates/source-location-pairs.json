@@ -1,0 +1,330 @@
+{
+  "sourceRoot": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+  "topics": [
+    {
+      "arms": [
+        {
+          "addedRecords": 17,
+          "addedRows": 152,
+          "arm": "all",
+          "chars": 125408,
+          "coverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [
+              [
+                "trailing-language-warning"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "sha256": "182bed5fa7543eb1ceeb377aef9874de519e3d014290c041c6ba0652e7ae2709"
+        },
+        {
+          "addedRecords": 4,
+          "addedRows": 53,
+          "arm": "printed",
+          "chars": 119964,
+          "coverage": {
+            "delivered": 2,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [
+              [
+                "tracked-input-language"
+              ],
+              [
+                "trailing-language-warning"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "sha256": "6e303e9cc1436e923152d96c0f11c1bf772e50b21eecf4d4d667f8a8986b7873"
+        },
+        {
+          "addedRecords": 10,
+          "addedRows": 47,
+          "arm": "shortest",
+          "chars": 119948,
+          "coverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [
+              [
+                "trailing-language-warning"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "sha256": "f8636a9341b226e3029f0f1f3931c1eea73ba7c47b165cc6ea9ff94fac05a8ee"
+        },
+        {
+          "addedRecords": 10,
+          "addedRows": 47,
+          "arm": "withCompanion",
+          "chars": 119948,
+          "coverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [
+              [
+                "trailing-language-warning"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "sha256": "f8636a9341b226e3029f0f1f3931c1eea73ba7c47b165cc6ea9ff94fac05a8ee"
+        },
+        {
+          "addedRecords": 9,
+          "addedRows": 45,
+          "arm": "wholePairs",
+          "chars": 119870,
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "sha256": "038356e61c489592e0f1750f11d15597ac9372673e5a4cf42c8b06f4a984a780"
+        }
+      ],
+      "baseline": {
+        "delivered": 2,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "trailing-language-warning"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "bodySha256": "e7006bd40ac8b317c62820711e68df3080a2549f6668645d54ea54fa3aec084f",
+      "locations": 20,
+      "proposals": 17,
+      "remainingChars": 2569,
+      "reversibleHeaderSavings": 1926,
+      "topic": 1
+    },
+    {
+      "arms": [
+        {
+          "addedRecords": 12,
+          "addedRows": 123,
+          "arm": "all",
+          "chars": 123738,
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "sha256": "d43ef622cf3f42177a7dacfb2d78c3f1f85e1ac93f249c375d323395c0cdbabc"
+        },
+        {
+          "addedRecords": 4,
+          "addedRows": 53,
+          "arm": "printed",
+          "chars": 119869,
+          "coverage": {
+            "delivered": 6,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "tracked-input-language"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "sha256": "4955573d723000c07487138445a241db0577c31e77bd478573f4f275a5b78992"
+        },
+        {
+          "addedRecords": 8,
+          "addedRows": 39,
+          "arm": "shortest",
+          "chars": 119364,
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "sha256": "f9c485cb2a4f1c92c18bce4327d84e257c20f1edd8f88e1790948b21fb428269"
+        },
+        {
+          "addedRecords": 9,
+          "addedRows": 47,
+          "arm": "withCompanion",
+          "chars": 119750,
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "sha256": "7c7ba0e7c778eea6438c15475476545cc21c7d668d510c553e1994bc85dedc34"
+        },
+        {
+          "addedRecords": 8,
+          "addedRows": 47,
+          "arm": "wholePairs",
+          "chars": 119750,
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "sha256": "7c7ba0e7c778eea6438c15475476545cc21c7d668d510c553e1994bc85dedc34"
+        }
+      ],
+      "baseline": {
+        "delivered": 6,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "tracked-input-language"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "bodySha256": "90294cd6a435776e6369d253dc54d54563d3194664f4bfdcbbde207a0bbf42b6",
+      "locations": 20,
+      "proposals": 12,
+      "remainingChars": 2664,
+      "reversibleHeaderSavings": 2120,
+      "topic": 2
+    },
+    {
+      "arms": [
+        {
+          "addedRecords": 15,
+          "addedRows": 139,
+          "arm": "all",
+          "chars": 124043,
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "sha256": "55da065283c8523fc6a4e4d3f0a46e186fe8e2da096c147f5822955cba590e67"
+        },
+        {
+          "addedRecords": 6,
+          "addedRows": 60,
+          "arm": "printed",
+          "chars": 119758,
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "sha256": "3e657d42d5e4eca3696a9d9f357326b482a6de742188b6d6efdbe85500fdcadb"
+        },
+        {
+          "addedRecords": 10,
+          "addedRows": 55,
+          "arm": "shortest",
+          "chars": 119663,
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "sha256": "d30a1a23d7202450f82bbf182ad68baa03ef4b757980c2026b5cf3f42c7ac3e8"
+        },
+        {
+          "addedRecords": 10,
+          "addedRows": 53,
+          "arm": "withCompanion",
+          "chars": 119819,
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "sha256": "0de931233a9912681f30d1482e7f3ef1506524b06b7ab2f6ab9a9e9a710e2c26"
+        },
+        {
+          "addedRecords": 9,
+          "addedRows": 53,
+          "arm": "wholePairs",
+          "chars": 119819,
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "sha256": "0de931233a9912681f30d1482e7f3ef1506524b06b7ab2f6ab9a9e9a710e2c26"
+        }
+      ],
+      "baseline": {
+        "delivered": 7,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "bodySha256": "c18f4c15d80e809abed9ef851a819b5486f20a216a3b06bc10c9616dabebb9fa",
+      "locations": 20,
+      "proposals": 15,
+      "remainingChars": 3203,
+      "reversibleHeaderSavings": 0,
+      "topic": 3
+    }
+  ]
+}
