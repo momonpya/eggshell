@@ -234,6 +234,9 @@ lean_exe observed_option_reach where
 lean_exe observed_spelling_bridge where
   root := `tools.research.ObservedSpellingBridge
 
+lean_exe prepare_spelling_bridge where
+  root := `tools.research.PrepareSpellingBridge
+
 lean_exe prepare_operation_sites where
   root := `tools.research.PrepareOperationSites
 

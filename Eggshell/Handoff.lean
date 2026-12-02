@@ -38,6 +38,7 @@ public import Eggshell.ObservedInputContrast
 public import Eggshell.CrossCaseContrast
 public import Eggshell.ConsumerAliasRows
 public import Eggshell.ObservedOptionState
+public import Eggshell.ObservedSpellingBridge
 public import Eggshell.SynapseBundles
 public import Eggshell.ObservedBlockOffers
 public import Eggshell.CanonicalSourceDelivery
@@ -162,6 +163,7 @@ structure DeliveryPacket where
   parts : List DeliveryPart
   frames : List DeliveryFrame := []
   joinShared : Bool := false
+  continueRows : Bool := false
   deriving ToJson, FromJson
 
 /-- Shared records keep explicit line numbers. Only byte-identical file and
@@ -179,29 +181,35 @@ def sharedSections? (part : DeliveryPart) : Option (List (String × String)) := 
   guard (!parsed.isEmpty && wrapper ++ String.join (parsed.map (fun (h,r) => h++r++"END SOURCE\n")) ++ footer == part.text)
   return parsed
 
-def sharedRunText (blocks : Array (String × String)) : String := Id.run do
+def sharedRunText (blocks : Array (String × String)) (continueRows := false) : String := Id.run do
   let mut keys := #[]
   let mut rows : Std.HashMap String (Array String) := {}
   for (h,data) in blocks do
     unless rows.contains h do keys := keys.push h
     rows := rows.insert h ((rows.getD h #[]).push data)
-  return Synapses.CanonicalSource.Packet.wrapper ++ String.join (keys.toList.map fun h =>
-    h ++ String.join (rows.getD h #[]).toList ++ "END SOURCE\n") ++ Synapses.CanonicalSource.Packet.footer
+  return Synapses.CanonicalSource.Packet.wrapper ++ String.join (keys.toList.map fun h => Id.run do
+    let data := String.join (rows.getD h #[]).toList
+    if continueRows then
+      let compact := Synapses.Extraction.ContinuedRows.encode data
+      let marker := Synapses.Extraction.ContinuedRows.marker
+      if compact.length + marker.length < data.length + "CODE".length then
+        return (h.dropEnd "CODE\n".length).toString ++ marker ++ "\n" ++ compact ++ "END SOURCE\n"
+    return h ++ data ++ "END SOURCE\n") ++ Synapses.CanonicalSource.Packet.footer
 
-def joinedSharedText (parts : List DeliveryPart) : List String := Id.run do
+def joinedSharedText (parts : List DeliveryPart) (continueRows := false) : List String := Id.run do
   let mut result := #[]
   let mut blocks := #[]
   for part in parts do
     if let some sections := sharedSections? part then blocks := blocks ++ sections.toArray
     else
-      unless blocks.isEmpty do result := result.push (sharedRunText blocks); blocks := #[]
+      unless blocks.isEmpty do result := result.push (sharedRunText blocks continueRows); blocks := #[]
       result := result.push part.text
-  unless blocks.isEmpty do result := result.push (sharedRunText blocks)
+  unless blocks.isEmpty do result := result.push (sharedRunText blocks continueRows)
   return result.toList
 
 def DeliveryPacket.render (packet : DeliveryPacket) : String :=
   packet.header ++ "".intercalate (packet.frames.map (·.text)) ++
-    "\n" ++ "\n".intercalate (if packet.joinShared then joinedSharedText packet.parts else packet.parts.map (·.text)) ++ packet.footer
+    "\n" ++ "\n".intercalate (if packet.joinShared then joinedSharedText packet.parts packet.continueRows else packet.parts.map (·.text)) ++ packet.footer
 
 def DeliveryPart.owners (part : DeliveryPart) : List String :=
   (part.context.map (fun context => [context.owner])).getD [] ++
@@ -7781,6 +7789,45 @@ structure ObservedDefinitionPart where
   owner : String
   provenance : List SourceEvidence.Record
 
+def withDefinitionSpellings (source : IndexedContext) (base : Handoff)
+    (definitions : Array ObservedDefinitionPart) (originals : Array Synapses.Transport.Owner)
+    (excluded : List Value) (delivered : List String) (chars bytes : Nat) : IO Handoff := do
+  let some packet := base.packet | return base
+  if base.completed != 0 || base.blocksCurrent || base.controlDeltaChars != 0 then return base
+  let owners := Synapses.ObservedBlocks.admittedOwners originals excluded
+  let visible := packet.sharedRows
+  let mut groups := #[]
+  for db in source.synaptic do
+    let some cache := db.canonical | continue
+    let id := db.source.head.identity
+    let mut symbols := []
+    for d in definitions do
+      unless d.database == id && packet.parts.any (fun p => p.keys == d.part.keys && p.text == d.part.text) do continue
+      let some context := d.part.context | continue
+      for f in context.fragments do symbols := Synapses.SpellingBridge.qualified f.original ++ symbols
+    if symbols.isEmpty then continue
+    let table ← match ← Synapses.SpellingBridge.at? db.source .database with
+      | some t => pure (some t)
+      | none => Synapses.SpellingBridge.at? db.source .user
+    let some table := table | continue
+    let allowed := Std.HashMap.ofList (owners.toList.filterMap fun ((database,owner),details) =>
+      if database == id then some (owner,details.work) else none)
+    let covered := Std.HashSet.ofArray ((visible.filter (fun r => r.origins.any (·.binding.database == id))).map (·.key))
+    let rows := (← Synapses.SpellingBridge.lookup table cache.registry id allowed symbols).filter
+      (fun r => !covered.contains r.key)
+    if !rows.isEmpty then groups := groups.push rows
+  if groups.isEmpty then return base
+  let packet := {packet with joinShared := true, continueRows := true}
+  let prior := {base with packet := some packet,text := packet.render}
+  let chosen := (addObservedBlockPart prior packet owners groups delivered chars bytes).filter fun h =>
+    let reserve := ownerStatusReserve (h.sourceUses.map (·.owner)) h.ownerStatusFormat
+    h.text.length+reserve.1+sourceStatusReserve ≤ chars &&
+      h.text.utf8ByteSize+reserve.2+sourceStatusByteReserve ≤ bytes
+  Receipt.observe source.receipt "observed-spelling-bridge" (Json.mkObj [
+    ("definitions",toJson (definitions.map (·.name))),("rows",toJson (groups.map Array.size).sum),
+    ("savedLineNumberChars",toJson (base.text.length-prior.text.length)),("fitted",toJson chosen.isSome)])
+  return chosen.getD base
+
 /-- Only a pinned native outcome can supply the returned text. The definition
     lookup supplies coordinates and has advisory authority. -/
 def observedDefinitionParts (source : IndexedContext) (packet : DeliveryPacket)
@@ -8683,6 +8730,8 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       Receipt.observe source.receipt "observed-source-blocks" (Json.mkObj [("error",toJson error.toString)])
       return handoff
     else pure rendered
+  let useBridge := (← IO.getEnv "EGGSHELL_OBSERVED_SPELLING_BRIDGE") == some "1"
+  let bridgeDefinitions ← IO.mkRef (#[] : Array ObservedDefinitionPart)
   let rendered ← if advisoryOnly && independentSourceRows then rendered.mapM fun first => do
     let some packet := first.packet | return first
     if first.completed != 0 || first.blocksCurrent || first.controlDeltaChars != 0 then return first
@@ -8710,6 +8759,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
           spent := required
           kept := kept.push p
       let bounded := attachDefinitionParts {first with packet := some compact,text} kept delivered chars bytes
+      if useBridge && bounded.isSome then bridgeDefinitions.set kept
       Receipt.observe source.receipt "observed-definitions" (Json.mkObj [
         ("proposed",toJson parts.size),("savedChars",toJson (packet.render.length-text.length)),
         ("selected",toJson (kept.map (·.name))),("included",toJson bounded.isSome)])
@@ -8728,6 +8778,12 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     else pure rendered
   let rendered ← if advisoryOnly && (← IO.getEnv "EGGSHELL_ALTERNATIVE_ENTRIES") == some "1" then
       rendered.mapM fun prior => withAlternativeEntries source prior delivered chars bytes
+    else pure rendered
+  let rendered ← if advisoryOnly && useBridge then rendered.mapM fun prior => do
+      try withDefinitionSpellings source prior (← bridgeDefinitions.get) synapticOwners advisoryExcluded delivered chars bytes
+      catch e =>
+        Receipt.observe source.receipt "observed-spelling-bridge" (Json.mkObj [("error",toJson e.toString)])
+        pure prior
     else pure rendered
   if let some audit := rendered.bind (·.sourceSelectionAudit) then
     Receipt.observe source.receipt "source-selection" audit
@@ -9184,7 +9240,8 @@ def automaticHandoff (selection : Config.Selection) (current : String)
   let synaptic ← (snapshots.filterMap id).toArray.mapM Synapses.Recommend.prepare
   let agreementMode ← IO.getEnv "EGGSHELL_WORK_AGREEMENT"
   let alternatives ← IO.getEnv "EGGSHELL_ALTERNATIVE_ENTRIES"
-  let synapticIdentity := (toJson (synaptic.map Synapses.Recommend.Prepared.identity,agreementMode,alternatives)).compress
+  let bridgeMode ← IO.getEnv "EGGSHELL_OBSERVED_SPELLING_BRIDGE"
+  let synapticIdentity := (toJson (synaptic.map Synapses.Recommend.Prepared.identity,agreementMode,alternatives,bridgeMode)).compress
   let cacheable := demandCacheable staged
   let externalSemantic := evidenceText.isNone && selection.semanticMatcher.isSome
   -- The human request defines advisory relevance. A proposed probe is not a

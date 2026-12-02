@@ -1,6 +1,7 @@
 module
 
 public import Eggshell.SynapseSource
+public import Eggshell.ContinuedSourceRows
 
 @[expose] public section
 
@@ -47,15 +48,19 @@ def sharedSpellings (body : String) : Array SharedSpelling := Id.run do
       if parts.length < 2 then continue
       let suffix := parts[1]!
       if !suffix.isEmpty && !suffix.startsWith "\n" then continue
-      let fileLine :: originsLine :: "CODE" :: codeLines := parts.head!.splitOn "\n" | continue
+      let fileLine :: originsLine :: marker :: codeLines := parts.head!.splitOn "\n" | continue
+      if marker != "CODE" && marker != ContinuedRows.marker then continue
       let some file := (Json.parse fileLine >>= fromJson? (α := File)).toOption | continue
       if !file.valid || !originsLine.startsWith "ORIGINAL READS " then continue
       let encoded := String.ofList (originsLine.toList.drop "ORIGINAL READS ".length)
       let some origins := (Json.parse encoded >>= fromJson? (α := Array String)).toOption | continue
       let origins := origins.filterMap fun origin =>
         (Json.parse origin >>= fromJson? (α := String × String × String × Occurrence)).toOption
+      let mut previous := none
       for line in codeLines do
-        let some (number,code) := numbered line | continue
+        let parsed := if marker == ContinuedRows.marker then ContinuedRows.decode previous line else numbered line
+        let some (number,code) := parsed | previous := none; continue
+        previous := some number
         found := found.push ⟨file,number,code,origins⟩
   return found
 

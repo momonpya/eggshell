@@ -79,14 +79,25 @@ private def printed (text : String) : IO (Array String) := do
     let files := raw.splitOn "END SOURCE\n"
     unless files.getLast? == some "" do throw (IO.userError "unclosed file")
     for item in files.dropLast do
-      let [header,code] := item.splitOn "\nCODE\n" | throw (IO.userError "ambiguous file")
+      let compactHeader := "\n" ++ ContinuedRows.marker ++ "\n"
+      let compact := item.contains compactHeader
+      let [header,code] := item.splitOn (if compact then compactHeader else "\nCODE\n") | throw (IO.userError "ambiguous file")
       unless header.startsWith "SOURCE " && header.contains "\nORIGINAL READS " && code.endsWith "\n" do
         throw (IO.userError "bad source frame")
-      for row in (code.splitOn "\n").dropLast do rows := rows.push ((toJson (header,row)).compress)
+      let mut prior : Option Nat := none
+      for row in (code.splitOn "\n").dropLast do
+        let absolute ← if compact && row.startsWith "\t" then do
+            let some n := prior | throw (IO.userError "line run has no absolute origin")
+            pure (toString (n+1) ++ row)
+          else pure row
+        prior := (absolute.splitOn "\t").head!.toNat?
+        rows := rows.push ((toJson (header,absolute)).compress)
   return rows.qsortOrd
 
 def main (args : List String) : IO Unit := do
-  let [database,oldCell,newCell] := args | throw (IO.userError "expected pinned DB and control and candidate cells")
+  let additions := args.head? == some "--additions"
+  let [database,oldCell,newCell] := (if additions then args.drop 1 else args) |
+    throw (IO.userError "expected pinned DB and control and candidate cells")
   let source ← PageMap.pin (.mk database)
   let (control,older) ← bodyOf (.mk oldCell)
   let (candidate,newer) ← bodyOf (.mk newCell)
@@ -98,11 +109,19 @@ def main (args : List String) : IO Unit := do
   let checkOwners ← statuses older
   let nextOwners ← statuses newer
   if newer.contains Eggshell.Plugin.ownerStatusLegend || newer.contains (Eggshell.Plugin.OwnerStatusFormat.header .table) then
-    let (oldLedger,_) ← sourceDecisions (.mk oldCell)
+    let (oldLedger,oldExpected) ← sourceDecisions (.mk oldCell)
     let (newLedger,expected) ← sourceDecisions (.mk newCell)
-    unless oldLedger == newLedger && nextOwners == expected && checkOwners.all nextOwners.contains do
+    unless (oldLedger == newLedger || (additions && checkOwners == oldExpected)) &&
+        nextOwners == expected && checkOwners.all nextOwners.contains do
       throw (IO.userError "owner status missing or different from the original source checks")
-  unless oldRows == (← printed newer) do throw (IO.userError "a source line or its exact origin header changed")
+  let newRows ← printed newer
+  if additions then
+    let mut prior := 0
+    for row in newRows do
+      if oldRows[prior]? == some row then prior := prior+1
+    unless prior == oldRows.size do throw (IO.userError "a source line or its exact origin header disappeared")
+  else
+    unless oldRows == newRows do throw (IO.userError "a source line or its exact origin header changed")
   let reader ← Persistence.Store.NodeReader.new source
   let docs ← (← Build.entries source).mapM fun e => Build.document reader e.id
   let reads := docs.flatMap fun d => (recordedRows source.head.identity d).toOption.getD #[]
