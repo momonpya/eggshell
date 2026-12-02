@@ -259,5 +259,8 @@ lean_exe numerical_lifecycle_checks where
 lean_exe pinned_root_read_checks where
   root := `tools.research.PinnedRootReadChecks
 
+lean_exe first_packet_timeline where
+  root := `tools.research.FirstPacketTimeline
+
 lean_exe read_only_preparation_checks where
   root := `tools.research.ReadOnlyPreparationChecks

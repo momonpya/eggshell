@@ -43,4 +43,12 @@ def main (args : List String) : IO Unit := do
   compareLookup (← NodeReader.new a₂) x false
   compareLookup readerA x true
   compareLookup readerB y true
-  IO.println "pinned root lookups agree across presence, absence, retraction and independent projects"
+  let exact := Value.apply .inquiry (.exact x .nil)
+  let semantic := Value.apply .inquiry (.semantic x .nil)
+  addRoot a₂ exact
+  let afterExact ← pin a.directory
+  let structural ← NodeReader.new afterExact
+  compareLookup structural exact true
+  compareLookup structural semantic false
+  compareLookup readerB exact false
+  IO.println "pinned root lookups agree across presence, absence, retraction, projects and reference authority"

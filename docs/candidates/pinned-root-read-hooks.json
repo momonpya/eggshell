@@ -1,0 +1,2076 @@
+{
+  "controlSource": "67e1e645b30ae6431023b1cc895ff0eead8fc9c6",
+  "candidateSource": "26c49c7d",
+  "offlineAnswerModelCalls": 0,
+  "sourceRoot": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+  "characterLimit": 120000,
+  "peakTreeStopKiB": 4200000,
+  "repeatDesign": "Three independent first prompts per arm in forward and reverse order. Ten distinct new chats per wave, topics repeated 4/3/3. Wave order control/candidate/candidate/control, then candidate/control/control/candidate with independent pipes. Single control prompt 1 in the forward order was sampled by macOS.",
+  "intervalDefinition": "Difference of consecutive native monotonic receipt observations. Includes scheduling and any other work between boundaries. Some stages can run in different processes. Not exclusive CPU time.",
+  "control": {
+    "runtime": "dc84a955b11d8dc051217b4ceb0e88bf4de97073eae6c975f907212bdecdcc20",
+    "preparation": {
+      "revision": 37,
+      "discovery": 2183,
+      "focus": 2183,
+      "missing": 0,
+      "invalid": 0,
+      "observedLines": {
+        "owners": 23,
+        "rows": 22656,
+        "skippedDependencyOwners": 0,
+        "source": {
+          "bytes": 2357,
+          "checksum": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+          "first": "all:0",
+          "height": 3,
+          "last": "workSurfaces:98:0",
+          "offset": 63384111,
+          "rows": 157671
+        }
+      }
+    },
+    "single": [
+      {
+        "topic": 1,
+        "rep": "1",
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+        "elapsedMs": 7795,
+        "bytes": 119320,
+        "verified": {
+          "eligible": 4,
+          "delivered": 2,
+          "missing": [
+            [
+              "tracked-input-language"
+            ],
+            [
+              "trailing-language-warning"
+            ]
+          ]
+        }
+      },
+      {
+        "topic": 1,
+        "rep": "2",
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+        "elapsedMs": 7477,
+        "bytes": 119320,
+        "verified": {
+          "eligible": 4,
+          "delivered": 2,
+          "missing": [
+            [
+              "tracked-input-language"
+            ],
+            [
+              "trailing-language-warning"
+            ]
+          ]
+        }
+      },
+      {
+        "topic": 2,
+        "rep": "1",
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "bodySha256": "861fb361986da883fd9e61bd4a79f38b9486390639efe7109661c1398d662833",
+        "elapsedMs": 8080,
+        "bytes": 119387,
+        "verified": {
+          "eligible": 7,
+          "delivered": 5,
+          "missing": [
+            [
+              "tracked-input-language"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ]
+          ]
+        }
+      },
+      {
+        "topic": 2,
+        "rep": "2",
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "bodySha256": "861fb361986da883fd9e61bd4a79f38b9486390639efe7109661c1398d662833",
+        "elapsedMs": 7504,
+        "bytes": 119387,
+        "verified": {
+          "eligible": 7,
+          "delivered": 5,
+          "missing": [
+            [
+              "tracked-input-language"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ]
+          ]
+        }
+      },
+      {
+        "topic": 3,
+        "rep": "1",
+        "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "bodySha256": "a4470ae46f448274c8b261773b8f60b93829c440184125b1a57cbe1d681eb62d",
+        "elapsedMs": 8023,
+        "bytes": 119741,
+        "verified": {
+          "eligible": 7,
+          "delivered": 5,
+          "missing": [
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "syntax-only-no-output-action"
+            ]
+          ]
+        }
+      },
+      {
+        "topic": 3,
+        "rep": "2",
+        "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "bodySha256": "a4470ae46f448274c8b261773b8f60b93829c440184125b1a57cbe1d681eb62d",
+        "elapsedMs": 8088,
+        "bytes": 119741,
+        "verified": {
+          "eligible": 7,
+          "delivered": 5,
+          "missing": [
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "syntax-only-no-output-action"
+            ]
+          ]
+        }
+      }
+    ],
+    "stageBoundaries": [
+      "ingress",
+      "request",
+      "keyed-request",
+      "lexical-advice",
+      "keyed-discovery",
+      "focus",
+      "canonical-source-input",
+      "observed-source-blocks",
+      "observed-name-links",
+      "observed-producer-use",
+      "ack"
+    ],
+    "waves": [
+      {
+        "clients": [
+          {
+            "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+            "client": 0,
+            "delivered": 2,
+            "elapsedMs": 15526,
+            "eligible": 4,
+            "intervalMs": [
+              1,
+              511,
+              1725,
+              1600,
+              1598,
+              2484,
+              4761,
+              138,
+              1276,
+              1067
+            ],
+            "receipt": "23e718474da71309d693be71969dfb6cfe073df65bb493e328b5afbd69be66cf",
+            "topic": 1
+          },
+          {
+            "bodySha256": "861fb361986da883fd9e61bd4a79f38b9486390639efe7109661c1398d662833",
+            "client": 1,
+            "delivered": 5,
+            "elapsedMs": 15463,
+            "eligible": 7,
+            "intervalMs": [
+              1,
+              527,
+              2656,
+              1324,
+              879,
+              2848,
+              4675,
+              120,
+              1206,
+              901
+            ],
+            "receipt": "2c438f9602cec14c8330d83f5e45d752239fa61feb06ec56b17b7e0c95963a88",
+            "topic": 2
+          },
+          {
+            "bodySha256": "a4470ae46f448274c8b261773b8f60b93829c440184125b1a57cbe1d681eb62d",
+            "client": 2,
+            "delivered": 5,
+            "elapsedMs": 16064,
+            "eligible": 7,
+            "intervalMs": [
+              0,
+              476,
+              2151,
+              1863,
+              851,
+              2933,
+              5617,
+              88,
+              1173,
+              519
+            ],
+            "receipt": "40bc178c84bed27c18a6ad2be83c74eaca81a1b6e7c1d3ea3a3e640b64f3e965",
+            "topic": 3
+          },
+          {
+            "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+            "client": 3,
+            "delivered": 2,
+            "elapsedMs": 15295,
+            "eligible": 4,
+            "intervalMs": [
+              0,
+              472,
+              1587,
+              2257,
+              1225,
+              2457,
+              4708,
+              129,
+              1248,
+              853
+            ],
+            "receipt": "f04bedb5adbd8acf0973963119c54b4be2a81398d9c6bd052205175590e17d60",
+            "topic": 1
+          },
+          {
+            "bodySha256": "861fb361986da883fd9e61bd4a79f38b9486390639efe7109661c1398d662833",
+            "client": 4,
+            "delivered": 5,
+            "elapsedMs": 15295,
+            "eligible": 7,
+            "intervalMs": [
+              1,
+              522,
+              1795,
+              1591,
+              909,
+              2191,
+              4461,
+              86,
+              765,
+              720
+            ],
+            "receipt": "b58bb3611489734ad6a778fc6d6c5e5f8a696b0af7844cf94bf8b349fd55af33",
+            "topic": 2
+          },
+          {
+            "bodySha256": "a4470ae46f448274c8b261773b8f60b93829c440184125b1a57cbe1d681eb62d",
+            "client": 5,
+            "delivered": 5,
+            "elapsedMs": 16027,
+            "eligible": 7,
+            "intervalMs": [
+              0,
+              499,
+              2809,
+              815,
+              1338,
+              2984,
+              5465,
+              85,
+              1118,
+              556
+            ],
+            "receipt": "971d689e8939ea964f3af51624b79f91c3f4b0099905a6c7f7491bc08812a6d9",
+            "topic": 3
+          },
+          {
+            "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+            "client": 6,
+            "delivered": 2,
+            "elapsedMs": 15295,
+            "eligible": 4,
+            "intervalMs": [
+              0,
+              521,
+              1809,
+              1684,
+              907,
+              2013,
+              4778,
+              146,
+              1091,
+              812
+            ],
+            "receipt": "03a8d46fa1188d23a877da70d809868613d27e8ebd0da9200cbe6091d819a722",
+            "topic": 1
+          },
+          {
+            "bodySha256": "861fb361986da883fd9e61bd4a79f38b9486390639efe7109661c1398d662833",
+            "client": 7,
+            "delivered": 5,
+            "elapsedMs": 15483,
+            "eligible": 7,
+            "intervalMs": [
+              0,
+              528,
+              1876,
+              2006,
+              950,
+              2904,
+              4529,
+              78,
+              1270,
+              994
+            ],
+            "receipt": "2fe3b93bc52acdcb67a3ae292d63aaf139f698fdef0fef665a5258267929491a",
+            "topic": 2
+          },
+          {
+            "bodySha256": "a4470ae46f448274c8b261773b8f60b93829c440184125b1a57cbe1d681eb62d",
+            "client": 8,
+            "delivered": 5,
+            "elapsedMs": 15699,
+            "eligible": 7,
+            "intervalMs": [
+              0,
+              488,
+              1624,
+              1775,
+              1390,
+              2757,
+              5481,
+              156,
+              962,
+              698
+            ],
+            "receipt": "6aebd541aebc7a3270149b47bd03f0d54ed9ed39ed9fb4d2d04d4201520efe91",
+            "topic": 3
+          },
+          {
+            "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+            "client": 9,
+            "delivered": 2,
+            "elapsedMs": 14323,
+            "eligible": 4,
+            "intervalMs": [
+              1,
+              487,
+              2289,
+              1340,
+              832,
+              2027,
+              4816,
+              135,
+              1146,
+              893
+            ],
+            "receipt": "0bf7b90d47148a5027c106ac277f1e533b66910430c00c06c059cacc3ab3cd99",
+            "topic": 1
+          }
+        ],
+        "waveMs": 16065,
+        "wave": 1,
+        "stdin": "same launcher",
+        "peakTreeKiB": 3952752
+      },
+      {
+        "clients": [
+          {
+            "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+            "client": 0,
+            "delivered": 2,
+            "elapsedMs": 12821,
+            "eligible": 4,
+            "intervalMs": [
+              1,
+              397,
+              1301,
+              1653,
+              971,
+              2246,
+              3797,
+              124,
+              1045,
+              949
+            ],
+            "receipt": "dafe7522bb2a05727a3dc94d9c093364811b5dcbc0abc1d0d25bdbf0af6a88eb",
+            "topic": 1
+          },
+          {
+            "bodySha256": "861fb361986da883fd9e61bd4a79f38b9486390639efe7109661c1398d662833",
+            "client": 1,
+            "delivered": 5,
+            "elapsedMs": 12980,
+            "eligible": 7,
+            "intervalMs": [
+              1,
+              421,
+              1375,
+              1473,
+              894,
+              2476,
+              3544,
+              124,
+              1273,
+              1041
+            ],
+            "receipt": "cf64671ea11c1193c11ff6b9148719fd764c87b2fedad3087f0ebef9b4f5e342",
+            "topic": 2
+          },
+          {
+            "bodySha256": "a4470ae46f448274c8b261773b8f60b93829c440184125b1a57cbe1d681eb62d",
+            "client": 2,
+            "delivered": 5,
+            "elapsedMs": 13789,
+            "eligible": 7,
+            "intervalMs": [
+              1,
+              419,
+              1494,
+              1755,
+              809,
+              2629,
+              4326,
+              111,
+              1220,
+              657
+            ],
+            "receipt": "a53494dee3d3aa05e0a94f6c4d0e44002f9b9d9ec116cdceb7c45c1201230c8d",
+            "topic": 3
+          },
+          {
+            "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+            "client": 3,
+            "delivered": 2,
+            "elapsedMs": 13097,
+            "eligible": 4,
+            "intervalMs": [
+              1,
+              429,
+              2108,
+              819,
+              899,
+              2243,
+              3793,
+              116,
+              1299,
+              1023
+            ],
+            "receipt": "1d976150b4155ab4af643e38eee35a5a2d8c10351fe38d28d6cfa6783591132c",
+            "topic": 1
+          },
+          {
+            "bodySha256": "861fb361986da883fd9e61bd4a79f38b9486390639efe7109661c1398d662833",
+            "client": 4,
+            "delivered": 5,
+            "elapsedMs": 19481,
+            "eligible": 7,
+            "intervalMs": [
+              12590,
+              506,
+              211,
+              357,
+              427,
+              1917,
+              2082,
+              57,
+              447,
+              519
+            ],
+            "receipt": "a9d308b134d1a26a7f786b26ab16ef3e8a8fa4627dae1c580c6650c418757568",
+            "topic": 2
+          },
+          {
+            "bodySha256": "a4470ae46f448274c8b261773b8f60b93829c440184125b1a57cbe1d681eb62d",
+            "client": 5,
+            "delivered": 5,
+            "elapsedMs": 19757,
+            "eligible": 7,
+            "intervalMs": [
+              12642,
+              446,
+              258,
+              356,
+              392,
+              1871,
+              2565,
+              50,
+              438,
+              425
+            ],
+            "receipt": "39f7c5b31ad442500962868504a529831158c77ea9d6fa494e521f6c76546c61",
+            "topic": 3
+          },
+          {
+            "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+            "client": 6,
+            "delivered": 2,
+            "elapsedMs": 12948,
+            "eligible": 4,
+            "intervalMs": [
+              2,
+              408,
+              1340,
+              1753,
+              788,
+              2350,
+              3702,
+              99,
+              1062,
+              1057
+            ],
+            "receipt": "dc44abdcd568e184f98e4ece16966f8bf466f9324c6d89cb19e61d412660892e",
+            "topic": 1
+          },
+          {
+            "bodySha256": "861fb361986da883fd9e61bd4a79f38b9486390639efe7109661c1398d662833",
+            "client": 7,
+            "delivered": 5,
+            "elapsedMs": 13020,
+            "eligible": 7,
+            "intervalMs": [
+              0,
+              429,
+              2545,
+              1118,
+              524,
+              2444,
+              3512,
+              88,
+              1062,
+              977
+            ],
+            "receipt": "65b1cc06e23498d925c16a5ed6ffd6e2572b74154149cbd7c730adb065b85043",
+            "topic": 2
+          },
+          {
+            "bodySha256": "a4470ae46f448274c8b261773b8f60b93829c440184125b1a57cbe1d681eb62d",
+            "client": 8,
+            "delivered": 5,
+            "elapsedMs": 13962,
+            "eligible": 7,
+            "intervalMs": [
+              0,
+              407,
+              1585,
+              1319,
+              1216,
+              2424,
+              4707,
+              122,
+              1203,
+              629
+            ],
+            "receipt": "16cdffa18ce1e1b9b6bf45d1a6d82e4b9bf7ad88e511e7d04dfba7975e5cdcff",
+            "topic": 3
+          },
+          {
+            "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+            "client": 9,
+            "delivered": 2,
+            "elapsedMs": 11824,
+            "eligible": 4,
+            "intervalMs": [
+              0,
+              405,
+              1612,
+              1149,
+              920,
+              1982,
+              3816,
+              65,
+              616,
+              887
+            ],
+            "receipt": "2bc5f2526e8d0bd68adcfa6939d3c9aaa35cf4be2e5066adbbc41794828115dd",
+            "topic": 1
+          }
+        ],
+        "waveMs": 19758,
+        "wave": 2,
+        "stdin": "same launcher",
+        "peakTreeKiB": 3780064
+      },
+      {
+        "clients": [
+          {
+            "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+            "client": 0,
+            "delivered": 2,
+            "elapsedMs": 13865,
+            "eligible": 4,
+            "intervalMs": [
+              1,
+              466,
+              2354,
+              2113,
+              401,
+              2302,
+              4246,
+              93,
+              815,
+              701
+            ],
+            "receipt": "614448341ab80913f743b7f61a3a2328dd16e0cd0933ddcf0bbeddf4a178503c",
+            "topic": 1
+          },
+          {
+            "bodySha256": "861fb361986da883fd9e61bd4a79f38b9486390639efe7109661c1398d662833",
+            "client": 1,
+            "delivered": 5,
+            "elapsedMs": 13776,
+            "eligible": 7,
+            "intervalMs": [
+              1,
+              511,
+              1418,
+              2292,
+              877,
+              2841,
+              3735,
+              88,
+              976,
+              710
+            ],
+            "receipt": "4302839e40a35cc4395d5a004eac47db097f8b2a14061b5ec17085baf9dd1ce0",
+            "topic": 2
+          },
+          {
+            "bodySha256": "a4470ae46f448274c8b261773b8f60b93829c440184125b1a57cbe1d681eb62d",
+            "client": 2,
+            "delivered": 5,
+            "elapsedMs": 14295,
+            "eligible": 7,
+            "intervalMs": [
+              1,
+              494,
+              1700,
+              2300,
+              688,
+              2662,
+              4579,
+              70,
+              1018,
+              426
+            ],
+            "receipt": "a7b2badc27f8771e4044c03eb2ba6fb30a924f0f564b030390bae3262348fdbb",
+            "topic": 3
+          },
+          {
+            "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+            "client": 3,
+            "delivered": 2,
+            "elapsedMs": 13299,
+            "eligible": 4,
+            "intervalMs": [
+              0,
+              504,
+              1189,
+              1781,
+              1400,
+              2480,
+              3699,
+              101,
+              989,
+              796
+            ],
+            "receipt": "4ba1ca59ca395f86767af37013081e89a8b87a0bb7a27455faf10ac9f0bf60ca",
+            "topic": 1
+          },
+          {
+            "bodySha256": "861fb361986da883fd9e61bd4a79f38b9486390639efe7109661c1398d662833",
+            "client": 4,
+            "delivered": 5,
+            "elapsedMs": 13070,
+            "eligible": 7,
+            "intervalMs": [
+              0,
+              505,
+              1743,
+              1391,
+              907,
+              2454,
+              3834,
+              106,
+              1009,
+              763
+            ],
+            "receipt": "4d1aaa033dd6c15d9fcbe0d233765c9c28404eadb0a9255afa3bbfdf172d34e6",
+            "topic": 2
+          },
+          {
+            "bodySha256": "a4470ae46f448274c8b261773b8f60b93829c440184125b1a57cbe1d681eb62d",
+            "client": 5,
+            "delivered": 5,
+            "elapsedMs": 14060,
+            "eligible": 7,
+            "intervalMs": [
+              1,
+              473,
+              2166,
+              1255,
+              967,
+              2742,
+              4533,
+              87,
+              971,
+              511
+            ],
+            "receipt": "5424f862918ceeee21261c559dc1367f33e468bc58c4ed9edb8216cdcee68548",
+            "topic": 3
+          },
+          {
+            "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+            "client": 6,
+            "delivered": 2,
+            "elapsedMs": 11587,
+            "eligible": 4,
+            "intervalMs": [
+              0,
+              439,
+              1200,
+              1586,
+              907,
+              1706,
+              3984,
+              86,
+              555,
+              750
+            ],
+            "receipt": "c154cdc21844dbed960b073db3776e12902bc64e47064048bcdd525cfa58f407",
+            "topic": 1
+          },
+          {
+            "bodySha256": "861fb361986da883fd9e61bd4a79f38b9486390639efe7109661c1398d662833",
+            "client": 7,
+            "delivered": 5,
+            "elapsedMs": 13589,
+            "eligible": 7,
+            "intervalMs": [
+              1,
+              514,
+              1919,
+              1264,
+              1283,
+              2740,
+              3725,
+              75,
+              967,
+              766
+            ],
+            "receipt": "541e720ab98ba2ad808e3758d95629e339036cb6b66f9bd75a856ae6aaed8ddd",
+            "topic": 2
+          },
+          {
+            "bodySha256": "a4470ae46f448274c8b261773b8f60b93829c440184125b1a57cbe1d681eb62d",
+            "client": 8,
+            "delivered": 5,
+            "elapsedMs": 14138,
+            "eligible": 7,
+            "intervalMs": [
+              1,
+              419,
+              1313,
+              2016,
+              1166,
+              2780,
+              4509,
+              84,
+              924,
+              486
+            ],
+            "receipt": "e81f842279f1daf3a19fb3aa9bca3930a0e51b2a78c339afaa3d856741d4d9fc",
+            "topic": 3
+          },
+          {
+            "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+            "client": 9,
+            "delivered": 2,
+            "elapsedMs": 12731,
+            "eligible": 4,
+            "intervalMs": [
+              0,
+              494,
+              1336,
+              1822,
+              844,
+              2032,
+              3896,
+              84,
+              1108,
+              742
+            ],
+            "receipt": "6709c7ffa554a26262b63300fffc5878bfaae870a7d0f3a28a58162945c6a95e",
+            "topic": 1
+          }
+        ],
+        "waveMs": 14296,
+        "wave": 3,
+        "stdin": "independent pipe writer",
+        "peakTreeKiB": 3903376
+      },
+      {
+        "clients": [
+          {
+            "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+            "client": 0,
+            "delivered": 2,
+            "elapsedMs": 14555,
+            "eligible": 4,
+            "intervalMs": [
+              1,
+              392,
+              1183,
+              1915,
+              1350,
+              2476,
+              4630,
+              149,
+              1300,
+              838
+            ],
+            "receipt": "e415b9e078373f910bb2e552f5af70ca137d7f6abbad218c9b54f1ff71737fa9",
+            "topic": 1
+          },
+          {
+            "bodySha256": "861fb361986da883fd9e61bd4a79f38b9486390639efe7109661c1398d662833",
+            "client": 1,
+            "delivered": 5,
+            "elapsedMs": 15196,
+            "eligible": 7,
+            "intervalMs": [
+              1,
+              445,
+              1350,
+              2041,
+              1037,
+              2788,
+              4670,
+              167,
+              1346,
+              956
+            ],
+            "receipt": "f59fcb47cdf2f3634a5588e587af423f26ef6492d1e863473f2abe8e591b2616",
+            "topic": 2
+          },
+          {
+            "bodySha256": "a4470ae46f448274c8b261773b8f60b93829c440184125b1a57cbe1d681eb62d",
+            "client": 2,
+            "delivered": 5,
+            "elapsedMs": 15581,
+            "eligible": 7,
+            "intervalMs": [
+              0,
+              473,
+              1091,
+              1825,
+              930,
+              3034,
+              5847,
+              118,
+              1292,
+              539
+            ],
+            "receipt": "cc2d8b856cc4cf020a4b711e6a609cd90590c35cd61484f2fad032a645d73ea1",
+            "topic": 3
+          },
+          {
+            "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+            "client": 3,
+            "delivered": 2,
+            "elapsedMs": 15084,
+            "eligible": 4,
+            "intervalMs": [
+              1,
+              466,
+              1551,
+              1278,
+              1259,
+              2457,
+              5097,
+              145,
+              1424,
+              969
+            ],
+            "receipt": "5d5f27da170a3bb2f4e595082af9ccb742819daf2f930f0e8d707255ae6cb995",
+            "topic": 1
+          },
+          {
+            "bodySha256": "861fb361986da883fd9e61bd4a79f38b9486390639efe7109661c1398d662833",
+            "client": 4,
+            "delivered": 5,
+            "elapsedMs": 15270,
+            "eligible": 7,
+            "intervalMs": [
+              0,
+              453,
+              1757,
+              1068,
+              1244,
+              2983,
+              4892,
+              133,
+              1316,
+              985
+            ],
+            "receipt": "6022f3963bae94674c4a07da32ee1c404514cd70f4aa51a1cac82efad3f8265c",
+            "topic": 2
+          },
+          {
+            "bodySha256": "a4470ae46f448274c8b261773b8f60b93829c440184125b1a57cbe1d681eb62d",
+            "client": 5,
+            "delivered": 5,
+            "elapsedMs": 15788,
+            "eligible": 7,
+            "intervalMs": [
+              0,
+              551,
+              2144,
+              1703,
+              646,
+              2656,
+              5920,
+              92,
+              1237,
+              501
+            ],
+            "receipt": "6a144deab1d1baafbb6bdead4d3b70441b1b47ae6089658d767fcf207fd97ee4",
+            "topic": 3
+          },
+          {
+            "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+            "client": 6,
+            "delivered": 2,
+            "elapsedMs": 15261,
+            "eligible": 4,
+            "intervalMs": [
+              1,
+              428,
+              1398,
+              1672,
+              1417,
+              2406,
+              5044,
+              173,
+              1273,
+              1049
+            ],
+            "receipt": "e5c51213bc4b1292fbeb6f55fe4bf06c1350942b32eb308fb39722991fefef42",
+            "topic": 1
+          },
+          {
+            "bodySha256": "861fb361986da883fd9e61bd4a79f38b9486390639efe7109661c1398d662833",
+            "client": 7,
+            "delivered": 5,
+            "elapsedMs": 13815,
+            "eligible": 7,
+            "intervalMs": [
+              1,
+              551,
+              1242,
+              1455,
+              747,
+              2701,
+              4447,
+              124,
+              1436,
+              767
+            ],
+            "receipt": "442738ffa820d64778f0088b3f04401f26024c5f3ba32100853ed39f7e1a52fb",
+            "topic": 2
+          },
+          {
+            "bodySha256": "a4470ae46f448274c8b261773b8f60b93829c440184125b1a57cbe1d681eb62d",
+            "client": 8,
+            "delivered": 5,
+            "elapsedMs": 15489,
+            "eligible": 7,
+            "intervalMs": [
+              0,
+              576,
+              1912,
+              1319,
+              689,
+              2973,
+              5790,
+              101,
+              1191,
+              614
+            ],
+            "receipt": "a4762c858474c5dd1a287d1066ceb165ca3ff05a8f02196057c6e7aa3cbbeb2b",
+            "topic": 3
+          },
+          {
+            "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+            "client": 9,
+            "delivered": 2,
+            "elapsedMs": 15029,
+            "eligible": 4,
+            "intervalMs": [
+              1,
+              501,
+              1182,
+              1849,
+              1231,
+              2506,
+              5017,
+              145,
+              1188,
+              1025
+            ],
+            "receipt": "6dac85b8b950b29160d083335d7141c43c13a2032dd3fd7abe08716bbdc12668",
+            "topic": 1
+          }
+        ],
+        "waveMs": 15789,
+        "wave": 4,
+        "stdin": "independent pipe writer",
+        "peakTreeKiB": 3958544
+      }
+    ]
+  },
+  "candidate": {
+    "runtime": "226e81074aa6cf8983be657023e1644972b50ed14e46541d533d0fba5cc45de9",
+    "preparation": {
+      "revision": 37,
+      "discovery": 2183,
+      "focus": 2183,
+      "missing": 0,
+      "invalid": 0,
+      "observedLines": {
+        "owners": 23,
+        "rows": 22656,
+        "skippedDependencyOwners": 0,
+        "source": {
+          "bytes": 2357,
+          "checksum": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+          "first": "all:0",
+          "height": 3,
+          "last": "workSurfaces:98:0",
+          "offset": 63384111,
+          "rows": 157671
+        }
+      }
+    },
+    "single": [
+      {
+        "topic": 1,
+        "rep": "1",
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+        "elapsedMs": 7024,
+        "bytes": 119320,
+        "verified": {
+          "eligible": 4,
+          "delivered": 2,
+          "missing": [
+            [
+              "tracked-input-language"
+            ],
+            [
+              "trailing-language-warning"
+            ]
+          ]
+        }
+      },
+      {
+        "topic": 1,
+        "rep": "2",
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+        "elapsedMs": 6986,
+        "bytes": 119320,
+        "verified": {
+          "eligible": 4,
+          "delivered": 2,
+          "missing": [
+            [
+              "tracked-input-language"
+            ],
+            [
+              "trailing-language-warning"
+            ]
+          ]
+        }
+      },
+      {
+        "topic": 2,
+        "rep": "1",
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "bodySha256": "861fb361986da883fd9e61bd4a79f38b9486390639efe7109661c1398d662833",
+        "elapsedMs": 7066,
+        "bytes": 119387,
+        "verified": {
+          "eligible": 7,
+          "delivered": 5,
+          "missing": [
+            [
+              "tracked-input-language"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ]
+          ]
+        }
+      },
+      {
+        "topic": 2,
+        "rep": "2",
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "bodySha256": "861fb361986da883fd9e61bd4a79f38b9486390639efe7109661c1398d662833",
+        "elapsedMs": 7028,
+        "bytes": 119387,
+        "verified": {
+          "eligible": 7,
+          "delivered": 5,
+          "missing": [
+            [
+              "tracked-input-language"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ]
+          ]
+        }
+      },
+      {
+        "topic": 3,
+        "rep": "1",
+        "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "bodySha256": "a4470ae46f448274c8b261773b8f60b93829c440184125b1a57cbe1d681eb62d",
+        "elapsedMs": 7730,
+        "bytes": 119741,
+        "verified": {
+          "eligible": 7,
+          "delivered": 5,
+          "missing": [
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "syntax-only-no-output-action"
+            ]
+          ]
+        }
+      },
+      {
+        "topic": 3,
+        "rep": "2",
+        "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "bodySha256": "a4470ae46f448274c8b261773b8f60b93829c440184125b1a57cbe1d681eb62d",
+        "elapsedMs": 7492,
+        "bytes": 119741,
+        "verified": {
+          "eligible": 7,
+          "delivered": 5,
+          "missing": [
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "syntax-only-no-output-action"
+            ]
+          ]
+        }
+      }
+    ],
+    "stageBoundaries": [
+      "ingress",
+      "request",
+      "keyed-request",
+      "lexical-advice",
+      "keyed-discovery",
+      "focus",
+      "canonical-source-input",
+      "observed-source-blocks",
+      "observed-name-links",
+      "observed-producer-use",
+      "ack"
+    ],
+    "waves": [
+      {
+        "clients": [
+          {
+            "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+            "client": 0,
+            "delivered": 2,
+            "elapsedMs": 13919,
+            "eligible": 4,
+            "intervalMs": [
+              1,
+              570,
+              1594,
+              1526,
+              1457,
+              1675,
+              4311,
+              104,
+              1322,
+              967
+            ],
+            "receipt": "f830022a6ed1aef6770151c40a4ed1871de9e9d08a6d6dd7fa1a733f3a217fbb",
+            "topic": 1
+          },
+          {
+            "bodySha256": "861fb361986da883fd9e61bd4a79f38b9486390639efe7109661c1398d662833",
+            "client": 1,
+            "delivered": 5,
+            "elapsedMs": 12722,
+            "eligible": 7,
+            "intervalMs": [
+              0,
+              556,
+              1768,
+              1879,
+              783,
+              1834,
+              3902,
+              92,
+              685,
+              801
+            ],
+            "receipt": "e9151c1a2ac68443517a483e363a856de3688d636b53c642d59ecc950ee67923",
+            "topic": 2
+          },
+          {
+            "bodySha256": "a4470ae46f448274c8b261773b8f60b93829c440184125b1a57cbe1d681eb62d",
+            "client": 2,
+            "delivered": 5,
+            "elapsedMs": 15062,
+            "eligible": 7,
+            "intervalMs": [
+              0,
+              548,
+              2350,
+              1747,
+              1047,
+              2377,
+              4966,
+              94,
+              1086,
+              460
+            ],
+            "receipt": "69078b63cc21acf4db2ea2eaddf81c34770e268f46c774b48643363147acc8e0",
+            "topic": 3
+          },
+          {
+            "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+            "client": 3,
+            "delivered": 2,
+            "elapsedMs": 14673,
+            "eligible": 4,
+            "intervalMs": [
+              1,
+              621,
+              2370,
+              1564,
+              1271,
+              1826,
+              4390,
+              154,
+              1200,
+              920
+            ],
+            "receipt": "087aea0f74d2b74a8857178aaccf5ca5f762e2f31cb4ee5e8d454e117564b716",
+            "topic": 1
+          },
+          {
+            "bodySha256": "861fb361986da883fd9e61bd4a79f38b9486390639efe7109661c1398d662833",
+            "client": 4,
+            "delivered": 5,
+            "elapsedMs": 14767,
+            "eligible": 7,
+            "intervalMs": [
+              0,
+              560,
+              2721,
+              1891,
+              595,
+              2403,
+              4223,
+              61,
+              1198,
+              718
+            ],
+            "receipt": "d63165a0c7eac2b77576ddcdf0e9b275b04cbb913e62e72bd8a6fb7b26ae10c5",
+            "topic": 2
+          },
+          {
+            "bodySha256": "a4470ae46f448274c8b261773b8f60b93829c440184125b1a57cbe1d681eb62d",
+            "client": 5,
+            "delivered": 5,
+            "elapsedMs": 15023,
+            "eligible": 7,
+            "intervalMs": [
+              0,
+              511,
+              1539,
+              2664,
+              780,
+              2407,
+              5047,
+              107,
+              1099,
+              484
+            ],
+            "receipt": "987a702dceb3a72a457e0649e6c8cbe3726764c7f5c63402f7f5891c4336b6a3",
+            "topic": 3
+          },
+          {
+            "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+            "client": 6,
+            "delivered": 2,
+            "elapsedMs": 13746,
+            "eligible": 4,
+            "intervalMs": [
+              1,
+              410,
+              1590,
+              1919,
+              1091,
+              1757,
+              4225,
+              143,
+              1214,
+              807
+            ],
+            "receipt": "a7b57bc7b201dc503df311043500375d3db1c86a194527a61991d4ed92e1e18d",
+            "topic": 1
+          },
+          {
+            "bodySha256": "861fb361986da883fd9e61bd4a79f38b9486390639efe7109661c1398d662833",
+            "client": 7,
+            "delivered": 5,
+            "elapsedMs": 14570,
+            "eligible": 7,
+            "intervalMs": [
+              0,
+              574,
+              2586,
+              1323,
+              1132,
+              2342,
+              4069,
+              123,
+              1251,
+              765
+            ],
+            "receipt": "031f7605264286ceb9e373617545ebe34f557a0fe411e8f3a0260b230a35c0dd",
+            "topic": 2
+          },
+          {
+            "bodySha256": "a4470ae46f448274c8b261773b8f60b93829c440184125b1a57cbe1d681eb62d",
+            "client": 8,
+            "delivered": 5,
+            "elapsedMs": 15020,
+            "eligible": 7,
+            "intervalMs": [
+              1,
+              481,
+              2104,
+              1631,
+              1255,
+              2250,
+              5094,
+              131,
+              1104,
+              504
+            ],
+            "receipt": "1fcf92e507b0bdac53bcb09607775af9a16d5f558a72ca0aa644353639b835c4",
+            "topic": 3
+          },
+          {
+            "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+            "client": 9,
+            "delivered": 2,
+            "elapsedMs": 14170,
+            "eligible": 4,
+            "intervalMs": [
+              1,
+              488,
+              1500,
+              2045,
+              1286,
+              1704,
+              4434,
+              114,
+              1322,
+              913
+            ],
+            "receipt": "5c25b8803265283fc5b37945727108384a1053d2d40d0d427db15a35c8ea41ec",
+            "topic": 1
+          }
+        ],
+        "waveMs": 15063,
+        "wave": 1,
+        "stdin": "same launcher",
+        "peakTreeKiB": 3373936
+      },
+      {
+        "clients": [
+          {
+            "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+            "client": 0,
+            "delivered": 2,
+            "elapsedMs": 11275,
+            "eligible": 4,
+            "intervalMs": [
+              0,
+              415,
+              1617,
+              1112,
+              1391,
+              1572,
+              3057,
+              70,
+              872,
+              782
+            ],
+            "receipt": "32c16b003213e915ec72a27f9dc956c2fc26096cf8ebf0136dd7ed10fa428eaa",
+            "topic": 1
+          },
+          {
+            "bodySha256": "861fb361986da883fd9e61bd4a79f38b9486390639efe7109661c1398d662833",
+            "client": 1,
+            "delivered": 5,
+            "elapsedMs": 16425,
+            "eligible": 7,
+            "intervalMs": [
+              10926,
+              300,
+              106,
+              286,
+              336,
+              1399,
+              1787,
+              51,
+              384,
+              495
+            ],
+            "receipt": "ef4494f8ccc7b6eaba2a9d09fadf46943c75ae4a7a50fd7152131799362d8312",
+            "topic": 2
+          },
+          {
+            "bodySha256": "a4470ae46f448274c8b261773b8f60b93829c440184125b1a57cbe1d681eb62d",
+            "client": 2,
+            "delivered": 5,
+            "elapsedMs": 11364,
+            "eligible": 7,
+            "intervalMs": [
+              0,
+              425,
+              1283,
+              1435,
+              867,
+              1859,
+              3519,
+              66,
+              971,
+              571
+            ],
+            "receipt": "712e5b89cd9e4b93a50152e7cdfabec2a91db1de487d224fa1824578122b37e3",
+            "topic": 3
+          },
+          {
+            "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+            "client": 3,
+            "delivered": 2,
+            "elapsedMs": 10765,
+            "eligible": 4,
+            "intervalMs": [
+              0,
+              398,
+              1800,
+              1003,
+              1029,
+              1471,
+              3004,
+              92,
+              844,
+              747
+            ],
+            "receipt": "c92eb573a7b8d2cac9f4a8d6d44dae9210edd2b56c8a33de78c89b569d261c4b",
+            "topic": 1
+          },
+          {
+            "bodySha256": "861fb361986da883fd9e61bd4a79f38b9486390639efe7109661c1398d662833",
+            "client": 4,
+            "delivered": 5,
+            "elapsedMs": 10512,
+            "eligible": 7,
+            "intervalMs": [
+              0,
+              380,
+              1262,
+              1449,
+              991,
+              1878,
+              2710,
+              53,
+              740,
+              736
+            ],
+            "receipt": "abde1a04b713743924423d8e021af38945a89aeba19cddc5c471e79a53fb7a11",
+            "topic": 2
+          },
+          {
+            "bodySha256": "a4470ae46f448274c8b261773b8f60b93829c440184125b1a57cbe1d681eb62d",
+            "client": 5,
+            "delivered": 5,
+            "elapsedMs": 16874,
+            "eligible": 7,
+            "intervalMs": [
+              10917,
+              294,
+              111,
+              263,
+              375,
+              1400,
+              2295,
+              47,
+              380,
+              425
+            ],
+            "receipt": "651a739a22bb8648f50602d50712cb46b35c4c5b6bf37fa6e1aea06935576089",
+            "topic": 3
+          },
+          {
+            "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+            "client": 6,
+            "delivered": 2,
+            "elapsedMs": 11216,
+            "eligible": 4,
+            "intervalMs": [
+              1,
+              397,
+              1348,
+              1973,
+              687,
+              1623,
+              3107,
+              88,
+              863,
+              749
+            ],
+            "receipt": "e7ab48ebfa4cb080e0fc0c5492f3adbbe5193c484120d2a736613fe7feb3cb21",
+            "topic": 1
+          },
+          {
+            "bodySha256": "861fb361986da883fd9e61bd4a79f38b9486390639efe7109661c1398d662833",
+            "client": 7,
+            "delivered": 5,
+            "elapsedMs": 10620,
+            "eligible": 7,
+            "intervalMs": [
+              1,
+              430,
+              1377,
+              1384,
+              873,
+              1801,
+              2872,
+              86,
+              777,
+              656
+            ],
+            "receipt": "a4b1d68d9290f317a2b6f48d0aceec539ffb64e5b5dab843d96482d77f4c1889",
+            "topic": 2
+          },
+          {
+            "bodySha256": "a4470ae46f448274c8b261773b8f60b93829c440184125b1a57cbe1d681eb62d",
+            "client": 8,
+            "delivered": 5,
+            "elapsedMs": 11382,
+            "eligible": 7,
+            "intervalMs": [
+              1,
+              443,
+              1866,
+              1006,
+              955,
+              1843,
+              3513,
+              79,
+              811,
+              516
+            ],
+            "receipt": "4b154e59af2c85b9d5cd55e357545ca08142c76e3dcc4583b0d0324edd599bca",
+            "topic": 3
+          },
+          {
+            "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+            "client": 9,
+            "delivered": 2,
+            "elapsedMs": 10892,
+            "eligible": 4,
+            "intervalMs": [
+              0,
+              402,
+              1721,
+              1518,
+              716,
+              1512,
+              3039,
+              78,
+              781,
+              743
+            ],
+            "receipt": "d173d3d8bf641c54807a4bd6054125cb050a34537fa43fa2062a6e9690130b73",
+            "topic": 1
+          }
+        ],
+        "waveMs": 16874,
+        "wave": 2,
+        "stdin": "same launcher",
+        "peakTreeKiB": 3712448
+      },
+      {
+        "clients": [
+          {
+            "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+            "client": 0,
+            "delivered": 2,
+            "elapsedMs": 12691,
+            "eligible": 4,
+            "intervalMs": [
+              0,
+              481,
+              1748,
+              1567,
+              1642,
+              1716,
+              3362,
+              189,
+              873,
+              772
+            ],
+            "receipt": "6528da26ae57e2f41f2bf609393ebbcf0e02aa0087276d2813ef5f096c598444",
+            "topic": 1
+          },
+          {
+            "bodySha256": "861fb361986da883fd9e61bd4a79f38b9486390639efe7109661c1398d662833",
+            "client": 1,
+            "delivered": 5,
+            "elapsedMs": 12904,
+            "eligible": 7,
+            "intervalMs": [
+              0,
+              431,
+              1559,
+              2413,
+              810,
+              2114,
+              3330,
+              106,
+              920,
+              812
+            ],
+            "receipt": "b521a54d080895983144f2c721d861b53e1cf1e1ecdff35e26d8929b1f370b94",
+            "topic": 2
+          },
+          {
+            "bodySha256": "a4470ae46f448274c8b261773b8f60b93829c440184125b1a57cbe1d681eb62d",
+            "client": 2,
+            "delivered": 5,
+            "elapsedMs": 12753,
+            "eligible": 7,
+            "intervalMs": [
+              1,
+              472,
+              1636,
+              2006,
+              776,
+              1836,
+              4029,
+              95,
+              915,
+              599
+            ],
+            "receipt": "239dcf7162621fbae9e10f1867231726ca0e9f1cd9d5156930103c884801fdbc",
+            "topic": 3
+          },
+          {
+            "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+            "client": 3,
+            "delivered": 2,
+            "elapsedMs": 11033,
+            "eligible": 4,
+            "intervalMs": [
+              0,
+              449,
+              2068,
+              1332,
+              723,
+              1263,
+              3452,
+              78,
+              542,
+              723
+            ],
+            "receipt": "581c7a7ddd449d1021fb847a539a0267f6485b4c98c0bd5a9cc2847b18c5d624",
+            "topic": 1
+          },
+          {
+            "bodySha256": "861fb361986da883fd9e61bd4a79f38b9486390639efe7109661c1398d662833",
+            "client": 4,
+            "delivered": 5,
+            "elapsedMs": 11692,
+            "eligible": 7,
+            "intervalMs": [
+              1,
+              437,
+              1536,
+              1772,
+              954,
+              1609,
+              3286,
+              90,
+              860,
+              766
+            ],
+            "receipt": "59d332c0faf89d940c74b1cd2f51db90bfcda69d50df92c867cba32461f1c508",
+            "topic": 2
+          },
+          {
+            "bodySha256": "a4470ae46f448274c8b261773b8f60b93829c440184125b1a57cbe1d681eb62d",
+            "client": 5,
+            "delivered": 5,
+            "elapsedMs": 13236,
+            "eligible": 7,
+            "intervalMs": [
+              1,
+              468,
+              1775,
+              2218,
+              738,
+              2021,
+              4041,
+              94,
+              877,
+              615
+            ],
+            "receipt": "a3c6f10f22c5ba71099b18d7d1b0ad4a41ed2d8a45b6d0760df824da4327c982",
+            "topic": 3
+          },
+          {
+            "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+            "client": 6,
+            "delivered": 2,
+            "elapsedMs": 12941,
+            "eligible": 4,
+            "intervalMs": [
+              1,
+              514,
+              2688,
+              1923,
+              504,
+              1745,
+              3455,
+              82,
+              855,
+              829
+            ],
+            "receipt": "d9e9dacc77ed2ea8cc70897ddb89bc89e60a04e3a9a16c2cd53d8906e6df1a3b",
+            "topic": 1
+          },
+          {
+            "bodySha256": "861fb361986da883fd9e61bd4a79f38b9486390639efe7109661c1398d662833",
+            "client": 7,
+            "delivered": 5,
+            "elapsedMs": 13065,
+            "eligible": 7,
+            "intervalMs": [
+              0,
+              493,
+              2333,
+              1934,
+              657,
+              2088,
+              3285,
+              112,
+              1114,
+              695
+            ],
+            "receipt": "d1d95ee3429d06cbcd5463aaf1d27580d94198d77ab71656388eb7ba63577a65",
+            "topic": 2
+          },
+          {
+            "bodySha256": "a4470ae46f448274c8b261773b8f60b93829c440184125b1a57cbe1d681eb62d",
+            "client": 8,
+            "delivered": 5,
+            "elapsedMs": 13375,
+            "eligible": 7,
+            "intervalMs": [
+              1,
+              480,
+              2269,
+              1628,
+              897,
+              2094,
+              4169,
+              69,
+              915,
+              496
+            ],
+            "receipt": "dc2dc43cc8e2ac270b133a6a4a6ac28ddb9eeb111230d056560186be3f05bcb4",
+            "topic": 3
+          },
+          {
+            "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+            "client": 9,
+            "delivered": 2,
+            "elapsedMs": 12946,
+            "eligible": 4,
+            "intervalMs": [
+              1,
+              493,
+              2164,
+              1642,
+              1159,
+              1703,
+              3608,
+              84,
+              957,
+              775
+            ],
+            "receipt": "b184a3a17be544d7038d5b637b42fde9ca075aff3395d180b7c08023186ca273",
+            "topic": 1
+          }
+        ],
+        "waveMs": 13375,
+        "wave": 3,
+        "stdin": "independent pipe writer",
+        "peakTreeKiB": 3926816
+      },
+      {
+        "clients": [
+          {
+            "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+            "client": 0,
+            "delivered": 2,
+            "elapsedMs": 12669,
+            "eligible": 4,
+            "intervalMs": [
+              1,
+              537,
+              1811,
+              1954,
+              1099,
+              1728,
+              3333,
+              119,
+              814,
+              935
+            ],
+            "receipt": "5ed234f26cfa44c4cf1aa9d701f7142a1ca9ee7bc8f0f69c6a2ed245a5a54524",
+            "topic": 1
+          },
+          {
+            "bodySha256": "861fb361986da883fd9e61bd4a79f38b9486390639efe7109661c1398d662833",
+            "client": 1,
+            "delivered": 5,
+            "elapsedMs": 11065,
+            "eligible": 7,
+            "intervalMs": [
+              1,
+              423,
+              1544,
+              2043,
+              635,
+              1529,
+              3198,
+              59,
+              582,
+              650
+            ],
+            "receipt": "f887a3d145b65476d5d39434e2b517b9072ed44c2628a0b9000e88b590fc6161",
+            "topic": 2
+          },
+          {
+            "bodySha256": "a4470ae46f448274c8b261773b8f60b93829c440184125b1a57cbe1d681eb62d",
+            "client": 2,
+            "delivered": 5,
+            "elapsedMs": 13682,
+            "eligible": 7,
+            "intervalMs": [
+              0,
+              511,
+              1861,
+              1684,
+              1373,
+              2132,
+              4230,
+              94,
+              936,
+              489
+            ],
+            "receipt": "86ac47821b8f77fe3c97b21ba1ed4eb8258734e8b078c7bb321876da01ae6ec9",
+            "topic": 3
+          },
+          {
+            "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+            "client": 3,
+            "delivered": 2,
+            "elapsedMs": 12987,
+            "eligible": 4,
+            "intervalMs": [
+              0,
+              475,
+              2904,
+              1275,
+              813,
+              1774,
+              3631,
+              90,
+              829,
+              825
+            ],
+            "receipt": "c98869ae7a11dd49441c3dab0ae04a54d4be7f664ad163c967c73e607efeafa3",
+            "topic": 1
+          },
+          {
+            "bodySha256": "861fb361986da883fd9e61bd4a79f38b9486390639efe7109661c1398d662833",
+            "client": 4,
+            "delivered": 5,
+            "elapsedMs": 12662,
+            "eligible": 7,
+            "intervalMs": [
+              0,
+              499,
+              1494,
+              1705,
+              1310,
+              1914,
+              3252,
+              130,
+              1177,
+              742
+            ],
+            "receipt": "7cb58ebfc445bf2d854b073ba0cae1d53c56421dd7876a0e76b6ba30766437a7",
+            "topic": 2
+          },
+          {
+            "bodySha256": "a4470ae46f448274c8b261773b8f60b93829c440184125b1a57cbe1d681eb62d",
+            "client": 5,
+            "delivered": 5,
+            "elapsedMs": 13623,
+            "eligible": 7,
+            "intervalMs": [
+              1,
+              455,
+              2511,
+              1583,
+              964,
+              1954,
+              4277,
+              74,
+              962,
+              460
+            ],
+            "receipt": "f52a7c5c8541afaf6124995fabdb030803d49196f9bf655151ad9cf456334700",
+            "topic": 3
+          },
+          {
+            "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+            "client": 6,
+            "delivered": 2,
+            "elapsedMs": 12913,
+            "eligible": 4,
+            "intervalMs": [
+              1,
+              452,
+              2362,
+              1951,
+              697,
+              1793,
+              3507,
+              63,
+              818,
+              857
+            ],
+            "receipt": "302def07851ec381853e37691967bf151929b947e16af0074c3d630020a6af5a",
+            "topic": 1
+          },
+          {
+            "bodySha256": "861fb361986da883fd9e61bd4a79f38b9486390639efe7109661c1398d662833",
+            "client": 7,
+            "delivered": 5,
+            "elapsedMs": 12553,
+            "eligible": 7,
+            "intervalMs": [
+              1,
+              497,
+              1653,
+              2283,
+              698,
+              1866,
+              3293,
+              92,
+              955,
+              843
+            ],
+            "receipt": "3c8257463f90d5f5a375961aeaea202948c76411ebfb3ddab07680a286c7d5cb",
+            "topic": 2
+          },
+          {
+            "bodySha256": "a4470ae46f448274c8b261773b8f60b93829c440184125b1a57cbe1d681eb62d",
+            "client": 8,
+            "delivered": 5,
+            "elapsedMs": 13688,
+            "eligible": 7,
+            "intervalMs": [
+              0,
+              474,
+              1947,
+              1576,
+              1544,
+              2170,
+              4116,
+              115,
+              907,
+              467
+            ],
+            "receipt": "be9b010c2e6e4b2a7d829e22c032e046ba2256d55c622ea851ef55a61cf7b6ef",
+            "topic": 3
+          },
+          {
+            "bodySha256": "94e60f2a1dd3ab32318cd19f653d19749f143f5d7006f82f705a1dde9c9d1df3",
+            "client": 9,
+            "delivered": 2,
+            "elapsedMs": 12712,
+            "eligible": 4,
+            "intervalMs": [
+              1,
+              530,
+              1714,
+              1589,
+              1466,
+              1664,
+              3621,
+              115,
+              908,
+              740
+            ],
+            "receipt": "f9e1ab66b3ba5663ffc6a35a5a003d1a55a2740ca1e1dc107905ced6cbfcb4b7",
+            "topic": 1
+          }
+        ],
+        "waveMs": 13689,
+        "wave": 4,
+        "stdin": "independent pipe writer",
+        "peakTreeKiB": 3981936
+      }
+    ]
+  }
+}

@@ -60,7 +60,15 @@ private def nativeHook (process : IO.Process.SpawnArgs) (workspace session : Str
   let request := Json.mkObj ([("session_id",toJson session),("turn_id",toJson "first"),
     ("hook_event_name",toJson event),("cwd",toJson workspace)] ++ fields)
   let begin ← IO.monoMsNow
-  let proc ← IO.Process.output {process with args := #["codex-hook"]} (some request.compress)
+  let proc ← if event == "UserPromptSubmit" &&
+      (← IO.getEnv "EGGSHELL_STUDY_INDEPENDENT_INPUT") == some "1" then do
+    let input := cell / "hook-input.json"
+    IO.FS.writeFile input request.compress
+    -- Each caller owns the only writer to its hook's stdin. The registered
+    -- executable still consumes the same JSON over an ordinary POSIX pipe.
+    IO.Process.output {process with cmd := "/bin/sh", args := #["-c",
+      "/bin/cat < \"$2\" | \"$1\" codex-hook", "hook-input", process.cmd, input.toString]}
+  else IO.Process.output {process with args := #["codex-hook"]} (some request.compress)
   let ms := (← IO.monoMsNow)-begin
   IO.FS.writeFile (cell / (event ++ ".json")) proc.stdout
   require (proc.exitCode == 0) s!"native {event} failed: {proc.stderr}"
