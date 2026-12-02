@@ -7953,14 +7953,21 @@ def originalWords (text : String) : Std.HashSet String :=
 def beforeOffer (a b : Offer) : Bool :=
   a.chars < b.chars || (a.chars == b.chars && a.tie < b.tie)
 
+structure PairScan where
+  pairs : Array Offer := #[]
+  postingReads : Nat := 0
+  blockReads : Nat := 0
+  complete : Bool := true
+
 def companions (source : IndexedContext) (packet : DeliveryPacket) (original : Array Offer)
-    (delivered : List String) (deadline : Nat) : IO (Array Offer) := do
+    (delivered : List String) (deadline : Nat) : IO PairScan := do
   let seen := Std.HashSet.ofArray (packet.sharedRows.map (·.key))
   let ack := Std.HashSet.ofList delivered
   let limits : Synapses.Recommend.Limits := {}
-  let mut probes := 0
-  let mut pairs := #[]
-  for primary in original do
+  let mut scan : PairScan := {}
+  let mut postings : Std.HashMap (String × Synapses.File × String) (Option (Array Nat)) := {}
+  let mut paragraphs : Std.HashMap (String × Key) (Array (Nat × Nat)) := {}
+  for primary in original.qsort beforeOffer do
     let text := paragraphText primary.context
     let cues := QueryLiterals.query text
     if cues.isEmpty then continue
@@ -7971,15 +7978,28 @@ def companions (source : IndexedContext) (packet : DeliveryPacket) (original : A
     let mut visited : Std.HashSet (Nat × Nat) := {}
     let mut closest : Option (Nat × Offer) := none
     for cue in cues do
-      if (← IO.monoMsNow) ≥ deadline || probes == limits.requests then return #[]
-      probes := probes+1
+      if (← IO.monoMsNow) ≥ deadline then return {scan with complete := false}
       let tag := Synapses.Index.contentKey (Names.SourceTerm.option cue)
-      let some lines ← Names.matchingLines cache.blocks.snapshot (cache.blocks.space ++ ":names")
-          file tag limits.facts deadline | continue
+      let address := (primary.origin.1,file,tag)
+      unless postings.contains address do
+        if (← IO.monoMsNow) ≥ deadline || scan.postingReads+scan.blockReads == limits.requests then
+          return {scan with complete := false}
+        let found ← Names.matchingLines cache.blocks.snapshot (cache.blocks.space ++ ":names")
+          file tag limits.facts deadline
+        postings := postings.insert address found
+        scan := {scan with postingReads := scan.postingReads+1, complete := scan.complete && found.isSome}
+      let some lines := (postings[address]?).join | continue
       for line in lines do
-        if (← IO.monoMsNow) ≥ deadline || probes == limits.requests then return #[]
-        probes := probes+1
-        for (lo,hi) in ← cache.blocks.enclosing file line line do
+        let key : Key := ⟨file,line⟩
+        let some atom := cache.registry.atoms[key]? | continue
+        unless atom.origins.toArray.any (fun o => Packet.readOrigin o == primary.origin) do continue
+        let address := (primary.origin.1,key)
+        unless paragraphs.contains address do
+          if (← IO.monoMsNow) ≥ deadline || scan.postingReads+scan.blockReads == limits.requests then
+            return {scan with complete := false}
+          paragraphs := paragraphs.insert address (← cache.blocks.enclosing file line line)
+          scan := {scan with blockReads := scan.blockReads+1}
+        for (lo,hi) in paragraphs.getD address #[] do
           if visited.contains (lo,hi) then continue
           visited := visited.insert (lo,hi)
           let scope := Synapses.Range.mk file lo hi
@@ -8001,8 +8021,8 @@ def companions (source : IndexedContext) (packet : DeliveryPacket) (original : A
     if let some (_,companion) := closest then
       let rows := primary.rows ++ companion.rows
       let chars := primary.chars+companion.chars
-      pairs := pairs.push {primary with rows, chars}
-  return pairs.qsort beforeOffer
+      scan := {scan with pairs := scan.pairs.push {primary with rows, chars}}
+  return scan
 
 def supplement (source : IndexedContext) (base : Handoff) (delivered : List String)
     (chars bytes : Nat) (paired := false) : IO Handoff := do
@@ -8013,7 +8033,7 @@ def supplement (source : IndexedContext) (base : Handoff) (delivered : List Stri
   let deadline := (← IO.monoMsNow)+1000
   let offers ← propose locations packet source delivered deadline
   if offers.isEmpty then return base
-  let pairs ← if paired then companions source packet offers delivered deadline else pure #[]
+  let scan ← if paired then companions source packet offers delivered deadline else pure ({} : PairScan)
   let compact := {packet with joinShared := true,groupReads := true}
   let compactText := compact.render
   let reserve := ownerStatusReserve (base.sourceUses.map (·.owner)) base.ownerStatusFormat
@@ -8021,7 +8041,7 @@ def supplement (source : IndexedContext) (base : Handoff) (delivered : List Stri
     compactText.utf8ByteSize+reserve.2+sourceStatusByteReserve)
   let mut taken : Std.HashSet Key := {}
   let mut added : Std.HashMap Nat (Array StoredRow) := {}
-  for offer in pairs ++ offers.qsort beforeOffer do
+  for offer in scan.pairs.qsort beforeOffer ++ offers.qsort beforeOffer do
     let fresh := offer.rows.filter (!taken.contains ·.key)
     if fresh.isEmpty then continue
     let rows := fresh.map fun row =>
@@ -8047,8 +8067,9 @@ def supplement (source : IndexedContext) (base : Handoff) (delivered : List Stri
   if out.text != text || out.text.length+reserve.1+sourceStatusReserve > chars ||
       out.text.utf8ByteSize+reserve.2+sourceStatusByteReserve > bytes then return base
   Receipt.observe source.receipt "selected-location-evidence" (Json.mkObj [
-    ("locators",toJson locations.size),("offers",toJson offers.size),("pairs",toJson pairs.size),
-    ("addedRows",toJson taken.size),
+    ("locators",toJson locations.size),("offers",toJson offers.size),("pairs",toJson scan.pairs.size),
+    ("postingReads",toJson scan.postingReads),("blockReads",toJson scan.blockReads),
+    ("searchComplete",toJson scan.complete),("addedRows",toJson taken.size),
     ("chars",toJson out.text.length)])
   return out
 
