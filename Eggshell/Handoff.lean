@@ -8402,7 +8402,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     Synapses.Transport.build source.synaptic
       ((synapticRoots nominationRanking nominatedOwners).toArray.map fun (owner,priority) =>
         (relationKey owner,priority))
-      synapticOwners (Sha256.hex (meaningQuery.getD current).toUTF8) ((← IO.monoMsNow)+500)
+      synapticOwners (Sha256.hex (meaningQuery.getD current).toUTF8) ((← IO.monoMsNow)+5000)
     else pure ({} : Synapses.Transport.Plan)
   let synapticBundles := Synapses.Bundles.project synaptic
   if synaptic.complete && !focusedWindows.isEmpty && (← IO.getEnv "EGGSHELL_CONSUMED_WINDOWS") == some "1" then

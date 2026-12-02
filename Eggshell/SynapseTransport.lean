@@ -101,7 +101,7 @@ def build (prepared : Array Recommend.Prepared) (answers : Array (String × Nat)
         if key == Persistence.selectionKey owner.original.relation then some priority else none
       (Provenance.identities owner.original).flatMap fun occurrence =>
         priorities.map fun priority => (occurrence,priority)
-    plan := {plan with results := plan.results.push (← source.collect answers query deadline {} consumers)}
+    plan := {plan with results := plan.results.push (← source.collect answers query deadline {requests := 8192} consumers)}
   let offers := plan.results.flatMap (·.admitted)
   if offers.isEmpty then return plan
   for owner in owners do
