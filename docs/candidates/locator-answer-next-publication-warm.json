@@ -1,0 +1,29 @@
+{
+  "initialWarm": "synaptic replay deadline",
+  "replay": {
+    "elapsedMs": 54370,
+    "unchanged": true,
+    "debt": false,
+    "revision": 107,
+    "sourceRoot": "360af38ff22a0b017c34ec8fdde2720c27505728ffc3477dbea2b07c41897259",
+    "complete": true,
+    "turns": 1,
+    "pending": 0
+  },
+  "inventory": {
+    "state": "warm",
+    "operationPendingOwners": 0,
+    "discovery": {
+      "valid": 2332,
+      "windows": 2332,
+      "missing": 0,
+      "invalid": 0
+    },
+    "focus": {
+      "valid": 2328,
+      "windows": 2328,
+      "missing": 0,
+      "invalid": 0
+    }
+  }
+}
