@@ -1,0 +1,336 @@
+[
+  {
+    "answerModelCalls": 0,
+    "bodySha256": "e7006bd40ac8b317c62820711e68df3080a2549f6668645d54ea54fa3aec084f",
+    "bytes": 119359,
+    "coverage": {
+      "delivered": 2,
+      "eligible": 4,
+      "initiallyUnavailable": [
+        "input-language-predicate"
+      ],
+      "missing": [
+        [
+          "tracked-input-language"
+        ],
+        [
+          "trailing-language-warning"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "elapsedMs": 7036,
+    "handoffChars": 120000,
+    "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+    "rep": "1",
+    "runtimeSha256": "428dc46ac98233edabfe163ec50c22085b6479edd939188a2278977b68e296f7",
+    "semantic": "completed",
+    "sourceRoot": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+    "topic": 1,
+    "warmRequests": 0,
+    "withinDeadline": true
+  },
+  {
+    "answerModelCalls": 0,
+    "bodySha256": "90294cd6a435776e6369d253dc54d54563d3194664f4bfdcbbde207a0bbf42b6",
+    "bytes": 119458,
+    "coverage": {
+      "delivered": 5,
+      "eligible": 7,
+      "initiallyUnavailable": [],
+      "missing": [
+        [
+          "tracked-input-language"
+        ],
+        [
+          "dumpmachine-reports-toolchain-triple"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "elapsedMs": 7021,
+    "handoffChars": 120000,
+    "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+    "rep": "1",
+    "runtimeSha256": "428dc46ac98233edabfe163ec50c22085b6479edd939188a2278977b68e296f7",
+    "semantic": "completed",
+    "sourceRoot": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+    "topic": 2,
+    "warmRequests": 0,
+    "withinDeadline": true
+  },
+  {
+    "answerModelCalls": 0,
+    "bodySha256": "c18f4c15d80e809abed9ef851a819b5486f20a216a3b06bc10c9616dabebb9fa",
+    "bytes": 116799,
+    "coverage": {
+      "delivered": 7,
+      "eligible": 7,
+      "initiallyUnavailable": [],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "elapsedMs": 7539,
+    "handoffChars": 120000,
+    "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+    "rep": "1",
+    "runtimeSha256": "428dc46ac98233edabfe163ec50c22085b6479edd939188a2278977b68e296f7",
+    "semantic": "completed",
+    "sourceRoot": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+    "topic": 3,
+    "warmRequests": 0,
+    "withinDeadline": true
+  },
+  {
+    "answerModelCalls": 0,
+    "bodySha256": "7754d6289513bbde658ead1b3dc7d566bbc91822c741ebb10639443ff4ccbfc9",
+    "bytes": 119691,
+    "coverage": {
+      "delivered": 2,
+      "eligible": 4,
+      "initiallyUnavailable": [
+        "input-language-predicate"
+      ],
+      "missing": [
+        [
+          "tracked-input-language"
+        ],
+        [
+          "trailing-language-warning"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "elapsedMs": 7024,
+    "handoffChars": 120000,
+    "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+    "rep": "2",
+    "runtimeSha256": "428dc46ac98233edabfe163ec50c22085b6479edd939188a2278977b68e296f7",
+    "semantic": "completed",
+    "sourceRoot": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+    "topic": 1,
+    "warmRequests": 0,
+    "withinDeadline": true
+  },
+  {
+    "answerModelCalls": 0,
+    "bodySha256": "4df0541a6c2baa24bb7c9169e87e9b15b7c204841358dac10de41d65b3e271fe",
+    "bytes": 119252,
+    "coverage": {
+      "delivered": 6,
+      "eligible": 7,
+      "initiallyUnavailable": [],
+      "missing": [
+        [
+          "dumpmachine-reports-toolchain-triple"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "elapsedMs": 7373,
+    "handoffChars": 120000,
+    "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+    "rep": "2",
+    "runtimeSha256": "428dc46ac98233edabfe163ec50c22085b6479edd939188a2278977b68e296f7",
+    "semantic": "completed",
+    "sourceRoot": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+    "topic": 2,
+    "warmRequests": 0,
+    "withinDeadline": true
+  },
+  {
+    "answerModelCalls": 0,
+    "bodySha256": "ce10c927d557a543dd73343408029cdb03d995faf3175253ecbf51009305bd6f",
+    "bytes": 119495,
+    "coverage": {
+      "delivered": 7,
+      "eligible": 7,
+      "initiallyUnavailable": [],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "elapsedMs": 7912,
+    "handoffChars": 120000,
+    "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+    "rep": "2",
+    "runtimeSha256": "428dc46ac98233edabfe163ec50c22085b6479edd939188a2278977b68e296f7",
+    "semantic": "completed",
+    "sourceRoot": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+    "topic": 3,
+    "warmRequests": 0,
+    "withinDeadline": true
+  },
+  {
+    "answerModelCalls": 0,
+    "bodySha256": "7754d6289513bbde658ead1b3dc7d566bbc91822c741ebb10639443ff4ccbfc9",
+    "bytes": 119691,
+    "coverage": {
+      "delivered": 2,
+      "eligible": 4,
+      "initiallyUnavailable": [
+        "input-language-predicate"
+      ],
+      "missing": [
+        [
+          "tracked-input-language"
+        ],
+        [
+          "trailing-language-warning"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "elapsedMs": 7284,
+    "handoffChars": 120000,
+    "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+    "rep": "3",
+    "runtimeSha256": "428dc46ac98233edabfe163ec50c22085b6479edd939188a2278977b68e296f7",
+    "semantic": "completed",
+    "sourceRoot": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+    "topic": 1,
+    "warmRequests": 0,
+    "withinDeadline": true
+  },
+  {
+    "answerModelCalls": 0,
+    "bodySha256": "4df0541a6c2baa24bb7c9169e87e9b15b7c204841358dac10de41d65b3e271fe",
+    "bytes": 119252,
+    "coverage": {
+      "delivered": 6,
+      "eligible": 7,
+      "initiallyUnavailable": [],
+      "missing": [
+        [
+          "dumpmachine-reports-toolchain-triple"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "elapsedMs": 7182,
+    "handoffChars": 120000,
+    "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+    "rep": "3",
+    "runtimeSha256": "428dc46ac98233edabfe163ec50c22085b6479edd939188a2278977b68e296f7",
+    "semantic": "completed",
+    "sourceRoot": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+    "topic": 2,
+    "warmRequests": 0,
+    "withinDeadline": true
+  },
+  {
+    "answerModelCalls": 0,
+    "bodySha256": "ce10c927d557a543dd73343408029cdb03d995faf3175253ecbf51009305bd6f",
+    "bytes": 119495,
+    "coverage": {
+      "delivered": 7,
+      "eligible": 7,
+      "initiallyUnavailable": [],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "elapsedMs": 7885,
+    "handoffChars": 120000,
+    "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+    "rep": "3",
+    "runtimeSha256": "428dc46ac98233edabfe163ec50c22085b6479edd939188a2278977b68e296f7",
+    "semantic": "completed",
+    "sourceRoot": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+    "topic": 3,
+    "warmRequests": 0,
+    "withinDeadline": true
+  },
+  {
+    "answerModelCalls": 0,
+    "bodySha256": "e7006bd40ac8b317c62820711e68df3080a2549f6668645d54ea54fa3aec084f",
+    "bytes": 119359,
+    "coverage": {
+      "delivered": 2,
+      "eligible": 4,
+      "initiallyUnavailable": [
+        "input-language-predicate"
+      ],
+      "missing": [
+        [
+          "tracked-input-language"
+        ],
+        [
+          "trailing-language-warning"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "elapsedMs": 6999,
+    "handoffChars": 120000,
+    "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+    "rep": "4",
+    "runtimeSha256": "428dc46ac98233edabfe163ec50c22085b6479edd939188a2278977b68e296f7",
+    "semantic": "completed",
+    "sourceRoot": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+    "topic": 1,
+    "warmRequests": 0,
+    "withinDeadline": true
+  },
+  {
+    "answerModelCalls": 0,
+    "bodySha256": "90294cd6a435776e6369d253dc54d54563d3194664f4bfdcbbde207a0bbf42b6",
+    "bytes": 119458,
+    "coverage": {
+      "delivered": 5,
+      "eligible": 7,
+      "initiallyUnavailable": [],
+      "missing": [
+        [
+          "tracked-input-language"
+        ],
+        [
+          "dumpmachine-reports-toolchain-triple"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "elapsedMs": 7057,
+    "handoffChars": 120000,
+    "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+    "rep": "4",
+    "runtimeSha256": "428dc46ac98233edabfe163ec50c22085b6479edd939188a2278977b68e296f7",
+    "semantic": "completed",
+    "sourceRoot": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+    "topic": 2,
+    "warmRequests": 0,
+    "withinDeadline": true
+  },
+  {
+    "answerModelCalls": 0,
+    "bodySha256": "c18f4c15d80e809abed9ef851a819b5486f20a216a3b06bc10c9616dabebb9fa",
+    "bytes": 116799,
+    "coverage": {
+      "delivered": 7,
+      "eligible": 7,
+      "initiallyUnavailable": [],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "elapsedMs": 7531,
+    "handoffChars": 120000,
+    "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+    "rep": "4",
+    "runtimeSha256": "428dc46ac98233edabfe163ec50c22085b6479edd939188a2278977b68e296f7",
+    "semantic": "completed",
+    "sourceRoot": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+    "topic": 3,
+    "warmRequests": 0,
+    "withinDeadline": true
+  }
+]
