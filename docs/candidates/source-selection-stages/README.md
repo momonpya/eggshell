@@ -32,3 +32,14 @@ The preceding results inform this next development comparison. Apply additional 
 On publication 72 the scoped candidate delivered **1/2, 5/5 and 4/4** initial requirements (10/11); the matched control delivered **1/2, 3/5 and 1/4** (5/11). The previous unrestricted pair of changes delivered 9/11. Questions 2 and 3 explicitly name Driver.cpp. Each read 4,907 additional original row bindings for that file. The first question names a test directory but no uniquely resolved original file. Both arms emitted identical bytes for that question. In its shared source frame the packet contained line 7244, the first case label, with the exact original owner and fingerprint; the other eight rows of the required branch were missing from that binding, and the original interval was absent from every other rendering. The ordinary offers for that question covered the whole interval. This identifies a packet selection loss for one known requirement.
 
 Publication 30 retained all 18 requirements on the same three questions in both arms. Each arm ran once per question in separate new chats. Publication 72 candidate times were 10.963, 9.826 and 10.484 seconds with diagnostics enabled. These are first-delivery development measurements from two previously examined snapshots. Answer quality, repeated-use tokens, held-out recall and concurrent latency remain unmeasured for this candidate. [Matched native measurements and verified original lines](requested-files.json)
+
+## Wording sensitivity on the independent history
+
+Use the three previously frozen alternative prompts verbatim. Bind their manifest to publication 72 and match their base prompt hashes against the original topic prompts. Keep the same executable, eligible observations, writable profile, budget and measurement protocol. No per-question rewrite or new answer-model call was used to construct these alternatives.
+
+| Wording on publication 72 | Control: Q1 / Q2 / Q3 | Scoped agreement: Q1 / Q2 / Q3 |
+| --- | --- | --- |
+| Original | 1/2, 3/5, 1/4 | 1/2, 5/5, 4/4 |
+| Frozen rewording | 2/2, 3/5, 2/4 | 2/2, 4/5, 3/4 |
+
+The alternative Q1 wording elicited the whole HLSL branch even with the control. Scoped agreement still missed that branch on alternative Q2 and missed the compile boundary on alternative Q3. Across the two wordings, every one of the 11 eligible question–requirement pairs appeared at least once under scoped agreement, compared with seven in the control. This union uses two separate first packets per topic. A single first packet under the present budget remains the acceptance test. The alternative wording took 10.851, 10.127 and 10.603 seconds per candidate hook. [Verified original intervals and paired diagnostics](independent-reworded.json)
