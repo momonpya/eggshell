@@ -1,0 +1,351 @@
+{
+  "candidateSha256": "0a772785b7dd6fd24a146e235c1811eaca3b2844677fd495816c10e6da7f6fb4",
+  "controlSha256": "fc68e62da4a3edc1630127278ca3e9f4b1e40a5384cad672d45285fb772675d6",
+  "sourceRoot": "e0b48de2c4ee3054ef8de0c3d124b662a2703057faf9d5ba872a1afd03ecd235",
+  "topics": [
+    {
+      "addedSharedRows": 22,
+      "candidate": [
+        {
+          "adjacent": {
+            "inserted": 1,
+            "matched": 2
+          },
+          "bodySha256": "90f6e581fedb044874bb7fdf3990bbb50aad8ab74bfba8dbe263d58943b5b60d",
+          "chars": 119842,
+          "coverage": {
+            "delivered": 2,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [
+              [
+                "tracked-input-language"
+              ],
+              [
+                "trailing-language-warning"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "ms": 7115,
+          "question": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+          "rep": 1,
+          "topic": 1
+        },
+        {
+          "adjacent": {
+            "inserted": 1,
+            "matched": 2
+          },
+          "bodySha256": "90f6e581fedb044874bb7fdf3990bbb50aad8ab74bfba8dbe263d58943b5b60d",
+          "chars": 119842,
+          "coverage": {
+            "delivered": 2,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [
+              [
+                "tracked-input-language"
+              ],
+              [
+                "trailing-language-warning"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "ms": 6955,
+          "question": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+          "rep": 2,
+          "topic": 1
+        }
+      ],
+      "candidateRepeatedExactly": true,
+      "changedOutput": true,
+      "control": [
+        {
+          "adjacent": {
+            "inserted": 1,
+            "matched": 1
+          },
+          "bodySha256": "e7006bd40ac8b317c62820711e68df3080a2549f6668645d54ea54fa3aec084f",
+          "chars": 119357,
+          "coverage": {
+            "delivered": 2,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [
+              [
+                "tracked-input-language"
+              ],
+              [
+                "trailing-language-warning"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "ms": 7375,
+          "question": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+          "rep": 1,
+          "topic": 1
+        },
+        {
+          "adjacent": {
+            "inserted": 1,
+            "matched": 1
+          },
+          "bodySha256": "e7006bd40ac8b317c62820711e68df3080a2549f6668645d54ea54fa3aec084f",
+          "chars": 119357,
+          "coverage": {
+            "delivered": 2,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [
+              [
+                "tracked-input-language"
+              ],
+              [
+                "trailing-language-warning"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "ms": 7213,
+          "question": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+          "rep": 2,
+          "topic": 1
+        }
+      ],
+      "controlRepeatedExactly": true,
+      "droppedSharedRows": 31,
+      "topic": 1
+    },
+    {
+      "addedSharedRows": 39,
+      "candidate": [
+        {
+          "adjacent": {
+            "inserted": 3,
+            "matched": 3
+          },
+          "bodySha256": "06af9befe304f9222a834ee1396b6bf6444cc0cf9782c979367bc869376261ec",
+          "chars": 119775,
+          "coverage": {
+            "delivered": 6,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "tracked-input-language"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "ms": 8758,
+          "question": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+          "rep": 1,
+          "topic": 2
+        },
+        {
+          "adjacent": {
+            "inserted": 3,
+            "matched": 3
+          },
+          "bodySha256": "06af9befe304f9222a834ee1396b6bf6444cc0cf9782c979367bc869376261ec",
+          "chars": 119775,
+          "coverage": {
+            "delivered": 6,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "tracked-input-language"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "ms": 8646,
+          "question": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+          "rep": 2,
+          "topic": 2
+        }
+      ],
+      "candidateRepeatedExactly": true,
+      "changedOutput": true,
+      "control": [
+        {
+          "adjacent": {
+            "inserted": 2,
+            "matched": 2
+          },
+          "bodySha256": "90294cd6a435776e6369d253dc54d54563d3194664f4bfdcbbde207a0bbf42b6",
+          "chars": 119456,
+          "coverage": {
+            "delivered": 6,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "tracked-input-language"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "ms": 7321,
+          "question": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+          "rep": 1,
+          "topic": 2
+        },
+        {
+          "adjacent": {
+            "inserted": 2,
+            "matched": 2
+          },
+          "bodySha256": "90294cd6a435776e6369d253dc54d54563d3194664f4bfdcbbde207a0bbf42b6",
+          "chars": 119456,
+          "coverage": {
+            "delivered": 6,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "tracked-input-language"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "ms": 7281,
+          "question": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+          "rep": 2,
+          "topic": 2
+        }
+      ],
+      "controlRepeatedExactly": true,
+      "droppedSharedRows": 136,
+      "topic": 2
+    },
+    {
+      "addedSharedRows": 34,
+      "candidate": [
+        {
+          "adjacent": {
+            "inserted": 2,
+            "matched": 2
+          },
+          "bodySha256": "edb6219c684604abc17f4540f33a26cf0bf17e491aeaabbc54b0a7201b40e0a0",
+          "chars": 119547,
+          "coverage": {
+            "delivered": 6,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "syntax-only-no-output-action"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "ms": 9495,
+          "question": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+          "rep": 1,
+          "topic": 3
+        },
+        {
+          "adjacent": {
+            "inserted": 2,
+            "matched": 2
+          },
+          "bodySha256": "edb6219c684604abc17f4540f33a26cf0bf17e491aeaabbc54b0a7201b40e0a0",
+          "chars": 119547,
+          "coverage": {
+            "delivered": 6,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "syntax-only-no-output-action"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "ms": 9359,
+          "question": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+          "rep": 2,
+          "topic": 3
+        }
+      ],
+      "candidateRepeatedExactly": true,
+      "changedOutput": true,
+      "control": [
+        {
+          "adjacent": {
+            "inserted": 2,
+            "matched": 3
+          },
+          "bodySha256": "56df14ba658c316327427639582b0ba032f10a97f48753efc6695d5d05828ef4",
+          "chars": 119810,
+          "coverage": {
+            "delivered": 6,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "syntax-only-no-output-action"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "ms": 7728,
+          "question": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+          "rep": 1,
+          "topic": 3
+        },
+        {
+          "adjacent": {
+            "inserted": 2,
+            "matched": 3
+          },
+          "bodySha256": "56df14ba658c316327427639582b0ba032f10a97f48753efc6695d5d05828ef4",
+          "chars": 119810,
+          "coverage": {
+            "delivered": 6,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "syntax-only-no-output-action"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "ms": 7533,
+          "question": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+          "rep": 2,
+          "topic": 3
+        }
+      ],
+      "controlRepeatedExactly": true,
+      "droppedSharedRows": 20,
+      "topic": 3
+    }
+  ]
+}

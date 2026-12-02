@@ -1,0 +1,2763 @@
+{
+  "after": 46,
+  "before": 12,
+  "coverageBySupportRanges": [
+    {
+      "after": {
+        "delivered": 4,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "before": {
+        "delivered": 0,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "tracked-input-language"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "trailing-language-warning"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "topic": 1
+    },
+    {
+      "after": {
+        "delivered": 4,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "mode-before-parse-and-config"
+          ],
+          [
+            "clang-cl-pass-through-reparse"
+          ],
+          [
+            "dumpmachine-reports-toolchain-triple"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "before": {
+        "delivered": 0,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "tracked-input-language"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "mode-before-parse-and-config"
+          ],
+          [
+            "clang-cl-pass-through-reparse"
+          ],
+          [
+            "dumpmachine-reports-toolchain-triple"
+          ],
+          [
+            "default-toolchain-selection"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "topic": 2
+    },
+    {
+      "after": {
+        "delivered": 5,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "syntax-only-compile-cutoff"
+          ],
+          [
+            "syntax-only-no-output-action"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "before": {
+        "delivered": 0,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "default-toolchain-selection"
+          ],
+          [
+            "syntax-only-compile-cutoff"
+          ],
+          [
+            "trailing-language-warning"
+          ],
+          [
+            "syntax-only-no-output-action"
+          ],
+          [
+            "frontend-job-construction"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "topic": 3
+    }
+  ],
+  "newCitationRangeRowChars": [
+    [
+      {
+        "first": 7487,
+        "last": 7500,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      589
+    ],
+    [
+      {
+        "first": 1695,
+        "last": 1721,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      1113
+    ],
+    [
+      {
+        "first": 4501,
+        "last": 4827,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      14182
+    ],
+    [
+      {
+        "first": 7101,
+        "last": 7327,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      10628
+    ],
+    [
+      {
+        "first": 615,
+        "last": 850,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      10620
+    ],
+    [
+      {
+        "first": 918,
+        "last": 1136,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      9729
+    ],
+    [
+      {
+        "first": 1695,
+        "last": 1700,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      263
+    ],
+    [
+      {
+        "first": 3097,
+        "last": 3307,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      9888
+    ],
+    [
+      {
+        "first": 229,
+        "last": 331,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      4796
+    ],
+    [
+      {
+        "first": 1775,
+        "last": 1777,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      191
+    ],
+    [
+      {
+        "first": 1960,
+        "last": 2155,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 76713,
+              "fingerprint": "eeb1f26660eca2fba2b91def378abbfd48aa83d6079a565d807ff6e6837d7c4e",
+              "relative": "clang/lib/Driver/ToolChain.cpp"
+            }
+          }
+        }
+      },
+      8071
+    ],
+    [
+      {
+        "first": 7029,
+        "last": 7099,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      3104
+    ],
+    [
+      {
+        "first": 1191,
+        "last": 1330,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      5679
+    ],
+    [
+      {
+        "first": 5467,
+        "last": 5690,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      10178
+    ],
+    [
+      {
+        "first": 7504,
+        "last": 7556,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      2580
+    ],
+    [
+      {
+        "first": 6100,
+        "last": 6388,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      13882
+    ],
+    [
+      {
+        "first": 7428,
+        "last": 7439,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      497
+    ]
+  ],
+  "newSupports": [
+    {
+      "binding": {
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 4410,
+        "limit": 5113,
+        "owner": "v13444468323330264135",
+        "work": "v2654126694904496093"
+      },
+      "cited": {
+        "first": 7487,
+        "last": 7500,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      "claim": {
+        "answer": "v7923187069035561939",
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 925,
+        "limit": 1868
+      },
+      "read": {
+        "binding": {
+          "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+          "first": 4093,
+          "limit": 5393,
+          "owner": "v13444468323330264135",
+          "work": "v2654126694904496093"
+        },
+        "occurrence": {
+          "session": "01a236ff-7c5d-7290-922f-a5fb02104a0e",
+          "turn": "01a236ff-7c72-7e62-b8f5-6ce0952415cc",
+          "useId": "exec-ac9fe22a-962a-4c56-be66-11af8fef47cf"
+        },
+        "quotations": [],
+        "source": {
+          "first": 7480,
+          "last": 7505,
+          "subject": {
+            "file": {
+              "file": {
+                "bytes": 303314,
+                "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                "relative": "clang/lib/Driver/Driver.cpp"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "first": 7487,
+        "last": 7500,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      }
+    },
+    {
+      "binding": {
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 8027,
+        "limit": 9358,
+        "owner": "v10151378816674126563",
+        "work": "v18084173654886734593"
+      },
+      "cited": {
+        "first": 1695,
+        "last": 1721,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      "claim": {
+        "answer": "v7923187069035561939",
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 6380,
+        "limit": 7273
+      },
+      "read": {
+        "binding": {
+          "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+          "first": 1,
+          "limit": 22818,
+          "owner": "v10151378816674126563",
+          "work": "v18084173654886734593"
+        },
+        "occurrence": {
+          "session": "01a236ff-7c5d-7290-922f-a5fb02104a0e",
+          "turn": "01a236ff-7c72-7e62-b8f5-6ce0952415cc",
+          "useId": "exec-5879af5d-de63-491a-986f-29384bfaf9ec"
+        },
+        "quotations": [],
+        "source": {
+          "first": 1545,
+          "last": 1985,
+          "subject": {
+            "file": {
+              "file": {
+                "bytes": 303314,
+                "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                "relative": "clang/lib/Driver/Driver.cpp"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "first": 1695,
+        "last": 1721,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      }
+    },
+    {
+      "binding": {
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 19322,
+        "limit": 20025,
+        "owner": "v15454496727578332903",
+        "work": "v9598072280332460463"
+      },
+      "cited": {
+        "first": 7487,
+        "last": 7500,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      "claim": {
+        "answer": "v7923187069035561939",
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 925,
+        "limit": 1868
+      },
+      "read": {
+        "binding": {
+          "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+          "first": 14187,
+          "limit": 23540,
+          "owner": "v15454496727578332903",
+          "work": "v9598072280332460463"
+        },
+        "occurrence": {
+          "session": "01a236ff-7c5d-7290-922f-a5fb02104a0e",
+          "turn": "01a236ff-7c72-7e62-b8f5-6ce0952415cc",
+          "useId": "exec-5bdcb4f3-4357-4563-8e25-b520bb197b1d"
+        },
+        "quotations": [],
+        "source": {
+          "first": 7365,
+          "last": 7565,
+          "subject": {
+            "file": {
+              "file": {
+                "bytes": 303314,
+                "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                "relative": "clang/lib/Driver/Driver.cpp"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "first": 7487,
+        "last": 7500,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      }
+    },
+    {
+      "binding": {
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 39388,
+        "limit": 43568,
+        "owner": "v17906081069804166846",
+        "work": "v17663229032323566105"
+      },
+      "cited": {
+        "first": 4501,
+        "last": 4827,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      "claim": {
+        "answer": "v7923187069035561939",
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 7702,
+        "limit": 8220
+      },
+      "read": {
+        "binding": {
+          "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+          "first": 26205,
+          "limit": 43568,
+          "owner": "v17906081069804166846",
+          "work": "v17663229032323566105"
+        },
+        "occurrence": {
+          "session": "01a236ff-7c5d-7290-922f-a5fb02104a0e",
+          "turn": "01a236ff-7c72-7e62-b8f5-6ce0952415cc",
+          "useId": "exec-92ac7043-3412-4727-857b-b546d1c12d04"
+        },
+        "quotations": [],
+        "source": {
+          "first": 4260,
+          "last": 4585,
+          "subject": {
+            "file": {
+              "file": {
+                "bytes": 303314,
+                "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                "relative": "clang/lib/Driver/Driver.cpp"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "first": 4501,
+        "last": 4585,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      }
+    },
+    {
+      "binding": {
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 40115,
+        "limit": 42540,
+        "owner": "v10735518363723700866",
+        "work": "v4331097904185660827"
+      },
+      "cited": {
+        "first": 7101,
+        "last": 7327,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      "claim": {
+        "answer": "v7923187069035561939",
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 2923,
+        "limit": 3170
+      },
+      "read": {
+        "binding": {
+          "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+          "first": 17901,
+          "limit": 42540,
+          "owner": "v10735518363723700866",
+          "work": "v4331097904185660827"
+        },
+        "occurrence": {
+          "session": "01a236ff-7c5d-7290-922f-a5fb02104a0e",
+          "turn": "01a236ff-7c72-7e62-b8f5-6ce0952415cc",
+          "useId": "exec-77867fa7-cf76-4f8f-a7db-7c4344e2fe78"
+        },
+        "quotations": [],
+        "source": {
+          "first": 6660,
+          "last": 7145,
+          "subject": {
+            "file": {
+              "file": {
+                "bytes": 303314,
+                "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                "relative": "clang/lib/Driver/Driver.cpp"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "first": 7101,
+        "last": 7145,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      }
+    },
+    {
+      "binding": {
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 1,
+        "limit": 12447,
+        "owner": "v15454496727578332903",
+        "work": "v9598072280332460463"
+      },
+      "cited": {
+        "first": 7101,
+        "last": 7327,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      "claim": {
+        "answer": "v7923187069035561939",
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 2923,
+        "limit": 3170
+      },
+      "read": {
+        "binding": {
+          "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+          "first": 1,
+          "limit": 14187,
+          "owner": "v15454496727578332903",
+          "work": "v9598072280332460463"
+        },
+        "occurrence": {
+          "session": "01a236ff-7c5d-7290-922f-a5fb02104a0e",
+          "turn": "01a236ff-7c72-7e62-b8f5-6ce0952415cc",
+          "useId": "exec-5bdcb4f3-4357-4563-8e25-b520bb197b1d"
+        },
+        "quotations": [],
+        "source": {
+          "first": 7101,
+          "last": 7365,
+          "subject": {
+            "file": {
+              "file": {
+                "bytes": 303314,
+                "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                "relative": "clang/lib/Driver/Driver.cpp"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "first": 7101,
+        "last": 7327,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      }
+    },
+    {
+      "binding": {
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 39388,
+        "limit": 43568,
+        "owner": "v17906081069804166846",
+        "work": "v17663229032323566105"
+      },
+      "cited": {
+        "first": 4501,
+        "last": 4827,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      "claim": {
+        "answer": "v7923187069035561939",
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 599,
+        "limit": 898
+      },
+      "read": {
+        "binding": {
+          "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+          "first": 26205,
+          "limit": 43568,
+          "owner": "v17906081069804166846",
+          "work": "v17663229032323566105"
+        },
+        "occurrence": {
+          "session": "01a236ff-7c5d-7290-922f-a5fb02104a0e",
+          "turn": "01a236ff-7c72-7e62-b8f5-6ce0952415cc",
+          "useId": "exec-92ac7043-3412-4727-857b-b546d1c12d04"
+        },
+        "quotations": [],
+        "source": {
+          "first": 4260,
+          "last": 4585,
+          "subject": {
+            "file": {
+              "file": {
+                "bytes": 303314,
+                "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                "relative": "clang/lib/Driver/Driver.cpp"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "first": 4501,
+        "last": 4585,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      }
+    },
+    {
+      "binding": {
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 8426,
+        "limit": 9757,
+        "owner": "v13444468323330264135",
+        "work": "v2654126694904496093"
+      },
+      "cited": {
+        "first": 1695,
+        "last": 1721,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      "claim": {
+        "answer": "v7923187069035561939",
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 6380,
+        "limit": 7273
+      },
+      "read": {
+        "binding": {
+          "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+          "first": 8274,
+          "limit": 9941,
+          "owner": "v13444468323330264135",
+          "work": "v2654126694904496093"
+        },
+        "occurrence": {
+          "session": "01a236ff-7c5d-7290-922f-a5fb02104a0e",
+          "turn": "01a236ff-7c72-7e62-b8f5-6ce0952415cc",
+          "useId": "exec-ac9fe22a-962a-4c56-be66-11af8fef47cf"
+        },
+        "quotations": [],
+        "source": {
+          "first": 1690,
+          "last": 1725,
+          "subject": {
+            "file": {
+              "file": {
+                "bytes": 303314,
+                "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                "relative": "clang/lib/Driver/Driver.cpp"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "first": 1695,
+        "last": 1721,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      }
+    },
+    {
+      "binding": {
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 100,
+        "limit": 16914,
+        "owner": "v9028876441680756653",
+        "work": "v14880459857708859334"
+      },
+      "cited": {
+        "first": 4501,
+        "last": 4827,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      "claim": {
+        "answer": "v7923187069035561939",
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 599,
+        "limit": 898
+      },
+      "read": {
+        "binding": {
+          "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+          "first": 86,
+          "limit": 21781,
+          "owner": "v9028876441680756653",
+          "work": "v14880459857708859334"
+        },
+        "occurrence": {
+          "session": "01a236ff-7c5d-7290-922f-a5fb02104a0e",
+          "turn": "01a236ff-7c72-7e62-b8f5-6ce0952415cc",
+          "useId": "exec-bfcddbf8-94c6-470d-b821-0c04ec277e54"
+        },
+        "quotations": [],
+        "source": {
+          "first": 4500,
+          "last": 4915,
+          "subject": {
+            "file": {
+              "file": {
+                "bytes": 303314,
+                "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                "relative": "clang/lib/Driver/Driver.cpp"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "first": 4501,
+        "last": 4827,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      }
+    },
+    {
+      "binding": {
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 14719,
+        "limit": 14769,
+        "owner": "v14359543969007781207",
+        "work": "v11524352156512043308"
+      },
+      "cited": {
+        "first": 615,
+        "last": 850,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      "claim": {
+        "answer": "v7923187069035561939",
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 1901,
+        "limit": 2900
+      },
+      "read": {
+        "binding": {
+          "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+          "first": 1,
+          "limit": 14769,
+          "owner": "v14359543969007781207",
+          "work": "v11524352156512043308"
+        },
+        "occurrence": {
+          "session": "01a236ff-7c5d-7290-922f-a5fb02104a0e",
+          "turn": "01a236ff-7c72-7e62-b8f5-6ce0952415cc",
+          "useId": "exec-e9a8c8f2-3bf7-4acd-b88a-4c06268d797f"
+        },
+        "quotations": [],
+        "source": {
+          "first": 333,
+          "last": 615,
+          "subject": {
+            "file": {
+              "file": {
+                "bytes": 303314,
+                "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                "relative": "clang/lib/Driver/Driver.cpp"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "first": 615,
+        "last": 615,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      }
+    },
+    {
+      "binding": {
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 13168,
+        "limit": 25944,
+        "owner": "v16029172623822614717",
+        "work": "v4911236049339177697"
+      },
+      "cited": {
+        "first": 615,
+        "last": 850,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      "claim": {
+        "answer": "v7923187069035561939",
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 7702,
+        "limit": 8220
+      },
+      "read": {
+        "binding": {
+          "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+          "first": 11586,
+          "limit": 27351,
+          "owner": "v16029172623822614717",
+          "work": "v4911236049339177697"
+        },
+        "occurrence": {
+          "session": "01a236ff-7c5d-7290-922f-a5fb02104a0e",
+          "turn": "01a236ff-7c72-7e62-b8f5-6ce0952415cc",
+          "useId": "exec-10c1fe33-b85c-47ea-9625-4822facf3fec"
+        },
+        "quotations": [],
+        "source": {
+          "first": 580,
+          "last": 880,
+          "subject": {
+            "file": {
+              "file": {
+                "bytes": 303314,
+                "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                "relative": "clang/lib/Driver/Driver.cpp"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "first": 615,
+        "last": 850,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      }
+    },
+    {
+      "binding": {
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 16782,
+        "limit": 28365,
+        "owner": "v14359543969007781207",
+        "work": "v11524352156512043308"
+      },
+      "cited": {
+        "first": 918,
+        "last": 1136,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      "claim": {
+        "answer": "v7923187069035561939",
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 5594,
+        "limit": 6352
+      },
+      "read": {
+        "binding": {
+          "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+          "first": 14769,
+          "limit": 29878,
+          "owner": "v14359543969007781207",
+          "work": "v11524352156512043308"
+        },
+        "occurrence": {
+          "session": "01a236ff-7c5d-7290-922f-a5fb02104a0e",
+          "turn": "01a236ff-7c72-7e62-b8f5-6ce0952415cc",
+          "useId": "exec-e9a8c8f2-3bf7-4acd-b88a-4c06268d797f"
+        },
+        "quotations": [],
+        "source": {
+          "first": 878,
+          "last": 1165,
+          "subject": {
+            "file": {
+              "file": {
+                "bytes": 303314,
+                "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                "relative": "clang/lib/Driver/Driver.cpp"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "first": 918,
+        "last": 1136,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      }
+    },
+    {
+      "binding": {
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 8027,
+        "limit": 8338,
+        "owner": "v10151378816674126563",
+        "work": "v18084173654886734593"
+      },
+      "cited": {
+        "first": 1695,
+        "last": 1700,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      "claim": {
+        "answer": "v7923187069035561939",
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 599,
+        "limit": 898
+      },
+      "read": {
+        "binding": {
+          "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+          "first": 1,
+          "limit": 22818,
+          "owner": "v10151378816674126563",
+          "work": "v18084173654886734593"
+        },
+        "occurrence": {
+          "session": "01a236ff-7c5d-7290-922f-a5fb02104a0e",
+          "turn": "01a236ff-7c72-7e62-b8f5-6ce0952415cc",
+          "useId": "exec-5879af5d-de63-491a-986f-29384bfaf9ec"
+        },
+        "quotations": [],
+        "source": {
+          "first": 1545,
+          "last": 1985,
+          "subject": {
+            "file": {
+              "file": {
+                "bytes": 303314,
+                "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                "relative": "clang/lib/Driver/Driver.cpp"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "first": 1695,
+        "last": 1700,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      }
+    },
+    {
+      "binding": {
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 14719,
+        "limit": 14769,
+        "owner": "v14359543969007781207",
+        "work": "v11524352156512043308"
+      },
+      "cited": {
+        "first": 615,
+        "last": 850,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      "claim": {
+        "answer": "v7923187069035561939",
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 7702,
+        "limit": 8220
+      },
+      "read": {
+        "binding": {
+          "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+          "first": 1,
+          "limit": 14769,
+          "owner": "v14359543969007781207",
+          "work": "v11524352156512043308"
+        },
+        "occurrence": {
+          "session": "01a236ff-7c5d-7290-922f-a5fb02104a0e",
+          "turn": "01a236ff-7c72-7e62-b8f5-6ce0952415cc",
+          "useId": "exec-e9a8c8f2-3bf7-4acd-b88a-4c06268d797f"
+        },
+        "quotations": [],
+        "source": {
+          "first": 333,
+          "last": 615,
+          "subject": {
+            "file": {
+              "file": {
+                "bytes": 303314,
+                "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                "relative": "clang/lib/Driver/Driver.cpp"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "first": 615,
+        "last": 615,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      }
+    },
+    {
+      "binding": {
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 12826,
+        "limit": 24420,
+        "owner": "v17906081069804166846",
+        "work": "v17663229032323566105"
+      },
+      "cited": {
+        "first": 3097,
+        "last": 3307,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      "claim": {
+        "answer": "v7923187069035561939",
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 6380,
+        "limit": 7273
+      },
+      "read": {
+        "binding": {
+          "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+          "first": 1,
+          "limit": 26205,
+          "owner": "v17906081069804166846",
+          "work": "v17663229032323566105"
+        },
+        "occurrence": {
+          "session": "01a236ff-7c5d-7290-922f-a5fb02104a0e",
+          "turn": "01a236ff-7c72-7e62-b8f5-6ce0952415cc",
+          "useId": "exec-92ac7043-3412-4727-857b-b546d1c12d04"
+        },
+        "quotations": [],
+        "source": {
+          "first": 2860,
+          "last": 3345,
+          "subject": {
+            "file": {
+              "file": {
+                "bytes": 303314,
+                "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                "relative": "clang/lib/Driver/Driver.cpp"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "first": 3097,
+        "last": 3307,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      }
+    },
+    {
+      "binding": {
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 3992,
+        "limit": 9737,
+        "owner": "v16029172623822614717",
+        "work": "v4911236049339177697"
+      },
+      "cited": {
+        "first": 229,
+        "last": 331,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      "claim": {
+        "answer": "v7923187069035561939",
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 925,
+        "limit": 1868
+      },
+      "read": {
+        "binding": {
+          "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+          "first": 1,
+          "limit": 11586,
+          "owner": "v16029172623822614717",
+          "work": "v4911236049339177697"
+        },
+        "occurrence": {
+          "session": "01a236ff-7c5d-7290-922f-a5fb02104a0e",
+          "turn": "01a236ff-7c72-7e62-b8f5-6ce0952415cc",
+          "useId": "exec-10c1fe33-b85c-47ea-9625-4822facf3fec"
+        },
+        "quotations": [],
+        "source": {
+          "first": 150,
+          "last": 360,
+          "subject": {
+            "file": {
+              "file": {
+                "bytes": 303314,
+                "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                "relative": "clang/lib/Driver/Driver.cpp"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "first": 229,
+        "last": 331,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      }
+    },
+    {
+      "binding": {
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 12094,
+        "limit": 12309,
+        "owner": "v10151378816674126563",
+        "work": "v18084173654886734593"
+      },
+      "cited": {
+        "first": 1775,
+        "last": 1777,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      "claim": {
+        "answer": "v7923187069035561939",
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 599,
+        "limit": 898
+      },
+      "read": {
+        "binding": {
+          "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+          "first": 1,
+          "limit": 22818,
+          "owner": "v10151378816674126563",
+          "work": "v18084173654886734593"
+        },
+        "occurrence": {
+          "session": "01a236ff-7c5d-7290-922f-a5fb02104a0e",
+          "turn": "01a236ff-7c72-7e62-b8f5-6ce0952415cc",
+          "useId": "exec-5879af5d-de63-491a-986f-29384bfaf9ec"
+        },
+        "quotations": [],
+        "source": {
+          "first": 1545,
+          "last": 1985,
+          "subject": {
+            "file": {
+              "file": {
+                "bytes": 303314,
+                "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                "relative": "clang/lib/Driver/Driver.cpp"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "first": 1775,
+        "last": 1777,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      }
+    },
+    {
+      "binding": {
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 100,
+        "limit": 16914,
+        "owner": "v9028876441680756653",
+        "work": "v14880459857708859334"
+      },
+      "cited": {
+        "first": 4501,
+        "last": 4827,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      "claim": {
+        "answer": "v7923187069035561939",
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 7702,
+        "limit": 8220
+      },
+      "read": {
+        "binding": {
+          "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+          "first": 86,
+          "limit": 21781,
+          "owner": "v9028876441680756653",
+          "work": "v14880459857708859334"
+        },
+        "occurrence": {
+          "session": "01a236ff-7c5d-7290-922f-a5fb02104a0e",
+          "turn": "01a236ff-7c72-7e62-b8f5-6ce0952415cc",
+          "useId": "exec-bfcddbf8-94c6-470d-b821-0c04ec277e54"
+        },
+        "quotations": [],
+        "source": {
+          "first": 4500,
+          "last": 4915,
+          "subject": {
+            "file": {
+              "file": {
+                "bytes": 303314,
+                "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                "relative": "clang/lib/Driver/Driver.cpp"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "first": 4501,
+        "last": 4827,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      }
+    },
+    {
+      "binding": {
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 13168,
+        "limit": 25944,
+        "owner": "v16029172623822614717",
+        "work": "v4911236049339177697"
+      },
+      "cited": {
+        "first": 615,
+        "last": 850,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      "claim": {
+        "answer": "v7923187069035561939",
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 1901,
+        "limit": 2900
+      },
+      "read": {
+        "binding": {
+          "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+          "first": 11586,
+          "limit": 27351,
+          "owner": "v16029172623822614717",
+          "work": "v4911236049339177697"
+        },
+        "occurrence": {
+          "session": "01a236ff-7c5d-7290-922f-a5fb02104a0e",
+          "turn": "01a236ff-7c72-7e62-b8f5-6ce0952415cc",
+          "useId": "exec-10c1fe33-b85c-47ea-9625-4822facf3fec"
+        },
+        "quotations": [],
+        "source": {
+          "first": 580,
+          "last": 880,
+          "subject": {
+            "file": {
+              "file": {
+                "bytes": 303314,
+                "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                "relative": "clang/lib/Driver/Driver.cpp"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "first": 615,
+        "last": 850,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      }
+    },
+    {
+      "binding": {
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 23267,
+        "limit": 32912,
+        "owner": "v10686242188333328967",
+        "work": "v3423998078960612602"
+      },
+      "cited": {
+        "first": 1960,
+        "last": 2155,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 76713,
+              "fingerprint": "eeb1f26660eca2fba2b91def378abbfd48aa83d6079a565d807ff6e6837d7c4e",
+              "relative": "clang/lib/Driver/ToolChain.cpp"
+            }
+          }
+        }
+      },
+      "claim": {
+        "answer": "v7923187069035561939",
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 4361,
+        "limit": 5576
+      },
+      "read": {
+        "binding": {
+          "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+          "first": 22921,
+          "limit": 32912,
+          "owner": "v10686242188333328967",
+          "work": "v3423998078960612602"
+        },
+        "occurrence": {
+          "session": "01a236ff-7c5d-7290-922f-a5fb02104a0e",
+          "turn": "01a236ff-7c72-7e62-b8f5-6ce0952415cc",
+          "useId": "exec-fe95c778-1358-4611-8ffc-006831efc6e6"
+        },
+        "quotations": [],
+        "source": {
+          "first": 1950,
+          "last": 2155,
+          "subject": {
+            "file": {
+              "file": {
+                "bytes": 76713,
+                "fingerprint": "eeb1f26660eca2fba2b91def378abbfd48aa83d6079a565d807ff6e6837d7c4e",
+                "relative": "clang/lib/Driver/ToolChain.cpp"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "first": 1960,
+        "last": 2155,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 76713,
+              "fingerprint": "eeb1f26660eca2fba2b91def378abbfd48aa83d6079a565d807ff6e6837d7c4e",
+              "relative": "clang/lib/Driver/ToolChain.cpp"
+            }
+          }
+        }
+      }
+    },
+    {
+      "binding": {
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 36425,
+        "limit": 40101,
+        "owner": "v10735518363723700866",
+        "work": "v4331097904185660827"
+      },
+      "cited": {
+        "first": 7029,
+        "last": 7099,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      "claim": {
+        "answer": "v7923187069035561939",
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 5594,
+        "limit": 6352
+      },
+      "read": {
+        "binding": {
+          "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+          "first": 17901,
+          "limit": 42540,
+          "owner": "v10735518363723700866",
+          "work": "v4331097904185660827"
+        },
+        "occurrence": {
+          "session": "01a236ff-7c5d-7290-922f-a5fb02104a0e",
+          "turn": "01a236ff-7c72-7e62-b8f5-6ce0952415cc",
+          "useId": "exec-77867fa7-cf76-4f8f-a7db-7c4344e2fe78"
+        },
+        "quotations": [],
+        "source": {
+          "first": 6660,
+          "last": 7145,
+          "subject": {
+            "file": {
+              "file": {
+                "bytes": 303314,
+                "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                "relative": "clang/lib/Driver/Driver.cpp"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "first": 7029,
+        "last": 7099,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      }
+    },
+    {
+      "binding": {
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 1356,
+        "limit": 8159,
+        "owner": "v2752015027914651241",
+        "work": "v14218404447328413334"
+      },
+      "cited": {
+        "first": 1191,
+        "last": 1330,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      "claim": {
+        "answer": "v7923187069035561939",
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 1901,
+        "limit": 2900
+      },
+      "read": {
+        "binding": {
+          "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+          "first": 1,
+          "limit": 19365,
+          "owner": "v2752015027914651241",
+          "work": "v14218404447328413334"
+        },
+        "occurrence": {
+          "session": "01a236ff-7c5d-7290-922f-a5fb02104a0e",
+          "turn": "01a236ff-7c72-7e62-b8f5-6ce0952415cc",
+          "useId": "exec-9ae47d41-ffc2-4056-bce0-90ce3d8a970b"
+        },
+        "quotations": [],
+        "source": {
+          "first": 1165,
+          "last": 1545,
+          "subject": {
+            "file": {
+              "file": {
+                "bytes": 303314,
+                "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                "relative": "clang/lib/Driver/Driver.cpp"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "first": 1191,
+        "last": 1330,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      }
+    },
+    {
+      "binding": {
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 8426,
+        "limit": 8737,
+        "owner": "v13444468323330264135",
+        "work": "v2654126694904496093"
+      },
+      "cited": {
+        "first": 1695,
+        "last": 1700,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      "claim": {
+        "answer": "v7923187069035561939",
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 599,
+        "limit": 898
+      },
+      "read": {
+        "binding": {
+          "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+          "first": 8274,
+          "limit": 9941,
+          "owner": "v13444468323330264135",
+          "work": "v2654126694904496093"
+        },
+        "occurrence": {
+          "session": "01a236ff-7c5d-7290-922f-a5fb02104a0e",
+          "turn": "01a236ff-7c72-7e62-b8f5-6ce0952415cc",
+          "useId": "exec-ac9fe22a-962a-4c56-be66-11af8fef47cf"
+        },
+        "quotations": [],
+        "source": {
+          "first": 1690,
+          "last": 1725,
+          "subject": {
+            "file": {
+              "file": {
+                "bytes": 303314,
+                "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                "relative": "clang/lib/Driver/Driver.cpp"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "first": 1695,
+        "last": 1700,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      }
+    },
+    {
+      "binding": {
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 3992,
+        "limit": 9737,
+        "owner": "v16029172623822614717",
+        "work": "v4911236049339177697"
+      },
+      "cited": {
+        "first": 229,
+        "last": 331,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      "claim": {
+        "answer": "v7923187069035561939",
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 7702,
+        "limit": 8220
+      },
+      "read": {
+        "binding": {
+          "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+          "first": 1,
+          "limit": 11586,
+          "owner": "v16029172623822614717",
+          "work": "v4911236049339177697"
+        },
+        "occurrence": {
+          "session": "01a236ff-7c5d-7290-922f-a5fb02104a0e",
+          "turn": "01a236ff-7c72-7e62-b8f5-6ce0952415cc",
+          "useId": "exec-10c1fe33-b85c-47ea-9625-4822facf3fec"
+        },
+        "quotations": [],
+        "source": {
+          "first": 150,
+          "last": 360,
+          "subject": {
+            "file": {
+              "file": {
+                "bytes": 303314,
+                "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                "relative": "clang/lib/Driver/Driver.cpp"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "first": 229,
+        "last": 331,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      }
+    },
+    {
+      "binding": {
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 16782,
+        "limit": 28365,
+        "owner": "v14359543969007781207",
+        "work": "v11524352156512043308"
+      },
+      "cited": {
+        "first": 918,
+        "last": 1136,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      "claim": {
+        "answer": "v7923187069035561939",
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 7702,
+        "limit": 8220
+      },
+      "read": {
+        "binding": {
+          "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+          "first": 14769,
+          "limit": 29878,
+          "owner": "v14359543969007781207",
+          "work": "v11524352156512043308"
+        },
+        "occurrence": {
+          "session": "01a236ff-7c5d-7290-922f-a5fb02104a0e",
+          "turn": "01a236ff-7c72-7e62-b8f5-6ce0952415cc",
+          "useId": "exec-e9a8c8f2-3bf7-4acd-b88a-4c06268d797f"
+        },
+        "quotations": [],
+        "source": {
+          "first": 878,
+          "last": 1165,
+          "subject": {
+            "file": {
+              "file": {
+                "bytes": 303314,
+                "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                "relative": "clang/lib/Driver/Driver.cpp"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "first": 918,
+        "last": 1136,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      }
+    },
+    {
+      "binding": {
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 1,
+        "limit": 12008,
+        "owner": "v3133174877297567848",
+        "work": "v12052987553507910933"
+      },
+      "cited": {
+        "first": 5467,
+        "last": 5690,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      "claim": {
+        "answer": "v7923187069035561939",
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 599,
+        "limit": 898
+      },
+      "read": {
+        "binding": {
+          "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+          "first": 1,
+          "limit": 31754,
+          "owner": "v3133174877297567848",
+          "work": "v12052987553507910933"
+        },
+        "occurrence": {
+          "session": "01a236ff-7c5d-7290-922f-a5fb02104a0e",
+          "turn": "01a236ff-7c72-7e62-b8f5-6ce0952415cc",
+          "useId": "exec-1d22049d-fc8c-44cc-b5d8-58da73c1a278"
+        },
+        "quotations": [],
+        "source": {
+          "first": 5467,
+          "last": 6065,
+          "subject": {
+            "file": {
+              "file": {
+                "bytes": 303314,
+                "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                "relative": "clang/lib/Driver/Driver.cpp"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "first": 5467,
+        "last": 5690,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      }
+    },
+    {
+      "binding": {
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 5232,
+        "limit": 5393,
+        "owner": "v13444468323330264135",
+        "work": "v2654126694904496093"
+      },
+      "cited": {
+        "first": 7504,
+        "last": 7556,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      "claim": {
+        "answer": "v7923187069035561939",
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 925,
+        "limit": 1868
+      },
+      "read": {
+        "binding": {
+          "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+          "first": 4093,
+          "limit": 5393,
+          "owner": "v13444468323330264135",
+          "work": "v2654126694904496093"
+        },
+        "occurrence": {
+          "session": "01a236ff-7c5d-7290-922f-a5fb02104a0e",
+          "turn": "01a236ff-7c72-7e62-b8f5-6ce0952415cc",
+          "useId": "exec-ac9fe22a-962a-4c56-be66-11af8fef47cf"
+        },
+        "quotations": [],
+        "source": {
+          "first": 7480,
+          "last": 7505,
+          "subject": {
+            "file": {
+              "file": {
+                "bytes": 303314,
+                "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                "relative": "clang/lib/Driver/Driver.cpp"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "first": 7504,
+        "last": 7505,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      }
+    },
+    {
+      "binding": {
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 690,
+        "limit": 16921,
+        "owner": "v10735518363723700866",
+        "work": "v4331097904185660827"
+      },
+      "cited": {
+        "first": 6100,
+        "last": 6388,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      "claim": {
+        "answer": "v7923187069035561939",
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 6380,
+        "limit": 7273
+      },
+      "read": {
+        "binding": {
+          "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+          "first": 1,
+          "limit": 17901,
+          "owner": "v10735518363723700866",
+          "work": "v4331097904185660827"
+        },
+        "occurrence": {
+          "session": "01a236ff-7c5d-7290-922f-a5fb02104a0e",
+          "turn": "01a236ff-7c72-7e62-b8f5-6ce0952415cc",
+          "useId": "exec-77867fa7-cf76-4f8f-a7db-7c4344e2fe78"
+        },
+        "quotations": [],
+        "source": {
+          "first": 6085,
+          "last": 6405,
+          "subject": {
+            "file": {
+              "file": {
+                "bytes": 303314,
+                "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                "relative": "clang/lib/Driver/Driver.cpp"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "first": 6100,
+        "last": 6388,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      }
+    },
+    {
+      "binding": {
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 12826,
+        "limit": 24420,
+        "owner": "v17906081069804166846",
+        "work": "v17663229032323566105"
+      },
+      "cited": {
+        "first": 3097,
+        "last": 3307,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      "claim": {
+        "answer": "v7923187069035561939",
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 925,
+        "limit": 1868
+      },
+      "read": {
+        "binding": {
+          "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+          "first": 1,
+          "limit": 26205,
+          "owner": "v17906081069804166846",
+          "work": "v17663229032323566105"
+        },
+        "occurrence": {
+          "session": "01a236ff-7c5d-7290-922f-a5fb02104a0e",
+          "turn": "01a236ff-7c72-7e62-b8f5-6ce0952415cc",
+          "useId": "exec-92ac7043-3412-4727-857b-b546d1c12d04"
+        },
+        "quotations": [],
+        "source": {
+          "first": 2860,
+          "last": 3345,
+          "subject": {
+            "file": {
+              "file": {
+                "bytes": 303314,
+                "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                "relative": "clang/lib/Driver/Driver.cpp"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "first": 3097,
+        "last": 3307,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      }
+    },
+    {
+      "binding": {
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 16710,
+        "limit": 17303,
+        "owner": "v15454496727578332903",
+        "work": "v9598072280332460463"
+      },
+      "cited": {
+        "first": 7428,
+        "last": 7439,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      "claim": {
+        "answer": "v7923187069035561939",
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 925,
+        "limit": 1868
+      },
+      "read": {
+        "binding": {
+          "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+          "first": 14187,
+          "limit": 23540,
+          "owner": "v15454496727578332903",
+          "work": "v9598072280332460463"
+        },
+        "occurrence": {
+          "session": "01a236ff-7c5d-7290-922f-a5fb02104a0e",
+          "turn": "01a236ff-7c72-7e62-b8f5-6ce0952415cc",
+          "useId": "exec-5bdcb4f3-4357-4563-8e25-b520bb197b1d"
+        },
+        "quotations": [],
+        "source": {
+          "first": 7365,
+          "last": 7565,
+          "subject": {
+            "file": {
+              "file": {
+                "bytes": 303314,
+                "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                "relative": "clang/lib/Driver/Driver.cpp"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "first": 7428,
+        "last": 7439,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      }
+    },
+    {
+      "binding": {
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 690,
+        "limit": 16921,
+        "owner": "v10735518363723700866",
+        "work": "v4331097904185660827"
+      },
+      "cited": {
+        "first": 6100,
+        "last": 6388,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      "claim": {
+        "answer": "v7923187069035561939",
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 599,
+        "limit": 898
+      },
+      "read": {
+        "binding": {
+          "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+          "first": 1,
+          "limit": 17901,
+          "owner": "v10735518363723700866",
+          "work": "v4331097904185660827"
+        },
+        "occurrence": {
+          "session": "01a236ff-7c5d-7290-922f-a5fb02104a0e",
+          "turn": "01a236ff-7c72-7e62-b8f5-6ce0952415cc",
+          "useId": "exec-77867fa7-cf76-4f8f-a7db-7c4344e2fe78"
+        },
+        "quotations": [],
+        "source": {
+          "first": 6085,
+          "last": 6405,
+          "subject": {
+            "file": {
+              "file": {
+                "bytes": 303314,
+                "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                "relative": "clang/lib/Driver/Driver.cpp"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "first": 6100,
+        "last": 6388,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      }
+    },
+    {
+      "binding": {
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 42778,
+        "limit": 45177,
+        "owner": "v9028876441680756653",
+        "work": "v14880459857708859334"
+      },
+      "cited": {
+        "first": 5467,
+        "last": 5690,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      "claim": {
+        "answer": "v7923187069035561939",
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 599,
+        "limit": 898
+      },
+      "read": {
+        "binding": {
+          "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+          "first": 22789,
+          "limit": 45177,
+          "owner": "v9028876441680756653",
+          "work": "v14880459857708859334"
+        },
+        "occurrence": {
+          "session": "01a236ff-7c5d-7290-922f-a5fb02104a0e",
+          "turn": "01a236ff-7c72-7e62-b8f5-6ce0952415cc",
+          "useId": "exec-bfcddbf8-94c6-470d-b821-0c04ec277e54"
+        },
+        "quotations": [],
+        "source": {
+          "first": 5112,
+          "last": 5505,
+          "subject": {
+            "file": {
+              "file": {
+                "bytes": 303314,
+                "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                "relative": "clang/lib/Driver/Driver.cpp"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "first": 5467,
+        "last": 5505,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      }
+    },
+    {
+      "binding": {
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 20144,
+        "limit": 23156,
+        "owner": "v15454496727578332903",
+        "work": "v9598072280332460463"
+      },
+      "cited": {
+        "first": 7504,
+        "last": 7556,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      },
+      "claim": {
+        "answer": "v7923187069035561939",
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 925,
+        "limit": 1868
+      },
+      "read": {
+        "binding": {
+          "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+          "first": 14187,
+          "limit": 23540,
+          "owner": "v15454496727578332903",
+          "work": "v9598072280332460463"
+        },
+        "occurrence": {
+          "session": "01a236ff-7c5d-7290-922f-a5fb02104a0e",
+          "turn": "01a236ff-7c72-7e62-b8f5-6ce0952415cc",
+          "useId": "exec-5bdcb4f3-4357-4563-8e25-b520bb197b1d"
+        },
+        "quotations": [],
+        "source": {
+          "first": 7365,
+          "last": 7565,
+          "subject": {
+            "file": {
+              "file": {
+                "bytes": 303314,
+                "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                "relative": "clang/lib/Driver/Driver.cpp"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "first": 7504,
+        "last": 7556,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 303314,
+              "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+              "relative": "clang/lib/Driver/Driver.cpp"
+            }
+          }
+        }
+      }
+    },
+    {
+      "binding": {
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 23267,
+        "limit": 32912,
+        "owner": "v10686242188333328967",
+        "work": "v3423998078960612602"
+      },
+      "cited": {
+        "first": 1960,
+        "last": 2155,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 76713,
+              "fingerprint": "eeb1f26660eca2fba2b91def378abbfd48aa83d6079a565d807ff6e6837d7c4e",
+              "relative": "clang/lib/Driver/ToolChain.cpp"
+            }
+          }
+        }
+      },
+      "claim": {
+        "answer": "v7923187069035561939",
+        "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+        "first": 7702,
+        "limit": 8220
+      },
+      "read": {
+        "binding": {
+          "database": "5a6eaa070bb171489397872b89fc3ec0e1da38fa05931d8e8b8ec444e709995c",
+          "first": 22921,
+          "limit": 32912,
+          "owner": "v10686242188333328967",
+          "work": "v3423998078960612602"
+        },
+        "occurrence": {
+          "session": "01a236ff-7c5d-7290-922f-a5fb02104a0e",
+          "turn": "01a236ff-7c72-7e62-b8f5-6ce0952415cc",
+          "useId": "exec-fe95c778-1358-4611-8ffc-006831efc6e6"
+        },
+        "quotations": [],
+        "source": {
+          "first": 1950,
+          "last": 2155,
+          "subject": {
+            "file": {
+              "file": {
+                "bytes": 76713,
+                "fingerprint": "eeb1f26660eca2fba2b91def378abbfd48aa83d6079a565d807ff6e6837d7c4e",
+                "relative": "clang/lib/Driver/ToolChain.cpp"
+              }
+            }
+          }
+        }
+      },
+      "source": {
+        "first": 1960,
+        "last": 2155,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 76713,
+              "fingerprint": "eeb1f26660eca2fba2b91def378abbfd48aa83d6079a565d807ff6e6837d7c4e",
+              "relative": "clang/lib/Driver/ToolChain.cpp"
+            }
+          }
+        }
+      }
+    }
+  ]
+}
