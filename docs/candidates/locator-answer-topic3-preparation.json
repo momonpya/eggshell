@@ -1,0 +1,20 @@
+{
+  "initialWarm": {
+    "error": "incomplete consumer retirement evidence",
+    "guardSpanMs": 61198
+  },
+  "replay": {
+    "elapsedMs": 100350,
+    "unchanged": true,
+    "debt": false,
+    "revision": 114,
+    "sourceRoot": "cf31e485de401db2f4f0ef8c259e12217c72225c7defe354d575ac9ea0faf545",
+    "complete": true,
+    "turns": 2,
+    "pending": 0
+  },
+  "oneSecondRecoverySample": {
+    "replaySamples": 796,
+    "presentationSamples": 751
+  }
+}
