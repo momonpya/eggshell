@@ -2,6 +2,14 @@
 
 ## 現在地
 
+### 題材2の比較で対照より総トークンが増えた（2026-12-03）
+
+新seedの1周目、題材1の履歴を保存した出版107から、3条件が実回答を完了した。実フックは候補9.409秒、原文補完を切った対照9.771秒、必要原文は両方7/7件。fresh 4,663,905、対照45,913、候補454,667総トークン。候補はfresh比90.25%減、対照の約9.90倍。ツール実行は順に54・0・6件だった。条件名を伏せた原典照合で候補の `clang-installapi` のAPI呼び出し先の誤りを確認した。題材1の結果と両方を保持し、候補の採用は保留。[計測記録](https://github.com/momonpya/eggshell/blob/ec0e15cc/docs/candidates/locator-answer-second-comparison.json)・[回答レビュー](https://github.com/momonpya/eggshell/blob/ec0e15cc/docs/candidates/locator-answer-second-review.md)
+
+対照の回答完了後、`egg keep` が起動した保存サービスが標準エラーの書込端を保持し、呼び出し元のEOF待ちが続いた。終了RPCで待ちを解消し、元の使用量を再照合した。[隔離修正](https://github.com/momonpya/eggshell/blob/718eb9d3/docs/candidates/publication-stdio.md)
+
+題材3用の出版114では、端末の末尾39,288バイトと、PostToolUseの先頭・末尾の抜粋を監査した。重複3,616バイト、全行数、確定ストリーム、元のツール受領記録を照合し、作業・出力6/6件と最終回答を確認した。元DBと各題材の凍結項目数（5・7・5）は不変で、モデルの再実行は0件。[監査変更と受領記録](https://github.com/momonpya/eggshell/blob/c1c1fc47/docs/candidates/terminal-overlap.md)
+
 ### 新しいLLVM seedで題材1の回答比較を完了した（2026-12-03）
 
 原文段落の補完候補を使い、空DBと新規チャットから同じ実行体・gpt-5.6-luna/xhighでseedを取得した。159回のフックはすべて完了し、seed取得は2,926,272総トークン。操作の開始・終了78組、Workと元出力78件、最終回答・質問を保存済みの原文と照合した。出版80を固定してから必要原文を題材ごとに4・7・5件に凍結した。別の3項目はツールの終了出力にも原文が揃っていない。候補検索1,738窓・focus 1,736窓は有効で、準備保留の所有者は0。記憶の準備と監査はローカルで実施した。[seedの保存と索引の監査](https://github.com/momonpya/eggshell/blob/abbdf79c/docs/candidates/locator-answer-seed.json)
