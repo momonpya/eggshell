@@ -1,0 +1,229 @@
+{
+  "sourceRoot": "eba7b1e116140198dcf4b95ae7700ac7cf2886db671fa7e9305572430fc7d6a6",
+  "study": "inquiry-to-inquiry offline nomination",
+  "contract": "1417508ca8aee8ee45bff632925ff6a23447d0d1a766d1c7411b775bc10a83f4",
+  "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "examples": [
+    {
+      "inquiry": "4d64166cb87f1a115de0e33aee450af9dc414008b945e84915bbe1c0cb13f935",
+      "key": "e930da84e64ef46e7767cb847b439c2f90fddfb8b71a8e79b8a1464a38c4df6f"
+    },
+    {
+      "inquiry": "78ebe0450dc57600337e49fc7a236dbad85c36a23828d0f8e48457600e1fd5f4",
+      "key": "4c4e84bf326cb66aae433b99f3be7e0935118d584031903c1c4ef2a1e72a4a1e"
+    }
+  ],
+  "prepareMs": 994,
+  "rows": [
+    {
+      "form": "original",
+      "package": "libpng16",
+      "symptom": "dependencies",
+      "promptDigest": "b6b35ae8163a18ea14c410b2ef4e8e92642badcba443391361d956c7f7d54651",
+      "score": [
+        0.8475126028060913,
+        0.5701678991317749
+      ],
+      "ranked": "dependencies",
+      "queryMs": 14,
+      "priorBody": "59a40f29851c23f27f4859b59317a369bb50cfa6076286e2ceacce9205f518fd",
+      "priorRequiredCount": 2
+    },
+    {
+      "form": "original",
+      "package": "libpng16",
+      "symptom": "directories",
+      "promptDigest": "54902892e22f31ac29f513ca49c45e4df3868066d8e021e08f6c2457f07ae58c",
+      "score": [
+        0.5474802255630493,
+        0.6431149244308472
+      ],
+      "ranked": "directories",
+      "queryMs": 15,
+      "priorBody": "7f00adc21d5fac0f3d5fde74e99e94cad442e7363d9082f2a50b8f4fbd5c4899",
+      "priorRequiredCount": 2
+    },
+    {
+      "form": "unspecified",
+      "package": "libpng16",
+      "symptom": "unspecified",
+      "promptDigest": "3366bbdb0f1ec70ff8790f8e45fb2f76926e730cf56203ad0b3d6fb2c1042b7c",
+      "score": [
+        0.6459779143333435,
+        0.5532163977622986
+      ],
+      "ranked": "dependencies",
+      "queryMs": 11,
+      "priorBody": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "priorRequiredCount": 0
+    },
+    {
+      "form": "original",
+      "package": "libtiff-4",
+      "symptom": "dependencies",
+      "promptDigest": "e59810f7694471a76309c16968e7b221b55a59574718c74efc041468b303e812",
+      "score": [
+        0.8590959310531616,
+        0.5771587491035461
+      ],
+      "ranked": "dependencies",
+      "queryMs": 14,
+      "priorBody": "dbdbfda40d0d619643615ad705d60b0b767d6789425ee5d2f499b772de6bcd22",
+      "priorRequiredCount": 2
+    },
+    {
+      "form": "original",
+      "package": "libtiff-4",
+      "symptom": "directories",
+      "promptDigest": "6e334c6c50af5f74a9e96874e8bfa8f04700bb736c131d73d7543a68a7ef20c8",
+      "score": [
+        0.5690322518348694,
+        0.6494390964508057
+      ],
+      "ranked": "directories",
+      "queryMs": 15,
+      "priorBody": "a8938f90876f376f3f73204ab9b1f7a97074402e06a434ce03855e360fb09f43",
+      "priorRequiredCount": 2
+    },
+    {
+      "form": "unspecified",
+      "package": "libtiff-4",
+      "symptom": "unspecified",
+      "promptDigest": "5260cf7d4a4054fcbc109b1697b927e4593916f9222d5166877bafe91faf9a57",
+      "score": [
+        0.638661801815033,
+        0.5330959558486938
+      ],
+      "ranked": "dependencies",
+      "queryMs": 10,
+      "priorBody": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "priorRequiredCount": 0
+    },
+    {
+      "form": "original",
+      "package": "freetype2",
+      "symptom": "dependencies",
+      "promptDigest": "95acfa7df4471abbdea2244330b4635d3bcbd815149e4fd4132bc870bd7f1871",
+      "score": [
+        0.7559677958488464,
+        0.5283481478691101
+      ],
+      "ranked": "dependencies",
+      "queryMs": 14,
+      "priorBody": "476cdb47932bc9e9e00442a81ddcfeb2049ce8a5a19186147fd905cf4d2d8e71",
+      "priorRequiredCount": 2
+    },
+    {
+      "form": "original",
+      "package": "freetype2",
+      "symptom": "directories",
+      "promptDigest": "2e176fef7f19ce59a182afb280d0887ac7087fcef480d91c212d3cca969c7655",
+      "score": [
+        0.4689379334449768,
+        0.5868268609046936
+      ],
+      "ranked": "directories",
+      "queryMs": 15,
+      "priorBody": "8b2e8f9d90ec3bee1c00584c9eb7317880fd789da52b2ba5102b65eb6784a890",
+      "priorRequiredCount": 2
+    },
+    {
+      "form": "unspecified",
+      "package": "freetype2",
+      "symptom": "unspecified",
+      "promptDigest": "c061cbddd9aa8bacf9a69e875e98c671dc400a7332e8179f501d0020a5c03b92",
+      "score": [
+        0.514690101146698,
+        0.4580182433128357
+      ],
+      "ranked": "dependencies",
+      "queryMs": 10,
+      "priorBody": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "priorRequiredCount": 0
+    },
+    {
+      "form": "paraphrase",
+      "package": "libpng16",
+      "symptom": "dependencies",
+      "promptDigest": "dd9ec6b25f98484ba6f8a1205f4dcc1712f9a57882e256da2a61fce0df203e83",
+      "score": [
+        0.5244221687316895,
+        0.5435395240783691
+      ],
+      "ranked": "directories",
+      "queryMs": 13,
+      "priorBody": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "priorRequiredCount": 0
+    },
+    {
+      "form": "paraphrase",
+      "package": "libpng16",
+      "symptom": "directories",
+      "promptDigest": "08403e2b605085e3a8b76d90affdc58a6f4426a178569844022b956986951d17",
+      "score": [
+        0.6479576230049133,
+        0.6863198280334473
+      ],
+      "ranked": "directories",
+      "queryMs": 12,
+      "priorBody": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "priorRequiredCount": 0
+    },
+    {
+      "form": "paraphrase",
+      "package": "libtiff-4",
+      "symptom": "dependencies",
+      "promptDigest": "b8d58a3892599348800b5ccea0a976bf670b0ed4d8edfe1ee9b11fb7fb06ae1e",
+      "score": [
+        0.5306150913238525,
+        0.5382184982299805
+      ],
+      "ranked": "directories",
+      "queryMs": 13,
+      "priorBody": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "priorRequiredCount": 0
+    },
+    {
+      "form": "paraphrase",
+      "package": "libtiff-4",
+      "symptom": "directories",
+      "promptDigest": "f034a98f7347f7418726ae340ec287e4a47401307b2db7cc97f20037ec9db1c7",
+      "score": [
+        0.6491090655326843,
+        0.6721375584602356
+      ],
+      "ranked": "directories",
+      "queryMs": 12,
+      "priorBody": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "priorRequiredCount": 0
+    },
+    {
+      "form": "paraphrase",
+      "package": "freetype2",
+      "symptom": "dependencies",
+      "promptDigest": "cba95ac3c3f2594f7d6a613a2be2cfa52d31de1b7e2b143eaec995bcb87453e2",
+      "score": [
+        0.4378957450389862,
+        0.48337340354919434
+      ],
+      "ranked": "directories",
+      "queryMs": 13,
+      "priorBody": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "priorRequiredCount": 0
+    },
+    {
+      "form": "paraphrase",
+      "package": "freetype2",
+      "symptom": "directories",
+      "promptDigest": "b7e21f858ef98dc569f7953f6bedf86ba0c842bc307156532bb18d1e9aa5ef6c",
+      "score": [
+        0.5589067339897156,
+        0.6248629093170166
+      ],
+      "ranked": "directories",
+      "queryMs": 12,
+      "priorBody": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "priorRequiredCount": 0
+    }
+  ]
+}
