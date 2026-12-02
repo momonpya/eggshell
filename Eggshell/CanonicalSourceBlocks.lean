@@ -1,5 +1,5 @@
 module
-public import Eggshell.CanonicalSourceRecords
+public import Eggshell.AlternativeEntries
 @[expose] public section
 
 namespace Eggshell.Synapses.CanonicalSource.Blocks
@@ -17,6 +17,11 @@ structure Reader where
   space : String
 
 def page (line : Nat) := line / 128
+theorem touched_entry_page (g : AlternativeEntries.Group) (line : Nat)
+    (hit : AlternativeEntries.touches g line = true) :
+    page g.first ≤ page line ∧ page line ≤ page g.lastLabel := by
+  simp [AlternativeEntries.touches] at hit
+  exact ⟨Nat.div_le_div_right hit.1,Nat.div_le_div_right hit.2⟩
 def fileKey (space : String) (file : File) := space ++ ":" ++ Index.contentKey file
 
 def intervals (rows : Array StoredRow) : Array (Nat × Nat) := Id.run do
@@ -27,9 +32,26 @@ def intervals (rows : Array StoredRow) : Array (Nat × Nat) := Id.run do
     spans := spans.insert (rows[first].key.line,rows[last].key.line)
   return spans.toArray.qsort fun a b => a.1 < b.1 || (a.1 == b.1 && a.2 < b.2)
 
+def writeAlternativeEntries (writer : PageMap.Writer) (key : String)
+    (rows : Array StoredRow) : IO Unit := do
+  let groups := AlternativeEntries.groups rows
+  if groups.isEmpty then
+    if (← writer.get key).isSome then writer.put key none
+    return
+  let shape := Index.contentKey groups
+  if (← writer.get key) == some shape.toUTF8 then return
+  let mut buckets : Std.HashMap Nat (Array AlternativeEntries.Group) := {}
+  for g in groups do
+    for p in [page g.first:page g.lastLabel+1] do
+      buckets := buckets.insert p ((buckets.getD p #[]).push g)
+  for (p,entries) in buckets do
+    Persistence.Store.putChunks writer ("entries:" ++ shape) p (toJson entries).compress.toUTF8
+  writer.put key (some shape.toUTF8)
+
 def writeFile (writer : PageMap.Writer) (space : String) (file : File)
     (rows : Array StoredRow) : IO Unit := do
   let key := fileKey space file
+  writeAlternativeEntries writer (key ++ ":entries") rows
   let spans := intervals rows
   if spans.isEmpty then
     if (← writer.get key).isSome then writer.put key none
@@ -86,5 +108,39 @@ def Reader.enclosing (reader : Reader) (file : File) (first last : Nat) : IO (Ar
   let some text := String.fromUTF8? bytes | throw (IO.userError "invalid source block page")
   let spans ← IO.ofExcept (Json.parse text >>= fromJson? (α := Array (Nat × Nat)))
   return spans.filter fun (lo,hi) => lo ≤ first && last ≤ hi
+
+/-- Only original labels visible in this packet can activate a group. Read
+each of their publication buckets once even if several labels were shown. -/
+def Reader.alternatives (reader : Reader) (file : File) (lines : Array Nat) :
+    IO (Array AlternativeEntries.Group) := do
+  let some raw ← reader.snapshot.get ((fileKey reader.space file) ++ ":entries") | return #[]
+  let some shape := String.fromUTF8? raw | throw (IO.userError "invalid alternative entries directory")
+  unless digest shape do throw (IO.userError "invalid alternative entries digest")
+  let store := "entries:" ++ shape
+  let mut buckets : Std.HashMap Nat (Array Nat) := {}
+  for line in lines do buckets := buckets.insert (page line) ((buckets.getD (page line) #[]).push line)
+  let mut found : Std.HashSet AlternativeEntries.Group := {}
+  for (bucket,anchors) in buckets do
+    if (← reader.snapshot.get (Persistence.Store.key store bucket)).isNone then continue
+    let bytes ← Persistence.Store.readChunks reader.snapshot reader.snapshot.get store bucket
+    let some text := String.fromUTF8? bytes | throw (IO.userError "invalid alternative entries page")
+    let groups ← IO.ofExcept (Json.parse text >>= fromJson? (α := Array AlternativeEntries.Group))
+    for g in groups do
+      if anchors.any (AlternativeEntries.touches g) then found := found.insert g
+  return found.toArray
+
+def Reader.alternativeOffers (reader : Reader) (registry : Registry) (shown : Array StoredRow) :
+    IO (Array AlternativeEntries.Offer) := do
+  let visible := AlternativeEntries.shown shown
+  let mut anchors : Std.HashMap File (Array Nat) := {}
+  for row in shown do
+    if AlternativeEntries.label row.code then
+      anchors := anchors.insert row.key.file ((anchors.getD row.key.file #[]).push row.key.line)
+  let mut offers := #[]
+  for (file,lines) in anchors do
+    for group in ← reader.alternatives file lines do
+      if let some offer := AlternativeEntries.offer? registry visible file group then
+        offers := offers.push offer
+  return offers
 
 end Eggshell.Synapses.CanonicalSource.Blocks

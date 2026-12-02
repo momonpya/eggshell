@@ -7690,6 +7690,48 @@ def DeliveryPacket.observedFragments (packet : DeliveryPacket) : Array Synapses.
 def DeliveryPacket.sharedRows (packet : DeliveryPacket) : Array Synapses.CanonicalSource.StoredRow :=
   packet.parts.toArray.flatMap fun part => (part.shared.map (·.rows)).getD #[]
 
+def withAlternativeEntries (source : IndexedContext) (base : Handoff) (delivered : List String)
+    (chars bytes : Nat) : IO Handoff := do
+  let some packet := base.packet | return base
+  if base.completed != 0 || base.blocksCurrent || base.controlDeltaChars != 0 then return base
+  let visible := packet.sharedRows
+  let mut offers := #[]
+  for db in source.synaptic do
+    let some cache := db.canonical | continue
+    let rows := visible.filterMap fun row =>
+      let origins := row.origins.filter (fun o => o.binding.database == db.source.head.identity)
+      if origins.isEmpty then none else some {row with origins}
+    offers := offers ++ (← cache.blocks.alternativeOffers cache.registry rows)
+  if offers.isEmpty then return base
+  let owners := base.sourceUses.map (·.owner)
+  let reserve := ownerStatusReserve owners base.ownerStatusFormat
+  let text := packet.render
+  let mut used := (text.length+reserve.1+sourceStatusReserve,text.utf8ByteSize+reserve.2+sourceStatusByteReserve)
+  let mut extra := #[]
+  let mut included := #[]
+  for offer in offers.qsort Synapses.CanonicalSource.AlternativeEntries.before do
+    let part : Synapses.CanonicalSource.Delivery.Part := {rows := offer.additions}
+    let some part := part.remaining delivered | continue
+    unless part.owners.all owners.contains do continue
+    let content := part.render
+    let next := (used.1+content.length+1,used.2+content.utf8ByteSize+1)
+    if next.1 > chars || next.2 > bytes then continue
+    used := next
+    extra := extra.push ({text := content,keys := part.keys,shared := some part} : DeliveryPart)
+    included := included.push (offer.file.relative,offer.group.first,offer.group.last,part.rows.size)
+  let result := do
+    guard (!extra.isEmpty)
+    let packet := {packet with parts := packet.parts ++ extra.toList}
+    let next := {base with packet := some packet,text := packet.render}
+    let chosen := (← next.reconcileDelivery delivered chars bytes).handoff
+    guard (chosen.text.length+reserve.1+sourceStatusReserve ≤ chars &&
+      chosen.text.utf8ByteSize+reserve.2+sourceStatusByteReserve ≤ bytes)
+    return chosen
+  Receipt.observe source.receipt "alternative-entries" (Json.mkObj [
+    ("offered",toJson (offers.map fun o => (o.file.relative,o.group.first,o.group.last,o.chars))),
+    ("included",toJson included),("fitted",toJson result.isSome)])
+  return result.getD base
+
 structure ObservedDefinitionPart where
   file : Synapses.File
   name : String
@@ -8645,6 +8687,9 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       Receipt.observe source.receipt "inquiry-calls" (Json.mkObj [("error",toJson error.toString)])
       return prior
     else pure rendered
+  let rendered ← if advisoryOnly && (← IO.getEnv "EGGSHELL_ALTERNATIVE_ENTRIES") == some "1" then
+      rendered.mapM fun prior => withAlternativeEntries source prior delivered chars bytes
+    else pure rendered
   if let some audit := rendered.bind (·.sourceSelectionAudit) then
     Receipt.observe source.receipt "source-selection" audit
   let rendered := rendered.map fun handoff => {handoff with synapticComplete := synaptic.complete,sourceSelectionAudit := none}
@@ -9099,7 +9144,8 @@ def automaticHandoff (selection : Config.Selection) (current : String)
   let snapshots ← paths.mapM DB.PageMap.open?
   let synaptic ← (snapshots.filterMap id).toArray.mapM Synapses.Recommend.prepare
   let agreementMode ← IO.getEnv "EGGSHELL_WORK_AGREEMENT"
-  let synapticIdentity := (toJson (synaptic.map Synapses.Recommend.Prepared.identity,agreementMode)).compress
+  let alternatives ← IO.getEnv "EGGSHELL_ALTERNATIVE_ENTRIES"
+  let synapticIdentity := (toJson (synaptic.map Synapses.Recommend.Prepared.identity,agreementMode,alternatives)).compress
   let cacheable := demandCacheable staged
   let externalSemantic := evidenceText.isNone && selection.semanticMatcher.isSome
   -- The human request defines advisory relevance. A proposed probe is not a
