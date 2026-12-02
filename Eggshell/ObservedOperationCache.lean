@@ -1,12 +1,12 @@
 module
-public import Eggshell.InquiryCallIndex
+public import Eggshell.PublishedPeers
 
 @[expose] public section
 namespace Eggshell.Synapses.ObservedOperationCache
 open Lean System DB Persistence.Store
 
 def implementation := Index.contentKey (InquiryCallIndex.schema, ObservedDefinitions.schema,
-  include_str "ObservedOperationCache.lean", include_str "SynapseProvenance.lean")
+  include_str "ObservedOperationCache.lean", include_str "SynapseProvenance.lean", include_str "PublishedPeers.lean")
 
 structure Manifest where
   source : PageMap.Head
@@ -84,6 +84,7 @@ def membership (w : PageMap.Writer) (bucket : String) (add : Bool) : IO Unit := 
 
 def eraseOwner (w : PageMap.Writer) (id : Nat) : IO Unit := do
   for previous in ← getRows (α := OwnerKeys) w "owner" id do
+    w.put (key (PublishedPeers.directoryKey previous.owner) 0) none
     for bucket in previous.buckets do
       w.put (key (bucket ++ ":" ++ previous.owner) 0) none
       membership w bucket false
@@ -103,7 +104,9 @@ def putOwner (w : PageMap.Writer) (id : Nat) (owner : String) (runs : Array (Arr
     storeRows w (bucket ++ ":" ++ owner) (rows.qsort InquiryCalls.before)
     membership w bucket true
     buckets := buckets.push bucket
-  for (bucket,rows) in groups (ObservedSiblingEffects.branches runs) (fun b => InquiryCallIndex.branchKey b.file b.guardOperator) do
+  let branches := ObservedSiblingEffects.branches runs
+  unless branches.isEmpty do storeRows w (PublishedPeers.directoryKey owner) (PublishedPeers.prepare branches)
+  for (bucket,rows) in groups branches (fun b => InquiryCallIndex.branchKey b.file b.guardOperator) do
     storeRows w (bucket ++ ":" ++ owner) rows
     membership w bucket true
     buckets := buckets.push bucket

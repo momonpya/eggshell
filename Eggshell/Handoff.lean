@@ -7885,6 +7885,23 @@ def withDefinitionSpellings (source : IndexedContext) (base : Handoff)
     ("savedLineNumberChars",toJson (base.text.length-prior.text.length)),("fitted",toJson chosen.isSome)])
   return chosen.getD base
 
+def nativeObservedPart (item : Synapses.Transport.Owner) (file : Synapses.File) (name : String)
+    (first last : Nat) (extent : Synapses.Range) (delivered : List String) : Option ObservedDefinitionPart := do
+  let doc ← item.document.toOption
+  let raw ← doc.source
+  guard (doc.native && doc.files.contains file && extent.valid && extent.subject ==
+    .original (Synapses.ObservationContext.originalSubject doc.work raw))
+  let text ← Synapses.Extraction.scalarSlice raw (extent.first-1) extent.last
+  let fragment : DeliveryFragment := {first := extent.first-1,original := text}
+  let owner := relationKey item.original.relation
+  let context : ContextDelivery := {
+    owner, outcome := relationKey item.original.outcome, sourceChars := raw.length,
+    cues := [(fragment.first,extent.last)], fragments := [fragment], compactCaptions := true,
+    leading := "\nWORK GRAPH " ++ owner ++ "\n  GROUNDED OUTCOME\n", trailing := "\n  TRACE\n"}
+  guard (!context.keys.all delivered.contains)
+  let part : DeliveryPart := {text := context.render,keys := context.keys,context := some context}
+  return ⟨file,name,first,last,item.database,part,owner,item.provenance⟩
+
 /-- Only a pinned native outcome can supply the returned text. The definition
     lookup supplies coordinates and has advisory authority. -/
 def observedDefinitionParts (source : IndexedContext) (packet : DeliveryPacket)
@@ -7902,19 +7919,8 @@ def observedDefinitionParts (source : IndexedContext) (packet : DeliveryPacket)
     let candidates ← Synapses.ObservedDefinitions.lookup table database shown (Std.HashSet.ofList byOwner.keys)
     for d in candidates do
       let some item := byOwner[d.owner]? | continue
-      let .ok doc := item.document | continue
-      let some raw := doc.source | continue
-      unless doc.native && doc.files.contains d.file && d.extent.subject ==
-          .original (Synapses.ObservationContext.originalSubject doc.work raw) do continue
-      let some text := Synapses.Extraction.scalarSlice raw (d.extent.first-1) d.extent.last | continue
-      let fragment : DeliveryFragment := {first := d.extent.first-1,original := text}
-      let context : ContextDelivery := {
-        owner := d.owner, outcome := relationKey item.original.outcome, sourceChars := raw.length,
-        cues := [(fragment.first,d.extent.last)], fragments := [fragment], compactCaptions := true,
-        leading := "\nWORK GRAPH " ++ d.owner ++ "\n  GROUNDED OUTCOME\n", trailing := "\n  TRACE\n"}
-      if context.keys.all delivered.contains then continue
-      let part : DeliveryPart := {text := context.render,keys := context.keys,context := some context}
-      parts := parts.push ⟨d.file,d.name,d.first,d.last,database,part,d.owner,item.provenance⟩
+      if let some p := nativeObservedPart item d.file d.name d.first d.last d.extent delivered then
+        parts := parts.push p
   return parts
 
 def DeliveryPacket.printedCallSites (packet : DeliveryPacket) :
@@ -7997,6 +8003,36 @@ def fitMissingDefinitions (base : Handoff) (offers : Array ObservedDefinitionPar
       owners := next
       spent := cost
   attachDefinitionParts base kept delivered chars bytes base.ownerStatusFormat
+
+def withPublishedPeers (source : IndexedContext) (base : Handoff) (originals : Array Synapses.Transport.Owner)
+    (excluded : List Value) (delivered : List String) (chars bytes : Nat) : IO Handoff := do
+  let some packet := base.packet | return base
+  if base.completed != 0 || base.blocksCurrent || base.controlDeltaChars != 0 then return base
+  let visible := packet.sharedRows
+  let budget ← IO.mkRef ({deadline := (← IO.monoMsNow)+1000} : Synapses.PublishedPeers.Budget)
+  let mut parts := #[]
+  for db in source.synaptic do
+    let some ready := db.operations | continue
+    let id := db.source.head.identity
+    let eligible := originals.filter fun item =>
+      item.database == id && !excluded.contains item.original.relation && base.sourceUses.any (fun u =>
+        u.owner == relationKey item.original.relation && resolveSourceReferences? base.sourceRecords u.references ==
+          some (if item.provenance.isEmpty then [SourceEvidence.unverified] else item.provenance))
+    let byOwner := Std.HashMap.ofList (eligible.toList.map fun o => (relationKey o.original.relation,o))
+    for offer in ← Synapses.PublishedPeers.lookup ready.index id (Std.HashSet.ofList byOwner.keys) visible budget do
+      let b := offer.branch
+      let some owner := byOwner[b.owner]? | continue
+      if let some p := nativeObservedPart owner b.file offer.value b.first b.last b.extent delivered then
+        parts := parts.push p
+  let next := fitMissingDefinitions base parts delivered chars bytes
+  let result := next.filter fun h =>
+    let reserve := ownerStatusReserve (h.sourceUses.map (·.owner)) h.ownerStatusFormat
+    h.text.length+reserve.1+sourceStatusReserve ≤ chars && h.text.utf8ByteSize+reserve.2+sourceStatusByteReserve ≤ bytes
+  let left ← budget.get
+  Receipt.observe source.receipt "published-peers" (Json.mkObj [
+    ("offers",toJson (parts.map fun p => (p.database,p.owner,p.file,p.first,p.last))),
+    ("lookupBytes",toJson (1048576-left.bytes)),("lookups",toJson (256-left.reads)),("included",toJson result.isSome)])
+  return result.getD base
 
 inductive NativeCallOrigin where
   | sibling | receiver | inquiry
@@ -8966,6 +9002,13 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       Receipt.observe source.receipt "anchored-citations" (Json.mkObj [("error",toJson error.toString)])
       return prior
     else pure rendered
+  let rendered ← if advisoryOnly && independentSourceRows && (← IO.getEnv "EGGSHELL_PUBLISHED_PEERS") == some "1" then
+    rendered.mapM fun prior => do
+      try withPublishedPeers source prior synapticOwners advisoryExcluded delivered chars bytes
+      catch e =>
+        Receipt.observe source.receipt "published-peers" (Json.mkObj [("error",toJson e.toString)])
+        pure prior
+    else pure rendered
   if let some audit := rendered.bind (·.sourceSelectionAudit) then
     Receipt.observe source.receipt "source-selection" audit
   let rendered := rendered.map fun handoff => {handoff with synapticComplete := synaptic.complete,sourceSelectionAudit := none}
@@ -9431,7 +9474,8 @@ def automaticHandoff (selection : Config.Selection) (current : String)
         | none => Synapses.SpellingBridge.at? prepared.source .user
       spellingRoots := spellingRoots.push (table.map (·.head))
   let synapticIdentity := (toJson (synaptic.map Synapses.Recommend.Prepared.identity,agreementMode,
-    alternatives,bridgeMode,dependencyMode,spellingRoots,(← IO.getEnv "EGGSHELL_ANCHORED_CITATIONS"))).compress
+    alternatives,bridgeMode,dependencyMode,spellingRoots,(← IO.getEnv "EGGSHELL_ANCHORED_CITATIONS"),
+    (← IO.getEnv "EGGSHELL_PUBLISHED_PEERS"))).compress
   let cacheable := demandCacheable staged
   let externalSemantic := evidenceText.isNone && selection.semanticMatcher.isSome
   -- The human request defines advisory relevance. A proposed probe is not a

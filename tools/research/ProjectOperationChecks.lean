@@ -23,6 +23,10 @@ private def compare (ready : Ready) (expected previous : Array (Array ObservedFi
   let branchBuckets := groups effects (fun r => (InquiryCallIndex.branchKey r.file r.guardOperator,r.owner))
   let before := InquiryCalls.sites previous
   let oldEffects := ObservedSiblingEffects.branches previous
+  for owner in Std.HashSet.ofArray ((effects ++ oldEffects).map (·.owner)) do
+    let actual ← InquiryCallIndex.posting (α := PublishedPeers.Family) ready.index (PublishedPeers.directoryKey owner)
+    let expected := PublishedPeers.prepare (effects.filter (·.owner == owner))
+    verify (actual == expected) "published peer directory differs from the original branches"
   let names := (sites ++ before).map fun r => (InquiryCallIndex.bucket r.components,r.owner)
   let branches := (effects ++ oldEffects).map fun r => (InquiryCallIndex.branchKey r.file r.guardOperator,r.owner)
   for (name,owner) in Std.HashSet.ofArray names do
