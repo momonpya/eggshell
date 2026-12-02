@@ -1,0 +1,288 @@
+{
+  "pins": {
+    "candidate": "d12ac020aa81e1022b15c8e814380ab2b6a97e9e",
+    "candidateRuntime": "25dc09bca3c83cb4a52eae0684e7a02b4192970634bb971e87db643b8470e1ec",
+    "llvm": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+    "answerModel": "gpt-5.6-luna",
+    "reasoning": "xhigh",
+    "basePrompts": [
+      "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147"
+    ],
+    "controlRuntime": "fafae7b8820d9ced2e4598a5b25ed1297da98b4b8dd1dcc0cf7188071ba27efc",
+    "seedHarness": "3cea08ba7a57d18a14dad08bf5d046f47c55b94bfb16c6bf7159fb6e76f1acb7",
+    "previousSeedHarness": "29e7035a8ccd5451d2831f8bc84b311c7de4be46c09040d35cab1e0f373ad1dd"
+  },
+  "storage": {
+    "accepted": true,
+    "publication": 35,
+    "root": "8b9776bf0aca07617440f4ea2dc07d77ab652c9df5fe1791b575c203217488da",
+    "identity": "2b4de698a0465e30d71871920057c7163b80bfa1a56a29f2269c416e2116d817",
+    "referencesSha256": "737b894736cb00828f3973bd481a734ac38bac41ef468f562c92afaa3c983b2f",
+    "originalAnswerAndPromptExact": true,
+    "starts": 33,
+    "finishes": 33,
+    "storedWorkAndOutputExact": 33,
+    "terminalOriginalsVerified": true,
+    "terminalExact": 26,
+    "terminalVisibleExcerpts": 7,
+    "issues": []
+  },
+  "seed": {
+    "terminalStatus": "completed",
+    "observedInclusiveTokens": 3739533,
+    "total": {
+      "cachedInputTokens": 3501952,
+      "inputTokens": 3723062,
+      "outputTokens": 16471,
+      "reasoningOutputTokens": 8249,
+      "totalTokens": 3739533
+    },
+    "answerSha256": "5a59e67eddc97528cb0ee9ca7ba7004a7bc6aac6322f2344d1b6517bb17475bf",
+    "hookCount": 69,
+    "hookFailures": [],
+    "protocolPassed": true
+  },
+  "warm": {
+    "state": "warm",
+    "graphIndex": true,
+    "sourceRowIndex": true,
+    "operationPendingOwners": 0,
+    "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "windows": 2267,
+    "valid": 2267,
+    "missing": 0,
+    "invalid": 0
+  },
+  "projectSpellingIndex": {
+    "symbols": 56,
+    "words": 107
+  },
+  "topics": [
+    {
+      "topic": 1,
+      "root": "8b9776bf0aca07617440f4ea2dc07d77ab652c9df5fe1791b575c203217488da",
+      "prompt": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "body": "b2c7a9d26b6a7f7a118933642d9c7274a286879b3d98482036d3a1c339eff7d1",
+      "bytes": 119862,
+      "limitChars": 120000,
+      "semantic": "completed",
+      "warmRequests": 0,
+      "elapsedMs": 7905,
+      "processTreePeakKiB": 1558736,
+      "repeatEnabledMs": 8844,
+      "disabledMs": 8655,
+      "enabledAndDisabledBodyIdentical": true,
+      "requiredBeforeHook": 5,
+      "bodyOriginals": 2,
+      "initiallyUnavailable": [],
+      "missing": [
+        "toolchain-cache-key",
+        "input-language-predicate",
+        "trailing-language-warning"
+      ],
+      "originalSelectorUnion": 4,
+      "missingAlreadyInOriginalSelector": [
+        "toolchain-cache-key",
+        "input-language-predicate"
+      ],
+      "missingOfferedByLaterBranchCompletion": [],
+      "missingInNeitherOffer": [
+        "trailing-language-warning"
+      ],
+      "alternativeEntryOffers": {
+        "fitted": false,
+        "included": [],
+        "offered": [
+          [
+            "clang/lib/Driver/Driver.cpp",
+            [
+              7113,
+              [
+                7121,
+                183
+              ]
+            ]
+          ]
+        ]
+      },
+      "selectedSupplementDefinitions": [
+        "ScanDirForExecutable"
+      ],
+      "synapticWalk": {
+        "complete": false,
+        "offers": 0
+      },
+      "offlinePrintedFragmentLookup": {
+        "additionalWholeItems": [
+          [
+            "trailing-language-warning"
+          ]
+        ],
+        "checkedNativeSymbols": 54,
+        "fullyFramedChars": 2958,
+        "proposedRows": 28
+      }
+    },
+    {
+      "topic": 2,
+      "root": "8b9776bf0aca07617440f4ea2dc07d77ab652c9df5fe1791b575c203217488da",
+      "prompt": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "body": "7a323b19fbac07d7c47c9314073b112e8b9cc52a1be7cba76489e43387752792",
+      "bytes": 119895,
+      "limitChars": 120000,
+      "semantic": "completed",
+      "warmRequests": 0,
+      "elapsedMs": 7821,
+      "processTreePeakKiB": 1553520,
+      "repeatEnabledMs": 8667,
+      "disabledMs": 8491,
+      "enabledAndDisabledBodyIdentical": true,
+      "requiredBeforeHook": 7,
+      "bodyOriginals": 5,
+      "initiallyUnavailable": [],
+      "missing": [
+        "tracked-input-language",
+        "complete-hlsl-branch-scope"
+      ],
+      "originalSelectorUnion": 6,
+      "missingAlreadyInOriginalSelector": [
+        "tracked-input-language"
+      ],
+      "missingOfferedByLaterBranchCompletion": [
+        "complete-hlsl-branch-scope"
+      ],
+      "missingInNeitherOffer": [],
+      "alternativeEntryOffers": {
+        "fitted": false,
+        "included": [],
+        "offered": [
+          [
+            "clang/lib/Driver/Driver.cpp",
+            [
+              7244,
+              [
+                7252,
+                31
+              ]
+            ]
+          ],
+          [
+            "clang/lib/Driver/Driver.cpp",
+            [
+              7138,
+              [
+                7160,
+                30
+              ]
+            ]
+          ],
+          [
+            "clang/lib/Driver/Driver.cpp",
+            [
+              7306,
+              [
+                7309,
+                33
+              ]
+            ]
+          ]
+        ]
+      },
+      "selectedSupplementDefinitions": [
+        "ScanDirForExecutable"
+      ],
+      "synapticWalk": {
+        "complete": false,
+        "offers": 0
+      },
+      "offlinePrintedFragmentLookup": {
+        "additionalWholeItems": [],
+        "checkedNativeSymbols": 53,
+        "fullyFramedChars": 0,
+        "proposedRows": 0
+      }
+    },
+    {
+      "topic": 3,
+      "root": "8b9776bf0aca07617440f4ea2dc07d77ab652c9df5fe1791b575c203217488da",
+      "prompt": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "body": "465b33c3a7606f9eaadb8d2fb4c32bea3ff8991c8bb5ed508a02a9b970ded31f",
+      "bytes": 119850,
+      "limitChars": 120000,
+      "semantic": "completed",
+      "warmRequests": 0,
+      "elapsedMs": 8456,
+      "processTreePeakKiB": 1517200,
+      "repeatEnabledMs": 9131,
+      "disabledMs": 8913,
+      "enabledAndDisabledBodyIdentical": true,
+      "requiredBeforeHook": 6,
+      "bodyOriginals": 4,
+      "initiallyUnavailable": [
+        "syntax-only-no-output-action"
+      ],
+      "missing": [
+        "complete-hlsl-branch-scope",
+        "default-toolchain-selection"
+      ],
+      "originalSelectorUnion": 5,
+      "missingAlreadyInOriginalSelector": [
+        "default-toolchain-selection"
+      ],
+      "missingOfferedByLaterBranchCompletion": [
+        "complete-hlsl-branch-scope"
+      ],
+      "missingInNeitherOffer": [],
+      "alternativeEntryOffers": {
+        "fitted": false,
+        "included": [],
+        "offered": [
+          [
+            "clang/lib/Driver/Driver.cpp",
+            [
+              7299,
+              [
+                7302,
+                34
+              ]
+            ]
+          ],
+          [
+            "clang/lib/Driver/Driver.cpp",
+            [
+              7244,
+              [
+                7252,
+                31
+              ]
+            ]
+          ],
+          [
+            "clang/lib/Driver/Driver.cpp",
+            [
+              7138,
+              [
+                7160,
+                30
+              ]
+            ]
+          ]
+        ]
+      },
+      "selectedSupplementDefinitions": [],
+      "synapticWalk": {
+        "complete": false,
+        "offers": 0
+      },
+      "offlinePrintedFragmentLookup": {
+        "additionalWholeItems": [],
+        "checkedNativeSymbols": 13,
+        "fullyFramedChars": 0,
+        "proposedRows": 0
+      }
+    }
+  ],
+  "followupAnswerModelCalls": 0
+}
