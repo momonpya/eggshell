@@ -399,9 +399,108 @@ def citation (label destination : String) (files : Array File)
     (fun (first,last) => Range.mk file first last)) | none
   return range
 
+structure CitationMarkup where
+  fence : Option (Char × Nat) := none
+  labelDepth : Nat := 0
+  targetDepth : Nat := 0
+  ticks : Nat := 0
+
+/-- Only a complete inline span outside link labels, destinations and code blocks
+can independently name a file. Carry delimiter state across physical lines. -/
+def literalReferences (line : String) (initial : CitationMarkup) :
+    CitationMarkup × Array (String × Nat × Nat) := Id.run do
+  let trimmed := line.dropWhile (· == ' ')
+  let indent := (line.takeWhile (· == ' ')).utf8ByteSize
+  let marker := trimmed.front?.getD ' '
+  let run := if marker == '`' || marker == '~' then (trimmed.takeWhile (· == marker)).utf8ByteSize else 0
+  if let some (opening,width) := initial.fence then
+    if indent ≤ 3 && marker == opening && width ≤ run && (trimmed.drop run).trimAscii.isEmpty then
+      return ({}, #[])
+    return (initial, #[])
+  if indent ≤ 3 && (marker == '`' || marker == '~') && 3 ≤ run && initial.ticks == 0 &&
+      (marker != '`' || !(trimmed.drop run).contains '`') then
+    return ({fence := some (marker,run)}, #[])
+  if indent ≥ 4 || line.startsWith "\t" then return (initial, #[])
+  let chars := line.toList.toArray
+  let mut state := initial
+  let mut result := #[]
+  let mut start : Option Nat := none
+  let mut i := 0
+  while i < chars.size do
+    let c := chars[i]!
+    if c == '`' then
+      let left := i
+      while i < chars.size && chars[i]! == '`' do i := i+1
+      let width := i-left
+      if state.ticks == 0 then
+        state := {state with ticks := width}
+        if state.labelDepth == 0 && state.targetDepth == 0 then start := some i
+      else if state.ticks == width then
+        if let some first := start then
+          let body := String.ofList (chars.extract first left).toList
+          if let [path,bounds] := body.splitOn ":" then
+            if SourceEvidence.safeRelative path then
+              if let some (a,b) := parseBounds bounds then result := result.push (path,a,b)
+        start := none
+        state := {state with ticks := 0}
+      continue
+    i := i+1
+    if state.ticks != 0 then continue
+    if c == '\\' then i := i+1; continue
+    if state.targetDepth != 0 then
+      if c == '(' then state := {state with targetDepth := state.targetDepth+1}
+      if c == ')' then state := {state with targetDepth := state.targetDepth-1}
+    else if c == '[' then state := {state with labelDepth := state.labelDepth+1}
+    else if c == ']' && state.labelDepth != 0 then
+      state := {state with labelDepth := state.labelDepth-1}
+      if state.labelDepth == 0 && chars[i]? == some '(' then
+        state := {state with targetDepth := 1}
+        i := i+1
+  return (state,result)
+
+structure CitedParagraph where
+  first : Nat
+  limit : Nat
+  ranges : Array Range
+
+/-- Resolve coordinates once against every fingerprint visible to the answer.
+Later materialization of a subset of reads cannot disambiguate a citation. -/
+def citedParagraphs (text : String) (files : Array File) : Array CitedParagraph := Id.run do
+  let mut paths : Std.HashMap String (Option File) := {}
+  for file in files do
+    let unique := match paths[file.relative]? with
+      | none => some file
+      | some prior => if prior == some file then prior else none
+    paths := paths.insert file.relative unique
+  let mut state : CitationMarkup := {}
+  let mut position := 0
+  let mut result := #[]
+  for paragraph in text.splitOn "\n\n" do
+    let limit := position + paragraph.length
+    let mut ranges := (markdownLinks paragraph).foldl (fun found link =>
+      (citation link.label link.destination files link.adjacent).map found.insert |>.getD found) ({} : Std.HashSet Range)
+    for line in paragraph.splitOn "\n" do
+      let (next,literals) := literalReferences line state
+      state := next
+      for (path,a,b) in literals do
+        if let some (some file) := paths[path]? then ranges := ranges.insert (Range.mk file a b)
+    if !ranges.isEmpty then result := result.push ⟨position,limit,ranges.toArray⟩
+    if state.fence.isNone then state := {}
+    position := limit+2
+  return result
+
 def paragraphCitations (text : String) (files : Array File) : Array Range :=
-  ((markdownLinks text).foldl (fun result link =>
-    (citation link.label link.destination files link.adjacent).map result.insert |>.getD result) ({} : Std.HashSet Range)).toArray
+  (citedParagraphs text files).flatMap (·.ranges)
+
+def addCitedParagraphs (database : String) (doc : Document) (decoded : Layout)
+    (paragraphs : Array CitedParagraph) (reads : Array LocatedRead) (initial : Graph) : Except String Graph := do
+  let originals := reads.flatMap (·.originalRows)
+  let recorded := reads.map (·.read)
+  let mut graph := initial
+  for paragraph in paragraphs do
+    let claim := Claim.mk database doc.owner decoded.offsets[paragraph.first]! decoded.offsets[paragraph.limit]!
+    graph ← supportCitations graph claim paragraph.ranges recorded originals
+  return graph
 
 def addAnswer (database : String) (doc : Document) (reads : Array LocatedRead) (graph : Graph) :
     Except String Graph := do
@@ -409,15 +508,6 @@ def addAnswer (database : String) (doc : Document) (reads : Array LocatedRead) (
   let decoded ← layout raw
   let files := reads.foldl (fun files located =>
     (located.read.source.file?.map files.insert).getD files) ({} : Std.HashSet File)
-  let mut graph := graph
-  let mut position := 0
-  for paragraph in decoded.text.splitOn "\n\n" do
-    let limit := position + paragraph.length
-    if position < limit then
-      let claim : Claim := ⟨database, doc.owner, decoded.offsets[position]!, decoded.offsets[limit]!⟩
-      graph ← supportCitations graph claim (paragraphCitations paragraph files.toArray)
-        (reads.map (·.read)) (reads.flatMap (·.originalRows))
-    position := limit + 2
-  return graph
+  addCitedParagraphs database doc decoded (citedParagraphs decoded.text files.toArray) reads graph
 
 end Eggshell.Synapses.Extraction

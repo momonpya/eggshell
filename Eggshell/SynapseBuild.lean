@@ -231,13 +231,14 @@ def refresh (snapshot : PageMap.Snapshot) (storage : Sidecar.Storage) : IO Resul
     let available := reads.filter fun read => (workIds[read.binding.work]?).any route.contains
     let files := available.foldl (fun files read =>
       (read.source.file?.map files.insert).getD files) ({} : Std.HashSet File)
-    let citations := ((layout (doc.source.getD "")).map fun decoded =>
-      paragraphCitations decoded.text files.toArray).toOption.getD #[]
+    let some raw := doc.source | unsupported := unsupported + 1; continue
+    let .ok decoded := layout raw | unsupported := unsupported + 1; continue
+    let paragraphs := citedParagraphs decoded.text files.toArray
+    let citations := paragraphs.flatMap (·.ranges)
     let needed := available.filter fun read => citations.any (fun cited =>
       (cited.intersection? read.source).isSome)
-    let quoteKeys := ((layout (doc.source.getD "")).map fun decoded =>
-      decoded.text.splitOn "\n\n" |>.toArray.flatMap (fun paragraph =>
-        (Quotes.extract paragraph).map (fun quote => Quotes.digest quote.text))).toOption.getD #[]
+    let quoteKeys := decoded.text.splitOn "\n\n" |>.toArray.flatMap fun paragraph =>
+      (Quotes.extract paragraph).map (fun quote => Quotes.digest quote.text)
     let quoted := quoteKeys.foldl (fun (set : Std.HashSet Read) digest =>
       (byQuote[digest]?.getD #[]).foldl (fun set read =>
         if (workIds[read.binding.work]?).any route.contains then set.insert read else set) set) {}
@@ -253,7 +254,7 @@ def refresh (snapshot : PageMap.Snapshot) (storage : Sidecar.Storage) : IO Resul
       -- Rehydrate and compare the exact spelling, rather than trusting a
       -- digest or persisted index text as evidence of the original quote.
       spellings := spellings ++ catalog.quotations.filter (fun item => quoted.contains item.read)
-    match addAnswer snapshot.head.identity doc located graph with
+    match addCitedParagraphs snapshot.head.identity doc decoded paragraphs located graph with
     | .ok next => graph := next
     | .error _ => unsupported := unsupported + 1
     match ObservationContext.addQuotedAnswer snapshot.head.identity doc spellings graph with

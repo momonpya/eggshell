@@ -66,6 +66,17 @@ private def checkSource : IO (Array Read × Presentation) := do
     "surrounding text overrode explicit coordinates"
   check ((paragraphCitations (link ++ " 10–12") #[file,{file with fingerprint := query}]).isEmpty)
     "ambiguous source fingerprint acquired a support edge"
+  let literal := "`src/日本語.cpp:10–12`"
+  for text in [literal, "See " ++ literal ++ ".", "[another](elsewhere:1) and " ++ literal,
+      "``src/日本語.cpp:10–12``", "~~~text\n\n" ++ literal ++ "\n~~~\n" ++ literal] do
+    check (paragraphCitations text #[file] == #[range]) "standalone explicit coordinate lost"
+  for text in ["[" ++ literal ++ "](src/日本語.cpp:9)", literal.replace "src/" "other/",
+      literal.replace "src/" "../src/", literal.replace "src/" "", literal.replace ":10" ":13",
+      "\\" ++ literal, "    " ++ literal, "[x](nested(" ++ literal ++ "))",
+      "```text\n\n" ++ literal ++ "\n\n```", "~~~example\n\n" ++ literal ++ "\n~~~~"] do
+    check ((paragraphCitations text #[file]).isEmpty) "unbound literal acquired a citation"
+  check ((paragraphCitations literal #[file,{file with fingerprint := query}]).isEmpty)
+    "literal resolved across conflicting revisions"
   let answer := {doc with
     owner := "answer"
     native := false
@@ -77,6 +88,11 @@ private def checkSource : IO (Array Read × Presentation) := do
   check (precise.binding.first == rows[1]!.binding.first &&
     precise.binding.limit == rows[1]!.binding.limit)
     "citation retained the whole ancestor read instead of its exact original row"
+  let quoted ← IO.ofExcept (addAnswer "database" {answer with source := some "根拠\n\n`src/日本語.cpp:11`"} reads Graph.empty)
+  let #[support] := quoted.snapshot.filterMap (fun fact => match fact with | .supports s => some s | _ => none)
+    | throw (IO.userError "literal did not produce one recorded support edge")
+  check (support.binding == precise.binding && support.claim.first == "根拠\n\n".length &&
+    support.cited == precise.cited) "literal did not bind to the exact original row and claim"
   return (rows, presented)
 
 private def checkElidedReads : IO Unit := do
