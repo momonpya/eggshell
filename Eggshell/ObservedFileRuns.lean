@@ -222,17 +222,8 @@ def savedRuns (database : String) (doc : Document) (original : Original)
     (runs,true)
   else savedNumberedRuns database doc original registry ids
 
-def collect (database : String) (docs : Array Document) (registry : Option Registry) (workspace : FilePath) :
-    IO (Array (Array Row) × Array String) := do
-  let distinct := Std.HashSet.ofArray (docs.flatMap (·.files))
-  let mut images : Std.HashMap File Lines := {}
-  let mut missing : Std.HashSet File := {}
-  for file in distinct do
-    try images := images.insert file (← readImage workspace file)
-    catch _ => missing := missing.insert file
-  unless missing.isEmpty do
-    for (file,image) in archivedImages docs missing do
-      images := images.insert file (.ofImage image)
+def collectUsingImages (database : String) (docs : Array Document) (registry : Option Registry)
+    (images : Std.HashMap File Lines) : Array (Array Row) × Array String := Id.run do
   let ids := Std.HashMap.ofList (docs.toList.filterMap fun d => d.source.map fun raw =>
     (d.owner,ObservationContext.originalSubject d.work raw))
   let mut result := #[]
@@ -277,6 +268,25 @@ def collect (database : String) (docs : Array Document) (registry : Option Regis
       let (completed,last) := groups
       result := if last.isEmpty then completed else completed.push last
   return (result,skipped)
+
+/-- Complete archived file payloads and explicitly positioned reads use the
+same extraction as background publication, with no checkout access. -/
+def portable (database : String) (docs : Array Document) : Array (Array Row) × Array String :=
+  let files := Std.HashSet.ofArray (docs.flatMap (·.files))
+  collectUsingImages database docs none ((archivedImages docs files).map (fun _ image => .ofImage image))
+
+def collect (database : String) (docs : Array Document) (registry : Option Registry) (workspace : FilePath) :
+    IO (Array (Array Row) × Array String) := do
+  let distinct := Std.HashSet.ofArray (docs.flatMap (·.files))
+  let mut images : Std.HashMap File Lines := {}
+  let mut missing : Std.HashSet File := {}
+  for file in distinct do
+    try images := images.insert file (← readImage workspace file)
+    catch _ => missing := missing.insert file
+  unless missing.isEmpty do
+    for (file,image) in archivedImages docs missing do
+      images := images.insert file (.ofImage image)
+  return collectUsingImages database docs registry images
 
 def runs (database : String) (docs : Array Document) (registry : Option Registry) (workspace : FilePath) :
     IO (Array (Array Row) × Nat) := do

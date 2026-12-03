@@ -196,11 +196,8 @@ structure Reader where
   index : PageMap.Snapshot
   manifest : Manifest
 
-/-- Opening never creates an index or prepares a directory inside a shared DB. -/
-def open? (source : PageMap.Snapshot) (storage : Sidecar.Storage) (scope : Scope) : IO (Option Reader) := do
-  if scope == .usage && storage != .user then return none
-  let path ← directory source storage scope
-  let some index ← PageMap.open? path | return none
+def at? (source index : PageMap.Snapshot) (scope : Scope) : IO (Option Reader) := do
+  unless index.head.authority == "advisory:" ++ source.head.identity ++ ":" ++ scope.directory do return none
   let some metadata ← manifest? index | return none
   unless metadata.implementation == implementation && metadata.scope == scope do return none
   if scope == .shared then
@@ -210,6 +207,13 @@ def open? (source : PageMap.Snapshot) (storage : Sidecar.Storage) (scope : Scope
     unless metadata.source.identity == source.head.identity &&
         metadata.source.authority == source.head.authority do return none
   return some ⟨index, metadata⟩
+
+/-- Opening never creates an index or prepares a directory inside a shared DB. -/
+def open? (source : PageMap.Snapshot) (storage : Sidecar.Storage) (scope : Scope) : IO (Option Reader) := do
+  if scope == .usage && storage != .user then return none
+  let path ← directory source storage scope
+  let some index ← PageMap.open? path | return none
+  at? source index scope
 
 def openShared? (source : PageMap.Snapshot) : IO (Option Reader) := do
   if let some reader ← open? source .database .shared then return some reader

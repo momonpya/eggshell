@@ -8,6 +8,7 @@ public import Eggshell.CanonicalSourceDelivery
 public import Eggshell.ObservedLineIndex
 public import Eggshell.ObservedDefinitions
 public import Eggshell.ObservedOperationCache
+public import Eggshell.PreparedEvidence
 public import Eggshell.ReceiverPostings
 public import Eggshell.ControlEvidence
 
@@ -264,6 +265,8 @@ structure Prepared where
   controls : Option PageMap.Snapshot := none
   controlFailure : Option String := none
   operationFailure : Option String := none
+  evidenceBasis : Option PageMap.Head := none
+  appendedOwners : Std.HashSet Nat := {}
 
 def prepare (source : PageMap.Snapshot) : IO Prepared := do
   try
@@ -286,12 +289,21 @@ def prepare (source : PageMap.Snapshot) : IO Prepared := do
         break
     let (operations,operationFailure) ← try pure (← ObservedOperationCache.shared? source,none)
       catch error => pure (none,some error.toString)
+    let shared ← Index.openShared? source
+    let history ← if canonical.isNone || shared.isNone || operations.isNone then
+        PreparedEvidence.open? source
+      else pure none
+    let canonical := canonical <|> history.map (·.canonical)
+    let shared := shared <|> history.map (·.graph)
+    let operations := operations <|> history.bind (·.operations)
     let observedLines := if (← IO.getEnv "EGGSHELL_OBSERVED_LINE_BINDINGS") == some "1" then
       operations.map (·.index) else none
     return {
-      source := source,shared := ← Index.openShared? source
+      source,shared
       usage := ← Index.open? source .user .usage,canonical,canonicalFailure,observedLines,
-      operations,receivers,controls,controlFailure,operationFailure}
+      operations,receivers,controls,controlFailure,operationFailure,
+      evidenceBasis := history.map (·.basis),
+      appendedOwners := (history.map (·.appended.owners)).getD {}}
   catch error => return {
     source := source,shared := none,usage := none,failure := some s!"index-open: {error}"}
 
@@ -300,7 +312,8 @@ def Prepared.identity (prepared : Prepared) : Json :=
     prepared.shared.map (·.index.head), prepared.usage.map (·.index.head), prepared.failure,
     prepared.canonical.map (·.metadata),prepared.canonicalFailure,CanonicalSource.Delivery.implementation,
     prepared.observedLines.map (·.head),prepared.operations.map (·.index.head),prepared.operationFailure,
-    prepared.receivers.map (·.head),prepared.controls.map (·.head),prepared.controlFailure)
+    prepared.receivers.map (·.head),prepared.controls.map (·.head),prepared.controlFailure,
+    prepared.evidenceBasis)
 
 def Prepared.collect (prepared : Prepared) (answers : Array (String × Nat)) (query : String)
     (deadline : Nat) (limits : Limits := {}) (consumers : Array (Occurrence × Nat) := #[]) : IO Result := do

@@ -1,4 +1,5 @@
 import Eggshell.SynapseBuild
+import Eggshell.PreparedEvidence
 
 open Lean Eggshell Eggshell.Synapses Eggshell.Synapses.Build
 open Eggshell.Persistence.Store
@@ -61,6 +62,22 @@ private def coldEqual (snapshot : DB.PageMap.Snapshot) (destination : System.Fil
   check (rebuilt.mode == "rebuild" && (← facts copied) == (← facts snapshot))
     "incremental extraction differs from a cold build of the identical publication"
 
+private def portableTail : IO Unit := do
+  let text := "if (OPT_PREPARED_EVIDENCE) {\n  return 391;\n}\n"
+  let original := (Json.mkObj [("output",toJson text),("exit_code",toJson (0 : Nat))]).compress
+  let file : File := ⟨"isolated.cpp",ObservedSourceImage.fingerprint text.toUTF8,text.utf8ByteSize⟩
+  let doc : Extraction.Document := {
+    owner := "owner",work := "work",workText := none,native := true,source := some original
+    occurrences := #[⟨"session","turn","call"⟩],files := #[file] }
+  let checked ← IO.ofExcept (ObservedLineIndex.savedRows "db" doc)
+  check (checked.rows.map (·.code) == #["if (OPT_PREPARED_EVIDENCE) {","  return 391;","}"] &&
+    checked.rows.all (fun row => row.key.file == file && row.origins[0]?.any (fun o => o.occurrence.useId == "call")) &&
+    checked.optionHits.any (fun (key,block) => key == ObservedLineIndex.optionKey file ["prepared","evidence"] &&
+      block.first == 1 && block.last == 2)) "saved file did not produce its exact advisory lines and option block"
+  let wrong : File := {file with fingerprint := String.ofList (List.replicate 64 'e')}
+  let omitted ← IO.ofExcept (ObservedLineIndex.savedRows "db" {doc with files := #[wrong]})
+  check (omitted.rows.isEmpty && omitted.optionHits.isEmpty) "unmatched file fingerprint produced evidence"
+
 private def scenario (root : System.FilePath) : IO Unit := do
   let snapshot ← DB.PageMap.create (root / "source.egg") (Persistence.valueToJson (.text "authority")).compress
   let read := readOwner 10 12 "read-a"
@@ -73,14 +90,22 @@ private def scenario (root : System.FilePath) : IO Unit := do
   check ((← DB.PageMap.pin snapshot.directory).head == before) "extractor changed the source graph"
   let warm ← refresh snapshot .database
   check (warm.mode == "warm" && warm.hydrated == 0 && warm.index == first.index) "warm extractor reread bodies or appended pages"
+  let canonical ← CanonicalSource.Cache.refresh snapshot .database
+  PreparedEvidence.publish snapshot .database canonical.metadata
   let unrelated := owner "unrelated-question" "unrelated answer"
   let (snapshot, _) ← publish snapshot [unrelated.relation]
   let added ← refresh snapshot .database
   check (added.mode == "incremental" && added.hydrated == 1 && added.facts == 4) "unrelated addition rehydrated old source bodies"
+  let skipped := snapshot
   let next := owner "question-b" "B [source.cpp:12](src/source.cpp:12) also applies."
   let (snapshot, _) ← publish snapshot [next.relation, ← family next read]
   let cited ← refresh snapshot .database
   check (cited.mode == "incremental" && cited.hydrated == 2 && cited.facts == 7) "new answer did not hydrate just itself and its cited source"
+  let canonical ← CanonicalSource.Cache.refresh snapshot .database
+  PreparedEvidence.publish snapshot .database canonical.metadata
+  let some retained ← PreparedEvidence.open? skipped | throw (IO.userError "skipped evidence cut lost its historical roots")
+  check (retained.basis == before && retained.graph.index.head == first.index && retained.canonical.metadata.rows == 3 &&
+    retained.appended.owners.size == 1) "historical evidence used a future or changed root"
   check (← supported snapshot next 12) "newly cited old row was not bound"
   let laterRead := readOwner 14 14 "read-b"
   let waiting := owner "question-c" "C [source.cpp:14](src/source.cpp:14) was not available yet."
@@ -96,6 +121,7 @@ private def scenario (root : System.FilePath) : IO Unit := do
   let retired ← refresh snapshot .database
   check (retired.mode == "incremental" && !(← supported snapshot answer 11) && !(← supported snapshot next 12))
     "retired source certificate left support or coquotation live"
+  check ((← PreparedEvidence.open? snapshot).isNone) "retracted original borrowed an append-only evidence cut"
   check (← supported snapshot waiting 14) "unrelated source support was retired"
   let (snapshot, _) ← publish snapshot [] [waitingIds[1]!]
   let _ ← refresh snapshot .database
@@ -123,4 +149,5 @@ def main (args : List String) : IO Unit := do
   let root := System.FilePath.mk directory
   unless root.isAbsolute && !(← root.pathExists) do throw (IO.userError "test directory must be new and absolute")
   IO.FS.createDirAll root
+  portableTail
   scenario root

@@ -8174,18 +8174,24 @@ as the canonical source route. A posting only nominates an address. Return
 it only when the existing admitted rows contain the whole original read. -/
 def publishedOptions (source : IndexedContext) (owners : Synapses.ObservedBlocks.Owners)
     (files : Std.HashSet Synapses.File) (rows : Std.HashMap String (Array StoredRow))
-    (question : String) (deadline : Nat) : IO (Array StoredRow) := do
+    (question : String) (deadline : Nat)
+    (recent : Std.HashMap (String × String) (Array Synapses.ObservedLineIndex.OptionBlock) := {}) :
+    IO (Array StoredRow) := do
   let mut found := #[]
   let mut requests := 0
   let limits : Synapses.Recommend.Limits := {}
   for prepared in source.synaptic do
-    let some table := prepared.observedLines | continue
+    if prepared.observedLines.isNone && recent.isEmpty then continue
     let db := prepared.source.head.identity
     for file in files.toArray do
       for option in QueryLiterals.query question do
         if requests ≥ limits.requests || (← IO.monoMsNow) ≥ deadline then return #[]
-        let candidates ← Synapses.ObservedOperationCache.optionBlocks table file option
-          limits.facts deadline (fun owner => owners.contains (db,owner))
+        let indexed ← match prepared.observedLines with
+          | some table => do
+            Synapses.ObservedOperationCache.optionBlocks table file option limits.facts deadline
+              (fun owner => owners.contains (db,owner))
+          | none => pure #[]
+        let candidates := indexed ++ recent.getD (db,Synapses.ObservedLineIndex.optionKey file option) #[]
         requests := requests+1
         for hit in candidates do
           if (← IO.monoMsNow) ≥ deadline then return #[]
@@ -9033,7 +9039,8 @@ citation before spending the packet allowance on graph neighbors. -/
     (rows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow))
     (answers delivered : List String) (query : String) (requireQueryPosting : Bool)
     (render : Nat → Option Nat → Option Handoff) (chars bytes : Nat)
-    (checkRenderedControl : Bool) (probeControl : Nat → Option Nat → Option Handoff) :
+    (checkRenderedControl : Bool) (probeControl : Nat → Option Nat → Option Handoff)
+    (recent : Std.HashMap (String × String) (Array Synapses.ObservedLineIndex.OptionBlock) := {}) :
     IO (Option Handoff) := do
   let requested := Synapses.ObservedBlocks.requestedFiles owners query
   if requested.isEmpty then return none
@@ -9046,7 +9053,7 @@ citation before spending the packet allowance on graph neighbors. -/
     let original ← if (← IO.getEnv "EGGSHELL_PUBLISHED_OPTION_BLOCKS") == some "1" then
       try
         let options ← SelectedLocationEvidence.publishedOptions source owners requested rows query
-          ((← IO.monoMsNow)+1000)
+          ((← IO.monoMsNow)+1000) recent
         let calls ← SelectedLocationEvidence.publishedCalls source owners requested rows query
         Receipt.observe source.receipt "original-query-postings" (Json.mkObj [
           ("options",toJson options.size),("calls",toJson calls.size)])
@@ -9369,6 +9376,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let reached := sourceNeighborhood entryWorks sourceAll persistent
   let focusQuestion := evidenceFocusQuestion neighborhoodQuery
     (sourceAll.map (fun edge => (Matcher.atomText? edge.parent).getD ""))
+  let retainDiscoveryPositions := !native && semanticOwners.hasSourcePositions
   let indexedFocus ← if evidence.isNone && selection.semanticMatcher.isSome then
       match source.focusSupport, selection.semanticMatcher with
       | some rank, some command =>
@@ -9376,7 +9384,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
           if observed.isNone then
             -- The advisory packet still owns checked discovery positions from
             -- the pinned source. A newly published focus window may be cold.
-            unless !native && semanticOwners.hasSourcePositions do return some pendingSearch
+            unless retainDiscoveryPositions do return some pendingSearch
             Receipt.observe source.receipt "source-focus-readiness" (Json.mkObj [
               ("status",toJson "discovery-positions"),("advisoryOnly",toJson true)])
           pure observed
@@ -9433,7 +9441,8 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     focusedRanking := neighborhood.ranking
     focusedWindows := neighborhood.windows
     focusedRows := neighborhood.rows.map (fun row => (row.1.val.owner.relation, row.2))
-  else if evidence.isNone && !focusDomain.isEmpty then
+  else if evidence.isNone && !focusDomain.isEmpty &&
+      !(retainDiscoveryPositions && source.focusSupport.isSome && indexedFocus.isNone) then
     if let some command := selection.semanticMatcher then
       if let some root := evidenceRoots.head? then
         if let some owner := entries.find? (fun owner => owner.work == root) then
@@ -9516,8 +9525,10 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
         (Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded) (meaningQuery.getD current))
     else none
   let mut canonicalRows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow) := {}
+  let mut recentOptions : Std.HashMap (String × String) (Array Synapses.ObservedLineIndex.OptionBlock) := {}
   let independentSourceRows := source.synaptic.any (·.operations.isSome)
   let mut observedLineCount := 0
+  let mut recentLineCount := 0
   if recommendation && evidence.isNone && (synaptic.complete || independentSourceRows) then
     for prepared in source.synaptic do
       if let some ready := prepared.canonical then
@@ -9542,11 +9553,41 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
           let merged ← IO.ofExcept (Synapses.CanonicalSource.Delivery.merge (canonicalRows.getD owner #[] ++ extra))
           canonicalRows := canonicalRows.insert owner merged
           observedLineCount := observedLineCount + extra.size
+    if source.synaptic.any (fun prepared => !prepared.appendedOwners.isEmpty) then
+      let now ← IO.monoMsNow
+      let cutoff := min (now+1000) ((source.hookDeadline.getD (now+3000))-2000)
+      let mut bytes := 0
+      for original in synapticOwners do
+        if (← IO.monoMsNow) ≥ cutoff then break
+        let some prepared := source.synaptic.find? (fun row => row.source.head.identity == original.database) |
+          continue
+        let some id ← source.liveOwner original.original.relation | continue
+        unless prepared.appendedOwners.contains id do continue
+        let .ok doc := original.document | continue
+        unless doc.native && !doc.files.isEmpty &&
+            scope.all (fun files => doc.files.any files.contains) do continue
+        let size := (doc.source.getD "").utf8ByteSize
+        if size > 131072 || bytes+size > 4*1024*1024 then continue
+        bytes := bytes+size
+        let .ok recent := Synapses.ObservedLineIndex.savedRows original.database doc | continue
+        let rows := recent.rows.filter (fun row => scope.all (·.contains row.key.file))
+        if rows.isEmpty then continue
+        let .ok joined := Synapses.CanonicalSource.Delivery.merge (canonicalRows.getD doc.owner #[] ++ rows) |
+          continue
+        canonicalRows := canonicalRows.insert doc.owner joined
+        recentLineCount := recentLineCount+rows.size
+        for (address,hit) in recent.optionHits do
+          let key := (original.database,address)
+          recentOptions := recentOptions.insert key ((recentOptions.getD key #[]).push hit)
   if (← IO.getEnv "EGGSHELL_WINDOW_EVIDENCE_AUDIT") == some "1" then
     Receipt.observe source.receipt "selected-source-rows" (Json.mkObj [
       ("independent",toJson independentSourceRows),("complete",toJson synaptic.complete),
       ("owners",toJson canonicalRows.size),("observedLines",toJson observedLineCount),
+      ("appendedLines",toJson recentLineCount),
       ("rows",toJson (canonicalRows.fold (fun n _ rs => n+rs.size) 0))])
+  if source.synaptic.any (·.evidenceBasis.isSome) then
+    Receipt.observe source.receipt "retained-evidence" (toJson (source.synaptic.filterMap fun prepared =>
+      prepared.evidenceBasis.map fun basis => (prepared.source.head,basis,prepared.appendedOwners.size)))
   Receipt.observe source.receipt "canonical-source-input" (toJson (source.synaptic.map fun prepared =>
     (prepared.source.head.identity,prepared.canonical.map (fun ready => ready.metadata.rows),prepared.canonicalFailure)))
   -- The focused provider is an independent observation. Include its exact
@@ -9674,7 +9715,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     let owners := Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded
     let question := meaningQuery.getD current
     let primary ← directWorkPacket source owners canonicalRows answers delivered question
-      requireQueryPosting render c (b.getD (c*4)) (!advisoryOnly) (renderWith fastControlProbe)
+      requireQueryPosting render c (b.getD (c*4)) (!advisoryOnly) (renderWith fastControlProbe) recentOptions
     return primary <|> render c b
   let withAliases := fun (_ : Unit) => do
     let owners := Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded

@@ -9,6 +9,7 @@ public import PartitionBuild
 public import Eggshell.PluginModel
 public import Eggshell.SearchProvider
 public import Eggshell.SynapseJournal
+public import Eggshell.PreparedEvidence
 public import tools.FocusWindows
 public import tools.RetrievalIndex
 
@@ -336,6 +337,7 @@ def runTarget (snapshot : DB.PageMap.Snapshot) (target : Plugin.IndexTarget)
     | none => Plugin.indexWorkspace? target
   let operations ← location.mapM (Synapses.ObservedOperationCache.refresh snapshot target.storage)
   let canonical ← Synapses.CanonicalSource.Cache.refresh snapshot target.storage
+  Synapses.PreparedEvidence.publish snapshot target.storage canonical.metadata
   let windowOwners ← WindowOwners.refresh snapshot target.storage
   let lexical ← RetrievalResearch.Index.warm snapshot target.storage
   if lexicalOnly target.command then

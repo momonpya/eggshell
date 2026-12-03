@@ -114,6 +114,15 @@ def prepare (source : PageMap.Snapshot) (workspace : FilePath) (storage : Sideca
   return Json.mkObj [("source",toJson source.head.root),("owners",toJson owners.size),
     ("rows",toJson rowCount),("skippedDependencyOwners",toJson skipped)]
 
+def Owner.rows (info : Owner) (database owner : String) : Except String (Array StoredRow) := do
+  let mut rows := #[]
+  for run in info.runs do
+    for (line,i) in run.lines.zipIdx do
+      let origins := info.occurrences.map fun occurrence =>
+        (⟨occurrence,⟨database,owner,info.work,line.first,line.limit⟩⟩ : Origin)
+      rows := rows.push ⟨⟨run.file,run.start+i⟩,line.code,origins⟩
+  Delivery.merge rows
+
 def readOwner (table : PageMap.Snapshot) (database owner : String) : IO (Array StoredRow) := do
   let tag := ownerKey owner
   let some size ← table.get (Persistence.Store.key tag 0) | return #[]
@@ -121,12 +130,20 @@ def readOwner (table : PageMap.Snapshot) (database owner : String) : IO (Array S
     if k == Persistence.Store.key tag 0 then pure (some size) else table.get k) tag 0
   let some text := String.fromUTF8? bytes | throw (IO.userError "invalid observed lines encoding")
   let info ← IO.ofExcept (Json.parse text >>= fromJson? (α := Owner))
-  let mut rows := #[]
-  for run in info.runs do
-    for (line,i) in run.lines.zipIdx do
-      let origins := info.occurrences.map fun occurrence =>
-        (⟨occurrence,⟨database,owner,info.work,line.first,line.limit⟩⟩ : Origin)
-      rows := rows.push ⟨⟨run.file,run.start+i⟩,line.code,origins⟩
-  return ← IO.ofExcept (Delivery.merge rows)
+  IO.ofExcept (info.rows database owner)
+
+structure SavedRows where
+  rows : Array StoredRow
+  optionHits : Array (String × OptionBlock)
+
+/-- A recently appended owner uses the same verified original-run codec as
+background preparation. No source file or derived index is written. -/
+def savedRows (database : String) (document : Document) : Except String SavedRows := do
+  unless document.native && !document.occurrences.isEmpty && document.occurrences.all Occurrence.valid do
+    return ⟨#[],#[]⟩
+  let (groups,_) := ObservedFileRuns.portable database #[document]
+  let runs ← groups.mapM compileRun
+  let rows ← (Owner.mk document.work document.occurrences runs).rows database document.owner
+  return ⟨rows,groups.flatMap optionBlocks⟩
 
 end Eggshell.Synapses.ObservedLineIndex
