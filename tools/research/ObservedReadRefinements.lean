@@ -38,7 +38,7 @@ def audit (db manifest workspace : FilePath) (kind : String) : IO Json := do
   let reader ← Persistence.Store.NodeReader.new source
   let entries ← Build.entries source
   let docs ← entries.mapM fun e => Build.document reader e.id
-  let (aliases,skipped) ← RepeatedSourceRuns.corroboratedBindings docs cache.registry workspace
+  let (aliases,skipped) ← RepeatedSourceRuns.corroboratedBindings source.head.identity docs cache.registry workspace
   let mut mapped : Std.HashMap (String × Occurrence × File) (Std.HashSet Nat) := {}
   for (key,atom) in cache.registry.atoms do
     for origin in atom.origins do

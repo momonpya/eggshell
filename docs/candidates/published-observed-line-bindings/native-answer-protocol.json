@@ -1,0 +1,49 @@
+{
+  "candidateCommit": "d36c142c36b7bc679f0d4c91979c1fd15901d08e",
+  "candidateRuntimeSha256": "b847bdfb47fd68c9264a313e0d8d06b58a579681949faeb61b59eb8a2e8090e9",
+  "developmentReferenceRuntimeSha256": "b847bdfb47fd68c9264a313e0d8d06b58a579681949faeb61b59eb8a2e8090e9",
+  "answeringHarnessSha256": "7f52e9bc0af1e245bcebd18696421d547982cc04fb8e591cd0c2fd1017a3a968",
+  "seedAuditSha256": "60a27e657168205fdfb150251f21f8fd2048de7771ac858d6b34a796f1d7ae6e",
+  "environmentScriptSha256": "5c95a673ca84470a0bb2e640d55e2910559ecab3d1636c2624ee8d19aab51c8d",
+  "llvm": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+  "promptSha256s": [
+    "1c6b807d6fecb736b89c3270e019d09556e385ed18e256bac98a330f2e9a93c0",
+    "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+    "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+    "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147"
+  ],
+  "referencesSha256": "737b894736cb00828f3973bd481a734ac38bac41ef468f562c92afaa3c983b2f",
+  "model": "gpt-5.6-luna",
+  "effort": "xhigh",
+  "cli": "0.145.0",
+  "handoffChars": 120000,
+  "start": "one new chat and empty DB",
+  "answerRepetitions": 2,
+  "topicSequence": [
+    1,
+    2,
+    3,
+    1,
+    2,
+    3
+  ],
+  "repeatCarrier": [
+    "candidate",
+    "developmentReference"
+  ],
+  "firstArmOrder": [
+    "candidate",
+    "fresh",
+    "developmentReference"
+  ],
+  "rotateBetweenStages": true,
+  "reverseSecondRepetition": true,
+  "commonInput": "writable copies of one fixed audited snapshot per stage",
+  "fresh": "same model, source and prompt, no active memory hooks",
+  "requiredPerHookPercent": 98,
+  "hookDeadlineMs": 30000,
+  "observedInclusiveTokensLimitPerTurn": 5000000,
+  "tokenMetric": "input plus output including cached input and all failed usage, seed separate",
+  "answerQuality": "blinded per-cell review against the pinned source",
+  "comparisonScope": "frozen development reference and isolated candidate, not production adoption"
+}

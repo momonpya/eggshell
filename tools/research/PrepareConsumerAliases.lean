@@ -11,7 +11,7 @@ def main (args : List String) : IO Unit := do
   if ← path.pathExists then throw (IO.userError "index destination exists")
   let reader ← Persistence.Store.NodeReader.new db
   let docs ← (← Build.entries db).mapM fun entry => Build.document reader entry.id
-  let (postings,skipped) ← Research.RepeatedSourceRuns.rowPostings docs cache.registry (.mk workspace)
+  let (postings,skipped) ← Research.RepeatedSourceRuns.rowPostings db.head.identity docs cache.registry (.mk workspace)
   let table ← PageMap.create path (ConsumerAliasRows.authority db)
   let _ ← PageMap.withWriter table fun writer => do
     let mut written : Std.HashSet Occurrence := {}

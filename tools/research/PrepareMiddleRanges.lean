@@ -32,7 +32,7 @@ def prepare (database workspace : FilePath) : IO Json := do
   if ← path.pathExists then throw (IO.userError "destination exists")
   let reader ← Persistence.Store.NodeReader.new source
   let docs ← (← Build.entries source).mapM fun e => Build.document reader e.id
-  let (aliases,skipped) ← RepeatedSourceRuns.corroboratedBindings docs cache.registry workspace
+  let (aliases,skipped) ← RepeatedSourceRuns.corroboratedBindings source.head.identity docs cache.registry workspace
   let mut outgoing : Std.HashMap Occurrence (Array Consumption) := {}
   for fact in ← Index.allFacts graph.index do
     if let .consumed edge := fact then

@@ -7,7 +7,9 @@ import tools.research.OriginalEvidence
 namespace Eggshell.Research.RepeatedSourceRuns
 open Lean System Synapses Synapses.Extraction Synapses.CanonicalSource
 
-export Eggshell.Synapses.ObservedFileRuns (Row Windows runs)
+export Eggshell.Synapses.ObservedFileRuns (Row runs)
+
+abbrev Windows := Std.HashMap Subject (Array Range)
 
 private def report (keys : Std.HashSet Key) (registry : Registry) (frozen : RequiredDelivery.Frozen) : IO Json := do
   let rows ← keys.toArray.mapM fun k => do
@@ -22,9 +24,9 @@ private def report (keys : Std.HashSet Key) (registry : Registry) (frozen : Requ
 
 /-- Relate a checked raw-output spelling to an independently recorded canonical row.
 The result is advisory. Only the canonical origin can attest the rendered file frame. -/
-def rowPostings (docs : Array Document) (registry : Registry) (workspace : FilePath) :
+def rowPostings (database : String) (docs : Array Document) (registry : Registry) (workspace : FilePath) :
     IO (Std.HashMap String (Std.HashSet Key) × Nat) := do
-  let (groups,skipped) ← runs docs registry workspace
+  let (groups,skipped) ← runs database docs (some registry) workspace
   let mut byOwner := {}
   for group in groups do
     for row in group do
@@ -34,9 +36,9 @@ def rowPostings (docs : Array Document) (registry : Registry) (workspace : FileP
 /-- Raw character intervals of corroborated source lines in the actual
 operation. The first interval belongs to this operation; the others attest
 the same payload in different Works. -/
-def corroboratedBindings (docs : Array Document) (registry : Registry) (workspace : FilePath) :
+def corroboratedBindings (database : String) (docs : Array Document) (registry : Registry) (workspace : FilePath) :
     IO (Std.HashMap String (Array (Key × Nat × Nat)) × Nat) := do
-  let (groups,skipped) ← runs docs registry workspace
+  let (groups,skipped) ← runs database docs (some registry) workspace
   let mut byOwner := {}
   for group in groups do
     for row in group do
@@ -45,9 +47,9 @@ def corroboratedBindings (docs : Array Document) (registry : Registry) (workspac
         (row.key,original.first-1,original.last))
   return (byOwner,skipped)
 
-def audit (docs : Array Document) (registry : Registry) (workspace : FilePath)
+def audit (database : String) (docs : Array Document) (registry : Registry) (workspace : FilePath)
     (topics : Array (RequiredDelivery.Frozen × Windows × Presentation × Array Range)) : IO Json := do
-  let (found,skipped) ← runs docs registry workspace
+  let (found,skipped) ← runs database docs (some registry) workspace
   let ids := Std.HashMap.ofList (docs.toList.filterMap fun d => d.source.map fun raw =>
     (d.owner,ObservationContext.originalSubject d.work raw))
   let all := found.foldl (fun keys run => run.foldl (fun set row => set.insert row.key) keys) ({} : Std.HashSet Key)

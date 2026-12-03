@@ -384,7 +384,7 @@ private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := f
       let data ← jsonFile path
       require (data.getObjValD "sourceRoot" == result.getObjValD "sourceRoot") "foreign score publication"
       return (data,← IO.ofExcept (result.getObjValAs? String "promptSha256"))
-    let report ← WitnessedFileCover.audit docs reads delivered frozen workspace windowReceipt body scores
+    let report ← WitnessedFileCover.audit source.head.identity docs reads delivered frozen workspace windowReceipt body scores
     require ((← DB.PageMap.pin (root / "work.egg")).head == source.head) "source changed during file audit"
     IO.println (Json.mkObj [("topic",result.getObjValD "topic"),("actual",result.getObjValD "coverage"),
       ("sourceRoot",result.getObjValD "sourceRoot"),("bodySha256",result.getObjValD "bodySha256"),("fileCover",report)]).compress
@@ -589,7 +589,7 @@ def main (args : List String) : IO Unit := do
     let root := FilePath.mk trial
     let snapshot ← DB.PageMap.pin (root / "work.egg")
     let (docs,_) ← originalDocuments snapshot
-    let scores ← WitnessedFileCover.scoreSource docs (.mk workspace) (root / "prefix") (root / "region-encoder.lease")
+    let scores ← WitnessedFileCover.scoreSource snapshot.head.identity docs (.mk workspace) (root / "prefix") (root / "region-encoder.lease")
       (← queryFiles.toArray.mapM (fun file => IO.FS.readFile (.mk file)))
     require ((← DB.PageMap.pin (root / "work.egg")).head == snapshot.head) "source changed during scoring"
     IO.println ((scores.setObjVal! "sourceRoot" (toJson (snapshot.head.root.map (·.checksum)))).compress)
@@ -656,7 +656,7 @@ def main (args : List String) : IO Unit := do
       let bySubject := ranges.foldl (fun m r => m.insert r.subject ((m.getD r.subject #[]).push r))
         ({} : RepeatedSourceRuns.Windows)
       topics := topics.push (frozen,bySubject,shown,delivered)
-    let data ← RepeatedSourceRuns.audit docs ready.registry (.mk workspace) topics
+    let data ← RepeatedSourceRuns.audit source.head.identity docs ready.registry (.mk workspace) topics
     require ((← DB.PageMap.pin (root / "work.egg")).head == source.head) "publication changed during audit"
     IO.println ((data.setObjVal! "sourceRoot" (toJson (source.head.root.map (·.checksum)))).compress)
     return

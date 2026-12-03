@@ -120,7 +120,7 @@ def exportTrace (trial workspace : FilePath) (withEdges : Bool) : IO Json := do
       check ((presented body #[doc] #[]).coversBinding ⟨"",doc.owner,doc.work,0,output.length⟩) "incomplete original frame"
     calls := calls.push (⟨occ.useId,doc.owner,work,a,b,body.length,#[],producers.toArray.qsort (· < ·)⟩ : Call)
   check (calls.size == order.size && checkedStarts.size == journalTools) "host and journal cases differ"
-  let (runs,skipped) ← RepeatedSourceRuns.runs docs none workspace
+  let (runs,skipped) ← RepeatedSourceRuns.runs snapshot.head.identity docs none workspace
   let mut rows : Std.HashMap String Rows := {}
   let mut files : Std.HashMap File String := {}
   for run in runs do
