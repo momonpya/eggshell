@@ -3005,9 +3005,12 @@ def tableCharacterWidths (chars : List Char) : List (Nat × Nat) :=
 def scalarPrefixHolds (source content : String) (first second : Nat) : Prop :=
   (source.take first).copy = "\"" ++ encodedTextBody ((content.take second).copy)
 
-instance : DecidableRel (scalarPrefixHolds source content) := fun first second =>
-  inferInstanceAs (Decidable ((source.take first).copy =
-    "\"" ++ encodedTextBody ((content.take second).copy)))
+instance : DecidableRel (scalarPrefixHolds source content) :=
+  let original := IndexedCharacters.make source
+  let decoded := IndexedCharacters.make content
+  fun first second =>
+    decidable_of_iff (original.slice 0 first = "\"" ++ encodedTextBody (decoded.slice 0 second))
+      (by simp only [IndexedCharacters.prefix_exact,scalarPrefixHolds])
 
 def scalarPrefixDepth (source content : String) : Nat :=
   ((source.length + 1) * (content.length + 1)).log2 + 1
@@ -3033,7 +3036,7 @@ def DecodedLayout.make (decoded : DecodedToolText source) : DecodedLayout source
   let chars := decoded.text.toList
   let widths := encodedCharacterWidths chars
   ⟨decoded, chars, rfl, widths, rfl, ⟨fun _ => ScalarWidthIndex.build widths⟩, rfl,
-    IndexedCharacters.make source, ⟨chars.toArray, rfl⟩,
+    IndexedCharacters.make source, IndexedCharacters.make decoded.text,
     PairDecisions.make _ (decoded.text.length + 1) (scalarPrefixDepth source decoded.text)⟩
 
 theorem DecodedLayout.is_canonical (layout : DecodedLayout source) :
@@ -3153,10 +3156,11 @@ def decodedEvidenceUsing? (layout : DecodedLayout source) (requested : EvidenceR
       let original : EvidenceRange source := ⟨rawStart, rawStop, rawBounds.1,
         rawBounds.2.1, rawBounds.2.2.1⟩
       if reencoded : encodedTextBody content.text = original.text then
-        if prefixExact : (source.take original.start).copy = "\"" ++
-            encodedTextBody ((decoded.text.take content.start).copy) then
+        if prefixExact : scalarPrefixHolds source decoded.text original.start content.start then
           some ⟨decoded, content, original, reencoded,
             by
+              change (source.take original.start).copy = "\"" ++
+                encodedTextBody ((decoded.text.take content.start).copy) at prefixExact
               have samePrefix : (decoded.text.take content.start).copy =
                   String.ofList (decoded.text.toList.take content.start) := by
                 apply String.ext

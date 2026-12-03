@@ -520,3 +520,17 @@ The three waves used the same warm LLVM source revision 145 and the same frozen 
 The twenty candidate walks took 347–472 ms. Each encountered 236 postings and reused 68 validated records, reducing the number of object loads and canonical decodes to 168. Every candidate reply matched an actual control body for the same question. Peak sampled RSS was 4,031,424 KiB. These local waves establish the unchanged evidence delivery and traversal improvement on this fixture. The ten-reader latency target, longer team use, and matched answering-token and quality comparisons remain open. [Audited hooks and reuse counts](synaptic-fact-memo.json)
 
 The same runtime then completed three waves of ten readers and two writers across two project DBs. The LLVM readers included one resumed chat in each wave. All 15 LLVM synaptic walks completed in 277–328 ms while the writer published new generations, and all 30 reader hooks completed semantic search. The audit found 93/93 LLVM passages, 30/30 companion-project original lines, and 12/12 additional original lines in six newly opened chats after the writes. The slowest LLVM read took 12.270 seconds. Across both projects the six writes became durable in 0.867–2.044 seconds and their indexes were ready in 1.335–9.147 seconds. Peak sampled RSS was 4,202,368 KiB. This was 141 seconds of local traffic. [Mixed-workload results and source revisions](synaptic-fact-memo.json)
+
+### Copy original UTF-8 ranges directly
+
+Original scalar rendering used to construct dense character arrays, extract a subarray, and rebuild a String for every rendered range. The candidate stores a lazy table of valid UTF-8 positions spaced by 64 Unicode characters. It seeks both ends from the nearest checkpoint and copies the bytes from the original string. Prefix decisions use the same position representation. JSON reencoding and the original-occurrence check remain part of the decision. Lean proves equality with the existing character-based slice, including clamped ranges, and ContractAudit checks the slice and prefix theorems. The native context checks covered 162 slices and 495 range inputs with Unicode and escaped text. The structured-output delivery tests passed.
+
+Each wave used ten concurrent new chats, the same warmed LLVM revision 145, and the same frozen prompts in the same client slots. Every hook completed semantic search. Each wave delivered all 62 independently audited original passages.
+
+| Wave | Median hook | Slowest hook | Median topic 3 rendering | Complete synaptic walks |
+| --- | ---: | ---: | ---: | ---: |
+| Validated fact memo control | 17.569 s | 18.912 s | 6.758 s | 3/10 |
+| Sparse UTF-8 positions | 17.165 s | 17.862 s | 5.926 s | 6/10 |
+| Sparse UTF-8 positions, repeat | 15.775 s | 16.666 s | 5.591 s | 9/10 |
+
+Fifteen candidate bodies matched a body for the same question in this control wave. Including earlier control waves with the identical runtime, source root, and prompts, all twenty bodies matched a control body. Synaptic traversal precedes range rendering and varied between waves. The topic 3 rendering interval fell in both candidate waves. Peak sampled RSS was 4,002,576 KiB across the candidate waves. These results cover local read concurrency on the frozen fixture. Sustained multi-host use, stable traversal completion under load, and the matched answering-token and quality comparisons remain open. [Per-hook timings, body digests, and original evidence audit](sparse-utf8-positions.json)
