@@ -124,6 +124,38 @@ opaque neutralBetween? (source : PageMap.Snapshot) (basis : PageMap.Head) (limit
 def sameSources (source : PageMap.Snapshot) (basis : PageMap.Head) (limit : Nat := 16) : IO Bool := do
   return (← neutralBetween? source basis limit).isSome
 
+def candidateOwners (membership : List (Nat × Bool × Bool)) : List Nat :=
+  membership.filterMap fun (owner,before,after) =>
+    if before || after then some owner else none
+
+theorem candidateOwners_mem (membership : List (Nat × Bool × Bool)) (owner : Nat) :
+    owner ∈ candidateOwners membership ↔
+      ∃ entry ∈ membership, (entry.2.1 || entry.2.2) = true ∧ entry.1 = owner := by
+  simp only [candidateOwners,List.mem_filterMap]
+  constructor
+  · rintro ⟨⟨id,before,after⟩,entry,selected⟩
+    split at selected
+    · rename_i eligible
+      exact ⟨(id,before,after),entry,eligible,Option.some.inj selected⟩
+    · contradiction
+  · rintro ⟨⟨id,before,after⟩,entry,eligible,equal⟩
+    exact ⟨(id,before,after),entry,by simpa [eligible] using equal⟩
+
+structure CandidateDelta (first last : PageMap.Head) where
+  original : Delta first last
+  owners : List Nat
+
+/-- The posting overlay only materializes candidates. Test both immutable
+ends so a retracted candidate still removes its old lexical and vector rows. -/
+def candidates (basis source : PageMap.Snapshot) (delta : Delta basis.head source.head) :
+    IO (CandidateDelta basis.head source.head) := do
+  let membership ← delta.owners.mapM fun owner => do
+    let address := key "candidate" owner
+    let before := (← basis.get address).isSome
+    let after := (← source.get address).isSome
+    pure (owner,before,after)
+  return ⟨delta,candidateOwners membership⟩
+
 /-- Only nominated live candidates are read; no directory of all owners and
 no complete candidate-domain payload is opened by this path. -/
 def documents (source : PageMap.Snapshot) (owners : List Nat) : IO (List SearchDocument) := do

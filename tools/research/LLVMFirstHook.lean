@@ -74,18 +74,31 @@ private def nativeHook (process : IO.Process.SpawnArgs) (workspace session : Str
     (event : String) (fields : List (String × Json)) (turn : String := "first") : IO (Json × Nat) := do
   let request := Json.mkObj ([("session_id",toJson session),("turn_id",toJson turn),
     ("hook_event_name",toJson event),("cwd",toJson workspace)] ++ fields)
+  let output := cell / (event ++ ".json")
   let begin ← IO.monoMsNow
-  let proc ← if event == "UserPromptSubmit" &&
-      (← IO.getEnv "EGGSHELL_STUDY_INDEPENDENT_INPUT") == some "1" then do
-    let input := cell / "hook-input.json"
+  let proc ← if (← IO.getEnv "EGGSHELL_STUDY_INDEPENDENT_INPUT") == some "1" then do
+    let input := cell / (event ++ ".input.json")
+    let errors := cell / (event ++ ".stderr")
     IO.FS.writeFile input request.compress
-    -- Each caller owns the only writer to its hook's stdin. The registered
-    -- executable still consumes the same JSON over an ordinary POSIX pipe.
-    IO.Process.output {process with cmd := "/bin/sh", args := #["-c",
-      "/bin/cat < \"$2\" | \"$1\" codex-hook", "hook-input", process.cmd, input.toString]}
-  else IO.Process.output {process with args := #["codex-hook"]} (some request.compress)
+    -- Only this child shell opens the pipe and capture files. Another
+    -- concurrent caller cannot inherit their endpoints from the study.
+    let args := #["-c",
+      "/bin/cat < \"$2\" | \"$1\" codex-hook > \"$3\" 2> \"$4\"",
+      "hook-input", process.cmd, input.toString, output.toString, errors.toString]
+    let shell := { process with
+      cmd := "/bin/sh"
+      args := args
+      stdin := .null
+      stdout := .null
+      stderr := .null }
+    let child ← IO.Process.spawn shell
+    let exitCode ← child.wait
+    pure (⟨exitCode, ← IO.FS.readFile output, ← IO.FS.readFile errors⟩ : IO.Process.Output)
+  else
+    let reply ← IO.Process.output {process with args := #["codex-hook"]} (some request.compress)
+    IO.FS.writeFile output reply.stdout
+    pure reply
   let ms := (← IO.monoMsNow)-begin
-  IO.FS.writeFile (cell / (event ++ ".json")) proc.stdout
   require (proc.exitCode == 0) s!"native {event} failed: {proc.stderr}"
   return (← IO.ofExcept (Json.parse proc.stdout),ms)
 

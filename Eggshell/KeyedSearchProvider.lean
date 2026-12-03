@@ -84,7 +84,7 @@ def partition? (source : Snapshot) (options : SearchProvider.Options) (historica
 
 inductive SourceCut (basis source : PageMap.Head) where
   | exact (equal : basis = source)
-  | overlay (delta : SourceDelta.Delta basis source)
+  | overlay (delta : SourceDelta.CandidateDelta basis source)
 
 def SourceCut.historical : SourceCut basis source → Bool
   | .exact _ => false
@@ -101,14 +101,26 @@ theorem ReadView.on_source_lineage (view : ReadView source) :
     SourceDelta.Lineage view.basis.head source.head := by
   cases view.cut with
   | exact equal => rw [equal]; exact .same _
-  | overlay delta => exact delta.lineage
+  | overlay delta => exact delta.original.lineage
+
+abbrev ViewRejections := IO.Ref (Array (Nat × String))
+
+def noteRejectedCut (rejections : Option ViewRejections) (head : PageMap.Head) (stage : String) : IO Unit := do
+  if let some trace := rejections then trace.modify (·.push (head.revision,stage))
 
 def openView (source basis : Snapshot) (options : SearchProvider.Options) (numerical : Bool)
-    (cut : SourceCut basis.head source.head) : IO (Option (ReadView source)) := do
-  let some owners ← WindowOwners.openShared? basis | return none
-  let some lexical ← RetrievalResearch.Index.open? basis | return none
+    (cut : SourceCut basis.head source.head) (rejections : Option ViewRejections := none) :
+    IO (Option (ReadView source)) := do
+  let some owners ← WindowOwners.openShared? basis | do
+    noteRejectedCut rejections basis.head "window-owners"
+    return none
+  let some lexical ← RetrievalResearch.Index.open? basis | do
+    noteRejectedCut rejections basis.head "lexical"
+    return none
   let partition ← if numerical then partition? basis options cut.historical else pure none
-  if numerical && partition.isNone then return none
+  if numerical && partition.isNone then
+    noteRejectedCut rejections basis.head "vector-partition"
+    return none
   return some {basis,owners,lexical,partition,cut}
 
 /-- Read the bounded publication catalogue only when the requested cut has
@@ -129,21 +141,35 @@ def priorCuts (source : Snapshot) (storage : Sidecar.Storage) : IO (List PageMap
     return heads) []
   return heads.mergeSort (fun a b => a.revision ≥ b.revision)
 
-def priorView (source : Snapshot) (options : SearchProvider.Options) (numerical : Bool) :
+def priorView (source : Snapshot) (options : SearchProvider.Options) (numerical : Bool)
+    (rejections : Option ViewRejections := none) :
     IO (Option (ReadView source)) := do
   let project ← priorCuts source .database
   let localCuts ← priorCuts source .user
   for head in (project ++ localCuts).eraseDups.mergeSort (fun a b => a.revision ≥ b.revision) do
-    let some history ← PageMap.HistoryReader.make? source head | continue
-    let some delta ← SourceDelta.read? source history.snapshot.head | continue
-    if delta.records > 128 || delta.owners.length > 128 then continue
-    if let some base ← openView source history.snapshot options numerical (.overlay delta) then return some base
+    let some history ← PageMap.HistoryReader.make? source head | do
+      noteRejectedCut rejections head "source-history"
+      continue
+    let some delta ← SourceDelta.read? source history.snapshot.head | do
+      noteRejectedCut rejections head "source-lineage"
+      continue
+    if delta.records > 128 then
+      noteRejectedCut rejections head "source-delta-bound"
+      continue
+    let changed ← SourceDelta.candidates history.snapshot source delta
+    if changed.owners.length > 128 then
+      noteRejectedCut rejections head "candidate-delta-bound"
+      continue
+    if let some base ← openView source history.snapshot options numerical (.overlay changed) rejections then
+      return some base
   return none
 
-def readView (source : Snapshot) (options : SearchProvider.Options) (numerical : Bool) :
+def readView (source : Snapshot) (options : SearchProvider.Options) (numerical : Bool)
+    (rejections : Option ViewRejections := none) :
     IO (Option (ReadView source)) := do
-  if let some exact ← openView source source options numerical (.exact rfl) then return some exact
-  priorView source options numerical
+  if let some exact ← openView source source options numerical (.exact rfl) rejections then
+    return some exact
+  priorView source options numerical rejections
 
 def routedUsing (source : Snapshot) (partition : VectorPartition.Ready) (storage : Sidecar.Storage)
     (queries : Array Json) (sourceIndex sourceCount keys : Nat)
@@ -187,7 +213,8 @@ def ReadView.observe (view : ReadView source) (receipt : Option String) : IO Uni
   if let .overlay delta := view.cut then
     Receipt.observe receipt ("keyed-source-delta-"++source.head.identity) (Json.mkObj [
       ("source",toJson source.head),("preparedSource",toJson view.basis.head),
-      ("changedOwners",toJson delta.owners.length),("advisoryOnly",toJson true)])
+      ("changedOwners",toJson delta.owners.length),
+      ("publicationOwners",toJson delta.original.owners.length),("advisoryOnly",toJson true)])
 
 /-- Translate score-local positions back to the original source coordinates.
 Compacting the score domain must never renumber an original window. -/
@@ -218,7 +245,16 @@ def planSource (source : Snapshot) (index count : Nat) (options : SearchProvider
     (numerical : Bool) (request : KeyedProtocol.Request) (queries : Array Json) : IO SourcePlan := do
   let population ← getNat source.get "candidates"
   if population == 0 then return ⟨#[],⟨[],[]⟩,{},⟨index,0,0,0,0,0,0,[],0,0,true,0,0,false⟩⟩
-  let some view ← readView source options numerical |
+  let trace ← if request.receipt.isSome && (← IO.getEnv "EGGSHELL_STUDY_KEYED_VIEWS") == some "1" then
+    some <$> IO.mkRef (#[] : Array (Nat × String))
+    else pure none
+  let view ← readView source options numerical trace
+  if let some trace := trace then
+    let stage := if numerical then "keyed-vector-view-" else "keyed-lexical-view-"
+    Receipt.observe request.receipt (stage ++ source.head.identity) (Json.mkObj [
+      ("sourceRevision",toJson source.head.revision),("numerical",toJson numerical),
+      ("selectedRevision",toJson (view.map (·.basis.head.revision))),("rejected",toJson (← trace.get))])
+  let some view := view |
     throw (IO.userError "source discovery has no complete view or bounded prepared ancestor")
   let ranked ← view.query request.query request.receipt
   let nomination ← view.nominate queries index count request.keys request.receipt

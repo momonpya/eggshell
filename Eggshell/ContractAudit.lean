@@ -18,6 +18,7 @@ capability; no alternate body representation or compatibility lane exists. -/
 run_meta do
   for theoremName in #[``Eggshell.Synapses.Extraction.consumed_source_has_witness,
       ``Eggshell.KeyedSearchProvider.ReadView.on_source_lineage,
+      ``Eggshell.SourceDelta.candidateOwners_mem,
       ``Eggshell.Synapses.PreparedEvidence.View.on_source_lineage,
       ``Eggshell.LexicalAdvice.overlay_rows_membership,
       ``Eggshell.Synapses.Extraction.consumed_source_is_later,
@@ -285,7 +286,7 @@ run_meta do
       (``Eggshell.KeyedSearchProvider.handle,
         #[``Eggshell.WindowOwners.openShared?, ``Eggshell.PartitionBuild.open?,
           ``Eggshell.SourceDelta.neutralBetween?, ``Eggshell.SourceDelta.read?,
-          ``Eggshell.LexicalAdvice.queryOverlay], #[]),
+          ``Eggshell.SourceDelta.candidates, ``Eggshell.LexicalAdvice.queryOverlay], #[]),
       (``Eggshell.Synapses.ObservedOperationCache.refresh,
         #[``Eggshell.Synapses.ObservedFileRuns.savedRuns,
           ``Eggshell.Synapses.ObservedFileRuns.plainRead?, ``Eggshell.Synapses.CanonicalSource.observe?], #[]),

@@ -138,8 +138,9 @@ def query (source : Snapshot) (text : String) (receipt : Option String := none) 
   queryUsing source reader [] text receipt
 
 def queryOverlay (source : Snapshot) (reader : RetrievalResearch.Index.Reader basis)
-    (delta : SourceDelta.Delta basis.head source.head) (text : String) (receipt : Option String) : IO Result := do
-  unless delta.owners.length ≤ 128 && delta.records ≤ 128 do
+    (delta : SourceDelta.CandidateDelta basis.head source.head) (text : String)
+    (receipt : Option String) : IO Result := do
+  unless delta.owners.length ≤ 128 && delta.original.records ≤ 128 do
     throw (IO.userError "lexical publication delta exceeds the read allowance")
   queryUsing source reader delta.owners text receipt
 

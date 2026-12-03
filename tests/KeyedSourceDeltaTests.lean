@@ -10,13 +10,15 @@ private def outcome (name : String) : Value :=
   .apply .outcome (.semantic (.text ("inspect " ++ name))
     (.semantic (.text ("independent sharedterm evidence " ++ name)) .nil))
 
-private def publish (source : Snapshot) (name : String) (removed : List Nat := []) :
+private def publish (source : Snapshot) (name : String) (removed : List Nat := [])
+    (otherRoots : Nat := 0) :
     IO (Snapshot × Nat) := do
   let (owner,_,_) ← PageMap.withWriter source fun writer => do
     for id in removed do removeRoot writer id
     let intern : Intern := ⟨writer,← IO.mkRef {}⟩
     let owner ← intern.root (outcome name)
-    writeChange writer {added := [owner],removed,unionsChanged := false}
+    let others ← (List.range otherRoots).mapM fun i => intern.root (.text s!"metadata {i}")
+    writeChange writer {added := owner :: others,removed,unionsChanged := false}
     return owner
   return (← PageMap.pin source.directory,owner)
 
@@ -44,7 +46,7 @@ def main (args : List String) : IO Unit := do
   let (first,kept) ← publish empty "kept"
   let (base,removed) ← publish first "removed"
   let before ← prepare base
-  let (captured,added) ← publish base "newlydurable" [removed]
+  let (captured,added) ← publish base "newlydurable" [removed] 130
   let (newer,future) ← publish captured "futureonly"
   let after ← prepare newer
   let root := (← Sidecar.locate base .database).semantic
@@ -52,10 +54,17 @@ def main (args : List String) : IO Unit := do
   check (before.snapshot.head != after.snapshot.head) "fixture did not advance numerical storage"
   check ((← WindowOwners.openShared? captured).isNone && (← RetrievalResearch.Index.open? captured).isNone)
     "fixture unexpectedly prepared the skipped source"
-  let some view ← KeyedSearchProvider.readView captured options true |
+  let rejections ← IO.mkRef (#[] : Array (Nat × String))
+  let some view ← KeyedSearchProvider.readView captured options true (some rejections) |
     throw (IO.userError "skipped publication lost its prepared vector ancestry")
+  check ((← rejections.get) == #[(captured.head.revision,"window-owners")])
+    "view diagnostic did not identify the absent current window index"
   check (view.basis.head == base.head && view.partition.any (fun pair => pair.1.header.basis.matrix == before.snapshot.head))
     "overlay substituted a future source or projection"
+  let .overlay changes := view.cut | throw (IO.userError "expected the captured publication delta")
+  check (changes.original.owners.length == 132 && changes.owners.length == 2 &&
+    changes.owners.contains added && changes.owners.contains removed)
+    "search allowance did not isolate changed candidates at either endpoint"
   let ranked ← view.query "sharedterm newlydurable" none
   check (ranked.ranked == [added,kept] && !ranked.ranked.contains removed && !ranked.ranked.contains future)
     "lexical overlay lost the new original or kept an invalid owner"
