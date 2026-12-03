@@ -7936,6 +7936,32 @@ def publishedOptions (source : IndexedContext) (owners : Synapses.ObservedBlocks
           if found.size ≥ limits.facts then return #[]
   IO.ofExcept (Delivery.merge found)
 
+/-- A witnessed call in a named file can answer an operation specified by
+the inquiry. The stored posting is checked against the actual original row. -/
+def publishedCalls (source : IndexedContext) (owners : Synapses.ObservedBlocks.Owners)
+    (files : Std.HashSet Synapses.File) (rows : Std.HashMap String (Array StoredRow))
+    (question : String) : IO (Array StoredRow) := do
+  let query := Synapses.InquiryCalls.phrases question
+  if query.isEmpty then return #[]
+  let mut found := #[]
+  for prepared in source.synaptic do
+    let some table := prepared.observedLines | continue
+    let db := prepared.source.head.identity
+    let allowed := (owners.toArray.filterMap fun ((database,owner),record) =>
+      if database == db && record.files.any files.contains then some owner else none)
+    let hits ← Synapses.InquiryCallIndex.lookup table (Std.HashSet.ofArray allowed) query
+    for hit in hits do
+      if found.size ≥ 256 then return #[]
+      unless files.contains hit.file do continue
+      let some owner := owners[(db,hit.owner)]? | continue
+      let some row := (rows.getD hit.owner #[]).find? (·.key == ⟨hit.file,hit.line⟩) | continue
+      unless (ObservedCalls.callNames row.code).contains hit.name do continue
+      let origins := row.origins.filter fun o =>
+        o.binding.database == db && o.binding.owner == hit.owner && o.binding.work == owner.work &&
+          o.binding.first+1 == hit.extent.first && o.binding.limit == hit.extent.last
+      if !origins.isEmpty then found := found.push {row with origins}
+  IO.ofExcept (Delivery.merge found)
+
 structure Offer where
   destination : Nat
   origin : Packet.ReadOrigin
@@ -8632,7 +8658,8 @@ citation before spending the packet allowance on graph neighbors. -/
 @[noinline] def directWorkPacket (source : IndexedContext) (owners : Synapses.ObservedBlocks.Owners)
     (rows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow))
     (answers delivered : List String) (query : String) (requireQueryPosting : Bool)
-    (render : Nat → Option Nat → Option Handoff) (chars bytes : Nat) : IO (Option Handoff) := do
+    (render : Nat → Option Nat → Option Handoff) (chars bytes : Nat)
+    (checkRenderedControl : Bool) : IO (Option Handoff) := do
   let requested := Synapses.ObservedBlocks.requestedFiles owners query
   if requested.isEmpty then return none
   if requireQueryPosting && (QueryLiterals.query query).isEmpty &&
@@ -8643,8 +8670,12 @@ citation before spending the packet allowance on graph neighbors. -/
   try
     let original ← if (← IO.getEnv "EGGSHELL_PUBLISHED_OPTION_BLOCKS") == some "1" then
       try
-        SelectedLocationEvidence.publishedOptions source owners requested rows query
+        let options ← SelectedLocationEvidence.publishedOptions source owners requested rows query
           ((← IO.monoMsNow)+1000)
+        let calls ← SelectedLocationEvidence.publishedCalls source owners requested rows query
+        Receipt.observe source.receipt "original-query-postings" (Json.mkObj [
+          ("options",toJson options.size),("calls",toJson calls.size)])
+        IO.ofExcept (Synapses.CanonicalSource.Delivery.merge (options ++ calls))
       catch error =>
         Receipt.observe source.receipt "original-option-error" (toJson error.toString)
         pure #[]
@@ -8652,6 +8683,13 @@ citation before spending the packet allowance on graph neighbors. -/
     let acknowledged := Std.HashSet.ofList delivered
     let original := original.filter fun row =>
       !acknowledged.contains (Synapses.CanonicalSource.Delivery.rowKey row.key)
+    -- A possible completion can be absent from the fitted packet. Only
+    -- consider a replacement if this query identifies new original rows,
+    -- and preserve the default packet if it actually carries control.
+    if checkRenderedControl && original.isEmpty then return none
+    let baseline := if checkRenderedControl then render chars (some bytes) else none
+    if baseline.any (fun h => h.completed != 0 || h.blocksCurrent || h.controlDeltaChars != 0) then
+      return baseline
     let support ← try
       Synapses.ObservedBlocks.directSupport source.synaptic owners requested answers delivered
         ((← IO.monoMsNow)+1500)
@@ -8728,7 +8766,7 @@ citation before spending the packet allowance on graph neighbors. -/
       ("termSupplementIncluded",toJson (joined.any (·.2.2.2))),
       ("chars",toJson part.render.length),("fitted",toJson true),
       ("included",toJson joined.isSome)])
-    pure (joined.map (·.1))
+    pure (joined.map (·.1) <|> baseline)
   catch error =>
     Receipt.observe source.receipt "direct-work-evidence" (Json.mkObj [("error",toJson error.toString)])
     pure none
@@ -9225,10 +9263,11 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let chars := selection.handoffChars
   let bytes := selection.handoffBytes.getD (chars*4)
   let ordinary := fun c (b : Option Nat) => do
-    let primary ← if advisoryOnly then
-        directWorkPacket source (Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded)
-          canonicalRows answers delivered (meaningQuery.getD current) requireQueryPosting render c (b.getD (c*4))
-      else pure none
+    if !recommendation || evidence.isSome || enforce then return render c b
+    let owners := Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded
+    let question := meaningQuery.getD current
+    let primary ← directWorkPacket source owners canonicalRows answers delivered question
+      requireQueryPosting render c (b.getD (c*4)) (!advisoryOnly)
     return primary <|> render c b
   let withAliases := fun (_ : Unit) => do
     let owners := Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded

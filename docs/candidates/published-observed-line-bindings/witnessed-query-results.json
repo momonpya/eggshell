@@ -1,0 +1,288 @@
+{
+  "sourceRevision": 145,
+  "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+  "runtimeSha256": "a6e646b95e7416413e132c8b273edc98e5f979db8c1a1b983fbe1959b9145c06",
+  "pairedControlCommit": "e41f699a",
+  "answerModelCalls": 0,
+  "adopted": false,
+  "single": [
+    {
+      "topic": 1,
+      "control": {
+        "elapsedMs": 11890,
+        "bodySha256": "403db190cae58d4e821ce2e7a188e1a992a329de7483bf1f5a767aea25afdfd1",
+        "evidence": {
+          "delivered": 4,
+          "eligible": 5,
+          "missing": [
+            [
+              "input-language-predicate"
+            ]
+          ]
+        }
+      },
+      "candidate": {
+        "elapsedMs": 11770,
+        "bodySha256": "403db190cae58d4e821ce2e7a188e1a992a329de7483bf1f5a767aea25afdfd1",
+        "evidence": {
+          "delivered": 4,
+          "eligible": 5,
+          "missing": [
+            [
+              "input-language-predicate"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "topic": 2,
+      "control": {
+        "elapsedMs": 11329,
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+        "evidence": {
+          "delivered": 7,
+          "eligible": 7,
+          "missing": []
+        }
+      },
+      "candidate": {
+        "elapsedMs": 11907,
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+        "evidence": {
+          "delivered": 7,
+          "eligible": 7,
+          "missing": []
+        }
+      }
+    },
+    {
+      "topic": 3,
+      "control": {
+        "elapsedMs": 12127,
+        "bodySha256": "0c4f926c94157d37e56a3db8ddb7401abbe82e80ff05569d681178db669fbb21",
+        "evidence": {
+          "delivered": 5,
+          "eligible": 7,
+          "missing": [
+            [
+              "syntax-only-no-output-action"
+            ],
+            [
+              "frontend-job-construction"
+            ]
+          ]
+        }
+      },
+      "candidate": {
+        "elapsedMs": 17379,
+        "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+        "evidence": {
+          "delivered": 7,
+          "eligible": 7,
+          "missing": []
+        }
+      }
+    }
+  ],
+  "explicit": {
+    "elapsedMs": 12453,
+    "bodySha256": "17d0cbcb4d46da7e55919bfa654d362aeff9ef5149e3b5fb1d0c98d262e39361",
+    "originalLine": true,
+    "trace": {
+      "lexicalMs": 0,
+      "route": "configured",
+      "semantic": "completed",
+      "semanticMs": 12327,
+      "warmMs": 0,
+      "warmRequests": 0
+    }
+  },
+  "remainingOriginal": {
+    "topic": 1,
+    "owner": "v16833585739312482200",
+    "fileLines": [
+      128,
+      137
+    ],
+    "originalRawInterval": [
+      241,
+      753
+    ],
+    "emittedRawInterval": [
+      155,
+      743
+    ]
+  },
+  "burst": {
+    "oneHost": true,
+    "oneProject": true,
+    "readOnly": true,
+    "freshChats": true,
+    "clients": 10,
+    "waveMs": 25654,
+    "peakRSSKiB": 4055712,
+    "previousDelivered": 52,
+    "previousWaveMs": 21719,
+    "delivered": 58,
+    "eligible": 62,
+    "hooks": [
+      {
+        "client": 0,
+        "topic": 1,
+        "elapsedMs": 17960,
+        "bodySha256": "baa57280613bda38c68965093af4aba95a7b1a425b7d7e1e8a22b47c2b5c7d8d",
+        "semantic": "completed",
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "evidence": {
+          "delivered": 4,
+          "eligible": 5,
+          "missing": [
+            [
+              "input-language-predicate"
+            ]
+          ]
+        }
+      },
+      {
+        "client": 1,
+        "topic": 2,
+        "elapsedMs": 20674,
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+        "semantic": "completed",
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "evidence": {
+          "delivered": 7,
+          "eligible": 7,
+          "missing": []
+        }
+      },
+      {
+        "client": 2,
+        "topic": 3,
+        "elapsedMs": 25653,
+        "bodySha256": "3cfcfb398a84cc4247e167f0294ea2983e06fd31cb2f603bd2d4732e99daccbf",
+        "semantic": "completed",
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "evidence": {
+          "delivered": 7,
+          "eligible": 7,
+          "missing": []
+        }
+      },
+      {
+        "client": 3,
+        "topic": 1,
+        "elapsedMs": 21531,
+        "bodySha256": "403db190cae58d4e821ce2e7a188e1a992a329de7483bf1f5a767aea25afdfd1",
+        "semantic": "completed",
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "evidence": {
+          "delivered": 4,
+          "eligible": 5,
+          "missing": [
+            [
+              "input-language-predicate"
+            ]
+          ]
+        }
+      },
+      {
+        "client": 4,
+        "topic": 2,
+        "elapsedMs": 18375,
+        "bodySha256": "d5d2c3ec1538258e0630527a3b7f4b41e2783341f147a8cf9e672565767c288c",
+        "semantic": "completed",
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "evidence": {
+          "delivered": 7,
+          "eligible": 7,
+          "missing": []
+        }
+      },
+      {
+        "client": 5,
+        "topic": 3,
+        "elapsedMs": 24117,
+        "bodySha256": "3cfcfb398a84cc4247e167f0294ea2983e06fd31cb2f603bd2d4732e99daccbf",
+        "semantic": "completed",
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "evidence": {
+          "delivered": 7,
+          "eligible": 7,
+          "missing": []
+        }
+      },
+      {
+        "client": 6,
+        "topic": 1,
+        "elapsedMs": 21843,
+        "bodySha256": "403db190cae58d4e821ce2e7a188e1a992a329de7483bf1f5a767aea25afdfd1",
+        "semantic": "completed",
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "evidence": {
+          "delivered": 4,
+          "eligible": 5,
+          "missing": [
+            [
+              "input-language-predicate"
+            ]
+          ]
+        }
+      },
+      {
+        "client": 7,
+        "topic": 2,
+        "elapsedMs": 18801,
+        "bodySha256": "d5d2c3ec1538258e0630527a3b7f4b41e2783341f147a8cf9e672565767c288c",
+        "semantic": "completed",
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "evidence": {
+          "delivered": 7,
+          "eligible": 7,
+          "missing": []
+        }
+      },
+      {
+        "client": 8,
+        "topic": 3,
+        "elapsedMs": 25372,
+        "bodySha256": "3cfcfb398a84cc4247e167f0294ea2983e06fd31cb2f603bd2d4732e99daccbf",
+        "semantic": "completed",
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "evidence": {
+          "delivered": 7,
+          "eligible": 7,
+          "missing": []
+        }
+      },
+      {
+        "client": 9,
+        "topic": 1,
+        "elapsedMs": 18897,
+        "bodySha256": "baa57280613bda38c68965093af4aba95a7b1a425b7d7e1e8a22b47c2b5c7d8d",
+        "semantic": "completed",
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "evidence": {
+          "delivered": 4,
+          "eligible": 5,
+          "missing": [
+            [
+              "input-language-predicate"
+            ]
+          ]
+        }
+      }
+    ]
+  }
+}
