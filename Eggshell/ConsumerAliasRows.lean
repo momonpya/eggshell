@@ -76,7 +76,7 @@ def collect (sources : Array Recommend.Prepared) (plan : Transport.Plan) (owners
         let page ← Index.decode (α := RowPage) data
         return page.offsets.foldl (fun acc offset => acc.insert ⟨page.file,lineAt page.page offset⟩) found) keys
     for key in keys do
-      let some atom := cache.registry.atoms[key]? | throw (IO.userError "missing canonical payload")
+      let some atom ← cache.atom? key | throw (IO.userError "missing canonical payload")
       if channel == .alias && atom.origins.any (fun o => consumers.contains o.occurrence) then continue
       let eligible := atom.origins.toArray.filter fun o =>
         o.binding.database == db.source.head.identity &&

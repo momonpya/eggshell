@@ -84,9 +84,11 @@ def collect (sources : Array Recommend.Prepared) (owners : ObservedBlocks.Owners
       for p in hits do
         if seen.contains p then continue
         seen := seen.insert p
+        unless 0 < p.first && p.first ≤ p.last && p.last-p.first < 32 do continue
+        let registry ← cache.registryFor #[⟨.file p.file,p.first,p.last⟩]
         let found := p.witnessed? fun n => do
           let key : Key := ⟨p.file,n⟩
-          let atom ← cache.registry.atoms[key]?
+          let atom ← registry.atoms[key]?
           let eligible := atom.origins.toArray.filter fun o => o.binding.database == db.source.head.identity &&
             owners[(o.binding.database,o.binding.owner)]?.any fun owner =>
               owner.work == o.binding.work && owner.files.contains p.file

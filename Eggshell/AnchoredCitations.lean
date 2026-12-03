@@ -85,13 +85,14 @@ def collect (sources : Array Recommend.Prepared) (owners : Owners) (answers : Li
     let some cache := source.canonical | continue
     let some index := source.shared | continue
     let database := source.source.head.identity
-    let seen := shownRows cache.registry database owners fragments shared
+    let seen ← shownRowsAt cache database owners fragments shared
     if seen.isEmpty then continue
     for (answer,rank) in answers.zipIdx do
       if (← IO.monoMsNow) ≥ deadline then return {result with complete := false}
       let some supports := postings[(database,index.index.head.root.map (·.checksum),answer)]?
         | result := {result with complete := false}; continue
-      let offers := fromAnswer cache.registry database answer rank owners seen supports
+      let registry ← cache.registryFor (supports.map (·.source))
+      let offers := fromAnswer registry database answer rank owners seen supports
       result := {result with ranked := result.ranked ++ offers, queries := result.queries+1, facts := result.facts+supports.size}
   return result
 

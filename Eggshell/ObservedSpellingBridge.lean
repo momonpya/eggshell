@@ -49,22 +49,35 @@ def checkedRows (registry : Registry) (db : String) (admitted : Std.HashMap Stri
     return ⟨key,atom.code,#[witness]⟩
 
 /-- All steps are scoped to one pinned source and its admitted original Works. -/
-def lookup (table : PageMap.Snapshot) (registry : Registry) (db : String)
-    (admitted : Std.HashMap String String) (symbols : List Symbol) :
+def lookupUsing (table : PageMap.Snapshot) (checked : Passage → IO (Option (Array StoredRow)))
+    (symbols : List Symbol) :
     IO (Array StoredRow) := do
   let mut words := #[]
   for symbol in symbols.eraseDups do
     let witnesses := (← ObservedOptionState.get? (α := Array Witness) table ("symbol:" ++ Index.contentKey symbol)).getD #[]
     let mut alternatives : Std.HashSet Word := {}
     for w in witnesses do
-      if (checkedRows registry db admitted w.span).isSome then alternatives := alternatives.insert w.word
+      if (← checked w.span).isSome then alternatives := alternatives.insert w.word
     if let [term] := alternatives.toList then
       unless words.contains term do words := words.push term
   let mut passages : Std.HashSet Passage := {}
   for term in words do
     for p in (← ObservedOptionState.get? (α := Array Passage) table ("word:" ++ Index.contentKey term)).getD #[] do
       passages := passages.insert p
-  let rows := passages.toArray.filterMap (checkedRows registry db admitted)
+  let rows ← passages.toArray.filterMapM checked
   IO.ofExcept (Delivery.merge rows.flatten)
+
+def lookup (table : PageMap.Snapshot) (registry : Registry) (db : String)
+    (admitted : Std.HashMap String String) (symbols : List Symbol) :
+    IO (Array StoredRow) :=
+  lookupUsing table (fun p => pure (checkedRows registry db admitted p)) symbols
+
+def lookupAt (table : PageMap.Snapshot) (cache : Cache.Pinned) (db : String)
+    (admitted : Std.HashMap String String) (symbols : List Symbol) :
+    IO (Array StoredRow) :=
+  lookupUsing table (fun p => do
+    unless 0 < p.first && p.first ≤ p.last && p.last-p.first < 32 do return none
+    let registry ← cache.registryFor #[⟨.file p.file,p.first,p.last⟩]
+    return checkedRows registry db admitted p) symbols
 
 end Eggshell.Synapses.SpellingBridge

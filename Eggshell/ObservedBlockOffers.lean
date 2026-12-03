@@ -83,7 +83,7 @@ def directSupport (sources : Array Recommend.Prepared) (owners : Owners) (reques
         unless s.claim.database == db && s.claim.answer == answer && owner.work == s.binding.work &&
             owner.files.contains file && s.binding.database == db do continue
         if (← IO.monoMsNow) ≥ deadline then return none
-        let some block := cache.registry.resolve? s.source | continue
+        let some block ← cache.resolve? s.source | continue
         for tag in claims.getD (s.claim.first,s.claim.limit) #[] do
           symbols := symbols.insert (db,file,tag)
         for row in block.rows do
@@ -146,7 +146,7 @@ def termEvidence (sources : Array Recommend.Prepared) (owners : Owners) (request
       for line in lines do
         if (← IO.monoMsNow) ≥ deadline then return {result with complete := false}
         let coordinate : Key := ⟨file,line⟩
-        let some atom := cache.registry.atoms[coordinate]? | throw (IO.userError "term has no original row")
+        let some atom ← cache.atom? coordinate | throw (IO.userError "term has no original row")
         unless (Names.sourceTerms atom.code).any (fun term => Index.contentKey term == tag) do
           throw (IO.userError "term differs from original spelling")
         let allowed := fun (o : Origin) => o.binding.database == db &&
@@ -159,7 +159,7 @@ def termEvidence (sources : Array Recommend.Prepared) (owners : Owners) (request
           let starts := blocks.filter (fun p => p.1 == line)
           if starts.isEmpty then continue
           last := starts.foldl (fun n p => max n p.2) line
-        let some block := cache.registry.resolve? ⟨.file file,line,last⟩ | continue
+        let some block ← cache.resolve? ⟨.file file,line,last⟩ | continue
         let backed : Array StoredRow := block.rows.filterMap fun row => do
           let origin ← row.origins.find? allowed
           return {row with origins := #[origin]}
@@ -210,7 +210,7 @@ def citedEntries (sources : Array Recommend.Prepared) (plan : Transport.Plan)
     for (key,priority) in requests.toArray do
       let blocks ← cache.blocks.enclosing key.file key.line key.line
       let some (_,last) := blocks.find? (fun (lo,hi) => lo == key.line && lo < hi) | continue
-      let some original := cache.registry.resolve? ⟨.file key.file,key.line,last⟩ | continue
+      let some original ← cache.resolve? ⟨.file key.file,key.line,last⟩ | continue
       let some first := original.rows[0]? | continue
       for origin in first.origins do
         let owner := (db,origin.binding.owner)
@@ -288,7 +288,7 @@ def namedRows (sources : Array Recommend.Prepared) (originals : Array Transport.
     for (tag,works) in witnesses.toArray do
       if (← IO.monoMsNow) ≥ deadline then return {complete := false}
       let some entry ← Names.resolve? index nameSpace tag | continue
-      let some atom := cache.registry.atoms[entry]? | continue
+      let some atom ← cache.atom? entry | continue
       unless atom.origins.any (fun o => admitted o && works.any (· != o.binding.work)) &&
           (Names.suffixes atom.code).contains tag do continue
       let fromEntry := atom.origins.any fun o => admitted o &&
@@ -298,7 +298,7 @@ def namedRows (sources : Array Recommend.Prepared) (originals : Array Transport.
       if (← IO.monoMsNow) ≥ deadline then return {complete := false}
       let blocks ← cache.blocks.enclosing entry.file entry.line entry.line
       let last := blocks.foldl (fun n (lo,hi) => if lo == entry.line then max n hi else n) entry.line
-      let some block := cache.registry.resolve? ⟨.file entry.file,entry.line,last⟩ | continue
+      let some block ← cache.resolve? ⟨.file entry.file,entry.line,last⟩ | continue
       let rows := block.rows.map fun row => {row with origins := row.origins.filter admitted}
       if rows.all (fun row => !row.origins.isEmpty) then
         let primary := if fromEntry then rows.foldl (fun keys row => keys.insert row.key) result.entryRows
@@ -326,6 +326,14 @@ def shownRows (registry : Registry) (database : String) (owners : Owners)
             part.first ≤ o.binding.first && o.binding.limit ≤ part.limit) then
           seen := seen.insert key
   return seen
+
+def shownRowsAt (cache : Cache.Pinned) (database : String) (owners : Owners)
+    (fragments : Array Fragment) (shared : Array StoredRow) : IO (Std.HashSet Key) := do
+  let requested := fragments.foldl (fun found fragment =>
+    if owners.contains (database,fragment.owner) then found.insert fragment.owner else found)
+    ({} : Std.HashSet String)
+  let registry ← cache.registryForOwners requested
+  return shownRows registry database owners fragments shared
 
 structure UsedBlock where
   rows : Array StoredRow
@@ -356,7 +364,7 @@ def producerBlocks (sources : Array Recommend.Prepared) (originals : Array Trans
     let some cache := source.canonical | continue
     let some index := source.shared | continue
     let db := source.source.head.identity
-    let seen := shownRows cache.registry db owners fragments shared
+    let seen ← shownRowsAt cache db owners fragments shared
     let mut visited : Std.HashSet Occurrence := {}
     for original in originals do
       let name := Persistence.selectionKey original.original.relation
@@ -385,7 +393,7 @@ def producerBlocks (sources : Array Recommend.Prepared) (originals : Array Trans
         for (ref,uses) in refs.toArray do
           if (← IO.monoMsNow) ≥ deadline then return {result with complete := false}
           let some file := ref.file? | continue
-          let some anchor := cache.registry.resolve? ref | continue
+          let some anchor ← cache.resolve? ref | continue
           unless anchor.rows.all (fun row => row.origins.any fromProducer) do continue
           let blocks ← cache.blocks.enclosing file ref.first ref.last
           let shortest := blocks.qsort fun (a,b) (c,d) => b-a < d-c || (b-a == d-c && a < c)
@@ -395,7 +403,7 @@ def producerBlocks (sources : Array Recommend.Prepared) (originals : Array Trans
           extents := extents.insert span (uses.fold (fun set u => set.insert u) (extents.getD span {}))
         for (span,uses) in extents.toArray do
           if (← IO.monoMsNow) ≥ deadline then return {result with complete := false}
-          let some block := cache.registry.resolve? span | continue
+          let some block ← cache.resolve? span | continue
           let all := block.rows.map fun row => {row with origins := row.origins.filter fromProducer}
           unless all.all (fun row => !row.origins.isEmpty) do continue
           let rows := all.filter fun row => !seen.contains row.key && !accepted.contains (Delivery.rowKey row.key)
@@ -450,7 +458,7 @@ def fitProducerBlocks (blocks : Array UsedBlock) (chars bytes : Nat) : Array (Ar
 
 /-- All emitted rows must resolve on this pinned publication and have an
 origin among the eligible Work owners in the same DB and file lineage. -/
-def expand (cache : Cache.Ready) (owners : Owners) (seen : Std.HashSet Key)
+def expand (cache : Cache.Pinned) (owners : Owners) (seen : Std.HashSet Key)
     (hints : Array Range) (deadline : Nat) : IO (Array (Array StoredRow)) := do
   let mut found : Std.HashSet Range := {}
   let mut groups := #[]
@@ -461,7 +469,7 @@ def expand (cache : Cache.Ready) (owners : Owners) (seen : Std.HashSet Key)
       let range := Range.mk (.file file) lo hi
       if found.contains range then continue
       found := found.insert range
-      let some witness := cache.registry.resolve? range | continue
+      let some witness ← cache.resolve? range | continue
       let mut additions := #[]
       let mut complete := true
       for row in witness.rows do
@@ -487,15 +495,17 @@ def gather (sources : Array Recommend.Prepared) (owners : Owners) (answers : Lis
     if (← IO.monoMsNow) ≥ deadline then break
     let some cache := source.canonical | continue
     let db := source.source.head.identity
-    let seen := shownRows cache.registry db owners fragments shared
+    let seen ← shownRowsAt cache db owners fragments shared
     if seen.isEmpty then continue
     offers := {offers with visible := offers.visible+seen.size}
     let visible := seen.toArray.map fun key => Range.mk (.file key.file) key.line key.line
-    let literalHints := seen.toArray.filterMap fun key => do
-      guard (!literals.isEmpty)
-      let row ← cache.registry.atoms[key]?
-      guard ((QueryLiterals.identifiers row.code).any (fun name => literals.any (fun q => QueryLiterals.suffix q name)))
-      return Range.mk (.file key.file) key.line key.line
+    let literalHints : Array Range ← if literals.isEmpty then pure #[] else do
+      let registry ← cache.registryFor visible
+      pure (seen.toArray.filterMap fun key => do
+        let row ← registry.atoms[key]?
+        guard ((QueryLiterals.identifiers row.code).any (fun name =>
+          literals.any (fun q => QueryLiterals.suffix q name)))
+        return Range.mk (.file key.file) key.line key.line)
     let direct ← expand cache owners seen literalHints deadline
     offers := {offers with literals := offers.literals ++ direct}
     let some index := source.shared | continue

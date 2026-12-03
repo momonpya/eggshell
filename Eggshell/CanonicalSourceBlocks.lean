@@ -129,18 +129,22 @@ def Reader.alternatives (reader : Reader) (file : File) (lines : Array Nat) :
       if anchors.any (AlternativeEntries.touches g) then found := found.insert g
   return found.toArray
 
-def Reader.alternativeOffers (reader : Reader) (registry : Registry) (shown : Array StoredRow) :
-    IO (Array AlternativeEntries.Offer) := do
-  let visible := AlternativeEntries.shown shown
+def Reader.visibleAlternativeGroups (reader : Reader) (shown : Array StoredRow) :
+    IO (Array (File × AlternativeEntries.Group)) := do
   let mut anchors : Std.HashMap File (Array Nat) := {}
   for row in shown do
     if AlternativeEntries.label row.code then
       anchors := anchors.insert row.key.file ((anchors.getD row.key.file #[]).push row.key.line)
-  let mut offers := #[]
+  let mut groups := #[]
   for (file,lines) in anchors do
     for group in ← reader.alternatives file lines do
-      if let some offer := AlternativeEntries.offer? registry visible file group then
-        offers := offers.push offer
-  return offers
+      groups := groups.push (file,group)
+  return groups
+
+def Reader.alternativeOffers (reader : Reader) (registry : Registry) (shown : Array StoredRow) :
+    IO (Array AlternativeEntries.Offer) := do
+  let visible := AlternativeEntries.shown shown
+  return (← reader.visibleAlternativeGroups shown).filterMap fun (file,group) =>
+    AlternativeEntries.offer? registry visible file group
 
 end Eggshell.Synapses.CanonicalSource.Blocks

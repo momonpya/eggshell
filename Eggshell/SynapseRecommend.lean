@@ -238,7 +238,7 @@ structure Prepared where
   shared : Option Index.Reader
   usage : Option Index.Reader
   failure : Option String := none
-  canonical : Option CanonicalSource.Cache.Ready := none
+  canonical : Option CanonicalSource.Cache.Pinned := none
   canonicalFailure : Option String := none
   observedLines : Option PageMap.Snapshot := none
   operations : Option ObservedOperationCache.Ready := none
@@ -250,7 +250,7 @@ structure Prepared where
 def prepare (source : PageMap.Snapshot) : IO Prepared := do
   try
     let (canonical,canonicalFailure) ← try
-      pure (← CanonicalSource.Cache.openShared? source,none)
+      pure (← CanonicalSource.Cache.pinShared? source,none)
       catch error => pure (none,some s!"canonical-open: {error}")
     let mut receivers := none
     let mut controls := none

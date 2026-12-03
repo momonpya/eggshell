@@ -7914,7 +7914,7 @@ def withAlternativeEntries (source : IndexedContext) (base : Handoff) (delivered
     let rows := visible.filterMap fun row =>
       let origins := row.origins.filter (fun o => o.binding.database == db.source.head.identity)
       if origins.isEmpty then none else some {row with origins}
-    offers := offers ++ (← cache.blocks.alternativeOffers cache.registry rows)
+    offers := offers ++ (← cache.alternativeOffers rows)
   if offers.isEmpty then return base
   let owners := base.sourceUses.map (·.owner)
   let reserve := ownerStatusReserve owners base.ownerStatusFormat
@@ -8004,7 +8004,8 @@ def withAdjacentFields (source : IndexedContext) (base : Handoff) (delivered : L
           if line == 0 || visible.contains key then continue
           let members := anchor.origins.filter (fun o => o.binding.database == db.source.head.identity)
           if members.isEmpty then continue
-          let some row := Synapses.CanonicalSource.AdjacentFields.neighbour? cache.registry {anchor with origins := members} line | continue
+          let registry ← cache.registryFor #[⟨.file key.file,line,line⟩]
+          let some row := Synapses.CanonicalSource.AdjacentFields.neighbour? registry {anchor with origins := members} line | continue
           if ack.contains (Synapses.CanonicalSource.Delivery.rowKey row.key) then continue
           let text := Synapses.CanonicalSource.Packet.rowText row
           let tie := (toJson (row.key,p,i)).compress
@@ -8081,7 +8082,8 @@ def publishedOptions (source : IndexedContext) (owners : Synapses.ObservedBlocks
           unless owner.files.contains file && 0 < hit.first && hit.first ≤ hit.last &&
               hit.last+1-hit.first ≤ 2048 do continue
           let scope := Synapses.Range.mk file hit.first hit.last
-          if prepared.canonical.any (fun canonical => (canonical.registry.resolve? scope).isSome) then continue
+          if let some canonical := prepared.canonical then
+            if (← canonical.resolve? scope).isSome then continue
           let block := (rows.getD hit.owner #[]).filter fun row => row.key.file == file &&
             hit.first ≤ row.key.line && row.key.line ≤ hit.last
           unless block.map (·.key.line) == (Array.range (hit.last+1-hit.first)).map (hit.first+·) do continue
@@ -8162,7 +8164,7 @@ def propose (spans : Array Synapses.Range) (packet : DeliveryPacket) (source : I
         let range := Synapses.Range.mk file lo hi
         if seen.contains range then continue
         seen := seen.insert range
-        let some paragraph := cache.registry.resolve? range | continue
+        let some paragraph ← cache.resolve? range | continue
         let some (destination,origin) := refs.find? (fun (_,o) => inRead o paragraph.rows) | continue
         let missing := paragraph.rows.filter fun row =>
           !visible.contains row.key && !acknowledged.contains (Delivery.rowKey row.key)
@@ -8218,7 +8220,7 @@ def companions (source : IndexedContext) (packet : DeliveryPacket) (original : A
       let some lines := (postings[address]?).join | continue
       for line in lines do
         let key : Key := ⟨file,line⟩
-        let some atom := cache.registry.atoms[key]? | continue
+        let some atom ← cache.atom? key | continue
         unless atom.origins.toArray.any (fun o => Packet.readOrigin o == primary.origin) do continue
         let address := (primary.origin.1,key)
         unless paragraphs.contains address do
@@ -8231,7 +8233,7 @@ def companions (source : IndexedContext) (packet : DeliveryPacket) (original : A
           visited := visited.insert (lo,hi)
           let scope := Synapses.Range.mk file lo hi
           if (primary.scope.intersection? scope).isSome then continue
-          let some block := cache.registry.resolve? scope | continue
+          let some block ← cache.resolve? scope | continue
           unless inRead primary.origin block.rows do continue
           let originalText := paragraphText block.rows
           unless (QueryLiterals.query originalText).any cues.contains &&
@@ -8364,7 +8366,7 @@ def withDefinitionSpellings (source : IndexedContext) (base : Handoff)
     let allowed := Std.HashMap.ofList (owners.toList.filterMap fun ((database,owner),details) =>
       if database == id then some (owner,details.work) else none)
     let covered := Std.HashSet.ofArray ((visible.filter (fun r => r.origins.any (·.binding.database == id))).map (·.key))
-    let rows := (← Synapses.SpellingBridge.lookup table cache.registry id allowed symbols).filter
+    let rows := (← Synapses.SpellingBridge.lookupAt table cache id allowed symbols).filter
       (fun r => !covered.contains r.key)
     if !rows.isEmpty then groups := groups.push rows
   if groups.isEmpty then return base
@@ -8998,7 +9000,7 @@ citation before spending the packet allowance on graph neighbors. -/
     let mut shown : Std.HashSet Synapses.CanonicalSource.Key := {}
     for db in source.synaptic do
       if let some cache := db.canonical then
-        let found := Synapses.ObservedBlocks.shownRows cache.registry db.source.head.identity owners fragments shared
+        let found ← Synapses.ObservedBlocks.shownRowsAt cache db.source.head.identity owners fragments shared
         shown := found.fold (fun set key => set.insert key) shown
     let prior := direct.rows.filter fun r => !shown.contains r.key
     let additions := extra.rows.filter fun r => !shown.contains r.key
@@ -9398,7 +9400,11 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   if recommendation && evidence.isNone && (synaptic.complete || independentSourceRows) then
     for prepared in source.synaptic do
       if let some ready := prepared.canonical then
-        let rows := Synapses.CanonicalSource.Delivery.byOwner ready.registry allowed
+        let requested := allowed.fold (fun found (db,owner) =>
+          if db == prepared.source.head.identity then found.insert owner else found)
+          ({} : Std.HashSet String)
+        let registry ← ready.registryForOwners requested
+        let rows := Synapses.CanonicalSource.Delivery.byOwner registry allowed
         for (owner,part) in rows do
           match Synapses.CanonicalSource.Delivery.merge (canonicalRows[owner]?.getD #[] ++ part) with
           | .ok merged => canonicalRows := canonicalRows.insert owner merged

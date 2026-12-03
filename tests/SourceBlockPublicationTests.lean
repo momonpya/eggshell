@@ -1,4 +1,5 @@
-import Eggshell.CanonicalSourceBlocks
+import Eggshell.CanonicalSourceCache
+import Eggshell.CanonicalSourceDelivery
 
 open Eggshell Eggshell.Synapses Eggshell.Synapses.CanonicalSource
 
@@ -13,7 +14,90 @@ private def alternatives (file : File) : Array StoredRow :=
   #["previous","first:","second:","  value","  result","following:"].zipIdx.map fun (code,i) =>
     ⟨⟨file,254+i⟩,code,#[⟨⟨"chat","turn","read"⟩,⟨"project","owner","work",20*i,20*i+10⟩⟩]⟩
 
+private def pagedRows (directory : System.FilePath) (a b : File) : IO Unit := do
+  let left := alternatives a
+  let right := (alternatives b).map fun row =>
+    {row with origins := row.origins.map fun o => {o with binding := {o.binding with owner := "other"}}}
+  let both := left ++ right
+  let reference ← IO.ofExcept (load "project" both)
+  let root ← Blocks.publish directory "project" both none fun writer space _ =>
+    Rows.stage writer space both none
+  let openRoot := fun root => do
+    let some reader ← Blocks.open? directory "project" root | throw (IO.userError "missing row root")
+    return reader
+  let old ← openRoot root
+  let all ← IO.ofExcept (load "project" (← Rows.readAll old))
+  require (all.store == reference.store) "paged registry disagrees with the flat row oracle"
+  let requested := Std.HashSet.ofList ["owner", "missing"]
+  let selectOwner := fun registry =>
+    (Delivery.byOwner registry (Std.HashSet.ofList [("project","owner")])).getD "owner" #[]
+  let selected ← IO.ofExcept (load "project" (← Rows.readOwners old requested))
+  require (orderFileRows (selectOwner selected) == orderFileRows (selectOwner reference))
+    "owner projection differs from the full reader"
+  require (selected.store.all (·.key.file == a)) "owner reader opened an unrelated file bucket"
+  let scope : Range := ⟨.file a,255,257⟩
+  let paged ← IO.ofExcept (load "project" ((← Rows.readFileBucket old a 1) ++
+    (← Rows.readFileBucket old a 2)))
+  require ((paged.resolve? scope).map (·.rows) == (reference.resolve? scope).map (·.rows))
+    "file range disagrees across adjacent pages"
+  require ((← Rows.readOwners old (Std.HashSet.ofList ["missing"])).isEmpty)
+    "missing owner read an unrelated bucket"
+  let replacement := right.map fun row => if row.key.line == 254 then {row with code := "new"} else row
+  let latest ← Blocks.publish directory "project" replacement (some (root,Std.HashSet.ofList [a,b])) fun writer space delta =>
+    Rows.stage writer space replacement (if delta then some (old,Std.HashSet.ofList [a,b]) else none)
+  let current ← openRoot latest
+  require ((← Rows.readOwners current requested).isEmpty) "delta retained a retired owner posting"
+  require ((← Rows.readOwners old requested).size == left.size) "delta invalidated a pinned posting"
+  let changed ← IO.ofExcept (load "project" (← Rows.readAll current))
+  let expected ← IO.ofExcept (load "project" replacement)
+  require (changed.store == expected.store) "delta disagrees with a clean original row projection"
+
+private def wideRows (directory : System.FilePath) : IO Unit := do
+  let text := String.ofList (List.replicate 12288 'b')
+  let mut rows := #[]
+  for index in [:23] do
+    let file : File := ⟨s!"component-{index}", Sha256.hex (toString index).toUTF8, 2097152⟩
+    for line in [1:123] do
+      let offset := (line-1)*text.length
+      let owner := s!"reader-{index}"
+      let origin : Origin := ⟨⟨"chat","turn",owner⟩,⟨"project",owner,"work",offset,offset+text.length⟩⟩
+      rows := rows.push (⟨⟨file,line⟩,text,#[origin]⟩ : StoredRow)
+  let bodyBytes : Nat := rows.foldl (fun n row => n + row.code.utf8ByteSize) 0
+  require (bodyBytes > 32*1024*1024) "expected a corpus exceeding the old aggregate ceiling"
+  let root ← Blocks.publish directory "project" #[] none fun writer space _ =>
+    Rows.stage writer space rows none
+  let some reader ← Blocks.open? directory "project" root | throw (IO.userError "wide row store did not open")
+  let found ← Rows.readOwners reader (Std.HashSet.ofList ["reader-22"])
+  require (found.size == 122 && found.all (fun row => row.key.file.relative == "component-22"))
+    "wide store returned an incomplete or foreign owner projection"
+  let some first := rows[0]? | throw (IO.userError "missing wide fixture rows")
+  require ((← Rows.readFileBucket reader first.key.file 0).size == 122)
+    "wide store lost the first original file bucket"
+  IO.println s!"Opened {bodyBytes} original bytes, with {found.size} rows for the selected owner."
+
+private def compareRows (db oldRows : System.FilePath) : IO Unit := do
+  let snapshot ← Eggshell.DB.PageMap.pin db
+  let some pin ← Cache.pin? snapshot .database | throw (IO.userError "missing candidate publication")
+  let flat ← Cache.decode (α := Array StoredRow) (← FileSystem.boundedBytes oldRows (32*1024*1024))
+  let expected ← IO.ofExcept (load snapshot.head.identity flat)
+  let materialized ← pin.materialize
+  require (materialized.registry.store == expected.store) "published rows differ from the flat oracle"
+  let knownOwners := Rows.owners flat
+  for owner in knownOwners do
+    let requested : Std.HashSet (String × String) := Std.HashSet.ofList [(snapshot.head.identity,owner)]
+    let selected ← pin.registryForOwners (Std.HashSet.ofList [owner])
+    let project := fun registry => orderFileRows ((Delivery.byOwner registry requested).getD owner #[])
+    require (project selected == project expected) "indexed owner projection differs from the flat oracle"
+  for row in flat do
+    let some atom ← pin.atom? row.key | throw (IO.userError "missing original point")
+    require ((expected.atoms[row.key]?).any (fun old =>
+      old.code == atom.code && old.origins.toArray == atom.origins.toArray))
+      "indexed original point differs from the flat oracle"
+  IO.println s!"Flat oracle matched {flat.size} original rows and {knownOwners.size} owner projections."
+
 def main (args : List String) : IO Unit := do
+  if let ["--wide",path] := args then return ← wideRows (.mk path)
+  if let ["--compare",db,oldRows] := args then return ← compareRows (.mk db) (.mk oldRows)
   let [path] := args | throw (IO.userError "source_block_publication_tests NEW-DIRECTORY")
   let directory := System.FilePath.mk path
   require (!(← directory.pathExists)) "expected a new store"
@@ -59,4 +143,5 @@ def main (args : List String) : IO Unit := do
   require ((← recovered.enclosing a 128 129) == #[(127,129)] && (← recovered.enclosing c 128 129).isEmpty)
     "stale-base rebuild"
   require ((← Blocks.open? directory "different" root).isNone) "foreign project"
+  pagedRows (directory / "rows") a b
   IO.println "Source block publication, exact range lookup, delta and pinned reader checks passed."
