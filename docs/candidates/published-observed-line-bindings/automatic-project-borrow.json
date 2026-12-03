@@ -1,0 +1,390 @@
+{
+  "adopted": false,
+  "answeringModelCalls": 0,
+  "runtimeSha256": "92b7eb7dc6ccdf9e6606788a079defcd85d10ecc052f4386e4adcd34a8ab48e1",
+  "harnessSha256": "acbfce46810d202f4202f62b9e3132f6f23334c8c053b02de008dd3cda137d33",
+  "overrideFlagUsed": false,
+  "entryRevision": 145,
+  "entryRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+  "mixedGuard": {
+    "peakKiB": 4171840,
+    "maxPressure": 1,
+    "reason": "",
+    "code": 0,
+    "signal": null
+  },
+  "stackAtPeak": {
+    "trial": {
+      "n": 1,
+      "rssKiB": 53936
+    },
+    "manager": {
+      "n": 10,
+      "rssKiB": 561568
+    },
+    "worker-search": {
+      "n": 10,
+      "rssKiB": 1186176
+    },
+    "codex-numerical-daemon": {
+      "n": 1,
+      "rssKiB": 144192
+    },
+    "numerical-kernel": {
+      "n": 2,
+      "rssKiB": 1139168
+    },
+    "worker-save": {
+      "n": 1,
+      "rssKiB": 49216
+    },
+    "other": {
+      "n": 10,
+      "rssKiB": 66992
+    },
+    "supervisor": {
+      "n": 9,
+      "rssKiB": 417296
+    },
+    "ingress": {
+      "n": 9,
+      "rssKiB": 421952
+    },
+    "codex-publication-daemon": {
+      "n": 1,
+      "rssKiB": 53072
+    },
+    "worker-index": {
+      "n": 1,
+      "rssKiB": 78272
+    }
+  },
+  "localDiskGuardStoppedFirstAttempt": {
+    "peakKiB": 2171216,
+    "maxPressure": 1,
+    "reason": "disk headroom",
+    "code": null,
+    "signal": "SIGTERM"
+  },
+  "privateCacheKiB": 136,
+  "privateRecommendationsCreated": false,
+  "waveMs": 27655,
+  "readers": [
+    {
+      "client": 0,
+      "topic": 1,
+      "existingChat": true,
+      "bodySha256": "e4d50cebd4a1652b0d73c762d039b28a31c79fb84e2d2af93496a2e3ace3362c",
+      "elapsedMs": 20819,
+      "semantic": "completed",
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "delivered": 5,
+      "required": 5
+    },
+    {
+      "client": 1,
+      "topic": 2,
+      "existingChat": false,
+      "bodySha256": "d5d2c3ec1538258e0630527a3b7f4b41e2783341f147a8cf9e672565767c288c",
+      "elapsedMs": 18518,
+      "semantic": "completed",
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "delivered": 7,
+      "required": 7
+    },
+    {
+      "client": 2,
+      "topic": 3,
+      "existingChat": false,
+      "bodySha256": "3cfcfb398a84cc4247e167f0294ea2983e06fd31cb2f603bd2d4732e99daccbf",
+      "elapsedMs": 25527,
+      "semantic": "completed",
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "delivered": 7,
+      "required": 7
+    },
+    {
+      "client": 3,
+      "topic": 1,
+      "existingChat": false,
+      "bodySha256": "742fbcf69a5bc5eb1970406b2037931b0a600fb605102e72eae8788d010ed82b",
+      "elapsedMs": 19374,
+      "semantic": "completed",
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "delivered": 5,
+      "required": 5
+    },
+    {
+      "client": 4,
+      "topic": 2,
+      "existingChat": false,
+      "bodySha256": "d5d2c3ec1538258e0630527a3b7f4b41e2783341f147a8cf9e672565767c288c",
+      "elapsedMs": 18711,
+      "semantic": "completed",
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "delivered": 7,
+      "required": 7
+    },
+    {
+      "client": 5,
+      "topic": 3,
+      "existingChat": false,
+      "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+      "elapsedMs": 27655,
+      "semantic": "completed",
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "delivered": 7,
+      "required": 7
+    },
+    {
+      "client": 6,
+      "topic": 1,
+      "existingChat": false,
+      "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+      "elapsedMs": 20690,
+      "semantic": "completed",
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "delivered": 5,
+      "required": 5
+    },
+    {
+      "client": 7,
+      "topic": 2,
+      "existingChat": false,
+      "bodySha256": "d5d2c3ec1538258e0630527a3b7f4b41e2783341f147a8cf9e672565767c288c",
+      "elapsedMs": 17904,
+      "semantic": "completed",
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "delivered": 7,
+      "required": 7
+    },
+    {
+      "client": 8,
+      "topic": 3,
+      "existingChat": false,
+      "bodySha256": "3cfcfb398a84cc4247e167f0294ea2983e06fd31cb2f603bd2d4732e99daccbf",
+      "elapsedMs": 25303,
+      "semantic": "completed",
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "delivered": 7,
+      "required": 7
+    }
+  ],
+  "durable": {
+    "revision": 146,
+    "postHookMs": 1250,
+    "observedMs": 1271
+  },
+  "sharedPreparationVerifiedDuringWave": {
+    "revision": 146,
+    "state": "warm",
+    "operationPendingOwners": 0,
+    "publication": "03669b2d60cbd57651937991cc3d157635e848d70dbaf2e586c969e00b70a604"
+  },
+  "harnessCouldReadPublishedIndex": false,
+  "followUp": {
+    "bodySha256": "4a818b4df7e3f4b2413f5a231112111f6c0c81fc85685caf86dd9ace1f501f3a",
+    "fileFingerprint": "436b8c5cd0321fdfeb92db6ed3cc23f32f39eb3415b13bbcbd545339a5644e5a",
+    "finalRevision": 147,
+    "laterChangedOwners": [],
+    "owner": "v7065632640909066813",
+    "revision": 147,
+    "verifiedLines": [
+      2,
+      3
+    ],
+    "work": "v16667665670951146455",
+    "bodyReceiptMatches": true,
+    "elapsedMs": 12189,
+    "semantic": "completed",
+    "warmRequests": 0,
+    "manualWarmAfterSessionEndMs": 7525
+  },
+  "totalAudited": {
+    "readers": 9,
+    "delivered": 57,
+    "eligible": 57
+  },
+  "rebuiltControllerRun": {
+    "harnessSha256": "57cb715ba30e7bca9a32eb77ff306e38056ce8d35fdb318932a080645ae43c4d",
+    "runtimeSha256": "92b7eb7dc6ccdf9e6606788a079defcd85d10ecc052f4386e4adcd34a8ab48e1",
+    "entryRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+    "waveMs": 26978,
+    "guard": {
+      "peakKiB": 4182096,
+      "maxPressure": 1,
+      "reason": "",
+      "code": 0,
+      "signal": null
+    },
+    "resources": {
+      "maxIndexWorkers": 1,
+      "maxIndexKiB": 113056
+    },
+    "privateCacheKiB": 136,
+    "privateRecommendationsCreated": false,
+    "readers": [
+      {
+        "client": 0,
+        "topic": 1,
+        "existingChat": true,
+        "bodySha256": "e4d50cebd4a1652b0d73c762d039b28a31c79fb84e2d2af93496a2e3ace3362c",
+        "elapsedMs": 20451,
+        "semantic": "completed",
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "delivered": 5,
+        "required": 5
+      },
+      {
+        "client": 1,
+        "topic": 2,
+        "existingChat": false,
+        "bodySha256": "d5d2c3ec1538258e0630527a3b7f4b41e2783341f147a8cf9e672565767c288c",
+        "elapsedMs": 18580,
+        "semantic": "completed",
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "delivered": 7,
+        "required": 7
+      },
+      {
+        "client": 2,
+        "topic": 3,
+        "existingChat": false,
+        "bodySha256": "3cfcfb398a84cc4247e167f0294ea2983e06fd31cb2f603bd2d4732e99daccbf",
+        "elapsedMs": 24711,
+        "semantic": "completed",
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "delivered": 7,
+        "required": 7
+      },
+      {
+        "client": 3,
+        "topic": 1,
+        "existingChat": false,
+        "bodySha256": "742fbcf69a5bc5eb1970406b2037931b0a600fb605102e72eae8788d010ed82b",
+        "elapsedMs": 18904,
+        "semantic": "completed",
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "delivered": 5,
+        "required": 5
+      },
+      {
+        "client": 4,
+        "topic": 2,
+        "existingChat": false,
+        "bodySha256": "d5d2c3ec1538258e0630527a3b7f4b41e2783341f147a8cf9e672565767c288c",
+        "elapsedMs": 17595,
+        "semantic": "completed",
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "delivered": 7,
+        "required": 7
+      },
+      {
+        "client": 5,
+        "topic": 3,
+        "existingChat": false,
+        "bodySha256": "3cfcfb398a84cc4247e167f0294ea2983e06fd31cb2f603bd2d4732e99daccbf",
+        "elapsedMs": 24553,
+        "semantic": "completed",
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "delivered": 7,
+        "required": 7
+      },
+      {
+        "client": 6,
+        "topic": 1,
+        "existingChat": false,
+        "bodySha256": "742fbcf69a5bc5eb1970406b2037931b0a600fb605102e72eae8788d010ed82b",
+        "elapsedMs": 18875,
+        "semantic": "completed",
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "delivered": 5,
+        "required": 5
+      },
+      {
+        "client": 7,
+        "topic": 2,
+        "existingChat": false,
+        "bodySha256": "d5d2c3ec1538258e0630527a3b7f4b41e2783341f147a8cf9e672565767c288c",
+        "elapsedMs": 18333,
+        "semantic": "completed",
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "delivered": 7,
+        "required": 7
+      },
+      {
+        "client": 8,
+        "topic": 3,
+        "existingChat": false,
+        "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+        "elapsedMs": 26977,
+        "semantic": "completed",
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "delivered": 7,
+        "required": 7
+      }
+    ],
+    "totalAudited": {
+      "readers": 9,
+      "delivered": 57,
+      "eligible": 57
+    },
+    "writer": {
+      "originalRevision": 146,
+      "readyRevision": 146,
+      "postHookMs": 1084,
+      "originalDurableMs": 1573,
+      "indexReadyAfterDurableMs": 12435
+    },
+    "newReader": {
+      "bodySha256": "8a7c349cf0858f69f14e4ff9cafc15c2a6fc97e8e35b4e7ba69c5acfd11b433f",
+      "elapsedMs": 11935,
+      "originalLineVisible": true,
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 11508,
+        "sourcePublications": [
+          "3d9492e0efc8c2766a59326a7824901cbf717503120e66069599feb5bc78b503"
+        ],
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "nativeOriginal": {
+        "bodySha256": "8a7c349cf0858f69f14e4ff9cafc15c2a6fc97e8e35b4e7ba69c5acfd11b433f",
+        "fileFingerprint": "436b8c5cd0321fdfeb92db6ed3cc23f32f39eb3415b13bbcbd545339a5644e5a",
+        "finalRevision": 147,
+        "laterChangedOwners": [
+          1056
+        ],
+        "owner": "v640622230269933671",
+        "revision": 146,
+        "verifiedLines": [
+          2,
+          3
+        ],
+        "work": "v16667665670951146455"
+      },
+      "bodyReceiptMatches": true
+    }
+  }
+}

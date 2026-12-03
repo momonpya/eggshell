@@ -233,8 +233,6 @@ Pending index tickets and repair debt still require their own maintenance. -/
 def readerPrepared (snapshot : DB.PageMap.Snapshot) (target : IndexTarget) (hasTickets : Bool) : IO Bool := do
   if hasTickets || target.storage != .user || target.owner != DB.Sidecar.Owner.ofSnapshot snapshot then return false
   try
-    if (← IO.getEnv "EGGSHELL_BORROW_PROJECT_WITH_JOURNAL") != some "1" &&
-        (← Synapses.Journal.required snapshot .user) then return false
     if ← Synapses.Build.required snapshot .database then return false
     if (← indexWorkspace? target).isSome && (← Synapses.ObservedOperationCache.shared? snapshot).isNone then
       return false
