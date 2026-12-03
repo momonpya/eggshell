@@ -5639,24 +5639,43 @@ def prepareCached (familyIndex : Nat) (family : Family) : List UnitPlan × List 
     (meaningContext? source (work.length+1) position 0).map fun view => (view.span.start,view.span.stop)
   let groups := focused.map (fun span => [span]) ++ family.referenceRanges.map Prod.snd ++
     family.synapticRanges.map (fun (_,a,b) => [(a,b)]) ++ family.synapticUnits
+  let focusedCount := focused.length
+  let rowOrder := List.finRange family.cached.size
+  let sharedUnit := fun (rows : Array Synapses.CanonicalSource.StoredRow) ranges =>
+    let shared : Synapses.CanonicalSource.Delivery.Part := {rows}
+    let slice : TransportSlice := {
+      owner := some family.owner.relation,keys := shared.keys,text := "",shared := some shared
+      members := [],visibleKeys := []}
+    ({family := familyIndex,slice,ranges} : UnitPlan)
   let mut seen : Std.HashSet (List (Nat × Nat)) := {}
-  let mut units := []
-  for spans in groups do
-    let requested := (List.finRange family.cached.size).filter fun index =>
+  let mut units := #[]
+  let mut focusedRows : Std.HashSet Nat := {}
+  for (spans,group) in groups.zipIdx do
+    let requested := rowOrder.filter fun index =>
       let row := family.cached[index]
       row.origins.any fun origin => origin.binding.owner == owner && spans.any fun (a,b) =>
         a < origin.binding.limit && origin.binding.first < b
+    if group < focusedCount then
+      focusedRows := requested.foldl (fun indices index => indices.insert index.val) focusedRows
     let rows := Synapses.CanonicalSource.Records.close family.cached records requested
     if rows.isEmpty then continue
     let ranges := cachedBindings owner rows
     if seen.contains ranges then continue
     seen := seen.insert ranges
-    let shared : Synapses.CanonicalSource.Delivery.Part := {rows}
-    let slice : TransportSlice := {
-      owner := some family.owner.relation,keys := shared.keys,text := "",shared := some shared
-      members := [],visibleKeys := []}
-    units := units ++ [{family := familyIndex,slice,ranges}]
-  return (units,focused ++ family.synapticRanges.map fun (_,a,b) => (a,b))
+    units := units.push (sharedUnit rows ranges)
+  -- Buying a focused window need not buy all its neighboring paragraphs.
+  -- Only independently delimited, already checked records can compete at
+  -- their own marginal cost. Citation and synapse bundles keep their closure.
+  for record in records do
+    unless record.before.all (fun index => family.cached[index].code.trimAscii.isEmpty) &&
+        family.cached[record.after].code.trimAscii.isEmpty &&
+        record.indices.any (fun index => focusedRows.contains index.val) do continue
+    let rows := (record.payload.map (fun index => family.cached[index])).toArray
+    let ranges := cachedBindings owner rows
+    if seen.contains ranges then continue
+    seen := seen.insert ranges
+    units := units.push (sharedUnit rows ranges)
+  return (units.toList,focused ++ family.synapticRanges.map fun (_,a,b) => (a,b))
 
 theorem shared_source_unit_has_no_control (family : Nat)
     (part : Synapses.CanonicalSource.Delivery.Part) :
