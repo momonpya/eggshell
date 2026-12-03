@@ -2281,6 +2281,20 @@ theorem evidence_search_windows_keep_coordinates (owner : OutcomeEdge) :
       (SearchRank.windows (Persistence.Store.searchText owner)).length := by
   simp [evidenceSearchWindows]
 
+def literalEvidenceFocus (facts : Std.HashMap Value (List (List (List String))))
+    (question : String) (owner : OutcomeEdge) (ranked : List Nat) : QueryLiterals.Focus :=
+  match facts[owner.relation]? with
+  | some rows => QueryLiterals.focusPublished rows question ranked
+  | none => QueryLiterals.focus question (evidenceSearchWindows owner) ranked
+
+theorem published_literal_evidence_focus_exact (facts : Std.HashMap Value (List (List (List String))))
+    (question : String) (owner : OutcomeEdge) (ranked : List Nat)
+    (checked : facts[owner.relation]? = some ((evidenceSearchWindows owner).map QueryLiterals.windowSuffixes)) :
+    literalEvidenceFocus facts question owner ranked =
+      QueryLiterals.focus question (evidenceSearchWindows owner) ranked := by
+  simpa only [literalEvidenceFocus, checked] using
+    QueryLiterals.focus_published_exact (evidenceSearchWindows owner) question ranked
+
 theorem evidence_search_window_is_original_suffix (owner : OutcomeEdge) (index : Nat)
     (window : String)
     (original : (SearchRank.windows (Persistence.Store.searchText owner))[index]? = some window) :
@@ -6689,7 +6703,8 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     (auditSelection : Bool := false) (agreement := false)
     (scope : Option (Std.HashSet Synapses.File) := none)
     (shareOffers : Bool := false) (minimumContextFirst := false)
-    (controlOnly : Bool := false) : Option Handoff :=
+    (controlOnly : Bool := false)
+    (literalSuffixes : Std.HashMap Value (List (List (List String))) := {}) : Option Handoff :=
   let extraction := prepared.val
   let attach := fun selected : Selected => {
     selected with
@@ -6778,8 +6793,8 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
       let first ← slice.members.head?
       let positions := (semanticEvidence.find? (·.1 == first.matched.edge.relation)).map Prod.snd
       let referenced := (referenceEvidence.find? (·.1 == first.matched.edge.relation)).map Prod.snd |>.getD []
-      let hint := QueryLiterals.focus (requestQuestion.getD current)
-        (evidenceSearchWindows first.matched.edge) (sourceContextWindows (positions.getD []) referenced)
+      let hint := literalEvidenceFocus literalSuffixes (requestQuestion.getD current)
+        first.matched.edge (sourceContextWindows (positions.getD []) referenced)
       let windows := hint.windows
       let anchors := hint.anchors
       if !lookupContextAllowed (enforce && requestQuestion.isSome) meaningSelected first.blocks positions then none else do
@@ -6804,8 +6819,8 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     let neighbors := surrounding.filterMap fun source => do
       let positions := (semanticEvidence.find? (·.1 == source.owner.relation)).map Prod.snd
       let referenced := (referenceEvidence.find? (·.1 == source.owner.relation)).map Prod.snd |>.getD []
-      let hint := QueryLiterals.focus (requestQuestion.getD current)
-        (evidenceSearchWindows source.owner) (sourceContextWindows (positions.getD []) referenced)
+      let hint := literalEvidenceFocus literalSuffixes (requestQuestion.getD current)
+        source.owner (sourceContextWindows (positions.getD []) referenced)
       let windows := hint.windows
       let anchors := hint.anchors
       if !lookupContextAllowed (enforce && requestQuestion.isSome) meaningSelected false positions then none else do
@@ -6880,8 +6895,8 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
           let owner ← originals.find? (fun owner => owner.relation == choice.1)
           let positions := (semanticEvidence.find? (·.1 == owner.relation)).map Prod.snd |>.getD []
           let referenced := (referenceEvidence.find? (·.1 == owner.relation)).map Prod.snd |>.getD []
-          let hint := QueryLiterals.focus (requestQuestion.getD current)
-            (evidenceSearchWindows owner) (sourceContextWindows positions referenced)
+          let hint := literalEvidenceFocus literalSuffixes (requestQuestion.getD current)
+            owner (sourceContextWindows positions referenced)
           let ranks := (referenceRanks.find? (·.1 == owner.relation)).map Prod.snd |>.getD []
           let ranges := (referenceRanges.find? (·.1 == owner.relation)).map Prod.snd |>.getD []
           let originalKey := relationKey owner.relation
@@ -7922,6 +7937,34 @@ structure IndexedContext where
   hydration cap. A complete checked order is not a claim of irrelevance. -/
   focusSupport : Option (List Value → List String → String →
     IO (Option (List Nat × List (Nat × List Nat)))) := none
+
+def IndexedContext.readLiteralSuffixes (source : IndexedContext)
+    (owners : Array (Value × AdvisoryPosition)) : IO (Std.HashMap Value (List (List (List String)))) := do
+  if owners.isEmpty then return {}
+  let started ← IO.monoMsNow
+  let cutoff := (source.hookDeadline.map (Deadline.synaptic started)).getD (started+Deadline.maximumSynapticMs)
+  let mut readers := #[]
+  for db in source.synaptic do
+    if (← IO.monoMsNow) ≥ cutoff then break
+    if let some reader ← FocusDirectory.open? db.source then
+      readers := readers.push (db.source, reader)
+  let mut suffixes := {}
+  let mut attempted := 0
+  for (relation, position) in owners do
+    if (← IO.monoMsNow) ≥ cutoff then break
+    if suffixes.contains relation then continue
+    let some (snapshot, reader) := readers.find? (fun (db,_) => db.head.identity == position.frontier.identity)
+      | continue
+    attempted := attempted+1
+    let rows ← try do
+      let header ← Persistence.Store.readOutcomeHeader snapshot position.owner
+      reader.literalRows? position.owner header.work
+      catch _ => pure none
+    if let some rows := rows then suffixes := suffixes.insert relation rows.slots.toList
+  Receipt.observe source.receipt "published-literal-focus" (Json.mkObj [
+    ("owners",toJson suffixes.size),("attempted",toJson attempted),
+    ("elapsedMs",toJson ((← IO.monoMsNow)-started))])
+  return suffixes
 
 /-- Arbitrary saved hints leave every pass of the actual discovery interpreter
 and its final view unchanged. The IO observer is shared by both executions;
@@ -9608,6 +9651,10 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let referenceRanges := referenced.map fun (owner,_,_,_,ranges) => (owner,ranges)
   let appended := source.synaptic.foldl (fun known db =>
     known.insert db.source.head.identity db.appendedOwners) ({} : Std.HashMap String (Std.HashSet Nat))
+  let useLiteralSuffixes ← pure (recommendation && evidence.isNone && !enforce &&
+      !(QueryLiterals.query (meaningQuery.getD current)).isEmpty &&
+      (← IO.getEnv "EGGSHELL_PREPARED_LITERAL_FOCUS") == some "1")
+  let mut literalOwners := #[]
   let mut synapticOwners := #[]
   let mut recentOwners := #[]
   for item in focusDomain do
@@ -9619,6 +9666,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       synapticOwners := synapticOwners.push original
       if (appended.getD original.database {}).contains position.owner then
         recentOwners := recentOwners.push original
+      if useLiteralSuffixes then literalOwners := literalOwners.push (item.owner.relation,position)
   let synaptic ← if recommendation && evidence.isNone then do
     let now ← IO.monoMsNow
     let deadline := (source.hookDeadline.map (Deadline.synaptic now)).getD (now+500)
@@ -9797,6 +9845,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let minimumContextFirst := (← IO.getEnv "EGGSHELL_MINIMUM_CONTEXT_FIRST") == some "1"
   let fastControlProbe := (← IO.getEnv "EGGSHELL_SKIP_ADVISORY_CONTROL_PROBE") != some "0"
   let agreement := mode == some "1" || scope.any (fun files => !files.isEmpty)
+  let literalSuffixes ← source.readLiteralSuffixes literalOwners
   let renderWith := fun controlOnly chars byteBudget =>
     renderAutomatic staged chars current delivered enforce stagedVisible discovery
     ⟨extraction, rfl⟩
@@ -9828,6 +9877,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (shareOffers := shareOffers)
     (minimumContextFirst := minimumContextFirst)
     (controlOnly := controlOnly)
+    (literalSuffixes := literalSuffixes)
   let render := renderWith false
   let answers := (synapticRoots nominationRanking nominatedOwners).map fun (owner,_) => relationKey owner
   let advisoryOnly := recommendation && evidence.isNone && !enforce &&

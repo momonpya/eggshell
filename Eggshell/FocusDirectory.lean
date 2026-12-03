@@ -2,13 +2,18 @@ module
 
 public import Eggshell.PreparedRoot
 public import tools.FocusWindows
+public import tools.QueryLiterals
 
 @[expose] public section
 namespace Eggshell.FocusDirectory
 open Lean DB Persistence.Store
 
 def implementation : String :=
-  Sha256.hex ((include_str "FocusDirectory.lean").toUTF8 ++ Plugin.focusWindowContract.toUTF8)
+  Sha256.hex ((include_str "FocusDirectory.lean").toUTF8 ++ Plugin.focusWindowContract.toUTF8 ++
+    (include_str "../tools/QueryLiterals.lean").toUTF8 ++
+    (include_str "../tools/IdentifierParts.lean").toUTF8 ++
+    (include_str "../tools/RetrievalCategories.lean").toUTF8 ++
+    (include_str "SearchUnicode.lean").toUTF8)
 
 def folder (source : Snapshot) (storage : Sidecar.Storage) : IO System.FilePath := do
   return (← Sidecar.locate source storage).indexes / "focus-windows" / implementation
@@ -21,6 +26,14 @@ structure Position where
   work : Nat
   index : Nat
   key : String
+  suffixes : List (List String)
+
+structure LiteralRows where
+  work : Nat
+  slots : Array (List (List String))
+  deriving ToJson, FromJson
+
+def maxLiteralBytes : Nat := 1024*1024
 
 def packedCodec : Wire.Codec (Nat × List UInt8) := Wire.natural.product Wire.blob
 
@@ -108,6 +121,18 @@ def Reader.keys? (reader : Reader) (owner work : Nat) : IO (Option (List String)
   unless tail.isEmpty && originalWork == work do return none
   return (unpack originalWork bytes).map Prod.snd
 
+def Reader.literalRows? (reader : Reader) (owner work : Nat) : IO (Option LiteralRows) := do
+  if reader.changed.contains owner then return none
+  let index := reader.table.index
+  let some rawSize ← index.get (key "literal-focus" owner) | return none
+  let size ← IO.ofExcept (payloadSize (some rawSize))
+  unless 0 < size && size ≤ maxLiteralBytes do return none
+  let bytes ← readChunks index index.get "literal-focus" owner
+  let some text := String.fromUTF8? bytes | throw (IO.userError "invalid focus literals")
+  let rows ← IO.ofExcept (Json.parse text >>= fromJson? (α := LiteralRows))
+  unless rows.work == work && !rows.slots.isEmpty do return none
+  return some rows
+
 /-- Consume the exact per-position keys computed by the numerical warm
 planner. The caller already owns the DB's preparation claim. -/
 def publish (source : Snapshot) (storage : Sidecar.Storage) (basis : Option PageMap.Head)
@@ -117,12 +142,13 @@ def publish (source : Snapshot) (storage : Sidecar.Storage) (basis : Option Page
     if old.manifest.source == source.head then return ← PreparedRoot.publish source old.index
     if old.manifest.source.revision > source.head.revision then return
   PreparedRoot.requireSource source
-  let mut rows : Std.TreeMap Nat (Nat × Array String) := {}
+  let mut rows : Std.TreeMap Nat (Array String × LiteralRows) := {}
   for position in positions do
-    let (work, keys) := rows.getD position.owner (position.work, #[])
-    unless work == position.work && keys.size == position.index do
+    let (keys, literals) := rows.getD position.owner (#[], ⟨position.work,#[]⟩)
+    unless literals.work == position.work && keys.size == position.index do
       throw (IO.userError "focus producer changed original window order")
-    rows := rows.insert position.owner (work, keys.push position.key)
+    rows := rows.insert position.owner
+      (keys.push position.key, { literals with slots := literals.slots.push position.suffixes })
   let count ← getNat source.get "candidates"
   let sidecar ← Sidecar.locate source storage
   let parent ← Sidecar.childDirectory sidecar.indexes "focus-windows"
@@ -145,14 +171,19 @@ def publish (source : Snapshot) (storage : Sidecar.Storage) (basis : Option Page
           let size ← IO.ofExcept (payloadSize (some raw))
           if size > 0 then
             touched := touched + 1
-            if !rows.contains owner then putNat writer (key "focus" owner) 0
+            if !rows.contains owner then
+              putNat writer (key "focus" owner) 0
+              putNat writer (key "literal-focus" owner) 0
       unless touched ≤ old.manifest.candidates && old.manifest.candidates - touched + rows.size == count do
         throw (IO.userError "focus source delta did not cover its original candidates")
     else
       unless rows.size == count do throw (IO.userError "incomplete focus source directory")
       writer.root.set none
-    for (owner, work, keys) in rows.toList do
-      putChunks writer "focus" owner (← IO.ofExcept (pack work keys))
+    for (owner, keys, literals) in rows.toList do
+      putChunks writer "focus" owner (← IO.ofExcept (pack literals.work keys))
+      let raw := (toJson literals).compress.toUTF8
+      if raw.size ≤ maxLiteralBytes then putChunks writer "literal-focus" owner raw
+      else putNat writer (key "literal-focus" owner) 0
     let binding : Manifest := ⟨source.head, count⟩
     writer.put "manifest" (some (toJson binding).compress.toUTF8)
   PreparedRoot.publish source {index with head}
