@@ -1,0 +1,145 @@
+{
+  "inputRevision": 145,
+  "inputRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+  "answerModelCalls": 0,
+  "adopted": false,
+  "localReadClients": 9,
+  "localWriteClients": 1,
+  "projects": 1,
+  "hosts": 1,
+  "memoryCutoffKiB": 4358524,
+  "control": {
+    "peakKiB": 4518448,
+    "stop": "RSS or macOS pressure",
+    "sourceRevision": 145
+  },
+  "sharedReaders": {
+    "runtimeSha256": "c73071d2c6cf578784cf51742e86cf2f44185d4c8dedee54c644382b84120975",
+    "peakKiB": 4023216,
+    "waveMs": 26040,
+    "writeRejectedBy": "reused fixture session/turn/tool occurrence already bound to another original",
+    "delivered": 57,
+    "eligible": 57,
+    "readers": [
+      {
+        "client": 0,
+        "topic": 1,
+        "existingChat": true,
+        "elapsedMs": 19420,
+        "bodySha256": "e4d50cebd4a1652b0d73c762d039b28a31c79fb84e2d2af93496a2e3ace3362c",
+        "delivered": 5,
+        "eligible": 5
+      },
+      {
+        "client": 1,
+        "topic": 2,
+        "existingChat": false,
+        "elapsedMs": 19221,
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+        "delivered": 7,
+        "eligible": 7
+      },
+      {
+        "client": 2,
+        "topic": 3,
+        "existingChat": false,
+        "elapsedMs": 26038,
+        "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+        "delivered": 7,
+        "eligible": 7
+      },
+      {
+        "client": 3,
+        "topic": 1,
+        "existingChat": false,
+        "elapsedMs": 19533,
+        "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+        "delivered": 5,
+        "eligible": 5
+      },
+      {
+        "client": 4,
+        "topic": 2,
+        "existingChat": false,
+        "elapsedMs": 18194,
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+        "delivered": 7,
+        "eligible": 7
+      },
+      {
+        "client": 5,
+        "topic": 3,
+        "existingChat": false,
+        "elapsedMs": 23504,
+        "bodySha256": "3cfcfb398a84cc4247e167f0294ea2983e06fd31cb2f603bd2d4732e99daccbf",
+        "delivered": 7,
+        "eligible": 7
+      },
+      {
+        "client": 6,
+        "topic": 1,
+        "existingChat": false,
+        "elapsedMs": 19566,
+        "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+        "delivered": 5,
+        "eligible": 5
+      },
+      {
+        "client": 7,
+        "topic": 2,
+        "existingChat": false,
+        "elapsedMs": 16022,
+        "bodySha256": "d5d2c3ec1538258e0630527a3b7f4b41e2783341f147a8cf9e672565767c288c",
+        "delivered": 7,
+        "eligible": 7
+      },
+      {
+        "client": 8,
+        "topic": 3,
+        "existingChat": false,
+        "elapsedMs": 25782,
+        "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+        "delivered": 7,
+        "eligible": 7
+      }
+    ]
+  },
+  "uniqueWriter": {
+    "runtimeSha256": "c73071d2c6cf578784cf51742e86cf2f44185d4c8dedee54c644382b84120975",
+    "harnessSha256": "acbfce46810d202f4202f62b9e3132f6f23334c8c053b02de008dd3cda137d33",
+    "peakKiB": 4361216,
+    "stop": "RSS or macOS pressure",
+    "postReplyMs": 590,
+    "durableRevision": 146,
+    "durableRoot": "559595b0a374df0ea826bbf74cf8a045b1cf7ed2c94fd4d61cf9ad410e08be84"
+  },
+  "restart": {
+    "checkpointObservedSeconds": 12,
+    "peakKiB": 1554672,
+    "operationPendingOwners": 0,
+    "discoveryValid": 3271,
+    "focusValid": 3264,
+    "readOnlyReplyMs": 11992,
+    "trace": {
+      "lexicalMs": 0,
+      "route": "configured",
+      "semantic": "completed",
+      "semanticMs": 11866,
+      "warmMs": 0,
+      "warmRequests": 0
+    },
+    "audit": {
+      "bodySha256": "5838b647878794a9f0bdf5e1bc2f465b11d0dab139213ae667b49b1855bbc682",
+      "fileFingerprint": "436b8c5cd0321fdfeb92db6ed3cc23f32f39eb3415b13bbcbd545339a5644e5a",
+      "owner": "v12818965727853599297",
+      "revision": 146,
+      "verifiedLines": [
+        2,
+        3
+      ],
+      "work": "v16667665670951146455"
+    },
+    "orphanPublisherWithoutEndpoint": true,
+    "ownedProcessTerminated": true
+  }
+}

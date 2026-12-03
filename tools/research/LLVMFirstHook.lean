@@ -195,17 +195,27 @@ private def context (reply : Json) : String :=
 private structure TrafficWriter where
   process : IO.Process.SpawnArgs
   workspace : FilePath
+  session : String
   file : File
   tool : Plugin.ToolEvent
   fields : List (String × Json)
+  optionParts : List String
+  query : String
+  originalLine : String
 
 /-- Use a real shell read from a writer checkout distinct from the readers.
 Only the native hooks may add its observation to the writable copy. -/
 private def stageWriter (root exe installation privateDir db : FilePath) : IO TrafficWriter := do
   let writer := root / "writer"
   IO.FS.createDir writer
-  let source := "int incremental_example() {\n  if (OPT_team_sample) {\n    return 7341;\n  }\n  return 0;\n}\n"
-  let path := "IncrementalFixture.cpp"
+  let optionParts := ["concurrent","publication"]
+  let optionName := "OPT_" ++ "_".intercalate optionParts
+  let originalLine := "    return 9617;"
+  let source := "int publication_example() {\n  if (" ++ optionName ++ ") {\n" ++
+    originalLine ++ "\n  }\n  return 0;\n}\n"
+  let path := "ConcurrentPublication.cpp"
+  let query := s!"What does -{"-".intercalate optionParts} return in {path}? Use the checked source."
+  let session := "llvm-writer-" ++ Sha256.hex writer.toString.toUTF8
   IO.FS.writeFile (writer / path) source
   let profile := "default = \"work\"\n[eggs]\nproject = " ++ (toJson db.toString).compress ++
     "\n[profiles.work]\nread = [\"project\"]\nwrite = \"project\"\n"
@@ -213,7 +223,7 @@ private def stageWriter (root exe installation privateDir db : FilePath) : IO Tr
   let input := Json.mkObj [("cmd",toJson ("cat " ++ path))]
   let fields := [("tool_name",toJson "functions.exec_command"),("tool_use_id",toJson "traffic-original"),
     ("tool_input",input)]
-  let call := nativeHook process writer.toString "llvm-writer" writer
+  let call := nativeHook process writer.toString session writer
   discard <| call "SessionStart" []
   discard <| call "UserPromptSubmit" [("prompt",toJson "Record a newly observed option in the writer checkout.")]
   let (pre,_) ← call "PreToolUse" fields
@@ -227,8 +237,8 @@ private def stageWriter (root exe installation privateDir db : FilePath) : IO Tr
     useId := "traffic-original"
     input := input.compress
     response := response.compress }
-  return ⟨process,writer,⟨path,ObservedSourceImage.fingerprint source.toUTF8,source.utf8ByteSize⟩,
-    tool,fields ++ [("tool_response",response)]⟩
+  return ⟨process,writer,session,⟨path,ObservedSourceImage.fingerprint source.toUTF8,source.utf8ByteSize⟩,
+    tool,fields ++ [("tool_response",response)],optionParts,query,originalLine⟩
 
 private def waitForView (db : FilePath) (deadline : Nat)
     (accept : DB.PageMap.Snapshot → IO Bool) : IO (Option DB.PageMap.Snapshot) := do
@@ -242,7 +252,7 @@ private def waitForView (db : FilePath) (deadline : Nat)
 private def publishTraffic (writer : TrafficWriter) (db installation : FilePath) (previous : DB.PageMap.Head) :
     IO Json := do
   let start ← IO.monoMsNow
-  let call := nativeHook writer.process writer.workspace.toString "llvm-writer" writer.workspace
+  let call := nativeHook writer.process writer.workspace.toString writer.session writer.workspace
   let (post,postMs) ← call "PostToolUse" writer.fields
   let publication ← waitForView db (start+30000) fun latest => do
     if latest.head.revision ≤ previous.revision then return false
@@ -259,7 +269,7 @@ private def publishTraffic (writer : TrafficWriter) (db installation : FilePath)
     let some command ← MiniLM.command installation | throw (IO.userError "missing project numerical provider")
     ready ← waitForView db (observed+150000) fun latest => do
       let some operations ← ObservedOperationCache.openAt? latest .database | return false
-      let hits ← ObservedOperationCache.optionBlocks operations.index writer.file ["team","sample"] 64
+      let hits ← ObservedOperationCache.optionBlocks operations.index writer.file writer.optionParts 64
         ((← IO.monoMsNow)+1000)
       if !hits.any (fun hit => hit.first == 2 && hit.last == 3) then return false
       let target : Plugin.IndexTarget := ⟨DB.Sidecar.Owner.ofSnapshot saved,command,.database⟩
@@ -273,21 +283,21 @@ private def publishTraffic (writer : TrafficWriter) (db installation : FilePath)
   IO.FS.writeFile (writer.workspace / "publication.json") report.compress
   return report
 
-private def readNewOriginal (process : IO.Process.SpawnArgs) (writer : TrafficWriter)
+private def readNewOriginal (exe installation db : FilePath) (writer : TrafficWriter)
     (privateDir : FilePath) : IO Json := do
-  let client := {process with cwd := some writer.workspace}
   let cell := writer.workspace / "observer"
   IO.FS.createDir cell
-  let session := "llvm-new-original"
+  let client ← hookProcess cell exe installation privateDir db writer.workspace.toString
+  let session := writer.session ++ "-reader"
   let call := nativeHook client writer.workspace.toString session cell
   discard <| call "SessionStart" []
   try
     let (reply,ms) ← call "UserPromptSubmit"
-      [("prompt",toJson "What does -team-sample return in IncrementalFixture.cpp? Use the checked source.")]
+      [("prompt",toJson writer.query)]
     let trace ← checkedTrace privateDir session reply
     let body := context reply
     return Json.mkObj [("elapsedMs",toJson ms),("trace",trace),("bodySha256",toJson (Sha256.hex body.toUTF8)),
-      ("originalLineVisible",toJson (body.contains "    return 7341;"))]
+      ("originalLineVisible",toJson (body.contains writer.originalLine))]
   finally discard <| call "SessionEnd" []
 
 /-- Measure simultaneous first prompts from separate chats at the same warm
@@ -409,7 +419,7 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
     IO.FS.writeFile (root / "readers.json") readers.compress
     let published ← writerTask.mapM fun task => do IO.ofExcept (← IO.wait task)
     let followUp ← if published.any (fun report => report.getObjValD "prepared" != Json.null) then
-      (← stagedWriter.get).mapM fun writer => readNewOriginal process writer privateDir
+      (← stagedWriter.get).mapM fun writer => readNewOriginal exe installation db writer privateDir
       else pure none
     let current ← DB.PageMap.pin db
     if mixed then
@@ -428,7 +438,7 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
       for (session,cell) in sessions do
         discard <| nativeHook process workspace session cell "SessionEnd" []
       for writer in (← stagedWriter.get).toList do
-        discard <| nativeHook writer.process writer.workspace.toString "llvm-writer" writer.workspace "SessionEnd" []
+        discard <| nativeHook writer.process writer.workspace.toString writer.session writer.workspace "SessionEnd" []
     finally shutdown process
 
 private def copyDirectory (source destination : FilePath) : IO Unit := do

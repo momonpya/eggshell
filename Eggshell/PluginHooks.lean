@@ -224,13 +224,15 @@ def flushDeferred (session : String) (deadline : Nat)
       -- Only native observation or a separate delivery ACK may add such claims.
   catch error => IO.eprintln s!"Eggshell retained queued work: {error}"
 
-/-- An automatic reader may borrow the same checked project views opened by
-discovery and focus. Pending local tickets, journal events or repair debt still
-belong to the reader. The project target here is only used for readiness reads. -/
+/-- An automatic reader may borrow the checked project views used by search.
+Native journal targets are drained independently of the numerical index, so a
+private journal checkpoint does not decide whether a project view is reusable.
+Pending index tickets and repair debt still require their own maintenance. -/
 def readerPrepared (snapshot : DB.PageMap.Snapshot) (target : IndexTarget) (hasTickets : Bool) : IO Bool := do
   if hasTickets || target.storage != .user || target.owner != DB.Sidecar.Owner.ofSnapshot snapshot then return false
   try
-    if ← Synapses.Journal.required snapshot .user then return false
+    if (← IO.getEnv "EGGSHELL_BORROW_PROJECT_WITH_JOURNAL") != some "1" &&
+        (← Synapses.Journal.required snapshot .user) then return false
     if ← Synapses.Build.required snapshot .database then return false
     if (← indexWorkspace? target).isSome && (← Synapses.ObservedOperationCache.shared? snapshot).isNone then
       return false
