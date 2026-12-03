@@ -216,7 +216,6 @@ private def measureDelta (db : System.FilePath) : IO Unit := do
 def main (args : List String) : IO Unit := do
   if let ["--wide",path] := args then return ← wideRows (.mk path)
   if let ["--compare",db,oldRows] := args then return ← compareRows (.mk db) (.mk oldRows)
-  if let ["--cache-delta",path] := args then return ← cacheDelta (.mk path)
   if let ["--measure-delta",path] := args then return ← measureDelta (.mk path)
   let [path] := args | throw (IO.userError "source_block_publication_tests NEW-DIRECTORY")
   let directory := System.FilePath.mk path
@@ -264,4 +263,5 @@ def main (args : List String) : IO Unit := do
     "stale-base rebuild"
   require ((← Blocks.open? directory "different" root).isNone) "foreign project"
   pagedRows (directory / "rows") a b
+  cacheDelta (directory / "cache-delta.egg")
   IO.println "Source block publication, exact range lookup, delta and pinned reader checks passed."
