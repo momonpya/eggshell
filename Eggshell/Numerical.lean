@@ -45,10 +45,9 @@ def keep (config : Config) : IO Keeper := do
   claim handle false ((← IO.monoMsNow)+10000)
   return ⟨config,handle⟩
 
-abbrev Service := IO.Process.Child {stdin := .null,stdout := .null,stderr := .inherit}
 abbrev Kernel := IO.Process.Child {stdin := .piped,stdout := .piped,stderr := .inherit}
 
-initialize ownedServices : IO.Ref (Array Service) ← IO.mkRef #[]
+initialize ownedServices : IO.Ref (Array DetachedChild) ← IO.mkRef #[]
 
 /-- A process that has exited may remain visible until its parent reaps it.
 Such a process cannot own a live service or model. -/
@@ -104,10 +103,8 @@ def resolve (config : Config) : IO Endpoint := do
         return endpoint
       reapService endpoint.pid
       IO.FS.removeFile (root / "endpoint.json")
-    let child ← IO.Process.spawn {
-      cmd := (← IO.appPath).toString
-      args := #["codex-numerical-daemon",config.model,config.models.toString,config.python.toString]
-      stdin := .null,stdout := .null,stderr := .inherit,setsid := true}
+    let child ← spawnDetached (← IO.appPath).toString
+      #["codex-numerical-daemon",config.model,config.models.toString,config.python.toString]
     ownedServices.modify (·.push child)
     let deadline := (← IO.monoMsNow)+10000
     repeat

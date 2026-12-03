@@ -32,11 +32,7 @@ def resolve : IO Daemon.Endpoint := do
           unless (← IO.monoMsNow) < deadline do throw (IO.userError "old publisher did not release its ownership")
           IO.sleep 5
       else removeIfExists (root / "endpoint.json")
-    -- A detached publisher must not retain a pipe owned by a foreground
-    -- command. Startup and publication status are returned over the socket.
-    let child ← IO.Process.spawn {
-      cmd := (← IO.appPath).toString,args := #["codex-publication-daemon"]
-      stdin := .null,stdout := .null,stderr := .null,setsid := true }
+    let child ← Daemon.spawnDetached (← IO.appPath).toString #["codex-publication-daemon"]
     let deadline := (← IO.monoMsNow)+10000
     repeat
       unless (← child.tryWait).isNone do throw (IO.userError "publisher exited during startup")

@@ -13,6 +13,13 @@ open Lean Std Async TCP
 def maxFrameBytes : Nat := 8 * 1024 * 1024
 def startupAttempts : Nat := 80
 
+abbrev DetachedChild := IO.Process.Child {stdin := .null, stdout := .null, stderr := .null}
+
+/-- Socket services can outlive the launcher. Inheriting any descriptor
+couples that lifetime to the launcher's caller and can delay EOF indefinitely. -/
+def spawnDetached (cmd : String) (args : Array String) : IO DetachedChild :=
+  IO.Process.spawn {cmd, args, stdin := .null, stdout := .null, stderr := .null, setsid := true}
+
 structure Endpoint where
   session : String := ""
   pid : Nat := 0

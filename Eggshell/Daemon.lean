@@ -143,14 +143,7 @@ def loadEndpoint (session : String) : IO Endpoint := do
 
 def spawn (session : String) : IO Unit := do
   let executable ← daemonExecutable
-  let _ ← IO.Process.spawn {
-    cmd := executable.toString
-    args := #["codex-daemon", session]
-    stdin := .null
-    stdout := .null
-    stderr := .null
-    setsid := true
-  }
+  let _ ← spawnDetached executable.toString #["codex-daemon", session]
   pure ()
 
 def readyEndpoint (session : String) : IO Endpoint := do

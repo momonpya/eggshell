@@ -272,7 +272,7 @@ def deadlineTest (f : Fixture) : IO Unit := do
   let _ ← f.hook "SessionStart" "deadline"
   let marker := f.root / "expired-provider-pids"
   let config := f.root / "expired.toml"
-  let command := toJson [f.helper.toString, "hung-provider", marker.toString]
+  let command := toJson [f.helper.toString, "keyed-search-provider", marker.toString]
   IO.FS.writeFile config ((← IO.FS.readFile f.config).replace "semantic_matcher = false" ("semantic_matcher = " ++ command.compress))
   let endpoint ← f.endpoint "deadline"
   let clock ← Daemon.exchange endpoint "ping" .null
@@ -283,8 +283,9 @@ def deadlineTest (f : Fixture) : IO Unit := do
     ("_eggshell_deadline", toJson (peer + 800)),
     ("_eggshell_receipt", .str (String.ofList (List.replicate 64 'a')))])
   require ((← IO.monoMsNow) - start < 2000) "expired search exceeded its transport deadline"
-  require (← marker.pathExists) "deadline fixture never started"
   let parsed ← IO.ofExcept (Json.parse output)
+  require (← marker.pathExists)
+    s!"deadline fixture never started: {parsed.getObjValD "systemMessage"}"
   let context := parsed.getObjValD "hookSpecificOutput" |>.getObjValD "additionalContext"
   require (context.compress.contains "Clock result for retrieval" &&
       (parsed.getObjValD "systemMessage").compress.contains "timed out" &&
@@ -305,7 +306,7 @@ def hungSearchTest (f : Fixture) : IO Unit := do
   f.saved "Clock investigation completed"
   let marker := f.root / "provider-pids"
   let config := f.root / "slow.toml"
-  let command := toJson [f.helper.toString, "hung-provider", marker.toString]
+  let command := toJson [f.helper.toString, "keyed-search-provider", marker.toString]
   IO.FS.writeFile config ((← IO.FS.readFile f.config).replace "semantic_matcher = false" ("semantic_matcher = " ++ command.compress))
   let task ← IO.asTask (IO.Process.output {
     cmd := f.binary.toString
@@ -357,14 +358,17 @@ def withFixture (test : Fixture → IO Unit) : IO Unit := do
     -- its endpoint and stopped writing. Wait for process exit before traversing
     -- the fixture tree; otherwise removeDirAll can race daemon.json removal.
     for pid in managers do
-      awaitCondition (do
-        let result ← IO.Process.output { cmd := "ps", args := #["-o", "stat=", "-p", toString pid] }
-        let status := result.stdout.trimAscii.toString
-        return status.isEmpty || status.startsWith "Z") "fixture manager shutdown"
+      awaitCondition (not <$> Numerical.alive pid) "fixture manager shutdown"
+    let publisher := root / "data" / "publisher" / "endpoint.json"
+    if ← publisher.pathExists then
+      let endpoint ← IO.ofExcept (fromJson? (← readObject publisher) : Except String Daemon.Endpoint)
+      let _ ← Daemon.exchange endpoint "shutdown" .null (budget := 5000)
+      awaitCondition (not <$> Numerical.alive endpoint.pid) "fixture publisher shutdown"
     IO.FS.removeDirAll root
 
 def main (args : List String) : IO UInt32 := do
   match args with
+  | ["deadline"] => withFixture deadlineTest *> pure 0
   | ["output-extent"] =>
       withFixture (outputExtentTest false)
       withFixture (outputExtentTest true)
@@ -375,7 +379,7 @@ def main (args : List String) : IO UInt32 := do
         IO.sleep 60000
       pure 0
   | ["sleep"] => IO.sleep 60000 *> pure 0
-  | ["hung-provider", marker] =>
+  | ["keyed-search-provider", marker] =>
       let _ ← (← IO.getStdin).getLine
       let child ← IO.Process.spawn { cmd := (← IO.appPath).toString, args := #["sleep"] }
       IO.FS.writeFile (.mk marker) (toJson [(← IO.Process.getPID).toNat, child.pid.toNat]).compress
