@@ -6290,6 +6290,74 @@ def finishOffered (families : List Family) (units : Array UnitPlan) (chosen : Li
     count := count/2
   return base
 
+def sharedCitationShown (shown : Std.HashSet Synapses.CanonicalSource.Key)
+    (source : Synapses.Range) : Bool :=
+  match source.file? with
+  | none => false
+  | some file => source.first ≤ source.last && source.last-source.first < shown.size &&
+    (List.range (source.last-source.first+1)).all fun offset => shown.contains ⟨file,source.first+offset⟩
+
+/-- Complete a citation already represented in the fitted packet using its
+checked shared-source offers. The new rows use the same immutable file keys
+as the fitted rows. Reusing the member index avoids a second offer scan. -/
+def finishSharedCitations (units : Array UnitPlan) (p : SharedCoverage.Problem)
+    (candidates : Std.HashMap Synapses.Range (List (Fin units.size)))
+    (bundles : Array Synapses.Bundles.Projected) (chosen : List Nat)
+    (base : List TransportSlice) (space : Nat × Nat)
+    (fits : List TransportSlice → Bool) : List TransportSlice := Id.run do
+  if space.1 == 0 || space.2 == 0 then return base
+  let some original := base.findSome? (·.shared) | return base
+  let shown := original.rows.foldl (fun keys row => keys.insert row.key) ({} : Std.HashSet _)
+  let mut seen := shown
+  let mut visited : Std.HashSet Synapses.Range := {}
+  let mut known := chosen.foldl (fun known index =>
+    ((p.offers[index]?).map (·.closure) |>.getD []).foldl Std.HashSet.insert known) ({} : Std.HashSet _)
+  let mut added : Array Synapses.CanonicalSource.StoredRow := #[]
+  let mut left := space
+  for bundle in bundles do
+    let .quoted _ := bundle.demand.reason | continue
+    if !bundle.members.any (fun member => sharedCitationShown shown member.source) then continue
+    for member in bundle.members do
+      if sharedCitationShown seen member.source || visited.contains member.source then continue
+      visited := visited.insert member.source
+      let choices := candidates[member.source]?.getD []
+      let best := choices.foldl (fun best index =>
+        if units[index].slice.shared.isNone then best else
+        match best with
+        | none => some index
+        | some previous => if unitCharge p known index.val < unitCharge p known previous.val then
+            some index else best) none
+      let some index := best | continue
+      let some part := units[index].slice.shared | continue
+      let fresh := part.rows.filter fun row => !seen.contains row.key
+      if fresh.isEmpty then continue
+      let payload := ({rows := fresh} : Synapses.CanonicalSource.Delivery.Part).render
+      let charge := (payload.length,payload.utf8ByteSize)
+      if charge.1 > left.1 || charge.2 > left.2 then continue
+      left := (left.1-charge.1,left.2-charge.2)
+      seen := fresh.foldl (fun seen row => seen.insert row.key) seen
+      known := ((p.offers[index.val]?).map (·.closure) |>.getD []).foldl Std.HashSet.insert known
+      added := added ++ fresh
+  if added.isEmpty then return base
+  let .ok merged := Synapses.CanonicalSource.Delivery.merge (original.rows ++ added) | return base
+  let next := {original with rows := merged}
+  let packet := base.map fun slice => if slice.shared.isSome then
+    {slice with shared := some next,text := next.render,keys := next.keys} else slice
+  return if fits packet then packet else base
+
+def finishFitted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
+    (families : List Family) (units : Array UnitPlan) (p : SharedCoverage.Problem)
+    (candidates : Std.HashMap Synapses.Range (List (Fin units.size)))
+    (bundles : Array Synapses.Bundles.Projected) (chosen : List Nat)
+    (mandatory selected : List TransportSlice) : List TransportSlice :=
+  let spent := cost (mandatory ++ selected)
+  let fits := fun proposed =>
+    let charge := cost (mandatory ++ proposed)
+    charge.1 ≤ ceiling.1 && charge.2 ≤ ceiling.2
+  let selected := finishOffered families units chosen selected (ceiling.1-spent.1,ceiling.2-spent.2) fits
+  let spent := cost (mandatory ++ selected)
+  finishSharedCitations units p candidates bundles chosen selected (ceiling.1-spent.1,ceiling.2-spent.2) fits
+
 def prepareOffers (families : List Family) : List (Family × List UnitPlan) :=
   (families.map Family.contextualOutputs).zipIdx.map fun (family,index) =>
     (family,(prepare index family).1)
@@ -6364,11 +6432,7 @@ def fit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
     let chosen ← SharedCoverage.choose? compiled
     let expanded := (ClosedCoverage.expand p recipes chosen.selected).map (·.val) |>.eraseDups
     let selected ← materialize units.toArray expanded
-    let baseline := mandatory ++ selected
-    let spent := cost baseline
-    let selected := finishOffered families units.toArray expanded selected (ceiling.1-spent.1,ceiling.2-spent.2) fun proposed =>
-      let charge := cost (mandatory ++ proposed)
-      charge.1 ≤ ceiling.1 && charge.2 ≤ ceiling.2
+    let selected := finishFitted ceiling cost families units.toArray p candidates bundles expanded mandatory selected
     let result := mandatory ++ selected
     if fits : (cost result).1 ≤ ceiling.1 ∧ (cost result).2 ≤ ceiling.2 then
       some ⟨result,fits.1,fits.2,⟨selected,rfl⟩⟩
@@ -6420,11 +6484,7 @@ def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat
     let chosen ← SharedCoverage.Deferred.VerifiedWinner.choose? compiled
     let expanded := (ClosedCoverage.expand p recipes chosen.selected).map (·.val) |>.eraseDups
     let selected ← materialize unitArray expanded
-    let baseline := mandatory ++ selected
-    let spent := cost baseline
-    let selected := finishOffered families units.toArray expanded selected (ceiling.1-spent.1,ceiling.2-spent.2) fun proposed =>
-      let charge := cost (mandatory ++ proposed)
-      charge.1 ≤ ceiling.1 && charge.2 ≤ ceiling.2
+    let selected := finishFitted ceiling cost families unitArray p candidates bundles expanded mandatory selected
     let result := mandatory ++ selected
     if fits : (cost result).1 ≤ ceiling.1 ∧ (cost result).2 ≤ ceiling.2 then
       some ⟨result,fits.1,fits.2,⟨selected,rfl⟩⟩

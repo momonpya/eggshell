@@ -1,0 +1,87 @@
+{
+  "adoption": "rejected",
+  "reason": "Shared citation completion delivered more bytes and the quoted predicate prefix, but its complete original span was still missing.",
+  "controlCommit": "b9de0594",
+  "topic": 1,
+  "sourceRevision": 145,
+  "llvmCommit": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+  "harnessSha256": "89bce584b2d4ab8afa8c06ce2cc4aa080ebeb600521ee29b2c81b4419a4a8b57",
+  "modelCalls": 0,
+  "clients": 1,
+  "control": {
+    "answerModelCalls": 0,
+    "bodySha256": "3f5120965327c80dc192dfba13f1db04d19c3dccfd51e0cf586a722cf0bbd12d",
+    "bytes": 89110,
+    "coverage": {
+      "delivered": 4,
+      "eligible": 5,
+      "initiallyUnavailable": [],
+      "missing": [
+        [
+          "input-language-predicate"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "elapsedMs": 7786,
+    "handoffChars": 120000,
+    "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+    "rep": "0",
+    "runtimeSha256": "e88ef480a11b3d1d2001ffff34cbabda00c5f1011335fa24915a4755497b6887",
+    "semantic": "completed",
+    "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+    "storageInspectionOnly": true,
+    "topic": 1,
+    "warmRequests": 0,
+    "withinDeadline": true
+  },
+  "candidate": {
+    "answerModelCalls": 0,
+    "bodySha256": "71efdc89b559dd1176d961b610e9b1b04ccc41bb12749c4ce0515c27e6e31b1a",
+    "bytes": 105394,
+    "coverage": {
+      "delivered": 4,
+      "eligible": 5,
+      "initiallyUnavailable": [],
+      "missing": [
+        [
+          "input-language-predicate"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "elapsedMs": 8095,
+    "handoffChars": 120000,
+    "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+    "rep": "0",
+    "runtimeSha256": "a8752b7b2fa1aecb0fe2be4d169330aa5ad5f3524e99b97135b290aea3e519e7",
+    "semantic": "completed",
+    "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+    "storageInspectionOnly": true,
+    "topic": 1,
+    "warmRequests": 0,
+    "withinDeadline": true
+  },
+  "predicate": {
+    "file": "clang/lib/Driver/Driver.cpp",
+    "offered": [
+      115,
+      142
+    ],
+    "required": [
+      128,
+      137
+    ],
+    "quoted": [
+      128,
+      135
+    ],
+    "controlRendered": [],
+    "candidateRendered": [
+      128,
+      136
+    ]
+  }
+}
