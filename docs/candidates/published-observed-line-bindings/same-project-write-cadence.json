@@ -1,0 +1,337 @@
+{
+  "workload": {
+    "runtimeCommit": "abcc2c459c62fcf911a12c36cb540a09d4af31e8",
+    "runtimeSha256": "b847bdfb47fd68c9264a313e0d8d06b58a579681949faeb61b59eb8a2e8090e9",
+    "harnessSha256": "d6a63c2275af46eee84306455a4dc4e04687dbbefd6f8673b73fe18278da2ce0",
+    "sourceRevision": 145,
+    "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+    "promptSha256": [
+      "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147"
+    ],
+    "initialWarmWindows": 3417,
+    "machine": "Mac16,10",
+    "hostMemoryBytes": 17179869184,
+    "logicalCpus": 10,
+    "oneHost": true,
+    "oneProject": true,
+    "sourceWriters": 6,
+    "queryReaders": 4,
+    "rounds": 28,
+    "roundMs": 5000,
+    "observedMs": 159797,
+    "answeringModelCalls": 0
+  },
+  "guard": {
+    "peakKiB": 3443552,
+    "maxPressure": 1,
+    "reason": "",
+    "code": 0,
+    "signal": null
+  },
+  "checks": {
+    "nativeResponseBodiesChecked": 56,
+    "originalHeadUnchanged": true
+  },
+  "writes": {
+    "scheduledToSubmitMs": {
+      "count": 168,
+      "min": 300,
+      "p50": 411,
+      "p95": 532,
+      "max": 703
+    },
+    "submitToDurableMs": {
+      "count": 168,
+      "min": 374,
+      "p50": 1353,
+      "p95": 1622,
+      "max": 1792
+    },
+    "durableToReadyMs": {
+      "count": 168,
+      "min": 2693,
+      "p50": 6280,
+      "p95": 9804,
+      "max": 11197
+    },
+    "durable": 168,
+    "ready": 168,
+    "expected": 168,
+    "submitted": 168,
+    "misrouted": 0,
+    "finalReadyAfterFinalDurableMs": 5696,
+    "maxDurableUnready": 14,
+    "withinCadence": 34,
+    "quarters": [
+      {
+        "startAtMs": 0,
+        "measurements": {
+          "scheduledToSubmitMs": {
+            "count": 42,
+            "min": 300,
+            "p50": 378,
+            "p95": 421,
+            "max": 703
+          },
+          "submitToDurableMs": {
+            "count": 42,
+            "min": 374,
+            "p50": 1294,
+            "p95": 1616,
+            "max": 1722
+          },
+          "durableToReadyMs": {
+            "count": 42,
+            "min": 2693,
+            "p50": 5091,
+            "p95": 7792,
+            "max": 9263
+          },
+          "durable": 42,
+          "ready": 42
+        }
+      },
+      {
+        "startAtMs": 35000,
+        "measurements": {
+          "scheduledToSubmitMs": {
+            "count": 42,
+            "min": 327,
+            "p50": 383,
+            "p95": 464,
+            "max": 531
+          },
+          "submitToDurableMs": {
+            "count": 42,
+            "min": 395,
+            "p50": 1356,
+            "p95": 1544,
+            "max": 1572
+          },
+          "durableToReadyMs": {
+            "count": 42,
+            "min": 3527,
+            "p50": 5651,
+            "p95": 7670,
+            "max": 7962
+          },
+          "durable": 42,
+          "ready": 42
+        }
+      },
+      {
+        "startAtMs": 70000,
+        "measurements": {
+          "scheduledToSubmitMs": {
+            "count": 42,
+            "min": 353,
+            "p50": 413,
+            "p95": 478,
+            "max": 492
+          },
+          "submitToDurableMs": {
+            "count": 42,
+            "min": 406,
+            "p50": 1365,
+            "p95": 1648,
+            "max": 1722
+          },
+          "durableToReadyMs": {
+            "count": 42,
+            "min": 4386,
+            "p50": 6884,
+            "p95": 8948,
+            "max": 9318
+          },
+          "durable": 42,
+          "ready": 42
+        }
+      },
+      {
+        "startAtMs": 105000,
+        "measurements": {
+          "scheduledToSubmitMs": {
+            "count": 42,
+            "min": 405,
+            "p50": 475,
+            "p95": 601,
+            "max": 665
+          },
+          "submitToDurableMs": {
+            "count": 42,
+            "min": 475,
+            "p50": 1354,
+            "p95": 1688,
+            "max": 1792
+          },
+          "durableToReadyMs": {
+            "count": 42,
+            "min": 5154,
+            "p50": 8344,
+            "p95": 10679,
+            "max": 11197
+          },
+          "durable": 42,
+          "ready": 42
+        }
+      }
+    ],
+    "perTenSeconds": [
+      {
+        "ms": 0,
+        "durableUnready": 0
+      },
+      {
+        "ms": 10000,
+        "durableUnready": 6
+      },
+      {
+        "ms": 20000,
+        "durableUnready": 6
+      },
+      {
+        "ms": 30000,
+        "durableUnready": 9
+      },
+      {
+        "ms": 40000,
+        "durableUnready": 5
+      },
+      {
+        "ms": 50000,
+        "durableUnready": 9
+      },
+      {
+        "ms": 60000,
+        "durableUnready": 7
+      },
+      {
+        "ms": 70000,
+        "durableUnready": 9
+      },
+      {
+        "ms": 80000,
+        "durableUnready": 5
+      },
+      {
+        "ms": 90000,
+        "durableUnready": 7
+      },
+      {
+        "ms": 100000,
+        "durableUnready": 9
+      },
+      {
+        "ms": 110000,
+        "durableUnready": 8
+      },
+      {
+        "ms": 120000,
+        "durableUnready": 8
+      },
+      {
+        "ms": 130000,
+        "durableUnready": 6
+      },
+      {
+        "ms": 140000,
+        "durableUnready": 12
+      },
+      {
+        "ms": 150000,
+        "durableUnready": 0
+      }
+    ]
+  },
+  "reads": {
+    "durationMs": {
+      "count": 56,
+      "min": 4971,
+      "p50": 7972,
+      "p95": 13216,
+      "max": 13964
+    },
+    "semantic": [
+      {
+        "state": "completed",
+        "count": 56
+      }
+    ],
+    "reportedFailures": 0,
+    "unseenProjects": 0,
+    "overDeadline": 0,
+    "frozen": {
+      "all": {
+        "eligible": 271,
+        "currentBody": 118,
+        "sameContext": 271,
+        "hooksAtTarget": 17,
+        "contextsAtTarget": 43,
+        "questions": 43
+      },
+      "first": {
+        "eligible": 105,
+        "currentBody": 105,
+        "sameContext": 105,
+        "hooksAtTarget": 17,
+        "contextsAtTarget": 17,
+        "questions": 17
+      },
+      "continuing": {
+        "eligible": 166,
+        "currentBody": 13,
+        "sameContext": 166,
+        "hooksAtTarget": 0,
+        "contextsAtTarget": 26,
+        "questions": 26
+      },
+      "byTopic": [
+        {
+          "topic": 1,
+          "eligible": 75,
+          "currentBody": 39,
+          "sameContext": 75,
+          "hooksAtTarget": 7,
+          "contextsAtTarget": 15,
+          "questions": 15
+        },
+        {
+          "topic": 2,
+          "eligible": 98,
+          "currentBody": 38,
+          "sameContext": 98,
+          "hooksAtTarget": 5,
+          "contextsAtTarget": 14,
+          "questions": 14
+        },
+        {
+          "topic": 3,
+          "eligible": 98,
+          "currentBody": 41,
+          "sameContext": 98,
+          "hooksAtTarget": 5,
+          "contextsAtTarget": 14,
+          "questions": 14
+        }
+      ]
+    },
+    "probes": {
+      "questions": 13,
+      "durableBeforeHook": 13,
+      "readyBeforeHook": 13,
+      "originRows": 26,
+      "complete": 13,
+      "missed": []
+    }
+  },
+  "method": {
+    "readCadence": "Four reader lanes are scheduled every two writer rounds. Two reuse their chats. Six writer lanes are staggered inside each round.",
+    "observation": "Durability and preparation are sampled every 250 ms plus probe time. Preparation checks the source checkpoint, synapse readiness, and the saved operation rows.",
+    "syntheticInputs": "Writers read distinct generated source fragments through native PreToolUse and PostToolUse. Frozen reading questions and original evidence come from the LLVM DB.",
+    "sameContext": "Includes earlier verified reply bodies in this harness chat. No answering model or host conversation context was inspected.",
+    "recentProbes": "All 13 started after the observed target was indexed. This run does not measure delivery of those observations while indexing is pending.",
+    "latency": "p50 and p95 are nearest-rank estimates over the observed samples."
+  }
+}
