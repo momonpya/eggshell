@@ -61,6 +61,43 @@ def textLines (text : String) : Array TextLine := Id.run do
     position := limit
   return lines
 
+structure DecodedOutput (raw : String) where
+  view : Layout
+  mapped : layout raw = .ok view
+  lines : Array TextLine
+  linesExact : lines = textLines view.text
+
+def decodeOutput (raw : String) : Except String (DecodedOutput raw) :=
+  match mapped : layout raw with
+  | .error error => .error error
+  | .ok view => .ok ⟨view,mapped,textLines view.text,rfl⟩
+
+theorem decodeOutput_exact (raw : String) :
+    (decodeOutput raw).map (fun output => (output.view,output.lines)) =
+      (layout raw).map (fun view => (view,textLines view.text)) := by
+  unfold decodeOutput
+  split <;> rename_i _ mapped <;>
+    exact (congrArg (fun result => result.map (fun view : Layout => (view,textLines view.text))) mapped).symm
+
+/-- File rows and output witnesses use the same immutable output analysis.
+Each view is forced only by a consumer that needs it. -/
+structure OutputLayout (raw : String) where
+  decoded : Thunk (Except String (DecodedOutput raw))
+  decodedExact : decoded.get = decodeOutput raw
+  json : Thunk (Option (JsonScalars.Index raw))
+  jsonExact : json.get = JsonScalars.prepare? raw
+
+def OutputLayout.make (raw : String) : OutputLayout raw :=
+  ⟨⟨fun _ => decodeOutput raw⟩,rfl,⟨fun _ => JsonScalars.prepare? raw⟩,rfl⟩
+
+theorem OutputLayout.is_canonical (input : OutputLayout raw) : input = make raw := by
+  rcases input with ⟨decoded,decodedExact,json,jsonExact⟩
+  have decodedSame : decoded = (make raw).decoded := Thunk.ext decodedExact
+  have jsonSame : json = (make raw).json := Thunk.ext jsonExact
+  subst decoded
+  subst json
+  rfl
+
 /-- Terminal elision joins unrelated source fragments. Such a display row
 has original observation bytes, but no complete file-line payload. -/
 def outputElision (text : String) : Bool :=
@@ -204,14 +241,15 @@ structure LocatedRead where
   text : String
 
 /-- Presence in a pinned source archive, without inventing an execution order. -/
-def recordedRows (database : String) (doc : Document) : Except String (Array Read) := do
-  let some raw := doc.source | throw "no original observation"
+def recordedRowsUsing (database : String) (doc : Document)
+    (input : OutputLayout (doc.source.getD "")) : Except String (Array Read) := do
+  let some _ := doc.source | throw "no original observation"
   let some work := doc.workText | throw "no original work"
   let some occurrence := doc.occurrences[0]? | throw "missing native occurrence identity"
   let plans ← readPlans (← workCommand work) doc.files
-  let decoded ← layout raw
+  let decoded ← input.decoded.get
   let mut rows := #[]
-  for line in textLines decoded.text do
+  for line in decoded.lines do
     let some (number, _) := numbered line.text | continue
     let files := plans.foldl (fun files range =>
       if range.first ≤ number && number ≤ range.last then
@@ -220,9 +258,18 @@ def recordedRows (database : String) (doc : Document) : Except String (Array Rea
     if files.size != 1 then continue
     let source : Range := ⟨files.toArray[0]!, number, number⟩
     let binding : Binding := ⟨database, doc.owner, doc.work,
-      decoded.offsets[line.first]!, decoded.offsets[line.limit]!⟩
+      decoded.view.offsets[line.first]!, decoded.view.offsets[line.limit]!⟩
     rows := rows.push {occurrence,source,binding}
   return rows
+
+def recordedRows (database : String) (doc : Document) : Except String (Array Read) :=
+  recordedRowsUsing database doc (OutputLayout.make (doc.source.getD ""))
+
+theorem recordedRowsUsing_exact (database : String) (doc : Document)
+    (input : OutputLayout (doc.source.getD "")) :
+    recordedRowsUsing database doc input = recordedRows database doc := by
+  rw [input.is_canonical]
+  rfl
 
 def recordedReads (database : String) (doc : Document) : Except String (Array LocatedRead) := do
   let rows ← recordedRows database doc

@@ -23,11 +23,19 @@ def Owner.document (owner : Owner) : Except String Document := do
     occurrences := Provenance.identities owner.original
     files := ← fileMap (owner.provenance.toArray.map toJson) }
 
+structure OutputRange where
+  priority : Nat
+  first : Nat
+  limit : Nat
+  path : Option (List JsonScalars.Segment)
+  deriving BEq
+
 structure LocatedOwner where
   owner : OutcomeEdge
   document : Document
   located : Array Located
   outputs : Array (LocatedOutput document)
+  originalRanges : Thunk (Array (Range × OutputRange))
 
 structure Observation where
   database : String
@@ -55,28 +63,25 @@ def Plan.ranges (plan : Plan) : List (Value × List (Nat × Nat × Nat)) :=
       if located.source.file?.isNone then none else some
       (located.offer.priority, located.row.binding.first, located.row.binding.limit)).eraseDups)
 
-structure OutputRange where
-  priority : Nat
-  first : Nat
-  limit : Nat
-  path : Option (List JsonScalars.Segment)
-  deriving BEq
-
-def LocatedOwner.originalRanges (owner : LocatedOwner) : Array (Range × OutputRange) := Id.run do
-  let raw := owner.document.source.getD ""
-  let json := JsonScalars.prepare? raw
-  return owner.located.filterMap fun located => do
+def originalRangesUsing (located : Array Located) (view : Thunk (Option (JsonScalars.Index raw))) :
+    Array (Range × OutputRange) :=
+  located.filterMap fun located => do
     let .original _ := located.source.subject | none
     some (located.source,{
       priority := located.offer.priority
       first := located.row.binding.first
       limit := located.row.binding.limit
-      path := (json.bind (·.cover? located.row.binding.first located.row.binding.limit)).map (·.path)})
+      path := (view.get.bind (·.cover? located.row.binding.first located.row.binding.limit)).map (·.path)})
+
+theorem originalRangesUsing_exact (located : Array Located) (input : OutputLayout raw) :
+    originalRangesUsing located input.json =
+      originalRangesUsing located (OutputLayout.make raw).json := by
+  rw [input.is_canonical]
 
 def Plan.outputRanges (plan : Plan) : List (Value × List OutputRange) := Id.run do
   let mut originals : Std.HashMap Range (Value × OutputRange) := {}
   for owner in plan.owners do
-    for (source,range) in owner.originalRanges do
+    for (source,range) in owner.originalRanges.get do
       if (originals[source]?).all (fun prior => range.priority < prior.2.priority) then
         originals := originals.insert source (owner.owner.relation,range)
   return plan.owners.toList.map fun owner =>
@@ -87,6 +92,46 @@ def Plan.outputRanges (plan : Plan) : List (Value × List OutputRange) := Id.run
       ({priority := located.offer.priority,first := located.fragment.binding.first
         limit := located.fragment.binding.limit,path := located.fragment.address.map (·.path)} : OutputRange)) ++
       shared.toList).eraseDups)
+
+def outputBindingsFor (database : String) (doc : Document) (wanted : Array Range)
+    (offers : Array Offer) (prepared : Option (ObservationContext.Prepared doc)) :
+    Array Read × Array (LocatedOutput doc) :=
+  (wanted.filterMap (fun source => prepared.bind (·.bindSource? database source)),
+    (prepared.map (locateOutputsUsing offers database)).getD #[])
+
+/-- Only exact Work or occurrence identity can make output analysis useful.
+File rows continue through their independently checked layout path. -/
+def outputBindings (database : String) (doc : Document) (wanted : Array Range)
+    (offers : Array Offer) (input : OutputLayout (doc.source.getD "")) :
+    Array Read × Array (LocatedOutput doc) :=
+  if wanted.any (ObservationContext.sourceForWork doc.work) || offers.any (outputFor doc) then
+    outputBindingsFor database doc wanted offers (ObservationContext.prepareUsing? doc input)
+  else (#[],#[])
+
+theorem outputBindings_exact (database : String) (doc : Document) (wanted : Array Range)
+    (offers : Array Offer) (input : OutputLayout (doc.source.getD "")) :
+    outputBindings database doc wanted offers input =
+      outputBindingsFor database doc wanted offers (ObservationContext.prepare? doc) := by
+  unfold outputBindings
+  split
+  · rw [ObservationContext.prepareUsing_exact]
+  · rename_i noDemand
+    have misses : wanted.any (ObservationContext.sourceForWork doc.work) = false ∧
+        offers.any (outputFor doc) = false := by simpa using noDemand
+    cases ObservationContext.prepare? doc with
+    | none => simp [outputBindingsFor]
+    | some prepared =>
+      have reads : wanted.filterMap (prepared.bindSource? database) = #[] := by
+        apply Array.filterMap_eq_empty_iff.mpr
+        intro source member
+        exact prepared.bindSource_outside_work database source (by
+          simpa using Array.any_eq_false'.mp misses.1 source member)
+      have outputs : locateOutputsUsing offers database prepared = #[] := by
+        apply Array.filterMap_eq_empty_iff.mpr
+        intro offer member
+        exact locateOutputUsing_outside database prepared offer (by
+          simpa using Array.any_eq_false'.mp misses.2 offer member)
+      simp [outputBindingsFor,reads,outputs]
 
 /-- Stored original rows are the only source of transport coordinates.
 Neither a graph hint nor its priority may invent a range or an owner. -/
@@ -104,15 +149,16 @@ def build (prepared : Array Recommend.Prepared) (answers : Array (String × Nat)
     plan := {plan with results := plan.results.push (← source.collect answers query deadline {} consumers)}
   let offers := plan.results.flatMap (·.admitted)
   if offers.isEmpty then return plan
+  let wanted := (offers.toList.filterMap (·.target.source?)).eraseDups.toArray
   for owner in owners do
     let .ok document := owner.document | plan := {plan with unsupported := plan.unsupported+1}; continue
-    let recorded := recordedRows owner.database document
-    let context := ObservationContext.prepare? document
-    let wanted := (offers.toList.filterMap (·.target.source?)).eraseDups.toArray
-    let originalRows := wanted.filterMap fun source => context.bind (·.bindSource? owner.database source)
+    let input := OutputLayout.make (document.source.getD "")
+    let recorded := recordedRowsUsing owner.database document input
+    let (originalRows,outputs) := outputBindings owner.database document wanted offers input
     let rows := recorded.toOption.getD #[] ++ originalRows
     let located := Recommend.locate offers rows
-    let outputs := context.map (Recommend.locateOutputsUsing offers owner.database) |>.getD #[]
+    let json := input.json
+    let originalRanges : Thunk (Array (Range × OutputRange)) := ⟨fun _ => originalRangesUsing located json⟩
     -- Metadata is fetched only for offered native origins, once per occurrence,
     -- with a fixed cap and the existing request deadline. It cannot block or
     -- filter the historical body when unavailable, expired, or clock-skewed.
@@ -137,7 +183,7 @@ def build (prepared : Array Recommend.Prepared) (answers : Array (String × Nat)
       rows := plan.rows ++ rows
       unlocatedFileOwners := plan.unlocatedFileOwners +
         if !document.files.isEmpty && recorded.toOption.isNone then 1 else 0
-      owners := plan.owners.push ⟨owner.original,document,located,outputs⟩}
+      owners := plan.owners.push ⟨owner.original,document,located,outputs,originalRanges⟩}
   return plan
 
 def Plan.receiptWithPresentation (plan : Plan) (text : String) : Json × Extraction.Presentation :=

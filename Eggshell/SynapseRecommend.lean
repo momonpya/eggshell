@@ -324,13 +324,41 @@ structure LocatedOutput (doc : Extraction.Document) where
   fragment : ObservationContext.Fragment doc
   target : offer.target = .output fragment.occurrence
 
+def locateOutputUsing (database : String) (prepared : ObservationContext.Prepared doc)
+    (offer : Offer) : Option (LocatedOutput doc) := do
+  let .output _ := offer.target | none
+  let .consumed edge := offer.fact | none
+  let fragment ← prepared.locate? database edge
+  if target : offer.target = .output fragment.occurrence then some ⟨offer,fragment,target⟩ else none
+
 def locateOutputsUsing (offers : Array Offer) (database : String)
     (prepared : ObservationContext.Prepared doc) : Array (LocatedOutput doc) :=
-  offers.filterMap fun offer => do
-    let .output _ := offer.target | none
-    let .consumed edge := offer.fact | none
-    let fragment ← prepared.locate? database edge
-    if target : offer.target = .output fragment.occurrence then some ⟨offer,fragment,target⟩ else none
+  offers.filterMap (locateOutputUsing database prepared)
+
+def outputFor (doc : Extraction.Document) (offer : Offer) : Bool :=
+  match offer.target with
+  | .output occurrence => doc.occurrences.contains occurrence
+  | .range _ => false
+
+theorem locateOutputUsing_outside (database : String) (prepared : ObservationContext.Prepared doc)
+    (offer : Offer) (outside : outputFor doc offer = false) :
+    locateOutputUsing database prepared offer = none := by
+  cases kind : offer.target with
+  | range source => simp [locateOutputUsing,kind]
+  | output occurrence =>
+    cases fact : offer.fact with
+    | consumed edge =>
+      cases found : prepared.locate? database edge with
+      | none => simp [locateOutputUsing,kind,fact,found]
+      | some fragment =>
+        have different : occurrence ≠ fragment.occurrence := by
+          intro same
+          have absent : doc.occurrences.contains fragment.occurrence = false := by
+            simpa only [outputFor,kind,same] using outside
+          rw [fragment.origin] at absent
+          contradiction
+        simp [locateOutputUsing,kind,fact,found,different]
+    | _ => simp [locateOutputUsing,kind,fact]
 
 def locateOutputs (offers : Array Offer) (database : String) (doc : Extraction.Document) : Array (LocatedOutput doc) :=
   (ObservationContext.prepare? doc).map (locateOutputsUsing offers database) |>.getD #[]

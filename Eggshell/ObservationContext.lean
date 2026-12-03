@@ -36,16 +36,29 @@ structure Prepared (doc : Document) where
   lines : Array TextLine
   identity : Original
   identityExact : identity = originalSubject doc.work raw
-  json : Option (JsonScalars.Index raw)
+  jsonView : Thunk (Option (JsonScalars.Index raw))
 
-def prepare? (doc : Document) : Option (Prepared doc) := do
+def Prepared.json (prepared : Prepared doc) : Option (JsonScalars.Index prepared.raw) :=
+  prepared.jsonView.get
+
+def prepareUsing? (doc : Document) (input : OutputLayout (doc.source.getD "")) :
+    Option (Prepared doc) := do
   let raw ← doc.source
   if original : doc.source = some raw then
-    match mapped : layout raw with
+    have analysis : OutputLayout raw := by simpa only [original,Option.getD_some] using input
+    match analysis.decoded.get with
     | .error _ => none
-    | .ok view => some ⟨raw,original,view,mapped,raw.toList.toArray,rfl,
-        view.text.toList.toArray,rfl,textLines view.text,originalSubject doc.work raw,rfl,JsonScalars.prepare? raw⟩
+    | .ok decoded => some ⟨raw,original,decoded.view,decoded.mapped,raw.toList.toArray,rfl,
+        decoded.view.text.toList.toArray,rfl,decoded.lines,originalSubject doc.work raw,rfl,analysis.json⟩
   else none
+
+def prepare? (doc : Document) : Option (Prepared doc) :=
+  prepareUsing? doc (OutputLayout.make (doc.source.getD ""))
+
+theorem prepareUsing_exact (doc : Document) (input : OutputLayout (doc.source.getD "")) :
+    prepareUsing? doc input = prepare? doc := by
+  rw [input.is_canonical]
+  rfl
 
 def Prepared.rawBounds (prepared : Prepared doc) (edge : Consumption) :
     Option (Nat × Nat × JsonScalars.Address prepared.raw) := do
@@ -145,6 +158,23 @@ def Prepared.bindSource? (prepared : Prepared doc) (database : String) (source :
     let occurrence ← doc.occurrences[0]?
     let read : Read := {occurrence,source,binding := ⟨database,doc.owner,doc.work,source.first-1,source.last⟩}
     if read.valid then some read else none
+
+def sourceForWork (work : String) (source : Range) : Bool :=
+  match source.subject with
+  | .original original => original.work == work
+  | .file _ => false
+
+theorem Prepared.bindSource_outside_work (prepared : Prepared doc) (database : String) (source : Range)
+    (outside : sourceForWork doc.work source = false) :
+    prepared.bindSource? database source = none := by
+  cases kind : source.subject with
+  | file file => simp [Prepared.bindSource?,kind]
+  | original original =>
+    have different : original ≠ prepared.identity := by
+      intro same
+      have work := congrArg Original.work (same.trans prepared.identityExact)
+      simp [sourceForWork,kind,originalSubject,work] at outside
+    simp [Prepared.bindSource?,kind,bne_iff_ne.mpr different]
 
 def bindSource? (database : String) (doc : Document) (source : Range) : Option Read := do
   let prepared ← prepare? doc

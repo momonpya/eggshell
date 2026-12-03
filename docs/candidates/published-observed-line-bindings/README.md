@@ -461,3 +461,24 @@ The prior run and the two new runs pinned the same LLVM source and used the same
 | Compact inverse postings, repeat | 9/10 | 18.282 s | 19.340 s | 3,893,568 KiB |
 
 The two candidate waves matched at the same client position for nine replies. The remaining reply had an incomplete traversal and still delivered all audited originals. In the slowest first-wave hook, the receipt interval from the last numerical response to prepared canonical source input was 4.981 seconds, and the final reduced render took 6.799 seconds. The index change improved traversal completion in these waves. The end-to-end hook took longer and still missed the ten-second local target. This candidate has no answering-model results, and the matched total-token and answer-quality comparison and sustained team trials remain open. [Per-reply coverage, traversal counts and index extents](compact-synaptic-postings.json)
+
+## Share original-output analysis across evidence readers
+
+After synaptic traversal, the runtime used to decode the same saved output separately for numbered file rows and native output witnesses. The original-range renderer could then parse the same JSON again for its scalar paths. The candidate shares one lazy layout and JSON index per original observation. It only prepares native output evidence when a requested original has the same Work or an output witness names one of that observation's occurrences. The file-row path retains its existing checks. The requested ranges are deduplicated once before visiting owners.
+
+Lean checks that shared decoding produces the same layout and lines, that sharing preserves recorded rows and original-range paths, and that skipping an owner with no matching Work or occurrence returns the existing empty result. The checks apply to the source evidence used by the existing selector. The original digest and actual native occurrence still bind each returned range.
+
+Each read wave used ten simultaneous new chats on the same warmed LLVM revision 145, frozen questions and local encoder as the compact-posting comparison. Every semantic search completed. Native extraction, recommendation, and structured MCP delivery tests passed, and ContractAudit checked the layout, file-row, output binding, and range-path equalities.
+
+| Wave | Median hook | Slowest hook | Synaptic traversal completed | Audited original passages |
+| --- | ---: | ---: | ---: | ---: |
+| Compact postings | 18.531 s | 19.548 s | 10/10 | 62/62 |
+| Compact postings, repeat | 18.282 s | 19.340 s | 9/10 | 62/62 |
+| Shared output layout | 16.645 s | 17.219 s | 9/10 | 62/62 |
+| Shared output layout, repeat | 16.436 s | 17.286 s | 10/10 | 62/62 |
+
+Nineteen replies reproduce an earlier body for their question. The remaining reply used an incomplete synaptic traversal and still delivered all seven frozen original passages for its question. The last numerical response to canonical-source receipt interval in the new topic 3 runs was 3.298–4.002 seconds. The prior wave's slowest topic 3 hook spent 4.981 seconds in that interval. Final reduced rendering in the new topic 3 runs still took 5.734–6.210 seconds. Peak sampled RSS in the two new waves was 4,000,864 and 4,017,008 KiB. [Read-wave audit and phase timings](shared-observation-layout.json)
+
+A separate wave pinned the same source revision for four readers, including one resumed chat, while six writers updated that same project DB. The writers started in two groups five seconds apart. All six writes became durable 0.706–1.696 seconds after PostToolUse started. They became available in the prepared indexes after 9.398–14.441 seconds. The four overlapping searches took 10.351–11.110 seconds, completed semantic search, and delivered all 24 required passages. Six new chats then received all 12 newly saved original lines in 10.535–11.743 seconds per hook. Index preparation had finished when those new chats began. The sampled process-tree RSS peaked at 4,121,328 KiB.
+
+The first mixed-wave audit expected a source field from the disabled verbose diagnostic. The completed hooks were audited from the root in their keyed partition receipts and the exact SHA-256 and body recorded at publication. The follow-up line checks were made against the stored observations. These are short local waves. Sustained team operation, the ten-second local target, and the matched six-stage answering-token and quality comparison remain open.
