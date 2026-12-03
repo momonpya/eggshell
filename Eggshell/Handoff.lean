@@ -6084,8 +6084,7 @@ def fit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
     (bundles : Array Synapses.Bundles.Projected := #[])
     (planningCost : Option (List TransportSlice → Nat × Nat) := none) (agreement := false)
     (scope : Option (Std.HashSet Synapses.File) := none)
-    (offers : PreparedOffers families := PreparedOffers.make families)
-    (denseCoverage := false) : Option
+    (offers : PreparedOffers families := PreparedOffers.make families) : Option
       {slices : List TransportSlice //
         (cost slices).1 ≤ ceiling.1 ∧ (cost slices).2 ≤ ceiling.2 ∧
         ∃ suffix, slices = mandatory ++ suffix} := do
@@ -6118,8 +6117,7 @@ def fit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
     let recipes := ClosedCoverage.original p ++ (bundles.filterMap fun projected =>
       (bundlePlan? keys units.toArray p candidates projected).bind (bundleRecipe? keys units.toArray pieces p))
     let compiled := ClosedCoverage.compile p recipes
-    let chosen ← if denseCoverage then SharedCoverage.Deferred.chooseDense? compiled
-      else SharedCoverage.choose? compiled
+    let chosen ← SharedCoverage.choose? compiled
     let expanded := (ClosedCoverage.expand p recipes chosen.selected).map (·.val) |>.eraseDups
     let selected ← materialize units.toArray expanded
     let baseline := mandatory ++ selected
@@ -6137,8 +6135,7 @@ def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat
     (bundles : Array Synapses.Bundles.Projected := #[])
     (planningCost : Option (List TransportSlice → Nat × Nat) := none) (agreement := false)
     (scope : Option (Std.HashSet Synapses.File) := none)
-    (offers : PreparedOffers families := PreparedOffers.make families)
-    (denseCoverage := false) : Option
+    (offers : PreparedOffers families := PreparedOffers.make families) : Option
       {slices : List TransportSlice //
         (cost slices).1 ≤ ceiling.1 ∧ (cost slices).2 ≤ ceiling.2 ∧
         ∃ suffix, slices = mandatory ++ suffix} := do
@@ -6176,8 +6173,7 @@ def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat
     let recipes := ClosedCoverage.original p ++ (bundles.filterMap fun projected =>
       (bundlePlan? keys unitArray p candidates projected).bind makeRecipe)
     let compiled := ClosedCoverage.compile p recipes
-    let chosen ← if denseCoverage then SharedCoverage.Deferred.chooseDense? compiled
-      else SharedCoverage.choose? compiled
+    let chosen ← SharedCoverage.choose? compiled
     let expanded := (ClosedCoverage.expand p recipes chosen.selected).map (·.val) |>.eraseDups
     let selected ← materialize unitArray expanded
     let baseline := mandatory ++ selected
@@ -6395,7 +6391,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     (canonicalRows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow) := {})
     (auditSelection : Bool := false) (agreement := false)
     (scope : Option (Std.HashSet Synapses.File) := none)
-    (shareOffers : Bool := false) (denseCoverage := false) : Option Handoff :=
+    (shareOffers : Bool := false) : Option Handoff :=
   let extraction := prepared.val
   let attach := fun selected : Selected => {
     selected with
@@ -6679,7 +6675,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     let fittedSlices := if meaningSelected && !enforce then
       (contrastSlices.orElse fun _ =>
         (SharedRangeAdapter.fit (budget,byteBudget.getD (budget*4)) (packetCostWith true) families
-          mandatory synapticBundles (some packetCost) agreement scope offers denseCoverage).map Subtype.val).getD []
+          mandatory synapticBundles (some packetCost) agreement scope offers).map Subtype.val).getD []
       else if meaningSelected then
       -- Fund the current original-data contexts and the selected interpretation.
       -- Other source-graph owners still compete within the same packet; native
@@ -9372,7 +9368,6 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     else pure none
   let auditSelection := (← IO.getEnv "EGGSHELL_WINDOW_EVIDENCE_AUDIT") == some "1"
   let shareOffers := auditSelection && (← IO.getEnv "EGGSHELL_SHARE_FIT_OFFERS") == some "1"
-  let denseCoverage := (← IO.getEnv "EGGSHELL_DENSE_PACKET_COVERAGE") == some "1"
   let agreement := mode == some "1" || scope.any (fun files => !files.isEmpty)
   let render := fun chars byteBudget => renderAutomatic staged chars current delivered enforce stagedVisible discovery
     ⟨extraction, rfl⟩
@@ -9402,7 +9397,6 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (agreement := agreement)
     (scope := scope)
     (shareOffers := shareOffers)
-    (denseCoverage := denseCoverage)
   let answers := (synapticRoots nominationRanking nominatedOwners).map fun (owner,_) => relationKey owner
   let advisoryOnly := recommendation && evidence.isNone && !enforce &&
     selected.all (fun item => item.applicability != .completed)
