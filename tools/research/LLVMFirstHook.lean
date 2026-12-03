@@ -362,6 +362,11 @@ private def waitForView (db : FilePath) (deadline : Nat)
     IO.sleep 50
   return none
 
+/-- The question's required lines are the option and result. A checked
+enclosing block may also include the observed closing line. -/
+private def coversTrafficLines (hit : ObservedLineIndex.OptionBlock) : Bool :=
+  hit.first == 2 && 3 ≤ hit.last && hit.last ≤ 4
+
 private def publishTraffic (writer : TrafficWriter) (db installation : FilePath) (previous : DB.PageMap.Head) :
     IO Json := do
   let start ← IO.monoMsNow
@@ -382,7 +387,7 @@ private def publishTraffic (writer : TrafficWriter) (db installation : FilePath)
       let some operations ← ObservedOperationCache.openAt? latest .database | return false
       let hits ← ObservedOperationCache.optionBlocks operations.index writer.file writer.optionParts 64
         ((← IO.monoMsNow)+1000)
-      if !hits.any (fun hit => hit.first == 2 && hit.last == 3) then return false
+      if !hits.any coversTrafficLines then return false
       let target : Plugin.IndexTarget := ⟨DB.Sidecar.Owner.ofSnapshot saved,command,.database⟩
       return !(← Warm.required target latest)
   let finished ← IO.monoMsNow
@@ -903,7 +908,7 @@ private def observeStream (snapshot : DB.PageMap.Snapshot) (target : Plugin.Inde
                   if written.ready.isNone && written.revision ≤ source.head.revision then
                     let hits ← ObservedOperationCache.optionBlocks operations.index post.writer.file
                       post.writer.optionParts 64 (sampled+1000)
-                    if hits.any (fun hit => hit.first == 2 && hit.last == 3) then
+                    if hits.any coversTrafficLines then
                       writes := writes.insert occurrence {written with ready := some (sampled,source.head.revision)}
     for observer in live do
       observer.set writes
