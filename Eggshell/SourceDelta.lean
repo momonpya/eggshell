@@ -68,6 +68,62 @@ opaque read? (source : PageMap.Snapshot) (basis : PageMap.Head) : IO (Option (De
     return result
   catch _ => return none
 
+/-- Every authenticated step in this chain changes only derived data. In
+particular a Union edit cannot borrow a prepared view across the edit. -/
+inductive NeutralLineage : PageMap.Head → PageMap.Head → Prop where
+  | same (head) : NeutralLineage head head
+  | step {first child : PageMap.Head} {publication : Publication} :
+      NeutralLineage first publication.parent →
+      linked publication.parent child = true →
+      publication.change.neutral = true →
+      NeutralLineage first child
+
+theorem NeutralLineage.lineage (chain : NeutralLineage first last) : Lineage first last := by
+  induction chain with
+  | same => exact .same _
+  | step _ link _ earlier => exact .step earlier link
+
+private def neutralWalk (extent : PageMap.Snapshot) (first : PageMap.Head) :
+    Nat → (current : PageMap.Head) → IO (Option (PLift (NeutralLineage first current)))
+  | 0, current => do
+    if same : first = current then
+      return some ⟨by rw [← same]; exact .same first⟩
+    return none
+  | fuel+1, current => do
+    if same : first = current then
+      return some ⟨by rw [← same]; exact .same first⟩
+    if current.revision ≤ first.revision then return none
+    let cut := {extent with head := current}
+    let size ← IO.ofExcept (payloadSize (← cut.get (key "change" current.revision)))
+    if size > 16384 then return none
+    let publication ← readPublication cut current.revision
+    if link : linked publication.parent current = true then
+      if neutral : publication.change.neutral = true then
+        let some earlier ← neutralWalk extent first fuel publication.parent | return none
+        return some ⟨.step earlier.down link neutral⟩
+    return none
+
+/-- A prepared view can be published after the reader pinned its source.
+Reopen only to authenticate the retained later extent, and read the journal
+at each actual child root. The caller's source head is never changed. -/
+opaque neutralBetween? (source : PageMap.Snapshot) (basis : PageMap.Head) (limit : Nat := 16) :
+    IO (Option (PLift (NeutralLineage basis source.head ∨ NeutralLineage source.head basis))) := do
+  try
+    if basis.revision ≤ source.head.revision then
+      let some chain ← neutralWalk source basis limit source.head | return none
+      return some ⟨.inl chain.down⟩
+    unless basis.revision-source.head.revision ≤ limit do return none
+    let latest ← PageMap.pin source.directory
+    unless latest.head.revision-basis.revision ≤ limit do return none
+    unless (← read? latest basis).isSome do return none
+    let some retained ← PageMap.HistoryReader.make? latest basis | return none
+    let some chain ← neutralWalk retained.snapshot source.head limit basis | return none
+    return some ⟨.inr chain.down⟩
+  catch _ => return none
+
+def sameSources (source : PageMap.Snapshot) (basis : PageMap.Head) (limit : Nat := 16) : IO Bool := do
+  return (← neutralBetween? source basis limit).isSome
+
 /-- Only nominated live candidates are read; no directory of all owners and
 no complete candidate-domain payload is opened by this path. -/
 def documents (source : PageMap.Snapshot) (owners : List Nat) : IO (List SearchDocument) := do

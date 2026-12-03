@@ -1,6 +1,7 @@
 module
 
 public import Eggshell.GraphStore
+public import Eggshell.SourceDelta
 public import Eggshell.SynapseProvenance
 
 @[expose] public section
@@ -183,7 +184,7 @@ def open? (source : PageMap.Snapshot) (storage : Sidecar.Storage) (scope : Scope
   unless metadata.implementation == implementation && metadata.scope == scope do return none
   if scope == .shared then
     unless (← index.get "provenance") == some (toJson (← Provenance.stamp source)).compress.toUTF8 do return none
-    unless ← sameSources source metadata.source do return none
+    unless ← SourceDelta.sameSources source metadata.source do return none
   else
     unless metadata.source.identity == source.head.identity &&
         metadata.source.authority == source.head.authority do return none

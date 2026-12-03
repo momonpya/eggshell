@@ -64,7 +64,7 @@ theorem Promotion.same_database (advance : Promotion before after) :
     before.identity = after.identity := advance.lineage.same_identity
 
 /-- Exact named roots survive newer workspace mutations. Neutral source memo
-publications may share a view only after complete ancestry says no owner changed.
+publications may share a view after checking the actual journal in either direction.
 An unavailable historical extent is cold, never an alias to the current root. -/
 def select? (source index : PageMap.Snapshot) : IO (Option PageMap.Snapshot) := do
   let some catalogue ← PageMap.open? (path index) | return none
@@ -75,8 +75,7 @@ def select? (source index : PageMap.Snapshot) : IO (Option PageMap.Snapshot) := 
     | some view => pure (some view)
     | none => do
       let some view ← read? catalogue "latest" | return none
-      let some delta ← SourceDelta.read? source view.source | return none
-      unless delta.owners.isEmpty do return none
+      unless ← SourceDelta.sameSources source view.source do return none
       pure (some view)
   let some view := view | return none
   let some retained ← PageMap.HistoryReader.make? index view.index | return none

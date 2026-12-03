@@ -23,11 +23,6 @@ def contract (model encoder : String) := Sha256.hex (toJson
 
 def folder (root : System.FilePath) (model encoder : String) := root / "partition" / contract model encoder
 
-def sourceCompatible (source : PageMap.Snapshot) (before : PageMap.Head) : IO Bool := do
-  if before == source.head then return true
-  let some delta ← SourceDelta.read? source before | return false
-  return delta.owners.isEmpty
-
 def eligibility (source : PageMap.Snapshot) : IO String := do
   return Sha256.hex (toJson (← SourceCatalogue.stamp source)).compress.toUTF8
 
@@ -41,7 +36,7 @@ def open? (root : System.FilePath) (model encoder : String) (source : PageMap.Sn
   unless ready.header.basis.matrix == matrix.snapshot.head &&
       ready.header.basis.width*8 == (← ProjectionCursor.width matrix) &&
       ready.header.basis.eligibility == (← eligibility source) &&
-      (← sourceCompatible source ready.header.basis.source) do return none
+      (← SourceDelta.sameSources source ready.header.basis.source) do return none
   return some ready
 
 structure Preparation where

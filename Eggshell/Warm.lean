@@ -101,9 +101,7 @@ def required (target : Plugin.IndexTarget) (snapshot : DB.PageMap.Snapshot) : IO
     let previous ← (Plugin.readBoundedJson (← checkpointPath target snapshot) 65536 : IO Checkpoint)
     let current ← checkpoint target snapshot
     unless previous.sameSources current && previous.retainsProjection current do return true
-    if previous.source != current.source then
-      let some delta ← SourceDelta.read? snapshot previous.source | return true
-      unless delta.owners.isEmpty do return true
+    unless ← SourceDelta.sameSources snapshot previous.source do return true
     if ← PreparationDebt.pending target.owner current.model SearchProvider.encoderContract then return true
     -- An empty publication has no numerical rows to prepare. Its completed
     -- checkpoint must not enqueue the same impossible matrix forever.

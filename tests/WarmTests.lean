@@ -64,7 +64,7 @@ def scenario (temporary : System.FilePath) : IO Unit := do
     prompt := text, profile := "work", semanticMatcher := some command
     read := [database.toString], write := some database.toString, handoffChars := 24000
     projection := .automatic, finalMessage := some "original observed clock result" }
-  let _ ← promote pending database
+  let _ ← NativePublication.run pending database false
   let snapshot ← DB.PageMap.pin database
   let options ← Warm.options snapshot command
   let initial ← Warm.inspect snapshot options
@@ -82,8 +82,9 @@ def scenario (temporary : System.FilePath) : IO Unit := do
     "cold warm skipped a live key, generated extra overlapping windows or changed graph facts"
   let originalRecords ← records options
   let checkpointTarget : IndexTarget := {owner := DB.Sidecar.Owner.ofSnapshot snapshot, command}
-  let _ ← DB.PageMap.withWriter (← DB.PageMap.pin database) fun writer =>
-    writer.put "warm-test-memo" (some "derived-only".toUTF8)
+  let _ ← DB.PageMap.withWriter snapshot fun writer => do
+    writer.put "memo:warm-test" (some "derived-only".toUTF8)
+    Persistence.Store.writeChange writer ⟨[],[],false⟩
   let memoOnly ← DB.PageMap.pin database
   check (memoOnly.head.revision > snapshot.head.revision && !(← Warm.required checkpointTarget memoOnly))
     "a query memo publication invalidated the source-window warm checkpoint"
@@ -94,9 +95,9 @@ def scenario (temporary : System.FilePath) : IO Unit := do
       (← records options) == originalRecords)
     "already warm data started an unavailable provider or rewrote a valid record"
   configure config database command
-  let _ ← promote {pending with
+  let _ ← NativePublication.run {pending with
     turnId := "new-window", prompt := "distinct monotonic timer change"
-    finalMessage := some "new observed monotonic timer result"} database
+    finalMessage := some "new observed monotonic timer result"} database false
   let updated ← DB.PageMap.pin database
   let delta ← Warm.inspect updated options
   check (delta.coverage.valid == total && delta.coverage.missing > 0 &&
@@ -142,12 +143,71 @@ def scenario (temporary : System.FilePath) : IO Unit := do
     "retired source windows remained in doctor's live coverage denominator"
   IO.println s!"PASS native warm/doctor: {total} exact windows, bounded batches, no-provider repeat, append-only difference, corruption/model checks, DB-only rank/evidence reproduction and retired-window coverage"
 
+/-- Reproduce a publisher coalescing a captured source with a query memo before
+preparing it. Direct commits make the order independent of daemon timing. -/
+def publicationGap (root : System.FilePath) : IO Unit := do
+  let database := root / "publication-gap.egg"
+  let binary ← IO.appPath
+  let command := [binary.toString,"search-provider","--threshold","0"]
+  let initial ← DB.PageMap.create database (Persistence.valueToJson (.text "fixture authority")).compress
+  let publish := fun source name => do
+    let (owner,_,_) ← DB.PageMap.withWriter source fun writer => do
+      let intern : Persistence.Store.Intern := ⟨writer,← IO.mkRef {}⟩
+      let value : Value := .apply .outcome (.semantic (.text ("inspect " ++ name))
+        (.semantic (.text ("Original evidence for " ++ name)) .nil))
+      let owner ← intern.root value
+      Persistence.Store.writeChange writer ⟨[owner],[],false⟩
+      pure owner
+    return (← DB.PageMap.pin database,owner)
+  let (older,_) ← publish initial "monotonic clock"
+  let target : IndexTarget := ⟨DB.Sidecar.Owner.ofSnapshot older,command,.database⟩
+  let _ ← Warm.runTarget older target
+  let (captured,addedOwner) ← publish older "capture new cursor"
+  check ((← WindowOwners.openShared? captured).isNone)
+    "older preparation was used across a real source change"
+  let _ ← DB.PageMap.withWriter captured fun writer => do
+    writer.put "memo:after-capture" (some "derived-only".toUTF8)
+    Persistence.Store.writeChange writer ⟨[],[],false⟩
+  let coalesced ← DB.PageMap.pin database
+  let _ ← Warm.runTarget coalesced target
+  check (coalesced.head.revision == captured.head.revision + 1 &&
+      (← SourceDelta.sameSources captured coalesced.head) &&
+      (← SourceDelta.sameSources coalesced captured.head) &&
+      !(← SourceDelta.sameSources captured coalesced.head 0) &&
+      !(← SourceDelta.sameSources older coalesced.head))
+    "memo-only later preparation was confused with an original change or exceeded its bound"
+  let forged := {coalesced.head with bytes := coalesced.head.bytes+1}
+  check (!(← SourceDelta.sameSources captured forged))
+    "an unretained later source extent certified readiness"
+  let some prepared ← WindowOwners.openShared? captured |
+    throw (IO.userError "pinned source could not open window owners prepared across a memo")
+  check (prepared.manifest.source == coalesced.head &&
+      !(← Warm.required target captured) &&
+      !(← Synapses.Build.required captured .database))
+    "the pinned source did not borrow the saved lexical, numerical, and synaptic views"
+  let query := "capture new cursor original evidence"
+  let some pinned ← KeyedSearchClient.nominate command #[captured] query (inWorker := pure true) |
+    throw (IO.userError "keyed semantic search failed on the pinned source")
+  let some latest ← KeyedSearchClient.nominate command #[coalesced] query (inWorker := pure true) |
+    throw (IO.userError "keyed semantic search failed on the prepared source")
+  check (pinned.ranked.map (·.choice) == latest.ranked.map (·.choice) &&
+      pinned.related.map (·.choice) == latest.related.map (·.choice) &&
+      pinned.related.any (fun row => row.choice.owner == addedOwner && !row.choice.windows.isEmpty))
+    "keyed semantic search lost original windows when borrowing the later view"
+  let (further,_) ← publish coalesced "separate source change"
+  check (!(← SourceDelta.sameSources captured further.head) &&
+      (← SourceDelta.sameSources captured coalesced.head) &&
+      (← WindowOwners.openShared? further).isNone)
+    "a subsequent real source change passed the neutral-lineage check"
+  IO.println "PASS coalesced warm: checked later view, identical numerical nominations, original window retained, foreign extents and real changes rejected"
+
 def run : IO Unit := do
   let some data ← IO.getEnv "EGGSHELL_DATA_ROOT" |
     throw (IO.userError "warm tests require an isolated EGGSHELL_DATA_ROOT")
   check ((System.FilePath.mk data).isAbsolute &&
       (System.FilePath.mk data).normalize != (← Paths.installRoot) / "share" / "eggshell" / "plugin")
     "warm tests refuse to use installation state"
+  IO.FS.withTempDir publicationGap
   IO.FS.withTempDir scenario
 
 end Eggshell.WarmTests

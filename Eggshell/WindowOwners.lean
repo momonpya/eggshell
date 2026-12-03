@@ -94,9 +94,7 @@ def open? (source : Snapshot) (storage : Sidecar.Storage) : IO (Option Ready) :=
   let some index ← PreparedRoot.select? source workspace | return none
   let some ready ← at? source index | return none
   unless ready.manifest.stamp == (← SourceCatalogue.stamp source) do return none
-  if ready.manifest.source != source.head then
-    let some delta ← SourceDelta.read? source ready.manifest.source | return none
-    unless delta.owners.isEmpty do return none
+  unless ← SourceDelta.sameSources source ready.manifest.source do return none
   return some ready
 
 def openShared? (source : Snapshot) : IO (Option Ready) := do

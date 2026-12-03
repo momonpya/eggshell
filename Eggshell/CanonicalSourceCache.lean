@@ -59,7 +59,7 @@ def pinAt? (source : PageMap.Snapshot) (path : System.FilePath) (metadata : Mani
   unless metadata.implementation == implementation && metadata.payload == rootDigest metadata.blocks &&
       metadata.rows ≤ metadata.statistics.originalRows &&
       metadata.statistics.unsupportedOwners ≤ metadata.statistics.nativeOwners &&
-      (← Index.sameSources source metadata.source) do return none
+      (← SourceDelta.sameSources source metadata.source) do return none
   let some blocks ← Blocks.open? (path / "blocks") source.head.identity metadata.blocks | return none
   return some ⟨metadata,blocks,← IO.mkRef (0,{})⟩
 

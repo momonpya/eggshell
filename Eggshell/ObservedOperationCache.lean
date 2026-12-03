@@ -40,7 +40,7 @@ def readManifest (index : PageMap.Snapshot) : IO (Option Manifest) := do
 def atSource? (index : PageMap.Snapshot) (source : PageMap.Snapshot) : IO (Option Ready) := do
   unless index.head.authority == authority source do throw (IO.userError "foreign operation index")
   let some m ← readManifest index | return none
-  if ← Index.sameSources source m.source then return some ⟨index,m⟩
+  if ← SourceDelta.sameSources source m.source then return some ⟨index,m⟩
   let file := index.directory / "views" / Index.contentKey source.head
   if !(← file.pathExists) then return none
   let head ← decode (α := PageMap.Head) (← FileSystem.boundedBytes file 16384)

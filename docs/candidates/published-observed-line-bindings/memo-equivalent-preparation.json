@@ -1,0 +1,201 @@
+{
+  "runtimeSha256": "1d57443d46083b105fb1589cd15fe2d22e60bd4674b7b06ab2dce22525eef75a",
+  "answerModelCalls": 0,
+  "initialLLVMRevision": 145,
+  "regression": {
+    "laterMemoOnlyPreparation": true,
+    "retainedOriginalWindows": true,
+    "identicalKeyedRankAndRelated": true,
+    "realSourceChangeRejected": true,
+    "forgedExtentRejected": true,
+    "fullWarmSuite": "stopped at damaged-vector repair assertion"
+  },
+  "incorrectWorkspace": {
+    "runtimeSha256": "1d57443d46083b105fb1589cd15fe2d22e60bd4674b7b06ab2dce22525eef75a",
+    "eligibleAsMatchedPreparation": false,
+    "reason": "warm run from Eggshell checkout rather than LLVM workspace",
+    "pendingOperationOwners": 102,
+    "summary": {
+      "semanticCompleted": 30,
+      "completedReaderCount": 30,
+      "crossProjectLeaks": 0,
+      "stalledOrFailedHooks": 0,
+      "llvmReadLatencyMs": {
+        "min": 10599,
+        "max": 12633
+      },
+      "companionReadLatencyMs": {
+        "min": 857,
+        "max": 3315
+      },
+      "llvmOriginals": {
+        "verified": 78,
+        "required": 93
+      },
+      "companionOriginals": {
+        "verified": 30,
+        "required": 30
+      },
+      "durableMs": {
+        "min": 969,
+        "max": 1607
+      },
+      "readyMs": {
+        "min": 1897,
+        "max": 9948
+      },
+      "newOriginals": {
+        "verified": 12,
+        "required": 12
+      },
+      "peakKiB": 4198432,
+      "macOSMaxPressure": 1,
+      "observedTrafficSpanMs": 141784
+    }
+  },
+  "mixedTraffic": {
+    "clientsPerWave": {
+      "primaryReaders": 5,
+      "companionReaders": 5,
+      "independentWriters": 2
+    },
+    "operationsWarm": {
+      "elapsedMs": 56768,
+      "requested": 0,
+      "operations": {
+        "elapsedMs": 2229,
+        "mode": "built",
+        "ownersExamined": 143,
+        "pendingOwners": 0
+      }
+    },
+    "llvmExactPreparedRequests": 15,
+    "waves": [
+      {
+        "wave": 1,
+        "initialLLVMRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+        "llvmOriginals": {
+          "verified": 31,
+          "required": 31
+        },
+        "llvmBodyDigests": [
+          "e4d50cebd4a1652b0d73c762d039b28a31c79fb84e2d2af93496a2e3ace3362c",
+          "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+          "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+          "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+          "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8"
+        ],
+        "primaryPublication": {
+          "revision": 146,
+          "preparedRevision": 146,
+          "durableMs": 1524,
+          "readyMs": 8455
+        },
+        "companionPublication": {
+          "revision": 5,
+          "preparedRevision": 5,
+          "durableMs": 1362,
+          "readyMs": 3154
+        }
+      },
+      {
+        "wave": 2,
+        "initialLLVMRoot": "8a264b597486d069aacb5dc50a6249cbba5b33854b3bddff55db50053ee08a85",
+        "llvmOriginals": {
+          "verified": 31,
+          "required": 31
+        },
+        "llvmBodyDigests": [
+          "e4d50cebd4a1652b0d73c762d039b28a31c79fb84e2d2af93496a2e3ace3362c",
+          "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+          "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+          "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+          "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8"
+        ],
+        "primaryPublication": {
+          "revision": 148,
+          "preparedRevision": 148,
+          "durableMs": 1500,
+          "readyMs": 7945
+        },
+        "companionPublication": {
+          "revision": 8,
+          "preparedRevision": 8,
+          "durableMs": 1242,
+          "readyMs": 2891
+        }
+      },
+      {
+        "wave": 3,
+        "initialLLVMRoot": "a4e970cb25715d5228117f981a089191791a959cbc95baec5d31afce4c3e7436",
+        "llvmOriginals": {
+          "verified": 31,
+          "required": 31
+        },
+        "llvmBodyDigests": [
+          "e4d50cebd4a1652b0d73c762d039b28a31c79fb84e2d2af93496a2e3ace3362c",
+          "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+          "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+          "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+          "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8"
+        ],
+        "primaryPublication": {
+          "revision": 149,
+          "preparedRevision": 149,
+          "durableMs": 1017,
+          "readyMs": 7234
+        },
+        "companionPublication": {
+          "revision": 11,
+          "preparedRevision": 11,
+          "durableMs": 1021,
+          "readyMs": 1429
+        }
+      }
+    ],
+    "resourceGuard": {
+      "peakKiB": 4205920,
+      "maxPressure": 1,
+      "reason": "",
+      "code": 0,
+      "signal": null
+    },
+    "summary": {
+      "semanticCompleted": 30,
+      "completedReaderCount": 30,
+      "crossProjectLeaks": 0,
+      "stalledOrFailedHooks": 0,
+      "llvmReadLatencyMs": {
+        "min": 10633,
+        "max": 11790
+      },
+      "companionReadLatencyMs": {
+        "min": 907,
+        "max": 2133
+      },
+      "llvmOriginals": {
+        "verified": 93,
+        "required": 93
+      },
+      "companionOriginals": {
+        "verified": 30,
+        "required": 30
+      },
+      "durableMs": {
+        "min": 1017,
+        "max": 1524
+      },
+      "readyMs": {
+        "min": 1429,
+        "max": 8455
+      },
+      "newOriginals": {
+        "verified": 12,
+        "required": 12
+      },
+      "peakKiB": 4205920,
+      "macOSMaxPressure": 1,
+      "observedTrafficSpanMs": 140292
+    }
+  }
+}
