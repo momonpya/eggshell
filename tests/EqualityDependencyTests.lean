@@ -351,7 +351,35 @@ def nativeCongruentChild : IO Unit := do
           row.getObjValD "kind" == Lean.toJson "congruence"))
     "congruence in the original child-role witness disappeared behind literal extraction comparisons"
 
-def indexedAdmission (withLocal : Bool := false) (withContinuation : Bool := false) : IO Unit := do
+/-- Exercise the historical alignment scheduler and its audit independently
+    of production's exact Work-class producer. -/
+def alignmentAdmission (owner : OutcomeEdge) (frame : AllEdge) (query receipt : String) :
+    IO (Option Plugin.Handoff) := do
+  let graph : WorkGraph := {all := [frame], outcomes := [owner]}
+  let corpus := Matcher.Corpus.build LogicalText.logicalNormalizer graph
+  let current := Value.text query
+  let admissions ← IO.mkRef ([] : List SelectionAudit.Admission)
+  let trace ← IO.mkRef ({} : DiscoveryAudit.Trail)
+  let some discovery ← Matcher.discoverUsingM? () graph.all (fun _ => graph.outcomes)
+      (fun _ => [frame.relation, owner.relation]) (fun _ _ => none)
+      (fun state view tasks => do
+        let hits := Matcher.demandedMatches LogicalText.logicalNormalizer corpus view current none {} true tasks
+        let schedule := (← trace.get).current
+        for hit in hits do
+          admissions.modify ({(SelectionAudit.Admission.observe view current corpus {} hit) with schedule} :: ·)
+        return (state,hits))
+      current [] query 64 true
+      (recordTrace := fun event => do
+        let history ← admissions.get
+        trace.modify (fun trail => trail.observe event fun hit =>
+          (history.find? (fun frame => Matcher.sameMatch frame.matched hit)).map
+            fun frame => (frame.runLocal.length, frame.schedule))) |
+    throw (IO.userError "reference alignment fixture did not converge")
+  let rendered := Plugin.renderAutomatic [] 24000 query [] true true discovery
+  Plugin.auditRenderedSelection (some receipt) discovery ⟨Matcher.extraction discovery,rfl⟩
+    rendered (← admissions.get) (← trace.get)
+
+def admissionTrace (withLocal : Bool := false) (withContinuation : Bool := false) : IO Unit := do
   let id ← Receipt.fresh
   let path := (← Paths.dataRoot) / ("admission-" ++ id ++ ".egg")
   let text := "Bash\ncat indexed-admission.c"
@@ -363,27 +391,34 @@ def indexedAdmission (withLocal : Bool := false) (withContinuation : Bool := fal
   let owner := OutcomeEdge.make work result [occurrence] (by simp) (by simp [maxOutcomeObservations])
   let frame := AllEdge.make (.applyList .inquiry []) [work] (by simp) (by
     simp [work, Value.text, Value.applyList])
-  let initial ← DB.PageMap.create path (Persistence.valueToJson (.text "admission-fixture")).compress
-  let (_, _, _) ← DB.PageMap.withWriter initial fun writer => do
-    let intern : Persistence.Store.Intern := ⟨writer, ← IO.mkRef {}⟩
-    let ids ← [owner.relation, frame.relation].mapM intern.root
-    Persistence.Store.writeChange writer ⟨ids, [], false⟩
-  let snapshot ← DB.PageMap.pin path
+  let historical := withLocal || withContinuation
+  let pinned ← if historical then pure none else do
+    let initial ← DB.PageMap.create path (Persistence.valueToJson (.text "admission-fixture")).compress
+    let (_, _, _) ← DB.PageMap.withWriter initial fun writer => do
+      let intern : Persistence.Store.Intern := ⟨writer, ← IO.mkRef {}⟩
+      let ids ← [owner.relation, frame.relation].mapM intern.root
+      Persistence.Store.writeChange writer ⟨ids, [], false⟩
+    some <$> DB.PageMap.pin path
   let selection : Config.Selection := {
     label := "admission", read := [⟨"source", path⟩], write := none,
     semanticMatcher := none, handoffChars := 24000 }
-  let some (some audited) ← Plugin.indexedDiscovery selection [some snapshot] query [] true none true
-      (receipt := some id) |
-    throw (IO.userError "indexed production discovery lost the native admission fixture")
+  let audited ← match pinned with
+    | none => alignmentAdmission owner frame query id
+    | some snapshot =>
+      Option.join <$> Plugin.indexedDiscovery selection [some snapshot] query [] true none true
+        (receipt := some id)
+  let some audited := audited |
+    throw (IO.userError "admission trace fixture did not produce a Handoff")
   let some reference := audited.equalitySelection |
     throw (IO.userError "indexed production discovery omitted its admission locator")
   let replay ← SelectionAudit.inspect reference
   let admissions ← IO.ofExcept (replay.getObjValAs? (List Lean.Json) "matchAdmissions")
+  let childKind := if historical then "topology" else "indexed"
   require (!admissions.isEmpty && admissions.any (fun admission =>
-      (admission.getObjValD "childEvidence").getObjValD "kind" == Lean.toJson "indexed") &&
+      (admission.getObjValD "childEvidence").getObjValD "kind" == Lean.toJson childKind) &&
       replay.getObjValD "untrackedAdmissionBranches" == Lean.toJson ([] : List Nat) &&
       replay.getObjValD "untrackedSourceChildBranches" == Lean.toJson ([] : List Nat))
-    "indexed discovery omitted admission-time equality or its sparse original child frame"
+    "discovery omitted admission-time equality or its original child witness"
   require (admissions.all (fun admission =>
       admission.getObjValD "schedulingAncestry" == Lean.toJson "recorded-step"))
     "a production Match lost the actual scheduling observation preceding its construction"
@@ -397,8 +432,6 @@ def indexedAdmission (withLocal : Bool := false) (withContinuation : Bool := fal
   let disconnected := {firstSchedule with discovery := [foreignTask], tasks := [foreignTask]}
   require ((SelectionAudit.analyze {saved with schedules := [disconnected]}).toOption.isNone)
     "a Match changed its original scheduled Demand"
-  require (snapshot.head == (← DB.PageMap.pin path).head)
-    "admission diagnostics changed the read-only source graph"
   if withLocal then
     require (!saved.runLocal.isEmpty && saved.localOrigins.length == saved.runLocal.length &&
         replay.getObjValD "untrackedLocalOrigins" == Lean.toJson ([] : List Nat))
@@ -494,7 +527,9 @@ def indexedAdmission (withLocal : Bool := false) (withContinuation : Bool := fal
     require (records.any (fun event =>
       !((event.getObjValAs? (List Nat) "untrackedChildren").toOption.getD []).isEmpty))
       "missing continuation support was counted as a traced child"
-  if !withLocal && !withContinuation then
+  if let some snapshot := pinned then
+    require (snapshot.head == (← DB.PageMap.pin path).head)
+      "admission diagnostics changed the read-only source graph"
     let terminalId ← Receipt.fresh
     let some (some fast) ← Plugin.indexedTerminalRoot selection [some snapshot] text [] true none true
         (receipt := some terminalId) | throw (IO.userError "terminal native fixture missed its certified path")
@@ -503,6 +538,95 @@ def indexedAdmission (withLocal : Bool := false) (withContinuation : Bool := fal
     let schedules ← IO.ofExcept (fastReplay.getObjValAs? (List Lean.Json) "schedulingRecords")
     require (schedules.any (fun schedule => schedule.getObjValD "kind" == Lean.toJson "terminal"))
       "terminal native capture reran or omitted its certified root scheduling case"
+
+def publishNativeFixture (snapshot : DB.PageMap.Snapshot) (values : List Value)
+    (unions : List UnionEdge := []) : IO DB.PageMap.Snapshot := do
+  discard <| DB.PageMap.withWriter snapshot fun writer => do
+    let intern : Persistence.Store.Intern := ⟨writer, ← IO.mkRef {}⟩
+    let ids ← values.mapM intern.root
+    Persistence.Store.addUnions intern unions
+    Persistence.Store.writeChange writer ⟨ids, [], !unions.isEmpty⟩
+  DB.PageMap.pin snapshot.directory
+
+/-- A positive owner in one DB does not prove that its Work is terminal.
+    Probe all aliases and pinned sources, including an uncommitted All. -/
+def indexedTerminalAuthority : IO Unit := do
+  let root ← Paths.dataRoot
+  let id ← Receipt.fresh
+  let ownerPath := root / ("terminal-owner-" ++ id ++ ".egg")
+  let graphPath := root / ("terminal-graph-" ++ id ++ ".egg")
+  let structuredPath := root / ("terminal-structured-" ++ id ++ ".egg")
+  let create := fun path => DB.PageMap.create path (Persistence.valueToJson (.text "dependency-fixture")).compress
+  let native := "Bash\ncat original.c"
+  let work := Value.text native
+  let otherwise := "Bash\ncat ORIGINAL.c"
+  let alias := Value.text "explicitly related Work"
+  let remaining := Value.text "Bash\ncat remaining.c"
+  let output := Value.text "the original saved tool result"
+  let occurrence := Value.applyList .occurrence [Ref.semantic output, Ref.semantic work]
+  let owner := OutcomeEdge.make work output [occurrence] (by simp) (by simp [maxOutcomeObservations])
+  let enclosing := AllEdge.make (.applyList .inquiry []) [work] (by simp) (by simp [work, Value.text, Value.applyList])
+  let ownerSource ← publishNativeFixture (← create ownerPath) [owner.relation,enclosing.relation]
+  let initialGraph ← create graphPath
+  let selection : Config.Selection := {
+    label := "terminal", read := [⟨"owner",ownerPath⟩,⟨"graph",graphPath⟩],
+    write := none, semanticMatcher := none, handoffChars := 24000 }
+  let unrelated ← Plugin.computeAutomaticHandoff selection [some ownerSource,some initialGraph]
+    otherwise [] true
+  require (unrelated.all fun reply => reply.completed == 0 && !reply.blocksCurrent)
+    "a case variant acquired Work authority without a trusted generator"
+  let linked ← publishNativeFixture initialGraph [] [← union work alias]
+  let probe := fun snap staged => Plugin.indexedIdentifiedRoot selection [some ownerSource,some snap]
+    native [] (staged := staged)
+  let some (some admitted) ← probe linked [] |
+    throw (IO.userError "terminal Work-class probe rejected an original child")
+  require (admitted.completed == 1 && admitted.blocksCurrent)
+    "terminal Work-class probe lost a grounded original owner"
+  let frame := AllEdge.make alias [remaining] (by simp) (by
+    simp [alias, remaining, Value.text, String.toByteArray_inj])
+  require ((← probe linked [frame.relation]).isNone)
+    "terminal Work-class probe ignored a staged All under a known alias"
+  let remainingOutput := Value.text "original evidence for the decomposed child"
+  let remainingOccurrence := Value.applyList .occurrence [Ref.semantic remainingOutput, Ref.semantic remaining]
+  let remainingOwner := OutcomeEdge.make remaining remainingOutput [remainingOccurrence] (by simp)
+    (by simp [maxOutcomeObservations])
+  let next ← publishNativeFixture linked [frame.relation,remainingOwner.relation]
+  require ((← probe next []).isNone && (← probe linked []).isSome)
+    "terminal Work-class probe ignored a new All in another pinned DB or rewrote the old view"
+  let fallback ← Plugin.computeAutomaticHandoff selection [some ownerSource,some next] native [] true
+  require (fallback.any fun reply => reply.text.contains "original evidence for the decomposed child")
+    "ordinary discovery did not deliver the newly visible child's saved result"
+  let query := (Matcher.atomText? alias).getD ""
+  let receipt ← Receipt.fresh
+  let some (some aliasResult) ← Plugin.indexedDiscovery {selection with read := [⟨"owner",ownerPath⟩]}
+      [some (← publishNativeFixture ownerSource [] [← union work alias])] query [] true none true
+      (receipt := some receipt) |
+    throw (IO.userError "indexed discovery did not consume a trusted persistent Work alias")
+  let some reference := aliasResult.equalitySelection |
+    throw (IO.userError "trusted persistent Work alias lost its admission receipt")
+  let saved ← SelectionAudit.read reference
+  let replay ← SelectionAudit.inspect reference
+  let admissions ← IO.ofExcept (replay.getObjValAs? (List Lean.Json) "matchAdmissions")
+  require (aliasResult.completed == 1 && saved.runLocal.isEmpty && admissions.any fun admission =>
+    ((admission.getObjValAs? (List Lean.Json) "comparisons").toOption.getD []).any fun row =>
+      row.getObjValD "role" == Lean.toJson "wholeWorkIdentity" &&
+      row.getObjValD "kind" == Lean.toJson "persistentUnion")
+    "indexed admission lost the original Work identity witness or created a heuristic generator"
+  let a := Value.text "structured class a"
+  let b := Value.text "structured class b"
+  let hiddenParent := application b
+  let structured := AllEdge.make hiddenParent [remaining] (by simp)
+    (by simp [hiddenParent, application, Value.applyList, remaining, Value.text])
+  let joins := [← union work (application a), ← union a b]
+  let hidden ← publishNativeFixture (← create structuredPath) [structured.relation] joins
+  let some rootless := WorkClassLookup.prepare? joins [] |
+    throw (IO.userError "could not prepare mixed Work-class fixture")
+  let complete ← full [structured.relation] joins
+  require (!rootless.checked.quotient.toEquality.same work hiddenParent &&
+      complete.toEquality.same work hiddenParent &&
+      (← Plugin.indexedIdentifiedRoot {selection with read := [⟨"owner",ownerPath⟩,⟨"graph",structuredPath⟩]}
+        [some ownerSource,some hidden] native []).isNone)
+    "terminal Work-class probe treated a finite mixed alias list as the complete source graph"
 
 def syntheticDemandFilter : IO Unit := do
   let root := Value.applyList .inquiry []
@@ -562,9 +686,10 @@ def run : IO Unit := do
   completedBranchIsolation
   nativeDiscovery
   nativeCongruentChild
-  indexedAdmission
-  indexedAdmission true
-  indexedAdmission false true
+  admissionTrace
+  admissionTrace true
+  admissionTrace false true
+  indexedTerminalAuthority
   syntheticDemandFilter
   advisoryContinuation
   IO.println "PASS equality dependency: direct closure, congruence, Exact, retraction, local ancestry, child deduplication, isolated completed branches and native extraction"

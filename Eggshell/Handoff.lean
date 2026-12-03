@@ -7147,6 +7147,15 @@ def indexedIdentifiedRoot (selection : Config.Selection)
   let originals ← readers.classOwners classes current.toUTF8
   if originals.isEmpty then return none
   let currentValue := Value.text current
+  -- The terminal extractor has no topology. Prove the full text class is
+  -- covered by the point probes before asking it to certify an empty All.
+  unless classes.atomOnly current.toUTF8 do return none
+  let aliases := classes.members current.toUTF8
+  for snapshot in sources do
+    for alias in aliases do
+      unless (← Persistence.Store.literalAllParents snapshot alias).isEmpty do return none
+  if staged.any (fun value => (AllEdge.fromValue? value).any fun edge =>
+      classes.checked.quotient.toEquality.same edge.parent currentValue) then return none
   let emptyView : RunView := {graph := {}, quotient := classes.checked.quotient, localUnions := []}
   let children ← IO.mkRef ({} : Std.HashMap Value Persistence.Store.ChildObservation)
   let lookups ← (List.finRange sources.size).mapM fun source => do

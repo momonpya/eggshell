@@ -33,6 +33,60 @@ theorem Prepared.member_iff (prepared : Prepared persistent runLocal)
     CongruenceComplete.build_complete_atoms [] persistent runLocal prepared.checked.quotient
       prepared.checked.built query source equivalent⟩
 
+/-- A finite posting probe can close a text class only if its inverse bucket
+    has no application. A mixed class may also contain unseen applications. -/
+def Prepared.atomOnly (prepared : Prepared persistent runLocal) (query : ByteArray) : Bool :=
+  (prepared.aliases.aliases (.atom query)).all AtomQuotient.isAtom
+
+theorem Prepared.atomOnly_complete (prepared : Prepared persistent runLocal)
+    (query : ByteArray) (onlyAtoms : prepared.atomOnly query = true)
+    (value : Value) (same : Eggshell.Equivalent (persistent ++ runLocal) (.atom query) value) :
+    AtomQuotient.isAtom value = true := by
+  let edges := persistent ++ runLocal
+  have explicit : ∀ edge ∈ edges, Eggshell.Equivalent edges (.atom query) edge.left →
+      AtomQuotient.isAtom edge.left = AtomQuotient.isAtom edge.right := by
+    intro edge present related
+    obtain ⟨leftIn, rightIn⟩ := CongruenceFixed.kernel_endpoints [] edges edge present
+    have queryIn : Value.atom query ∈ kernelValues [] edges := by
+      by_cases member : Value.atom query ∈ kernelValues [] edges
+      · exact member
+      · have literal := CongruenceComplete.outside_atom_literal [] edges query member edge.left related
+        exact literal ▸ leftIn
+    have left := CongruenceComplete.build_complete [] persistent runLocal prepared.checked.quotient
+      prepared.checked.built (.atom query) edge.left queryIn leftIn related
+    have right := CongruenceComplete.build_complete [] persistent runLocal prepared.checked.quotient
+      prepared.checked.built (.atom query) edge.right queryIn rightIn
+        (.trans related (.union edge present))
+    exact (List.all_eq_true.mp onlyAtoms _ ((prepared.aliases.aliases_exact _ _).mpr left)).trans
+      (List.all_eq_true.mp onlyAtoms _ ((prepared.aliases.aliases_exact _ _).mpr right)).symm
+  have closed := Eggshell.Equivalent.rec
+    (motive_1 := fun left right _ => Eggshell.Equivalent edges (.atom query) left →
+      AtomQuotient.isAtom left = AtomQuotient.isAtom right)
+    (motive_2 := fun _ _ _ => True)
+    (fun _ _ => rfl)
+    (fun edge present related => explicit edge present related)
+    (fun reverse ih related => (ih (.trans related (.symm reverse))).symm)
+    (fun first _ ih₁ ih₂ related => (ih₁ related).trans (ih₂ (.trans related first)))
+    (fun _ _ _ _ => rfl)
+    trivial
+    (fun _ _ _ _ => trivial)
+    (fun _ _ => trivial)
+    same (.refl _)
+  exact closed.symm
+
+theorem Prepared.atomOnly_member_iff (prepared : Prepared persistent runLocal)
+    (query : ByteArray) (onlyAtoms : prepared.atomOnly query = true) (value : Value) :
+    value ∈ prepared.members query ↔ Eggshell.Equivalent (persistent ++ runLocal) (.atom query) value := by
+  cases value with
+  | atom source => exact prepared.member_iff query source
+  | apply operator args =>
+    constructor
+    · intro member
+      simp [Prepared.members, AtomQuotient.isAtom] at member
+    · intro same
+      have atom := prepared.atomOnly_complete query onlyAtoms _ same
+      simp [AtomQuotient.isAtom] at atom
+
 /-- Equality with the complete corpus-rooted oracle, not a top-K subset.
 The source may contain arbitrarily many unrelated Work roots. -/
 theorem Prepared.full_iff (prepared : Prepared persistent runLocal)

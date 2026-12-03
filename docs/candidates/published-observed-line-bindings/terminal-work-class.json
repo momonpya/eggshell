@@ -1,0 +1,222 @@
+{
+  "runtimeSha256": "8c8d5b6a5fb3a87e73468d9e3f2ba0742ca8678a5d5c046800003f29b169b71c",
+  "contractAuditPassed": true,
+  "equalityDependencyPassed": true,
+  "answerModelCalls": 0,
+  "nativeFreshness": [
+    {
+      "state": "fresh",
+      "hookIntervalMs": 129,
+      "receiptSha256": "44d464b96b2ecba6b14bcb0ca7cdec2d0fd0e090a4a5448db9cc3106a3155a1a",
+      "classProbeMs": 4,
+      "completedBefore": 1,
+      "completedAfter": 1,
+      "permissionDecision": "deny"
+    },
+    {
+      "state": "changed",
+      "hookIntervalMs": 121,
+      "receiptSha256": "7472512eb661be8dfccceaabab28579fd71057f5e1aad49619f0e5e112ed6329",
+      "classProbeMs": 4,
+      "completedBefore": 1,
+      "completedAfter": 0,
+      "permissionDecision": null
+    }
+  ],
+  "previousSameProjectBurst": {
+    "identicalPositions": 4,
+    "allSeenForTopic": true
+  },
+  "sameLLVMProject": {
+    "slowestHookMs": 18009,
+    "peakKiB": 3993200,
+    "readers": [
+      {
+        "topic": 1,
+        "elapsedMs": 17196,
+        "semantic": "completed"
+      },
+      {
+        "topic": 2,
+        "elapsedMs": 16494,
+        "semantic": "completed"
+      },
+      {
+        "topic": 3,
+        "elapsedMs": 16696,
+        "semantic": "completed"
+      },
+      {
+        "topic": 1,
+        "elapsedMs": 16300,
+        "semantic": "completed"
+      },
+      {
+        "topic": 2,
+        "elapsedMs": 16526,
+        "semantic": "completed"
+      },
+      {
+        "topic": 3,
+        "elapsedMs": 16797,
+        "semantic": "completed"
+      },
+      {
+        "topic": 1,
+        "elapsedMs": 15915,
+        "semantic": "completed"
+      },
+      {
+        "topic": 2,
+        "elapsedMs": 18009,
+        "semantic": "completed"
+      },
+      {
+        "topic": 3,
+        "elapsedMs": 15578,
+        "semantic": "completed"
+      },
+      {
+        "topic": 1,
+        "elapsedMs": 16064,
+        "semantic": "completed"
+      }
+    ],
+    "audit": {
+      "readers": [
+        {
+          "topic": 1,
+          "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+          "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 2,
+          "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+          "bodySha256": "d5d2c3ec1538258e0630527a3b7f4b41e2783341f147a8cf9e672565767c288c",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 3,
+          "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+          "bodySha256": "3cfcfb398a84cc4247e167f0294ea2983e06fd31cb2f603bd2d4732e99daccbf",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 1,
+          "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+          "bodySha256": "742fbcf69a5bc5eb1970406b2037931b0a600fb605102e72eae8788d010ed82b",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 2,
+          "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+          "bodySha256": "d5d2c3ec1538258e0630527a3b7f4b41e2783341f147a8cf9e672565767c288c",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 3,
+          "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+          "bodySha256": "3cfcfb398a84cc4247e167f0294ea2983e06fd31cb2f603bd2d4732e99daccbf",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 1,
+          "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+          "bodySha256": "742fbcf69a5bc5eb1970406b2037931b0a600fb605102e72eae8788d010ed82b",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 2,
+          "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+          "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 3,
+          "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+          "bodySha256": "3cfcfb398a84cc4247e167f0294ea2983e06fd31cb2f603bd2d4732e99daccbf",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 1,
+          "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+          "bodySha256": "742fbcf69a5bc5eb1970406b2037931b0a600fb605102e72eae8788d010ed82b",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        }
+      ],
+      "delivered": 62,
+      "eligible": 62
+    }
+  }
+}
