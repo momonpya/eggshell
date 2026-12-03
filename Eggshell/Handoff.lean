@@ -14,6 +14,7 @@ public import tools.ExactMemo
 public import tools.PairDecisions
 public import tools.IndexedCharacters
 public import tools.ScalarWidthIndex
+public import tools.BoundedRowSearch
 public import tools.BudgetPlan
 public import tools.SharedCoverage
 public import tools.VerifiedWinnerCoverage
@@ -3068,14 +3069,46 @@ def contextRecordSpans (source : String) (layout : Option (DecodedLayout source)
     spans := (⟨first, position, valid.1, valid.2⟩ : ContextSpan source) :: spans
   return spans.reverse
 
+structure ContextRowLookup (records : List (ContextSpan source)) where
+  starts : BoundedRowSearch.Search ContextSpan.start records
+  stops : BoundedRowSearch.Search ContextSpan.stop records
+
+def ContextRowLookup.linear (records : List (ContextSpan source)) : ContextRowLookup records :=
+  ⟨BoundedRowSearch.linear _ _,BoundedRowSearch.linear _ _⟩
+
+def ContextRowLookup.indexed (records : List (ContextSpan source)) : ContextRowLookup records :=
+  ⟨BoundedRowSearch.indexed _ _,BoundedRowSearch.indexed _ _⟩
+
+theorem ContextRowLookup.canonical (lookup : ContextRowLookup records) :
+    lookup = linear records := by
+  cases lookup with
+  | mk starts stops => rw [starts.canonical,stops.canonical]; rfl
+
+abbrev ContextHeadLookup (heads : List (Nat × Option Nat)) :=
+  BoundedRowSearch.Search Prod.fst heads
+
+def ContextHeadLookup.linear (heads : List (Nat × Option Nat)) : ContextHeadLookup heads :=
+  BoundedRowSearch.linear _ heads
+
+def ContextHeadLookup.indexed (heads : List (Nat × Option Nat)) : ContextHeadLookup heads :=
+  BoundedRowSearch.indexed _ heads
+
 /-- Prefer complete adjacent records when they fit one bounded range. A very
 long single record retains the explicitly partial original representation. -/
-def recordContextRange (records : List (ContextSpan source)) (range : EvidenceRange source) :
-    EvidenceRange source :=
-  let start := ((records.find? fun record =>
-    record.start ≤ range.start && range.start < record.stop).map (·.start)).getD range.start
-  let stop := ((records.find? fun record =>
-    record.start < range.stop && range.stop ≤ record.stop).map (·.stop)).getD range.stop
+def recordContextRange (records : List (ContextSpan source)) (range : EvidenceRange source)
+    (lookup : ContextRowLookup records := .linear records) : EvidenceRange source :=
+  let first := lookup.stops.run false (range.start+1) source.length
+    (fun record => record.start ≤ range.start && range.start < record.stop) (by
+      intro record _ present
+      simp only [Bool.and_eq_true,decide_eq_true_eq] at present
+      exact ⟨present.2,record.within⟩)
+  let last := lookup.stops.run false range.stop source.length
+    (fun record => record.start < range.stop && range.stop ≤ record.stop) (by
+      intro record _ present
+      simp only [Bool.and_eq_true,decide_eq_true_eq] at present
+      exact ⟨present.2,record.within⟩)
+  let start := (first.map (·.start)).getD range.start
+  let stop := (last.map (·.stop)).getD range.stop
   if valid : start ≤ range.start ∧ range.stop ≤ stop ∧ start < stop ∧
       stop ≤ source.length ∧ stop - start ≤ 2048 then
     ⟨start, stop, valid.2.2.1, valid.2.2.2.1, valid.2.2.2.2⟩
@@ -3478,9 +3511,13 @@ def structureContextRanges (source : String) (workChars : Nat) (windows : List N
 header. Only a complete original starting record may reserve prerequisite
 space; ordinary surrounding context remains eligible separately. -/
 def completeStructureContexts (records : List (ContextSpan source))
-    (heads : List (Nat × EvidenceRange source)) : List (Nat × EvidenceRange source) :=
-  heads.filter fun head => records.any fun record =>
-    record.start == head.2.start && record.stop ≤ head.2.stop
+    (heads : List (Nat × EvidenceRange source))
+    (lookup : ContextRowLookup records := .linear records) : List (Nat × EvidenceRange source) :=
+  heads.filter fun head => (lookup.starts.run false head.2.start head.2.start
+    (fun record => record.start == head.2.start && record.stop ≤ head.2.stop) (by
+      intro record _ found
+      simp only [Bool.and_eq_true,beq_iff_eq,decide_eq_true_eq] at found
+      simp [found.1])).isSome
 
 theorem complete_structure_was_original (records : List (ContextSpan source))
     (heads : List (Nat × EvidenceRange source)) (head : Nat × EvidenceRange source)
@@ -3491,12 +3528,17 @@ theorem complete_structure_was_original (records : List (ContextSpan source))
 not optional peripheral data. This keeps a result with its invocation or
 precondition, using only bounded original positions from the same section. -/
 def prerequisiteContextRange (records : List (ContextSpan source))
-    (heads : List (Nat × Option Nat)) (range : EvidenceRange source) : EvidenceRange source :=
-  let complete := recordContextRange records range
+    (heads : List (Nat × Option Nat)) (range : EvidenceRange source)
+    (lookup : ContextRowLookup records := .linear records)
+    (headLookup : ContextHeadLookup heads := .linear heads) : EvidenceRange source :=
+  let complete := recordContextRange records range lookup
   let preceding := (heads.takeWhile (fun row => row.1 ≤ complete.start)).reverse
   let first := preceding.head?.bind Prod.snd |>.getD complete.start
-  let lower := ((heads.filter fun row => row.2.isNone && row.1 ≤ complete.start).getLast?).map
-    Prod.fst |>.getD 0
+  let lower := (headLookup.run true 0 complete.start
+    (fun row => row.2.isNone && row.1 ≤ complete.start) (by
+      intro row _ found
+      simp only [Bool.and_eq_true,decide_eq_true_eq] at found
+      exact ⟨Nat.zero_le _,found.2⟩)).map Prod.fst |>.getD 0
   -- Inputs and results may be separated by a blank record. The immediately
   -- preceding bounded paragraph is retained, without crossing a file/read gap.
   let prior := (preceding.dropWhile (fun row => first ≤ row.1)).head?.bind Prod.snd
@@ -3526,9 +3568,14 @@ theorem prerequisite_context_keeps_cue (records : List (ContextSpan source))
 neighborhood; adjacent files cannot supply its prerequisites. -/
 def coherentRecordContext (records : List (ContextSpan source))
     (heads : List (Nat × Option Nat)) (range : EvidenceRange source)
-    (allowance : Nat := 2048) (balanced : Bool := false) : EvidenceRange source :=
-  let lower := ((heads.filter fun row => row.2.isNone && row.1 ≤ range.start).getLast?).map
-    Prod.fst |>.getD 0
+    (allowance : Nat := 2048) (balanced : Bool := false)
+    (lookup : ContextRowLookup records := .linear records)
+    (headLookup : ContextHeadLookup heads := .linear heads) : EvidenceRange source :=
+  let lower := (headLookup.run true 0 range.start
+    (fun row => row.2.isNone && row.1 ≤ range.start) (by
+      intro row _ found
+      simp only [Bool.and_eq_true,decide_eq_true_eq] at found
+      exact ⟨Nat.zero_le _,found.2⟩)).map Prod.fst |>.getD 0
   let upper := ((heads.find? fun row => row.2.isNone && range.stop ≤ row.1).map Prod.fst).getD source.length
   let width := max (range.stop - range.start) (min allowance 2048)
   let spare := width - (range.stop - range.start)
@@ -3536,20 +3583,28 @@ def coherentRecordContext (records : List (ContextSpan source))
   let after := min (spare - initialBefore) (upper - range.stop)
   let before := min (spare - after) (range.start - lower)
   let first := max lower (range.start - before)
-  let containing := (records.find? fun record => lower ≤ record.start &&
-    record.start ≤ first && first < record.stop && range.stop - record.start ≤ width).map (·.start)
+  let containing := (lookup.stops.run false (first+1) source.length
+    (fun record => lower ≤ record.start && record.start ≤ first &&
+      first < record.stop && range.stop - record.start ≤ width) (by
+      intro record _ found
+      simp only [Bool.and_eq_true,decide_eq_true_eq] at found
+      exact ⟨by omega,record.within⟩)).map (·.start)
   -- Align to the complete record containing the requested start. Rounding
   -- forward can silently lose its condition line. Shift the other boundary
   -- within the same allowance instead of increasing the delivery budget.
-  let start := containing.getD (((records.find? fun record => first ≤ record.start && record.start ≤ range.start).map
-    (·.start)).getD range.start)
+  let start := containing.getD ((lookup.starts.run false first range.start
+    (fun record => first ≤ record.start && record.start ≤ range.start) (by
+      intro record _ found
+      simpa only [Bool.and_eq_true,decide_eq_true_eq] using found)).map (·.start) |>.getD range.start)
   let last := min upper (start + width)
-  let stop := ((records.filter fun record => range.stop ≤ record.stop && record.stop ≤ last).getLast?).map
-    (·.stop) |>.getD range.stop
+  let stop := (lookup.stops.run true range.stop last
+    (fun record => range.stop ≤ record.stop && record.stop ≤ last) (by
+      intro record _ found
+      simpa only [Bool.and_eq_true,decide_eq_true_eq] using found)).map (·.stop) |>.getD range.stop
   if valid : start ≤ range.start ∧ range.stop ≤ stop ∧ start < stop ∧
       stop ≤ source.length ∧ stop - start ≤ 2048 then
     ⟨start, stop, valid.2.2.1, valid.2.2.2.1, valid.2.2.2.2⟩
-  else recordContextRange records range
+  else recordContextRange records range lookup
 
 theorem coherent_record_context_keeps_cue (records : List (ContextSpan source))
     (heads : List (Nat × Option Nat)) (range : EvidenceRange source) (position : Nat)
@@ -3797,11 +3852,14 @@ theorem prerequisite_cues_keep_heads (source : String) (workChars : Nat)
 /-- A selected section entry may include its following explanation, but
 cannot borrow the preceding section or cross a recorded read discontinuity. -/
 def followingRecordContext (records : List (ContextSpan source))
-    (heads : List (Nat × Option Nat)) (range : EvidenceRange source) : EvidenceRange source :=
+    (heads : List (Nat × Option Nat)) (range : EvidenceRange source)
+    (lookup : ContextRowLookup records := .linear records) : EvidenceRange source :=
   let upper := ((heads.find? fun row => row.2.isNone && range.stop ≤ row.1).map Prod.fst).getD source.length
   let last := min upper (range.start + 2048)
-  let stop := ((records.filter fun record => range.stop ≤ record.stop && record.stop ≤ last).getLast?).map
-    (·.stop) |>.getD range.stop
+  let stop := (lookup.stops.run true range.stop last
+    (fun record => range.stop ≤ record.stop && record.stop ≤ last) (by
+      intro record _ found
+      simpa only [Bool.and_eq_true,decide_eq_true_eq] using found)).map (·.stop) |>.getD range.stop
   if valid : range.stop ≤ stop ∧ range.start < stop ∧ stop ≤ source.length ∧ stop - range.start ≤ 2048 then
     ⟨range.start, stop, valid.2.1, valid.2.2.1, valid.2.2.2⟩
   else range
@@ -3821,32 +3879,39 @@ theorem following_context_keeps_cue (records : List (ContextSpan source))
 renderer use this same immutable range, including the following consequence
 when the cue starts a section. -/
 def cueContextWithBalance (balanced : Bool) (records : List (ContextSpan source))
-    (heads : List (Nat × Option Nat)) (range : EvidenceRange source) : EvidenceRange source :=
+    (heads : List (Nat × Option Nat)) (range : EvidenceRange source)
+    (lookup : ContextRowLookup records := .linear records)
+    (headLookup : ContextHeadLookup heads := .linear heads) : EvidenceRange source :=
   let isEntry := heads.any fun head => head.2 == some range.start
-  let complete := if isEntry then recordContextRange records range
-    else prerequisiteContextRange records heads range
-  if isEntry then followingRecordContext records heads complete
-  else coherentRecordContext records heads complete 2048 balanced
+  let complete := if isEntry then recordContextRange records range lookup
+    else prerequisiteContextRange records heads range lookup headLookup
+  if isEntry then followingRecordContext records heads complete lookup
+  else coherentRecordContext records heads complete 2048 balanced lookup headLookup
 
 def preferredCueContext (records : List (ContextSpan source))
-    (heads : List (Nat × Option Nat)) (range : EvidenceRange source) : EvidenceRange source :=
-  cueContextWithBalance false records heads range
+    (heads : List (Nat × Option Nat)) (range : EvidenceRange source)
+    (lookup : ContextRowLookup records := .linear records)
+    (headLookup : ContextHeadLookup heads := .linear heads) : EvidenceRange source :=
+  cueContextWithBalance false records heads range lookup headLookup
 
 def cueContextChoices (records : List (ContextSpan source))
-    (heads scopedHeads : List (Nat × Option Nat)) (ranges : List (EvidenceRange source)) :
+    (heads scopedHeads : List (Nat × Option Nat)) (ranges : List (EvidenceRange source))
+    (lookup : ContextRowLookup records := .linear records)
+    (headLookup : ContextHeadLookup heads := .linear heads)
+    (scopeLookup : ContextHeadLookup scopedHeads := .linear scopedHeads) :
     List (EvidenceRange source × EvidenceRange source × EvidenceRange source) :=
   ranges.map fun range =>
     -- A section entry is itself the scope boundary. It cannot borrow the
     -- preceding section as if it were a prerequisite.
     let isEntry := heads.any fun head => head.2 == some range.start
-    let complete := if isEntry then recordContextRange records range
-      else prerequisiteContextRange records heads range
-    let coherent := preferredCueContext records heads range
+    let complete := if isEntry then recordContextRange records range lookup
+      else prerequisiteContextRange records heads range lookup headLookup
+    let coherent := preferredCueContext records heads range lookup headLookup
     -- Every admitted cue retains nearby original conditions and results.
     -- Enlarging only the first cue used to spend the entire owner share on
     -- one declaration, leaving later branch conclusions without conditions.
-    let required := if isEntry then complete else coherentRecordContext records heads complete 1024
-    let scope := prerequisiteContextRange records scopedHeads range
+    let required := if isEntry then complete else coherentRecordContext records heads complete 1024 false lookup headLookup
+    let scope := prerequisiteContextRange records scopedHeads range lookup scopeLookup
     let required := if bounds : scope.start < required.start ∧ required.stop - scope.start ≤ 2048 then
       (⟨scope.start, required.stop, Nat.lt_trans bounds.1 required.ordered,
         required.within, bounds.2⟩ : EvidenceRange source)
@@ -3854,14 +3919,20 @@ def cueContextChoices (records : List (ContextSpan source))
     (complete, required, coherent)
 
 def cueRequiredRanges (records : List (ContextSpan source))
-    (heads scopedHeads : List (Nat × Option Nat)) (ranges : List (EvidenceRange source)) :
+    (heads scopedHeads : List (Nat × Option Nat)) (ranges : List (EvidenceRange source))
+    (lookup : ContextRowLookup records := .linear records)
+    (headLookup : ContextHeadLookup heads := .linear heads)
+    (scopeLookup : ContextHeadLookup scopedHeads := .linear scopedHeads) :
     List (EvidenceRange source) :=
-  (cueContextChoices records heads scopedHeads ranges).map fun (_,required,_) => required
+  (cueContextChoices records heads scopedHeads ranges lookup headLookup scopeLookup).map fun (_,required,_) => required
 
 def cueViewCandidates (records : List (ContextSpan source))
-    (heads scopedHeads : List (Nat × Option Nat)) (ranges : List (EvidenceRange source)) :
+    (heads scopedHeads : List (Nat × Option Nat)) (ranges : List (EvidenceRange source))
+    (lookup : ContextRowLookup records := .linear records)
+    (headLookup : ContextHeadLookup heads := .linear heads)
+    (scopeLookup : ContextHeadLookup scopedHeads := .linear scopedHeads) :
     List (EvidenceRange source) :=
-  let candidates := cueContextChoices records heads scopedHeads ranges
+  let candidates := cueContextChoices records heads scopedHeads ranges lookup headLookup scopeLookup
   -- Cover the ranked statements and their prerequisites before enlarging
   -- any one neighborhood. Optional local consequences use only remaining
   -- space and cannot evict an already admitted original cue.
@@ -3885,28 +3956,37 @@ theorem required_cue_is_legacy_candidate (records : List (ContextSpan source))
 
 def prepareRequiredCueViewsUsing (records : List (ContextSpan source))
     (heads scopedHeads : List (Nat × Option Nat)) (decoded : Option (DecodedLayout source))
-    (ranges : List (EvidenceRange source)) : Option (List (EvidenceView source)) :=
-  (cueRequiredRanges records heads scopedHeads ranges).mapM fun candidate => match decoded with
+    (ranges : List (EvidenceRange source))
+    (lookup : ContextRowLookup records := .linear records)
+    (headLookup : ContextHeadLookup heads := .linear heads)
+    (scopeLookup : ContextHeadLookup scopedHeads := .linear scopedHeads) : Option (List (EvidenceView source)) :=
+  (cueRequiredRanges records heads scopedHeads ranges lookup headLookup scopeLookup).mapM fun candidate => match decoded with
     | none => some (.original candidate)
     | some layout => (decodedEvidenceUsing? layout candidate).map EvidenceView.decoded
 
 def prepareCueViewsUsing (records : List (ContextSpan source))
     (heads scopedHeads : List (Nat × Option Nat)) (decoded : Option (DecodedLayout source))
-    (ranges : List (EvidenceRange source)) : List (EvidenceView source) :=
-  (cueViewCandidates records heads scopedHeads ranges).filterMap fun candidate => match decoded with
+    (ranges : List (EvidenceRange source))
+    (lookup : ContextRowLookup records := .linear records)
+    (headLookup : ContextHeadLookup heads := .linear heads)
+    (scopeLookup : ContextHeadLookup scopedHeads := .linear scopedHeads) : List (EvidenceView source) :=
+  (cueViewCandidates records heads scopedHeads ranges lookup headLookup scopeLookup).filterMap fun candidate => match decoded with
     | none => some (.original candidate)
     | some layout => (decodedEvidenceUsing? layout candidate).map EvidenceView.decoded
 
 def prepareCueViewsUsingFast (records : List (ContextSpan source))
     (heads scopedHeads : List (Nat × Option Nat)) (decoded : Option (DecodedLayout source))
-    (ranges : List (EvidenceRange source)) : List (EvidenceView source) :=
+    (ranges : List (EvidenceRange source))
+    (lookup : ContextRowLookup records := .linear records)
+    (headLookup : ContextHeadLookup heads := .linear heads)
+    (scopeLookup : ContextHeadLookup scopedHeads := .linear scopedHeads) : List (EvidenceView source) :=
   ExactMemo.filterMap (fun candidate => match decoded with
     | none => some (.original candidate)
     | some layout => (decodedEvidenceUsing? layout candidate).map EvidenceView.decoded)
-    (cueViewCandidates records heads scopedHeads ranges)
+    (cueViewCandidates records heads scopedHeads ranges lookup headLookup scopeLookup)
 
 @[csimp] theorem prepareCueViewsUsing_compiled : @prepareCueViewsUsing = @prepareCueViewsUsingFast := by
-  funext source records heads scopedHeads decoded ranges
+  funext source records heads scopedHeads decoded ranges lookup headLookup scopeLookup
   unfold prepareCueViewsUsing prepareCueViewsUsingFast
   rw [ExactMemo.filterMap_exact]
 
@@ -5424,10 +5504,13 @@ theorem atomic_payload (familyIndex sourceChars : Nat) (family : Family) :
 The fixed-width surrounding display is an enrichment, not a prerequisite of
 this smaller advisory offer. This creates no Match or completion authority. -/
 def recordPrerequisite (records : List (ContextSpan source))
-    (heads scopedHeads : List (Nat × Option Nat)) (record : EvidenceRange source) :
+    (heads scopedHeads : List (Nat × Option Nat)) (record : EvidenceRange source)
+    (lookup : ContextRowLookup records := .linear records)
+    (headLookup : ContextHeadLookup heads := .linear heads)
+    (scopeLookup : ContextHeadLookup scopedHeads := .linear scopedHeads) :
     EvidenceRange source :=
-  let prior := prerequisiteContextRange records heads record
-  let scope := prerequisiteContextRange records scopedHeads record
+  let prior := prerequisiteContextRange records heads record lookup headLookup
+  let scope := prerequisiteContextRange records scopedHeads record lookup scopeLookup
   if valid : scope.start < prior.start ∧ prior.stop-scope.start ≤ 2048 then
     ⟨scope.start,prior.stop,Nat.lt_trans valid.1 prior.ordered,prior.within,valid.2⟩
   else prior
@@ -5530,7 +5613,9 @@ def prepareOutputs (familyIndex : Nat) (family : Family) : List UnitPlan × List
 /-- Prepare the immutable record/structure index once per owner. Each query
 window gets its own complete local dependency closure, not a prefix of the
 other windows of this owner. This creates no control Match. -/
-def prepare (familyIndex : Nat) (family : Family) : List UnitPlan × List (Nat × Nat) := Id.run do
+def prepareUsing (indexRows : ∀ {source : String} (records : List (ContextSpan source)), ContextRowLookup records)
+    (indexHeads : (heads : List (Nat × Option Nat)) → ContextHeadLookup heads)
+    (familyIndex : Nat) (family : Family) : List UnitPlan × List (Nat × Nat) := Id.run do
   let outputs := prepareOutputs familyIndex family
   if !family.cached.isEmpty then
     let source := prepareCached familyIndex family
@@ -5546,6 +5631,9 @@ def prepare (familyIndex : Nat) (family : Family) : List UnitPlan × List (Nat �
   let records := contextRecordSpans source decoded
   let heads := contextStructureHeads source decoded
   let scopedHeads := contextStructureHeads source decoded true
+  let lookup := indexRows records
+  let headLookup := indexHeads heads
+  let scopeLookup := indexHeads scopedHeads
   let aligned := fun range => match decoded with
     | none => some range
     | some layout => (decodedEvidenceUsing? layout range).map (·.original)
@@ -5558,15 +5646,15 @@ def prepare (familyIndex : Nat) (family : Family) : List UnitPlan × List (Nat �
   let mut seen : Std.HashSet (List (Nat × Nat)) := {}
   for position in positions do
     let structural := (completeStructureContexts records
-      (structureContextRanges source (work.length+1) [position] heads)).filterMap fun (priority,range) =>
+      (structureContextRanges source (work.length+1) [position] heads) lookup).filterMap fun (priority,range) =>
         (aligned range).map fun original => (priority,original)
     -- Decode-safe data coordinates precede context expansion. JSON framing
     -- quotes and partial escapes are not mandatory presented source records.
     let requested := (rankedContextRanges source (work.length+1) [position]).filterMap aligned
     let dependencies := requested ++ structural.map Prod.snd
-    let requirements := cueRequiredRanges records heads scopedHeads dependencies
-    let some required := prepareRequiredCueViewsUsing records heads scopedHeads decoded dependencies | continue
-    let richer := prepareCueViewsUsing records heads scopedHeads decoded dependencies
+    let requirements := cueRequiredRanges records heads scopedHeads dependencies lookup headLookup scopeLookup
+    let some required := prepareRequiredCueViewsUsing records heads scopedHeads decoded dependencies lookup headLookup scopeLookup | continue
+    let richer := prepareCueViewsUsing records heads scopedHeads decoded dependencies lookup headLookup scopeLookup
     for views in [required,required ++ richer] do
       let limit := (views.map fun view => view.range.stop-view.range.start).sum
       let selected := views.foldl (fun selected view =>
@@ -5577,7 +5665,7 @@ def prepare (familyIndex : Nat) (family : Family) : List UnitPlan × List (Nat �
         original := original.slice view.range.start (view.range.stop-view.range.start)
         decoded := match view with | .decoded _ => true | .original _ => false} : DeliveryFragment)
       let ranges := fragmentRanges fragments
-      let demanded := requested.filterMap fun range => aligned (recordContextRange records range)
+      let demanded := requested.filterMap fun range => aligned (recordContextRange records range lookup)
       if ranges.isEmpty || demanded.isEmpty ||
           !demanded.all (fun range => covers ranges range.start range.stop) ||
           !requirements.all (fun range => covers ranges range.start range.stop) then continue
@@ -5599,7 +5687,7 @@ def prepare (familyIndex : Nat) (family : Family) : List UnitPlan × List (Nat �
       let some quoted := citationRecordRanges source spans | continue
       let requested := quoted.filterMap aligned
       if requested.length != quoted.length || requested.isEmpty then continue
-      let requirements := requested.map (recordPrerequisite records heads scopedHeads)
+      let requirements := requested.map (fun range => recordPrerequisite records heads scopedHeads range lookup headLookup scopeLookup)
       let views := requirements.filterMap fun range => match decoded with
         | none => some (EvidenceView.original range)
         | some layout => (decodedEvidenceUsing? layout range).map EvidenceView.decoded
@@ -5627,6 +5715,22 @@ def prepare (familyIndex : Nat) (family : Family) : List UnitPlan × List (Nat �
       let slice := {family.template with context := some context,keys := context.keys,text := context.render}
       units := units ++ [{family := familyIndex,slice,ranges}]
   return (units,cues)
+
+def prepare (familyIndex : Nat) (family : Family) : List UnitPlan × List (Nat × Nat) :=
+  prepareUsing (@ContextRowLookup.linear) ContextHeadLookup.linear familyIndex family
+
+def prepareIndexed (familyIndex : Nat) (family : Family) : List UnitPlan × List (Nat × Nat) :=
+  prepareUsing (@ContextRowLookup.indexed) ContextHeadLookup.indexed familyIndex family
+
+@[csimp] theorem prepare_indexed_compiled : prepare = prepareIndexed := by
+  have rows : @ContextRowLookup.indexed = @ContextRowLookup.linear := by
+    funext source records
+    exact (ContextRowLookup.indexed records).canonical
+  have heads : ContextHeadLookup.indexed = ContextHeadLookup.linear := by
+    funext records
+    exact (ContextHeadLookup.indexed records).canonical
+  unfold prepare prepareIndexed
+  rw [rows,heads]
 
 def join (prior next : TransportSlice) : Option TransportSlice := do
   match prior.context,next.context with

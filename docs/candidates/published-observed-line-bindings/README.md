@@ -490,3 +490,17 @@ The same runtime served three consecutive waves on one local service with the sa
 Across 30 concurrent read hooks, all semantic searches completed and no foreign-project marker appeared in any reply. LLVM delivered 93 of 93 required passages in 10.629–11.898 seconds per hook. The second project delivered 30 of 30 required lines in 0.926–3.180 seconds per hook. The six publications became durable in 0.655–1.518 seconds and were indexed in 1.621–9.542 seconds, both measured from the start of PostToolUse. Six subsequent new chats delivered all 12 newly saved lines. Traffic spanned about 140 seconds, with peak sampled process-tree RSS of 4,170,096 KiB.
 
 A separate sampled topic 3 hook spent 3.195 seconds in the final rendering phase. Preparing source offers, selecting the evidence and validating original spans were still active in that phase. This profile was a single-client diagnostic. Ten LLVM readers on the same DB were slower in the preceding two waves, at a maximum of 17.286 seconds. These measurements cover repeat local mixed traffic and short same-project contention. The local ten-reader speed target, a workday on multiple machines, and the matched answering-token and quality trials are still open. [Per-hook audit and publication timings](team-read-write-waves.json)
+
+### Index the order of original record boundaries
+
+The range builder used to scan its original rows repeatedly to find the leading record, trailing record, and nearby read discontinuities. This candidate prepares the coordinate bounds of contiguous groups once per participating observation. Selection skips only groups whose bounds rule out a match. Lean proves equality with the first or last matching row of the original list for arbitrary row order, including coincident coordinates. ContractAudit checks that result and the equality of the entire compiled offer list. The native structured-output delivery regression passed.
+
+The three waves each used ten simultaneous new chats, the same warm LLVM revision 145, and the same questions in the same client slots. Each hook completed semantic search. The independent audit found all 62 required original passages in each wave.
+
+| Wave | Median hook | Slowest hook | Median topic 3 rendering | Complete synaptic walks |
+| --- | ---: | ---: | ---: | ---: |
+| Shared output layout control | 16.897 s | 18.046 s | 6.561 s | 8/10 |
+| Indexed record boundaries | 16.651 s | 17.258 s | 6.162 s | 8/10 |
+| Indexed record boundaries, repeat | 15.914 s | 16.790 s | 6.028 s | 4/10 |
+
+Sixteen candidate bodies matched a control body for the same frozen question. The other four were topic 2 replies where the traversal stopped before producing bundles. The lookup change runs after that traversal. The counters for the incomplete walks were below the request, fact, and byte limits, consistent with the separate 500 ms traversal deadline. The observed end-to-end timings therefore include different exploration outcomes. Topic 3 rendering fell in both candidate waves. The machine stayed within the resource guard, with peak sampled RSS of 4,036,256 KiB. Ten-reader latency, reliable synaptic completion under load, and matched answering-token and quality results remain open. [Per-hook timing and original evidence audit](bounded-record-search.json)

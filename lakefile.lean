@@ -35,7 +35,7 @@ lean_lib RetrievalSupport where
   roots := #[`BoundedSample, `PartitionBuild, `PartitionDelta,
     `ProjectionCache, `ProjectionCursor, `ProjectionRetention,
     `SourceCatalogue, `VectorPartition, `tools.BudgetPlan,
-    `tools.ClosedCoverage, `tools.DeferredCoverage, `tools.DirectoryReads,
+    `tools.BoundedRowSearch, `tools.ClosedCoverage, `tools.DeferredCoverage, `tools.DirectoryReads,
     `tools.ExactLazyMemo, `tools.ExactMemo, `tools.FirstIndex,
     `tools.FocusWindows, `tools.IdentifierParts, `tools.IndexedCharacters,
     `tools.KeyedOverride, `tools.OwnedRows, `tools.OwnerProjection,
