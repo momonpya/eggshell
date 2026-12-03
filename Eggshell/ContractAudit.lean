@@ -954,6 +954,8 @@ run_meta do
     ``Eggshell.Plugin.coherent_context_ranges_keep_cues,
     ``Eggshell.Plugin.record_context_retains_original,
     ``Eggshell.BoundedRowSearch.Index.find_exact,
+    ``Eggshell.Plugin.prepareContextualOwnerPlan_compiled,
+    ``Eggshell.Plugin.prepareContextualOwnerPlan_exact,
     ``Eggshell.Plugin.SharedRangeAdapter.prepare_indexed_compiled,
     ``Eggshell.Plugin.context_ranges_cover_expansions,
     ``Eggshell.Plugin.context_ranges_keep_nominated_position,
