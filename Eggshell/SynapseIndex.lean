@@ -388,12 +388,75 @@ theorem PostingAddress.bound_to_checked_fact (posting : PostingAddress (postingP
   refine ⟨?_,fact.bound⟩
   rw [posting.exact,← same,fact.identity_exact,postingName]
 
+/-- A checked Fact belongs to one pinned reader. Revisiting the same object
+does not repeat its point lookup, canonical decoding, or digest validation. -/
+structure FactImage (reader : Reader) where
+  fact : Fact
+  bytes : Nat
+  bytesExact : bytes = (toJson fact).compress.toUTF8.size
+  identity : String
+  identityExact : identity = contentKey fact
+  valid : fact.valid = true
+  scope : reader.manifest.scope.accepts fact = true
+  origin : belongs reader.manifest.source.identity fact = true
+
+/-- Each inverse key still requires its own incidence check. An image retained
+via one key cannot certify an unrelated key. -/
+def FactImage.bind? (image : FactImage reader) (key : Key) (stored : String) :
+    Option (CheckedFact key) :=
+  if bound : (addresses image.fact).contains key = true then
+    if same : (image.identity == stored) = true then
+      some ⟨image.fact,image.valid,Array.mem_of_contains_eq_true bound,stored,
+        (eq_of_beq same).symm.trans image.identityExact⟩
+    else none
+  else none
+
+theorem FactImage.bind_exact (image : FactImage reader) (key : Key) (stored : String) :
+    image.bind? key stored = CheckedFact.check? key image.fact stored := by
+  simp [FactImage.bind?,CheckedFact.check?,CheckedFact.checkDigest?,image.valid,
+    image.identityExact]
+
+def Reader.loadFact (reader : Reader) (posting : String)
+    (overBudget : Nat → Bool) : IO (Option (FactImage reader)) := do
+  let some bytes ← reader.index.get ("fact:" ++ posting) |
+    throw (IO.userError "dangling synaptic posting")
+  if overBudget bytes.size then return none
+  let decoded ← decodeCanonical (α := Fact) bytes
+  if accepted : reader.manifest.scope.accepts decoded.val = true then
+    if original : belongs reader.manifest.source.identity decoded.val = true then
+      if valid : decoded.val.valid = true then
+        if same : (objectDigest bytes == posting) = true then
+          return some ⟨decoded.val,bytes.size,by rw [decoded.property],posting,
+            (eq_of_beq same).symm.trans decoded.same_digest,valid,accepted,original⟩
+  throw (IO.userError "synaptic posting does not bind its original fact")
+
+def factCacheEntries : Nat := 256
+def factCacheBytes : Nat := 512*1024
+
+/-- This cache is passed by value within one traversal. It owns no lock or
+shared mutable state, and its reader includes the fixed source and index. -/
+structure FactCache (reader : Reader) where
+  entries : Std.HashMap String (FactImage reader) := {}
+  charged : Nat := 0
+  entryBound : entries.size ≤ factCacheEntries := by simp [factCacheEntries]
+  byteBound : charged ≤ factCacheBytes := by simp [factCacheBytes]
+
+def FactCache.empty (reader : Reader) : FactCache reader := {}
+
+def FactCache.keep (cache : FactCache reader) (entry : FactImage reader) : FactCache reader :=
+  if room : cache.entries.size < factCacheEntries ∧
+      cache.charged+entry.bytes ≤ factCacheBytes ∧ entry.identity ∉ cache.entries then
+    ⟨cache.entries.insert entry.identity entry,cache.charged+entry.bytes,
+      by simpa [Std.HashMap.size_insert,room.2.2] using Nat.succ_le_of_lt room.1,room.2.1⟩
+  else cache
+
 structure Lookup (key : Key) where
   checked : Array (CheckedFact key)
   complete : Bool
   postingPages : Nat
   index : PageMap.Head
   payloadBytes : Nat := 0
+  memoHits : Nat := 0
 
 def Lookup.facts (lookup : Lookup key) : Array Fact := lookup.checked.map (·.fact)
 
@@ -405,32 +468,40 @@ theorem Lookup.returned_bound (lookup : Lookup key) (fact : Fact)
   subst fact
   exact ⟨checked.valid, checked.bound⟩
 
-def Reader.lookup (reader : Reader) (key : Key) (limit deadline : Nat)
-    (byteLimit : Option Nat := none) : IO (Lookup key) := do
+def Reader.lookupCached (reader : Reader) (key : Key) (limit deadline : Nat)
+    (cache : FactCache reader) (byteLimit : Option Nat := none) (remember := true) : IO (Lookup key × FactCache reader) := do
   let stem := "lookup:" ++ contentKey key
   let keyPrefix := stem ++ ":"
   let scanned ← match reader.index.head.root with
     | none => pure ({} : Scan)
     | some root => scanAt reader.index root ⟨keyPrefix, stem ++ ";"⟩ keyPrefix limit deadline {}
+  let mut retained := cache
   let mut facts := #[]
   let mut complete := scanned.complete
   let mut payloadBytes := 0
+  let mut memoHits := 0
   for posting in scanned.postings do
     if (← IO.monoMsNow) ≥ deadline then
       complete := false
       break
-    let some bytes ← reader.index.get ("fact:" ++ posting) |
-      throw (IO.userError "dangling synaptic posting")
-    if byteLimit.any (payloadBytes+bytes.size > ·) then
+    let overBudget := fun size => byteLimit.any (payloadBytes+size > ·)
+    let cached := retained.entries[posting]?
+    let image ← match cached with
+      | some entry => pure (if overBudget entry.bytes then none else some entry)
+      | none => reader.loadFact posting overBudget
+    let some image := image |
       complete := false
       break
-    let decoded ← decodeCanonical (α := Fact) bytes
-    unless reader.manifest.scope.accepts decoded.val && belongs reader.manifest.source.identity decoded.val do
+    let some checked := image.bind? key posting |
       throw (IO.userError "synaptic posting does not bind its original fact")
-    let some checked := CheckedFact.checkEncoded? key decoded posting |
-      throw (IO.userError "synaptic posting does not bind its original fact")
+    if cached.isSome then memoHits := memoHits+1
+    else if remember then retained := retained.keep image
     facts := facts.push checked
-    payloadBytes := payloadBytes+bytes.size
-  return ⟨facts, complete, scanned.pages, reader.index.head, payloadBytes⟩
+    payloadBytes := payloadBytes+image.bytes
+  return (⟨facts, complete, scanned.pages, reader.index.head, payloadBytes, memoHits⟩,retained)
+
+def Reader.lookup (reader : Reader) (key : Key) (limit deadline : Nat)
+    (byteLimit : Option Nat := none) : IO (Lookup key) := do
+  return (← reader.lookupCached key limit deadline (FactCache.empty reader) byteLimit false).1
 
 end Eggshell.Synapses.Index

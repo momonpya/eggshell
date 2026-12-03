@@ -504,3 +504,17 @@ The three waves each used ten simultaneous new chats, the same warm LLVM revisio
 | Indexed record boundaries, repeat | 15.914 s | 16.790 s | 6.028 s | 4/10 |
 
 Sixteen candidate bodies matched a control body for the same frozen question. The other four were topic 2 replies where the traversal stopped before producing bundles. The lookup change runs after that traversal. The counters for the incomplete walks were below the request, fact, and byte limits, consistent with the separate 500 ms traversal deadline. The observed end-to-end timings therefore include different exploration outcomes. Topic 3 rendering fell in both candidate waves. The machine stayed within the resource guard, with peak sampled RSS of 4,036,256 KiB. Ten-reader latency, reliable synaptic completion under load, and matched answering-token and quality results remain open. [Per-hook timing and original evidence audit](bounded-record-search.json)
+
+### Reuse validated synaptic records within one walk
+
+On overlap between a quoted range and a coquotation group, the inverse index can lead to the same stored record more than once. The walk now retains the validated record for its pinned index. A repeated posting still verifies that its exact key occurs in the record's addresses and spends the original payload allowance. The memo has bounds on entries and encoded bytes and is local to the walk. Shared and private usage readers have separate tables. No table is written to a project or shared across processes. Lean proves that binding a retained image to a key returns the same checked result as binding the original fact. The native index test also covered a wrong key pointing to a previously read record, a reduced payload allowance, and an expired deadline. The recommendation tests and ContractAudit passed.
+
+The three waves used the same warm LLVM source revision 145 and the same frozen questions with ten simultaneous new chats. Every hook completed semantic search and delivered all 62 required original passages in each wave.
+
+| Wave | Complete synaptic walks within 500 ms | Median hook | Slowest hook |
+| --- | ---: | ---: | ---: |
+| Indexed record boundaries control | 6/10 | 17.980 s | 18.934 s |
+| Retain validated facts | 10/10 | 16.334 s | 17.040 s |
+| Retain validated facts, repeat | 10/10 | 16.358 s | 17.163 s |
+
+The twenty candidate walks took 347–472 ms. Each encountered 236 postings and reused 68 validated records, reducing the number of object loads and canonical decodes to 168. Every candidate reply matched an actual control body for the same question. Peak sampled RSS was 4,031,424 KiB. These local waves establish the unchanged evidence delivery and traversal improvement on this fixture. The ten-reader latency target, longer team use, and matched answering-token and quality comparisons remain open. [Audited hooks and reuse counts](synaptic-fact-memo.json)

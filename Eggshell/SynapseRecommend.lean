@@ -116,6 +116,8 @@ structure Result where
   requests : Nat := 0
   facts : Nat := 0
   bytes : Nat := 0
+  memoHits : Nat := 0
+  walkMs : Nat := 0
   complete : Bool := true
   available : Bool := true
   index : Option PageMap.Head := none
@@ -141,6 +143,8 @@ def Result.receipt (result : Result) : Json := Json.mkObj [
   ("requests", if result.failure.isSome then Json.null else toJson result.requests),
   ("facts", if result.failure.isSome then Json.null else toJson result.facts),
   ("bytes", if result.failure.isSome then Json.null else toJson result.bytes),
+  ("memoHits", if result.failure.isSome then Json.null else toJson result.memoHits),
+  ("walkMs", toJson result.walkMs),
   ("failure", toJson result.failure),
   ("index", toJson result.index), ("usage", toJson result.usage),
   ("offers", toJson (result.admitted.map Offer.json))]
@@ -158,6 +162,7 @@ whole-producer fallback, graph mutation or certification occurs here. -/
 def collect (shared : Index.Reader) (usage : Option Index.Reader)
     (answers : Array (String × Nat)) (initial : Array Range) (query : String)
     (deadline : Nat) (limits : Limits := {}) (consumers : Array (Occurrence × Nat) := #[]) : IO Result := do
+  let started ← IO.monoMsNow
   let database := shared.manifest.source.identity
   let mut roots := answers.map fun (answer, priority) => ({key := .answer database answer, priority} : Task)
   roots := roots ++ initial.map (fun source => ⟨.quoted source, 0⟩)
@@ -170,6 +175,9 @@ def collect (shared : Index.Reader) (usage : Option Index.Reader)
   let mut queue : Array Task := #[]
   let mut position := 0
   let mut seen : Array Index.Key := #[]
+  let usageReader := usage.getD shared
+  let mut sharedFacts := Index.FactCache.empty shared
+  let mut usageFacts := Index.FactCache.empty usageReader
   let mut result : Result := {index := some shared.index.head, usage := usage.map (·.index.head)}
   -- Descendants inherit their root's priority. Exhaust each root's FIFO
   -- closure before the next root, rather than repeatedly sorting a growing
@@ -191,12 +199,22 @@ def collect (shared : Index.Reader) (usage : Option Index.Reader)
       result := {result with complete := false}
       break
     seen := seen.push task.key
-    let reader := match task.key with | .query _ => usage.getD shared | _ => shared
-    let found ← reader.lookup task.key (limits.facts-result.facts) deadline (some (limits.bytes-result.bytes))
+    let remaining := limits.facts-result.facts
+    let byteLimit := some (limits.bytes-result.bytes)
+    let found ← match task.key with
+      | .query _ => do
+        let (found,retained) ← usageReader.lookupCached task.key remaining deadline usageFacts byteLimit
+        usageFacts := retained
+        pure found
+      | _ => do
+        let (found,retained) ← shared.lookupCached task.key remaining deadline sharedFacts byteLimit
+        sharedFacts := retained
+        pure found
     result := {result with
       requests := result.requests+1
       facts := result.facts+found.checked.size
-      bytes := result.bytes+found.payloadBytes}
+      bytes := result.bytes+found.payloadBytes
+      memoHits := result.memoHits+found.memoHits}
     if !found.complete then result := {result with complete := false}; break
     for checked in found.checked do
       let fact := checked.fact
@@ -227,7 +245,7 @@ def collect (shared : Index.Reader) (usage : Option Index.Reader)
   let missing := result.offers.foldl (fun ranges offer => match offer.fact with
     | .used value => if value.kind == .omittedThenRead || value.kind == .omittedThenConsumed then ranges.insert value.source else ranges
     | _ => ranges) ({} : Std.HashSet Range)
-  return {result with offers := result.offers.filter fun offer => match offer.fact with
+  return {result with walkMs := (← IO.monoMsNow)-started, offers := result.offers.filter fun offer => match offer.fact with
     | .used value => value.kind != .deliveredThenCited || !missing.contains value.source
     | _ => true}
 

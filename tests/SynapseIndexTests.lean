@@ -48,6 +48,18 @@ private def basics (root : System.FilePath) : IO Unit := do
   let reader ← needReader snapshot
   let result ← lookup reader (.owner database "observed")
   check (result.complete && result.facts == #[fact]) "DB-owned index lost the original fact"
+  let deadline := (← IO.monoMsNow) + 3000
+  let (_,retained) ← reader.lookupCached (.owner database "observed") 256 deadline (FactCache.empty reader)
+  let (memoized,_) ← reader.lookupCached (.source source) 256 deadline retained
+  check (memoized.facts == #[fact] && memoized.memoHits == 1 &&
+    memoized.payloadBytes == result.payloadBytes) "retained fact changed bytes or lost cross-key reuse"
+  let (underBudget,_) ← reader.lookupCached (.source source) 256 deadline retained
+    (some (result.payloadBytes - 1))
+  check (!underBudget.complete && underBudget.facts.isEmpty && underBudget.payloadBytes == 0)
+    "memoized fact bypassed the payload allowance"
+  let (expired,_) ← reader.lookupCached (.source source) 256 0 retained
+  check (!expired.complete && expired.facts.isEmpty && expired.memoHits == 0)
+    "expired traversal admitted a retained fact"
   let second ← Index.replace snapshot .database .shared #[fact, fact]
   check (second == first) "warm replay appended identical derived pages"
   let other := readFact database "second"
@@ -109,6 +121,10 @@ private def producerUses (root : System.FilePath) : IO Unit := do
     writer.put (Index.postingName (.consumer q) fact) (some (ByteArray.mk #[1]))
   let misposted ← needReader db
   reject (lookup misposted wrongKey) "inverse marker skipped the full fact-key check"
+  let deadline := (← IO.monoMsNow) + 3000
+  let (_,retained) ← misposted.lookupCached (.producer p) 256 deadline (FactCache.empty misposted)
+  reject (misposted.lookupCached wrongKey 256 deadline retained)
+    "a retained object vouched for an unrelated inverse key"
   reject (lookup misposted (.consumer q)) "inverse posting accepted a foreign marker"
   check ((← lookup misposted (.producer p)).facts == #[fact]) "a bad posting hid a sound inverse key"
 

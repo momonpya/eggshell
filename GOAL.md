@@ -148,7 +148,7 @@ UserPromptSubmitは固定したhardware/負荷profileごとにp99 <30秒。意�
 
 このMacでは80並列を試さず、10以上・最大16のnative clientで数秒をローカル性能の目標とする。単発6件の5〜7秒や、旧runtimeの並行結果を、現行runtimeのこの合格へ読み替えない。
 
-10人の常用可否も判断する。[2プロジェクトの反復混合試験](docs/candidates/published-observed-line-bindings/team-read-write-waves.json)では検索10件と保存2件を3回重ね、LLVM原文93/93件を最長11.898秒で配送した。[同一LLVM DBの検索10件](docs/candidates/published-observed-line-bindings/bounded-record-search.json)では行範囲の索引化で最長18.046秒から17.258秒・16.790秒となり、各回62/62件を配送した。候補の反復ではシナプス探索完了が4/10件で、常用の判定には時間内の安定した探索、新規・再開を含む別端末からの利用、継続的な保存と準備、回答込みの採用試験が残る。
+10人の常用可否も判断する。[2プロジェクトの反復混合試験](docs/candidates/published-observed-line-bindings/team-read-write-waves.json)では検索10件と保存2件を3回重ね、LLVM原文93/93件を最長11.898秒で配送した。[同一LLVM DBの検索10件](docs/candidates/published-observed-line-bindings/synaptic-fact-memo.json)では検証済みシナプス記録の再利用により、500 ms以内の探索完了が対照6/10件から候補10/10件・10/10件になった。各回の原文配送は62/62件、候補の最長フックは17.163秒だった。常用の判定には別端末からの新規・再開、継続的な保存と準備、回答込みの採用試験が残る。
 
 関連processの集計RSSは、利用者の新しい指示により5GB以下（安全側に5,000,000,000 bytes）。監視と終了用の512MiBを残し、保護停止は4,358,524KiBとする。旧4GiB条件の試験結果は保持し、別条件として記録する。このMacの負荷検査は16接続までの軽いnative clientで行い、80接続や80回答モデルを起動しない。80人の長期利用は別の適切な環境で検証する未達の設計目標として残す。初期構築、差分、OS cacheが冷たい状態、保守並行を分ける。検証する量・hardware・未検証範囲を明記し、現在のMacへ数年分を生成しない。
 

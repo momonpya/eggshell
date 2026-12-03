@@ -21,6 +21,7 @@ run_meta do
       ``Eggshell.Synapses.Extraction.consumed_omission_requires_stored,
       ``Eggshell.Synapses.Index.shared_rejects_usage,
       ``Eggshell.Synapses.Index.CheckedFact.encoded_exact,
+      ``Eggshell.Synapses.Index.FactImage.bind_exact,
       ``Eggshell.Synapses.Index.PostingAddress.bound_to_checked_fact,
       ``Eggshell.Synapses.Extraction.decodeOutput_exact,
       ``Eggshell.Synapses.Extraction.recordedRowsUsing_exact,
