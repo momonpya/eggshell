@@ -253,21 +253,40 @@ def ownerKeys (known : List String) : Array String :=
     | ["h", owner] | ["g", owner, _] | ["e", owner, _, _, _] => some owner
     | _ => none).eraseDups.toArray
 
-def acknowledged (keys : List String) (doc : Document) (row : Read) : Bool :=
+structure OwnerAcknowledgement where
+  whole : Bool
+  spans : Presentation
+
+def OwnerAcknowledgement.covers (ack : OwnerAcknowledgement) (row : Read) : Bool :=
+  ack.whole || ack.spans.coversBinding row.binding
+
+/-- The receipt has one result identity and one set of original intervals
+per owner. These do not depend on the row whose coverage we are checking. -/
+def OwnerAcknowledgement.prepare (keys : List String) (owner : String)
+    (matchesResult : String → Bool) : OwnerAcknowledgement :=
   let whole := keys.any fun value => match value.splitOn ":" with
-    | ["h", owner] => owner == doc.owner
-    | ["g", owner, result] => owner == doc.owner &&
-        doc.source.any (fun text => Persistence.selectionKey (.text text) == result)
+    | ["h", id] => id == owner
+    | ["g", id, result] => id == owner && matchesResult result
     | _ => false
   let spans := keys.filterMap fun value => match value.splitOn ":" with
-    | ["e", owner, result, first, limit] =>
-        if owner == doc.owner && doc.source.any (fun text => Persistence.selectionKey (.text text) == result) then do
+    | ["e", id, result, first, limit] =>
+        if id == owner && matchesResult result then do
           let a ← first.toNat?
           let b ← limit.toNat?
-          if a < b then some (owner,a,b) else none
+          if a < b then some (id,a,b) else none
         else none
     | _ => none
-  whole || ({bindings := spans.toArray} : Presentation).coversBinding row.binding
+  ⟨whole, {bindings := spans.toArray}⟩
+
+def acknowledged (keys : List String) (doc : Document) (row : Read) : Bool :=
+  (OwnerAcknowledgement.prepare keys doc.owner fun result =>
+    doc.source.any (fun text => Persistence.selectionKey (.text text) == result)).covers row
+
+theorem OwnerAcknowledgement.prepare_exact (keys : List String) (doc : Document) (row : Read) :
+    let resultKey := doc.source.map fun text => Persistence.selectionKey (.text text)
+    (prepare keys doc.owner (fun result => resultKey.any (· == result))).covers row =
+      acknowledged keys doc row := by
+  cases source : doc.source <;> simp [acknowledged, source]
 
 def presentation (source : PageMap.Snapshot) (known : Knowledge) : IO Presentation := do
   let some original ← originalAt? source known.source | return {}
@@ -283,7 +302,12 @@ def presentation (source : PageMap.Snapshot) (known : Knowledge) : IO Presentati
       let some id ← Build.ownerId? snapshot owner | continue
       let doc ← Build.document reader id
       let some catalog := ObservationContext.recorded snapshot.head.identity doc | continue
-      ranges := ranges ++ (catalog.located.flatMap (·.originalRows) |>.filter (acknowledged known.acknowledged doc) |>.map (·.source))
+      let rows := catalog.located.flatMap (·.originalRows)
+      unless rows.isEmpty do
+        let resultKey := doc.source.map fun text => Persistence.selectionKey (.text text)
+        let ack := OwnerAcknowledgement.prepare known.acknowledged doc.owner
+          (fun result => resultKey.any (· == result))
+        ranges := ranges ++ (rows.filter ack.covers |>.map (·.source))
   return {ranges := compactRanges ranges}
 
 abbrev Starts := Std.HashMap Occurrence (String × Knowledge × String)

@@ -1,4 +1,5 @@
 import Eggshell.SynapseLive
+import Eggshell.NativePublication
 
 open Lean Eggshell Eggshell.Synapses Eggshell.Synapses.Journal
 open Eggshell.Synapses.Extraction Eggshell.Persistence.Store
@@ -18,6 +19,11 @@ private def tool (name : String) (cmd := command) (output := body) : Plugin.Tool
 
 private def publish (snapshot : DB.PageMap.Snapshot) (session turn : String) (tool : Plugin.ToolEvent) :
     IO (DB.PageMap.Snapshot × OutcomeEdge) := do
+  let pending : Plugin.PendingTurn := {
+    sessionId := session, turnId := turn, cwd := "/fixture", prompt := query, profile := "fixture",
+    semanticMatcher := none, read := [], write := some snapshot.directory.toString,
+    handoffChars := 8000, projection := .automatic, tools := [tool] }
+  let items ← Plugin.NativePublication.plan pending snapshot.directory
   let relation := (Plugin.compileOperationOutcomes (.text session) (.text turn) tool).2
   let some owner := OutcomeEdge.fromValue? relation | throw (IO.userError "invalid fixture owner")
   let certificate := SourceEvidence.receipt (.text session) (.text turn) (.text tool.useId) relation {
@@ -26,6 +32,7 @@ private def publish (snapshot : DB.PageMap.Snapshot) (session turn : String) (to
   let _ ← DB.PageMap.withWriter snapshot fun writer => do
     let intern : Intern := ⟨writer, ← IO.mkRef {}⟩
     let ids ← [relation, certificate].mapM intern.root
+    let _ ← Plugin.NativePublication.stage items intern
     writeChange writer ⟨ids, [], false⟩
   return (← DB.PageMap.pin snapshot.directory, owner)
 
