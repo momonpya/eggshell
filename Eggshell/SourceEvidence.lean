@@ -613,6 +613,25 @@ def unverified : Record := ⟨"", [], [], false, false⟩
 
 abbrev Ledger := Std.HashMap String (Option File)
 
+/-- A background observer starts tracking from the bytes checked in this
+workspace. A missing path in the ledger supplies no prior local file. -/
+def presentFiles (ledger : Ledger) : List File :=
+  (ledger.toList.filterMap fun (_, current) => current.filter (·.content.isSome))
+    |>.mergeSort (fun left right => left.relative ≤ right.relative)
+
+theorem presentFiles_has_content {ledger : Ledger} {file : File}
+    (present : file ∈ presentFiles ledger) : file.content.isSome = true := by
+  unfold presentFiles at present
+  obtain ⟨⟨_, current⟩, _, checked⟩ := List.mem_filterMap.mp ((List.mem_mergeSort).mp present)
+  cases current with
+  | none => simp at checked
+  | some current =>
+      by_cases found : current.content.isSome = true
+      · simp [Option.filter, found] at checked
+        subst file
+        exact found
+      · simp [Option.filter, found] at checked
+
 def currentFiles? (ledger : Ledger) (files : List File) : Option (List File) :=
   files.mapM fun file => (ledger[file.relative]?).join
 

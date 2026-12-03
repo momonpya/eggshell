@@ -135,6 +135,38 @@ def unavailableTests (root workspace : System.FilePath) : IO Unit := do
       (← SourceEvidence.verify workspace restored.capture.record (← deadline)))
     "restoration lost prior history or did not capture the new bytes"
 
+def recalledDependencyTests (root workspace : System.FilePath) : IO Unit := do
+  let original := workspace / "origin"
+  let current := workspace / "second-checkout"
+  IO.FS.createDirAll original
+  IO.FS.createDirAll current
+  let name := "unit.c"
+  let args := Json.mkObj [("command", toJson s!"cat {name}")]
+  IO.FS.writeFile (original / name) "original file contents\n"
+  let old ← SourceEvidence.capture original args (← deadline)
+  require (old.record.valid && old.record.files.any (·.content.isSome))
+    "the source fixture did not observe its original file"
+  let absent ← observeRecords current [old.record] (← deadline)
+  require ((absent.ledger[name]?).join.any (·.content.isNone) && (presentFiles absent.ledger).isEmpty)
+    "a recalled path that was never present in this workspace opened a file observation"
+  IO.FS.writeFile (current / name) "another version in this checkout\n"
+  let localView ← observeRecords current [old.record] (← deadline)
+  let [localFile] := presentFiles localView.ledger |
+    throw (IO.userError "local version did not supply a tracking baseline")
+  require (localFile.content.isSome && old.record.files != [localFile])
+    "tracking reused the remembered version rather than checked local bytes"
+  register root current localFile
+  let index := entryPath root current name
+  let (baseline, duplicate) ← completed index current
+  require (baseline.file == localFile && duplicate.isNone)
+    "a different checkout published its current contents as an edit to the remembered file"
+  acknowledge index baseline
+  IO.FS.removeFile (current / name)
+  let (_, some deletion) ← completed index current |
+    throw (IO.userError "a tracked local deletion produced no observation")
+  require (deletion.before == some localFile && deletion.capture.record.files == [⟨name, none⟩])
+    "tracked deletion failed to use the local baseline"
+
 def nativeTests (root workspace : System.FilePath) : IO Unit := do
   let session := "related-source-observation"
   let files ← sessionFiles session
@@ -267,6 +299,7 @@ def run : IO Unit := do
     "opaque script was classified by guessed write targets"
   scanTests (root / "scan") workspace
   unavailableTests (root / "unavailable") workspace
+  recalledDependencyTests (root / "recalled-dependencies") workspace
   nativeTests root workspace
   IO.println "PASS related-source observations: resumable streamed scans, changed ranges/context, command-read freshness, opaque/failed writes, unchanged replay, immutable evidence/certificates and DB publication"
 

@@ -2,6 +2,7 @@ import Eggshell.SynapseBuild
 import Eggshell.SynapseUsage
 import Eggshell.Numerical
 import Eggshell.Config
+import Eggshell.Warm
 import tools.research.OriginalEvidence
 import tools.research.ArtifactHash
 
@@ -12,12 +13,12 @@ private def require (b : Bool) (msg : String) : IO Unit := unless b do throw (IO
 private def readJson (p : FilePath) : IO Json := do IO.ofExcept (Json.parse (← IO.FS.readFile p))
 
 private def checkedTrace (root : FilePath) (session : String) (reply : Json)
-    (database : Option String := none) : IO Json := do
+    (database : Option String := none) (turn : String := "first") : IO Json := do
   let mut traces := #[]
   for entry in ← (root / "receipts").readDir do
     let readStage := fun (name : String) => do return (← readJson (entry.path / (name ++ ".json"))).getObjValD "data"
     let req ← readStage "request"
-    if req.getObjValD "session" != toJson session || req.getObjValD "turn" != toJson "first" ||
+    if req.getObjValD "session" != toJson session || req.getObjValD "turn" != toJson turn ||
         req.getObjValD "event" != toJson "UserPromptSubmit" then continue
     let published ← readStage "published"
     let raw ← IO.ofExcept (published.getObjValAs? String "output")
@@ -33,7 +34,12 @@ private def checkedTrace (root : FilePath) (session : String) (reply : Json)
         | throw (IO.userError "expected a single project graph")
       require (input.getObjValD "available" == toJson true && input.getObjValD "index" != Json.null &&
         input.getObjValD "failure" == Json.null) "first hook did not open a verified graph index"
-    traces := traces.push ((← readStage "search").getObjValD "trace")
+    let trace := (← readStage "search").getObjValD "trace"
+    let window := entry.path / "window-evidence.json"
+    let trace ← if ← window.pathExists then
+      pure (trace.setObjVal! "sourcePublications" ((← readStage "window-evidence").getObjValD "publications"))
+      else pure trace
+    traces := traces.push trace
   let #[trace] := traces | throw (IO.userError "expected one native search receipt")
   return trace
 
@@ -56,8 +62,8 @@ private def hookProcess (cell exe installation privateDir db : FilePath) (worksp
       ("HF_HUB_OFFLINE",some "1"),("PLUGIN_ROOT",none),("CODEX_THREAD_ID",none),("CODEX_TURN_ID",none)] }
 
 private def nativeHook (process : IO.Process.SpawnArgs) (workspace session : String) (cell : FilePath)
-    (event : String) (fields : List (String × Json)) : IO (Json × Nat) := do
-  let request := Json.mkObj ([("session_id",toJson session),("turn_id",toJson "first"),
+    (event : String) (fields : List (String × Json)) (turn : String := "first") : IO (Json × Nat) := do
+  let request := Json.mkObj ([("session_id",toJson session),("turn_id",toJson turn),
     ("hook_event_name",toJson event),("cwd",toJson workspace)] ++ fields)
   let begin ← IO.monoMsNow
   let proc ← if event == "UserPromptSubmit" &&
@@ -183,10 +189,111 @@ private def wording (paraphrases : Option (FilePath × String)) (snapshot : DB.P
     require (!replacement.trimAscii.isEmpty && replacement != prompt) "expected a different, nonempty prompt"
     pure (replacement,"paraphrase-" ++ sha ++ "-")
 
+private def context (reply : Json) : String :=
+  ((reply.getObjValD "hookSpecificOutput").getObjValAs? String "additionalContext").toOption.getD ""
+
+private structure TrafficWriter where
+  process : IO.Process.SpawnArgs
+  workspace : FilePath
+  file : File
+  tool : Plugin.ToolEvent
+  fields : List (String × Json)
+
+/-- Use a real shell read from a writer checkout distinct from the readers.
+Only the native hooks may add its observation to the writable copy. -/
+private def stageWriter (root exe installation privateDir db : FilePath) : IO TrafficWriter := do
+  let writer := root / "writer"
+  IO.FS.createDir writer
+  let source := "int incremental_example() {\n  if (OPT_team_sample) {\n    return 7341;\n  }\n  return 0;\n}\n"
+  let path := "IncrementalFixture.cpp"
+  IO.FS.writeFile (writer / path) source
+  let profile := "default = \"work\"\n[eggs]\nproject = " ++ (toJson db.toString).compress ++
+    "\n[profiles.work]\nread = [\"project\"]\nwrite = \"project\"\n"
+  let process ← hookProcess writer exe installation privateDir db writer.toString (some profile)
+  let input := Json.mkObj [("cmd",toJson ("cat " ++ path))]
+  let fields := [("tool_name",toJson "functions.exec_command"),("tool_use_id",toJson "traffic-original"),
+    ("tool_input",input)]
+  let call := nativeHook process writer.toString "llvm-writer" writer
+  discard <| call "SessionStart" []
+  discard <| call "UserPromptSubmit" [("prompt",toJson "Record a newly observed option in the writer checkout.")]
+  let (pre,_) ← call "PreToolUse" fields
+  require ((pre.getObjValD "hookSpecificOutput").getObjValD "permissionDecision" != toJson "deny")
+    "the new fixture unexpectedly reused an existing Work"
+  let output ← IO.Process.output {cmd := "/bin/cat",args := #[path],cwd := some writer}
+  require (output.exitCode == 0 && output.stdout == source) "writer tool did not read its fixture"
+  let response := Json.mkObj [("output",toJson output.stdout),("exit_code",toJson output.exitCode.toNat)]
+  let tool : Plugin.ToolEvent := {
+    name := "functions.exec_command"
+    useId := "traffic-original"
+    input := input.compress
+    response := response.compress }
+  return ⟨process,writer,⟨path,ObservedSourceImage.fingerprint source.toUTF8,source.utf8ByteSize⟩,
+    tool,fields ++ [("tool_response",response)]⟩
+
+private def waitForView (db : FilePath) (deadline : Nat)
+    (accept : DB.PageMap.Snapshot → IO Bool) : IO (Option DB.PageMap.Snapshot) := do
+  repeat
+    if (← IO.monoMsNow) ≥ deadline then return none
+    let current ← DB.PageMap.pin db
+    if ← accept current then return some current
+    IO.sleep 50
+  return none
+
+private def publishTraffic (writer : TrafficWriter) (db installation : FilePath) (previous : DB.PageMap.Head) :
+    IO Json := do
+  let start ← IO.monoMsNow
+  let call := nativeHook writer.process writer.workspace.toString "llvm-writer" writer.workspace
+  let (post,postMs) ← call "PostToolUse" writer.fields
+  let publication ← waitForView db (start+30000) fun latest => do
+    if latest.head.revision ≤ previous.revision then return false
+    let some changed ← SourceDelta.read? latest previous | throw (IO.userError "foreign concurrent publication")
+    let reader ← Persistence.Store.NodeReader.new latest
+    for document in ← SourceDelta.documents latest changed.owners do
+      let saved ← Build.document reader document.owner
+      if saved.workText == some (Plugin.canonicalToolWork writer.tool) &&
+          saved.source == some writer.tool.response then return true
+    return false
+  let observed ← IO.monoMsNow
+  let mut ready := none
+  if let some saved := publication then
+    let some command ← MiniLM.command installation | throw (IO.userError "missing project numerical provider")
+    ready ← waitForView db (observed+150000) fun latest => do
+      let some operations ← ObservedOperationCache.openAt? latest .database | return false
+      let hits ← ObservedOperationCache.optionBlocks operations.index writer.file ["team","sample"] 64
+        ((← IO.monoMsNow)+1000)
+      if !hits.any (fun hit => hit.first == 2 && hit.last == 3) then return false
+      let target : Plugin.IndexTarget := ⟨DB.Sidecar.Owner.ofSnapshot saved,command,.database⟩
+      return !(← Warm.required target latest)
+  let finished ← IO.monoMsNow
+  let report := Json.mkObj [("postMs",toJson postMs),("postReply",post),
+    ("startedMs",toJson start),("observedMs",toJson observed),
+    ("originalPublished",toJson (publication.map (·.head.revision))),
+    ("prepared",toJson (ready.map (·.head.revision))),
+    ("prepareFinishedMs",toJson finished)]
+  IO.FS.writeFile (writer.workspace / "publication.json") report.compress
+  return report
+
+private def readNewOriginal (process : IO.Process.SpawnArgs) (writer : TrafficWriter)
+    (privateDir : FilePath) : IO Json := do
+  let client := {process with cwd := some writer.workspace}
+  let cell := writer.workspace / "observer"
+  IO.FS.createDir cell
+  let session := "llvm-new-original"
+  let call := nativeHook client writer.workspace.toString session cell
+  discard <| call "SessionStart" []
+  try
+    let (reply,ms) ← call "UserPromptSubmit"
+      [("prompt",toJson "What does -team-sample return in IncrementalFixture.cpp? Use the checked source.")]
+    let trace ← checkedTrace privateDir session reply
+    let body := context reply
+    return Json.mkObj [("elapsedMs",toJson ms),("trace",trace),("bodySha256",toJson (Sha256.hex body.toUTF8)),
+      ("originalLineVisible",toJson (body.contains "    return 7341;"))]
+  finally discard <| call "SessionEnd" []
+
 /-- Measure simultaneous first prompts from separate chats at the same warm
 publication. The start barrier excludes session setup. Inspect each actual
 body against the frozen source evidence after all timed requests have finished. -/
-private def burst (trial workspace manifest prefixPath digest count output : String) (interrupted resident stored : Bool)
+private def burst (trial workspace manifest prefixPath digest count output : String) (interrupted resident stored mixed : Bool)
     (paraphrases : Option (FilePath × String)) : IO Unit := do
   let some clients := count.toNat? | throw (IO.userError "invalid client count")
   require (0 < clients && clients ≤ 16) "expected 1 through 16 local clients"
@@ -226,8 +333,11 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
   IO.FS.createDir root
   let privateDir := root / "reader"
   let process ← hookProcess root exe installation privateDir db workspace
+  let warmReceipts ← IO.getEnv "EGGSHELL_STUDY_WARM_RECEIPTS"
   let mut sessions := #[]
   let mut results := #[]
+  let mut previous := ""
+  let stagedWriter ← IO.mkRef (none : Option TrafficWriter)
   let release : IO.Promise Unit ← IO.Promise.new
   try
     for i in [:clients] do
@@ -236,6 +346,15 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
       IO.FS.createDir cell
       discard <| nativeHook process workspace session cell "SessionStart" []
       sessions := sessions.push (session,cell)
+    if mixed then
+      stagedWriter.set (some (← stageWriter root exe installation privateDir db))
+      let some (session,cell) := sessions[0]? | throw (IO.userError "a mixed wave needs readers")
+      let (prelude,_) ← nativeHook process workspace session cell "UserPromptSubmit"
+        [("prompt",toJson "Check what project memory is available before the work wave.")] "prelude"
+      discard <| checkedTrace privateDir session prelude snapshot.head.identity "prelude"
+      previous := context prelude
+      IO.FS.writeFile (cell / "Prelude.txt") previous
+      discard <| nativeHook process workspace session cell "Stop" [] "prelude"
     let primed ← if resident then do
         let begin ← IO.monoMsNow
         let (endpoint,pid) ← primeModel process installation privateDir
@@ -245,15 +364,19 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
         pure (some (endpoint,pid))
       else pure none
     let mut tasks := #[]
-    for (session,cell) in sessions do
-      let (_,prompt) := questions[tasks.size % 3]!
+    for ((session,cell),i) in sessions.zipIdx do
+      let (_,prompt) := questions[i % 3]!
       let ready : IO.Promise Unit ← IO.Promise.new
       let task ← IO.asTask (do
         ready.resolve ()
         discard <| IO.wait release.result!
-        nativeHook process workspace session cell "UserPromptSubmit" [("prompt",toJson prompt)]) .dedicated
+        nativeHook process workspace session cell "UserPromptSubmit" [("prompt",toJson prompt)]
+          (if mixed && i == 0 then "after-prelude" else "first")) .dedicated
       tasks := tasks.push task
       discard <| IO.wait ready.result!
+    let writerTask ← (← stagedWriter.get).mapM fun writer => IO.asTask (do
+      discard <| IO.wait release.result!
+      publishTraffic writer db installation snapshot.head) .dedicated
     let start ← IO.monoMsNow
     release.resolve ()
     let replies : Array (Except IO.Error (Json × Nat)) ← tasks.mapM fun task => do
@@ -269,19 +392,33 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
         ("promptSha256",toJson (Sha256.hex prompt.toUTF8))]
       let row ← try
           let (reply,ms) ← IO.ofExcept replies[i]!
-          let body := (reply.getObjVal? "hookSpecificOutput" >>= (·.getObjValAs? String "additionalContext")).toOption.getD ""
-          let identity := (← IO.getEnv "EGGSHELL_STUDY_WARM_RECEIPTS").map (fun _ => snapshot.head.identity)
-          let trace ← checkedTrace privateDir session reply identity
+          let body := context reply
+          let identity := if mixed then none else warmReceipts.map (fun _ => snapshot.head.identity)
+          let resumed := mixed && i == 0
+          let trace ← checkedTrace privateDir session reply identity (if resumed then "after-prelude" else "first")
           let covered ← coverageOf topic documents reads body
+          let visible ← if resumed then coverageOf topic documents reads (previous ++ "\n" ++ body) else pure covered
           pure <| Json.mergeObj info (Json.mkObj [("elapsedMs",toJson ms),("semantic",trace.getObjValD "semantic"),
             ("warmRequests",trace.getObjValD "warmRequests"),("bytes",toJson body.utf8ByteSize),
+            ("existingChat",toJson resumed),("visibleCoverage",visible),
+            ("sourcePublications",trace.getObjValD "sourcePublications"),
             ("bodySha256",toJson (Sha256.hex body.toUTF8)),("coverage",covered),("withinDeadline",toJson (decide (ms < 30000)))])
         catch e => pure (info.setObjVal! "error" (toJson e.toString))
       results := results.push row
-    require ((← DB.PageMap.pin db).head == snapshot.head) "pinned publication changed while measuring"
+    let readers := Json.mkObj [("waveMs",toJson elapsed),("results",toJson results)]
+    IO.FS.writeFile (root / "readers.json") readers.compress
+    let published ← writerTask.mapM fun task => do IO.ofExcept (← IO.wait task)
+    let followUp ← if published.any (fun report => report.getObjValD "prepared" != Json.null) then
+      (← stagedWriter.get).mapM fun writer => readNewOriginal process writer privateDir
+      else pure none
+    let current ← DB.PageMap.pin db
+    if mixed then
+      require (← SourceDelta.read? current snapshot.head).isSome "foreign publication during mixed traffic"
+    else require (current.head == snapshot.head) "unexpected source publication while measuring"
     let report := Json.mkObj [("clients",toJson clients),("sourceRoot",toJson (snapshot.head.root.map (·.checksum))),
       ("runtimeSha256",toJson digest),("primedModel",toJson resident),
-      ("waveMs",toJson elapsed),("results",toJson results)]
+      ("waveStartedMs",toJson start),("waveMs",toJson elapsed),("results",toJson results),
+      ("writer",toJson published),("newOriginal",toJson followUp)]
     let report := if stored then report.setObjVal! "storageInspectionOnly" (toJson true) else report
     IO.FS.writeFile (root / "result.json") report.compress
     IO.println report.compress
@@ -290,6 +427,8 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
     try
       for (session,cell) in sessions do
         discard <| nativeHook process workspace session cell "SessionEnd" []
+      for writer in (← stagedWriter.get).toList do
+        discard <| nativeHook writer.process writer.workspace.toString "llvm-writer" writer.workspace "SessionEnd" []
     finally shutdown process
 
 private def copyDirectory (source destination : FilePath) : IO Unit := do
@@ -367,11 +506,12 @@ def main (args : List String) : IO Unit := do
     | "paraphrase" :: path :: sha :: rest => (some (FilePath.mk path,sha),rest)
     | _ => (none,args)
   if let [mode,trial,workspace,manifest,installation,digest,count,output] := args then
-    if mode == "burst" || mode == "burst-resident" || mode == "stored-burst" then
-      let stored := mode == "stored-burst"
+    if mode == "burst" || mode == "burst-resident" || mode == "stored-burst" || mode == "stored-mixed" then
+      let mixed := mode == "stored-mixed"
+      let stored := mode == "stored-burst" || mixed
       require (!stored || !interrupted) "stored-burst uses its own diagnostic freeze"
       return ← burst trial workspace manifest installation digest count output
-        interrupted (mode != "burst") stored paraphrases
+        interrupted (mode != "burst") stored mixed paraphrases
   let stored := args.head? == some "stored-publication"
   let diagnostic := args.head? == some "inspect-delivery" || stored
   let (answerPreflight,args) := match args with

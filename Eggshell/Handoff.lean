@@ -1418,7 +1418,7 @@ def Handoff.checkSources (handoff : Handoff) (context : SourceContext) : IO Hand
     ("sourceRecords",toJson handoff.sourceRecords),("sourceUses",toJson handoff.sourceUses),
     ("completedBefore",toJson handoff.completed),("completedAfter",toJson checked.completed),
     ("observation",observation.receipt)])
-  try context.onDependencies (handoff.sourceRecords.filter (·.valid) |>.flatMap (·.files) |>.eraseDups)
+  try context.onDependencies (SourceEvidence.presentFiles ledger)
   catch error => IO.eprintln s!"Eggshell retained source history; observation scheduling unavailable: {error}"
   let mixed := !authorization.isSome && handoff.sourceUses.any fun use =>
     (checkSourceUse? handoff.sourceRecords use ledger).isSome
