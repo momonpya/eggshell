@@ -997,5 +997,170 @@
   "fastestToSlowestWalkMs": {
     "min": 347,
     "max": 472
+  },
+  "mixedTraffic": {
+    "runtimeSha256": "a27102540bcf876824bc21593288e06c2bbc08950218f26b963693b2ea56315b",
+    "answerModelCalls": 0,
+    "initialLLVMRevision": 145,
+    "clientsPerWave": {
+      "primaryReaders": 5,
+      "companionReaders": 5,
+      "independentWriters": 2
+    },
+    "summary": {
+      "semanticCompleted": 30,
+      "completedReaderCount": 30,
+      "crossProjectLeaks": 0,
+      "stalledOrFailedHooks": 0,
+      "llvmReadLatencyMs": {
+        "min": 10489,
+        "max": 12270
+      },
+      "companionReadLatencyMs": {
+        "min": 900,
+        "max": 1851
+      },
+      "llvmOriginals": {
+        "verified": 93,
+        "required": 93
+      },
+      "companionOriginals": {
+        "verified": 30,
+        "required": 30
+      },
+      "durableMs": {
+        "min": 867,
+        "max": 2044
+      },
+      "readyMs": {
+        "min": 1335,
+        "max": 9147
+      },
+      "newOriginals": {
+        "verified": 12,
+        "required": 12
+      },
+      "peakKiB": 4202368,
+      "macOSMaxPressure": 1,
+      "observedTrafficSpanMs": 141071
+    },
+    "llvmSynapticWalks": [
+      {
+        "wave": 1,
+        "complete": 5,
+        "readers": 5,
+        "hits": 340,
+        "walkMs": {
+          "min": 277,
+          "max": 327
+        }
+      },
+      {
+        "wave": 2,
+        "complete": 5,
+        "readers": 5,
+        "hits": 340,
+        "walkMs": {
+          "min": 284,
+          "max": 328
+        }
+      },
+      {
+        "wave": 3,
+        "complete": 5,
+        "readers": 5,
+        "hits": 340,
+        "walkMs": {
+          "min": 300,
+          "max": 310
+        }
+      }
+    ],
+    "publicationWaves": [
+      {
+        "wave": 1,
+        "initialLLVMRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+        "primary": {
+          "revision": 146,
+          "preparedRevision": 146,
+          "durableMs": 2044,
+          "readyMs": 9147,
+          "laterChat": {
+            "elapsedMs": 7864,
+            "semantic": "completed",
+            "verifiedOriginalRows": 2,
+            "bodySha256": "c293804ae0a767f4ff95fc582922719c28e5481a49165692c5a76ab9999c171b"
+          }
+        },
+        "companion": {
+          "revision": 5,
+          "preparedRevision": 5,
+          "durableMs": 1491,
+          "readyMs": 2092,
+          "laterChat": {
+            "elapsedMs": 531,
+            "semantic": "completed",
+            "verifiedOriginalRows": 2,
+            "bodySha256": "aa58a45849a8bc201988faa50410434992e8fc16f2bdd176695ba4fdcc135317"
+          }
+        }
+      },
+      {
+        "wave": 2,
+        "initialLLVMRoot": "ee45228ccbb8ff6caef51662ab88144610ee2db9b56b696e5648f4a9af95aa8f",
+        "primary": {
+          "revision": 148,
+          "preparedRevision": 148,
+          "durableMs": 1532,
+          "readyMs": 7863,
+          "laterChat": {
+            "elapsedMs": 8086,
+            "semantic": "completed",
+            "verifiedOriginalRows": 2,
+            "bodySha256": "4c3640e7a1aa15b37675e40a87198dd1d63cfbb5e10b3ed785d5891d576670e9"
+          }
+        },
+        "companion": {
+          "revision": 8,
+          "preparedRevision": 8,
+          "durableMs": 1572,
+          "readyMs": 2201,
+          "laterChat": {
+            "elapsedMs": 538,
+            "semantic": "completed",
+            "verifiedOriginalRows": 2,
+            "bodySha256": "fd1b48bb808fc76c1f3e70a66f77d6c442674ada47dfc928c94c26728b96ede0"
+          }
+        }
+      },
+      {
+        "wave": 3,
+        "initialLLVMRoot": "b6f46d5f46fbe04feddeb4af5302d75848b2a96c2a61d8dce72b0d4eb8856339",
+        "primary": {
+          "revision": 150,
+          "preparedRevision": 150,
+          "durableMs": 1561,
+          "readyMs": 8250,
+          "laterChat": {
+            "elapsedMs": 8282,
+            "semantic": "completed",
+            "verifiedOriginalRows": 2,
+            "bodySha256": "922b8739caee9ddf5dc3d3403ef4b610c6763d91e094e79fceb6bb8c7b42cf25"
+          }
+        },
+        "companion": {
+          "revision": 12,
+          "preparedRevision": 12,
+          "durableMs": 867,
+          "readyMs": 1335,
+          "laterChat": {
+            "elapsedMs": 550,
+            "semantic": "completed",
+            "verifiedOriginalRows": 2,
+            "bodySha256": "2b8b6e277a40cc3d3c60dfb36a0fc74e9e0e791957b0dffc52b9b24f9609d1e5"
+          }
+        }
+      }
+    ]
   }
 }
