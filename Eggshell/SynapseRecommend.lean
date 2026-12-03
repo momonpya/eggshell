@@ -252,7 +252,6 @@ def prepare (source : PageMap.Snapshot) : IO Prepared := do
     let (canonical,canonicalFailure) ← try
       pure (← CanonicalSource.Cache.openShared? source,none)
       catch error => pure (none,some s!"canonical-open: {error}")
-    let mut observedLines := none
     let mut receivers := none
     let mut controls := none
     let mut controlFailure := none
@@ -269,11 +268,8 @@ def prepare (source : PageMap.Snapshot) : IO Prepared := do
         break
     let (operations,operationFailure) ← try pure (← ObservedOperationCache.shared? source,none)
       catch error => pure (none,some error.toString)
-    if (← IO.getEnv "EGGSHELL_OBSERVED_LINE_BINDINGS") == some "1" then
-      for storage in [Sidecar.Storage.database,.user] do
-        if let some table ← ObservedLineIndex.openAt? source storage then
-          observedLines := some table
-          break
+    let observedLines := if (← IO.getEnv "EGGSHELL_OBSERVED_LINE_BINDINGS") == some "1" then
+      operations.map (·.index) else none
     return {
       source := source,shared := ← Index.openShared? source
       usage := ← Index.open? source .user .usage,canonical,canonicalFailure,observedLines,

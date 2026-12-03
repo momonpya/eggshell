@@ -6,7 +6,8 @@ namespace Eggshell.Synapses.ObservedOperationCache
 open Lean System DB Persistence.Store
 
 def implementation := Index.contentKey (InquiryCallIndex.schema, ObservedDefinitions.schema,
-  include_str "ObservedOperationCache.lean", include_str "SynapseProvenance.lean", include_str "PublishedPeers.lean")
+  ObservedLineIndex.schema, include_str "ObservedOperationCache.lean",
+  include_str "SynapseProvenance.lean", include_str "PublishedPeers.lean")
 
 structure Manifest where
   source : PageMap.Head
@@ -64,6 +65,10 @@ structure OwnerKeys where
   owner : String
   buckets : Array String
   files : Array File
+  optionBuckets : Array String
+  work : String
+  witnessedFiles : Array File
+  occurrences : Array Occurrence
   deriving ToJson, FromJson
 
 def getRows [FromJson α] (w : PageMap.Writer) (tag : String) (id : Nat := 0) : IO (Array α) := do
@@ -84,6 +89,10 @@ def membership (w : PageMap.Writer) (bucket : String) (add : Bool) : IO Unit := 
 
 def eraseOwner (w : PageMap.Writer) (id : Nat) : IO Unit := do
   for previous in ← getRows (α := OwnerKeys) w "owner" id do
+    w.put (key (ObservedLineIndex.ownerKey previous.owner) 0) none
+    for bucket in previous.optionBuckets do
+      w.put (bucket ++ ":" ++ previous.owner) none
+      w.put (key ("options:" ++ bucket ++ ":" ++ previous.owner) 0) none
     w.put (key (PublishedPeers.directoryKey previous.owner) 0) none
     for bucket in previous.buckets do
       w.put (key (bucket ++ ":" ++ previous.owner) 0) none
@@ -97,7 +106,21 @@ def eraseOwner (w : PageMap.Writer) (id : Nat) : IO Unit := do
 def groups [BEq κ] [Hashable κ] (rows : Array α) (f : α → κ) : Std.HashMap κ (Array α) :=
   rows.foldl (fun m r => m.insert (f r) ((m.getD (f r) #[]).push r)) {}
 
-def putOwner (w : PageMap.Writer) (id : Nat) (owner : String) (runs : Array (Array ObservedFileRuns.Row)) : IO Unit := do
+def putOwner (w : PageMap.Writer) (id : Nat) (doc : Extraction.Document)
+    (runs : Array (Array ObservedFileRuns.Row)) : IO Unit := do
+  let owner := doc.owner
+  unless doc.native && !doc.occurrences.isEmpty && doc.occurrences.all Occurrence.valid do
+    throw (IO.userError "missing original observation occurrence")
+  let bound ← IO.ofExcept (runs.mapM ObservedLineIndex.compileRun)
+  let info : ObservedLineIndex.Owner := ⟨doc.work,doc.occurrences,bound⟩
+  putChunks w (ObservedLineIndex.ownerKey owner) 0 (toJson info).compress.toUTF8
+  let postings := groups (runs.flatMap ObservedLineIndex.optionBlocks) Prod.fst
+  for (bucket,blocks) in postings do
+    let address := bucket ++ ":" ++ owner
+    let unique := (Std.HashSet.ofArray (blocks.map Prod.snd)).toArray.qsort fun a b =>
+      a.first < b.first || (a.first == b.first && a.last < b.last)
+    storeRows w ("options:" ++ address) unique
+    w.put address (some ByteArray.empty)
   let mut buckets := #[]
   let mut files := #[]
   for (bucket,rows) in groups (InquiryCalls.sites runs) (InquiryCallIndex.bucket ·.components) do
@@ -115,8 +138,35 @@ def putOwner (w : PageMap.Writer) (id : Nat) (owner : String) (runs : Array (Arr
     let old ← getRows w tag
     storeRows w tag ((old ++ rows).qsort ObservedDefinitions.prefer)
     files := files.push file
-  unless buckets.isEmpty && files.isEmpty do
-    storeRows w "owner" #[OwnerKeys.mk owner buckets files] id
+  storeRows w "owner" #[OwnerKeys.mk owner buckets files (postings.toArray.map Prod.fst)
+    doc.work doc.files doc.occurrences] id
+
+/-- One posting per original owner. Updating an owner cannot rewrite the
+other owners' occurrences of the same option. Reject oversize lookups before
+reading additional payloads. -/
+def optionBlocks (table : PageMap.Snapshot) (file : File) (parts : List String)
+    (limit deadline : Nat) (admitted : String → Bool := fun _ => true) :
+    IO (Array ObservedLineIndex.OptionBlock) := do
+  let bucket := ObservedLineIndex.optionKey file parts
+  let lower := bucket ++ ":"
+  let step := fun (rows : Array ObservedLineIndex.OptionBlock) (entry : PageMap.Row) => do
+    if entry.2.isNone then return rows
+    if (← IO.monoMsNow) ≥ deadline then throw (IO.userError "option posting deadline")
+    let owner := (entry.1.drop lower.length).toString
+    unless admitted owner do return rows
+    if rows.size ≥ limit then throw (IO.userError "option posting bound")
+    let tag := "options:" ++ entry.1
+    let size ← IO.ofExcept (payloadSize (← table.get (key tag 0)))
+    if size > 65536 then throw (IO.userError "option posting payload bound")
+    let hits ← decode (α := Array ObservedLineIndex.OptionBlock) (← readChunks table table.get tag 0)
+    unless rows.size+hits.size ≤ limit && hits.all (·.owner == owner) do
+      throw (IO.userError "option posting coverage or ownership")
+    return rows ++ hits
+  table.foldRange ⟨lower,bucket ++ ";"⟩ step #[]
+
+def sameWitness (old : OwnerKeys) (doc : Extraction.Document) : Bool :=
+  old.owner == doc.owner && old.work == doc.work &&
+    old.witnessedFiles == doc.files && old.occurrences == doc.occurrences
 
 def refresh (source : PageMap.Snapshot) (storage : Sidecar.Storage) (workspace : FilePath) : IO Result := do
   let started ← IO.monoMsNow
@@ -156,14 +206,18 @@ def refresh (source : PageMap.Snapshot) (storage : Sidecar.Storage) (workspace :
       let reader ← NodeReader.new source
       let mut docs := #[]
       for id in requested.extract (16*batch) (16*batch+16) do
-        eraseOwner w id
         if (← source.get (key "candidate" id)).isSome then
           docs := docs.push (id, ← Build.document reader id)
+        else eraseOwner w id
       let (rows,skipped) ← ObservedFileRuns.collect (docs.map Prod.snd) none workspace
       let byOwner := groups rows fun r => (r[0]?.map (·.owner)).getD ""
       for (id,doc) in docs do
-        if skipped.contains doc.owner then missing := missing.push id
-        else if let some own := byOwner[doc.owner]? then putOwner w id doc.owner own
+        if skipped.contains doc.owner then
+          let previous ← getRows (α := OwnerKeys) w "owner" id
+          if previous.any (sameWitness · doc) then continue
+          missing := missing.push id
+        eraseOwner w id
+        if let some own := byOwner[doc.owner]? then putOwner w id doc own
     storeRows w "pending" missing
     let manifest : Manifest := ⟨source.head,missing.size⟩
     w.put "manifest" (some (toJson manifest).compress.toUTF8)

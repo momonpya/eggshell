@@ -53,6 +53,18 @@ def optionBlocks (group : Array ObservedFileRuns.Row) :
         found := found.push (optionKey row.key.file (name.drop k),loc)
   return found
 
+def compileRun (group : Array ObservedFileRuns.Row) : Except String Run := do
+  let some first := group[0]? | throw "empty original observation run"
+  let mut lines := #[]
+  for row in group do
+    let #[span] := row.sources | throw "ambiguous native line extent"
+    unless span.valid && row.owner == first.owner && row.key.file == first.key.file &&
+        row.key.line == first.key.line+lines.size do throw "nonconsecutive observed lines"
+    lines := lines.push ⟨span.first-1,span.last,row.code⟩
+  return ⟨first.key.file,first.key.line,lines⟩
+
+def ownerKey (owner : String) := "owner:" ++ owner
+
 def schema := Sha256.hex ((include_str "ObservedLineIndex.lean") ++
   (include_str "ObservedFileRuns.lean") ++ (include_str "ObservedSourceImage.lean") ++
   (include_str "ObservationContext.lean") ++ (include_str "SynapseSource.lean") ++
@@ -77,20 +89,12 @@ def prepare (source : PageMap.Snapshot) (workspace : FilePath) (storage : Sideca
   let docs ← (← Build.entries source).mapM fun entry => Build.document reader entry.id
   let (groups,skipped) ← ObservedFileRuns.runs docs none workspace
   let mut owners : Std.HashMap String (Array Run) := {}
-  let mut options : Std.HashMap String (Std.HashSet OptionBlock) := {}
   let mut rowCount := 0
   for group in groups do
     let some first := group[0]? | continue
-    let mut lines := #[]
-    for row in group do
-      let #[span] := row.sources | throw (IO.userError "ambiguous native line extent")
-      unless span.valid && row.owner == first.owner && row.key.file == first.key.file &&
-          row.key.line == first.key.line+lines.size do throw (IO.userError "nonconsecutive observed lines")
-      lines := lines.push ⟨span.first-1,span.last,row.code⟩
-    owners := owners.insert first.owner ((owners.getD first.owner #[]).push ⟨first.key.file,first.key.line,lines⟩)
-    rowCount := rowCount+lines.size
-    for (key,block) in optionBlocks group do
-      options := options.insert key ((options.getD key {}).insert block)
+    let run ← IO.ofExcept (compileRun group)
+    owners := owners.insert first.owner ((owners.getD first.owner #[]).push run)
+    rowCount := rowCount+run.lines.size
   let path ← directory source storage
   let table ← match ← PageMap.open? path with
     | some existing => pure existing
@@ -104,29 +108,14 @@ def prepare (source : PageMap.Snapshot) (workspace : FilePath) (storage : Sideca
       let some runs := owners[doc.owner]? | continue
       unless doc.native && !doc.occurrences.isEmpty && doc.occurrences.all Occurrence.valid do
         throw (IO.userError "missing native occurrence")
-      Persistence.Store.putChunks writer ("owner:" ++ doc.owner) 0
+      Persistence.Store.putChunks writer (ownerKey doc.owner) 0
         (toJson (Owner.mk doc.work doc.occurrences runs)).compress.toUTF8
-    for (key,blocks) in options do
-      let order := blocks.toArray.qsort fun a b => a.first < b.first ||
-        (a.first == b.first && (a.last < b.last || (a.last == b.last && a.owner < b.owner)))
-      Persistence.Store.putChunks writer key 0 (toJson order).compress.toUTF8
     writer.put "source" (some (toJson source.head).compress.toUTF8)
   return Json.mkObj [("source",toJson source.head.root),("owners",toJson owners.size),
-    ("rows",toJson rowCount),("optionPostings",toJson options.size),("skippedDependencyOwners",toJson skipped)]
-
-def readOptionBlocks (table : PageMap.Snapshot) (file : File)
-    (parts : List String) : IO (Array OptionBlock) := do
-  let tag := optionKey file parts
-  let key := Persistence.Store.key tag 0
-  let some size ← table.get key | return #[]
-  if (← IO.ofExcept (PageMap.payloadSize (some size))) > 65536 then return #[]
-  let raw ← Persistence.Store.readChunks table (fun k =>
-    if k == key then pure (some size) else table.get k) tag 0
-  let some text := String.fromUTF8? raw | throw (IO.userError "invalid original option addresses")
-  IO.ofExcept (Json.parse text >>= fromJson?)
+    ("rows",toJson rowCount),("skippedDependencyOwners",toJson skipped)]
 
 def readOwner (table : PageMap.Snapshot) (database owner : String) : IO (Array StoredRow) := do
-  let tag := "owner:" ++ owner
+  let tag := ownerKey owner
   let some size ← table.get (Persistence.Store.key tag 0) | return #[]
   let bytes ← Persistence.Store.readChunks table (fun k =>
     if k == Persistence.Store.key tag 0 then pure (some size) else table.get k) tag 0

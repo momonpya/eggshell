@@ -7911,7 +7911,8 @@ def publishedOptions (source : IndexedContext) (owners : Synapses.ObservedBlocks
     for file in files.toArray do
       for option in QueryLiterals.query question do
         if requests ≥ limits.requests || (← IO.monoMsNow) ≥ deadline then return #[]
-        let candidates ← Synapses.ObservedLineIndex.readOptionBlocks table file option
+        let candidates ← Synapses.ObservedOperationCache.optionBlocks table file option
+          limits.facts deadline (fun owner => owners.contains (db,owner))
         requests := requests+1
         for hit in candidates do
           if (← IO.monoMsNow) ≥ deadline then return #[]
@@ -9157,8 +9158,12 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       let prior := direct.rows.filter fun r => !shown.contains r.key
       let additions := extra.rows.filter fun r => !shown.contains r.key
       let original ← if (← IO.getEnv "EGGSHELL_PUBLISHED_OPTION_BLOCKS") == some "1" then
-        SelectedLocationEvidence.publishedOptions source owners requested canonicalRows
-          (meaningQuery.getD current) ((← IO.monoMsNow)+1000)
+        try
+          SelectedLocationEvidence.publishedOptions source owners requested canonicalRows
+            (meaningQuery.getD current) ((← IO.monoMsNow)+1000)
+        catch error =>
+          Receipt.observe source.receipt "original-option-error" (toJson error.toString)
+          pure #[]
       else pure #[]
       let original := original.filter fun r => !shown.contains r.key
       let fit := fun (rows : Array Synapses.CanonicalSource.StoredRow) => if rows.isEmpty then some base else

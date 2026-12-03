@@ -144,6 +144,55 @@ def outputExtentTest (truncated : Bool) (f : Fixture) : IO Unit := do
     require denied "a complete previous capture did not reuse the same unchanged Work"
   IO.println s!"Core lifecycle: truncated={truncated} retained observed bytes, denied={denied}"
 
+def observedLinePublication (f : Fixture) : IO Unit := do
+  let _ ← f.start "writer"
+  let record := fun (path option : String) (value : Nat) => do
+    let line := s!"    return {value};"
+    let source := "int evaluate(void) {\n  if (OPT_" ++ option ++
+      ") {\n" ++ line ++ "\n  }\n  return 0;\n}\n"
+    IO.FS.writeFile (f.root / path) source
+    let fields := [("tool_name", Json.str "functions.exec_command"), ("tool_use_id", Json.str path),
+      ("tool_input", Json.mkObj [("cmd", .str ("cat " ++ path))])]
+    let _ ← f.hook "PreToolUse" "writer" fields
+    let output ← IO.Process.output {cmd := "/bin/cat", args := #[path], cwd := some f.root}
+    require (output.exitCode == 0 && output.stdout == source) "unexpected native output"
+    let _ ← f.hook "PostToolUse" "writer" (fields ++ [("tool_response", Json.mkObj [
+      ("output", .str output.stdout), ("exit_code", toJson output.exitCode.toNat)])])
+    f.saved line
+    let some (fingerprint,_) ← SourceEvidence.fingerprint (f.root / path) ((← IO.monoMsNow)+2000) |
+      throw (IO.userError "reference file fingerprint was not captured")
+    pure (⟨path,fingerprint.root,fingerprint.bytes⟩ : Synapses.File)
+  let db := f.root / "work.egg"
+  let prepared := fun file parts => do
+    let result ← IO.mkRef none
+    awaitCondition (do
+      let pinned ← DB.PageMap.pin db
+      let some current ← Synapses.ObservedOperationCache.openAt? pinned .database | return false
+      let hits ← Synapses.ObservedOperationCache.optionBlocks current.index file parts 64
+        ((← IO.monoMsNow)+1000)
+      let #[hit] := hits | return false
+      result.set (some (current,hit))
+      return true) "background original line publication"
+    let some hit ← result.get | throw (IO.userError "indexed witness was lost")
+    return hit
+  let first ← record "early.c" "original_switch" 731
+  let (prior,old) ← prepared first ["original","switch"]
+  require (old.first == 2 && old.last == 3) "option witness did not preserve the whole branch"
+  IO.FS.writeFile (f.root / "early.c") "int another_version(void);\n"
+  let next ← record "later.c" "later_switch" 947
+  let (current,new) ← prepared next ["later","switch"]
+  require (current.manifest.source.revision > prior.manifest.source.revision)
+    "index did not advance with source publication"
+  let retained ← Synapses.ObservedLineIndex.readOwner current.index current.manifest.source.identity old.owner
+  let rows ← Synapses.ObservedLineIndex.readOwner current.index current.manifest.source.identity new.owner
+  require (retained.any (fun row => row.key.file == first && row.key.line == 3 &&
+      row.code == "    return 731;") && rows.any (fun row => row.key.file == next &&
+      row.key.line == 3 && row.code == "    return 947;")) "source update lost an original witness"
+  let absent ← Synapses.ObservedOperationCache.optionBlocks prior.index next ["later","switch"] 64
+    ((← IO.monoMsNow)+1000)
+  require absent.isEmpty "an older reader saw a future option"
+  IO.println s!"Core lifecycle: SAVE advanced original option publication from {prior.manifest.source.revision} to {current.manifest.source.revision}"
+
 def contentionTests (f : Fixture) : IO Unit := do
   let _ ← f.start
   locked (f.root / "work.egg.guard") do
@@ -368,6 +417,7 @@ def withFixture (test : Fixture → IO Unit) : IO Unit := do
 
 def main (args : List String) : IO UInt32 := do
   match args with
+  | ["observed-lines"] => withFixture observedLinePublication *> pure 0
   | ["deadline"] => withFixture deadlineTest *> pure 0
   | ["output-extent"] =>
       withFixture (outputExtentTest false)
@@ -387,6 +437,6 @@ def main (args : List String) : IO UInt32 := do
       pure 0
   | [] =>
       for test in [firstTests, outputExtentTest false, outputExtentTest true, contentionTests,
-          crashTests, isolationTests, deliveryTests, deadlineTest, hungSearchTest] do withFixture test
+          crashTests, isolationTests, deliveryTests, deadlineTest, hungSearchTest, observedLinePublication] do withFixture test
       pure 0
   | _ => throw (IO.userError "invalid lifecycle fixture command")
