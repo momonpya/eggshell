@@ -230,8 +230,10 @@ structure Event where
 
 def Event.time (event : Event) : Nat := if event.start then event.origin.started else event.origin.finished
 
-def Event.group (event : Event) : String :=
-  (toJson (event.origin.domain, event.origin.occurrence.session, event.origin.occurrence.turn)).compress
+def Origin.group (origin : Origin) : String :=
+  (toJson (origin.domain, origin.occurrence.session, origin.occurrence.turn)).compress
+
+def Event.group (event : Event) : String := event.origin.group
 
 structure Derived where
   graph : Graph := .empty
@@ -240,8 +242,7 @@ structure Derived where
 
 /-- Reconstruct only from DB-owned original bodies and observed intervals.
 Allocation ordinals validate storage; only actual times determine consumption. -/
-def derive (source : PageMap.Snapshot) : IO Derived := do
-  let stored ← records source
+def deriveRecords (source : PageMap.Snapshot) (stored : Array Stored) : IO Derived := do
   if stored.isEmpty then return {}
   let reader ← NodeReader.new source
   let mut docs : Std.HashMap Nat Document := {}
@@ -282,5 +283,9 @@ def derive (source : PageMap.Snapshot) : IO Derived := do
       locations := locations.insert event.origin.occurrence rows
   let located ← IO.ofExcept (trace.locate locations)
   return {result with graph := ← IO.ofExcept (result.graph.merge located.graph)}
+
+/-- Full replay is the cold path and equivalence oracle for group reuse. -/
+def derive (source : PageMap.Snapshot) : IO Derived := do
+  deriveRecords source (← records source)
 
 end Eggshell.Synapses.Provenance

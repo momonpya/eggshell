@@ -218,7 +218,8 @@ def checkFacts (database : String) (scope : Scope) (facts : Array Fact) : IO Uni
 /-- One metadata publication commits facts and all inverse postings together.
 An incompatible prior implementation needs a full replacement, never reuse. -/
 def publishDelta (source : PageMap.Snapshot) (storage : Sidecar.Storage) (scope : Scope)
-    (expected : Option PageMap.Head) (delta : Delta) : IO PageMap.Head := do
+    (expected : Option PageMap.Head) (delta : Delta)
+    (stage : PageMap.Writer → IO Unit := fun _ => pure ()) : IO PageMap.Head := do
   checkDestination storage scope
   checkFacts source.head.identity scope delta.added
   checkFacts source.head.identity scope delta.removed
@@ -243,18 +244,22 @@ def publishDelta (source : PageMap.Snapshot) (storage : Sidecar.Storage) (scope 
       if (← writer.get "manifest") != some bytes then writer.put "manifest" (some bytes)
       let provenance := (toJson (← Provenance.stamp source)).compress.toUTF8
       if (← writer.get "provenance") != some provenance then writer.put "provenance" (some provenance)
+      stage writer
     return head) storage
 
-def allFacts (index : PageMap.Snapshot) : IO (Array Fact) :=
+def factRows (index : PageMap.Snapshot) : IO (Array (String × Fact)) :=
   index.foldRange ⟨"fact:", "fact;"⟩ (fun facts row => do
     let some bytes := row.2 | return facts
     let fact ← decode (α := Fact) bytes
     unless row.1 == factName fact && fact.valid do throw (IO.userError "foreign synaptic fact row")
-    return facts.push fact) #[]
+    return facts.push (row.1,fact)) #[]
+
+def allFacts (index : PageMap.Snapshot) : IO (Array Fact) := do
+  return (← factRows index).map Prod.snd
 
 /-- Explicit warm/background replacement; it never runs in a search hook. -/
 def replace (source : PageMap.Snapshot) (storage : Sidecar.Storage) (scope : Scope)
-    (facts : Array Fact) : IO PageMap.Head := do
+    (facts : Array Fact) (stage : PageMap.Writer → IO Unit := fun _ => pure ()) : IO PageMap.Head := do
   checkDestination storage scope
   checkFacts source.head.identity scope facts
   let facts := if scope == .usage then facts.map Fact.canonicalUsage else facts
@@ -274,6 +279,7 @@ def replace (source : PageMap.Snapshot) (storage : Sidecar.Storage) (scope : Sco
       if (← writer.get "manifest") != some bytes then writer.put "manifest" (some bytes)
       let provenance := (toJson (← Provenance.stamp source)).compress.toUTF8
       if (← writer.get "provenance") != some provenance then writer.put "provenance" (some provenance)
+      stage writer
     return head) storage
 
 structure Scan where

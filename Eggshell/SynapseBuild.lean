@@ -1,6 +1,7 @@
 module
 
 public import Eggshell.SynapseIndex
+public import Eggshell.SourceDelta
 
 @[expose] public section
 
@@ -109,11 +110,117 @@ structure Result where
   consumptionRebuilt : Bool := false
   provenanceOriginals : Nat := 0
   provenanceIgnored : Nat := 0
+  provenanceGroupsReplayed : Nat := 0
+  provenanceGroupsReused : Nat := 0
   answers : Nat := 0
   unsupported : Nat := 0
   facts : Nat := 0
   elapsedMs : Nat := 0
   deriving ToJson
+
+structure ReplayBasis where
+  count : Nat
+  changed : Std.HashSet Nat
+
+def ReplayBasis.changedOrigin (basis : ReplayBasis) (row : Provenance.Stored) : Bool :=
+  row.ordinal ≥ basis.count || basis.changed.contains row.origin.owner
+
+theorem reused_origin_is_older_and_unchanged (basis : ReplayBasis) (row : Provenance.Stored)
+    (unchanged : basis.changedOrigin row = false) :
+    row.ordinal < basis.count ∧ basis.changed.contains row.origin.owner = false := by
+  simpa [ReplayBasis.changedOrigin, Bool.or_eq_false_iff, Nat.not_le] using unchanged
+
+def replayBasisKey : String := "provenance-replay-source"
+
+def replayKey (group : String) : String := "provenance-group:" ++ Index.contentKey group
+
+structure ReplayGroup where
+  group : String
+  facts : Array String
+  deriving ToJson, FromJson
+
+def replayGroupBytes : Nat := 2*1024*1024
+
+def savedReplayBasis (source index : PageMap.Snapshot)
+    (records : Array Provenance.Stored) : IO (Option ReplayBasis) := do
+  let some raw ← index.get replayBasisKey | return none
+  let before ← Index.decode (α := PageMap.Head) raw
+  let some _ ← SourceDelta.read? source before | return none
+  let some history ← PageMap.HistoryReader.make? source before | return none
+  let old ← Provenance.state history.snapshot
+  let extension ← match records[old.count]? with
+    | some next => pure (next.previous == old.digest)
+    | none => do pure (old == (← Provenance.state source))
+  unless extension do throw (IO.userError "original provenance no longer extends the prepared replay")
+  let some delta ← changes source before | return none
+  return some ⟨old.count,delta.owners⟩
+
+def replayGroup? (index : PageMap.Snapshot) (group : String) (records : Array Provenance.Stored)
+    (previous : Std.HashMap String Fact) : IO (Option (Array Fact)) := do
+  let tag := replayKey group
+  let some size ← index.get (key tag 0) | return none
+  unless (← IO.ofExcept (payloadSize (some size))) ≤ replayGroupBytes do
+    throw (IO.userError "oversized stored provenance replay")
+  let raw ← readChunks index index.get tag 0
+  let some text := String.fromUTF8? raw | throw (IO.userError "invalid provenance replay encoding")
+  let ready : ReplayGroup ← IO.ofExcept (Json.parse text >>= fromJson?)
+  unless ready.group == group do throw (IO.userError "provenance replay belongs to a different group")
+  let intervals := Std.HashMap.ofList (records.toList.map fun row => (row.origin.occurrence,row.origin))
+  let mut facts := #[]
+  for key in ready.facts do
+    -- Journal replay can replace a consumer's portable facts. Its shared
+    -- result never stands in for a missing content-addressed portable fact.
+    let some (.consumed edge) := previous[key]? | return none
+    unless (intervals[edge.consumer]?.map (·.started)) == some edge.consumerStart &&
+        (intervals[edge.producer]?.map (·.finished)) == some edge.producerFinish do
+      throw (IO.userError "provenance replay disagrees with its original intervals")
+    facts := facts.push (.consumed edge)
+  return some facts
+
+structure Replay where
+  facts : Array Fact := #[]
+  writes : Array ReplayGroup := #[]
+  originals : Nat := 0
+  ignored : Nat := 0
+  reused : Nat := 0
+  prepared : Bool := false
+
+/-- Validate the portable metadata once, then read bodies only in groups
+with appended intervals or changed owners and source receipts. A replay
+never crosses its clock, session or turn boundary. -/
+def replayConsumption (source : PageMap.Snapshot) (previous : Option PageMap.Snapshot)
+    (facts : Std.HashMap String Fact) : IO Replay := do
+  let records ← Provenance.records source
+  let basis ← previous.bindM fun index => savedReplayBasis source index records
+  let groups := records.foldl (fun (groups : Std.HashMap String (Array Provenance.Stored)) row =>
+    let group := row.origin.group
+    groups.insert group ((groups[group]?.getD #[]).push row)) {}
+  let mut result : Replay := {prepared := true}
+  for (group, members) in groups.toArray do
+    if let some index := previous then
+      if basis.any (fun before => !members.any before.changedOrigin) then
+        if let some cached ← replayGroup? index group members facts then
+          result := {result with facts := result.facts ++ cached,reused := result.reused+1}
+          continue
+    let computed ← Provenance.deriveRecords source members
+    let facts := computed.graph.facts.toArray
+    result := {result with
+      facts := result.facts ++ facts
+      writes := result.writes.push ⟨group,facts.map Index.factName⟩
+      originals := result.originals+computed.originals
+      ignored := result.ignored+computed.ignored}
+  return result
+
+/-- Group replay and its complete source basis commit with the shared facts.
+An uncached oversized group is replayed on demand. -/
+def Replay.stage (replay : Replay) (source : PageMap.Head) (writer : PageMap.Writer) : IO Unit := do
+  unless replay.prepared do return
+  for group in replay.writes do
+    let tag := replayKey group.group
+    let bytes := (toJson group).compress.toUTF8
+    if bytes.size ≤ replayGroupBytes then putChunks writer tag 0 bytes
+    else writer.put (key tag 0) none
+  writer.put replayBasisKey (some (← Index.checkedBytes source))
 
 structure Documents (snapshot : PageMap.Snapshot) where
   reader : NodeReader snapshot
@@ -161,8 +268,9 @@ def refresh (snapshot : PageMap.Snapshot) (storage : Sidecar.Storage) : IO Resul
   let compatible := metadata.filter fun value => value.implementation == Index.implementation && value.scope == .shared
   let delta ← compatible.bindM fun value => changes snapshot value.source
   let incremental := delta.isSome
-  let previousFacts ← if incremental then previous.mapM Index.allFacts else pure none
-  let old := previousFacts.getD #[]
+  let previousFacts ← if incremental then previous.mapM Index.factRows else pure none
+  let oldFacts := previousFacts.getD #[]
+  let old := oldFacts.map Prod.snd
   Index.checkFacts snapshot.head.identity .shared old
   let catalog ← entries snapshot
   let all ← topology snapshot
@@ -260,20 +368,25 @@ def refresh (snapshot : PageMap.Snapshot) (storage : Sidecar.Storage) : IO Resul
     match ObservationContext.addQuotedAnswer snapshot.head.identity doc spellings graph with
     | .ok next => graph := next
     | .error _ => unsupported := unsupported + 1
-  let portable ← if keepConsumption then pure ({} : Provenance.Derived) else Provenance.derive snapshot
-  graph ← IO.ofExcept (graph.merge portable.graph)
+  let portable ← if keepConsumption then pure ({} : Replay) else do
+    let known := oldFacts.foldl (fun (table : Std.HashMap String Fact) (name,fact) => match fact with
+      | .consumed _ => table.insert name fact
+      | _ => table) {}
+    replayConsumption snapshot (if incremental then previous else none) known
+  graph ← IO.ofExcept (portable.facts.foldlM Graph.insert graph)
   let facts := graph.snapshot
   let head ← if incremental then
       let wanted := graph.facts
       let previous := old.foldl (fun set fact => set.insert fact) ({} : Std.HashSet Fact)
       Index.publishDelta snapshot storage .shared (metadata.map (·.source)) {
         removed := old.filter (!wanted.contains ·)
-        added := facts.filter (!previous.contains ·) }
-    else Index.replace snapshot storage .shared facts
+        added := facts.filter (!previous.contains ·) } (portable.stage snapshot.head)
+    else Index.replace snapshot storage .shared facts (portable.stage snapshot.head)
   return {
     mode := if incremental then "incremental" else "rebuild", source := snapshot.head, index := head
     candidates := catalog.size, hydrated := (← documents.cache.get).size, answers := answerOwners.size,
     consumptionRebuilt := !keepConsumption,provenanceOriginals := portable.originals,provenanceIgnored := portable.ignored,
+    provenanceGroupsReplayed := portable.writes.size,provenanceGroupsReused := portable.reused,
     unsupported, facts := facts.size, elapsedMs := (← IO.monoMsNow) - started}
 
 end Eggshell.Synapses.Build

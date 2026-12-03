@@ -27,6 +27,14 @@ private def publish (snapshot : DB.PageMap.Snapshot) (event : Plugin.ToolEvent) 
     return id
   return (← DB.PageMap.pin snapshot.directory, id)
 
+private def publishOrigins (source : DB.PageMap.Snapshot) (origins : Array Provenance.Origin) :
+    IO DB.PageMap.Snapshot := do
+  let reader ← NodeReader.new source
+  for origin in origins do discard <| Provenance.checkedDocument reader origin
+  let _ ← DB.PageMap.withWriter source fun writer => do
+    if ← Provenance.appendRows writer origins then writeChange writer ⟨[], [], false⟩
+  DB.PageMap.pin source.directory
+
 private def authoritative (source : DB.PageMap.Snapshot) : IO (Array DB.PageMap.Row) := do
   let some root := source.head.root | return #[]
   source.foldRange ⟨root.first, root.last ++ "\x00"⟩ (fun rows row =>
@@ -39,6 +47,14 @@ private def facts (source : DB.PageMap.Snapshot) (storage : DB.Sidecar.Storage) 
 private def reject (action : IO α) (message : String) : IO Unit := do
   let rejected ← try let _ ← action; pure false catch _ => pure true
   check rejected message
+
+private def checkPortable (source : DB.PageMap.Snapshot) : IO Unit := do
+  let expected := (← Provenance.derive source).graph.facts
+  let actual := Std.HashSet.ofArray ((← facts source .database).filter fun
+    | .consumed _ => true
+    | _ => false)
+  check (expected.size == actual.size && expected.toArray.all actual.contains)
+    "incremental consumption differs from an independent full replay"
 
 private def copySource (source : DB.PageMap.Snapshot) (destination : System.FilePath) : IO Unit := do
   IO.FS.createDirAll destination
@@ -63,7 +79,7 @@ private def fixture (root : System.FilePath) : IO Unit := do
   for name in ["equal-time.egg", "reverse.egg", "other-clock.egg"] do
     copySource source (root / name)
     IO.FS.writeBinFile (root / name / "writer") ByteArray.empty
-  let updated ← Provenance.publish source #[useOrigin, readOrigin]
+  let updated ← publishOrigins source #[useOrigin, readOrigin]
   check (updated.head != source.head && (← authoritative updated) == before &&
     (← Index.sameSources updated source.head)) "portable metadata changed an authoritative row"
   check ((← Index.open? updated .database .shared).isNone) "provenance change left a stale index ready"
@@ -73,26 +89,26 @@ private def fixture (root : System.FilePath) : IO Unit := do
   check (consumed.any (fun edge => edge.consumer == occurrence "consumer" &&
     edge.producer == occurrence "read" && edge.rows.any (·.first == 11)))
     "DB-native provenance did not restore the original row witness"
-  let repeated ← Provenance.publish updated #[readOrigin, useOrigin]
+  let repeated ← publishOrigins updated #[readOrigin, useOrigin]
   check (repeated.head == updated.head) "identical provenance appended another publication"
-  reject (Provenance.publish updated #[{readOrigin with finished := 21}]) "immutable origin was relabelled"
-  reject (Provenance.publish updated #[{readOrigin with owner := consumerId}]) "foreign owner accepted an occurrence"
-  reject (Provenance.publish updated #[{readOrigin with finished := 10}]) "nonpositive interval was accepted"
+  reject (publishOrigins updated #[{readOrigin with finished := 21}]) "immutable origin was relabelled"
+  reject (publishOrigins updated #[{readOrigin with owner := consumerId}]) "foreign owner accepted an occurrence"
+  reject (publishOrigins updated #[{readOrigin with finished := 10}]) "nonpositive interval was accepted"
   check ((← DB.PageMap.pin updated.directory).head == updated.head) "rejected origin changed the DB head"
   -- Two calls on the same tick are independent. An output completed on that
   -- tick cannot become input evidence, regardless of stable insertion order.
   let equal := root / "equal-time.egg"
   let equal ← DB.PageMap.pin equal
-  let equal ← Provenance.publish equal #[readOrigin, {useOrigin with started := 20}]
+  let equal ← publishOrigins equal #[readOrigin, {useOrigin with started := 20}]
   check ((← Provenance.derive equal).graph.snapshot.isEmpty) "equal clock ticks invented causality"
   let reverseDir := root / "reverse.egg"
   let reverse ← DB.PageMap.pin reverseDir
-  let reverse ← Provenance.publish reverse #[readOrigin, useOrigin]
+  let reverse ← publishOrigins reverse #[readOrigin, useOrigin]
   check ((← Provenance.derive reverse).graph.snapshot == (← Provenance.derive updated).graph.snapshot)
     "metadata insertion order became event chronology"
   let otherDir := root / "other-clock.egg"
   let other ← DB.PageMap.pin otherDir
-  let other ← Provenance.publish other #[readOrigin,
+  let other ← publishOrigins other #[readOrigin,
     {useOrigin with domain := String.ofList (List.replicate 64 'd')}]
   check ((← Provenance.derive other).graph.snapshot.isEmpty) "independent manager clocks were joined"
   -- An independent reader will receive only native DB head/pages and a fresh
@@ -116,6 +132,41 @@ private def fixture (root : System.FilePath) : IO Unit := do
     writeChange writer ⟨[], [producerId], false⟩
   let retired ← Provenance.derive (← DB.PageMap.pin retiredDir)
   check (retired.ignored == 1 && retired.graph.snapshot.isEmpty) "retired original remained a consumption producer"
+  -- The two clock groups deliberately share a session and turn identifier.
+  -- Reusing old consumption must preserve the other group and remove retired edges.
+  let (extended, otherRead) ← publish updated
+    (tool "other-read" "nl -ba src/source.cpp | sed -n '10,12p'" "  10\talpha\n  11\tSECOND_SYMBOL\n  12\tomega\n")
+  let (extended, otherUse) ← publish extended (tool "other-use" "printf SECOND_SYMBOL" "done")
+  let otherClock := String.ofList (List.replicate 64 'd')
+  let extended ← publishOrigins extended #[
+    ⟨otherUse, occurrence "other-use", otherClock, 30, 40, none⟩,
+    ⟨otherRead, occurrence "other-read", otherClock, 10, 20, none⟩]
+  let added ← Build.refresh extended .database
+  check (added.provenanceOriginals == 2 && added.provenanceGroupsReplayed == 1 &&
+    added.provenanceGroupsReused == 1) "an unrelated clock group replayed existing original bodies"
+  checkPortable extended
+  let some indexed ← Index.open? extended .database .shared | throw (IO.userError "missing shared replay")
+  let rows ← Index.factRows indexed.index
+  let withoutOne := Std.HashMap.ofArray (rows.filter fun (_,fact) => match fact with
+    | .consumed edge => edge.consumer != occurrence "other-use"
+    | _ => true)
+  let repaired ← Build.replayConsumption extended (some indexed.index) withoutOne
+  let oracle := (← Provenance.derive extended).graph.facts
+  let reproduced := Std.HashSet.ofArray repaired.facts
+  check (repaired.reused == 1 && repaired.originals == 2 &&
+    oracle.size == reproduced.size && oracle.toArray.all reproduced.contains)
+    "missing portable fact caused a false replay hit or invalidated an unrelated group"
+  let _ ← DB.PageMap.withWriter extended fun writer => do
+    removeRoot writer producerId
+    writeChange writer ⟨[], [producerId], false⟩
+  let after ← DB.PageMap.pin extended.directory
+  let retracted ← Build.refresh after .database
+  check (retracted.provenanceOriginals == 1 && retracted.provenanceIgnored == 1 &&
+    retracted.provenanceGroupsReused == 1) "retraction did not restrict replay to its changed clock group"
+  checkPortable after
+  check ((← facts after .database).any (fun
+    | .consumed edge => edge.producer == occurrence "other-read" && edge.consumer == occurrence "other-use"
+    | _ => false)) "unaffected clock group's witnessed use disappeared"
   IO.println s!"portable writer checks passed: {consumed.size} consumption witnesses; immutable, neutral, clock and insertion-order boundaries"
 
 private def copied (root : System.FilePath) : IO Unit := do
