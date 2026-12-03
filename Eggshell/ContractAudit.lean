@@ -17,6 +17,8 @@ reads use the same decoding/assembly implementation with their own read
 capability; no alternate body representation or compatibility lane exists. -/
 run_meta do
   for theoremName in #[``Eggshell.Synapses.Extraction.consumed_source_has_witness,
+      ``Eggshell.KeyedSearchProvider.ReadView.on_source_lineage,
+      ``Eggshell.LexicalAdvice.overlay_rows_membership,
       ``Eggshell.Synapses.Extraction.consumed_source_is_later,
       ``Eggshell.Synapses.Extraction.consumed_omission_requires_stored,
       ``Eggshell.Synapses.Index.shared_rejects_usage,
@@ -275,7 +277,8 @@ run_meta do
           ``Eggshell.SemanticMatcher.nominateIndexed], #[]),
       (``Eggshell.KeyedSearchProvider.handle,
         #[``Eggshell.WindowOwners.openShared?, ``Eggshell.PartitionBuild.open?,
-          ``Eggshell.SourceDelta.neutralBetween?], #[]),
+          ``Eggshell.SourceDelta.neutralBetween?, ``Eggshell.SourceDelta.read?,
+          ``Eggshell.LexicalAdvice.queryOverlay], #[]),
       (``Eggshell.Synapses.ObservedOperationCache.refresh,
         #[``Eggshell.Synapses.ObservedFileRuns.savedRuns,
           ``Eggshell.Synapses.ObservedFileRuns.plainRead?, ``Eggshell.Synapses.CanonicalSource.observe?], #[]),

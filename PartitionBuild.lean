@@ -27,14 +27,19 @@ def eligibility (source : PageMap.Snapshot) : IO String := do
   return Sha256.hex (toJson (← SourceCatalogue.stamp source)).compress.toUTF8
 
 def open? (root : System.FilePath) (model encoder : String) (source : PageMap.Snapshot)
-    (matrix : VectorMatrix.Ready) : IO (Option VectorPartition.Ready) := do
+    (matrix : VectorMatrix.Ready) (historical := false) : IO (Option VectorPartition.Ready) := do
   let some workspace ← PageMap.open? (folder root model encoder) | return none
   unless workspace.head.authority == VectorPartition.authority do
     throw (IO.userError "foreign partition authority")
   let some snapshot ← PreparedRoot.select? source workspace | return none
   let some ready ← VectorPartition.at? snapshot | return none
-  unless ready.header.basis.matrix == matrix.snapshot.head &&
-      ready.header.basis.width*8 == (← ProjectionCursor.width matrix) &&
+  let projection ← if ready.header.basis.matrix == matrix.snapshot.head then pure (some matrix)
+    else if !historical then pure none else do
+      let some retained ← PageMap.HistoryReader.make? matrix.snapshot ready.header.basis.matrix | pure none
+      let stats ← VectorMatrix.statistics retained.snapshot
+      pure (some ({metadata := ⟨stats.rows,stats.bytes⟩, snapshot := retained.snapshot} : VectorMatrix.Ready))
+  let some projection := projection | return none
+  unless ready.header.basis.width*8 == (← ProjectionCursor.width projection) &&
       ready.header.basis.eligibility == (← eligibility source) &&
       (← SourceDelta.sameSources source ready.header.basis.source) do return none
   return some ready

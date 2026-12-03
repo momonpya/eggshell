@@ -52,31 +52,62 @@ def posting (reader : RetrievalResearch.Index.Reader source) (term : String) : I
 
 structure Result where
   source : Snapshot
-  reader : RetrievalResearch.Index.Reader source
+  basis : Snapshot
+  reader : RetrievalResearch.Index.Reader basis
+  changed : Std.HashSet Nat
   ordinals : Std.HashMap Nat Nat
   ranked : List Nat
   anchors : List Nat
   postingRows : Nat
   elapsedMs : Nat
 
-/-- Complete lexical nominations use index ordinals. Original membership and
-the indexed/live ordinal agreement are deferred to the consumed owners below.
-An unavailable index is never a successful empty query. -/
-def query (source : Snapshot) (text : String) (receipt : Option String := none) : IO Result := do
+def survivingRows (changed : Std.HashSet Nat) (rows : List (Nat × Nat)) : List (Nat × Nat) :=
+  rows.filter (fun row => !changed.contains row.2)
+
+theorem surviving_rows_exclude_changed (changed : Std.HashSet Nat) (rows : List (Nat × Nat))
+    (row : Nat × Nat) (present : row ∈ survivingRows changed rows) :
+    row ∈ rows ∧ changed.contains row.2 = false := by
+  simpa [survivingRows, List.mem_filter] using present
+
+/-- Combine the immutable posting with exactly the live replacements for
+changed owner IDs. A removed owner can never contribute its old frequency. -/
+theorem overlay_rows_membership (changed : Std.HashSet Nat) (prior updated : List (Nat × Nat))
+    (row : Nat × Nat) :
+    row ∈ survivingRows changed prior ++ updated ↔
+      (row ∈ prior ∧ changed.contains row.2 = false) ∨ row ∈ updated := by
+  simp [survivingRows]
+
+def queryUsing (source : Snapshot) (reader : RetrievalResearch.Index.Reader basis)
+    (changedIds : List Nat) (text : String) (receipt : Option String) : IO Result := do
   let started ← IO.monoMsNow
-  let some reader ← RetrievalResearch.Index.open? source |
-    throw (IO.userError "advisory lexical index is pending explicit/background warm")
+  let changed := Std.HashSet.ofList changedIds
+  let terms := SearchRank.terms text
+  let mut additions : Std.HashMap String (List (Nat × Nat)) := {}
+  let mut bytes := 0
+  if !changedIds.isEmpty then
+    let original ← NodeReader.new source
+    for document in ← SourceDelta.documents source changedIds do
+      let owner ← original.outcome (← original.locateOutcome document.owner)
+      let content := searchText owner
+      bytes := bytes+content.utf8ByteSize
+      unless bytes ≤ 4*1024*1024 do throw (IO.userError "lexical source delta exceeds the read allowance")
+      let tokens := Std.HashSet.ofList (RetrievalResearch.tokens content)
+      let ordinal ← getNat source.get (key "member" document.owner)
+      for term in terms do
+        if tokens.contains term then
+          additions := additions.insert term ((ordinal,document.owner) :: additions.getD term [])
   let mut postings : Std.HashMap String (Std.HashSet Nat) := {}
   let mut frequencies : Std.HashMap String Nat := {}
   let mut owners : Std.HashSet Nat := {}
   let mut ordinals : Std.HashMap Nat Nat := {}
   let mut postingRows := 0
-  for term in SearchRank.terms text do
+  for term in terms do
     let found ← posting reader term
-    postings := postings.insert term (Std.HashSet.ofList (found.rows.map Prod.snd))
-    frequencies := frequencies.insert term found.frequency
-    postingRows := postingRows+found.rows.length
-    for (ordinal,owner) in found.rows do
+    let rows := if changedIds.isEmpty then found.rows else survivingRows changed found.rows ++ additions.getD term []
+    postings := postings.insert term (Std.HashSet.ofList (rows.map Prod.snd))
+    frequencies := frequencies.insert term (if changedIds.isEmpty then found.frequency else rows.length)
+    postingRows := postingRows+rows.length
+    for (ordinal,owner) in rows do
       if let some previous := ordinals[owner]? then
         unless previous == ordinal do throw (IO.userError "lexical hints disagree about an original ordinal")
       ordinals := ordinals.insert owner ordinal
@@ -86,16 +117,31 @@ def query (source : Snapshot) (text : String) (receipt : Option String := none) 
     return (ordinal,owner)
   let rows := ((ordered.mergeSort (fun a b => a.1 ≤ b.1)).map Prod.snd).toArray
   let contains := fun owner term => (postings.getD term {}).contains owner
+  let population ← if changedIds.isEmpty then pure reader.expected.candidates else getNat source.get "candidates"
   let rank := fun anchors =>
-    (rankPrepared text rows.toList contains (frequencies.getD · 0) anchors reader.expected.candidates).filterMap (rows[·]?)
+    (rankPrepared text rows.toList contains (frequencies.getD · 0) anchors population).filterMap (rows[·]?)
   let ranked := rank false
   let anchors := rank true
   let elapsed := (← IO.monoMsNow)-started
   Receipt.observe receipt ("lexical-advice-"++source.head.identity) (Json.mkObj [
     ("postingRows",toJson postingRows),("owners",toJson rows.size),
     ("originalOwnerChecks",toJson (0 : Nat)),("elapsedMs",toJson elapsed),
-    ("authority",toJson "advisory-only"),("completePostingCounts",toJson true)])
-  return ⟨source,reader,ordinals,ranked,anchors,postingRows,elapsed⟩
+    ("authority",toJson "advisory-only"),("completePostingCounts",toJson true),
+    ("basisRevision",toJson basis.head.revision),("changedOwners",toJson changedIds.length)])
+  return ⟨source,basis,reader,changed,ordinals,ranked,anchors,postingRows,elapsed⟩
+
+/-- The regular exact query and historical posting overlay share the ranking.
+Only an authenticated, bounded publication suffix can supply changed owners. -/
+def query (source : Snapshot) (text : String) (receipt : Option String := none) : IO Result := do
+  let some reader ← RetrievalResearch.Index.open? source |
+    throw (IO.userError "advisory lexical index is pending explicit/background warm")
+  queryUsing source reader [] text receipt
+
+def queryOverlay (source : Snapshot) (reader : RetrievalResearch.Index.Reader basis)
+    (delta : SourceDelta.Delta basis.head source.head) (text : String) (receipt : Option String) : IO Result := do
+  unless delta.owners.length ≤ 128 && delta.records ≤ 128 do
+    throw (IO.userError "lexical publication delta exceeds the read allowance")
+  queryUsing source reader delta.owners text receipt
 
 /-- Selected hints still pass the same three original scalar checks. Source
 header, reverse candidate and original window directory checks follow in the
@@ -108,12 +154,16 @@ def originals (result : Result) (owners : List Nat) (receipt : Option String := 
   for owner in owners do
     let some ordinal := result.ordinals[owner]? |
       throw (IO.userError "consumed lexical owner was never nominated")
-    let indexed ← result.reader.index.get (key "owner" owner)
     let member ← source.get (key "member" owner)
     let candidate ← source.get (key "candidate" owner)
-    let some _checked := LexicalReads.OwnerWitness.check? ordinal indexed member candidate |
-      throw (IO.userError "consumed lexical hint disagrees with its original source")
-    pure ()
+    if result.changed.contains owner then
+      unless (← IO.ofExcept (payloadSize member)) == ordinal && (← IO.ofExcept (payloadSize candidate)) == 1 do
+        throw (IO.userError "consumed delta owner disagrees with its original source")
+    else
+      let indexed ← result.reader.index.get (key "owner" owner)
+      let some _checked := LexicalReads.OwnerWitness.check? ordinal indexed member candidate |
+        throw (IO.userError "consumed lexical hint disagrees with its original source")
+      pure ()
   let documents ← SourceDelta.documents source owners
   unless documents.length == owners.length do throw (IO.userError "consumed lexical owner disappeared")
   Receipt.observe receipt ("lexical-consumed-"++source.head.identity) (Json.mkObj [

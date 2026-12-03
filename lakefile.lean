@@ -136,6 +136,9 @@ lean_exe preserved_first_packet where
 lean_exe llvm_first_hook where
   root := `tools.research.LLVMFirstHook
 
+lean_exe keyed_source_delta_tests where
+  root := `tests.KeyedSourceDeltaTests
+
 lean_exe synapse_extraction_tests where
   root := `tests.SynapseExtractionTests
 

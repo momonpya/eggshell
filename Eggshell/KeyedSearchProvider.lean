@@ -12,6 +12,7 @@ open Lean DB Persistence.Store SearchProvider
 structure Lexical where
   ranked : List Nat
   anchors : List Nat
+  deriving Inhabited
 
 /-- Preserve the original ranked positions. A directory prevents a repeated
 linear list walk for every result of a large posting set. -/
@@ -26,8 +27,6 @@ def originalOwnersIndexed (rows positions : List Nat) : List Nat :=
   funext rows positions
   simp [originalOwners,originalOwnersIndexed]
 
-/-- Complete query postings and global population, without any owner body or
-candidate catalogue. Only its bounded selected owners are later materialized. -/
 def lexical (source : Snapshot) (queryText : String) (receipt : Option String) :
     IO LexicalAdvice.Result := LexicalAdvice.query source queryText receipt
 
@@ -73,16 +72,82 @@ theorem canonical_original_identities (choices : List KeyedProtocol.Choice) :
   rw [kept] at h
   exact h
 
-def routed (source : Snapshot) (options : SearchProvider.Options) (queries : Array Json)
-    (sourceIndex sourceCount keys : Nat) (receipt : Option String := none) : IO VectorPartition.Nominations := do
-  let mut available : Option (VectorPartition.Ready × Sidecar.Storage) := none
+def partition? (source : Snapshot) (options : SearchProvider.Options) (historical : Bool) :
+    IO (Option (VectorPartition.Ready × Sidecar.Storage)) := do
   for storage in [.database,.user] do
     let root := (← Sidecar.locate source storage).semantic
     if let some matrix ← try VectorMatrix.open? root options.model encoderContract catch _ => pure none then
-      if let some partition ← try PartitionBuild.open? root options.model encoderContract source matrix catch _ => pure none then
-        available := some (partition,storage)
-        break
-  let some (partition,storage) := available | throw (IO.userError "source discovery partition is pending explicit warm")
+      if let some partition ← try PartitionBuild.open? root options.model encoderContract source matrix historical
+          catch _ => pure none then
+        return some (partition,storage)
+  return none
+
+inductive SourceCut (basis source : PageMap.Head) where
+  | exact (equal : basis = source)
+  | overlay (delta : SourceDelta.Delta basis source)
+
+def SourceCut.historical : SourceCut basis source → Bool
+  | .exact _ => false
+  | .overlay _ => true
+
+structure ReadView (source : Snapshot) where
+  basis : Snapshot
+  owners : WindowOwners.Ready
+  lexical : RetrievalResearch.Index.Reader basis
+  partition : Option (VectorPartition.Ready × Sidecar.Storage)
+  cut : SourceCut basis.head source.head
+
+theorem ReadView.on_source_lineage (view : ReadView source) :
+    SourceDelta.Lineage view.basis.head source.head := by
+  cases view.cut with
+  | exact equal => rw [equal]; exact .same _
+  | overlay delta => exact delta.lineage
+
+def openView (source basis : Snapshot) (options : SearchProvider.Options) (numerical : Bool)
+    (cut : SourceCut basis.head source.head) : IO (Option (ReadView source)) := do
+  let some owners ← WindowOwners.openShared? basis | return none
+  let some lexical ← RetrievalResearch.Index.open? basis | return none
+  let partition ← if numerical then partition? basis options cut.historical else pure none
+  if numerical && partition.isNone then return none
+  return some {basis,owners,lexical,partition,cut}
+
+/-- Read the bounded publication catalogue only when the requested cut has
+no complete view. Every candidate must still be on the pinned source chain. -/
+def priorCuts (source : Snapshot) (storage : Sidecar.Storage) : IO (List PageMap.Head) := do
+  let some index ← PageMap.open? (← WindowOwners.folder source storage) | return []
+  unless index.head.authority == WindowOwners.authority source.head.identity do
+    throw (IO.userError "foreign window-owner index authority")
+  let some catalogue ← PageMap.open? (PreparedRoot.path index) | return []
+  unless catalogue.head.authority == PreparedRoot.authority source.head index.head do
+    throw (IO.userError "foreign prepared-root catalogue")
+  let heads ← catalogue.foldRange ⟨"view:", "view;"⟩ (fun heads row => do
+    let some raw := row.2 | return heads
+    let view ← PreparedRoot.decode raw
+    let head := view.source
+    if row.1 == PreparedRoot.key head && head.revision < source.head.revision &&
+        source.head.revision-head.revision ≤ 128 then return head :: heads
+    return heads) []
+  return heads.mergeSort (fun a b => a.revision ≥ b.revision)
+
+def priorView (source : Snapshot) (options : SearchProvider.Options) (numerical : Bool) :
+    IO (Option (ReadView source)) := do
+  let project ← priorCuts source .database
+  let localCuts ← priorCuts source .user
+  for head in (project ++ localCuts).eraseDups.mergeSort (fun a b => a.revision ≥ b.revision) do
+    let some history ← PageMap.HistoryReader.make? source head | continue
+    let some delta ← SourceDelta.read? source history.snapshot.head | continue
+    if delta.records > 128 || delta.owners.length > 128 then continue
+    if let some base ← openView source history.snapshot options numerical (.overlay delta) then return some base
+  return none
+
+def readView (source : Snapshot) (options : SearchProvider.Options) (numerical : Bool) :
+    IO (Option (ReadView source)) := do
+  if let some exact ← openView source source options numerical (.exact rfl) then return some exact
+  priorView source options numerical
+
+def routedUsing (source : Snapshot) (partition : VectorPartition.Ready) (storage : Sidecar.Storage)
+    (queries : Array Json) (sourceIndex sourceCount keys : Nat)
+    (receipt : Option String := none) : IO VectorPartition.Nominations := do
   unless !queries.isEmpty && sourceCount > 0 do throw (IO.userError "empty keyed query scope")
   let vectors ← queries.mapM fun query => do
     let hex ← IO.ofExcept query.getStr?
@@ -99,6 +164,30 @@ def routed (source : Snapshot) (options : SearchProvider.Options) (queries : Arr
     ("partialCell",toJson result.val.partialCell),("safeFloatPruning",toJson false),
     ("elapsedMs",toJson ((← IO.monoMsNow)-began))])
   return result.val
+
+def routed (source : Snapshot) (options : SearchProvider.Options) (queries : Array Json)
+    (sourceIndex sourceCount keys : Nat) (receipt : Option String := none) : IO VectorPartition.Nominations := do
+  let some (partition,storage) ← partition? source options false |
+    throw (IO.userError "source discovery partition is pending explicit warm")
+  routedUsing source partition storage queries sourceIndex sourceCount keys receipt
+
+def ReadView.query (view : ReadView source) (text : String) (receipt : Option String) :
+    IO LexicalAdvice.Result :=
+  match view.cut with
+  | .exact _ => LexicalAdvice.queryUsing source view.lexical [] text receipt
+  | .overlay delta => LexicalAdvice.queryOverlay source view.lexical delta text receipt
+
+def ReadView.nominate (view : ReadView source) (queries : Array Json) (sourceIndex sourceCount keys : Nat)
+    (receipt : Option String) : IO VectorPartition.Nominations :=
+  match view.partition with
+  | some (partition,storage) => routedUsing source partition storage queries sourceIndex sourceCount keys receipt
+  | none => pure ⟨[],0,0,0,false,0⟩
+
+def ReadView.observe (view : ReadView source) (receipt : Option String) : IO Unit := do
+  if let .overlay delta := view.cut then
+    Receipt.observe receipt ("keyed-source-delta-"++source.head.identity) (Json.mkObj [
+      ("source",toJson source.head),("preparedSource",toJson view.basis.head),
+      ("changedOwners",toJson delta.owners.length),("advisoryOnly",toJson true)])
 
 /-- Translate score-local positions back to the original source coordinates.
 Compacting the score domain must never renumber an original window. -/
@@ -119,61 +208,67 @@ def project (choices : Array KeyedProtocol.Choice) (response : SemanticMatcher.I
     return position
   return (ranked.reverse,related)
 
+structure SourcePlan where
+  choices : Array KeyedProtocol.Choice
+  lexical : Lexical
+  changed : Std.HashSet Nat
+  coverage : KeyedProtocol.Coverage
+
+def planSource (source : Snapshot) (index count : Nat) (options : SearchProvider.Options)
+    (numerical : Bool) (request : KeyedProtocol.Request) (queries : Array Json) : IO SourcePlan := do
+  let population ← getNat source.get "candidates"
+  if population == 0 then return ⟨#[],⟨[],[]⟩,{},⟨index,0,0,0,0,0,0,[],0,0,true,0,0,false⟩⟩
+  let some view ← readView source options numerical |
+    throw (IO.userError "source discovery has no complete view or bounded prepared ancestor")
+  let ranked ← view.query request.query request.receipt
+  let nomination ← view.nominate queries index count request.keys request.receipt
+  let allowance := request.rows/count + (if index < request.rows%count then 1 else 0)
+  let selected ← WindowOwners.lookup view.owners nomination.keys (allowance*3/4)
+  let mut remaining := allowance-selected.val.physicalRows
+  let mut choices : Array KeyedProtocol.Choice := #[]
+  let mut table : Std.HashMap (Nat × Nat) Nat := {}
+  for (key,row) in selected.val.occurrences do
+    if ranked.changed.contains row.owner then continue
+    let updated ← add choices table index key row
+    choices := updated.1; table := updated.2
+  let wanted := hashDistinct (ranked.ranked.take options.topK ++ ranked.anchors.take options.anchorK)
+  let documents ← LexicalAdvice.originals ranked wanted request.receipt
+  let mut omitted := 0
+  for document in documents do
+    let ordinal ← getNat source.get (key "member" document.owner)
+    for (key,position) in document.windows.zipIdx do
+      if remaining == 0 then
+        omitted := omitted+1
+        continue
+      remaining := remaining-1
+      let updated ← add choices table index key ⟨document.owner,document.work,ordinal,position⟩
+      choices := updated.1; table := updated.2
+  view.observe request.receipt
+  let coverage : KeyedProtocol.Coverage := ⟨index,population,nomination.totalPoints,nomination.visitedCells,
+    nomination.totalCells,nomination.keys.length,selected.val.physicalRows,
+    selected.val.partialKeys,wanted.length,choices.size,true,omitted,
+    nomination.totalPoints-nomination.keys.length,nomination.partialCell⟩
+  return ⟨choices,⟨ranked.ranked,ranked.anchors⟩,ranked.changed,coverage⟩
+
 /-- The wire carries source scopes, not a document catalogue. Vector keys and
-postings nominate a bounded score domain; the old full-vector scorer and
-selection policy consume only that domain. Coverage remains explicitly advisory. -/
+postings nominate a bounded score domain. Coverage remains advisory. -/
 def handle (options : SearchProvider.Options) (child : Option Encoder) (request : KeyedProtocol.Request) : IO Json := do
   unless request.keys ≤ 4096 && request.rows ≤ 8192 && options.topK ≤ 128 && options.anchorK ≤ 128 do
     throw (IO.userError "excess keyed request allowance")
   let sources ← request.sources.mapM KeyedProtocol.Scope.pin
-  let queries ← match child with
+  let queries : Array Json ← match child with
     | none => pure #[]
     | some child => do
       let privateOptions ← queryOptions options
       store privateOptions child [request.query] true
       IO.ofExcept (← vectors privateOptions request.query).getArr?
-  let mut choices : Array KeyedProtocol.Choice := #[]
-  let mut table : Std.HashMap (Nat × Nat) Nat := {}
-  let mut rankings : List (Nat × Lexical) := []
-  let mut coverage := []
-  for index in List.finRange sources.size do
-    let source := sources[index]
-    let population ← getNat source.get "candidates"
-    if population == 0 then
-      coverage := ⟨index.val,0,0,0,0,0,0,[],0,0,true,0,0,false⟩ :: coverage
-      continue
-    let some reverse ← WindowOwners.openShared? source |
-      throw (IO.userError "original window owners are pending warm")
-    let ranked ← lexical source request.query request.receipt
-    rankings := (index.val,⟨ranked.ranked,ranked.anchors⟩) :: rankings
-    let nomination ← if child.isSome then routed source options queries index.val sources.size request.keys request.receipt
-      else pure ⟨[],0,0,0,false,0⟩
-    let allowance := request.rows/sources.size + (if index.val < request.rows%sources.size then 1 else 0)
-    let selected ← WindowOwners.lookup reverse nomination.keys (allowance*3/4)
-    let mut remaining := allowance-selected.val.physicalRows
-    for (key,row) in selected.val.occurrences do
-      let updated ← add choices table index.val key row
-      choices := updated.1; table := updated.2
-    let wanted := hashDistinct (ranked.ranked.take options.topK ++ ranked.anchors.take options.anchorK)
-    let documents ← LexicalAdvice.originals ranked wanted request.receipt
-    let mut omitted := 0
-    for document in documents do
-      let ordinal ← getNat source.get (key "member" document.owner)
-      for (key,position) in document.windows.zipIdx do
-        if remaining == 0 then
-          omitted := omitted+1
-          continue
-        remaining := remaining-1
-        let updated ← add choices table index.val key ⟨document.owner,document.work,ordinal,position⟩
-        choices := updated.1; table := updated.2
-    coverage := ⟨index.val,population,nomination.totalPoints,nomination.visitedCells,
-      nomination.totalCells,nomination.keys.length,selected.val.physicalRows,
-      selected.val.partialKeys,wanted.length,(choices.filter (·.source == index.val)).size,true,omitted,
-      nomination.totalPoints-nomination.keys.length,nomination.partialCell⟩ :: coverage
+  let plans ← sources.toList.zipIdx.mapM fun (source,index) =>
+    planSource source index sources.size options child.isSome request queries
+  let plans := plans.toArray
   -- Float-score ties and within-owner evidence ties use the original order,
   -- not the order in which approximate cells happened to nominate them.
-  choices := (canonical choices.toList).toArray
-  table := {}
+  let choices := (canonical (plans.toList.flatMap fun plan => plan.choices.toList)).toArray
+  let mut table : Std.HashMap (Nat × Nat) Nat := {}
   for (choice,index) in choices.toList.zipIdx do
     table := table.insert (choice.source,choice.owner) index
   let candidates ← choices.mapM fun choice => do
@@ -181,14 +276,18 @@ def handle (options : SearchProvider.Options) (child : Option Encoder) (request 
     return Json.mkObj [("id",toJson choice.owner),("cache",toJson scope.owner),
       ("windows",toJson (choice.windows.map (·.key)))]
   let lookup := fun (source : Nat) (owners : List Nat) => owners.filterMap (fun owner => table[(source,owner)]?)
-  let lexical := SearchRank.fused (rankings.reverse.map fun (source,ranking) => lookup source ranking.ranked)
-  let anchors := SearchRank.fused (rankings.reverse.map fun (source,ranking) => lookup source ranking.anchors)
+  let lexical := SearchRank.fused (plans.toList.zipIdx.map fun (plan,source) => lookup source plan.lexical.ranked)
+  let anchors := SearchRank.fused (plans.toList.zipIdx.map fun (plan,source) => lookup source plan.lexical.anchors)
+  let lexicalOnly := choices.toList.zipIdx.foldl (fun indices (choice,position) =>
+    if (plans[choice.source]?).any (fun plan => plan.changed.contains choice.owner) then
+      indices.insert position else indices)
+    ({} : Std.HashSet Nat)
   let input := Json.mkObj [("documents",toJson candidates),("lexical",toJson lexical),
     ("anchors",toJson anchors),("receipt",toJson request.receipt),("purpose",toJson "keyed-discovery")]
-  let result ← handleIndexed options child request.query input
+  let result ← handleIndexed options child request.query input unavailableRepair lexicalOnly
   let response ← IO.ofExcept (fromJson? result : Except String SemanticMatcher.IndexedResponse)
   let (ranked,related) ← IO.ofExcept (project choices response)
-  let output : KeyedProtocol.Response := ⟨ranked,related,coverage.reverse⟩
+  let output : KeyedProtocol.Response := ⟨ranked,related,plans.toList.map (·.coverage)⟩
   let _ ← IO.ofExcept (KeyedProtocol.check sources output)
   Receipt.observe request.receipt "keyed-coverage" (toJson output.coverage)
   return toJson output

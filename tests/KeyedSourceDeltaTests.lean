@@ -1,0 +1,75 @@
+import Eggshell.KeyedSearchProvider
+import Eggshell.MiniLM
+
+open Lean Eggshell DB Persistence.Store
+
+private def check (ok : Bool) (message : String) : IO Unit :=
+  unless ok do throw (IO.userError message)
+
+private def outcome (name : String) : Value :=
+  .apply .outcome (.semantic (.text ("inspect " ++ name))
+    (.semantic (.text ("independent sharedterm evidence " ++ name)) .nil))
+
+private def publish (source : Snapshot) (name : String) (removed : List Nat := []) :
+    IO (Snapshot × Nat) := do
+  let (owner,_,_) ← PageMap.withWriter source fun writer => do
+    for id in removed do removeRoot writer id
+    let intern : Intern := ⟨writer,← IO.mkRef {}⟩
+    let owner ← intern.root (outcome name)
+    writeChange writer {added := [owner],removed,unionsChanged := false}
+    return owner
+  return (← PageMap.pin source.directory,owner)
+
+private def vector : String := "000000000000f03f0000000000000000"
+
+private def prepare (source : Snapshot) : IO VectorMatrix.Ready := do
+  let root := (← Sidecar.prepare (Sidecar.Owner.ofSnapshot source) .database).semantic
+  let keys := (← SourceCatalogue.references source).toList.map Prod.fst
+  let metadata := (toJson (⟨1,1,1,1,1,1,128,16,true⟩ : SearchProvider.EncodingCoverage)).compress
+  let _ ← VectorMatrix.ensureUsing root MiniLM.model SearchProvider.encoderContract keys fun key =>
+    return ⟨key,metadata,vector⟩
+  let some matrix ← VectorMatrix.open? root MiniLM.model SearchProvider.encoderContract |
+    throw (IO.userError "test matrix did not open")
+  let _ ← WindowOwners.refresh source .database
+  let _ ← RetrievalResearch.Index.warm source .database
+  let _ ← PartitionBuild.prepare root MiniLM.model SearchProvider.encoderContract source matrix
+  return matrix
+
+def main (args : List String) : IO Unit := do
+  let [directory] := args | throw (IO.userError "expected a fresh fixture directory")
+  let directory : System.FilePath := .mk directory
+  check (!(← directory.pathExists)) "fixture must be new"
+  IO.FS.createDirAll directory
+  let empty ← PageMap.create (directory / "source.egg") "keyed publication delta fixture"
+  let (first,kept) ← publish empty "kept"
+  let (base,removed) ← publish first "removed"
+  let before ← prepare base
+  let (captured,added) ← publish base "newlydurable" [removed]
+  let (newer,future) ← publish captured "futureonly"
+  let after ← prepare newer
+  let root := (← Sidecar.locate base .database).semantic
+  let options : SearchProvider.Options := {cache := root,models := directory / "unused-models"}
+  check (before.snapshot.head != after.snapshot.head) "fixture did not advance numerical storage"
+  check ((← WindowOwners.openShared? captured).isNone && (← RetrievalResearch.Index.open? captured).isNone)
+    "fixture unexpectedly prepared the skipped source"
+  let some view ← KeyedSearchProvider.readView captured options true |
+    throw (IO.userError "skipped publication lost its prepared vector ancestry")
+  check (view.basis.head == base.head && view.partition.any (fun pair => pair.1.header.basis.matrix == before.snapshot.head))
+    "overlay substituted a future source or projection"
+  let ranked ← view.query "sharedterm newlydurable" none
+  check (ranked.ranked == [added,kept] && !ranked.ranked.contains removed && !ranked.ranked.contains future)
+    "lexical overlay lost the new original or kept an invalid owner"
+  let confirmed ← LexicalAdvice.originals ranked ranked.ranked
+  check (confirmed.map (·.owner) == [added,kept]) "overlay choices were not consumed at the original pinned source"
+  let request : KeyedProtocol.Request := ⟨"sharedterm newlydurable",#[KeyedProtocol.Scope.ofSnapshot captured],4096,8192,none⟩
+  let plan ← KeyedSearchProvider.planSource captured 0 1 options true request #[Json.str vector]
+  check (plan.choices.any (·.owner == kept) && plan.choices.any (·.owner == added) &&
+    !plan.choices.any (fun choice => choice.owner == removed || choice.owner == future) &&
+    plan.changed.contains added && !plan.changed.contains kept)
+    "combined keyed plan did not distinguish prepared and pending owners"
+  let cold : Snapshot := {captured with head := {captured.head with authority := "foreign"}}
+  let foreign ← try KeyedSearchProvider.priorView cold options true catch _ => pure none
+  check foreign.isNone "foreign editor history was accepted"
+  unless (← PageMap.pin newer.directory).head == newer.head do
+    throw (IO.userError "query changed the stored source")
+  IO.println "checked skipped publication, retired and future owners, exact lexical order and retained vector projection"

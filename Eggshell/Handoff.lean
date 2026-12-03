@@ -9372,9 +9372,14 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let indexedFocus ← if evidence.isNone && selection.semanticMatcher.isSome then
       match source.focusSupport, selection.semanticMatcher with
       | some rank, some command =>
-          let some observed ← rank (reached.map (·.work)) command focusQuestion |
-            return some pendingSearch
-          pure (some observed)
+          let observed ← rank (reached.map (·.work)) command focusQuestion
+          if observed.isNone then
+            -- The advisory packet still owns checked discovery positions from
+            -- the pinned source. A newly published focus window may be cold.
+            unless !native && semanticOwners.hasSourcePositions do return some pendingSearch
+            Receipt.observe source.receipt "source-focus-readiness" (Json.mkObj [
+              ("status",toJson "discovery-positions"),("advisoryOnly",toJson true)])
+          pure observed
       | _, _ => pure none
     else pure none
   let mut support : List (SourceSupport entryWorks sourceAll persistent) := []

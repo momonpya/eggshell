@@ -717,7 +717,8 @@ def indexedEvidenceWindowsUsing (evidence : List (Nat × List Nat))
 bounded batches of pre-indexed vectors and the identical selection kernel.
 Missing vectors fail explicitly; the search cannot silently omit a candidate. -/
 def handleIndexedUsing (options : Options) (child : Option Encoder) (query : String)
-    (request : Json) (repair : RepairWindows := unavailableRepair) : IO Json := do
+    (request : Json) (repair : RepairWindows := unavailableRepair)
+    (lexicalOnly : Std.HashSet Nat := {}) : IO Json := do
   let options := {options with directories := some (← DirectoryReads.new), matrices := some (← IO.mkRef {})}
   let candidates ← IO.ofExcept (request.getObjValAs? (Array Json) "documents")
   let lexical ← IO.ofExcept (request.getObjValAs? (List Nat) "lexical")
@@ -750,6 +751,7 @@ def handleIndexedUsing (options : Options) (child : Option Encoder) (query : Str
     let mut totals := Array.replicate candidates.size ({} : WindowScore)
     let mut pending : Array ScoringWindow := #[]
     for (candidate, index) in candidates.toList.zipIdx do
+      if lexicalOnly.contains index then continue
       let documentOptions ← resolve candidate
       let windows ← IO.ofExcept (candidate.getObjValAs? (List String) "windows")
       if windows.isEmpty then throw (IO.userError "empty indexed window directory")
@@ -767,6 +769,7 @@ def handleIndexedUsing (options : Options) (child : Option Encoder) (query : Str
             pending := #[]
     if !pending.isEmpty then totals ← scoreWindows options child (← queries) pending totals
     for (result, index) in totals.toList.zipIdx do
+      if lexicalOnly.contains index then continue
       let some score := result.best | throw (IO.userError "indexed candidate has no numerical score")
       scored := (score, index) :: scored
       evidence := (index, result.positions.map Prod.snd) :: evidence
@@ -781,9 +784,10 @@ def handleIndexedUsing (options : Options) (child : Option Encoder) (query : Str
   pure (Json.mkObj [("related", toJson related), ("ranked", toJson ranked), ("evidence", toJson windows)])
 
 def handleIndexed (options : Options) (child : Option Encoder) (query : String)
-    (request : Json) (repair : RepairWindows := unavailableRepair) : IO Json := do
+    (request : Json) (repair : RepairWindows := unavailableRepair)
+    (lexicalOnly : Std.HashSet Nat := {}) : IO Json := do
   let receipt := (request.getObjValAs? String "receipt").toOption.filter Receipt.validId
-  if receipt.isNone then return ← handleIndexedUsing options child query request repair
+  if receipt.isNone then return ← handleIndexedUsing options child query request repair lexicalOnly
   let documents ← IO.ofExcept (request.getObjValAs? (Array Json) "documents")
   let windows ← documents.toList.mapM fun document =>
     IO.ofExcept (document.getObjValAs? (List String) "windows")
@@ -798,7 +802,7 @@ def handleIndexed (options : Options) (child : Option Encoder) (query : String)
         document.getObjValD "cache" != Json.null)).size)] }
   sink.flush "running"
   try
-    let result ← handleIndexedUsing {options with metrics := some sink} child query request repair
+    let result ← handleIndexedUsing {options with metrics := some sink} child query request repair lexicalOnly
     sink.flush "completed"
     pure result
   catch error =>

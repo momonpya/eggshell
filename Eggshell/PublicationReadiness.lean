@@ -1,6 +1,7 @@
 module
 
 public import Eggshell.Warm
+public import Eggshell.KeyedSearchProvider
 public import Eggshell.ObservationAge
 public import Eggshell.Receipt
 
@@ -45,7 +46,10 @@ def transition? (command : List String) (source : PageMap.Snapshot) : IO (Option
       return none
     unless (← SourceDelta.read? source previous.source).isSome do return none
     let pending : Pending := ⟨source,target⟩
-    return if ← pending.ready then none else some pending
+    if ← pending.ready then return none
+    let options ← Warm.options source command .database
+    if (← KeyedSearchProvider.priorView source options true).isSome then return none
+    return some pending
   catch _ => pure none
 
 partial def remaining (pending : List Pending) (limit : Nat) : IO (List Pending) := do
