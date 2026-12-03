@@ -1496,5 +1496,71 @@
         "failure": null
       }
     ]
+  },
+  "slowestCandidateProbe": {
+    "session": "continuous-reader-2-3",
+    "turn": "turn-3",
+    "observation": 25,
+    "note": "These receipt timestamps are arrival checkpoints. Differences include all work between the checkpoints.",
+    "control": [
+      {
+        "stage": "keyed-coverage",
+        "sinceIngressMs": 2062
+      },
+      {
+        "stage": "synaptic-deadline",
+        "sinceIngressMs": 4020
+      },
+      {
+        "stage": "original-query-postings",
+        "sinceIngressMs": 5803
+      },
+      {
+        "stage": "direct-work-evidence",
+        "sinceIngressMs": 9720
+      },
+      {
+        "stage": "source-selection",
+        "sinceIngressMs": 10287
+      },
+      {
+        "stage": "synaptic-delivery",
+        "sinceIngressMs": 13536
+      },
+      {
+        "stage": "published",
+        "sinceIngressMs": 13660
+      }
+    ],
+    "candidate": [
+      {
+        "stage": "keyed-coverage",
+        "sinceIngressMs": 2032
+      },
+      {
+        "stage": "synaptic-deadline",
+        "sinceIngressMs": 3844
+      },
+      {
+        "stage": "original-query-postings",
+        "sinceIngressMs": 5698
+      },
+      {
+        "stage": "direct-work-evidence",
+        "sinceIngressMs": 9716
+      },
+      {
+        "stage": "source-selection",
+        "sinceIngressMs": 10301
+      },
+      {
+        "stage": "synaptic-delivery",
+        "sinceIngressMs": 13643
+      },
+      {
+        "stage": "published",
+        "sinceIngressMs": 13767
+      }
+    ]
   }
 }
