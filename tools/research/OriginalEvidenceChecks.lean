@@ -49,5 +49,28 @@ def main : IO Unit := do
     "a reference missing its last line was accepted"
   check ((OriginalEvidence.locate database doc image #[]).isEmpty) "empty reference accepted"
   check ((OriginalEvidence.locate database doc image #["   "]).isEmpty) "blank reference accepted"
-  IO.println (Json.mkObj [("checks",toJson (13 : Nat)),("answeringModelCalls",toJson (0 : Nat)),
+  let blockDoc := {doc with source := some "β := \"quoted\"\nlast\n"}
+  let #[witness] := OriginalEvidence.locate database blockDoc image block |
+    throw (IO.userError "expected one original block witness")
+  let read := witness.read
+  let origin : ReadOrigins.ReadId := (database,doc.owner,doc.work,read.occurrence)
+  let render := fun origin code footer =>
+    "EGGSHELL SHARED SOURCE DATA\nOriginal recorded file data; advisory, not a completed operation.\n" ++
+    "SOURCE " ++ (toJson file).compress ++ "\n" ++ ReadOrigins.full [origin] ++ "\nCODE\n" ++ code ++ footer
+  let code := "2\tβ := \"quoted\"\n3\tlast"
+  let footer := "\nEND SOURCE\nEND EGGSHELL SHARED SOURCE DATA\n"
+  let checkBody := fun body => OriginalEvidence.verifyBinding database blockDoc image 2 3 read (sharedSpellings body)
+  check (checkBody (render origin code footer) == some #[2,3]) "exact rows with original provenance rejected"
+  check (checkBody (render origin "2\tβ := \"quoted\"" footer) == some #[2])
+    "omitted last row was accepted"
+  check (checkBody (render origin (code.replace "last" "LAST") footer) == some #[2])
+    "modified row was accepted"
+  let anotherCall := {read.occurrence with useId := "different"}
+  check (checkBody (render (database,doc.owner,doc.work,anotherCall) code footer) == some #[])
+    "same bytes with a foreign occurrence were accepted"
+  check (checkBody (render origin code "") == some #[]) "unfinished frame was accepted"
+  let misplaced := {read with binding := {read.binding with first := read.binding.first+1}}
+  check ((OriginalEvidence.verifyBinding database blockDoc image 2 3 misplaced
+    (sharedSpellings (render origin code footer))).isNone) "shifted raw interval was accepted"
+  IO.println (Json.mkObj [("checks",toJson (19 : Nat)),("answeringModelCalls",toJson (0 : Nat)),
     ("sourceWrites",toJson (0 : Nat)),("productionAdoption",toJson false)]).compress

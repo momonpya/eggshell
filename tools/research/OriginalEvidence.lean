@@ -1,5 +1,5 @@
 import Eggshell.ObservedSourceImage
-import Eggshell.ObservedOperationCache
+import Eggshell.SynapseBuild
 import tools.research.RequiredDelivery
 
 open Lean Eggshell Eggshell.Synapses Eggshell.Synapses.Extraction
@@ -128,19 +128,53 @@ structure DisplayedOriginals where
   ranges : Array Range := #[]
   bindings : Array Json := #[]
 
-/-- Check shared source frames against the numbered rows of their saved
-occurrences, including observations whose original output had no line
-numbers. Only complete frozen original intervals count. -/
-def displayedOriginals (source : DB.PageMap.Snapshot)
-    (frozen : RequiredDelivery.Frozen) (bindings : Array Json) (body : String)
-    (legacy : Option CanonicalSource.Registry := none) : IO (Option DisplayedOriginals) := do
-  let published ← ObservedOperationCache.openAt? source .database
-  let table ← match published with
-    | some prepared => pure (some prepared.index)
-    | none => ObservedLineIndex.openAt? source .database
-  let some table := table | return none
+def loadEvidence (snapshot : DB.PageMap.Snapshot) : IO (Array Document × Array Read) := do
+  let reader ← Persistence.Store.NodeReader.new snapshot
+  let mut documents := #[]
+  let mut reads := #[]
+  for entry in ← Build.entries snapshot do
+    let doc ← Build.document reader entry.id
+    documents := documents.push doc
+    if let .ok rows := recordedRows snapshot.head.identity doc then reads := reads ++ rows
+  return (documents,reads)
+
+def groundedRanges (body : String) (documents : Array Document) (reads : Array Read) : Array Range :=
+  let shown := presented body documents reads
+  shown.ranges ++ (reads.filter (fun row => shown.coversBinding row.binding)).map (·.source)
+
+def hasSpelling (spellings : Array SharedSpelling) (read : Read) (file : File)
+    (number : Nat) (code : String) : Bool :=
+  spellings.any fun spelling =>
+    spelling.file == file && spelling.number == number && spelling.code == code &&
+      spelling.origins.contains (read.binding.database,read.binding.owner,read.binding.work,read.occurrence)
+
+theorem spelling_witness (spellings : Array SharedSpelling) (read : Read) (file : File)
+    (number : Nat) (code : String) (found : hasSpelling spellings read file number code = true) :
+    ∃ spelling ∈ spellings, spelling.file = file ∧ spelling.number = number ∧
+      spelling.code = code ∧
+      (read.binding.database,read.binding.owner,read.binding.work,read.occurrence) ∈ spelling.origins := by
+  simpa only [hasSpelling,Array.any_eq_true',Bool.and_eq_true,beq_iff_eq,
+    Array.contains_iff_mem,and_assoc] using found
+
+/-- The reference is first matched against saved tool output at the exact frozen
+character interval. Each printed row must then name that same occurrence. -/
+def verifyBinding (database : String) (doc : Document) (image : Image) (first last : Nat)
+    (read : Read) (spellings : Array SharedSpelling) : Option (Array Nat) := do
+  let lines := (image.text.splitOn "\n").toArray
+  guard (0 < first && first ≤ last && last ≤ lines.size)
+  let expected := lines.extract (first-1) last
+  guard ((locate database doc image expected).any (·.read == read))
+  return expected.zipIdx.filterMap fun (code,offset) =>
+    let number := first+offset
+    if hasSpelling spellings read image.file number code then some number else none
+
+/-- Recheck frozen original intervals using the saved observation and the
+fingerprinted file image. Retrieval's derived indexes play no role. -/
+def displayedOriginals (workspace : System.FilePath) (database : String) (docs : Array Document)
+    (frozen : RequiredDelivery.Frozen) (bindings : Array Json) (body : String) : IO DisplayedOriginals := do
   let spellings := sharedSpellings body
-  let mut owners : Std.HashMap String (Array CanonicalSource.StoredRow) := {}
+  if spellings.isEmpty then return {}
+  let mut images : Std.HashMap File Image := {}
   let mut result : DisplayedOriginals := {}
   for item in bindings do
     let name ← IO.ofExcept (item.getObjValAs? String "name")
@@ -149,44 +183,26 @@ def displayedOriginals (source : DB.PageMap.Snapshot)
     let last ← IO.ofExcept (item.getObjValAs? Nat "referenceLast")
     let read ← IO.ofExcept (item.getObjValAs? Read "read")
     let bound := read.binding
-    unless first > 0 && first ≤ last && read.valid && bound.database == source.head.identity &&
+    unless first > 0 && first ≤ last && read.valid && bound.database == database &&
         frozen.units.any (fun unit => unit.names.contains name && unit.alternatives.contains read.source) do
       continue
-    unless owners.contains bound.owner do
-      owners := owners.insert bound.owner (← ObservedLineIndex.readOwner table bound.database bound.owner)
-    let rows := owners.getD bound.owner #[]
-    let mut observed := 0
-    let mut canonical := 0
-    let mut shown := #[]
-    let mut ranges := #[]
-    let mut printedRanges := #[]
-    for number in [first:last+1] do
-      let key : CanonicalSource.Key := ⟨file,number⟩
-      if legacy.any (·.atoms.contains key) then canonical := canonical + 1
-      let some row := rows.find? (·.key == key) | continue
-      let accepted := row.origins.filter fun origin =>
-        origin.occurrence == read.occurrence && origin.binding.database == bound.database &&
-        origin.binding.owner == bound.owner && origin.binding.work == bound.work &&
-        bound.first ≤ origin.binding.first && origin.binding.limit ≤ bound.limit
-      if accepted.isEmpty then continue
-      observed := observed + 1
-      let extents := accepted.map fun origin =>
-        Range.mk read.source.subject (origin.binding.first+1) origin.binding.limit
-      ranges := ranges ++ extents
-      if spellings.any (fun spelling => spelling.file == file && spelling.number == number &&
-          spelling.code == row.code &&
-          spelling.origins.contains (bound.database,bound.owner,bound.work,read.occurrence)) then
-        shown := shown.push number
-        printedRanges := printedRanges ++ extents
-    let printed := shown.size == last-first+1 && covered read.source (compactRanges printedRanges)
+    let some doc := docs.find? (fun doc => doc.owner == bound.owner) | continue
+    let image ← match images[file]? with
+      | some image => pure image
+      | none => do
+        let image ← load workspace file
+        images := images.insert file image
+        pure image
+    let verified := verifyBinding database doc image first last read spellings
+    let shown := verified.getD #[]
+    let printed := shown.size == last-first+1
     if printed then
       result := {result with ranges := result.ranges.push read.source}
     result := {result with bindings := result.bindings.push (Json.mkObj [
       ("name",toJson name),("owner",toJson bound.owner),("first",toJson first),
-      ("last",toJson last),("oldIndexRows",toJson (legacy.map fun _ => canonical)),
-      ("boundRows",toJson observed),("displayedSharedRows",toJson shown),
-      ("rawIntervalCovered",toJson (covered read.source (compactRanges ranges))),
+      ("last",toJson last),("displayedSharedRows",toJson shown),
+      ("rawIntervalCovered",toJson verified.isSome),
       ("displayedOriginalInterval",toJson printed)])}
-  return some result
+  return result
 
 end Eggshell.Research.OriginalEvidence
