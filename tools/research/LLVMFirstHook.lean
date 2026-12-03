@@ -394,29 +394,34 @@ private def publishTraffic (writer : TrafficWriter) (db installation : FilePath)
   IO.FS.writeFile (writer.cell / "publication.json") report.compress
   return report
 
-private def deliveredRows (snapshot : DB.PageMap.Snapshot) (writer : TrafficWriter) (body : String) : IO Nat := do
+private def observedRows (snapshot : DB.PageMap.Snapshot) (image : OriginalEvidence.Image)
+    (occurrence : Occurrence) (accepts : Document → Bool) (body : String) : IO (Option Nat) := do
   let reader ← Persistence.Store.NodeReader.new snapshot
-  let image ← OriginalEvidence.load writer.workspace writer.file
   let rows := textLines image.text
+  let spellings := sharedSpellings body
   let mut originals := #[]
   let mut documents := #[]
   for entry in ← Build.entries snapshot do
     let doc ← Build.document reader entry.id
-    if !writer.matches doc || !doc.files.contains writer.file then continue
-    let origins := (snapshot.head.identity,doc.owner,doc.work,writer.occurrence)
-    let shown := sharedSpellings body
+    if !accepts doc || !doc.files.contains image.file then continue
+    let origins := (snapshot.head.identity,doc.owner,doc.work,occurrence)
     let displayed := #[2,3].filter fun number =>
-      shown.any fun spelling => spelling.file == writer.file && spelling.number == number &&
+      spellings.any fun spelling => spelling.file == image.file && spelling.number == number &&
         (rows[number-1]?.map (·.text)) == some spelling.code && spelling.origins.contains origins
-    if displayed.size == 2 then return 2
+    if displayed.size == 2 then return some 2
     for number in #[2,3] do
       let some expected := rows[number-1]? | throw (IO.userError "missing frozen source row")
       let witnesses := OriginalEvidence.locate snapshot.head.identity doc image #[OriginalEvidence.normalized expected]
       originals := originals.push (number, witnesses.map (·.read), displayed.contains number)
     documents := documents.push doc
+  if documents.isEmpty then return none
   let shown := presented body documents (originals.flatMap fun (_,rs,_) => rs)
-  return (#[2,3].filter fun number => originals.any fun (n,rs,displayed) =>
+  return some (#[2,3].filter fun number => originals.any fun (n,rs,displayed) =>
     n == number && (displayed || rs.any (fun read => shown.coversBinding read.binding))).size
+
+private def deliveredRows (snapshot : DB.PageMap.Snapshot) (writer : TrafficWriter) (body : String) : IO Nat := do
+  let image ← OriginalEvidence.load writer.workspace writer.file
+  return (← observedRows snapshot image writer.occurrence writer.matches body).getD 0
 
 private def readNewOriginal (exe installation db : FilePath) (writer : TrafficWriter)
     (privateDir : FilePath) (observer := "observer") : IO Json := do
@@ -1223,14 +1228,90 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
     return endpoint
   Plugin.Daemon.awaitStopped endpoint
 
-private def recordedProbe (run : FilePath) (number : Nat) : IO (Plugin.ToolEvent × Occurrence) := do
-  let call ← readJson (run / s!"writer-{(number-1)%6}" / s!"observation-{number}" / "PostToolUse.input.json")
+private def recordedObservation (cell : FilePath) : IO (Plugin.ToolEvent × Occurrence) := do
+  let call ← readJson (cell / "PostToolUse.input.json")
   let text := fun name => IO.ofExcept (call.getObjValAs? String name)
   let tool : Plugin.ToolEvent := {
     name := ← text "tool_name", useId := ← text "tool_use_id",
     input := (call.getObjValD "tool_input").compress, response := (call.getObjValD "tool_response").compress }
   let occurrence : Occurrence := ⟨← text "session_id",← text "turn_id",tool.useId⟩
   return (tool,occurrence)
+
+private def recordedProbe (run : FilePath) (number : Nat) : IO (Plugin.ToolEvent × Occurrence) :=
+  recordedObservation (run / s!"writer-{(number-1)%6}" / s!"observation-{number}")
+
+private def receiptCut (latest : DB.PageMap.Snapshot) (basis : DB.PageMap.Head)
+    (roots : Array String) : IO DB.PageMap.Snapshot := do
+  let mut current := latest
+  let mut found := none
+  for _ in [:latest.head.revision-basis.revision+1] do
+    if current.head.root.any (fun root => roots.contains root.checksum) then
+      require found.isNone "multiple publication cuts for the same observation database"
+      found := some current
+    if current.head.revision ≤ basis.revision then break
+    let previous ← Persistence.Store.readPublication current current.head.revision
+    current := {current with head := previous.parent}
+  require (current.head == basis) "receipt database left its frozen publication history"
+  let some cut := found | throw (IO.userError "observation database has no publication in the hook receipt")
+  return cut
+
+/-- Count recent observations at the exact authorized source cuts in stdout's
+receipt, including probes where the other project advanced concurrently. -/
+private def auditSharedCuts (trial run : FilePath) : IO Unit := do
+  let report ← readJson (run / "result.json")
+  let primary ← DB.PageMap.pin (trial / "work.egg")
+  let companion ← DB.PageMap.pin (run / "companion" / "work.egg")
+  let primaryBasis ← IO.ofExcept (report.getObjValAs? DB.PageMap.Head "primary")
+  let companionBasis ← IO.ofExcept (report.getObjValAs? DB.PageMap.Head "companion")
+  let reads ← IO.ofExcept (report.getObjValAs? (Array Json) "reads")
+  let writes ← IO.ofExcept (report.getObjValAs? (Array Json) "writes")
+  let mut audited := #[]
+  for cell in ← run.readDir do
+    unless cell.fileName.startsWith "read-" do continue
+    let saved ← readJson (cell.path / "result.json")
+    let .ok number := saved.getObjValAs? Nat "observation" | continue
+    require (reads.contains saved) "observation was not part of the recorded probe set"
+    let (db,writer,input,relative) ← if number == 0 then
+        let seed := run / "companion" / "seed"
+        pure (companionBasis.identity,seed,seed,"CompanionInitial.cpp")
+      else do
+        let useId := toJson s!"traffic-{number}"
+        let #[write] := writes.filter (fun row => row.getObjValD "use" == useId)
+          | throw (IO.userError "ambiguous observed operation")
+        let db ← IO.ofExcept (write.getObjValAs? String "database")
+        let writer := run / s!"writer-{(number-1)%6}"
+        pure (db,writer,writer / s!"observation-{number}",continuousFile number)
+    let allowed ← IO.ofExcept (saved.getObjValAs? (Array String) "allowedDatabases")
+    require (allowed.contains db && !allowed.isEmpty) "probe's observation database was not authorized"
+    let (latest,basis) ← if db == primaryBasis.identity then pure (primary,primaryBasis)
+      else if db == companionBasis.identity then pure (companion,companionBasis)
+      else throw (IO.userError "foreign observation database")
+    let reply ← readJson (cell.path / "UserPromptSubmit.json")
+    let body := context reply
+    let session ← IO.ofExcept (saved.getObjValAs? String "session")
+    let turn ← IO.ofExcept (saved.getObjValAs? String "turn")
+    let trace ← checkedTrace (run / "reader") session reply none turn
+    let roots ← IO.ofExcept (trace.getObjValAs? (Array String) "sourcePublications")
+    require (saved.getObjValD "bodySha256" == toJson (Sha256.hex body.toUTF8) &&
+      saved.getObjValD "sourcePublications" == toJson roots) "probe summary differs from the actual hook reply"
+    let snapshot ← receiptCut latest basis roots
+    let (tool,occurrence) ← recordedObservation input
+    let work := Plugin.canonicalToolWork tool
+    let payload ← IO.ofExcept (Json.parse tool.response >>= (·.getObjValAs? String "output"))
+    let bytes := payload.toUTF8
+    let file : File := ⟨relative,OriginalEvidence.fingerprint bytes,bytes.size⟩
+    let image ← OriginalEvidence.load writer file
+    let accepts := fun (doc : Document) => doc.workText == some work &&
+      doc.source == some tool.response && doc.occurrences.contains occurrence
+    let seen ← observedRows snapshot image occurrence accepts body
+    let claimed ← IO.ofExcept ((saved.getObjValD "coverage").getObjValAs? Nat "verifiedRows")
+    require (seen.getD 0 == claimed) "final database and exact receipt cut give different original coverage"
+    audited := audited.push (Json.mkObj [("observation",toJson number),("database",toJson db),
+      ("revision",toJson snapshot.head.revision),("root",toJson (snapshot.head.root.map (·.checksum))),
+      ("originalPresent",toJson seen.isSome),("verifiedRows",toJson (seen.getD 0))])
+  require (audited.size == (reads.filter (fun row => row.getObjValD "observation" != Json.null)).size)
+    "some recorded observation probes were missing"
+  IO.println (toJson audited).compress
 
 /-- Verify that the original was present in the queried cut and absent from
 the exact prepared cut supplied by the provider. A sampling timestamp alone
@@ -1423,6 +1504,8 @@ def main (args : List String) : IO Unit := do
     return ← continuous trial workspace manifest installation digest rounds gap output (probeDurable := true)
   if let ["audit-durable-probe-cuts",trial,output] := args then
     return ← auditDurableCuts (.mk trial) (.mk output)
+  if let ["audit-shared-probe-cuts",trial,output] := args then
+    return ← auditSharedCuts (.mk trial) (.mk output)
   if let ["audit-recent-packet-loads",output] := args then
     return ← auditRecentPacketLoads (.mk output)
   if let [mode,trial,workspace,manifest,installation,digest,rounds,gap,output] := args then
