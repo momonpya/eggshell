@@ -859,6 +859,7 @@ private def waitForSlot (atMs : Nat) : IO Unit := do
 private structure StreamPost where
   writer : TrafficWriter
   database : String
+  number : Nat
   planned : Nat
   submitted : Nat
 
@@ -915,18 +916,21 @@ private def observeStream (snapshot : DB.PageMap.Snapshot) (target : Plugin.Inde
     IO.sleep 250
   return writes
 
-/-- Schedule just after a durable observation. The end-of-run audit also
-checks the actual query's source and prepared revisions. -/
+/-- Use the newest durable observation when the reader becomes free. Reserve
+enough distinct observations for the remaining probes. Preparation status is
+not part of target selection. -/
 private def awaitStreamWrite (posts : IO.Ref (Array StreamPost)) (observations : IO.Ref StreamObservations)
-    (number : Nat) : IO Unit := do
+    (first last : Nat) : IO Nat := do
   let untilMs := (← IO.monoMsNow)+6000
-  let useId := s!"traffic-{number}"
   while (← IO.monoMsNow) < untilMs do
-    let post := (← posts.get).find? (·.writer.tool.useId == useId)
     let observed ← observations.get
-    if post.any (fun submitted => observed.contains submitted.writer.occurrence) then return
+    let newest := (← posts.get).foldl (fun newest post =>
+      if first ≤ post.number && post.number ≤ last && observed.contains post.writer.occurrence then
+        max newest post.number
+      else newest) 0
+    if newest > 0 then return newest
     IO.sleep 50
-  throw (IO.userError s!"no durable observation for scheduled probe {number}")
+  throw (IO.userError s!"no durable observation for scheduled probe in {first}–{last}")
 
 private def continuousFile (number : Nat) : String := s!"Continuous{number}.cpp"
 
@@ -944,7 +948,7 @@ private def streamWriter (root : FilePath) (process : IO.Process.SpawnArgs) (ses
     let writer ← captureTraffic process root cell session s!"traffic-{number}" (continuousFile number)
       (continuousParts number) s!"    return {7100+number};"
     let submitted ← IO.monoMsNow
-    posts.modify (·.push ⟨writer,database,planned,submitted⟩)
+    posts.modify (·.push ⟨writer,database,number,planned,submitted⟩)
     discard <| writer.post
 
 private structure StreamRead where
@@ -977,6 +981,7 @@ private def streamReader (root privateDir : FilePath) (process : IO.Process.Spaw
   let continued := lane < 2
   let session := s!"continuous-reader-{lane}"
   let mut reads := #[]
+  let mut lastProbe := 0
   for round in [:rounds/2] do
     waitForSlot (start+(2*round)*gap)
     let cell := root / s!"read-{lane}-{round}"
@@ -991,16 +996,18 @@ private def streamReader (root privateDir : FilePath) (process : IO.Process.Spaw
     if compacted then discard <| call "PostCompact" []
     let topic := (lane+round)%questions.size
     let prior := 6*(2*round-2)
-    let observation := if seed.isSome then
-        if lane == 3 then some (if round == 0 then 0 else prior+4)
-        else if lane == 1 && round%2 == 1 then some (prior+4)
-        else if lane == 2 && round > 0 then some (prior+1)
-        else none
-      else if lane == 3 && round > 0 then some (if live.isSome then 12*round else prior+1)
-      else none
-    if let some observer := live then
-      if let some number := observation then
-        awaitStreamWrite posts observer number
+    let observation ← if let some observer := live then
+        if lane == 3 && round > 0 then
+          let remaining := rounds/2-(round+1)
+          some <$> awaitStreamWrite posts observer (max (12*round) (lastProbe+1)) (6*rounds-remaining)
+        else pure none
+      else if seed.isSome then
+        pure (if lane == 3 then some (if round == 0 then 0 else prior+4)
+          else if lane == 1 && round%2 == 1 then some (prior+4)
+          else if lane == 2 && round > 0 then some (prior+1)
+          else none)
+      else pure (if lane == 3 && round > 0 then some (prior+1) else none)
+    lastProbe := observation.getD lastProbe
     let prompt := match observation with
       | some 0 => (seed.map TrafficWriter.query).getD questions[topic]!.2
       | some number =>
@@ -1224,6 +1231,51 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
     return endpoint
   Plugin.Daemon.awaitStopped endpoint
 
+/-- Verify that the original was present in the queried cut and absent from
+the exact prepared cut supplied by the provider. A sampling timestamp alone
+does not establish absence from a publication. -/
+private def auditDurableCuts (trial run : FilePath) : IO Unit := do
+  let report ← readJson (run / "result.json")
+  let extent ← DB.PageMap.pin (trial / "work.egg")
+  let requests ← IO.ofExcept (report.getObjValAs? (Array Json) "reads")
+  let mut checked := #[]
+  for request in requests do
+    let .ok number := request.getObjValAs? Nat "observation" | continue
+    let #[view] ← IO.ofExcept (request.getObjValAs? (Array Json) "keyedViews") |
+      throw (IO.userError "durable probe must have one source view")
+    let delta := view.getObjValD "publicationDelta"
+    if delta == Json.null then continue
+    let basis ← IO.ofExcept (delta.getObjValAs? DB.PageMap.Head "preparedSource")
+    let cut ← IO.ofExcept (delta.getObjValAs? DB.PageMap.Head "source")
+    let readView := view.getObjValD "readView"
+    require (readView.getObjValD "numerical" == toJson true &&
+      readView.getObjValD "selectedRevision" == toJson basis.revision &&
+      readView.getObjValD "sourceRevision" == toJson cut.revision) "inconsistent numerical receipt"
+    let some old ← DB.PageMap.HistoryReader.make? extent basis |
+      throw (IO.userError "prepared probe head is unavailable")
+    let some requested ← DB.PageMap.HistoryReader.make? extent cut |
+      throw (IO.userError "requested probe head is unavailable")
+    let some change ← SourceDelta.read? requested.snapshot basis |
+      throw (IO.userError "unverified probe lineage")
+    let call ← readJson (run / s!"writer-{(number-1)%6}" / s!"observation-{number}" / "PostToolUse.input.json")
+    let text := fun name => IO.ofExcept (call.getObjValAs? String name)
+    let tool : Plugin.ToolEvent := {
+      name := ← text "tool_name", useId := ← text "tool_use_id",
+      input := (call.getObjValD "tool_input").compress, response := (call.getObjValD "tool_response").compress }
+    let occurrence : Occurrence := ⟨← text "session_id",← text "turn_id",tool.useId⟩
+    let work := Plugin.canonicalToolWork tool
+    let reader ← Persistence.Store.NodeReader.new requested.snapshot
+    let mut originals := #[]
+    for candidate in ← SourceDelta.documents requested.snapshot change.owners do
+      let doc ← Build.document reader candidate.owner
+      if doc.occurrences.contains occurrence && doc.workText == some work && doc.source == some tool.response then
+        if (← old.snapshot.get (Persistence.Store.key "candidate" candidate.owner)).isNone then
+          originals := originals.push candidate.owner
+    checked := checked.push (Json.mkObj [("number",toJson number),("basis",toJson basis.revision),
+      ("source",toJson cut.revision),("newOwners",toJson originals),
+      ("rows",request.getObjValD "coverage" |>.getObjValD "verifiedRows")])
+  IO.println (toJson checked).compress
+
 private def copyDirectory (source destination : FilePath) : IO Unit := do
   let options := if System.Platform.isOSX then #["-cR"] else #["-R"]
   let copy ← IO.Process.output {cmd := "cp", args := options ++ #[source.toString,destination.toString]}
@@ -1312,6 +1364,8 @@ def main (args : List String) : IO Unit := do
   if let ["stored-continuous-durable-probes",trial,workspace,manifest,installation,digest,rounds,gap,output] := args then
     require (!interrupted && paraphrases.isNone) "durable probes require frozen original prompts"
     return ← continuous trial workspace manifest installation digest rounds gap output (probeDurable := true)
+  if let ["audit-durable-probe-cuts",trial,output] := args then
+    return ← auditDurableCuts (.mk trial) (.mk output)
   if let [mode,trial,workspace,manifest,installation,digest,rounds,gap,output] := args then
     if mode == "stored-continuous-projects" || mode == "stored-continuous-projects-lifecycle" then
       require (!interrupted && paraphrases.isNone) "continuous projects require frozen original prompts"
