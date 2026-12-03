@@ -2,6 +2,12 @@
 
 ## 現在地
 
+### 10人チームの常用判定（2026-12-04）
+
+**本番投入の条件は未達。** 単一Macで10クライアント（書き手6・読み手4）をLLVMと合成の2 DBに約96秒接続した隔離版では、フック24/24件が意味検索を完了し、p95 10.811秒・最長11.275秒。必要原文は各フックの本文で64/64件、保存72/72件が耐久化して索引に反映され、誤ったDBへの保存と許可外配送は0件だった。別の固定seedでは新しい候補でも14/16件で、題材1の必要原文が2件欠けた。[10クライアントの実測](https://github.com/momonpya/eggshell/blob/fb12998ec34d01d63d27fce64bf422a50eb11d8a/docs/candidates/published-observed-line-bindings/observed-record-terminators.json) [別seedの原文照合](https://github.com/momonpya/eggshell/blob/e170440d33d3e623df95ca5ef45e4f06d19de9d0/docs/candidates/published-observed-line-bindings/observed-multiline-definition-entries.json)
+
+候補の出版サービスはloopbackで待ち受ける。チーム試験には、別端末から指定したプロジェクトDBへ保存・照会できる認証付き経路が必要。10人以上・複数端末・複数実プロジェクトで一勤務日、保存と新規・再開チャットを混ぜて判定する。接続やサービスの再開も含め、受領済み原文の消失と許可外配送が0件、索引の未反映が蓄積せず、フックp99が30秒未満で必要原文の98%以上が期限内の実本文に届くことを確認する。回答の両周で総トークンと品質を照合する採用試験も残る。[出版サービスの待ち受け](https://github.com/momonpya/eggshell/blob/e170440d33d3e623df95ca5ef45e4f06d19de9d0/Eggshell/PublicationService.lean#L306-L320)
+
 ### ローカル判断器で消費の辺を再採点した結果（2026-12-01）
 
 候補の実装、Leanの試験器、実際の配送本文をコミット [8023a881](https://github.com/momonpya/eggshell/tree/8023a88169b22121e9c2b6d236c0a6bb026fe8b6) に保存した。空のプロジェクトから作った同一のseedで、遮断と再開のどちらの計測記録が必要かを別々の新規チャットで尋ねた。関連する過去の操作を起点に含めると、実フックで消費の辺2本が候補に入った。日本語対応のLaya Multilingualによる関係の再採点は158・162 ms。モデルありとグラフだけの配送本文は2問ともバイト一致し、必要な番号と反対の操作の番号が両方とも届いた。必要な番号だけが届いたのは0/2。LLVMの回答品質と総トークン削減率は未測定。通常の配送への採用は見送った。[実験条件・保存とwarmの不具合・配送記録](https://github.com/momonpya/eggshell/blob/8023a88169b22121e9c2b6d236c0a6bb026fe8b6/docs/candidates/synapse-decision/README.md)
