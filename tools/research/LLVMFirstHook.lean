@@ -1228,6 +1228,77 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
     return endpoint
   Plugin.Daemon.awaitStopped endpoint
 
+/-- Run the frozen questions twice on the exact same publication. Each chat
+gets two different questions so the second wave exercises prior delivery. -/
+private def storedTurnPairs (trial workspace manifest prefixPath digest output : String) : IO Unit := do
+  let t ← IO.FS.realPath (.mk trial)
+  let db := t / "work.egg"
+  let snapshot ← DB.PageMap.pin db
+  let frozen ← readJson (.mk manifest)
+  let audit ← storedAudit frozen
+  require (audit.getObjValD "head" == toJson snapshot.head) "different frozen publication"
+  checkWarm t db snapshot
+  let topics ← IO.ofExcept (audit.getObjValAs? (Array Json) "topics")
+  let hashes ← IO.ofExcept (frozen.getObjValAs? (Array String) "followupPromptSha256")
+  let queries ← (Array.range 3).mapM fun i => do
+    let number := i+1
+    let prompt ← IO.FS.readFile (t / "questions" / s!"{number}.txt")
+    require (hashes[i]? == some (Sha256.hex prompt.toUTF8)) "different frozen question"
+    let #[topic] := topics.filter (fun row => row.getObjValD "topic" == toJson number) |
+      throw (IO.userError "missing or ambiguous frozen question")
+    pure (topic,prompt)
+  let installation ← IO.FS.realPath (.mk prefixPath)
+  let exe := installation / "libexec/eggshell"
+  require ((← ArtifactHash.hex exe) == digest) "different native runtime"
+  let root := FilePath.mk output
+  IO.FS.createDir root
+  let privateDir := root / "reader"
+  let process ← hookProcess root exe installation privateDir db workspace
+  let (documents,reads) ← loadEvidence snapshot
+  let endpoint ← withPrimedModel process installation privateDir fun endpoint pid => do
+    try
+      let lanes ← (Array.range 3).mapM fun i => do
+        let cell := root / s!"session-{i}"
+        IO.FS.createDir cell
+        let session := s!"turn-pair-{i}"
+        discard <| nativeHook process workspace session cell "SessionStart" []
+        pure session
+      let mut earlier : Array (Array String) := #[#[],#[],#[]]
+      let mut results := #[]
+      for round in [:2] do
+        let turn := s!"turn-{round}"
+        let tasks ← lanes.zipIdx.mapM fun (session,i) => do
+          let cell := root / s!"read-{i}-{round}"
+          IO.FS.createDir cell
+          let call := fun event fields => nativeHook process workspace session cell event fields turn
+          let (topic,prompt) := queries[(i+round)%queries.size]!
+          IO.asTask (do
+            let (reply,ms) ← call "UserPromptSubmit" [("prompt",toJson prompt)]
+            discard <| call "Stop" []
+            if round == 1 then discard <| call "SessionEnd" []
+            return (topic,reply,ms)) .dedicated
+        let replies ← tasks.mapM fun task => do IO.ofExcept (← IO.wait task)
+        for ((topic,reply,ms),i) in replies.zipIdx do
+          let trace ← checkedTrace privateDir lanes[i]! reply (some snapshot.head.identity) turn
+          let source := snapshot.head.root.map (·.checksum)
+          require (trace.getObjValD "sourcePublications" == toJson source.toArray) "different reply publication"
+          let body := context reply
+          let (coverage,visible,_) ← streamCoverage (.mk workspace) snapshot topic documents reads earlier[i]! body
+          earlier := earlier.modify i (·.push body)
+          results := results.push (Json.mkObj [
+            ("lane",toJson i),("round",toJson round),("topic",topic.getObjValD "topic"),
+            ("semantic",trace.getObjValD "semantic"),("elapsedMs",toJson ms),
+            ("coverage",coverage),("visibleCoverage",visible),("bodyBytes",toJson body.utf8ByteSize),
+            ("bodySha256",toJson (Sha256.hex body.toUTF8))])
+      require ((← DB.PageMap.pin db).head == snapshot.head) "read-only wave altered the original publication"
+      require ((← residentModel endpoint) == pid) "encoder changed during the measured turns"
+      let report := Json.mkObj [("runtimeSha256",toJson digest),("source",toJson snapshot.head),
+        ("questionSha256s",toJson hashes),("results",toJson results)]
+      IO.FS.writeFile (root / "result.json") report.compress
+    finally shutdown process
+    return endpoint
+  Plugin.Daemon.awaitStopped endpoint
+
 private def recordedObservation (cell : FilePath) : IO (Plugin.ToolEvent × Occurrence) := do
   let call ← readJson (cell / "PostToolUse.input.json")
   let text := fun name => IO.ofExcept (call.getObjValAs? String name)
@@ -1499,6 +1570,9 @@ def main (args : List String) : IO Unit := do
   if let ["stored-continuous-traffic",trial,workspace,manifest,installation,digest,rounds,gap,output] := args then
     require (!interrupted && paraphrases.isNone) "continuous traffic requires frozen original prompts"
     return ← continuous trial workspace manifest installation digest rounds gap output
+  if let ["stored-turn-pairs",trial,workspace,manifest,installation,digest,output] := args then
+    require (!interrupted && paraphrases.isNone) "paired turns require frozen original prompts"
+    return ← storedTurnPairs trial workspace manifest installation digest output
   if let ["stored-continuous-durable-probes",trial,workspace,manifest,installation,digest,rounds,gap,output] := args then
     require (!interrupted && paraphrases.isNone) "durable probes require frozen original prompts"
     return ← continuous trial workspace manifest installation digest rounds gap output (probeDurable := true)

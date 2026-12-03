@@ -1,0 +1,284 @@
+{
+  "frozen": {
+    "revision": 145,
+    "root": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+    "manifestSha256": "1f3a17944086d8a24a0867ac065a454ec767260db9b06a3a2600036e4b132bd9",
+    "questionSha256s": [
+      "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147"
+    ]
+  },
+  "runtimeSha256": "bb7e25528cb996566ff2a842e06e55a39c9fc23c23348bff4640b1436337cbaf",
+  "harnessSha256": "c06d047ee62bfab7ef210896fca308e5921a900da5697af7daa9f434fc2fe0f7",
+  "answeringModelCalls": 0,
+  "scope": {
+    "hosts": 1,
+    "databases": 1,
+    "parallelChats": 3,
+    "turnsPerChat": 2,
+    "mutatingTraffic": false
+  },
+  "chronology": [
+    "control-1",
+    "per-turn-1",
+    "per-turn-2",
+    "control-2"
+  ],
+  "firstTurn": {
+    "sameHashes": true,
+    "earlier": {
+      "topicOrder": [
+        1,
+        2,
+        3
+      ],
+      "bodySha256": [
+        "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+        "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+        "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a"
+      ],
+      "bodyBytes": [
+        99044,
+        119911,
+        119936
+      ],
+      "delivered": [
+        5,
+        7,
+        7
+      ],
+      "eligible": [
+        5,
+        7,
+        7
+      ],
+      "visible": [
+        5,
+        7,
+        7
+      ],
+      "elapsedMs": [
+        7138,
+        7714,
+        8351
+      ]
+    },
+    "durationByArm": [
+      [
+        7138,
+        7714,
+        8351
+      ],
+      [
+        7162,
+        7457,
+        8106
+      ],
+      [
+        7200,
+        7513,
+        8106
+      ],
+      [
+        6993,
+        7457,
+        8246
+      ]
+    ]
+  },
+  "secondTurn": {
+    "control1": {
+      "topicOrder": [
+        1,
+        2,
+        3
+      ],
+      "bodySha256": [
+        "c379e12a807787baa55948a7bd347520bdbaea06cc23786d51829a4f3b4036d7",
+        "635b20e61ca39427c2f37278119a80d40e205ad34effc71bd29c5d377f5bc195",
+        "9deddc02b66629f7efebff88f09a1f1bd48d767fbda83d270ae99c2ad91c9379"
+      ],
+      "bodyBytes": [
+        69233,
+        98525,
+        37785
+      ],
+      "delivered": [
+        4,
+        3,
+        3
+      ],
+      "eligible": [
+        5,
+        7,
+        7
+      ],
+      "visible": [
+        5,
+        7,
+        7
+      ],
+      "elapsedMs": [
+        6251,
+        6556,
+        6915
+      ]
+    },
+    "candidate1": {
+      "topicOrder": [
+        1,
+        2,
+        3
+      ],
+      "bodySha256": [
+        "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+        "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+        "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a"
+      ],
+      "bodyBytes": [
+        99044,
+        119911,
+        119936
+      ],
+      "delivered": [
+        5,
+        7,
+        7
+      ],
+      "eligible": [
+        5,
+        7,
+        7
+      ],
+      "visible": [
+        5,
+        7,
+        7
+      ],
+      "elapsedMs": [
+        6083,
+        6582,
+        7250
+      ]
+    },
+    "candidate2": {
+      "topicOrder": [
+        1,
+        2,
+        3
+      ],
+      "bodySha256": [
+        "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+        "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+        "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a"
+      ],
+      "bodyBytes": [
+        99044,
+        119911,
+        119936
+      ],
+      "delivered": [
+        5,
+        7,
+        7
+      ],
+      "eligible": [
+        5,
+        7,
+        7
+      ],
+      "visible": [
+        5,
+        7,
+        7
+      ],
+      "elapsedMs": [
+        6169,
+        6489,
+        7213
+      ]
+    },
+    "control2": {
+      "topicOrder": [
+        1,
+        2,
+        3
+      ],
+      "bodySha256": [
+        "c379e12a807787baa55948a7bd347520bdbaea06cc23786d51829a4f3b4036d7",
+        "635b20e61ca39427c2f37278119a80d40e205ad34effc71bd29c5d377f5bc195",
+        "9deddc02b66629f7efebff88f09a1f1bd48d767fbda83d270ae99c2ad91c9379"
+      ],
+      "bodyBytes": [
+        69233,
+        98525,
+        37785
+      ],
+      "delivered": [
+        4,
+        3,
+        3
+      ],
+      "eligible": [
+        5,
+        7,
+        7
+      ],
+      "visible": [
+        5,
+        7,
+        7
+      ],
+      "elapsedMs": [
+        6274,
+        6520,
+        6658
+      ]
+    },
+    "controlTotal": {
+      "delivered": 20,
+      "eligible": 38,
+      "actualBodyBytes": 411086,
+      "maxHookMs": 6915
+    },
+    "candidateTotal": {
+      "delivered": 38,
+      "eligible": 38,
+      "actualBodyBytes": 677782,
+      "maxHookMs": 7250
+    },
+    "candidateBodiesEqualNewChatBodies": true,
+    "fullPriorContextAssumedInVisibleCounts": true
+  },
+  "checks": {
+    "contractAudit": true,
+    "proof": "Eggshell.Plugin.per_turn_claims_are_native",
+    "bodiesSha256Verified": 24,
+    "sourceHeadsUnchanged": true
+  },
+  "guard": {
+    "peakKiB": 2085200,
+    "maxPressure": 1,
+    "reason": "",
+    "code": 0,
+    "signal": null
+  },
+  "earlierAttemptsStoppedAtDiskFloor": [
+    {
+      "peakKiB": 174704,
+      "maxPressure": 1,
+      "reason": "disk headroom",
+      "code": null,
+      "signal": "SIGTERM"
+    },
+    {
+      "peakKiB": 2009072,
+      "maxPressure": 1,
+      "reason": "disk headroom",
+      "code": null,
+      "signal": "SIGTERM"
+    }
+  ],
+  "adoption": "Isolated opt-in. Elapsed times, delivered originals and UTF-8 bytes measured. Combined input and output tokens and answer quality unmeasured."
+}

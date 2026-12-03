@@ -702,12 +702,23 @@ def sessionStart (input : Json) : IO String := do
   return systemMessage (s!"Eggshell session hook connected: memory {mode}, profile {state.profile}. " ++
     "Use !egg doctor to check setup; !egg graph shows context actually delivered.")
 
+/-- In the per-turn trial, previous advisory output is not a claim against
+this question. Native tool results remain in their own history scope. -/
+def promptClaims (perTurn : Bool) (delivered : List String) : List String :=
+  if perTurn then delivered.filter (·.startsWith "h:")
+  else delivered.filter (fun key => !key.startsWith "d:")
+
+theorem per_turn_claims_are_native (delivered : List String) (key : String) :
+    key ∈ promptClaims true delivered ↔ key ∈ delivered ∧ key.startsWith "h:" = true := by
+  simp [promptClaims]
+
 def userPromptSubmit (input : Json) : IO String := do
   let session ← IO.ofExcept (requiredString input "session_id")
   let turn ← IO.ofExcept (requiredString input "turn_id")
   let cwd := System.FilePath.mk (← IO.ofExcept (requiredString input "cwd"))
   let prompt ← IO.ofExcept (requiredString input "prompt")
   let some config ← configFromHook input cwd | return emptyHook
+  let perTurn := (← IO.getEnv "EGGSHELL_STUDY_PER_TURN_EVIDENCE") == some "1"
   let prepared ← withHookSession input session fun files => do
     let mut state := (← readState? files).getD (defaultState config)
     if !state.enabled then return none
@@ -724,7 +735,7 @@ def userPromptSubmit (input : Json) : IO String := do
     state := { state with
       epoch := state.epoch + 1
       offers := []
-      deliveredGraphs := state.deliveredGraphs.filter (fun key => !key.startsWith "d:"),
+      deliveredGraphs := promptClaims perTurn state.deliveredGraphs,
       nextProfile := none, nextProjection := none }
     writeJson files.state state
     writeJson files.pending pending
