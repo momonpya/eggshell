@@ -1,0 +1,229 @@
+{
+  "baselineCommit": "4e0d939798f057b5a2975d94d0e18433db01d903",
+  "candidateCommit": "4f13999a4ece172090822a9915a63dcc8eb844ad",
+  "harnessSha256": "d790c84222760e5cbe14a60365e64bde1493fa168298ba97150ad1be5a5f2b11",
+  "baselineBinarySha256": "b847bdfb47fd68c9264a313e0d8d06b58a579681949faeb61b59eb8a2e8090e9",
+  "candidateBinarySha256": "25ed40c7cbebff517cd6e66bbd41efc82b405669cde6654cbb1c746a6b47559c",
+  "sourceRevision": 145,
+  "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+  "concurrentReaders": 6,
+  "answeringModelCalls": 0,
+  "check": {
+    "nativeBodyPairsEqual": 12,
+    "sourceHeadUnchanged": true,
+    "contractAudit": true,
+    "nativeEqualityTests": true,
+    "proof": "RangeLocators.remaining_indexed_exact",
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "guard": {
+      "peakKiB": 3252368,
+      "maxPressure": 1,
+      "reason": "",
+      "code": 0,
+      "signal": null
+    }
+  },
+  "pairs": [
+    {
+      "order": [
+        "control",
+        "candidate"
+      ],
+      "control": {
+        "medianMs": 9842,
+        "maxMs": 10687,
+        "originals": 38,
+        "samples": [
+          {
+            "client": 0,
+            "topic": 1,
+            "elapsedMs": 9701,
+            "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357"
+          },
+          {
+            "client": 1,
+            "topic": 2,
+            "elapsedMs": 9815,
+            "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8"
+          },
+          {
+            "client": 2,
+            "topic": 3,
+            "elapsedMs": 10687,
+            "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a"
+          },
+          {
+            "client": 3,
+            "topic": 1,
+            "elapsedMs": 9651,
+            "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357"
+          },
+          {
+            "client": 4,
+            "topic": 2,
+            "elapsedMs": 9869,
+            "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8"
+          },
+          {
+            "client": 5,
+            "topic": 3,
+            "elapsedMs": 10528,
+            "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a"
+          }
+        ]
+      },
+      "candidate": {
+        "medianMs": 9823,
+        "maxMs": 10771,
+        "originals": 38,
+        "samples": [
+          {
+            "client": 0,
+            "topic": 1,
+            "elapsedMs": 9452,
+            "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357"
+          },
+          {
+            "client": 1,
+            "topic": 2,
+            "elapsedMs": 9739,
+            "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8"
+          },
+          {
+            "client": 2,
+            "topic": 3,
+            "elapsedMs": 10771,
+            "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a"
+          },
+          {
+            "client": 3,
+            "topic": 1,
+            "elapsedMs": 9222,
+            "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357"
+          },
+          {
+            "client": 4,
+            "topic": 2,
+            "elapsedMs": 9907,
+            "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8"
+          },
+          {
+            "client": 5,
+            "topic": 3,
+            "elapsedMs": 10466,
+            "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a"
+          }
+        ]
+      }
+    },
+    {
+      "order": [
+        "candidate",
+        "control"
+      ],
+      "control": {
+        "medianMs": 9737.5,
+        "maxMs": 10453,
+        "originals": 38,
+        "samples": [
+          {
+            "client": 0,
+            "topic": 1,
+            "elapsedMs": 8948,
+            "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357"
+          },
+          {
+            "client": 1,
+            "topic": 2,
+            "elapsedMs": 9731,
+            "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8"
+          },
+          {
+            "client": 2,
+            "topic": 3,
+            "elapsedMs": 10294,
+            "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a"
+          },
+          {
+            "client": 3,
+            "topic": 1,
+            "elapsedMs": 9242,
+            "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357"
+          },
+          {
+            "client": 4,
+            "topic": 2,
+            "elapsedMs": 9744,
+            "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8"
+          },
+          {
+            "client": 5,
+            "topic": 3,
+            "elapsedMs": 10453,
+            "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a"
+          }
+        ]
+      },
+      "candidate": {
+        "medianMs": 10316,
+        "maxMs": 11181,
+        "originals": 38,
+        "samples": [
+          {
+            "client": 0,
+            "topic": 1,
+            "elapsedMs": 9332,
+            "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357"
+          },
+          {
+            "client": 1,
+            "topic": 2,
+            "elapsedMs": 10228,
+            "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8"
+          },
+          {
+            "client": 2,
+            "topic": 3,
+            "elapsedMs": 11181,
+            "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a"
+          },
+          {
+            "client": 3,
+            "topic": 1,
+            "elapsedMs": 9460,
+            "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357"
+          },
+          {
+            "client": 4,
+            "topic": 2,
+            "elapsedMs": 10404,
+            "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8"
+          },
+          {
+            "client": 5,
+            "topic": 3,
+            "elapsedMs": 11077,
+            "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a"
+          }
+        ]
+      }
+    }
+  ],
+  "renderingProfile": {
+    "separateControlRun": true,
+    "target": "topic 3 after canonical source receipt",
+    "periodMs": 5,
+    "requestedDurationMs": 1000,
+    "renderAutomaticSamples": 107,
+    "ownerContextLevelsSamples": 39,
+    "queryLiteralFocusSamples": 26,
+    "supportContextPlanSamples": 27,
+    "note": "Single stack sample during the early renderer. Named children are not a whole-hook percentage. Focus repeatedly tokenizes original windows.",
+    "observedHookMs": 8901
+  },
+  "decision": "No reproducible reduction in full hook latency. Keep the ordinary implementation on the shared observation branch."
+}
