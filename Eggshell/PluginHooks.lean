@@ -255,6 +255,18 @@ def indexDrainDirectory : IO System.FilePath := do
   Persistence.privateDirectory root
   DB.Sidecar.childDirectory root "index-drain"
 
+def indexDrainName (database : String) (storage : DB.Sidecar.Storage) : String :=
+  (match storage with | .database => "project-" | .user => "private-") ++ database
+
+theorem index_drain_storage_disjoint (database : String) :
+    indexDrainName database .database ≠ indexDrainName database .user := by
+  intro equal
+  have first := congrArg (fun name : String => name.toList.take 3) equal
+  simp only [indexDrainName, String.toList_append] at first
+  rw [List.take_append_of_le_length (by decide : 3 ≤ ("project-" : String).toList.length),
+      List.take_append_of_le_length (by decide : 3 ≤ ("private-" : String).toList.length)] at first
+  exact (by decide : ("project-" : String).toList.take 3 ≠ ("private-" : String).toList.take 3) first
+
 /-- Admission belongs to background preparation. A busy project does not
 prevent another chat from preparing a different project. Two installation
 permits bound resident index heaps, including while a worker is reaped. -/
@@ -280,9 +292,9 @@ def publisherOwns (snapshot : DB.PageMap.Snapshot) : IO Bool := do
   FileSystem.unlockRead owner
   return false
 
-/-- A fresh publication with a local shared target and a live publisher can
-give its writer one drain window. An old ticket or a released writer lease
-allows private recovery, and a private ticket is handled by its own lane. -/
+/-- A live publisher with recent preparation keeps serving the shared lane
+even with older tickets queued. When progress expires, the reader can use
+its own lane. A released publisher lease permits immediate recovery. -/
 def sharedPreparationInProgress (snapshot : DB.PageMap.Snapshot) (target : IndexTarget) : IO Bool := do
   if target.storage != .user then return false
   let _ :: "search-provider" :: _ := target.command | return false
@@ -290,9 +302,13 @@ def sharedPreparationInProgress (snapshot : DB.PageMap.Snapshot) (target : Index
   let reference := (← indexRegistry) / (shared.key ++ ".json")
   let some metadata ← FileSystem.regularMetadata? (snapshot.directory / "head") | return false
   let now ← ObservationAge.now
-  unless recentIndexWork now metadata.modified && (← reference.pathExists) do return false
+  unless ← reference.pathExists do return false
   unless (← readBoundedJson reference 65536 : IndexTarget) == shared do return false
   unless ← publisherOwns snapshot do return false
+  let checkpoint ← Warm.checkpointPath shared snapshot
+  if let some ready ← FileSystem.regularMetadata? checkpoint then
+    if recentIndexWork now ready.modified then return true
+  unless recentIndexWork now metadata.modified do return false
   let directory ← shared.indexes snapshot
   if !(← directory.pathExists) then return true
   for entry in ← directory.readDir do
@@ -303,7 +319,7 @@ def sharedPreparationInProgress (snapshot : DB.PageMap.Snapshot) (target : Index
 
 def drainIndexSnapshot (directory : System.FilePath) (worker : String) (deadline : Nat)
     (target : IndexTarget) (snapshot : DB.PageMap.Snapshot) : IO Unit := do
-  discard <| withIndexDrainClaim (directory / snapshot.head.identity) do
+  discard <| withIndexDrainClaim (directory / indexDrainName snapshot.head.identity target.storage) do
     let lane ← target.indexes snapshot
     let entries ← if ← lane.pathExists then lane.readDir else pure #[]
     let entries := (entries.toList.filter (·.fileName.endsWith ".json"))
@@ -338,14 +354,16 @@ def drainIndexTarget (directory : System.FilePath) (session : String) (deadline 
         return
   drainIndexSnapshot directory session deadline target snapshot
 
-def drainRegisteredIndexes (directory : System.FilePath) (session : String) (deadline : Nat) : IO Unit := do
-  let (shared, readers) := (← registeredIndexTargets).partition (fun entry => entry.2.storage == .database)
+def drainRegisteredIndexes (directory : System.FilePath) (session : String) (deadline : Nat)
+    (targets : List (System.FilePath × IndexTarget)) : IO Unit := do
+  let (shared, readers) := targets.partition (fun entry => entry.2.storage == .database)
   for (reference, target) in shared ++ readers do
     if (← IO.monoMsNow) ≥ deadline then return
     try drainIndexTarget directory session deadline reference target
     catch error => IO.eprintln s!"Eggshell retained DB index work: {error}"
 
-def drainSynapticTargets (directory : System.FilePath) (session : String) (deadline : Nat) : IO Unit := do
+def drainSynapticTargets (directory : System.FilePath) (session : String) (deadline : Nat)
+    (projectIndexes : Std.HashSet DB.Sidecar.Owner) : IO Unit := do
   for (reference, target) in ← Synapses.Journal.targets do
     if (← IO.monoMsNow) ≥ deadline then return
     try
@@ -356,11 +374,14 @@ def drainSynapticTargets (directory : System.FilePath) (session : String) (deadl
         removeIfExists reference
         continue
       if target.storage == .database then
+        -- The publisher's ordinary index pass includes replay for this lane.
+        -- Separate session jobs can otherwise keep it from preparing its cut.
+        if projectIndexes.contains target.owner && (← publisherOwns source) then continue
         let files ← sessionFiles session
         if let some pending ← readPendingBase? files then
           unless pending.write.any (fun path => (System.FilePath.mk path).normalize ==
               (System.FilePath.mk target.owner.directory).normalize) do continue
-      discard <| withIndexDrainClaim (directory / source.head.identity) do
+      discard <| withIndexDrainClaim (directory / indexDrainName source.head.identity target.storage) do
         unless ← Synapses.Journal.required source target.storage do return
         let payload := Json.mkObj [("kind", toJson "synapses"), ("target", toJson target)]
         let reply ← runIndexJob directory session deadline payload
@@ -385,8 +406,12 @@ def flushIndexWork (session : String) (deadline : Nat) : IO Unit := do
     discard <| withIndexDrainClaim (directory / "collect")
       (DB.Sidecar.collect (min deadline ((← IO.monoMsNow) + 50)))
   catch error => IO.eprintln s!"Eggshell retained private caches: {error}"
-  drainRegisteredIndexes directory session deadline
-  drainSynapticTargets directory session deadline
+  let targets ← registeredIndexTargets
+  drainRegisteredIndexes directory session deadline targets
+  let projectIndexes := targets.foldl (fun owners (_, target) =>
+    if target.storage == .database then owners.insert target.owner else owners)
+    ({} : Std.HashSet DB.Sidecar.Owner)
+  drainSynapticTargets directory session deadline projectIndexes
 
 /-- Installation-wide discovery survives chats. Admission never acquires the
 graph writer or a session state lock. -/

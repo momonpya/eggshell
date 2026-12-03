@@ -14,7 +14,8 @@ private def require (b : Bool) (msg : String) : IO Unit := unless b do throw (IO
 private def readJson (p : FilePath) : IO Json := do IO.ofExcept (Json.parse (← IO.FS.readFile p))
 
 private def checkedTrace (root : FilePath) (session : String) (reply : Json)
-    (database : Option String := none) (turn : String := "first") (allowUnprepared := false) : IO Json := do
+    (database : Option String := none) (turn : String := "first") (allowUnprepared := false)
+    (recordFailure := false) : IO Json := do
   let mut traces := #[]
   for entry in ← (root / "receipts").readDir do
     let readStage := fun (name : String) => do return (← readJson (entry.path / (name ++ ".json"))).getObjValD "data"
@@ -25,6 +26,13 @@ private def checkedTrace (root : FilePath) (session : String) (reply : Json)
     let raw ← IO.ofExcept (published.getObjValAs? String "output")
     require (published.getObjValD "sha256" == toJson (Sha256.hex raw.toUTF8) && (Json.parse raw).toOption == some reply)
       "published hook receipt differs from stdout"
+    if recordFailure && !(← (entry.path / "search.json").pathExists) then
+      let failure ← readStage "failure"
+      let _ ← IO.ofExcept (failure.getObjValAs? String "error")
+      require (published.getObjValD "replyComplete" == toJson true)
+        "incomplete search notice has no complete stdout receipt"
+      traces := traces.push (Json.mkObj [("semantic", toJson "incomplete"), ("failure", failure)])
+      continue
     let prepared ← if let some identity := database then do
       let canonical ← readStage "canonical-source-input"
       let #[(db,rows,failed)] ← IO.ofExcept (fromJson? (α := Array (String × Option Nat × Option String)) canonical)
@@ -921,7 +929,7 @@ private def streamReadResult (privateDir : FilePath) (documents : Array Document
     (topics : Array Json) (initial current : DB.PageMap.Snapshot) (posts : Array StreamPost)
     (timed : Std.HashMap Occurrence StreamWrite) (earlier : String) (sample : StreamRead)
     (started : Nat) : IO Json := do
-  let trace ← checkedTrace privateDir sample.session sample.reply none sample.turn
+  let trace ← checkedTrace privateDir sample.session sample.reply none sample.turn (recordFailure := true)
   let body := context sample.reply
   let (coverage, visibleCoverage) ← match sample.observation with
     | none => do
@@ -942,7 +950,8 @@ private def streamReadResult (privateDir : FilePath) (documents : Array Document
   let result := Json.mkObj [("session",toJson sample.session),("turn",toJson sample.turn),
     ("topic",toJson sample.topic),("observation",toJson sample.observation),("existingChat",toJson sample.existing),
     ("startMs",toJson (sample.start-started)),("elapsedMs",toJson sample.elapsed),
-    ("semantic",trace.getObjValD "semantic"),("sourcePublications",trace.getObjValD "sourcePublications"),
+    ("semantic",trace.getObjValD "semantic"),("failure",trace.getObjValD "failure"),
+    ("sourcePublications",trace.getObjValD "sourcePublications"),
     ("transition",trace.getObjValD "publicationReadiness"),
     ("bodySha256",toJson (Sha256.hex body.toUTF8)),("coverage",coverage),("visibleCoverage",visibleCoverage)]
   IO.FS.writeFile (sample.cell / "body.txt") body

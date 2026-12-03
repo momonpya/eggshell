@@ -136,35 +136,38 @@ def publisherPreparesAfterWriterExit (f : Fixture) : IO Unit := do
   let data := f.root / "data"
   FileSystem.privateDirectory data
   let directory ← DB.Sidecar.childDirectory data "index-drain"
-  let claim := directory / source.head.identity
-  FileSystem.immutableExistingBytes claim ByteArray.empty
-  let handle ← FileSystem.openRead claim.toString
-  require (← FileSystem.tryReadLock handle true) "could not hold preparation for the fixture"
-  let saved ← try
-    discard <| f.start "last-writer"
-    f.post "PUBLISHER_RECOVERY_ORIGINAL" "last-writer"
-    f.saved "PUBLISHER_RECOVERY_ORIGINAL"
-    discard <| f.hook "SessionEnd" "last-writer"
-    let writer ← f.endpoint "last-writer"
-    discard <| Daemon.exchange writer "shutdown"
-    Daemon.awaitStopped writer
-    let current ← DB.PageMap.pin database
-    require ((← WindowOwners.open? current .database).isNone)
-      "the original was prepared before the writer exited"
-    let publisher ← IO.ofExcept (fromJson? (← readObject (data / "publisher" / "endpoint.json")) :
-      Except String Daemon.Endpoint)
-    discard <| Daemon.exchange publisher "ping"
-    pure current.head
-  finally FileSystem.unlockRead handle
-  awaitCondition (do
-    let current ← DB.PageMap.pin database
-    let some _ ← WindowOwners.open? current .database | return false
-    let some lexical ← RetrievalResearch.Index.openAt? current .database | return false
-    let token := (RetrievalResearch.tokens "PUBLISHER_RECOVERY_ORIGINAL").head!
-    let (_,count) ← lexical.posting token
-    return current.head.identity == saved.identity && current.head.revision ≥ saved.revision && count > 0)
-    "publisher preparation after all writer processes exited"
-  IO.println "Core lifecycle: the owner published shared window and lexical indexes after the final writer exited"
+  let claim := fun storage => directory / indexDrainName source.head.identity storage
+  let checked ← withIndexDrainClaim (claim .user) do
+    let saved ← withIndexDrainClaim (claim .database) do
+      discard <| f.start "last-writer"
+      discard <| f.hook "PreToolUse" "last-writer" [
+        ("tool_name", .str "shell"), ("tool_use_id", .str "probe"),
+        ("tool_input", Json.mkObj [("command", .str "cat clock.c")])]
+      f.post "PUBLISHER_RECOVERY_ORIGINAL" "last-writer"
+      f.saved "PUBLISHER_RECOVERY_ORIGINAL"
+      discard <| f.hook "SessionEnd" "last-writer"
+      let writer ← f.endpoint "last-writer"
+      discard <| Daemon.exchange writer "shutdown"
+      Daemon.awaitStopped writer
+      let current ← DB.PageMap.pin database
+      require ((← WindowOwners.open? current .database).isNone)
+        "the original was prepared before the writer exited"
+      let publisher ← IO.ofExcept (fromJson? (← readObject (data / "publisher" / "endpoint.json")) :
+        Except String Daemon.Endpoint)
+      discard <| Daemon.exchange publisher "ping"
+      pure current.head
+    let some saved := saved | throw (IO.userError "could not hold shared preparation for the fixture")
+    awaitCondition (do
+      let current ← DB.PageMap.pin database
+      let some _ ← WindowOwners.open? current .database | return false
+      let some lexical ← RetrievalResearch.Index.openAt? current .database | return false
+      let some _ ← Synapses.Index.open? current .database .shared | return false
+      let token := (RetrievalResearch.tokens "PUBLISHER_RECOVERY_ORIGINAL").head!
+      let (_,count) ← lexical.posting token
+      return current.head.identity == saved.identity && current.head.revision ≥ saved.revision && count > 0)
+      "publisher preparation while private preparation is held and all writers exited"
+  require checked.isSome "could not hold private preparation for the fixture"
+  IO.println "Core lifecycle: shared preparation progressed after the final writer exited with private preparation held"
 
 def killPid (pid : Nat) : IO Unit := do
   let _ ← IO.Process.output { cmd := "/bin/kill", args := #["-KILL", toString pid] }
