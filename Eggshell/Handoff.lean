@@ -7547,6 +7547,49 @@ def IndexedSemanticNominations.hasSourcePositions (nominations : IndexedSemantic
   nominations.durableWindows.any (fun row => !row.2.isEmpty) ||
     nominations.stagedWindows.any (fun row => !row.2.isEmpty)
 
+structure DeferredWindowRow where
+  owner : Nat
+  keepEmpty : Bool
+  windows : List KeyedProtocol.Window
+
+def DeferredWindowRow.project (row : DeferredWindowRow) (positions : List Nat) : Option (Nat × List Nat) :=
+  if row.keepEmpty || !positions.isEmpty then some (row.owner, positions) else none
+
+/-- Resolving only demanded rows gives the same ordered position table as
+resolving all rows and then retaining the demanded owners. -/
+theorem demanded_window_projection_exact (rows : List DeferredWindowRow)
+    (positions : DeferredWindowRow → List Nat) (requested : Nat → Bool) :
+    (rows.filter (fun row => requested row.owner)).filterMap (fun row => row.project (positions row)) =
+      (rows.filterMap (fun row => row.project (positions row))).filter (fun row => requested row.1) := by
+  rw [List.filterMap_filter, List.filter_filterMap]
+  congr 1
+  funext row
+  unfold DeferredWindowRow.project
+  split <;> split <;> simp_all [Option.filter]
+
+/-- A numerical rank may carry advisory positions from a different copy of
+the same owner. The request pins its representative and checks deferred
+positions before giving them to the renderer. -/
+structure DeferredWindows where
+  rows : List DeferredWindowRow
+  check : DeferredWindowRow → IO (List Nat)
+
+structure IndexedSemanticObservation where
+  nominations : IndexedSemanticNominations
+  deferred : Option DeferredWindows := none
+
+def IndexedSemanticObservation.hasSourcePositions (result : IndexedSemanticObservation) : IO Bool := do
+  if result.nominations.hasSourcePositions then return true
+  let some deferred := result.deferred | return false
+  deferred.rows.anyM fun row => return !(← deferred.check row).isEmpty
+
+def IndexedSemanticObservation.forOwners (result : IndexedSemanticObservation) (requested : Nat → Bool) :
+    IO IndexedSemanticNominations := do
+  let some deferred := result.deferred | return result.nominations
+  let rows ← (deferred.rows.filter fun row => requested row.owner).filterMapM fun row =>
+    row.project <$> deferred.check row
+  return {result.nominations with durableWindows := result.nominations.durableWindows ++ rows}
+
 def IndexedSemanticNominations.memoIdentity (nominations : IndexedSemanticNominations) : List Nat :=
   [nominations.durable.length] ++ nominations.durable ++
     [nominations.durableWindows.length] ++ nominations.durableWindows.flatMap
@@ -7784,7 +7827,7 @@ structure IndexedContext where
   live : Value → IO Bool
   semanticPresent : Value → IO Bool
   semantic : List AllEdge → List String → String → List Matcher.Candidate →
-    IO (Option IndexedSemanticNominations)
+    IO (Option IndexedSemanticObservation)
   lexical : String → List Matcher.Candidate → IO IndexedSemanticNominations
   ordinal : Nat → IO Nat
   readWork : Nat → IO Persistence.Store.WorkOrigin
@@ -9210,22 +9253,26 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let referenceQuery := surroundingEvidenceQuery current meaningQuery
   let reuseSemantic := fenceAdvisoryReuse source.advisoryFrontiers referenceQuery delivered reuseSemantic
   let neighborhoodQuery := sourcePositionQuery current meaningQuery native
-  let semanticOwners ← if selection.recommend && evidence.isNone then
+  let (semanticObservation, hasPositions) ← if selection.recommend && evidence.isNone then
       match selection.semanticMatcher with
       | some command =>
-          let some owners ← source.semantic all command referenceQuery stagedCandidates |
+          let some observed ← source.semantic all command referenceQuery stagedCandidates |
             return some pendingSearch
+          let hasPositions ← observed.hasSourcePositions
           source.onSemanticReady
-          if !owners.hasSourcePositions then
+          if !hasPositions then
             if source.synaptic.all (·.shared.isNone) then
+              let owners ← observed.forOwners (fun _ => true)
               if let some reused ← reuseSemantic owners then return reused
-          pure owners
+          pure (observed, hasPositions)
       | none =>
           -- A proposed native probe alone is not a new advisory question.
           -- Exact operation matching below still runs without a question.
-          if !recommendLexical || (native && meaningQuery.isNone) then pure {}
-          else source.lexical referenceQuery stagedCandidates
-    else pure ({} : IndexedSemanticNominations)
+          let owners ← if !recommendLexical || (native && meaningQuery.isNone) then pure {}
+            else source.lexical referenceQuery stagedCandidates
+          pure (⟨owners, none⟩, owners.hasSourcePositions)
+    else pure (⟨{}, none⟩, false)
+  let semanticOwners := semanticObservation.nominations
   let recommendation := selection.recommend && evidence.isNone && (selection.semanticMatcher.isSome ||
     !semanticOwners.durable.isEmpty || !semanticOwners.staged.isEmpty)
   let semanticIds := semanticOwners.durable
@@ -9376,7 +9423,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let reached := sourceNeighborhood entryWorks sourceAll persistent
   let focusQuestion := evidenceFocusQuestion neighborhoodQuery
     (sourceAll.map (fun edge => (Matcher.atomText? edge.parent).getD ""))
-  let retainDiscoveryPositions := !native && semanticOwners.hasSourcePositions
+  let retainDiscoveryPositions := !native && hasPositions
   let indexedFocus ← if evidence.isNone && selection.semanticMatcher.isSome then
       match source.focusSupport, selection.semanticMatcher with
       | some rank, some command =>
@@ -9433,6 +9480,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   for relation in (entries.map (·.relation) ++ support.map (·.owner.relation)).eraseDups do
     if let some id ← source.liveOwner relation then
       rankedOwners := rankedOwners.insert id relation
+  let semanticOwners ← semanticObservation.forOwners rankedOwners.contains
   let focusDomain := focusSourceDomain entries sourceAll persistent provenance support
   let observedNeighborhood := indexedFocus.bind fun (ranking, windows) =>
     refocusObservedNeighborhood focusQuestion focusDomain (ranking.filterMap (rankedOwners[·]?))
@@ -9598,7 +9646,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   -- The focused provider is an independent observation. Include its exact
   -- durable owner/order/window reply before asking the memo to reuse a packet.
   -- An unchanged first nomination alone cannot certify an unchanged focus.
-  if synaptic.complete && semanticOwners.hasSourcePositions then
+  if synaptic.complete && hasPositions then
     let mut observed := semanticOwners
     if let some (_, rows) := indexedFocus then
       observed := {observed with
@@ -10049,9 +10097,10 @@ def indexedDiscovery (selection : Config.Selection)
       | none => pure false
     semantic := fun all command query candidates => do
       if command == selection.semanticMatcher.getD [] && query == referenceQuery && candidates.isEmpty then
-        if let some nominated := preparedSemantic.join then return some nominated
+        if let some nominated := preparedSemantic.join then return some ⟨nominated, none⟩
       let _ := all
-      keyedSemanticNominations snapshot command query candidates receipt supervisedNomination
+      (·.map fun nominated => ⟨nominated, none⟩) <$>
+        keyedSemanticNominations snapshot command query candidates receipt supervisedNomination
     lexical := fun current staged => do
       let query ← LexicalReads.coarseQuery snapshot receipt
       let nominations ← lexicalNominations population query.posting query.ordinal current staged
@@ -10173,45 +10222,65 @@ theorem federated_window_position_checked (original : List String) (reported : L
   next => contradiction
 
 /-- Deduplicate only after resolving the original source-local owner into the
-current federation. Equal Outcomes can have separate window directories. A
-position stays useful only when the representative has the same key there. -/
+current federation. Keep positions as hints until the original is needed. -/
 def federatedKeyedChoices (catalogue : Persistence.Store.Federated.Catalogue sources)
     (documents : Std.HashMap Nat (Persistence.Store.Federated.Document sources))
-    (load : Persistence.Store.Federated.Document sources → IO Persistence.Store.SearchDocument)
-    (rows : List (KeyedProtocol.ScopedChoice sources)) : IO (List (OwnerProjection.Choice Nat Value)) := do
+    (rows : List (KeyedProtocol.ScopedChoice sources)) : IO (List (Nat × List KeyedProtocol.Window)) := do
   let mut seen : Std.HashSet Nat := {}
   let mut found := []
   for row in rows do
     let owner ← catalogue.identity.lookup row.source row.choice.owner
     unless seen.contains owner do
-      let some document := documents[owner]? |
+      unless documents.contains owner do
         throw (IO.userError "federated keyed nomination is not a current candidate")
-      let positions ← if row.choice.windows.isEmpty then pure [] else do
-        pure (federatedWindowPositions (← load document).windows row.choice.windows)
-      found := (.inl owner, positions) :: found
+      found := (owner, row.choice.windows) :: found
       seen := seen.insert owner
   return found.reverse
+
+def federatedKeyedObservation
+    (catalogue : Persistence.Store.Federated.Catalogue sources)
+    (documents : Std.HashMap Nat (Persistence.Store.Federated.Document sources))
+    (load : Persistence.Store.Federated.Document sources → IO Persistence.Store.SearchDocument)
+    (related ranked : List (KeyedProtocol.ScopedChoice sources)) : IO IndexedSemanticObservation := do
+  let related ← federatedKeyedChoices catalogue documents related
+  let ranked ← federatedKeyedChoices catalogue documents ranked
+  let durable := related.map Prod.fst
+  let durableRanking := ranked.map Prod.fst
+  let selected := Std.HashSet.ofList durable
+  -- As in OwnerProjection, an explicit related row with no matching windows
+  -- takes precedence over a ranked row for the same canonical owner.
+  let rows := (related.map fun (owner, windows) => DeferredWindowRow.mk owner true windows) ++
+    (ranked.filterMap fun (owner, windows) =>
+      if selected.contains owner || windows.isEmpty then none else some ⟨owner, false, windows⟩)
+  let check := fun (row : DeferredWindowRow) => do
+    if row.windows.isEmpty then return []
+    let some original := documents[row.owner]? |
+      throw (IO.userError "federated window request lost its original owner")
+    pure (federatedWindowPositions (← load original).windows row.windows)
+  return {
+    nominations := {durable, durableRanking, presentationOrder := durableRanking.map .inl}
+    deferred := some ⟨rows, check⟩}
 
 def federatedSemanticNominations
     (catalogue : Persistence.Store.Federated.Catalogue sources) (all : List AllEdge)
     (documents : Std.HashMap Nat (Persistence.Store.Federated.Document sources))
-    (load : Persistence.Store.Federated.Document sources → IO Persistence.Store.SearchDocument)
+    (loadPositions : Persistence.Store.Federated.Document sources → IO Persistence.Store.SearchDocument)
     (command : List String) (current : String) (staged : List Matcher.Candidate)
     (receipt : Option String := none) (supervised : IO Bool := pure false) :
-    IO (Option IndexedSemanticNominations) := do
+    IO (Option IndexedSemanticObservation) := do
   unless (KeyedSearchClient.command command).isOk do
-    return ← federatedIndexedNominations catalogue all load command current staged receipt
+    return (← federatedIndexedNominations catalogue all loadPositions command current staged receipt).map
+      (fun nominated => ⟨nominated, none⟩)
   let some checked ← KeyedSearchClient.nominate command sources current receipt supervised | return none
-  let related ← federatedKeyedChoices catalogue documents load checked.related
-  let ranked ← federatedKeyedChoices catalogue documents load checked.ranked
-  let stored := IndexedSemanticNominations.fromProjection (OwnerProjection.project {} related ranked)
-  if staged.isEmpty then return some stored
+  let observed ← federatedKeyedObservation catalogue documents loadPositions checked.related checked.ranked
+  let stored := observed.nominations
+  if staged.isEmpty then return some observed
   let some snapshot := sources[0]? | return none
   let some unpublished ← indexedSemanticNominationsUsing snapshot [] {} {} command current staged receipt | return none
-  return some {stored with
+  return some {observed with nominations := {stored with
     staged := unpublished.staged, stagedRanking := unpublished.stagedRanking,
     stagedWindows := unpublished.stagedWindows,
-    presentationOrder := stored.presentationOrder ++ unpublished.presentationOrder}
+    presentationOrder := stored.presentationOrder ++ unpublished.presentationOrder}}
 
 def federatedDiscovery (selection : Config.Selection)
     (snapshots : List (Option Persistence.Store.Snapshot)) (current : String)
@@ -10231,11 +10300,16 @@ def federatedDiscovery (selection : Config.Selection)
   let readers := catalogue.readers
   let documents := Std.HashMap.ofList (catalogue.documents.map fun document => (document.owner, document))
   let opened ← IO.mkRef ({} : Std.HashMap Nat Persistence.Store.SearchDocument)
+  let positionReads ← IO.mkRef ({} : Std.HashSet Nat)
+  let focusReads ← IO.mkRef ({} : Std.HashSet Nat)
   let load := fun (document : Persistence.Store.Federated.Document sources) => do
     if let some saved := (← opened.get)[document.owner]? then return saved
     let saved ← document.readOriginal
     opened.modify (·.insert document.owner saved)
     pure saved
+  let loadPositions := fun (document : Persistence.Store.Federated.Document sources) => do
+    positionReads.modify (·.insert document.owner)
+    load document
   let frontiers ← sources.toList.mapM fun snapshot => do
     let nextRoot ← Persistence.Store.getNat snapshot.get "roots"
     pure ({identity := snapshot.head.identity, nextRoot} : AdvisoryFrontier)
@@ -10273,6 +10347,7 @@ def federatedDiscovery (selection : Config.Selection)
           (fun known id => known.insert id) wanted
       let originals := catalogue.documents.filter (fun document => wanted.contains document.work)
       let requests : List Persistence.Store.SearchDocument ← originals.mapM fun document => do
+        focusReads.modify (·.insert document.owner)
         let original ← load document
         pure {original with owner := document.owner, work := document.work}
       let pulling ← sources.mapM DB.PageMap.Snapshot.forkReader
@@ -10313,7 +10388,7 @@ def federatedDiscovery (selection : Config.Selection)
       pure false
     semanticPresent := Persistence.Store.Federated.semanticPresent sources
     semantic := fun all command query staged =>
-      federatedSemanticNominations catalogue all documents load command query staged receipt supervisedNomination
+      federatedSemanticNominations catalogue all documents loadPositions command query staged receipt supervisedNomination
     lexical := fun current staged => do
       let posting ← Persistence.Store.Federated.retrievalLookup catalogue false receipt
       lexicalNominations catalogue.documents.length
@@ -10366,7 +10441,8 @@ def federatedDiscovery (selection : Config.Selection)
       savedRanks staged stagedVisible savedSaturation rankReader refreshSources reuseSemantic meaningQuery lexical)
   Receipt.observe receipt "federated-catalogue" (Json.mkObj [
     ("elapsedMs",toJson catalogueMs),("sources",toJson sources.size),
-    ("candidates",toJson catalogue.documents.length),("windowDirectories",toJson (← opened.get).size)])
+    ("candidates",toJson catalogue.documents.length),("windowDirectories",toJson (← opened.get).size),
+    ("positionOwners",toJson (← positionReads.get).size),("focusOwners",toJson (← focusReads.get).size)])
   return result
 
 def computeAutomaticHandoff (selection : Config.Selection)

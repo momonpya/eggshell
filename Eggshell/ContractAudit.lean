@@ -689,8 +689,18 @@ run_meta do
   let some nominations := (environment.find? ``Eggshell.Plugin.federatedSemanticNominations).bind (·.value?) |
     throwError "Missing scoped federated nominations"
   unless nominations.getUsedConstants.contains ``Eggshell.KeyedSearchClient.nominate &&
-      nominations.getUsedConstants.contains ``Eggshell.Plugin.federatedKeyedChoices do
+      nominations.getUsedConstants.contains ``Eggshell.Plugin.federatedKeyedObservation do
     throwError "Federated nominations skip the pinned scopes or canonical owners"
+  let some ranked := (environment.find? ``Eggshell.Plugin.federatedKeyedChoices).bind (·.value?) |
+    throwError "Missing canonical federated ranking"
+  if ranked.getUsedConstants.contains ``Eggshell.Plugin.federatedWindowPositions ||
+      ranked.getUsedConstants.contains ``Eggshell.Persistence.Store.Federated.Document.readOriginal then
+    throwError "Projecting a ranking must not open original window lists"
+  let some observation := (environment.find? ``Eggshell.Plugin.federatedKeyedObservation).bind (·.value?) |
+    throwError "Missing deferred federated positions"
+  unless observation.getUsedConstants.contains ``Eggshell.Plugin.federatedKeyedChoices &&
+      observation.getUsedConstants.contains ``Eggshell.Plugin.federatedWindowPositions do
+    throwError "Deferred positions bypass canonical ranking or original key checks"
   for root in #[``Eggshell.Persistence.Store.NodeReader.readTopology,
       ``Eggshell.Persistence.Store.NodeReader.unions] do
     let some definition := environment.find? root | throwError "Missing bound topology reader {root}"
@@ -950,6 +960,7 @@ run_meta do
     ``Eggshell.Plugin.native_transport_is_original,
     ``Eggshell.Plugin.native_discovery_nominations_empty,
     ``Eggshell.Plugin.federated_window_position_checked,
+    ``Eggshell.Plugin.demanded_window_projection_exact,
     ``Eggshell.Persistence.Store.Federated.Document.attached_original,
     ``Eggshell.Plugin.Worker.operation_search_certification_only,
     ``Eggshell.Plugin.control_delta_only_uses_checkpoints,

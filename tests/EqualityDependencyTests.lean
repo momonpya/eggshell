@@ -645,11 +645,24 @@ def indexedTerminalAuthority : IO Unit := do
   let second ← IO.ofExcept (KeyedProtocol.checkChoice sources
     ⟨1,otherId,0,0,[⟨0,foreignKey⟩]⟩)
   let originals := Std.HashMap.ofList [(document.owner,document)]
-  let load := Persistence.Store.Federated.Document.readOriginal
-  require ((← Plugin.federatedKeyedChoices catalogue originals load [original,second]) == [(.inl document.owner,[0])])
+  let reads ← IO.mkRef (0 : Nat)
+  let load := fun (original : Persistence.Store.Federated.Document sources) => do
+    reads.modify (·+1)
+    original.readOriginal
+  let kept ← Plugin.federatedKeyedObservation catalogue originals load [original] [original,second]
+  let unused ← kept.forOwners (fun _ => false)
+  require ((← reads.get) == 0 && unused.durableWindows.isEmpty && unused.durableRanking == [document.owner])
+    "an undemanded window directory was opened or its ranking was discarded"
+  require ((← kept.forOwners (fun _ => true)).durableWindows == [(document.owner,[0])])
     "another source duplicated a canonical nomination or altered its original window"
-  require ((← Plugin.federatedKeyedChoices catalogue originals load [second]) == [(.inl document.owner,[])])
+  let disagrees ← Plugin.federatedKeyedObservation catalogue originals load [second] [original]
+  require (!(← disagrees.hasSourcePositions) &&
+      (← disagrees.forOwners (fun _ => true)).durableWindows == [(document.owner,[])])
     "a source position moved across distinct window keys"
+  let rankedOnly ← Plugin.federatedKeyedObservation catalogue originals load [] [original]
+  require ((← rankedOnly.hasSourcePositions) &&
+      (← rankedOnly.forOwners (fun _ => true)).durableWindows == [(document.owner,[0])])
+    "a verified ranked window was lost when no related row supplied it"
 
 def syntheticDemandFilter : IO Unit := do
   let root := Value.applyList .inquiry []

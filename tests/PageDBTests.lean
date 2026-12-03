@@ -801,7 +801,7 @@ def workFirst : IO Unit := do
       | none => pure false
     semantic := fun _ _ _ _ => do
       let enabled ← semanticEnabled.get
-      pure (some {durable := if enabled then [alias, ownerId] else []})
+      pure (some ⟨{durable := if enabled then [alias, ownerId] else []}, none⟩)
     -- This fixture measures Work hydration, not numerical ranking. Give the
     -- focus boundary an explicit empty-position observation for each original
     -- owner instead of executing the placeholder nomination command.
@@ -904,8 +904,8 @@ def workFirst : IO Unit := do
   -- when its provider names a real original data window that fits that budget.
   require ((evidenceSearchWindows owner)[1]?.isSome) "source-data fixture has no original window 1"
   let focusedSource : IndexedContext := {withSourceData with
-    semantic := fun _ _ _ _ => pure (some {
-      durable := [alias, ownerId], durableWindows := [(ownerId, [1])] })
+    semantic := fun _ _ _ _ => pure (some ⟨{
+      durable := [alias, ownerId], durableWindows := [(ownerId, [1])]}, none⟩)
     focusSupport := some fun _ _ _ =>
       pure (some ([ownerId, ordinaryId], [(ownerId, [1]), (ordinaryId, [0])]))}
   let some focusedData ← indexedDiscoveryUsing focusedSource emptySelection "command" [] false none true |
@@ -4236,7 +4236,7 @@ def discoveryCheckpoint : IO Unit := do
       match ← Store.findNode? sourceSnapshot value with
       | none => pure false
       | some id => pure (decide ((← Store.getNat sourceSnapshot.get (Store.key "semanticUses" id)) > 0))
-    semantic := fun _ _ _ _ => pure (some {})
+    semantic := fun _ _ _ _ => pure (some ⟨{}, none⟩)
     lexical := fun _ _ => pure {}
     ordinal := fun id => Store.getNat sourceSnapshot.get (Store.key "member" id)
     readWork := fun id => do reader.workOrigin (← Store.locateOutcome sourceSnapshot id)
