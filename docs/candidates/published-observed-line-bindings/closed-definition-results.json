@@ -1,0 +1,163 @@
+{
+  "sourceRevision": 145,
+  "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+  "runtimeSha256": "559100a80c9a634405b0785447a0b352906f4128444a76997ec7115a305a6e71",
+  "sameRuntime": true,
+  "adopted": false,
+  "comparison": [
+    {
+      "topic": 1,
+      "bodyIdentical": false,
+      "control": {
+        "bodySha256": "403db190cae58d4e821ce2e7a188e1a992a329de7483bf1f5a767aea25afdfd1",
+        "elapsedMs": 11443,
+        "strict": 4
+      },
+      "candidate": {
+        "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+        "elapsedMs": 12566,
+        "strict": 5
+      },
+      "required": 5,
+      "controlDelivered": 4,
+      "candidateDelivered": 5
+    },
+    {
+      "topic": 2,
+      "bodyIdentical": true,
+      "control": {
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+        "elapsedMs": 11248,
+        "strict": 3
+      },
+      "candidate": {
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+        "elapsedMs": 11048,
+        "strict": 3
+      },
+      "required": 7,
+      "controlDelivered": 7,
+      "candidateDelivered": 7
+    },
+    {
+      "topic": 3,
+      "bodyIdentical": true,
+      "control": {
+        "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+        "elapsedMs": 17382,
+        "strict": 2
+      },
+      "candidate": {
+        "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+        "elapsedMs": 17294,
+        "strict": 2
+      },
+      "required": 7,
+      "controlDelivered": 7,
+      "candidateDelivered": 7
+    }
+  ],
+  "burst": {
+    "readOnly": true,
+    "oneProject": true,
+    "newChats": true,
+    "hosts": 1,
+    "waveMs": 27258,
+    "peakRSSKiB": 4071984,
+    "clients": [
+      {
+        "client": 0,
+        "topic": 1,
+        "elapsedMs": 19492,
+        "bodySha256": "742fbcf69a5bc5eb1970406b2037931b0a600fb605102e72eae8788d010ed82b",
+        "strict": 5,
+        "delivered": 5,
+        "eligible": 5
+      },
+      {
+        "client": 1,
+        "topic": 2,
+        "elapsedMs": 20523,
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+        "strict": 3,
+        "delivered": 7,
+        "eligible": 7
+      },
+      {
+        "client": 2,
+        "topic": 3,
+        "elapsedMs": 27257,
+        "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+        "strict": 2,
+        "delivered": 7,
+        "eligible": 7
+      },
+      {
+        "client": 3,
+        "topic": 1,
+        "elapsedMs": 19465,
+        "bodySha256": "742fbcf69a5bc5eb1970406b2037931b0a600fb605102e72eae8788d010ed82b",
+        "strict": 5,
+        "delivered": 5,
+        "eligible": 5
+      },
+      {
+        "client": 4,
+        "topic": 2,
+        "elapsedMs": 18693,
+        "bodySha256": "d5d2c3ec1538258e0630527a3b7f4b41e2783341f147a8cf9e672565767c288c",
+        "strict": 3,
+        "delivered": 7,
+        "eligible": 7
+      },
+      {
+        "client": 5,
+        "topic": 3,
+        "elapsedMs": 27195,
+        "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+        "strict": 2,
+        "delivered": 7,
+        "eligible": 7
+      },
+      {
+        "client": 6,
+        "topic": 1,
+        "elapsedMs": 21241,
+        "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+        "strict": 5,
+        "delivered": 5,
+        "eligible": 5
+      },
+      {
+        "client": 7,
+        "topic": 2,
+        "elapsedMs": 19020,
+        "bodySha256": "d5d2c3ec1538258e0630527a3b7f4b41e2783341f147a8cf9e672565767c288c",
+        "strict": 3,
+        "delivered": 7,
+        "eligible": 7
+      },
+      {
+        "client": 8,
+        "topic": 3,
+        "elapsedMs": 25344,
+        "bodySha256": "3cfcfb398a84cc4247e167f0294ea2983e06fd31cb2f603bd2d4732e99daccbf",
+        "strict": 2,
+        "delivered": 7,
+        "eligible": 7
+      },
+      {
+        "client": 9,
+        "topic": 1,
+        "elapsedMs": 18689,
+        "bodySha256": "742fbcf69a5bc5eb1970406b2037931b0a600fb605102e72eae8788d010ed82b",
+        "strict": 5,
+        "delivered": 5,
+        "eligible": 5
+      }
+    ],
+    "delivered": 62,
+    "eligible": 62
+  },
+  "answerModelCalls": 0
+}

@@ -8257,6 +8257,106 @@ def observedDefinitionParts (source : IndexedContext) (packet : DeliveryPacket)
         parts := parts.push p
   return parts
 
+/-- Extend the visible prefix of a witnessed definition using the same original.
+The dependent result retains the old start and original bytes and fits a
+single delivery fragment. -/
+def DeliveryFragment.extendDefinition (fragment : DeliveryFragment) (raw : String)
+    (extent : Synapses.Range) :
+    Option {next : DeliveryFragment // next.first = fragment.first ∧
+      next.original.startsWith fragment.original = true ∧ next.original.length ≤ 2048} := do
+  let stop := fragment.first + fragment.original.length
+  guard (fragment.first ≤ extent.first-1 && extent.first-1 < stop && stop < extent.last &&
+    extent.last-fragment.first ≤ 2048)
+  guard (fragment.decoded || fragment.path.isNone)
+  let original ← Synapses.Extraction.scalarSlice raw fragment.first extent.last
+  let next := {fragment with original}
+  guard (!fragment.decoded || next.presentation.2)
+  if valid : original.startsWith fragment.original = true ∧ original.length ≤ 2048 then
+    some ⟨next, rfl, valid⟩
+  else none
+
+/-- Use published definitions only to close an interval already selected for
+delivery. The original outcome, source provenance and receipt control stay
+attached to the same packet part. -/
+def closeVisibleDefinitions (source : IndexedContext) (base : Handoff)
+    (originals : Array Synapses.Transport.Owner) (excluded : List Value)
+    (delivered : List String) (chars bytes : Nat) : IO Handoff := do
+  let some packet := base.packet | return base
+  if base.blocksCurrent || base.controlDeltaChars != 0 then return base
+  let reserve := ownerStatusReserve (base.sourceUses.map (·.owner)) base.ownerStatusFormat
+  let ceiling := (chars-reserve.1-sourceStatusReserve,bytes-reserve.2-sourceStatusByteReserve)
+  let mut spent := (base.text.length,base.text.utf8ByteSize)
+  if spent.1 ≥ ceiling.1 || spent.2 ≥ ceiling.2 then return base
+  let tables := Std.HashMap.ofArray (source.synaptic.filterMap fun database =>
+    database.operations.map fun table => (database.source.head.identity,table.index))
+  if tables.isEmpty then return base
+  let owners := originals.foldl (fun (m : Std.HashMap String (List Synapses.Transport.Owner)) item =>
+    let owner := relationKey item.original.relation
+    if !tables.contains item.database || excluded.contains item.original.relation then m
+    else m.insert owner (item :: m.getD owner [])) {}
+  let budget ← IO.mkRef ({deadline := (← IO.monoMsNow)+1000} : Synapses.PublishedPeers.Budget)
+  let mut cached : Std.HashMap (String × Synapses.File) (Std.HashMap String (Array Synapses.Range)) := {}
+  let mut parts := #[]
+  let mut count := 0
+  for part in packet.parts do
+    parts := parts.push part
+    let some context := part.context | continue
+    let some item := (owners.getD context.owner []).find? (fun item =>
+      relationKey item.original.outcome == context.outcome && base.sourceUses.any (fun use =>
+        use.owner == context.owner && resolveSourceReferences? base.sourceRecords use.references ==
+          some (if item.provenance.isEmpty then [SourceEvidence.unverified] else item.provenance))) | continue
+    let some table := tables[item.database]? | continue
+    let .ok doc := item.document | continue
+    let some raw := doc.source | continue
+    unless doc.native && raw.length == context.sourceChars do continue
+    let mut extents := #[]
+    for file in doc.files do
+      let byOwner ← match cached[(item.database,file)]? with
+        | some found => pure found
+        | none => do
+          let rows ← Synapses.PublishedPeers.readRows (α := Synapses.ObservedDefinitions.Definition)
+            table (Synapses.Index.contentKey file) budget
+          pure (rows.foldl (fun grouped row =>
+            if row.file != file || !row.extent.valid then grouped
+            else grouped.insert row.owner ((grouped.getD row.owner #[]).push row.extent)) {})
+      cached := cached.insert (item.database,file) byOwner
+      extents := extents ++ byOwner.getD context.owner #[]
+    if extents.isEmpty then continue
+    let subject := Synapses.ObservationContext.originalSubject doc.work raw
+    let ordered := (extents.filter (·.subject == .original subject)).qsort (fun a b => a.last < b.last)
+    let covered := context.previous delivered
+    let mut fragments := #[]
+    let mut changed := false
+    for fragment in context.fragments do
+      fragments := fragments.push fragment
+      let stop := fragment.first+fragment.original.length
+      let some extended := ordered.findSome? (fun extent => do
+        guard (!covered.any (fun prior => stop < prior.stop && prior.start < extent.last))
+        guard (!context.fragments.any (fun other =>
+          other.first < extent.last && stop < other.first+other.original.length))
+        fragment.extendDefinition raw extent) | continue
+      let next := extended.val
+      let oldText := fragment.render context.compactCaptions
+      let newText := next.render context.compactCaptions
+      let cost := (spent.1-oldText.length+newText.length,spent.2-oldText.utf8ByteSize+newText.utf8ByteSize)
+      if cost.1 > ceiling.1 || cost.2 > ceiling.2 then continue
+      spent := cost
+      fragments := fragments.set! (fragments.size-1) next
+      changed := true
+      count := count+1
+    unless changed do continue
+    let next := {context with fragments := fragments.toList}
+    parts := parts.set! (parts.size-1) {part with text := next.render,keys := next.keys,context := some next}
+  if count == 0 then return base
+  let packet := {packet with parts := parts.toList}
+  let text := packet.render
+  let candidate := {base with text,packet := some packet}
+  let some checked := candidate.reconcileDelivery delivered ceiling.1 ceiling.2 | return base
+  let result := checked.handoff
+  if result.text != text || result.blocksCurrent != base.blocksCurrent || result.completed != base.completed then return base
+  Receipt.observe source.receipt "closed-visible-definitions" (toJson count)
+  return result
+
 def DeliveryPacket.printedCallSites (packet : DeliveryPacket) :
     Std.HashMap (String × Synapses.File × String) (Std.HashSet Nat) := Id.run do
   let present := packet.sharedRows
@@ -9479,6 +9579,14 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       try SelectedLocationEvidence.supplement source prior delivered chars bytes (locations == "pairs")
       catch error =>
         Receipt.observe source.receipt "selected-location-evidence" (Json.mkObj [("error",toJson error.toString)])
+        return prior
+    else pure rendered
+  let rendered ← if recommendation && evidence.isNone && !enforce &&
+      (← IO.getEnv "EGGSHELL_CLOSE_VISIBLE_DEFINITIONS") == some "1" then
+    rendered.mapM fun prior => do
+      try closeVisibleDefinitions source prior synapticOwners advisoryExcluded delivered chars bytes
+      catch error =>
+        Receipt.observe source.receipt "closed-visible-definitions" (Json.mkObj [("error",toJson error.toString)])
         return prior
     else pure rendered
   if let some audit := rendered.bind (·.sourceSelectionAudit) then

@@ -124,11 +124,27 @@ private def trial (rootPath : System.FilePath) (description : String)
   IO.FS.writeFile (rootPath.addExtension "delivery.txt") body
   IO.FS.writeFile (rootPath.addExtension "receipt.json") (plan.receipt body).pretty
 
+private def testDefinitionExtension : IO Unit := do
+  let payload := "pré\\n{\\n  x;\\n}\\nnext"
+  let extent := Synapses.Range.original (ObservationContext.originalSubject "sample" payload) 5 17
+  let visible : DeliveryFragment := {first := 0, original := "pré\\n{\\n  x;\\n", decoded := true}
+  let some extended := visible.extendDefinition payload extent |
+    throw (IO.userError "missing suffix of a visible original definition")
+  check (extended.val.first == 0 && extended.val.presentation == ("pré\n{\n  x;\n}\n",true))
+    "definition extension changed the start or decoded original"
+  let foreign := {visible with original := "wrong source"}
+  check ((foreign.extendDefinition payload extent).isNone &&
+      (visible.extendDefinition payload {extent with last := 100}).isNone &&
+      (visible.extendDefinition payload {extent with first := 20}).isNone &&
+      (visible.extendDefinition payload {extent with last := 16}).isNone)
+    "foreign or out-of-range original or partial JSON escape was delivered"
+
 def main (args : List String) : IO Unit := do
   let [rootPath] := args | throw (IO.userError "SynapseOutputDeliveryTests NEW-DIRECTORY")
   let root := System.FilePath.mk rootPath
   check (!(← root.pathExists)) "new fixture directory required"
   IO.FS.createDirAll root
+  testDefinitionExtension
   trial (root / "small.egg") "東京 } [ \" quoted"
   trial (root / "irrelevant-large.egg") (String.ofList (List.replicate 5000 'x'))
   trial (root / "selected-large.egg") (String.ofList (List.replicate 5000 'x')) true
