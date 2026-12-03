@@ -423,3 +423,25 @@ The sorted fact dumps match byte for byte across all three arms for each source 
 | Newly saved original lines in those six replies | 12/12 | 12/12 |
 
 The four concurrent replies match byte for byte across arms. Index readiness improved in these two runs. The candidate's hooks took longer in both phases. All ten hooks per arm completed semantic search within 30 seconds. The mixed wave involves ten clients, four of which are searching concurrently. The later six probes search concurrently. This test does not establish sustained ten-person operation, ten simultaneous searches under the local ten-second target, or delivery in the six-stage answering benchmark. The candidate remains isolated under the matched total-token and answer-quality adoption rule. [Replay and actual hook results](synaptic-delta-publication.json)
+
+## Restore the previously verified selector for the current packet path
+
+A new ten-reader control run on warmed LLVM revision 145 delivered 62/62 required passages in actual hook stdout. The hooks took 16.265–18.437 seconds. The three topic 3 hooks spent 6.210–6.739 seconds rendering the reduced evidence packet.
+
+The active renderer was still calling the deferred full scan. The historical [winner experiment](../../verified-winner.md) had already proved that reverse node and cue postings plus stable winner updates preserve the full ordered selection. The experiment's code had been kept in patches. This candidate restores the previously verified modules and calls the winner explicitly from the current optimized packet renderer. The repeated sparse-score prototype was discarded before a live trial. The restored modules come from [the materialized winner proof](https://github.com/momonpya/eggshell/tree/5b33c988/docs/candidates/verified-winner/final) and the earlier [posting index changes](https://github.com/momonpya/eggshell/tree/20f91662/docs/candidates/streamed-incidence). The bundle and final wire checks remain part of the renderer. The proof checks the total selector result, including stable ties and both budget dimensions, for a fixed problem.
+
+Both real hook runs used the same warm source root, questions, local encoder and ten concurrent new chats. No answering models ran. The runtime build and ContractAudit passed, and the generated Handoff code calls the restored winner.
+
+| Metric | Deferred scan | Restored winner |
+| --- | ---: | ---: |
+| Median hook | 17.081 s | 16.215 s |
+| Slowest hook | 18.437 s | 18.467 s |
+| Topic 3 reduced render, median | 6.516 s | 5.945 s |
+| Required passages in actual replies | 62/62 | 62/62 |
+| Semantic search completed | 10/10 | 10/10 |
+| Synaptic traversal completed | 4/10 | 4/10 |
+| Peak sampled process-tree RSS | 3,946,064 KiB | 3,886,064 KiB |
+
+Eight candidate replies match a control reply for the same question. The two other replies are topic 3. Both used 72 synaptic bundles after the upstream traversal completed. The control topic 3 runs exhausted the traversal before admission and used zero bundles. The only topic 3 comparison with matching bodies rendered in 5.945 seconds with the winner, against 6.210–6.739 seconds in the control. The 500 ms traversal budget applies before the selector. Its all-or-nothing admission made the input vary under load even on a shared warmed snapshot.
+
+The candidate stays isolated. The median improved in this pair, and the worst hook remained above the local ten-second target. Ten-person sustained use, full 80-person operation, and the six-stage matched answering-token and quality trial remain open. [Per-reply timings, traversal counts and audited delivery](restored-winner-readers.json)

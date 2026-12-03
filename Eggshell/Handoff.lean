@@ -16,7 +16,7 @@ public import tools.IndexedCharacters
 public import tools.ScalarWidthIndex
 public import tools.BudgetPlan
 public import tools.SharedCoverage
-public import tools.DeferredCoverage
+public import tools.VerifiedWinnerCoverage
 public import Eggshell.CanonicalSourceRecords
 public import Eggshell.AdjacentFields
 public import tools.ClosedCoverage
@@ -6236,7 +6236,7 @@ def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat
     let recipes := ClosedCoverage.original p ++ (bundles.filterMap fun projected =>
       (bundlePlan? keys unitArray p candidates projected).bind makeRecipe)
     let compiled := ClosedCoverage.compile p recipes
-    let chosen ← SharedCoverage.choose? compiled
+    let chosen ← SharedCoverage.Deferred.VerifiedWinner.choose? compiled
     let expanded := (ClosedCoverage.expand p recipes chosen.selected).map (·.val) |>.eraseDups
     let selected ← materialize unitArray expanded
     let baseline := mandatory ++ selected
@@ -6250,6 +6250,8 @@ def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat
     else none
 
 @[csimp] theorem fit_hoisted_compiled : @fit = @fitHoisted := by
+  funext ceiling cost families mandatory bundles planningCost agreement scope offers
+  simp only [fit,fitHoisted,← SharedCoverage.Deferred.VerifiedWinner.choose_exact]
   rfl
 
 namespace RangeLocators

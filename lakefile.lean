@@ -41,6 +41,9 @@ lean_lib RetrievalSupport where
     `tools.KeyedOverride, `tools.OwnedRows, `tools.OwnerProjection,
     `tools.PairDecisions, `tools.PreparedIdentity, `tools.QueryLiterals, `tools.RetrievalGrams,
     `tools.RetrievalIndex, `tools.ScalarWidthIndex, `tools.SharedCoverage, `tools.SourceWindow,
+    `tools.KeyPostings, `tools.SelectionBudget, `tools.SelectionRating, `tools.StableWinnerIndex,
+    `tools.StableWinnerLaws, `tools.VerifiedWinnerCoverage, `tools.WinnerCache, `tools.WinnerEntries,
+    `tools.WinnerRatings, `tools.WinnerSearch, `tools.WinnerUpdates,
     `tools.WindowCentroid]
 
 lean_lib PageDBTestSupport where

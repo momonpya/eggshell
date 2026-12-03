@@ -22,6 +22,7 @@ run_meta do
       ``Eggshell.Synapses.Index.shared_rejects_usage,
       ``Eggshell.Synapses.Index.CheckedFact.encoded_exact,
       ``Eggshell.Synapses.Build.additions_exact,
+      ``SharedCoverage.Deferred.VerifiedWinner.choose_exact,
       ``Eggshell.Synapses.Recommend.Offer.usage_is_evidence,
       ``Eggshell.ObservationAge.recent_is_within_interval,
       ``Eggshell.ObservationAge.expired_is_at_least_interval,
