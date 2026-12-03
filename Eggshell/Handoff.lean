@@ -15,7 +15,7 @@ public import tools.PairDecisions
 public import tools.IndexedCharacters
 public import tools.ScalarWidthIndex
 public import tools.BudgetPlan
-public import tools.SharedCoveragePruning
+public import tools.SharedCoverage
 public import tools.DeferredCoverage
 public import Eggshell.CanonicalSourceRecords
 public import Eggshell.AdjacentFields
@@ -6180,7 +6180,7 @@ def fit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
     let recipes := ClosedCoverage.original p ++ (bundles.filterMap fun projected =>
       (bundlePlan? keys units.toArray p candidates projected).bind (bundleRecipe? keys units.toArray pieces p))
     let compiled := ClosedCoverage.compile p recipes
-    let chosen ← SharedCoverage.Pruning.chooseIndexed? compiled
+    let chosen ← SharedCoverage.choose? compiled
     let expanded := (ClosedCoverage.expand p recipes chosen.selected).map (·.val) |>.eraseDups
     let selected ← materialize units.toArray expanded
     let baseline := mandatory ++ selected
@@ -6236,7 +6236,7 @@ def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat
     let recipes := ClosedCoverage.original p ++ (bundles.filterMap fun projected =>
       (bundlePlan? keys unitArray p candidates projected).bind makeRecipe)
     let compiled := ClosedCoverage.compile p recipes
-    let chosen ← SharedCoverage.Pruning.chooseIndexed? compiled
+    let chosen ← SharedCoverage.choose? compiled
     let expanded := (ClosedCoverage.expand p recipes chosen.selected).map (·.val) |>.eraseDups
     let selected ← materialize unitArray expanded
     let baseline := mandatory ++ selected
@@ -9501,7 +9501,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let auditSelection := (← IO.getEnv "EGGSHELL_WINDOW_EVIDENCE_AUDIT") == some "1"
   let shareOffers := auditSelection && (← IO.getEnv "EGGSHELL_SHARE_FIT_OFFERS") == some "1"
   let minimumContextFirst := (← IO.getEnv "EGGSHELL_MINIMUM_CONTEXT_FIRST") == some "1"
-  let fastControlProbe := (← IO.getEnv "EGGSHELL_SKIP_ADVISORY_CONTROL_PROBE") == some "1"
+  let fastControlProbe := (← IO.getEnv "EGGSHELL_SKIP_ADVISORY_CONTROL_PROBE") != some "0"
   let agreement := mode == some "1" || scope.any (fun files => !files.isEmpty)
   let renderWith := fun controlOnly chars byteBudget =>
     renderAutomatic staged chars current delivered enforce stagedVisible discovery

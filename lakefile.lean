@@ -40,7 +40,7 @@ lean_lib RetrievalSupport where
     `tools.FocusWindows, `tools.IdentifierParts, `tools.IndexedCharacters,
     `tools.KeyedOverride, `tools.OwnedRows, `tools.OwnerProjection,
     `tools.PairDecisions, `tools.PreparedIdentity, `tools.QueryLiterals, `tools.RetrievalGrams,
-    `tools.RetrievalIndex, `tools.ScalarWidthIndex, `tools.SharedCoverage, `tools.SharedCoveragePruning, `tools.SourceWindow,
+    `tools.RetrievalIndex, `tools.ScalarWidthIndex, `tools.SharedCoverage, `tools.SourceWindow,
     `tools.WindowCentroid]
 
 lean_lib PageDBTestSupport where

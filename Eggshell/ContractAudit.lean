@@ -31,7 +31,6 @@ run_meta do
       ``Eggshell.Deadline.expired_stays_expired,
       ``Eggshell.Plugin.PublicationReadiness.wait_limit_is_bounded,
       ``Eggshell.Plugin.PublicationReadiness.wait_limit_reserves_nomination,
-      ``SharedCoverage.Pruning.choose_exact,
       ``Eggshell.SourceEvidence.matched_status_has_checked_dependencies,
       ``Eggshell.SourceEvidence.external_status_never_matches,
       ``Eggshell.Plugin.DemandMemo.requested_record_rejects_another_request,
