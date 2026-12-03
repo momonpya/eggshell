@@ -548,3 +548,22 @@ Three waves each ran ten simultaneous readers at warmed LLVM revision 145. All 3
 | Deadline reservation, repeat | 10/10 | 17.872 s | 18.674 s |
 
 Ten candidate walks went past the old 500 ms boundary. Their measured range across both waves was 351–579 ms, and every recorded cutoff left at least 18.909 seconds until the parent deadline. The longer bound improved traversal completion on this fixture. The candidates had a higher median and a slightly slower longest hook. The raw evidence was unchanged. The results cover this local concurrency profile. Ten-reader latency, sustained multi-host use and the matched answering-token and quality comparisons remain open. [Per-hook budgets and original evidence audit](synaptic-walk-deadline.json)
+
+### Read while both projects publish
+
+Three local waves overlapped five LLVM readers and five readers of a second project with one writer per project. Each wave included a resumed LLVM chat. The audit matched the captured stdout against the publication receipt and independently checked the original evidence against the requested source root. It used the publication-readiness receipt as the root binding for the two lexical replies that never produced a keyed-partition receipt.
+
+| Measure | Observed |
+| --- | ---: |
+| Reader replies within 30 seconds | 30/30 |
+| Completed semantic searches | 28/30 |
+| Required LLVM originals in actual replies | 31/31, 31/31, 17/31 |
+| Required second-project original rows | 30/30 |
+| Newly published original rows in subsequent new chats | 12/12 |
+| LLVM reader hook range | 8.218–13.902 s |
+| Durable publication range across both projects | 0.954–2.249 s |
+| Search preparation range across both projects | 1.590–12.669 s |
+
+In wave 3, two LLVM chats pinned revision 150 and still reported that revision pending after 7.009 and 7.000 seconds. The keyed provider reported that the original-window owner index was pending. Both hooks returned lexical replies without their frozen original passages. All 13 LLVM semantic completions delivered their required passages. Missing originals therefore clustered at the durable-publication-to-search-readiness boundary for this campaign, before synaptic traversal. The writer recorded revision 150 durable at 0.968 seconds and preparation through revision 151 at 12.669 seconds. Durable publication and search readiness are separate milestones.
+
+The guard stopped campaign teardown at the disk headroom floor after all three wave results existed. Peak sampled process-tree RSS was 4,142,992 KiB. This supplies observed replies and publication data for a short local trial. Ten-person routine use remains unverified, and the mixed LLVM delivery result of 79/93 falls below the 98% target. [Mixed traffic receipts and coverage](synaptic-walk-deadline.json)

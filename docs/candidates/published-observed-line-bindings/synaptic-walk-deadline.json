@@ -1024,5 +1024,168 @@
     }
   },
   "candidateWalksOverOld500Ms": 10,
-  "candidateBodiesSeenInControl": 20
+  "candidateBodiesSeenInControl": 20,
+  "mixedTraffic": {
+    "runtimeSha256": "bdc7b080bb11de9652d7f28bfa6d4eaa7187b06df30fa47a9a1d939ce8138db2",
+    "answerModelCalls": 0,
+    "initialLLVMRevision": 145,
+    "clientsPerWave": {
+      "primaryReaders": 5,
+      "companionReaders": 5,
+      "independentWriters": 2
+    },
+    "waves": [
+      {
+        "wave": 1,
+        "initialLLVMRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+        "llvmOriginals": {
+          "verified": 31,
+          "required": 31
+        },
+        "semanticCompletions": 10,
+        "llvmPublication": {
+          "revision": 146,
+          "preparedRevision": 146,
+          "durableMs": 2249,
+          "readyMs": 9356
+        },
+        "companionPublication": {
+          "revision": 5,
+          "preparedRevision": 5,
+          "durableMs": 1456,
+          "readyMs": 2530
+        },
+        "llvmFallbacks": []
+      },
+      {
+        "wave": 2,
+        "initialLLVMRoot": "3c5ab3c8709c4b8c6fadf95dcbcb7e9ef10a29c7c1bcedbfa135aca2cf1ba976",
+        "llvmOriginals": {
+          "verified": 31,
+          "required": 31
+        },
+        "semanticCompletions": 10,
+        "llvmPublication": {
+          "revision": 148,
+          "preparedRevision": 148,
+          "durableMs": 1550,
+          "readyMs": 9431
+        },
+        "companionPublication": {
+          "revision": 7,
+          "preparedRevision": 7,
+          "durableMs": 1402,
+          "readyMs": 3102
+        },
+        "llvmFallbacks": []
+      },
+      {
+        "wave": 3,
+        "initialLLVMRoot": "e1605cd5ec4ea997297b0107297fd934057e6eafe5c4cbcfc2639083e3d03966",
+        "llvmOriginals": {
+          "verified": 17,
+          "required": 31
+        },
+        "semanticCompletions": 8,
+        "llvmPublication": {
+          "revision": 150,
+          "preparedRevision": 151,
+          "durableMs": 968,
+          "readyMs": 12669
+        },
+        "companionPublication": {
+          "revision": 10,
+          "preparedRevision": 10,
+          "durableMs": 954,
+          "readyMs": 1590
+        },
+        "llvmFallbacks": [
+          {
+            "topic": 2,
+            "elapsedMs": 8295,
+            "sourceRoot": "809c034515d7f1b9751df9cc14a5a5df2d0de7e8e9d6152041843216a96f973a",
+            "bodySha256": "5adc3af760e02e2e449ac6dc5f2a8f828d419ae090b54e6232cd682668ef9c0a",
+            "originals": {
+              "verified": 0,
+              "required": 7
+            }
+          },
+          {
+            "topic": 3,
+            "elapsedMs": 8218,
+            "sourceRoot": "809c034515d7f1b9751df9cc14a5a5df2d0de7e8e9d6152041843216a96f973a",
+            "bodySha256": "3fb519a89fe05e2e453883ac080736867ef166bcb26f8ddd77d1e47764e6566a",
+            "originals": {
+              "verified": 0,
+              "required": 7
+            }
+          }
+        ]
+      }
+    ],
+    "resourceGuard": {
+      "peakKiB": 4142992,
+      "maxPressure": 1,
+      "reason": "disk headroom",
+      "code": null,
+      "signal": "SIGTERM"
+    },
+    "summary": {
+      "semanticCompleted": 28,
+      "completedReaderCount": 30,
+      "crossProjectLeaks": 0,
+      "stalledOrFailedHooks": 0,
+      "llvmReadLatencyMs": {
+        "min": 8218,
+        "max": 13902
+      },
+      "companionReadLatencyMs": {
+        "min": 1184,
+        "max": 2268
+      },
+      "llvmOriginals": {
+        "verified": 79,
+        "required": 93
+      },
+      "companionOriginals": {
+        "verified": 30,
+        "required": 30
+      },
+      "durableMs": {
+        "min": 954,
+        "max": 2249
+      },
+      "readyMs": {
+        "min": 1590,
+        "max": 12669
+      },
+      "newOriginals": {
+        "verified": 12,
+        "required": 12
+      },
+      "peakKiB": 4142992,
+      "macOSMaxPressure": 1,
+      "observedTrafficSpanMs": 142401
+    },
+    "windowOwnerReadinessMisses": [
+      {
+        "wave": 3,
+        "topic": 2,
+        "requestedRevision": 150,
+        "remainingRevision": 150,
+        "readinessWaitMs": 7009,
+        "keyedStatus": "unavailable",
+        "reason": "original window owners are pending warm"
+      },
+      {
+        "wave": 3,
+        "topic": 3,
+        "requestedRevision": 150,
+        "remainingRevision": 150,
+        "readinessWaitMs": 7000,
+        "keyedStatus": "unavailable",
+        "reason": "original window owners are pending warm"
+      }
+    ]
+  }
 }
