@@ -196,6 +196,14 @@
       "peakKiB": 4205920,
       "macOSMaxPressure": 1,
       "observedTrafficSpanMs": 140292
+    },
+    "llvmSynapticWalks": {
+      "count": 15,
+      "completed": 15,
+      "bundles": {
+        "min": 72,
+        "max": 72
+      }
     }
   }
 }
