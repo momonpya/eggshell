@@ -10,12 +10,7 @@ structure Lines where
   text : Array String
   positions : Std.HashMap String (Option Nat)
 
-def readImage (workspace : FilePath) (file : File) : IO Lines := do
-  let root ← IO.FS.realPath workspace
-  let path ← IO.FS.realPath (workspace / file.relative)
-  unless file.valid && path.toString.startsWith (root.toString ++ "/") do
-    throw (IO.userError "source outside the immutable workspace")
-  let image ← ObservedSourceImage.load root file
+def Lines.ofImage (image : ObservedSourceImage.Image) : Lines := Id.run do
   let text := (image.text.splitOn "\n").toArray
   let mut positions := {}
   for i in [:text.size] do
@@ -23,6 +18,38 @@ def readImage (workspace : FilePath) (file : File) : IO Lines := do
     if !code.trimAscii.isEmpty then
       positions := positions.insert code (if positions.contains code then none else some (i+1))
   return ⟨text,positions⟩
+
+def readImage (workspace : FilePath) (file : File) : IO Lines := do
+  let root ← IO.FS.realPath workspace
+  let path ← IO.FS.realPath (workspace / file.relative)
+  unless file.valid && path.toString.startsWith (root.toString ++ "/") do
+    throw (IO.userError "source outside the immutable workspace")
+  return .ofImage (← ObservedSourceImage.load root file)
+
+/-- A native observation can supply complete bytes for one of its own recorded
+dependencies. Paths in output and the current writer's checkout are immaterial. -/
+def archivedImages (docs : Array Document) (missing : Std.HashSet File) :
+    Std.HashMap File ObservedSourceImage.Image := Id.run do
+  let mut found := {}
+  for doc in docs do
+    if !doc.native || doc.occurrences.isEmpty then continue
+    let files := doc.files.filter fun f => missing.contains f && !found.contains f
+    if files.isEmpty then continue
+    let some raw := doc.source | continue
+    let mut views := #[]
+    if let .ok view := layout raw then views := views.push view.text
+    if let some json := JsonScalars.prepare? raw then
+      for leaf in json.leaves do
+        if let some text := leaf.scalar.text then views := views.push text
+    for text in views do
+      let files := files.filter (·.bytes == text.utf8ByteSize)
+      if files.isEmpty then continue
+      let bytes := text.toUTF8
+      for file in files do
+        if found.contains file then continue
+        if let some image := ObservedSourceImage.image? file bytes then
+          found := found.insert file image
+  return found
 
 /-- An ambiguous line cannot independently locate a read, including a line
 occurring in multiple dependencies of the same invocation. -/
@@ -56,9 +83,13 @@ def collect (docs : Array Document) (registry : Option Registry) (workspace : Fi
     IO (Array (Array Row) × Array String) := do
   let distinct := Std.HashSet.ofArray (docs.flatMap (·.files))
   let mut images : Std.HashMap File Lines := {}
+  let mut missing : Std.HashSet File := {}
   for file in distinct do
     try images := images.insert file (← readImage workspace file)
-    catch _ => pure ()
+    catch _ => missing := missing.insert file
+  unless missing.isEmpty do
+    for (file,image) in archivedImages docs missing do
+      images := images.insert file (.ofImage image)
   let ids := Std.HashMap.ofList (docs.toList.filterMap fun d => d.source.map fun raw =>
     (d.owner,ObservationContext.originalSubject d.work raw))
   let mut result := #[]

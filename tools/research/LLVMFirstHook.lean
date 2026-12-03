@@ -322,11 +322,11 @@ private def deliveredRows (snapshot : DB.PageMap.Snapshot) (writer : TrafficWrit
     n == number && (displayed || rs.any (fun read => shown.coversBinding read.binding))).size
 
 private def readNewOriginal (exe installation db : FilePath) (writer : TrafficWriter)
-    (privateDir : FilePath) : IO Json := do
-  let cell := writer.workspace / "observer"
+    (privateDir : FilePath) (observer := "observer") : IO Json := do
+  let cell := writer.workspace / observer
   IO.FS.createDir cell
   let client ← hookProcess cell exe installation privateDir db writer.workspace.toString
-  let session := writer.session ++ "-reader"
+  let session := writer.session ++ (if observer == "observer" then "-reader" else "-" ++ observer)
   let call := nativeHook client writer.workspace.toString session cell
   discard <| call "SessionStart" []
   try
@@ -353,15 +353,54 @@ private structure WriteBurst where
   simultaneous : Nat
   gapMs : Nat
 
+private def writeBurstSample (i : Nat) : String × String × List String × String :=
+  let suffix := toString (i+1)
+  ("writer-" ++ suffix, "SharedBurst" ++ suffix ++ ".cpp", ["shared","publication",suffix], s!"    return {6700+i};")
+
 /-- Two groups enter the same DB. The second group waits only for its clock
     slot, including when the first group's derived preparation is still live. -/
 private def stageWriteBurst (root exe installation privateDir db : FilePath) (load : WriteBurst)
     (writers : IO.Ref (Array TrafficWriter)) : IO Unit := do
   for i in [:(2*load.simultaneous)] do
-    let suffix := toString (i+1)
-    let writer ← stageWriter root exe installation privateDir db ("writer-" ++ suffix)
-      ("SharedBurst" ++ suffix ++ ".cpp") ["shared","publication",suffix] s!"    return {6700+i};"
+    let (name,path,parts,line) := writeBurstSample i
+    let writer ← stageWriter root exe installation privateDir db name path parts line
     writers.modify (·.push writer)
+
+/-- Diagnose a completed wave on its latest durable head without submitting
+any new observation. A caller can repeat this after controlled preparation. -/
+private def inspectWriteBurst (trial prefixPath digest output count : String) : IO Unit := do
+  let some writers := count.toNat? | throw (IO.userError "invalid writer count")
+  require (0 < writers && writers ≤ 16) "expected 1 through 16 saved writers"
+  let trial ← IO.FS.realPath (.mk trial)
+  let root ← IO.FS.realPath (.mk output)
+  let db := trial / "work.egg"
+  let installation ← IO.FS.realPath (.mk prefixPath)
+  let exe := installation / "libexec/eggshell"
+  require ((← ArtifactHash.hex exe) == digest) "different native runtime"
+  let privateDir := root / "recovery-reader"
+  let snapshot ← DB.PageMap.pin db
+  let mut results := #[]
+  for i in [:writers] do
+    let (name,path,parts,line) := writeBurstSample i
+    let workspace := root / name
+    let display ← IO.FS.readFile (workspace / path)
+    let session := "llvm-writer-" ++ Sha256.hex workspace.toString.toUTF8
+    let command := Json.mkObj [("cmd",toJson ("cat " ++ path))]
+    let response := Json.mkObj [("output",toJson display),("exit_code",toJson (0 : Nat))]
+    let tool : Plugin.ToolEvent := {
+      name := "functions.exec_command"
+      useId := "traffic-original"
+      input := command.compress
+      response := response.compress }
+    let query := s!"What does -{"-".intercalate parts} return in {path}? Use the checked source."
+    let file : File := ⟨path,ObservedSourceImage.fingerprint display.toUTF8,display.utf8ByteSize⟩
+    let client ← hookProcess workspace exe installation privateDir db workspace.toString
+    let writer : TrafficWriter := ⟨client,workspace,session,file,tool,[],parts,query,line⟩
+    let result ← try readNewOriginal exe installation db writer privateDir "recovery"
+      finally shutdownChats client
+    results := results.push result
+  require ((← DB.PageMap.pin db).head == snapshot.head) "source changed during follow-up inspection"
+  IO.println (Json.mkObj [("head",toJson snapshot.head),("replies",toJson results)]).compress
 
 private def waitForTraffic (release : IO.Promise (Option Nat)) : IO Nat := do
   let some started ← IO.wait release.result! | throw (IO.userError "traffic stopped before the start barrier")
@@ -398,6 +437,9 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
   require (audit.getObjValD "head" == toJson basis) "different frozen source publication"
   require (← SourceDelta.read? snapshot basis).isSome "source no longer descends from the frozen publication"
   if campaign.all (·.wave == 1) then checkWarm t db snapshot
+  if writeBurst.isSome then
+    let shared ← ObservedOperationCache.openAt? snapshot .database
+    require (shared.any (·.manifest.pending == 0)) "the mixed trial needs a complete shared operation index"
   let installation ← IO.FS.realPath (.mk prefixPath)
   let exe := installation / "libexec/eggshell"
   require ((← ArtifactHash.hex exe) == digest) "different native runtime"
@@ -562,11 +604,23 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
     IO.FS.writeFile (root / "readers.json") readers.compress
     let published ← writerTask.mapM fun task => do IO.ofExcept (← IO.wait task)
     let competing ← queued.mapM fun task => do IO.ofExcept (← IO.wait task)
+    let writers ← burstWriters.get
     if !competing.isEmpty then
       IO.FS.writeFile (root / "competing-writes.json") (toJson competing).compress
-    let visibleWrites ← (← burstWriters.get).zipIdx.mapM fun (writer,index) => do
+      -- The timed wave ended. Retire its managers before starting independent
+      -- follow-up readers, while keeping the resident encoder and publisher.
+      for (session,cell) in sessions do
+        discard <| nativeHook process workspace session cell "SessionEnd" []
+      sessions := #[]
+      for writer in writers do
+        discard <| nativeHook writer.process writer.workspace.toString writer.session writer.workspace "SessionEnd" []
+      burstWriters.set #[]
+      shutdownChats process
+    let visibleWrites ← writers.zipIdx.mapM fun (writer,index) => do
       if competing[index]?.any (fun row => row.getObjValD "prepared" != Json.null) then
-        some <$> readNewOriginal exe installation db writer privateDir
+        let observation ← readNewOriginal exe installation db writer privateDir
+        shutdownChats process
+        return some observation
       else pure none
     let companionReport ← companion.mapM fun (project,source,seed,writer,_) => do
       let results ← companionSessions.zipIdx.mapM fun ((_,_,session,_),i) => do
@@ -733,6 +787,8 @@ def main (args : List String) : IO Unit := do
   if let ["stored-project-waves",trial,workspace,manifest,installation,digest,count,other,repeats,output] := args then
     require (!interrupted && paraphrases.isNone) "project waves require the frozen original prompts"
     return ← sustained trial workspace manifest installation digest count other repeats output
+  if let ["inspect-shared-write-burst",trial,installation,digest,output,count] := args then
+    return ← inspectWriteBurst trial installation digest output count
   if let ["stored-shared-write-burst",trial,workspace,manifest,installation,digest,count,writers,gap,output] := args then
     let some simultaneous := writers.toNat? | throw (IO.userError "invalid simultaneous writer count")
     let some gapMs := gap.toNat? | throw (IO.userError "invalid second group offset")

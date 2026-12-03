@@ -1,5 +1,6 @@
 import Eggshell.SynapseUsage
 import Eggshell.AnchoredCitations
+import Eggshell.ObservedFileRuns
 
 open Lean Eggshell.Synapses Eggshell.Synapses.Extraction
 
@@ -134,6 +135,23 @@ private def checkElidedReads : IO Unit := do
     check (located.size == 2 && located.all (fun row => row.read.source.first != 11))
       "native derivation attached an original row to an elided display"
 
+private def checkArchivedReferences : IO Unit := IO.FS.withTempDir fun workspace => do
+  let source := "int 開始;\n  return 731;\n}\n"
+  let file : File := ⟨"writer.cpp", ObservedSourceImage.fingerprint source.toUTF8, source.utf8ByteSize⟩
+  let wrap := fun text => (Json.mkObj [("content", toJson #[Json.mkObj [("text", toJson text)]])]).compress
+  let saved := {doc with files := #[file], source := some (wrap source)}
+  let expect := fun observed => ObservedFileRuns.collect #[observed] none workspace
+  let (runs, skipped) ← expect saved
+  check (skipped.isEmpty && runs.any (fun rows => (rows.map (·.key.line)) == #[1,2,3] &&
+    rows[1]?.any (fun row => row.key.file == file && row.code == "  return 731;")))
+    "a native saved dependency could not be indexed from a different checkout"
+  for changed in [{saved with source := some (wrap (source.replace "731" "947"))},
+      {saved with source := some (wrap "  return 731;\n")}] do
+    let (rows, missing) ← expect changed
+    check (rows.isEmpty && missing == #[saved.owner]) "unverified bytes supplied original file coordinates"
+  let (derived, _) ← expect {saved with native := false}
+  check derived.isEmpty "a derived outcome supplied an archived native reference"
+
 private def checkReadPrograms : IO Unit := do
   for joiner in [" && ","&&",";","\n"] do
     let script := "nl -ba src/日本語.cpp | sed -n '10p;12p'" ++ joiner ++
@@ -248,6 +266,7 @@ def main : IO Unit := do
     ReadOrigins.unpack (ReadOrigins.compact full) == full && ReadOrigins.parse? "ORIGINAL READ GROUPS [{}]" == none)
     "origin encoding lost ordering, a distinct scope or a repeated occurrence"
   checkReadPrograms
+  checkArchivedReferences
   checkElidedReads
   let (rows, packet) ← checkSource
   checkFeedback rows packet
