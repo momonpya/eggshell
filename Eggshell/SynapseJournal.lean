@@ -106,13 +106,22 @@ theorem retry_keeps_receipt_time (previous next accepted : Entry)
     accepted.receivedUnixMs = previous.receivedUnixMs := by
   rw [retry_keeps_first_observation previous next accepted result]
 
+def Knowledge.canCheckUsage (known : Knowledge) : Bool :=
+  !known.uncertain && (known.archive.isNone || known.archived.isSome)
+
 def completeKnowledge (known : Knowledge) (indexed : Bool) : Bool :=
-  !known.uncertain && indexed && (known.archive.isNone || known.archived.isSome)
+  known.canCheckUsage && indexed
+
+theorem complete_knowledge_unchanged (known : Knowledge) (indexed : Bool) :
+    completeKnowledge known indexed =
+      (!known.uncertain && indexed && (known.archive.isNone || known.archived.isSome)) := by
+  cases indexed <;> cases uncertain : known.uncertain <;>
+    simp [completeKnowledge, Knowledge.canCheckUsage, uncertain]
 
 theorem complete_knowledge_is_confirmed (known : Knowledge) (indexed : Bool)
     (complete : completeKnowledge known indexed = true) : known.uncertain = false ∧ indexed = true := by
   cases unknown : known.uncertain <;> cases available : indexed <;>
-    simp_all [completeKnowledge]
+    simp_all [completeKnowledge, Knowledge.canCheckUsage]
 
 def Turn.name (turn : Turn) : String := Index.contentKey turn
 
@@ -248,6 +257,16 @@ def indexAt? (source : PageMap.Snapshot) (known : Knowledge) : IO (Option Index.
   unless ← Index.sameSources original manifest.source do return none
   return some ⟨index, manifest⟩
 
+/-- Neither locating prior reads nor rehydrating receipt output can make
+uncertain or unpinned knowledge suitable for a usage event. -/
+def usageIndex? (source : PageMap.Snapshot) (known : Knowledge) : IO (Option Index.Reader) :=
+  if known.canCheckUsage then indexAt? source known else pure none
+
+theorem usage_index_ineligible (source : PageMap.Snapshot) (known : Knowledge)
+    (ineligible : known.canCheckUsage = false) :
+    usageIndex? source known = pure none := by
+  simp [usageIndex?, ineligible]
+
 def ownerKeys (known : List String) : Array String :=
   (known.filterMap fun value => match value.splitOn ":" with
     | ["h", owner] | ["g", owner, _] | ["e", owner, _, _, _] => some owner
@@ -289,6 +308,8 @@ theorem OwnerAcknowledgement.prepare_exact (keys : List String) (doc : Document)
   cases source : doc.source <;> simp [acknowledged, source]
 
 def presentation (source : PageMap.Snapshot) (known : Knowledge) : IO Presentation := do
+  let owners := ownerKeys known.acknowledged
+  if owners.isEmpty then return {}
   let some original ← originalAt? source known.source | return {}
   let archive ← known.archive.bindM fun path => do
     let some head := known.archived | return none
@@ -298,7 +319,7 @@ def presentation (source : PageMap.Snapshot) (known : Knowledge) : IO Presentati
   let mut ranges := #[]
   for snapshot in sources do
     let reader ← NodeReader.new snapshot
-    for owner in ownerKeys known.acknowledged do
+    for owner in owners do
       let some id ← Build.ownerId? snapshot owner | continue
       let doc ← Build.document reader id
       let some catalog := ObservationContext.recorded snapshot.head.identity doc | continue
@@ -352,10 +373,8 @@ def nativeFeedback (source : PageMap.Snapshot) (starts : Starts) (facts : Array 
   for (producer,uses) in groups do
     if (← IO.monoMsNow) ≥ deadline then throw (IO.userError "native usage deadline")
     let some (query,known,_) := starts[producer]? | result := {result with unknown := result.unknown+1}; continue
-    let indexed ← indexAt? source known
-    unless completeKnowledge known indexed.isSome do
+    let some indexed ← usageIndex? source known |
       result := {result with unknown := result.unknown+1}; continue
-    let some indexed := indexed | throw (IO.userError "missing checked pre-read index")
     let subjects := uses.foldl (fun subjects (_,range) => subjects.insert range.subject) ({} : Std.HashSet Subject)
     let mut stored := #[]
     for subject in subjects do
@@ -505,21 +524,17 @@ def replay (source : PageMap.Snapshot) (values : Array Entry) (deadline : Nat) :
       let reads := located.filter (·.read.source.file?.isSome)
       if !reads.isEmpty then
         if let some (query, known, _) := starts[occurrence]? then
-          let storedIndex ← indexAt? source known
+          let some storedIndex ← usageIndex? source known |
+            result := {result with unknown := result.unknown+1}; continue
           let mut stored := #[]
-          if let some index := storedIndex then
-            let files := reads.foldl (fun files read => files.insert read.read.source.subject) ({} : Std.HashSet Subject)
-            for file in files do
-              let found ← index.lookup (.subject file) 100000 deadline
-              unless found.complete do throw (IO.userError "incomplete stored-read evidence")
-              stored := stored ++ found.facts.filterMap (fun fact => match fact with
-                | .read read => if read.occurrence != occurrence then some read.source else none
-                | _ => none)
+          let files := reads.foldl (fun files read => files.insert read.read.source.subject) ({} : Std.HashSet Subject)
+          for file in files do
+            let found ← storedIndex.lookup (.subject file) 100000 deadline
+            unless found.complete do throw (IO.userError "incomplete stored-read evidence")
+            stored := stored ++ found.facts.filterMap (fun fact => match fact with
+              | .read read => if read.occurrence != occurrence then some read.source else none
+              | _ => none)
           let shown ← presentation source known
-          let uncertain := !(completeKnowledge known storedIndex.isSome)
-          if uncertain then
-            result := {result with unknown := result.unknown+1}
-            continue
           let feedback : Feedback := ({graph := usage, delivered := shown} : Feedback).start occurrence
           let feedback ← IO.ofExcept (feedback.completedRead occurrence query (reads.map (·.read.source)) stored)
           usage := feedback.graph
