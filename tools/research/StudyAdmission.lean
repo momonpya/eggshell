@@ -12,11 +12,6 @@ open Lean Eggshell
 
 namespace Eggshell.Research.StudyAdmission
 
-structure Artifact where
-  path : String
-  sha256 : String
-  deriving FromJson, ToJson
-
 structure Preparation where
   input : Artifact
   stdout : Artifact
@@ -97,16 +92,6 @@ structure Admitted where
 private def check (condition : Bool) (message : String) : IO Unit :=
   unless condition do throw (IO.userError message)
 
-def readJson (path : String) : IO Json := do
-  IO.ofExcept (Json.parse (← IO.FS.readFile (.mk path)))
-
-/-- The opened file's identity/version and its resolved path must remain stable
-across hashing. Credentials are not experiment artifacts. -/
-def verifyArtifact (artifact : Artifact) : IO Unit := do
-  let path := System.FilePath.mk artifact.path
-  check (path.isAbsolute && path.fileName != some "auth.json") "invalid experiment artifact path"
-  check ((← ArtifactHash.hex path) == artifact.sha256) s!"sealed artifact changed: {path}"
-
 /-- A copied bundle may keep valid hashes while still launching its old
 prefix. Bind both installed entry points to the exact frozen runtime. -/
 def verifyPluginRuntime (runtime : Artifact) (pluginRoot : String) : IO Unit := do
@@ -122,17 +107,6 @@ def verifyPluginRuntime (runtime : Artifact) (pluginRoot : String) : IO Unit := 
       s!"plugin launcher does not target the frozen runtime: {path}"
 
 private def sorted (files : Array (String × String)) := files.qsort (fun a b => a.1 < b.1)
-
-partial def tree (root : System.FilePath) (relative : String := "") : IO (Array (String × String)) := do
-  let mut result := #[]
-  for entry in ← (root / relative).readDir do
-    let name := if relative.isEmpty then entry.fileName else relative ++ "/" ++ entry.fileName
-    let metadata ← entry.path.symlinkMetadata
-    if metadata.type == .dir then result := result ++ (← tree root name)
-    else
-      check (metadata.type == .file && entry.fileName != "daemon.json") "private preparation has a symlink or live daemon"
-      result := result.push (name,← ArtifactHash.hex entry.path)
-  return sorted result
 
 def env (plan : Plan) (name : String) : Option String :=
   (plan.environment.find? (·.1 == name)).bind (·.2)

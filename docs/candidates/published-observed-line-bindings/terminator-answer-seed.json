@@ -1,0 +1,126 @@
+{
+  "status": "seed accepted; answering cells pending",
+  "candidateRuntimeSha256": "c3e059de887f0cd9f18e560bc55aabacc8e26dc5bcff10ccd1f05a91247755d1",
+  "llvmCommit": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+  "promptSha256s": [
+    "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+    "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+    "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147"
+  ],
+  "stageInput": {
+    "revision": 85,
+    "headSha256": "bf9f3c1e2eda641c88764c38e36789797e54f9e71d3d96bc6b11bd92daa999e0",
+    "sourceRoot": "90382916c0106ce3bd9e33273dc15977790180a80d7eb4d8c6f9fa97b8b15ac0",
+    "manifestSha256": "6ccd1e74512033f47683a35070c014e7b379d82aab50ea04417a1131b579ccf3",
+    "auditSha256": "8865c8932773917c7460e9665a8b7352396094bd98bb204e3f8506ab53c00d83",
+    "available": [
+      {
+        "topic": 1,
+        "count": 4
+      },
+      {
+        "topic": 2,
+        "count": 6
+      },
+      {
+        "topic": 3,
+        "count": 6
+      }
+    ]
+  },
+  "seedAccounting": {
+    "guard": {
+      "peakKiB": 2343984,
+      "maxPressure": 1,
+      "reason": "",
+      "code": 0,
+      "signal": null
+    },
+    "exchangeSha256": "112e48efb7eb8b8715328fe09c193586cb047f083dcd1afa1cb55c90e10e7e93",
+    "usage": {
+      "total": {
+        "cachedInputTokens": 2705408,
+        "inputTokens": 2990050,
+        "outputTokens": 16792,
+        "reasoningOutputTokens": 4850,
+        "totalTokens": 3006842
+      },
+      "terminalStatus": "completed",
+      "finalUsageKnown": true,
+      "hookCount": 171,
+      "hookFailures": [],
+      "protocolPassed": true
+    },
+    "cleanup": {
+      "exitCode": 0,
+      "forced": false,
+      "groupAfterCleanup": [],
+      "familyAfterCleanup": [],
+      "cleanupErrors": []
+    }
+  },
+  "verifiedOriginals": {
+    "accepted": true,
+    "contentVerified": true,
+    "terminalOriginalsVerified": true,
+    "storedWorkAndOutputExact": 83,
+    "terminalCommands": 83,
+    "starts": 83,
+    "finishes": 83,
+    "openToolStarts": []
+  },
+  "failedSeedAttempt": {
+    "cause": "isolated CLI had no login; Responses transport returned 401",
+    "usage": {
+      "total": null,
+      "observedInclusiveTokens": null,
+      "terminalStatus": "failed",
+      "finalUsageKnown": false,
+      "hookCount": 2,
+      "hookFailures": []
+    }
+  },
+  "answeringModelCalls": 0,
+  "productionAdoption": false,
+  "publicationDrain": {
+    "queuedBefore": 2,
+    "queuedAfter": 0,
+    "headUnchanged": true,
+    "guard": {
+      "peakKiB": 308688,
+      "maxPressure": 1,
+      "reason": "",
+      "code": 0,
+      "signal": null
+    }
+  },
+  "sealedCommonInput": {
+    "historySha256": "3de83eb4ca99128d8ac8053c79c256b754e423dcc6a2a647a63ef95e8e5be72d",
+    "privateFamilies": [
+      "events"
+    ],
+    "sourceFiles": [
+      [
+        "c9650dc77f14629a7f814da78786e5f9bc8349ee7b8bc562cfeb8c2ce3bd9cf7.pages",
+        "2e52ac684dc4af256c90d5c66c4d65f404e54c78e3336b7ce17613c37bcce5d7"
+      ],
+      [
+        "head",
+        "bf9f3c1e2eda641c88764c38e36789797e54f9e71d3d96bc6b11bd92daa999e0"
+      ],
+      [
+        "publisher.guard",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      [
+        "writer",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ]
+    ],
+    "armsWithSameHistory": [
+      "candidate",
+      "developmentReference"
+    ]
+  },
+  "referenceRuntimeSha256": "866cabf9300f23246adce20f57e27cc76f38992d0ca982cb5b75c46eefc7c11e"
+}

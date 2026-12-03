@@ -12,7 +12,7 @@
   "cli": "0.145.0",
   "handoffChars": 120000,
   "developmentReferenceCommit": "0a5c0435a6a6e2aef1f351092c087494809fdf9c",
-  "developmentReferenceRuntimeSha256": "43bcd32c83552ad0fc573620c3ffb85831031216f2c0a0eb80c8ceb8ba62eda7",
+  "developmentReferenceRuntimeSha256": "866cabf9300f23246adce20f57e27cc76f38992d0ca982cb5b75c46eefc7c11e",
   "requiredPerHookPercent": 98,
   "hookDeadlineMs": 30000,
   "observedInclusiveTokensLimitPerTurn": 5000000,
@@ -167,5 +167,6 @@
   "initialPacketPolicy": "full candidate gate before model dispatch and verify the actual first prompt packet against the warmed preflight",
   "tokenPolicy": "inclusive input plus output, cached input already counted; retain failed attempts and unknown final counts; seed costs separate",
   "qualityPolicy": "blind per-cell review against pinned LLVM source, fixed before obtaining trial answers",
-  "adoption": "pending actual matched answering evidence"
+  "adoption": "pending actual matched answering evidence",
+  "priorReferenceBuildSha256": "43bcd32c83552ad0fc573620c3ffb85831031216f2c0a0eb80c8ceb8ba62eda7"
 }

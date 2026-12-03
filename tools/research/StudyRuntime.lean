@@ -4,6 +4,39 @@ import tools.research.ArtifactHash
 
 open Lean Eggshell
 
+namespace Eggshell.Research.StudyAdmission
+
+structure Artifact where
+  path : String
+  sha256 : String
+  deriving FromJson, ToJson
+
+def readJson (path : String) : IO Json := do
+  IO.ofExcept (Json.parse (← IO.FS.readFile (.mk path)))
+
+/-- The opened file's identity/version and its resolved path must remain stable
+across hashing. Credentials are not experiment artifacts. -/
+def verifyArtifact (artifact : Artifact) : IO Unit := do
+  let path := System.FilePath.mk artifact.path
+  unless path.isAbsolute && path.fileName != some "auth.json" do
+    throw (IO.userError "invalid experiment artifact path")
+  unless (← ArtifactHash.hex path) == artifact.sha256 do
+    throw (IO.userError s!"sealed artifact changed: {path}")
+
+partial def tree (root : System.FilePath) (relative : String := "") : IO (Array (String × String)) := do
+  let mut result := #[]
+  for entry in ← (root / relative).readDir do
+    let name := if relative.isEmpty then entry.fileName else relative ++ "/" ++ entry.fileName
+    let metadata ← entry.path.symlinkMetadata
+    if metadata.type == .dir then result := result ++ (← tree root name)
+    else
+      unless metadata.type == .file && entry.fileName != "daemon.json" do
+        throw (IO.userError "private preparation has a symlink or live daemon")
+      result := result.push (name,← ArtifactHash.hex entry.path)
+  return result.qsort (fun a b => a.1 < b.1)
+
+end Eggshell.Research.StudyAdmission
+
 namespace Eggshell.Research.StudyRuntime
 
 private def check (condition : Bool) (message : String) : IO Unit :=
@@ -113,8 +146,8 @@ def startManaged (binary plugin : System.FilePath) (session : String) (path : Sy
     | [] => Plugin.dataRoot
     | [(_,some value)] => pure (System.FilePath.mk value)
     | _ => throw (IO.userError "one explicit frontend data root required")
-  check (path.normalize == (data/"daemon.json").normalize)
-    "study frontend endpoint must be the shared data-root endpoint"
+  check (path.normalize == (data/"sessions"/session/"daemon.json").normalize)
+    "study frontend endpoint must belong to its session"
   check (← (plugin / "bin/eggshelld").pathExists) "missing reviewed plugin launcher"
   check (!(← path.pathExists)) "a daemon already owns this session"
   let child ← IO.Process.spawn {
@@ -123,7 +156,7 @@ def startManaged (binary plugin : System.FilePath) (session : String) (path : Sy
     stdin := .null, stdout := .inherit, stderr := .inherit, setsid := true}
   let exit ← IO.mkRef none
   try
-    let endpoint ← ready child "" path exit ((← IO.monoMsNow) + 10000)
+    let endpoint ← ready child session path exit ((← IO.monoMsNow) + 10000)
     return {child,exit,endpoint,path}
   catch error =>
     if (← poll child exit).isNone then
@@ -217,7 +250,7 @@ def stopManaged (managed : Managed) (report : System.FilePath) : IO Unit := do
 
 def supervise (binary plugin : System.FilePath) (session : String) (report : System.FilePath) : IO UInt32 := do
   check (!(← report.pathExists)) "keep the existing supervisor result"
-  let path ← Plugin.Daemon.endpointPath
+  let path ← Plugin.Daemon.endpointPath session
   let managed ← startManaged binary plugin session path #[]
   try
     let stdout ← IO.getStdout

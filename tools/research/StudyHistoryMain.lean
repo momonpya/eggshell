@@ -1,6 +1,4 @@
-import tools.research.StudyHistoryChecks
+import tools.research.StudyHistory
 
-def main (args : List String) : IO Unit := do
-  match args with
-  | "test" :: rest => Eggshell.Research.StudyHistoryChecks.cliMain rest
-  | _ => Eggshell.Research.StudyHistory.cliMain args
+def main (args : List String) : IO Unit :=
+  Eggshell.Research.StudyHistory.cliMain args
