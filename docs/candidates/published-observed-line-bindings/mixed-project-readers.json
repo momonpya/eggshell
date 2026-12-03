@@ -1,0 +1,330 @@
+{
+  "runtimeCommit": "ce9ac347",
+  "runtimeSha256": "92b7eb7dc6ccdf9e6606788a079defcd85d10ecc052f4386e4adcd34a8ab48e1",
+  "harnessSha256": "208462c650701735cd5f7fafd5dab17da41c6f934dd1edf8cade5651e904b39b",
+  "mac": "Mac16,10 (10 cores, 16 GiB RAM)",
+  "rssGuardKiB": 4358524,
+  "packetCharacters": 120000,
+  "answerModelCalls": 0,
+  "fixture": "LLVM revision 145 and a small independently published C++ project. One resident local MiniLM service.",
+  "waves": [
+    {
+      "simultaneousReaders": 8,
+      "simultaneousWriters": 2,
+      "maxReaderMs": 21508,
+      "peakSampledRssKiB": 3825872,
+      "pressureLevel": 1,
+      "llvmReaders": [
+        {
+          "topic": 1,
+          "elapsedMs": 15446,
+          "existingChat": true,
+          "semantic": "completed",
+          "foreignProjectVisible": false,
+          "bodySha256": "e4d50cebd4a1652b0d73c762d039b28a31c79fb84e2d2af93496a2e3ace3362c",
+          "sourcePublications": [
+            "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70"
+          ],
+          "verified": 5,
+          "required": 5
+        },
+        {
+          "topic": 2,
+          "elapsedMs": 15068,
+          "existingChat": false,
+          "semantic": "completed",
+          "foreignProjectVisible": false,
+          "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+          "sourcePublications": [
+            "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70"
+          ],
+          "verified": 7,
+          "required": 7
+        },
+        {
+          "topic": 3,
+          "elapsedMs": 21508,
+          "existingChat": false,
+          "semantic": "completed",
+          "foreignProjectVisible": false,
+          "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+          "sourcePublications": [
+            "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70"
+          ],
+          "verified": 7,
+          "required": 7
+        },
+        {
+          "topic": 1,
+          "elapsedMs": 15308,
+          "existingChat": false,
+          "semantic": "completed",
+          "foreignProjectVisible": false,
+          "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+          "sourcePublications": [
+            "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70"
+          ],
+          "verified": 5,
+          "required": 5
+        },
+        {
+          "topic": 2,
+          "elapsedMs": 15022,
+          "existingChat": false,
+          "semantic": "completed",
+          "foreignProjectVisible": false,
+          "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+          "sourcePublications": [
+            "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70"
+          ],
+          "verified": 7,
+          "required": 7
+        }
+      ],
+      "companionReaders": [
+        {
+          "bodySha256": "c20716c9dfe083c1a20a71c0116dced102c77b0d9a96785074c56d681e6c4bf2",
+          "client": "companion-client-0",
+          "elapsedMs": 1152,
+          "foreignProjectVisible": false,
+          "semantic": "completed",
+          "sourcePublications": [
+            "bb08b19629ec593f0950636348f62cc8a0c9a8740d99f4655575fd9eaa53bbfd"
+          ],
+          "verifiedOriginalRows": 2
+        },
+        {
+          "bodySha256": "c20716c9dfe083c1a20a71c0116dced102c77b0d9a96785074c56d681e6c4bf2",
+          "client": "companion-client-1",
+          "elapsedMs": 1190,
+          "foreignProjectVisible": false,
+          "semantic": "completed",
+          "sourcePublications": [
+            "bb08b19629ec593f0950636348f62cc8a0c9a8740d99f4655575fd9eaa53bbfd"
+          ],
+          "verifiedOriginalRows": 2
+        },
+        {
+          "bodySha256": "c20716c9dfe083c1a20a71c0116dced102c77b0d9a96785074c56d681e6c4bf2",
+          "client": "companion-client-2",
+          "elapsedMs": 1023,
+          "foreignProjectVisible": false,
+          "semantic": "completed",
+          "sourcePublications": [
+            "bb08b19629ec593f0950636348f62cc8a0c9a8740d99f4655575fd9eaa53bbfd"
+          ],
+          "verifiedOriginalRows": 2
+        }
+      ],
+      "llvmWriter": {
+        "postMs": 1158,
+        "durableMs": 1182,
+        "preparedAfterDurableMs": 11309,
+        "revision": 146,
+        "preparedRevision": 146
+      },
+      "companionWriter": {
+        "postMs": 689,
+        "durableMs": 1052,
+        "preparedAfterDurableMs": 872,
+        "revision": 4,
+        "preparedRevision": 4
+      },
+      "llvmFollowUp": {
+        "elapsedMs": 11712,
+        "verifiedOriginalRows": 2,
+        "bodySha256": "487a62c422dea1325c0a22df87036f41ad331708056cc00f558c3ad16c5ecfb7",
+        "semantic": "completed",
+        "sourcePublications": [
+          "93d8174c4c3bf2e1e2aff4e85fb777f1f51b8c9f749f02aa2bc3181cb7da4cb4"
+        ]
+      },
+      "companionFollowUp": {
+        "elapsedMs": 511,
+        "verifiedOriginalRows": 2,
+        "bodySha256": "b6847cb73f21079dabceebeb455df06ddc98cecf08cb1f4ee43447a17c4fc293",
+        "semantic": "completed",
+        "sourcePublications": [
+          "fa03e1d23602e1436c9ef0f103a5aeb2872b1df056026900e1c44bfd27b3dc49"
+        ]
+      },
+      "slowestReaderStages": {
+        "topic": 3,
+        "semanticReadyAfterIngressMs": 2084,
+        "postingToDirectWorkPacketMs": 13722,
+        "publicationAfterPacketMs": 984
+      },
+      "waveMs": 21509
+    },
+    {
+      "simultaneousReaders": 10,
+      "simultaneousWriters": 2,
+      "maxReaderMs": 21658,
+      "peakSampledRssKiB": 4242992,
+      "pressureLevel": 1,
+      "llvmReaders": [
+        {
+          "topic": 1,
+          "elapsedMs": 15563,
+          "existingChat": true,
+          "semantic": "completed",
+          "foreignProjectVisible": false,
+          "bodySha256": "e4d50cebd4a1652b0d73c762d039b28a31c79fb84e2d2af93496a2e3ace3362c",
+          "sourcePublications": [
+            "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70"
+          ],
+          "verified": 5,
+          "required": 5
+        },
+        {
+          "topic": 2,
+          "elapsedMs": 15477,
+          "existingChat": false,
+          "semantic": "completed",
+          "foreignProjectVisible": false,
+          "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+          "sourcePublications": [
+            "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70"
+          ],
+          "verified": 7,
+          "required": 7
+        },
+        {
+          "topic": 3,
+          "elapsedMs": 21658,
+          "existingChat": false,
+          "semantic": "completed",
+          "foreignProjectVisible": false,
+          "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+          "sourcePublications": [
+            "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70"
+          ],
+          "verified": 7,
+          "required": 7
+        },
+        {
+          "topic": 1,
+          "elapsedMs": 15723,
+          "existingChat": false,
+          "semantic": "completed",
+          "foreignProjectVisible": false,
+          "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+          "sourcePublications": [
+            "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70"
+          ],
+          "verified": 5,
+          "required": 5
+        },
+        {
+          "topic": 2,
+          "elapsedMs": 15560,
+          "existingChat": false,
+          "semantic": "completed",
+          "foreignProjectVisible": false,
+          "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+          "sourcePublications": [
+            "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70"
+          ],
+          "verified": 7,
+          "required": 7
+        }
+      ],
+      "companionReaders": [
+        {
+          "bodySha256": "b96b3251c82a1312e08046d47ffe39b21babfd5c865b779c4b9dfbf86e5f3a8b",
+          "client": "companion-client-0",
+          "elapsedMs": 1213,
+          "foreignProjectVisible": false,
+          "semantic": "completed",
+          "sourcePublications": [
+            "60ad489d6437bc9378cb63f1f40dd26fb2f3826f026411403c020630c8246164"
+          ],
+          "verifiedOriginalRows": 2
+        },
+        {
+          "bodySha256": "b96b3251c82a1312e08046d47ffe39b21babfd5c865b779c4b9dfbf86e5f3a8b",
+          "client": "companion-client-1",
+          "elapsedMs": 1388,
+          "foreignProjectVisible": false,
+          "semantic": "completed",
+          "sourcePublications": [
+            "60ad489d6437bc9378cb63f1f40dd26fb2f3826f026411403c020630c8246164"
+          ],
+          "verifiedOriginalRows": 2
+        },
+        {
+          "bodySha256": "b96b3251c82a1312e08046d47ffe39b21babfd5c865b779c4b9dfbf86e5f3a8b",
+          "client": "companion-client-2",
+          "elapsedMs": 1430,
+          "foreignProjectVisible": false,
+          "semantic": "completed",
+          "sourcePublications": [
+            "60ad489d6437bc9378cb63f1f40dd26fb2f3826f026411403c020630c8246164"
+          ],
+          "verifiedOriginalRows": 2
+        },
+        {
+          "bodySha256": "b96b3251c82a1312e08046d47ffe39b21babfd5c865b779c4b9dfbf86e5f3a8b",
+          "client": "companion-client-3",
+          "elapsedMs": 1278,
+          "foreignProjectVisible": false,
+          "semantic": "completed",
+          "sourcePublications": [
+            "60ad489d6437bc9378cb63f1f40dd26fb2f3826f026411403c020630c8246164"
+          ],
+          "verifiedOriginalRows": 2
+        },
+        {
+          "bodySha256": "b96b3251c82a1312e08046d47ffe39b21babfd5c865b779c4b9dfbf86e5f3a8b",
+          "client": "companion-client-4",
+          "elapsedMs": 1337,
+          "foreignProjectVisible": false,
+          "semantic": "completed",
+          "sourcePublications": [
+            "60ad489d6437bc9378cb63f1f40dd26fb2f3826f026411403c020630c8246164"
+          ],
+          "verifiedOriginalRows": 2
+        }
+      ],
+      "llvmWriter": {
+        "postMs": 1243,
+        "durableMs": 1379,
+        "preparedAfterDurableMs": 10462,
+        "revision": 146,
+        "preparedRevision": 146
+      },
+      "companionWriter": {
+        "postMs": 799,
+        "durableMs": 1521,
+        "preparedAfterDurableMs": 928,
+        "revision": 4,
+        "preparedRevision": 4
+      },
+      "llvmFollowUp": {
+        "elapsedMs": 11916,
+        "verifiedOriginalRows": 2,
+        "bodySha256": "669a822fd123efff9de92a8b1146041f83fa18923b4a2029687aa0e5655e0e0f",
+        "semantic": "completed",
+        "sourcePublications": [
+          "9796832d55a17bb544ab423501cc9f67e27c971dd7723c94c21c66926adf60e2"
+        ]
+      },
+      "companionFollowUp": {
+        "elapsedMs": 518,
+        "verifiedOriginalRows": 2,
+        "bodySha256": "20dc60d993f5a645da65a0b9053d6f55fe8fe34db3ab3f61978440e110a3ee2d",
+        "semantic": "completed",
+        "sourcePublications": [
+          "9c0cdf5d6ecb707cd08d7871012203718706efdc50d39a98e1e82c9fbacca4af"
+        ]
+      },
+      "slowestReaderStages": {
+        "topic": 3,
+        "semanticReadyAfterIngressMs": 1685,
+        "postingToDirectWorkPacketMs": 13822,
+        "publicationAfterPacketMs": 1002
+      },
+      "waveMs": 21659
+    }
+  ]
+}

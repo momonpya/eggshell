@@ -205,15 +205,14 @@ private structure TrafficWriter where
 
 /-- Use a real shell read from a writer checkout distinct from the readers.
 Only the native hooks may add its observation to the writable copy. -/
-private def stageWriter (root exe installation privateDir db : FilePath) : IO TrafficWriter := do
-  let writer := root / "writer"
+private def stageWriter (root exe installation privateDir db : FilePath)
+    (name := "writer") (path := "ConcurrentPublication.cpp")
+    (optionParts := ["concurrent","publication"]) (originalLine := "    return 9617;") : IO TrafficWriter := do
+  let writer := root / name
   IO.FS.createDir writer
-  let optionParts := ["concurrent","publication"]
   let optionName := "OPT_" ++ "_".intercalate optionParts
-  let originalLine := "    return 9617;"
   let source := "int publication_example() {\n  if (" ++ optionName ++ ") {\n" ++
     originalLine ++ "\n  }\n  return 0;\n}\n"
-  let path := "ConcurrentPublication.cpp"
   let query := s!"What does -{"-".intercalate optionParts} return in {path}? Use the checked source."
   let session := "llvm-writer-" ++ Sha256.hex writer.toString.toUTF8
   IO.FS.writeFile (writer / path) source
@@ -283,6 +282,33 @@ private def publishTraffic (writer : TrafficWriter) (db installation : FilePath)
   IO.FS.writeFile (writer.workspace / "publication.json") report.compress
   return report
 
+private def deliveredRows (snapshot : DB.PageMap.Snapshot) (writer : TrafficWriter) (body : String) : IO Nat := do
+  let reader ← Persistence.Store.NodeReader.new snapshot
+  let image ← OriginalEvidence.load writer.workspace writer.file
+  let rows := textLines image.text
+  let mut originals := #[]
+  let mut documents := #[]
+  for entry in ← Build.entries snapshot do
+    let doc ← Build.document reader entry.id
+    if doc.workText != some (Plugin.canonicalToolWork writer.tool) || doc.source != some writer.tool.response ||
+        !doc.files.contains writer.file then continue
+    let occurrence := ⟨writer.session,"first",writer.tool.useId⟩
+    if !doc.occurrences.contains occurrence then continue
+    let origins := (snapshot.head.identity,doc.owner,doc.work,occurrence)
+    let shown := sharedSpellings body
+    let displayed := #[2,3].filter fun number =>
+      shown.any fun spelling => spelling.file == writer.file && spelling.number == number &&
+        (rows[number-1]?.map (·.text)) == some spelling.code && spelling.origins.contains origins
+    if displayed.size == 2 then return 2
+    for number in #[2,3] do
+      let some expected := rows[number-1]? | throw (IO.userError "missing frozen source row")
+      let witnesses := OriginalEvidence.locate snapshot.head.identity doc image #[OriginalEvidence.normalized expected]
+      originals := originals.push (number, witnesses.map (·.read), displayed.contains number)
+    documents := documents.push doc
+  let shown := presented body documents (originals.flatMap fun (_,rs,_) => rs)
+  return (#[2,3].filter fun number => originals.any fun (n,rs,displayed) =>
+    n == number && (displayed || rs.any (fun read => shown.coversBinding read.binding))).size
+
 private def readNewOriginal (exe installation db : FilePath) (writer : TrafficWriter)
     (privateDir : FilePath) : IO Json := do
   let cell := writer.workspace / "observer"
@@ -296,7 +322,9 @@ private def readNewOriginal (exe installation db : FilePath) (writer : TrafficWr
       [("prompt",toJson writer.query)]
     let trace ← checkedTrace privateDir session reply
     let body := context reply
+    let source ← DB.PageMap.pin db
     return Json.mkObj [("elapsedMs",toJson ms),("trace",trace),("bodySha256",toJson (Sha256.hex body.toUTF8)),
+      ("verifiedOriginalRows",toJson (← deliveredRows source writer body)),
       ("originalLineVisible",toJson (body.contains writer.originalLine))]
   finally discard <| call "SessionEnd" []
 
@@ -304,9 +332,10 @@ private def readNewOriginal (exe installation db : FilePath) (writer : TrafficWr
 publication. The start barrier excludes session setup. Inspect each actual
 body against the frozen source evidence after all timed requests have finished. -/
 private def burst (trial workspace manifest prefixPath digest count output : String) (interrupted resident stored mixed : Bool)
-    (paraphrases : Option (FilePath × String)) : IO Unit := do
+    (paraphrases : Option (FilePath × String)) (companionClients := 0) : IO Unit := do
   let some clients := count.toNat? | throw (IO.userError "invalid client count")
-  require (0 < clients && clients ≤ 16) "expected 1 through 16 local clients"
+  let writerCount := if companionClients > 0 then 2 else if mixed then 1 else 0
+  require (0 < clients && clients + companionClients + writerCount ≤ 16) "expected 1 through 16 local clients"
   let t ← IO.FS.realPath (.mk trial)
   let db := t / "work.egg"
   let snapshot ← DB.PageMap.pin db
@@ -345,11 +374,39 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
   let process ← hookProcess root exe installation privateDir db workspace
   let warmReceipts ← IO.getEnv "EGGSHELL_STUDY_WARM_RECEIPTS"
   let mut sessions := #[]
+  let mut companionSessions := #[]
   let mut results := #[]
   let mut previous := ""
   let stagedWriter ← IO.mkRef (none : Option TrafficWriter)
+  let companionWriter ← IO.mkRef (none : Option TrafficWriter)
   let release : IO.Promise Unit ← IO.Promise.new
   try
+    let companion ← if companionClients > 0 then do
+      let dir := root / "companion"
+      IO.FS.createDir dir
+      let project := dir / "work.egg"
+      discard <| Persistence.create project
+      let empty ← DB.PageMap.pin project
+      require (empty.head.identity != snapshot.head.identity) "expected an independent companion project"
+      let seed ← stageWriter dir exe installation privateDir project "seed" "CompanionInitial.cpp"
+        ["companion","initial"] "    return 5713;"
+      let setup ← try publishTraffic seed project installation empty.head
+        finally discard <| nativeHook seed.process seed.workspace.toString seed.session seed.workspace "SessionEnd" []
+      IO.FS.writeFile (dir / "setup.json") setup.compress
+      require (setup.getObjValD "prepared" != Json.null) "companion seed did not become readable"
+      let source ← DB.PageMap.pin project
+      let writer ← stageWriter dir exe installation privateDir project "writer" "CompanionUpdate.cpp"
+        ["companion","update"] "    return 5719;"
+      companionWriter.set (some writer)
+      let client ← hookProcess dir exe installation privateDir project seed.workspace.toString
+      for i in [:companionClients] do
+        let session := s!"companion-client-{i}"
+        let cell := dir / session
+        IO.FS.createDir cell
+        discard <| nativeHook client seed.workspace.toString session cell "SessionStart" []
+        companionSessions := companionSessions.push (client,seed.workspace,session,cell)
+      pure (some (project,source,seed,writer,client))
+    else pure none
     for i in [:clients] do
       let session := s!"llvm-client-{i}"
       let cell := root / session
@@ -384,9 +441,21 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
           (if mixed && i == 0 then "after-prelude" else "first")) .dedicated
       tasks := tasks.push task
       discard <| IO.wait ready.result!
+    if let some (_,_,seed,_,_) := companion then
+      for (client,workspace,session,cell) in companionSessions do
+        let ready : IO.Promise Unit ← IO.Promise.new
+        let task ← IO.asTask (do
+          ready.resolve ()
+          discard <| IO.wait release.result!
+          nativeHook client workspace.toString session cell "UserPromptSubmit" [("prompt",toJson seed.query)]) .dedicated
+        tasks := tasks.push task
+        discard <| IO.wait ready.result!
     let writerTask ← (← stagedWriter.get).mapM fun writer => IO.asTask (do
       discard <| IO.wait release.result!
       publishTraffic writer db installation snapshot.head) .dedicated
+    let companionTask ← companion.mapM fun (project,source,_,writer,_) => IO.asTask (do
+      discard <| IO.wait release.result!
+      publishTraffic writer project installation source.head) .dedicated
     let start ← IO.monoMsNow
     release.resolve ()
     let replies : Array (Except IO.Error (Json × Nat)) ← tasks.mapM fun task => do
@@ -412,12 +481,32 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
             ("warmRequests",trace.getObjValD "warmRequests"),("bytes",toJson body.utf8ByteSize),
             ("existingChat",toJson resumed),("visibleCoverage",visible),
             ("sourcePublications",trace.getObjValD "sourcePublications"),
-            ("bodySha256",toJson (Sha256.hex body.toUTF8)),("coverage",covered),("withinDeadline",toJson (decide (ms < 30000)))])
+            ("bodySha256",toJson (Sha256.hex body.toUTF8)),("coverage",covered),("withinDeadline",toJson (decide (ms < 30000))),
+            ("foreignProjectVisible",toJson (companion.any fun (_,_,seed,writer,_) =>
+              body.contains seed.file.relative || body.contains writer.file.relative))])
         catch e => pure (info.setObjVal! "error" (toJson e.toString))
       results := results.push row
     let readers := Json.mkObj [("waveMs",toJson elapsed),("results",toJson results)]
     IO.FS.writeFile (root / "readers.json") readers.compress
     let published ← writerTask.mapM fun task => do IO.ofExcept (← IO.wait task)
+    let companionReport ← companion.mapM fun (project,source,seed,writer,_) => do
+      let results ← companionSessions.zipIdx.mapM fun ((_,_,session,_),i) => do
+        try
+          let (reply,ms) ← IO.ofExcept replies[clients+i]!
+          let trace ← checkedTrace privateDir session reply (some source.head.identity)
+          let body := context reply
+          return Json.mkObj [("client",toJson session),("elapsedMs",toJson ms),
+            ("semantic",trace.getObjValD "semantic"),("sourcePublications",trace.getObjValD "sourcePublications"),
+            ("verifiedOriginalRows",toJson (← deliveredRows source seed body)),
+            ("bodySha256",toJson (Sha256.hex body.toUTF8)),
+            ("foreignProjectVisible",toJson (body.contains "clang/lib/Driver/Driver.cpp" ||
+              body.contains "ConcurrentPublication.cpp"))]
+        catch error => return Json.mkObj [("client",toJson session),("error",toJson error.toString)]
+      let published ← companionTask.mapM fun task => do IO.ofExcept (← IO.wait task)
+      let followUp ← if published.any (fun report => report.getObjValD "prepared" != Json.null) then
+        some <$> readNewOriginal exe installation project writer privateDir else pure none
+      return Json.mkObj [("source",toJson source.head),("results",toJson results),
+        ("writer",toJson published),("newOriginal",toJson followUp)]
     let followUp ← if published.any (fun report => report.getObjValD "prepared" != Json.null) then
       (← stagedWriter.get).mapM fun writer => readNewOriginal exe installation db writer privateDir
       else pure none
@@ -430,6 +519,7 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
       ("waveStartedMs",toJson start),("waveMs",toJson elapsed),("results",toJson results),
       ("writer",toJson published),("newOriginal",toJson followUp)]
     let report := if stored then report.setObjVal! "storageInspectionOnly" (toJson true) else report
+    let report := if let some second := companionReport then report.setObjVal! "companion" second else report
     IO.FS.writeFile (root / "result.json") report.compress
     IO.println report.compress
   finally
@@ -437,7 +527,11 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
     try
       for (session,cell) in sessions do
         discard <| nativeHook process workspace session cell "SessionEnd" []
+      for (client,workspace,session,cell) in companionSessions do
+        discard <| nativeHook client workspace.toString session cell "SessionEnd" []
       for writer in (← stagedWriter.get).toList do
+        discard <| nativeHook writer.process writer.workspace.toString writer.session writer.workspace "SessionEnd" []
+      for writer in (← companionWriter.get).toList do
         discard <| nativeHook writer.process writer.workspace.toString writer.session writer.workspace "SessionEnd" []
     finally shutdown process
 
@@ -515,6 +609,10 @@ def main (args : List String) : IO Unit := do
   let (paraphrases,args) := match args with
     | "paraphrase" :: path :: sha :: rest => (some (FilePath.mk path,sha),rest)
     | _ => (none,args)
+  if let ["stored-mixed-projects",trial,workspace,manifest,installation,digest,count,other,output] := args then
+    let some companion := other.toNat? | throw (IO.userError "invalid companion client count")
+    require (!interrupted && 0 < companion) "expected a companion project with readers"
+    return ← burst trial workspace manifest installation digest count output false true true true paraphrases companion
   if let [mode,trial,workspace,manifest,installation,digest,count,output] := args then
     if mode == "burst" || mode == "burst-resident" || mode == "stored-burst" || mode == "stored-mixed" then
       let mixed := mode == "stored-mixed"
