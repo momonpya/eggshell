@@ -114,6 +114,8 @@ private def scenario (root : System.FilePath) : IO Unit := do
   let advanced ← refresh derived .database
   check (advanced.mode == "incremental" && advanced.hydrated == 0 && (← facts derived) == all)
     "derived-only catch-up rehydrated bodies or altered source facts"
+  check (advanced.priorFactsRead == 0 && advanced.facts == all.size)
+    "derived-only catch-up reread unchanged evidence or lost its publication count"
   IO.println s!"native builder checks passed: rebuild={first.elapsedMs}ms warm={warm.elapsedMs}ms added={added.elapsedMs}ms cited={cited.elapsedMs}ms late={late.elapsedMs}ms retired={retired.elapsedMs}ms"
 
 def main (args : List String) : IO Unit := do

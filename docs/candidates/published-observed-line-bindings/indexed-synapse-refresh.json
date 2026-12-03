@@ -1,0 +1,199 @@
+{
+  "controlCommit": "5809fe211b6fee8ffd3446044194d8aafbdd4a05",
+  "modelCalls": 0,
+  "sourceHeadSHA256": "9e895f0e5c76c77d82202aab4e8e55e2a9aeae7df07f1ca1eac078392d0bf7fb",
+  "controlReplayBinarySHA256": "1d278456f162b123a8ecb18cf663e19f0d541afc1628497b11d019ac30dc07f2",
+  "candidateReplayBinarySHA256": "d4742807ca90d77f907ce623c6ff8070440fa97163b22fb48e92ad073ba20bff",
+  "nativeTests": [
+    "synapse_build_tests",
+    "synapse_journal_tests",
+    "synapse_index_tests",
+    "ContractAudit"
+  ],
+  "afterFinalUpdateSidecarKiB": {
+    "control": 26132,
+    "candidate": 28780
+  },
+  "repeats": [
+    {
+      "order": [
+        "control",
+        "candidate"
+      ],
+      "control": [
+        {
+          "revision": 145,
+          "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+          "facts": 16909,
+          "factDigest": "771fccdd465aeb9ab10951a757d7fd2b3f2c3ac892e85fd1511c9e08cf9dcf6a",
+          "hydrated": 143,
+          "priorFactsRead": null,
+          "priorFactsMs": 0,
+          "extractionMs": 5145,
+          "publicationMs": 11257,
+          "elapsedMs": 16402
+        },
+        {
+          "revision": 147,
+          "sourceRoot": "255629fc6987d95961a0e522ffe5e4bd0b3ffcfa7d40ff0999455f8ef843eea7",
+          "facts": 16917,
+          "factDigest": "8194f4ffac763ee3095c52e4be060b24cf6211b0bf360d7c95153dc205561a1f",
+          "hydrated": 1,
+          "priorFactsRead": 16909,
+          "priorFactsMs": 2070,
+          "extractionMs": 2168,
+          "publicationMs": 168,
+          "elapsedMs": 4414
+        },
+        {
+          "revision": 151,
+          "sourceRoot": "5b925014bb100ee9238e657db0603c6f54884e78777ada33d8069c7833b786c7",
+          "facts": 16933,
+          "factDigest": "1b9c5c1706f95e31df0b5bd9dc93fba3137af667b4743bb2576d2d815f4b5651",
+          "hydrated": 2,
+          "priorFactsRead": 16917,
+          "priorFactsMs": 2522,
+          "extractionMs": 2084,
+          "publicationMs": 217,
+          "elapsedMs": 4832
+        }
+      ],
+      "candidate": [
+        {
+          "revision": 145,
+          "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+          "facts": 16909,
+          "factDigest": "771fccdd465aeb9ab10951a757d7fd2b3f2c3ac892e85fd1511c9e08cf9dcf6a",
+          "hydrated": 143,
+          "priorFactsRead": 0,
+          "priorFactsMs": 0,
+          "extractionMs": 3771,
+          "publicationMs": 13228,
+          "elapsedMs": 17000
+        },
+        {
+          "revision": 147,
+          "sourceRoot": "255629fc6987d95961a0e522ffe5e4bd0b3ffcfa7d40ff0999455f8ef843eea7",
+          "facts": 16917,
+          "factDigest": "8194f4ffac763ee3095c52e4be060b24cf6211b0bf360d7c95153dc205561a1f",
+          "hydrated": 1,
+          "priorFactsRead": 2658,
+          "priorFactsMs": 1105,
+          "extractionMs": 180,
+          "publicationMs": 140,
+          "elapsedMs": 1432
+        },
+        {
+          "revision": 151,
+          "sourceRoot": "5b925014bb100ee9238e657db0603c6f54884e78777ada33d8069c7833b786c7",
+          "facts": 16933,
+          "factDigest": "1b9c5c1706f95e31df0b5bd9dc93fba3137af667b4743bb2576d2d815f4b5651",
+          "hydrated": 2,
+          "priorFactsRead": 2658,
+          "priorFactsMs": 1088,
+          "extractionMs": 188,
+          "publicationMs": 214,
+          "elapsedMs": 1497
+        }
+      ]
+    },
+    {
+      "order": [
+        "candidate",
+        "control"
+      ],
+      "control": [
+        {
+          "revision": 145,
+          "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+          "facts": 16909,
+          "factDigest": "771fccdd465aeb9ab10951a757d7fd2b3f2c3ac892e85fd1511c9e08cf9dcf6a",
+          "hydrated": 143,
+          "priorFactsRead": null,
+          "priorFactsMs": 0,
+          "extractionMs": 5368,
+          "publicationMs": 12062,
+          "elapsedMs": 17430
+        },
+        {
+          "revision": 147,
+          "sourceRoot": "255629fc6987d95961a0e522ffe5e4bd0b3ffcfa7d40ff0999455f8ef843eea7",
+          "facts": 16917,
+          "factDigest": "8194f4ffac763ee3095c52e4be060b24cf6211b0bf360d7c95153dc205561a1f",
+          "hydrated": 1,
+          "priorFactsRead": 16909,
+          "priorFactsMs": 2189,
+          "extractionMs": 2034,
+          "publicationMs": 129,
+          "elapsedMs": 4360
+        },
+        {
+          "revision": 151,
+          "sourceRoot": "5b925014bb100ee9238e657db0603c6f54884e78777ada33d8069c7833b786c7",
+          "facts": 16933,
+          "factDigest": "1b9c5c1706f95e31df0b5bd9dc93fba3137af667b4743bb2576d2d815f4b5651",
+          "hydrated": 2,
+          "priorFactsRead": 16917,
+          "priorFactsMs": 2184,
+          "extractionMs": 1994,
+          "publicationMs": 193,
+          "elapsedMs": 4380
+        }
+      ],
+      "candidate": [
+        {
+          "revision": 145,
+          "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+          "facts": 16909,
+          "factDigest": "771fccdd465aeb9ab10951a757d7fd2b3f2c3ac892e85fd1511c9e08cf9dcf6a",
+          "hydrated": 143,
+          "priorFactsRead": 0,
+          "priorFactsMs": 0,
+          "extractionMs": 3593,
+          "publicationMs": 12871,
+          "elapsedMs": 16464
+        },
+        {
+          "revision": 147,
+          "sourceRoot": "255629fc6987d95961a0e522ffe5e4bd0b3ffcfa7d40ff0999455f8ef843eea7",
+          "facts": 16917,
+          "factDigest": "8194f4ffac763ee3095c52e4be060b24cf6211b0bf360d7c95153dc205561a1f",
+          "hydrated": 1,
+          "priorFactsRead": 2658,
+          "priorFactsMs": 1061,
+          "extractionMs": 181,
+          "publicationMs": 137,
+          "elapsedMs": 1385
+        },
+        {
+          "revision": 151,
+          "sourceRoot": "5b925014bb100ee9238e657db0603c6f54884e78777ada33d8069c7833b786c7",
+          "facts": 16933,
+          "factDigest": "1b9c5c1706f95e31df0b5bd9dc93fba3137af667b4743bb2576d2d815f4b5651",
+          "hydrated": 2,
+          "priorFactsRead": 2658,
+          "priorFactsMs": 1079,
+          "extractionMs": 182,
+          "publicationMs": 211,
+          "elapsedMs": 1479
+        }
+      ],
+      "resourceGuard": {
+        "control": {
+          "peakKiB": 914352,
+          "maxPressure": 1,
+          "reason": "",
+          "code": 0,
+          "signal": null
+        },
+        "candidate": {
+          "peakKiB": 997376,
+          "maxPressure": 1,
+          "reason": "",
+          "code": 0,
+          "signal": null
+        }
+      }
+    }
+  ]
+}

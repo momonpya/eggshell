@@ -101,6 +101,29 @@ theorem retained_support_independent (reads answers : Std.HashSet String) (keep 
 theorem usage_never_enters_shared_rebuild (reads answers : Std.HashSet String) (keep : Bool) (usage : Usage) :
     retain reads answers keep (.used usage) = false := rfl
 
+/-- Maintenance postings select exactly the shared facts discarded by a full
+refresh at the same source publication. The read inventory is for extraction. -/
+def retires (database : String) (reads answers : Std.HashSet String) (keep : Bool) :
+    Index.Key → Bool
+  | .owner db owner | .dependentRead db owner => db == database && reads.contains owner
+  | .answerFacts db answer => db == database && answers.contains answer
+  | .allConsumption => !keep
+  | _ => false
+
+theorem retirement_postings_exact (database : String) (reads answers : Std.HashSet String)
+    (keep : Bool) (fact : Fact) (shared : Index.Scope.shared.accepts fact = true)
+    (origin : Index.belongs database fact = true) :
+    (Index.maintenanceAddresses fact).any (retires database reads answers keep) =
+      !retain reads answers keep fact := by
+  cases fact with
+  | read read => simp_all [Index.maintenanceAddresses, Index.belongs, retires, retain]
+  | supports support =>
+    simp_all [Index.maintenanceAddresses, Index.belongs, retires, retain, Bool.not_and]
+  | coquoted group range =>
+    cases group <;> simp_all [Index.maintenanceAddresses, Index.belongs, retires, retain]
+  | consumed edge => simp [Index.maintenanceAddresses, retires, retain]
+  | used usage => rw [Index.shared_rejects_usage] at shared; contradiction
+
 /-- An incremental publication sorts only facts it is going to insert.
 Previously published facts need no interchange representation here. -/
 def additions (graph : Graph) (previous : Std.HashSet Fact) : Array Fact :=
@@ -127,6 +150,7 @@ structure Result where
   answers : Nat := 0
   unsupported : Nat := 0
   facts : Nat := 0
+  priorFactsRead : Nat := 0
   priorFactsMs : Nat := 0
   extractionMs : Nat := 0
   publicationMs : Nat := 0
@@ -269,6 +293,20 @@ def ownerId? (snapshot : PageMap.Snapshot) (owner : String) : IO (Option Nat) :=
 def required (snapshot : PageMap.Snapshot) (storage : Sidecar.Storage) : IO Bool := do
   return (← Index.open? snapshot storage .shared).isNone
 
+structure PriorFacts where
+  reader : Option Index.Reader
+  reads : IO.Ref Nat
+  elapsedMs : IO.Ref Nat
+
+def PriorFacts.lookup (prior : PriorFacts) (key : Index.Key) : IO (Array Fact) := do
+  let some reader := prior.reader | return #[]
+  let started ← IO.monoMsNow
+  let facts ← reader.maintenanceFacts key
+  let finished ← IO.monoMsNow
+  prior.reads.modify (· + facts.size)
+  prior.elapsedMs.modify (· + (finished-started))
+  return facts
+
 /-- The background extractor keeps only metadata between publications. A new
 answer hydrates its cited original reads, never every unrelated source body. -/
 def refresh (snapshot : PageMap.Snapshot) (storage : Sidecar.Storage) : IO Result := do
@@ -283,12 +321,12 @@ def refresh (snapshot : PageMap.Snapshot) (storage : Sidecar.Storage) : IO Resul
   let compatible := metadata.filter fun value => value.implementation == Index.implementation && value.scope == .shared
   let delta ← compatible.bindM fun value => changes snapshot value.source
   let incremental := delta.isSome
-  let factStart ← IO.monoMsNow
-  let previousFacts ← if incremental then previous.mapM Index.factRows else pure none
-  let oldFacts := previousFacts.getD #[]
-  let old := oldFacts.map Prod.snd
-  Index.checkFacts snapshot.head.identity .shared old
   let extractionStart ← IO.monoMsNow
+  let previousReader := if incremental then
+    previous.bind fun index => compatible.map fun manifest => ({index, manifest} : Index.Reader)
+    else none
+  let prior : PriorFacts := ⟨previousReader, ← IO.mkRef 0, ← IO.mkRef 0⟩
+  let database := snapshot.head.identity
   let catalog ← entries snapshot
   let all ← topology snapshot
   let changed := delta.getD {}
@@ -313,11 +351,14 @@ def refresh (snapshot : PageMap.Snapshot) (storage : Sidecar.Storage) : IO Resul
     retiredReads := retiredReads.insert (Persistence.selectionKey value)
     retiredAnswers := retiredAnswers.insert (Persistence.selectionKey value)
   -- A source retraction also invalidates its former answer/coquotation groups.
-  for fact in old do
-    if let .supports support := fact then
-      if retiredReads.contains support.read.binding.owner then
+  let mut retired : Std.HashSet Fact := {}
+  for owner in retiredReads do
+    for fact in ← prior.lookup (.owner database owner) do retired := retired.insert fact
+    for fact in ← prior.lookup (.dependentRead database owner) do
+      if let .supports support := fact then
         retiredAnswers := retiredAnswers.insert support.claim.answer
   for answer in retiredAnswers do
+    for fact in ← prior.lookup (.answerFacts database answer) do retired := retired.insert fact
     if let some id ← ownerId? snapshot answer then
       if !answerOwners.any (·.id == id) && catalog.any (·.id == id) then
         let doc ← documents.get id
@@ -330,12 +371,15 @@ def refresh (snapshot : PageMap.Snapshot) (storage : Sidecar.Storage) : IO Resul
   -- projections. Reuse those facts only if their origin stamp and source
   -- metadata are unchanged; otherwise replay from the pinned originals.
   let keepConsumption := incremental && readOwners.isEmpty && !changed.removed && previousStamp == some stamp
-  let mut graph ← IO.ofExcept (Graph.ofFacts (old.filter (retain retiredReads retiredAnswers keepConsumption)))
+  let mut graph := Graph.empty
   for entry in readOwners do
     let catalog ← documents.catalog entry.id
     if catalog.located.isEmpty then unsupported := unsupported+1
     for read in catalog.reads do graph ← IO.ofExcept (graph.insert (.read read))
-  let reads := graph.snapshot.filterMap fun fact => match fact with | .read read => some read | _ => none
+  let reads : Array Read ← if answerOwners.isEmpty then pure #[] else do
+    let available := (← prior.lookup .allReads).filter (retain retiredReads retiredAnswers keepConsumption)
+    pure ((available ++ graph.facts.toArray).filterMap fun fact =>
+      match fact with | .read read => some read | _ => none)
   let byQuote := reads.foldl (fun (map : Std.HashMap String (Array Read)) read =>
     read.quotations.foldl (fun map digest =>
       map.insert digest (map[digest]?.getD #[] |>.push read)) map) {}
@@ -385,28 +429,30 @@ def refresh (snapshot : PageMap.Snapshot) (storage : Sidecar.Storage) : IO Resul
     match ObservationContext.addQuotedAnswer snapshot.head.identity doc spellings graph with
     | .ok next => graph := next
     | .error _ => unsupported := unsupported + 1
-  let portable ← if keepConsumption then pure ({} : Replay) else do
-    let known := oldFacts.foldl (fun (table : Std.HashMap String Fact) (name,fact) => match fact with
-      | .consumed _ => table.insert name fact
-      | _ => table) {}
-    replayConsumption snapshot (if incremental then previous else none) known
+  let (portable, retiring) ← if keepConsumption then pure (({} : Replay), retired) else do
+    let priorConsumption ← prior.lookup .allConsumption
+    let known := priorConsumption.foldl (fun (table : Std.HashMap String Fact) fact =>
+      table.insert (Index.factName fact) fact) {}
+    let replay ← replayConsumption snapshot (previousReader.map (·.index)) known
+    pure (replay, priorConsumption.foldl Std.HashSet.insert retired)
   graph ← IO.ofExcept (portable.facts.foldlM Graph.insert graph)
   let publishStart ← IO.monoMsNow
-  let head ← if incremental then
-      let wanted := graph.facts
-      let previous := old.foldl (fun set fact => set.insert fact) ({} : Std.HashSet Fact)
-      Index.publishDelta snapshot storage .shared (metadata.map (·.source)) {
-        removed := old.filter (!wanted.contains ·)
-        added := additions graph previous } (portable.stage snapshot.head)
-    else Index.replace snapshot storage .shared graph.snapshot (portable.stage snapshot.head)
+  let (head, facts) ← if incremental then
+      Index.commitDelta snapshot storage .shared (compatible.map (·.source)) {
+        removed := retiring.toArray.filter (!graph.facts.contains ·)
+        added := additions graph retiring } (portable.stage snapshot.head)
+    else do
+      let head ← Index.replace snapshot storage .shared graph.snapshot (portable.stage snapshot.head)
+      pure (head, graph.evidenceCount)
   let finished ← IO.monoMsNow
+  let priorFactsMs ← prior.elapsedMs.get
   return {
     mode := if incremental then "incremental" else "rebuild", source := snapshot.head, index := head
     candidates := catalog.size, hydrated := (← documents.cache.get).size, answers := answerOwners.size,
     consumptionRebuilt := !keepConsumption,provenanceOriginals := portable.originals,provenanceIgnored := portable.ignored,
     provenanceGroupsReplayed := portable.writes.size,provenanceGroupsReused := portable.reused,
-    unsupported, facts := graph.evidenceCount, priorFactsMs := extractionStart-factStart
-    extractionMs := publishStart-extractionStart, publicationMs := finished-publishStart
+    unsupported, facts, priorFactsRead := (← prior.reads.get), priorFactsMs
+    extractionMs := publishStart-extractionStart-priorFactsMs, publicationMs := finished-publishStart
     elapsedMs := finished-started}
 
 end Eggshell.Synapses.Build

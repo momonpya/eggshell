@@ -51,10 +51,23 @@ inductive Key where
   | quotation (digest : String)
   | query (digest : String)
   | usage (source : Range)
+  | dependentRead (database owner : String)
+  | answerFacts (database owner : String)
+  | allReads
+  | allConsumption
   deriving Repr, DecidableEq, BEq, ReflBEq, LawfulBEq, ToJson, FromJson
 
-def addresses : Fact → Array Key
-  | .read recorded => #[.owner recorded.binding.database recorded.binding.owner, .source recorded.source, .subject recorded.source.subject] ++
+def maintenanceAddresses : Fact → Array Key
+  | .read read => #[.owner read.binding.database read.binding.owner, .allReads]
+  | .supports support => #[.dependentRead support.read.binding.database support.read.binding.owner,
+      .answerFacts support.claim.database support.claim.answer]
+  | .coquoted (.answer database answer) _ => #[.answerFacts database answer]
+  | .coquoted (.claim claim) _ => #[.answerFacts claim.database claim.answer]
+  | .consumed _ => #[.allConsumption]
+  | .used _ => #[]
+
+def recommendationAddresses : Fact → Array Key
+  | .read recorded => #[.source recorded.source, .subject recorded.source.subject] ++
       recorded.quotations.map Key.quotation
   | .supports support => #[
       .answer support.claim.database support.claim.answer, .claim support.claim, .source support.source]
@@ -62,11 +75,19 @@ def addresses : Fact → Array Key
   | .coquoted group source => #[.group group, .quoted source]
   | .used usage => #[.query usage.query, .usage usage.source]
 
+def addresses (fact : Fact) : Array Key :=
+  recommendationAddresses fact ++ maintenanceAddresses fact
+
+theorem maintenance_address (fact : Fact) (key : Key)
+    (bound : key ∈ maintenanceAddresses fact) : key ∈ addresses fact := by
+  simp [addresses, bound]
+
 /-- Following uses of a saved output yields only actual consumption facts
 whose producer is the requested occurrence. -/
 theorem producer_address (p : Occurrence) (fact : Fact) :
     Key.producer p ∈ addresses fact ↔ ∃ edge, fact = .consumed edge ∧ edge.producer = p := by
-  cases fact <;> simp [addresses, eq_comm]
+  cases fact <;> simp [addresses, recommendationAddresses, maintenanceAddresses, eq_comm]
+  case coquoted group range => cases group <;> simp
 
 def objectDigest (bytes : ByteArray) : String :=
   Blake3.hex (Blake3.digest "eggshell.synaptic-object".toUTF8 [bytes])
@@ -246,9 +267,9 @@ def checkFacts (database : String) (scope : Scope) (facts : Array Fact) : IO Uni
 
 /-- One metadata publication commits facts and all inverse postings together.
 An incompatible prior implementation needs a full replacement, never reuse. -/
-def publishDelta (source : PageMap.Snapshot) (storage : Sidecar.Storage) (scope : Scope)
+def commitDelta (source : PageMap.Snapshot) (storage : Sidecar.Storage) (scope : Scope)
     (expected : Option PageMap.Head) (delta : Delta)
-    (stage : PageMap.Writer → IO Unit := fun _ => pure ()) : IO PageMap.Head := do
+    (stage : PageMap.Writer → IO Unit) : IO (PageMap.Head × Nat) := do
   checkDestination storage scope
   checkFacts source.head.identity scope delta.added
   checkFacts source.head.identity scope delta.removed
@@ -262,7 +283,7 @@ def publishDelta (source : PageMap.Snapshot) (storage : Sidecar.Storage) (scope 
       unless previous.source == expected.getD source.head && previous.implementation == implementation &&
           previous.scope == scope do throw (IO.userError "stale synaptic index update")
     else if expected.isSome then throw (IO.userError "missing synaptic index update base")
-    let (_, head, _) ← PageMap.withWriter index fun writer => do
+    let (count, head, _) ← PageMap.withWriter index fun writer => do
       let mut count := previous.map (·.facts) |>.getD 0
       for fact in delta.removed do
         if ← erase writer fact then count := count-1
@@ -274,7 +295,13 @@ def publishDelta (source : PageMap.Snapshot) (storage : Sidecar.Storage) (scope 
       let provenance := (toJson (← Provenance.stamp source)).compress.toUTF8
       if (← writer.get "provenance") != some provenance then writer.put "provenance" (some provenance)
       stage writer
-    return head) storage
+      return count
+    return (head, count)) storage
+
+def publishDelta (source : PageMap.Snapshot) (storage : Sidecar.Storage) (scope : Scope)
+    (expected : Option PageMap.Head) (delta : Delta)
+    (stage : PageMap.Writer → IO Unit := fun _ => pure ()) : IO PageMap.Head := do
+  return (← commitDelta source storage scope expected delta stage).1
 
 def factRows (index : PageMap.Snapshot) : IO (Array (String × Fact)) :=
   index.foldRange ⟨"fact:", "fact;"⟩ (fun facts row => do
@@ -504,5 +531,13 @@ def Reader.lookupCached (reader : Reader) (key : Key) (limit deadline : Nat)
 def Reader.lookup (reader : Reader) (key : Key) (limit deadline : Nat)
     (byteLimit : Option Nat := none) : IO (Lookup key) := do
   return (← reader.lookupCached key limit deadline (FactCache.empty reader) byteLimit false).1
+
+/-- Background maintenance requires a complete inverse posting at the pinned
+root. Its cardinality cannot exceed the number of facts in that root. -/
+def Reader.maintenanceFacts (reader : Reader) (key : Key) : IO (Array Fact) := do
+  let found ← reader.lookup key (reader.manifest.facts+1) UInt64.size
+  unless found.complete && found.checked.size ≤ reader.manifest.facts do
+    throw (IO.userError "incomplete synaptic maintenance posting")
+  return found.facts
 
 end Eggshell.Synapses.Index

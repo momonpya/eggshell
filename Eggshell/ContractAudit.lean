@@ -28,6 +28,7 @@ run_meta do
       ``Eggshell.Synapses.Transport.outputBindings_exact,
       ``Eggshell.Synapses.Transport.originalRangesUsing_exact,
       ``Eggshell.Synapses.Build.additions_exact,
+      ``Eggshell.Synapses.Build.retirement_postings_exact,
       ``SharedCoverage.Deferred.VerifiedWinner.choose_exact,
       ``Eggshell.Synapses.Recommend.Offer.usage_is_evidence,
       ``Eggshell.ObservationAge.recent_is_within_interval,
