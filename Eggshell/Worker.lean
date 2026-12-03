@@ -75,15 +75,15 @@ def cancel (session role : String) : IO Unit := do
     for lane in readLanes readLaneCount do cancelSlot (pool.slot lane)
   else cancelSlot (← slotFor session role)
 
-def retire (slot : Slot) (child : Child) : IO Unit := do
+def retire (slot : Slot) (child : Child) (completed := false) : IO Unit := do
   let owned ← slot.child.atomically do
     let (state, owned) := Lifetime.release (fun current => current.pid == child.pid) (← get)
     set state
     pure owned
   if let some owned := owned then
-    killGroup owned
-    let _ ← owned.wait
-    pure ()
+    unless completed && (← owned.tryWait).isSome do
+      killGroup owned
+      discard owned.wait
 
 /-- An index worker can share a drain pass across targets. Its heap is freed
 before another manager admits a pass. The slot gate excludes an active caller. -/
@@ -356,7 +356,11 @@ def exchange (session role : String) (payload : Json) (deadline : Nat)
         else if searchPolicy.isSome then awaitSearch task window
         else awaitUntil task deadline
       match result with
-      | some json => return some json
+      | some json =>
+          -- Search keeps its reusable state in the daemon and checked DB
+          -- views. Reap the request's process before releasing its lane.
+          if role == "search" then retire slot child (completed := true)
+          return some json
       | none =>
           retire slot child
           let _ ← IO.wait task
@@ -703,6 +707,7 @@ def run (role : String) : IO UInt32 := do
       catch error => pure (Json.mkObj [("error", error.toString)])
     output.putStr (result.compress ++ "\n")
     output.flush
+    if role == "search" then break
   pure 0
 
 end Eggshell.Plugin.Worker

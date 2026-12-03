@@ -367,6 +367,12 @@ def deliveryTests (f : Fixture) : IO Unit := do
     ("tool_input", Json.mkObj [("command", .str "cat clock.c")])]
   let first ← f.hook "PreToolUse" "reader" fields
   require ((initial.compress ++ first.compress).contains "FIRST_CLOCK_OBSERVATION") "first outcome not reused"
+  let manager := (← f.endpoint "reader").pid
+  let listing ← IO.Process.run {cmd := "ps", args := #["-axo","ppid=,args="]}
+  require (!(listing.splitOn "\n").any fun line =>
+    (line.splitOn " " |>.filter (!·.isEmpty)).head? == some (toString manager) &&
+      (line.splitOn "codex-worker search").length > 1)
+    "completed search retained its process"
   let _ ← f.start "second-seed"
   f.post "SECOND_CLOCK_OBSERVATION" "second-seed"
   f.saved "SECOND_CLOCK_OBSERVATION"
@@ -499,6 +505,7 @@ def main (args : List String) : IO UInt32 := do
   | ["publisher-preparation"] => withFixture publisherPreparesAfterWriterExit *> pure 0
   | ["observed-lines"] => withFixture observedLinePublication *> pure 0
   | ["deadline"] => withFixture deadlineTest *> pure 0
+  | ["delivery"] => withFixture deliveryTests *> pure 0
   | ["output-extent"] =>
       withFixture (outputExtentTest false)
       withFixture (outputExtentTest true)

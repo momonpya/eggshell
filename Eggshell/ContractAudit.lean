@@ -1477,6 +1477,7 @@ run_meta do
     ``Eggshell.Plugin.Worker.completed_empty_gate_is_finished,
     ``Eggshell.Plugin.Worker.read_admission_is_live,
     ``Eggshell.Plugin.Worker.read_admission_is_bounded,
+    ``Eggshell.Plugin.Worker.Lifetime.release_match_clears_owner,
     ``Eggshell.Plugin.Worker.stale_waiter_cannot_start,
     ``Eggshell.Plugin.Worker.changed_waiter_context_cannot_start,
     ``Eggshell.Plugin.Worker.incomplete_delivery_has_no_authority,

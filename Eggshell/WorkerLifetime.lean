@@ -43,6 +43,11 @@ theorem close_cannot_admit (state : Cell (Option α)) :
 theorem release_cannot_reopen (predicate : α → Bool) :
     release predicate .closed = (.closed, none) := rfl
 
+theorem release_match_clears_owner (predicate : α → Bool) (owner : α)
+    (matched : predicate owner = true) :
+    release predicate (.open (some owner)) = (.open none, some owner) := by
+  simp [release, matched]
+
 theorem second_close_has_no_owner (state : Cell α) :
     (close (close state).1).2 = none := by
   rw [close_is_closed]; rfl

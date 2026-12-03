@@ -158,6 +158,8 @@ UserPromptSubmitは固定したhardware/負荷profileごとにp99 <30秒。意�
 
 **10人チームの常用可否も独立に判定する。** 複数端末・複数プロジェクトで新規と再開のチャットを混ぜ、共有DBへの継続的な保存と横断検索を重ねる。検索と保存の遅延、出版から検索準備までの滞留、配送本文の必要根拠率、資源の使用量を観測する。[索引を保持した連続負荷試験](docs/candidates/published-observed-line-bindings/retained-evidence-traffic.json)は、検索4クライアントと保存6クライアントで、2回ともRSS保護停止。2回目は検索応答20/24件、PostToolUse応答60/72件、完了した新規原文照会の配送は6/8行。停止時に単一の索引workerが約998 MiBを使っていた。10人の常用は未達。
 
+検索workerは応答後に解放するよう修正した。同じ4,358,524 KiB上限の連続試験では、旧版の検索0件・PostToolUse 5件から、候補は検索19件・PostToolUse 60件まで応答した。候補の完了分は6.433〜19.044秒。停止時には索引workerが約999 MiBを使っていた。停止後の同一revisionの共有索引更新を単離すると約77 MiBで完了した。混合負荷のどの処理で索引更新のメモリが増えるかは特定が残る。[比較と回帰試験](docs/candidates/published-observed-line-bindings/request-scoped-search-workers.json)
+
 関連processの集計RSSは、利用者の新しい指示により5GB以下（安全側に5,000,000,000 bytes）。監視と終了用の512MiBを残し、保護停止は4,358,524KiBとする。旧4GiB条件の試験結果は保持し、別条件として記録する。このMacの負荷検査は16接続までの軽いnative clientで行い、80接続や80回答モデルを起動しない。80人の長期利用は別の適切な環境で検証する未達の設計目標として残す。初期構築、差分、OS cacheが冷たい状態、保守並行を分ける。検証する量・hardware・未検証範囲を明記し、現在のMacへ数年分を生成しない。
 
 
