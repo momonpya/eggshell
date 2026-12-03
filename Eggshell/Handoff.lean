@@ -6425,6 +6425,57 @@ def observedContrastSlices (pair : Option (Value × Value)) (staged : List Value
   guard (cost.1 ≤ chars && cost.2 ≤ bytes)
   return sides
 
+def Handoff.carriesControl (handoff : Handoff) : Bool :=
+  handoff.completed != 0 || handoff.blocksCurrent || handoff.controlDeltaChars != 0
+
+theorem Handoff.reconcile_empty_authority (handoff : Handoff) (delivered : List String)
+    (chars bytes : Nat) (completed : handoff.completed = 0)
+    (checkpoints : handoff.sourceCheckpoints = []) (delta : handoff.controlDeltaChars = 0) :
+    (handoff.reconcileDelivery delivered chars bytes).any (fun reply => reply.handoff.carriesControl) = false := by
+  unfold Handoff.reconcileDelivery
+  simp only [checkpoints, List.filter_nil, delta]
+  cases handoff.packet <;> simp [Handoff.carriesControl, completed, sourceFrame?]
+  all_goals repeat (first | split | rfl)
+
+def visibleMatches (visibility : List (Selected × Bool × String))
+    (keys shared : List String) : List Selected :=
+  visibility.filterMap fun (selected,known,key) =>
+    if known || keys.contains key || (selected.applicability == .advisory &&
+      shared.contains (relationKey selected.matched.edge.relation)) then some selected else none
+
+theorem visible_matches_have_no_completed (selected : List Selected)
+    (known : Selected → Bool) (key : Selected → String) (keys shared : List String)
+    (absent : selected.any (fun item => item.applicability == .completed) = false) :
+    (visibleMatches (selected.map (fun item => (item, known item, key item))) keys shared).countP
+      (fun item => item.applicability == .completed) = 0 := by
+  apply List.countP_eq_zero.mpr
+  intro item present
+  obtain ⟨⟨original, known, key⟩, found, emits⟩ := List.mem_filterMap.mp present
+  change (if _ then some original else none) = some item at emits
+  have same : original = item := by
+    split at emits
+    · exact Option.some.inj emits
+    · contradiction
+  subst item
+  obtain ⟨owner, member, same⟩ := List.mem_map.mp found
+  have eq : owner = original := congrArg Prod.fst same
+  exact List.any_eq_false.mp absent original (eq ▸ member)
+
+/-- Fitting can only remove visible Match authority. A native enforcement probe
+    also keeps the separate checkpoint path, regardless of visible matches. -/
+def possiblePacketControl (enforce : Bool) (selected : List Selected) : Bool :=
+  enforce || selected.any (fun item => item.applicability == .completed)
+
+theorem possible_packet_control_sources (enforce : Bool) (selected boundary : List Selected)
+    (known : Selected → Bool) (key : Selected → String) (keys shared : List String)
+    (checkpoint : Selected → Bool) (absent : possiblePacketControl enforce selected = false) :
+    (visibleMatches (selected.map (fun item => (item, known item, key item))) keys shared).countP
+      (fun item => item.applicability == .completed) = 0 ∧
+    (if enforce then boundary.filter checkpoint else []) = [] := by
+  have noEnforcement := (Bool.or_eq_false_iff.mp absent).1
+  exact ⟨visible_matches_have_no_completed selected known key keys shared
+    (Bool.or_eq_false_iff.mp absent).2, by simp [noEnforcement]⟩
+
 def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     (deliveredGraphs : List String) (enforce : Bool)
     (stagedVisible : Bool)
@@ -6452,7 +6503,8 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     (canonicalRows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow) := {})
     (auditSelection : Bool := false) (agreement := false)
     (scope : Option (Std.HashSet Synapses.File) := none)
-    (shareOffers : Bool := false) (minimumContextFirst := false) : Option Handoff :=
+    (shareOffers : Bool := false) (minimumContextFirst := false)
+    (controlOnly : Bool := false) : Option Handoff :=
   let extraction := prepared.val
   let attach := fun selected : Selected => {
     selected with
@@ -6465,6 +6517,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
   let selectedAll := observedTransportSelection nativeObserved selectedAll
   let selectedAll := selectedAll.filter fun selected => advisoryTransportAllowed
     (enforce && selected.blocks) advisoryExcluded selected.matched.edge.relation
+  if controlOnly && !possiblePacketControl enforce selectedAll then none else
   let boundary := (boundaryMatches discovery extraction).map attach
   /-
   Extract supplies admitted graph relations. Meaning nominations are roots,
@@ -6629,9 +6682,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     let visibleFor := fun (fitted : List TransportSlice) =>
       let keys := fitted.flatMap (·.visibleKeys)
       let shared := fitted.flatMap fun slice => (slice.shared.map (·.owners)).getD []
-      visibility.filterMap fun (selected,known,key) =>
-        if known || keys.contains key || (selected.applicability == .advisory &&
-          shared.contains (relationKey selected.matched.edge.relation)) then some selected else none
+      visibleMatches visibility keys shared
     let supportFor := fun (fitted : List TransportSlice) =>
       let keys := fitted.flatMap (·.keys) |>.eraseDups
       let shared := fitted.flatMap fun slice => (slice.shared.map (·.owners)).getD []
@@ -8858,7 +8909,8 @@ citation before spending the packet allowance on graph neighbors. -/
     (rows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow))
     (answers delivered : List String) (query : String) (requireQueryPosting : Bool)
     (render : Nat → Option Nat → Option Handoff) (chars bytes : Nat)
-    (checkRenderedControl : Bool) : IO (Option Handoff) := do
+    (checkRenderedControl : Bool) (probeControl : Nat → Option Nat → Option Handoff) :
+    IO (Option Handoff) := do
   let requested := Synapses.ObservedBlocks.requestedFiles owners query
   if requested.isEmpty then return none
   if requireQueryPosting && (QueryLiterals.query query).isEmpty &&
@@ -8886,9 +8938,8 @@ citation before spending the packet allowance on graph neighbors. -/
     -- consider a replacement if this query identifies new original rows,
     -- and preserve the default packet if it actually carries control.
     if checkRenderedControl && original.isEmpty then return none
-    let baseline := if checkRenderedControl then render chars (some bytes) else none
-    if baseline.any (fun h => h.completed != 0 || h.blocksCurrent || h.controlDeltaChars != 0) then
-      return baseline
+    let baseline := if checkRenderedControl then probeControl chars (some bytes) else none
+    if let some handoff := baseline.filter Handoff.carriesControl then return some handoff
     let support ← try
       Synapses.ObservedBlocks.directSupport source.synaptic owners requested answers delivered
         ((← IO.monoMsNow)+1500)
@@ -9428,8 +9479,10 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let auditSelection := (← IO.getEnv "EGGSHELL_WINDOW_EVIDENCE_AUDIT") == some "1"
   let shareOffers := auditSelection && (← IO.getEnv "EGGSHELL_SHARE_FIT_OFFERS") == some "1"
   let minimumContextFirst := (← IO.getEnv "EGGSHELL_MINIMUM_CONTEXT_FIRST") == some "1"
+  let fastControlProbe := (← IO.getEnv "EGGSHELL_SKIP_ADVISORY_CONTROL_PROBE") == some "1"
   let agreement := mode == some "1" || scope.any (fun files => !files.isEmpty)
-  let render := fun chars byteBudget => renderAutomatic staged chars current delivered enforce stagedVisible discovery
+  let renderWith := fun controlOnly chars byteBudget =>
+    renderAutomatic staged chars current delivered enforce stagedVisible discovery
     ⟨extraction, rfl⟩
     (provenance := provenance) (refreshSources := refreshSources)
     (nominated := nominated.map (·.relation) ++ semanticOwners.staged)
@@ -9458,6 +9511,8 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (scope := scope)
     (shareOffers := shareOffers)
     (minimumContextFirst := minimumContextFirst)
+    (controlOnly := controlOnly)
+  let render := renderWith false
   let answers := (synapticRoots nominationRanking nominatedOwners).map fun (owner,_) => relationKey owner
   let advisoryOnly := recommendation && evidence.isNone && !enforce &&
     selected.all (fun item => item.applicability != .completed)
@@ -9470,7 +9525,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     let owners := Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded
     let question := meaningQuery.getD current
     let primary ← directWorkPacket source owners canonicalRows answers delivered question
-      requireQueryPosting render c (b.getD (c*4)) (!advisoryOnly)
+      requireQueryPosting render c (b.getD (c*4)) (!advisoryOnly) (renderWith fastControlProbe)
     return primary <|> render c b
   let withAliases := fun (_ : Unit) => do
     let owners := Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded

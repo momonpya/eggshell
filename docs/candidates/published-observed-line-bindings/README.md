@@ -268,3 +268,19 @@ An audit-disabled profile of LLVM topic 3 showed two calls from direct Work deli
 | Peak sampled RSS | 4,108,032 KiB | 4,008,384 KiB |
 
 Each run started at LLVM revision 145 and ran five LLVM readers, five small-project readers and one write per project. The five LLVM bodies and source-selection receipts were identical. Both audits verified 31/31 LLVM passages, and each project delivered both new source rows after preparation. The end-to-end difference was small, and the target interval grew. The change was removed. The slow topic 3 reply carried no completed Match, and the renderer reported an empty admitted Match selection alongside the delivered advisory support. The expensive full-allowance render serves as a check for completion before it renders the reduced packet. A control check over the same admitted selection can avoid the first render if the result is proved incapable of carrying native authority. [Paired receipts](shared-packet-projection.json).
+
+## Skip the full render when the control probe has no authority to report
+
+`directWorkPacket` asks the full-allowance renderer whether it carries completed native Work before asking for a packet with room reserved for original source evidence. The opt-in probe checks the renderer's admitted matches first. Lean proves that filtering these matches for packet visibility cannot introduce a completed match, that a disabled native enforcement path contributes no checkpoint, and that reconciling such a packet contributes no completion or control delta. If the admission set may still carry control, the probe runs the full renderer. The reduced-budget packet uses the ordinary path.
+
+| Measure | Full control probe | Skip when no control is possible |
+| --- | ---: | ---: |
+| Slowest hook of ten | 18.674 s | 14.277 s |
+| Topic 3 original postings to direct Work evidence | 10.709 s | 6.437 s |
+| Peak sampled RSS | 4,180,576 KiB | 4,236,896 KiB |
+
+The same binary ran five LLVM readers including a resumed chat, five small-project readers, and a writer in each project. The five LLVM replies matched byte for byte, their selection receipts matched, and both arms delivered 31/31 frozen LLVM passages. The five small-project readers in the skip arm pinned a publication awaiting semantic preparation and received both original lines via the lexical route. Both arms verified two newly published original rows per project in later chats. This pair measures the performance candidate with the model answering calls excluded. [Paired receipts](advisory-control-probe.json).
+
+With the same candidate binary, ten new chats then searched a single LLVM project simultaneously. The hook times were 15.121–18.524 seconds and all ten semantic searches completed. The independent audit verified 62/62 required passages in the actual replies. Peak sampled RSS was 3,981,216 KiB. This is a read-only burst. Concurrent writes in one larger project and the ten-second local latency target remain open.
+
+The runtime, harness and ContractAudit built. The existing `equality_dependency_tests` suite failed with `indexed production discovery lost the native admission fixture` in both the candidate and a separately rebuilt pre-change baseline with clean test data roots. On that baseline the literal fixture loaded one Work owner. The following local-union fixture loaded zero. This remains an open admission issue. The probe stays opt-in, pending the complete answering-token and quality comparison.

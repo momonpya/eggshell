@@ -1,0 +1,499 @@
+{
+  "byteIdenticalLLVMBodies": true,
+  "identicalLLVMSelectionReceipts": true,
+  "answerModelCalls": 0,
+  "flag": "EGGSHELL_SKIP_ADVISORY_CONTROL_PROBE",
+  "runs": [
+    {
+      "arm": "full-probe",
+      "runtimeSha256": "0f5e2c510a8125bb8d8632974f87c3cc4d561c9d136d44c8a768b12cb58d3d9d",
+      "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+      "topic3": {
+        "ingressToPostingsMs": 6461,
+        "postingsToDirectWorkMs": 10709,
+        "directWorkToPublishedMs": 1007
+      },
+      "slowestHookMs": 18674,
+      "peakKiB": 4180576,
+      "audit": {
+        "readers": [
+          {
+            "topic": 1,
+            "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+            "bodySha256": "e4d50cebd4a1652b0d73c762d039b28a31c79fb84e2d2af93496a2e3ace3362c",
+            "coverage": {
+              "delivered": 5,
+              "eligible": 5,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            }
+          },
+          {
+            "topic": 2,
+            "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+            "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+            "coverage": {
+              "delivered": 7,
+              "eligible": 7,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            }
+          },
+          {
+            "topic": 3,
+            "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+            "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+            "coverage": {
+              "delivered": 7,
+              "eligible": 7,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            }
+          },
+          {
+            "topic": 1,
+            "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+            "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+            "coverage": {
+              "delivered": 5,
+              "eligible": 5,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            }
+          },
+          {
+            "topic": 2,
+            "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+            "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+            "coverage": {
+              "delivered": 7,
+              "eligible": 7,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            }
+          }
+        ],
+        "delivered": 31,
+        "eligible": 31
+      },
+      "llvm": [
+        {
+          "topic": 1,
+          "elapsedMs": 13280,
+          "semantic": "completed"
+        },
+        {
+          "topic": 2,
+          "elapsedMs": 13596,
+          "semantic": "completed"
+        },
+        {
+          "topic": 3,
+          "elapsedMs": 18673,
+          "semantic": "completed"
+        },
+        {
+          "topic": 1,
+          "elapsedMs": 13390,
+          "semantic": "completed"
+        },
+        {
+          "topic": 2,
+          "elapsedMs": 13156,
+          "semantic": "completed"
+        }
+      ],
+      "smallProject": [
+        {
+          "elapsedMs": 1479,
+          "semantic": "completed",
+          "verifiedOriginalRows": 2
+        },
+        {
+          "elapsedMs": 1312,
+          "semantic": "completed",
+          "verifiedOriginalRows": 2
+        },
+        {
+          "elapsedMs": 1311,
+          "semantic": "completed",
+          "verifiedOriginalRows": 2
+        },
+        {
+          "elapsedMs": 1446,
+          "semantic": "completed",
+          "verifiedOriginalRows": 2
+        },
+        {
+          "elapsedMs": 1313,
+          "semantic": "completed",
+          "verifiedOriginalRows": 2
+        }
+      ],
+      "newOriginalRows": [
+        2,
+        2
+      ]
+    },
+    {
+      "arm": "skip-advisory-probe",
+      "runtimeSha256": "0f5e2c510a8125bb8d8632974f87c3cc4d561c9d136d44c8a768b12cb58d3d9d",
+      "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+      "topic3": {
+        "ingressToPostingsMs": 6249,
+        "postingsToDirectWorkMs": 6437,
+        "directWorkToPublishedMs": 1030
+      },
+      "slowestHookMs": 14277,
+      "peakKiB": 4236896,
+      "audit": {
+        "readers": [
+          {
+            "topic": 1,
+            "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+            "bodySha256": "e4d50cebd4a1652b0d73c762d039b28a31c79fb84e2d2af93496a2e3ace3362c",
+            "coverage": {
+              "delivered": 5,
+              "eligible": 5,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            }
+          },
+          {
+            "topic": 2,
+            "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+            "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+            "coverage": {
+              "delivered": 7,
+              "eligible": 7,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            }
+          },
+          {
+            "topic": 3,
+            "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+            "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+            "coverage": {
+              "delivered": 7,
+              "eligible": 7,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            }
+          },
+          {
+            "topic": 1,
+            "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+            "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+            "coverage": {
+              "delivered": 5,
+              "eligible": 5,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            }
+          },
+          {
+            "topic": 2,
+            "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+            "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+            "coverage": {
+              "delivered": 7,
+              "eligible": 7,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            }
+          }
+        ],
+        "delivered": 31,
+        "eligible": 31
+      },
+      "llvm": [
+        {
+          "topic": 1,
+          "elapsedMs": 13439,
+          "semantic": "completed"
+        },
+        {
+          "topic": 2,
+          "elapsedMs": 12985,
+          "semantic": "completed"
+        },
+        {
+          "topic": 3,
+          "elapsedMs": 14276,
+          "semantic": "completed"
+        },
+        {
+          "topic": 1,
+          "elapsedMs": 13341,
+          "semantic": "completed"
+        },
+        {
+          "topic": 2,
+          "elapsedMs": 13621,
+          "semantic": "completed"
+        }
+      ],
+      "smallProject": [
+        {
+          "elapsedMs": 1200,
+          "semantic": "pending",
+          "verifiedOriginalRows": 2
+        },
+        {
+          "elapsedMs": 1267,
+          "semantic": "pending",
+          "verifiedOriginalRows": 2
+        },
+        {
+          "elapsedMs": 1219,
+          "semantic": "pending",
+          "verifiedOriginalRows": 2
+        },
+        {
+          "elapsedMs": 1239,
+          "semantic": "pending",
+          "verifiedOriginalRows": 2
+        },
+        {
+          "elapsedMs": 1267,
+          "semantic": "pending",
+          "verifiedOriginalRows": 2
+        }
+      ],
+      "newOriginalRows": [
+        2,
+        2
+      ]
+    }
+  ],
+  "sameLLVMProject": {
+    "runtimeSha256": "0f5e2c510a8125bb8d8632974f87c3cc4d561c9d136d44c8a768b12cb58d3d9d",
+    "slowestHookMs": 18524,
+    "peakKiB": 3981216,
+    "readers": [
+      {
+        "topic": 1,
+        "elapsedMs": 16273,
+        "semantic": "completed",
+        "bodySha256": "742fbcf69a5bc5eb1970406b2037931b0a600fb605102e72eae8788d010ed82b"
+      },
+      {
+        "topic": 2,
+        "elapsedMs": 17849,
+        "semantic": "completed",
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8"
+      },
+      {
+        "topic": 3,
+        "elapsedMs": 16819,
+        "semantic": "completed",
+        "bodySha256": "3cfcfb398a84cc4247e167f0294ea2983e06fd31cb2f603bd2d4732e99daccbf"
+      },
+      {
+        "topic": 1,
+        "elapsedMs": 15121,
+        "semantic": "completed",
+        "bodySha256": "742fbcf69a5bc5eb1970406b2037931b0a600fb605102e72eae8788d010ed82b"
+      },
+      {
+        "topic": 2,
+        "elapsedMs": 16772,
+        "semantic": "completed",
+        "bodySha256": "d5d2c3ec1538258e0630527a3b7f4b41e2783341f147a8cf9e672565767c288c"
+      },
+      {
+        "topic": 3,
+        "elapsedMs": 18524,
+        "semantic": "completed",
+        "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a"
+      },
+      {
+        "topic": 1,
+        "elapsedMs": 18181,
+        "semantic": "completed",
+        "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357"
+      },
+      {
+        "topic": 2,
+        "elapsedMs": 16188,
+        "semantic": "completed",
+        "bodySha256": "d5d2c3ec1538258e0630527a3b7f4b41e2783341f147a8cf9e672565767c288c"
+      },
+      {
+        "topic": 3,
+        "elapsedMs": 16646,
+        "semantic": "completed",
+        "bodySha256": "3cfcfb398a84cc4247e167f0294ea2983e06fd31cb2f603bd2d4732e99daccbf"
+      },
+      {
+        "topic": 1,
+        "elapsedMs": 17550,
+        "semantic": "completed",
+        "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357"
+      }
+    ],
+    "audit": {
+      "readers": [
+        {
+          "topic": 1,
+          "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+          "bodySha256": "742fbcf69a5bc5eb1970406b2037931b0a600fb605102e72eae8788d010ed82b",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 2,
+          "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+          "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 3,
+          "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+          "bodySha256": "3cfcfb398a84cc4247e167f0294ea2983e06fd31cb2f603bd2d4732e99daccbf",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 1,
+          "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+          "bodySha256": "742fbcf69a5bc5eb1970406b2037931b0a600fb605102e72eae8788d010ed82b",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 2,
+          "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+          "bodySha256": "d5d2c3ec1538258e0630527a3b7f4b41e2783341f147a8cf9e672565767c288c",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 3,
+          "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+          "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 1,
+          "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+          "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 2,
+          "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+          "bodySha256": "d5d2c3ec1538258e0630527a3b7f4b41e2783341f147a8cf9e672565767c288c",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 3,
+          "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+          "bodySha256": "3cfcfb398a84cc4247e167f0294ea2983e06fd31cb2f603bd2d4732e99daccbf",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 1,
+          "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+          "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        }
+      ],
+      "delivered": 62,
+      "eligible": 62
+    }
+  },
+  "nativeAdmissionSuite": {
+    "baselineCommit": "debaa167",
+    "baselineExit": 1,
+    "candidateExit": 1,
+    "error": "indexed production discovery lost the native admission fixture"
+  }
+}
