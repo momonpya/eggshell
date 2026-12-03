@@ -8627,6 +8627,112 @@ def withObservedBlocks (source : IndexedContext) (selection : Config.Selection) 
     Receipt.observe source.receipt "observed-producer-use" (Json.mkObj [("error",toJson error.toString)])
     return prior
 
+/-- Plan direct evidence from an admitted original read or a historical
+citation before spending the packet allowance on graph neighbors. -/
+@[noinline] def directWorkPacket (source : IndexedContext) (owners : Synapses.ObservedBlocks.Owners)
+    (rows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow))
+    (answers delivered : List String) (query : String) (requireQueryPosting : Bool)
+    (render : Nat → Option Nat → Option Handoff) (chars bytes : Nat) : IO (Option Handoff) := do
+  let requested := Synapses.ObservedBlocks.requestedFiles owners query
+  if requested.isEmpty then return none
+  if requireQueryPosting && (QueryLiterals.query query).isEmpty &&
+      (Synapses.CanonicalSource.Names.claimTerms query).all (·.2.isEmpty) then
+    Receipt.observe source.receipt "direct-resource-scope" (Json.mkObj [
+      ("requestedFiles",toJson requested.size),("reason",toJson "no explicit query term")])
+    return none
+  try
+    let original ← if (← IO.getEnv "EGGSHELL_PUBLISHED_OPTION_BLOCKS") == some "1" then
+      try
+        SelectedLocationEvidence.publishedOptions source owners requested rows query
+          ((← IO.monoMsNow)+1000)
+      catch error =>
+        Receipt.observe source.receipt "original-option-error" (toJson error.toString)
+        pure #[]
+    else pure #[]
+    let acknowledged := Std.HashSet.ofList delivered
+    let original := original.filter fun row =>
+      !acknowledged.contains (Synapses.CanonicalSource.Delivery.rowKey row.key)
+    let support ← try
+      Synapses.ObservedBlocks.directSupport source.synaptic owners requested answers delivered
+        ((← IO.monoMsNow)+1500)
+    catch error =>
+      if original.isEmpty then throw error
+      Receipt.observe source.receipt "direct-support-error" (toJson error.toString)
+      pure none
+    let direct : Synapses.ObservedBlocks.DirectEvidence := support.getD ⟨#[], {}⟩
+    if direct.rows.isEmpty && original.isEmpty then return none
+    let extra ← if direct.rows.isEmpty then pure {} else do
+      try
+        Synapses.ObservedBlocks.termEvidence source.synaptic owners requested direct query delivered
+          ((← IO.monoMsNow)+1500)
+      catch error =>
+        Receipt.observe source.receipt "source-term-error" (Json.mkObj [("error",toJson error.toString)])
+        pure {complete := false}
+    if requireQueryPosting && original.isEmpty && (!extra.complete || extra.activatedFiles == 0) then
+      Receipt.observe source.receipt "direct-resource-scope" (Json.mkObj [
+        ("requestedFiles",toJson requested.size),("complete",toJson extra.complete),
+        ("activatedFiles",toJson extra.activatedFiles),("reason",toJson "no confirmed query posting")])
+      return none
+    -- An explicit query posting can identify the complete original before
+    -- any historical answer exists. Reserve its bytes with other direct evidence.
+    let budgetFor := fun rows => do
+      if (rows : Array Synapses.CanonicalSource.StoredRow).isEmpty then none else do
+        let basis : Synapses.CanonicalSource.Delivery.Part := {rows}
+        let cost := basis.render
+        let reserve := ownerStatusReserve basis.owners
+        guard (cost.length+reserve.1+1 < chars && cost.utf8ByteSize+reserve.2+1 < bytes)
+        return (chars-cost.length-reserve.1-1,bytes-cost.utf8ByteSize-reserve.2-1)
+    let reserved := (budgetFor (direct.rows ++ original)).map fun budget => (budget,true)
+    let some ((baseChars,baseBytes),includeOriginal) := reserved <|>
+      (budgetFor direct.rows).map (fun budget => (budget,false)) | return none
+    let some base := render baseChars (some baseBytes) | return none
+    if base.completed != 0 || base.blocksCurrent || base.controlDeltaChars != 0 then return none
+    let some packet := base.packet | return none
+    let fragments := packet.observedFragments
+    let shared := packet.sharedRows
+    let mut shown : Std.HashSet Synapses.CanonicalSource.Key := {}
+    for db in source.synaptic do
+      if let some cache := db.canonical then
+        let found := Synapses.ObservedBlocks.shownRows cache.registry db.source.head.identity owners fragments shared
+        shown := found.fold (fun set key => set.insert key) shown
+    let prior := direct.rows.filter fun r => !shown.contains r.key
+    let additions := extra.rows.filter fun r => !shown.contains r.key
+    -- Registry-backed views can identify shown direct rows. The published
+    -- options bypass that registry, so check their actual packet rows too.
+    let shownOriginals := Std.HashSet.ofArray (shared.map (·.key))
+    let original := if includeOriginal then
+      original.filter fun row => !shown.contains row.key && !shownOriginals.contains row.key
+      else #[]
+    let fit := fun (rows : Array Synapses.CanonicalSource.StoredRow) => if rows.isEmpty then some base else
+      addObservedBlockPart base packet owners #[rows] delivered chars bytes
+    let offer := fun includeOriginal includeTerms => do
+      let rows := prior ++ (if includeOriginal then original else #[]) ++
+        (if includeTerms then additions else #[])
+      let next ← fit rows
+      return (next,rows,includeOriginal,includeTerms)
+    let hasTerms := extra.complete && !additions.isEmpty
+    let joined := (if original.isEmpty then none else
+      (if hasTerms then offer true true else none) <|> offer true false) <|>
+      (if hasTerms then offer false true else none) <|> offer false false
+    let rows := (joined.map (·.2.1)).getD #[]
+    let part : Synapses.CanonicalSource.Delivery.Part := {rows}
+    Receipt.observe source.receipt "direct-work-evidence" (Json.mkObj [
+      ("requestedFiles",toJson requested.size),("rows",toJson rows.size),
+      ("directRows",toJson direct.rows.size),("termRows",toJson extra.rows.size),
+      ("optionRows",toJson extra.optionRows),("symbolRows",toJson extra.symbolRows),
+      ("queries",toJson extra.queries),("activatedFiles",toJson extra.activatedFiles),
+      ("oversized",toJson extra.oversized),("termsComplete",toJson extra.complete),
+      ("directAlreadyInGraph",toJson (direct.rows.size-prior.size)),("termsAlreadyInGraph",toJson (extra.rows.size-additions.size)),
+      ("publishedOptionRows",toJson original.size),
+      ("publishedOptionIncluded",toJson (joined.any (·.2.2.1))),
+      ("termSupplementIncluded",toJson (joined.any (·.2.2.2))),
+      ("chars",toJson part.render.length),("fitted",toJson true),
+      ("included",toJson joined.isSome)])
+    pure (joined.map (·.1))
+  catch error =>
+    Receipt.observe source.receipt "direct-work-evidence" (Json.mkObj [("error",toJson error.toString)])
+    pure none
+
 /-- Multi-pass discovery over a pinned indexed source. Newly exposed Work
 gets its own complete postings; neither unselected bodies nor an archive-sized
 Corpus is reconstructed. Counts and document frequencies remain global. -/
@@ -9116,89 +9222,13 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     selected.all (fun item => item.applicability != .completed)
   let citationMode ← IO.getEnv "EGGSHELL_ANCHORED_CITATIONS"
   let requireQueryPosting := citationMode == some "scoped"
-  let choosePrimary := fun (chars bytes : Nat) => do
-    let owners := Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded
-    let requested := Synapses.ObservedBlocks.requestedFiles owners (meaningQuery.getD current)
-    if requested.isEmpty then return none
-    let query := meaningQuery.getD current
-    if requireQueryPosting && (QueryLiterals.query query).isEmpty &&
-        (Synapses.CanonicalSource.Names.claimTerms query).all (·.2.isEmpty) then
-      Receipt.observe source.receipt "direct-resource-scope" (Json.mkObj [
-        ("requestedFiles",toJson requested.size),("reason",toJson "no explicit query term")])
-      return none
-    try
-      let some direct ← Synapses.ObservedBlocks.directSupport source.synaptic owners requested answers delivered
-          ((← IO.monoMsNow)+1500) | return none
-      if direct.rows.isEmpty then return none
-      let extra ← try
-        Synapses.ObservedBlocks.termEvidence source.synaptic owners requested direct
-          (meaningQuery.getD current) delivered ((← IO.monoMsNow)+1500)
-      catch error =>
-        Receipt.observe source.receipt "source-term-error" (Json.mkObj [("error",toJson error.toString)])
-        pure {complete := false}
-      if requireQueryPosting && (!extra.complete || extra.activatedFiles == 0) then
-        Receipt.observe source.receipt "direct-resource-scope" (Json.mkObj [
-          ("requestedFiles",toJson requested.size),("complete",toJson extra.complete),
-          ("activatedFiles",toJson extra.activatedFiles),("reason",toJson "no confirmed query posting")])
-        return none
-      let basis : Synapses.CanonicalSource.Delivery.Part := {rows := direct.rows}
-      let cost := basis.render
-      let reserve := ownerStatusReserve basis.owners
-      unless cost.length+reserve.1+1 < chars && cost.utf8ByteSize+reserve.2+1 < bytes do return none
-      let some base := render (chars-cost.length-reserve.1-1) (some (bytes-cost.utf8ByteSize-reserve.2-1)) | return none
-      if base.completed != 0 || base.blocksCurrent || base.controlDeltaChars != 0 then return none
-      let some packet := base.packet | return none
-      let fragments := packet.observedFragments
-      let shared := packet.sharedRows
-      let mut shown : Std.HashSet Synapses.CanonicalSource.Key := {}
-      for db in source.synaptic do
-        if let some cache := db.canonical then
-          let found := Synapses.ObservedBlocks.shownRows cache.registry db.source.head.identity owners fragments shared
-          shown := found.fold (fun set key => set.insert key) shown
-      let prior := direct.rows.filter fun r => !shown.contains r.key
-      let additions := extra.rows.filter fun r => !shown.contains r.key
-      let original ← if (← IO.getEnv "EGGSHELL_PUBLISHED_OPTION_BLOCKS") == some "1" then
-        try
-          SelectedLocationEvidence.publishedOptions source owners requested canonicalRows
-            (meaningQuery.getD current) ((← IO.monoMsNow)+1000)
-        catch error =>
-          Receipt.observe source.receipt "original-option-error" (toJson error.toString)
-          pure #[]
-      else pure #[]
-      let original := original.filter fun r => !shown.contains r.key
-      let fit := fun (rows : Array Synapses.CanonicalSource.StoredRow) => if rows.isEmpty then some base else
-        addObservedBlockPart base packet owners #[rows] delivered chars bytes
-      let offer := fun includeOriginal includeTerms => do
-        let rows := prior ++ (if includeOriginal then original else #[]) ++
-          (if includeTerms then additions else #[])
-        let next ← fit rows
-        return (next,rows,includeOriginal,includeTerms)
-      let hasTerms := extra.complete && !additions.isEmpty
-      let joined := (if original.isEmpty then none else
-        (if hasTerms then offer true true else none) <|> offer true false) <|>
-        (if hasTerms then offer false true else none) <|> offer false false
-      let rows := (joined.map (·.2.1)).getD #[]
-      let part : Synapses.CanonicalSource.Delivery.Part := {rows}
-      Receipt.observe source.receipt "direct-work-evidence" (Json.mkObj [
-        ("requestedFiles",toJson requested.size),("rows",toJson rows.size),
-        ("directRows",toJson direct.rows.size),("termRows",toJson extra.rows.size),
-        ("optionRows",toJson extra.optionRows),("symbolRows",toJson extra.symbolRows),
-        ("queries",toJson extra.queries),("activatedFiles",toJson extra.activatedFiles),
-        ("oversized",toJson extra.oversized),("termsComplete",toJson extra.complete),
-        ("directAlreadyInGraph",toJson (direct.rows.size-prior.size)),("termsAlreadyInGraph",toJson (extra.rows.size-additions.size)),
-        ("publishedOptionRows",toJson original.size),
-        ("publishedOptionIncluded",toJson (joined.any (·.2.2.1))),
-        ("termSupplementIncluded",toJson (joined.any (·.2.2.2))),
-        ("chars",toJson part.render.length),("fitted",toJson true),
-        ("included",toJson joined.isSome)])
-      pure (joined.map (·.1))
-    catch error =>
-      Receipt.observe source.receipt "direct-work-evidence" (Json.mkObj [("error",toJson error.toString)])
-      pure none
   let chars := selection.handoffChars
   let bytes := selection.handoffBytes.getD (chars*4)
   let ordinary := fun c (b : Option Nat) => do
-    let primary ← if advisoryOnly then choosePrimary c (b.getD (c*4)) else pure none
+    let primary ← if advisoryOnly then
+        directWorkPacket source (Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded)
+          canonicalRows answers delivered (meaningQuery.getD current) requireQueryPosting render c (b.getD (c*4))
+      else pure none
     return primary <|> render c b
   let withAliases := fun (_ : Unit) => do
     let owners := Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded
@@ -9880,7 +9910,7 @@ def automaticHandoff (selection : Config.Selection) (current : String)
       spellingRoots := spellingRoots.push (table.map (·.head))
   let synapticIdentity := (toJson (synaptic.map Synapses.Recommend.Prepared.identity,agreementMode,
     alternatives,bridgeMode,dependencyMode,spellingRoots,(← IO.getEnv "EGGSHELL_ANCHORED_CITATIONS"),
-    (← IO.getEnv "EGGSHELL_PUBLISHED_PEERS"))).compress
+    (← IO.getEnv "EGGSHELL_PUBLISHED_PEERS"),(← IO.getEnv "EGGSHELL_PUBLISHED_OPTION_BLOCKS"))).compress
   let cacheable := demandCacheable staged
   let externalSemantic := evidenceText.isNone && selection.semanticMatcher.isSome
   -- The human request defines advisory relevance. A proposed probe is not a
