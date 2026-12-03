@@ -3820,13 +3820,17 @@ theorem following_context_keeps_cue (records : List (ContextSpan source))
 /-- The strongest cue has one local observation context. The estimator and
 renderer use this same immutable range, including the following consequence
 when the cue starts a section. -/
+def extendCueContext (balanced isEntry : Bool) (records : List (ContextSpan source))
+    (heads : List (Nat × Option Nat)) (complete : EvidenceRange source) : EvidenceRange source :=
+  if isEntry then followingRecordContext records heads complete
+  else coherentRecordContext records heads complete 2048 balanced
+
 def cueContextWithBalance (balanced : Bool) (records : List (ContextSpan source))
     (heads : List (Nat × Option Nat)) (range : EvidenceRange source) : EvidenceRange source :=
   let isEntry := heads.any fun head => head.2 == some range.start
   let complete := if isEntry then recordContextRange records range
     else prerequisiteContextRange records heads range
-  if isEntry then followingRecordContext records heads complete
-  else coherentRecordContext records heads complete 2048 balanced
+  extendCueContext balanced isEntry records heads complete
 
 def preferredCueContext (records : List (ContextSpan source))
     (heads : List (Nat × Option Nat)) (range : EvidenceRange source) : EvidenceRange source :=
@@ -3841,7 +3845,7 @@ def cueContextChoices (records : List (ContextSpan source))
     let isEntry := heads.any fun head => head.2 == some range.start
     let complete := if isEntry then recordContextRange records range
       else prerequisiteContextRange records heads range
-    let coherent := preferredCueContext records heads range
+    let coherent := extendCueContext false isEntry records heads complete
     -- Every admitted cue retains nearby original conditions and results.
     -- Enlarging only the first cue used to spend the entire owner share on
     -- one declaration, leaving later branch conclusions without conditions.
@@ -3858,14 +3862,9 @@ def cueRequiredRanges (records : List (ContextSpan source))
     List (EvidenceRange source) :=
   (cueContextChoices records heads scopedHeads ranges).map fun (_,required,_) => required
 
-def cueViewCandidates (records : List (ContextSpan source))
-    (heads scopedHeads : List (Nat × Option Nat)) (ranges : List (EvidenceRange source)) :
+def optionalCueRanges
+    (candidates : List (EvidenceRange source × EvidenceRange source × EvidenceRange source)) :
     List (EvidenceRange source) :=
-  let candidates := cueContextChoices records heads scopedHeads ranges
-  -- Cover the ranked statements and their prerequisites before enlarging
-  -- any one neighborhood. Optional local consequences use only remaining
-  -- space and cannot evict an already admitted original cue.
-  let coverage := candidates.map (fun (_, required, _) => required)
   -- A compact neighborhood can still exceed the remaining space. Retain
   -- its smaller original cue/entry as an alternative, rather than dropping
   -- a required scope boundary merely because its optional context cannot fit.
@@ -3873,42 +3872,94 @@ def cueViewCandidates (records : List (ContextSpan source))
     if required.start == complete.start && required.stop == complete.stop then none else some complete
   let context := candidates.filterMap fun (_, required, coherent) =>
     if coherent.start == required.start && coherent.stop == required.stop then none else some coherent
-  coverage ++ fallback ++ context
+  fallback ++ context
+
+def cueViewCandidates (records : List (ContextSpan source))
+    (heads scopedHeads : List (Nat × Option Nat)) (ranges : List (EvidenceRange source)) :
+    List (EvidenceRange source) :=
+  let candidates := cueContextChoices records heads scopedHeads ranges
+  -- Cover ranked statements and prerequisites before optional surroundings.
+  candidates.map (fun (_, required, _) => required) ++ optionalCueRanges candidates
 
 theorem required_cue_is_legacy_candidate (records : List (ContextSpan source))
     (heads scopedHeads : List (Nat × Option Nat)) (ranges : List (EvidenceRange source))
     (range : EvidenceRange source) (required : range ∈ cueRequiredRanges records heads scopedHeads ranges) :
     range ∈ cueViewCandidates records heads scopedHeads ranges := by
   apply List.mem_append_left
-  apply List.mem_append_left
   exact required
+
+def cueEvidence (decoded : Option (DecodedLayout source)) (range : EvidenceRange source) :
+    Option (EvidenceView source) :=
+  match decoded with
+  | none => some (.original range)
+  | some layout => (decodedEvidenceUsing? layout range).map EvidenceView.decoded
 
 def prepareRequiredCueViewsUsing (records : List (ContextSpan source))
     (heads scopedHeads : List (Nat × Option Nat)) (decoded : Option (DecodedLayout source))
     (ranges : List (EvidenceRange source)) : Option (List (EvidenceView source)) :=
-  (cueRequiredRanges records heads scopedHeads ranges).mapM fun candidate => match decoded with
-    | none => some (.original candidate)
-    | some layout => (decodedEvidenceUsing? layout candidate).map EvidenceView.decoded
+  (cueRequiredRanges records heads scopedHeads ranges).mapM (cueEvidence decoded)
 
 def prepareCueViewsUsing (records : List (ContextSpan source))
     (heads scopedHeads : List (Nat × Option Nat)) (decoded : Option (DecodedLayout source))
     (ranges : List (EvidenceRange source)) : List (EvidenceView source) :=
-  (cueViewCandidates records heads scopedHeads ranges).filterMap fun candidate => match decoded with
-    | none => some (.original candidate)
-    | some layout => (decodedEvidenceUsing? layout candidate).map EvidenceView.decoded
+  (cueViewCandidates records heads scopedHeads ranges).filterMap (cueEvidence decoded)
 
 def prepareCueViewsUsingFast (records : List (ContextSpan source))
     (heads scopedHeads : List (Nat × Option Nat)) (decoded : Option (DecodedLayout source))
     (ranges : List (EvidenceRange source)) : List (EvidenceView source) :=
-  ExactMemo.filterMap (fun candidate => match decoded with
-    | none => some (.original candidate)
-    | some layout => (decodedEvidenceUsing? layout candidate).map EvidenceView.decoded)
+  ExactMemo.filterMap (cueEvidence decoded)
     (cueViewCandidates records heads scopedHeads ranges)
 
 @[csimp] theorem prepareCueViewsUsing_compiled : @prepareCueViewsUsing = @prepareCueViewsUsingFast := by
   funext source records heads scopedHeads decoded ranges
   unfold prepareCueViewsUsing prepareCueViewsUsingFast
   rw [ExactMemo.filterMap_exact]
+
+def prepareOfferCues (records : List (ContextSpan source))
+    (heads scopedHeads : List (Nat × Option Nat)) (decoded : Option (DecodedLayout source))
+    (ranges : List (EvidenceRange source)) :
+    Option (List (EvidenceRange source) × List (EvidenceView source) × List (EvidenceView source)) := do
+  let required ← prepareRequiredCueViewsUsing records heads scopedHeads decoded ranges
+  return (cueRequiredRanges records heads scopedHeads ranges, required,
+    prepareCueViewsUsing records heads scopedHeads decoded ranges)
+
+/-- The coverage check and the two offers share the same geometry. A required
+view that decoded successfully also supplies the prefix of the richer offer. -/
+def prepareOfferCuesShared (records : List (ContextSpan source))
+    (heads scopedHeads : List (Nat × Option Nat)) (decoded : Option (DecodedLayout source))
+    (ranges : List (EvidenceRange source)) :
+    Option (List (EvidenceRange source) × List (EvidenceView source) × List (EvidenceView source)) := do
+  let choices := cueContextChoices records heads scopedHeads ranges
+  let requirements := choices.map fun (_, required, _) => required
+  let required ← requirements.mapM (cueEvidence decoded)
+  let extra := ExactMemo.filterMap (cueEvidence decoded) (optionalCueRanges choices)
+  return (requirements, required, required ++ extra)
+
+private theorem filterMap_of_mapM_some (f : α → Option β) (items : List α) (values : List β)
+    (success : items.mapM f = some values) : items.filterMap f = values := by
+  induction items generalizing values with
+  | nil => simpa using success
+  | cons item items ih =>
+    cases h : f item with
+    | none => simp [List.mapM_cons, h] at success
+    | some value =>
+      cases rest : items.mapM f with
+      | none => simp [List.mapM_cons, h, rest] at success
+      | some tail =>
+        simp [List.mapM_cons, h, rest] at success
+        simp [h, ih tail rest, ← success]
+
+@[csimp] theorem prepareOfferCues_compiled : @prepareOfferCues = @prepareOfferCuesShared := by
+  funext source records heads scopedHeads decoded ranges
+  simp only [prepareOfferCues, prepareOfferCuesShared, prepareRequiredCueViewsUsing,
+    cueRequiredRanges, prepareCueViewsUsing, cueViewCandidates, List.filterMap_append,
+    ExactMemo.filterMap_exact]
+  generalize choicesEq : cueContextChoices records heads scopedHeads ranges = choices
+  generalize requirementsEq : (choices.map fun (_, required, _) => required) = requirements
+  cases outcome : requirements.mapM (cueEvidence decoded) with
+  | none => rfl
+  | some required =>
+    simp [filterMap_of_mapM_some _ _ _ outcome]
 
 def prepareCueViews (records : List (ContextSpan source))
     (heads : List (Nat × Option Nat)) (decoded : Option (DecodedLayout source))
@@ -5564,9 +5615,8 @@ def prepare (familyIndex : Nat) (family : Family) : List UnitPlan × List (Nat �
     -- quotes and partial escapes are not mandatory presented source records.
     let requested := (rankedContextRanges source (work.length+1) [position]).filterMap aligned
     let dependencies := requested ++ structural.map Prod.snd
-    let requirements := cueRequiredRanges records heads scopedHeads dependencies
-    let some required := prepareRequiredCueViewsUsing records heads scopedHeads decoded dependencies | continue
-    let richer := prepareCueViewsUsing records heads scopedHeads decoded dependencies
+    let some (requirements, required, richer) :=
+      prepareOfferCues records heads scopedHeads decoded dependencies | continue
     for views in [required,required ++ richer] do
       let limit := (views.map fun view => view.range.stop-view.range.start).sum
       let selected := views.foldl (fun selected view =>
@@ -5834,6 +5884,25 @@ theorem indexedOfferCues_exact (pieces : List (CuePiece × Nat)) :
   funext row
   simp [Bool.and_comm]
 
+def coveragePayloads (slice : TransportSlice) :
+    List (Option (Nat × String × Bool) × Thunk String) :=
+  match slice.context with
+  | none => [(none, Thunk.pure slice.text)]
+  | some context => context.fragments.map fun fragment =>
+    (some (fragment.first, fragment.original, fragment.decoded),
+      Thunk.pure (fragment.render context.compactCaptions))
+
+def deferredCoveragePayloads (slice : TransportSlice) :
+    List (Option (Nat × String × Bool) × Thunk String) :=
+  match slice.context with
+  | none => [(none, Thunk.pure slice.text)]
+  | some context => context.fragments.map fun fragment =>
+    (some (fragment.first, fragment.original, fragment.decoded),
+      ⟨fun _ => fragment.render context.compactCaptions⟩)
+
+@[csimp] theorem coveragePayloads_compiled : coveragePayloads = deferredCoveragePayloads := by
+  rfl
+
 def problemWithOfferCues (families : List Family) (units : List UnitPlan)
     (baseOffers : UnitPlan → List (CuePiece × Nat))
     (indexedPieces : List (CuePiece × Nat)) (directory : Array Nat × Array (Nat × Nat))
@@ -5875,16 +5944,12 @@ def problemWithOfferCues (families : List Family) (units : List UnitPlan)
           closure := index :: closure
       closures := closures ++ [hashDistinct closure]
       continue
-    let parts := match unit.slice.context with
-      | none => [(none,unit.slice.text)]
-      | some context => context.fragments.map fun (fragment : DeliveryFragment) =>
-          (some (fragment.first,fragment.original,fragment.decoded),
-            fragment.render context.compactCaptions)
     let mut closure := [unit.family]
-    for (fragment,text) in parts do
+    for (fragment,payload) in coveragePayloads unit.slice do
       let key := (unit.family,fragment)
       let index := payloads[key]?.getD costs.size
       if index == costs.size then
+        let text := payload.get
         costs := costs.push (text.length+1,text.utf8ByteSize+1)
         payloads := payloads.insert key index
       closure := closure ++ [index]
