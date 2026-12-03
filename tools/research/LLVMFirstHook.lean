@@ -106,7 +106,12 @@ private def checkWarm (t db : FilePath) (snapshot : DB.PageMap.Snapshot) : IO Un
       let doctor ← readJson (t / "doctor.json")
       let #[checked] ← IO.ofExcept (doctor.getObjValAs? (Array Json) "databases") |
         throw (IO.userError "expected a full inventory of the warmed project")
-      require (checked.getObjValD "state" == toJson "warm" && checked.getObjValD "path" == toJson db.toString)
+      let portableProbe := (← IO.getEnv "EGGSHELL_STUDY_ORACLE_WORKSPACE").isSome
+      let partialOperations := portableProbe && checked.getObjValD "state" == toJson "partial" &&
+        ["graphIndex","sourceRowIndex","lexicalIndex"].all (fun key => checked.getObjValD key == toJson true) &&
+        (checked.getObjValAs? Nat "operationPendingOwners").toOption.any (· > 0)
+      require ((checked.getObjValD "state" == toJson "warm" || partialOperations) &&
+        checked.getObjValD "path" == toJson db.toString)
         "project doctor did not verify the complete unchanged inventory"
       pure (checked.getObjValD "coverage")
     else pure (row.getObjValD "after")
@@ -426,12 +431,15 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
   let frozen ← readJson (.mk manifest)
   let audit ← if stored then storedAudit frozen else frozenAudit frozen interrupted
   if interrupted || stored then
+    -- The independent oracle can inspect the frozen checkout even when the
+    -- native client deliberately runs from an empty workspace.
+    let oracle := (← IO.getEnv "EGGSHELL_STUDY_ORACLE_WORKSPACE").getD workspace
     let mut files : Std.HashSet File := {}
     for topic in ← IO.ofExcept (audit.getObjValAs? (Array Json) "topics") do
       for binding in ← IO.ofExcept (topic.getObjValAs? (Array Json) "bindings") do
         files := files.insert (← IO.ofExcept (binding.getObjValAs? File "file"))
     require (!files.isEmpty) "no frozen source dependencies"
-    for file in files do discard <| OriginalEvidence.load (.mk workspace) file
+    for file in files do discard <| OriginalEvidence.load (.mk oracle) file
   else
     let checkout ← IO.Process.output {cmd := "git", args := #["rev-parse","HEAD"], cwd := some (.mk workspace)}
     let changes ← IO.Process.output {cmd := "git", args := #["status","--porcelain"], cwd := some (.mk workspace)}

@@ -103,7 +103,7 @@ def prepare (trial workspace buildDir : FilePath) (exe : String) : IO Index := d
   for row in rows do
     let name ← IO.ofExcept (row.getObjValAs? String "file")
     commands := commands.insert name ((commands.getD name #[]).push row)
-  let (runs,missing) ← ObservedFileRuns.runs (← documents source) none workspace
+  let (runs,missing) ← ObservedFileRuns.runs source.head.identity (← documents source) none workspace
   unless missing == 0 do throw (IO.userError "source images unavailable")
   let files := ((Std.HashSet.ofArray (runs.flatten.map (·.key.file))).toArray.qsort (fun a b => a.relative < b.relative))
   let mut completed := #[]
@@ -146,7 +146,7 @@ def publish (trial workspace indexFile : FilePath) (storage : Sidecar.Storage) :
   let s ← PageMap.pin (trial / "work.egg")
   let index ← IO.ofExcept (fromJson? (← json indexFile) : Except String Index)
   unless index.source == s.head do throw (IO.userError "compiler index for another source")
-  let (runs,missing) ← ObservedFileRuns.runs (← documents s) none workspace
+  let (runs,missing) ← ObservedFileRuns.runs s.head.identity (← documents s) none workspace
   unless missing == 0 do throw (IO.userError "original source unavailable")
   let mut rows : Witnesses := {}
   for row in runs.flatten do
@@ -205,7 +205,7 @@ def replay (trial workspace indexFile : FilePath) (cells : List FilePath) : IO J
   let index ← IO.ofExcept (fromJson? (← json indexFile) : Except String Index)
   unless index.source == source.head do throw (IO.userError "foreign publication index")
   let docs ← documents source
-  let (runs,missing) ← ObservedFileRuns.runs docs none workspace
+  let (runs,missing) ← ObservedFileRuns.runs source.head.identity docs none workspace
   unless missing == 0 do throw (IO.userError "missing original")
   let mut rows : Witnesses := {}
   for row in runs.flatten do rows := rows.insert row.key ((rows.getD row.key #[]).push row)
@@ -267,7 +267,7 @@ def controlPrepare (trial workspace buildDir inventory : FilePath) (exe : String
     let ds ← IO.ofExcept (ObservedControlEvidence.parse (readPosition path.toString) out.stdout followInput)
     discard <| ObservedSourceImage.load workspace item.file
     relations := relations.push (item.file,ds)
-  let (runs,missing) ← ObservedFileRuns.runs (← documents source) none workspace
+  let (runs,missing) ← ObservedFileRuns.runs source.head.identity (← documents source) none workspace
   unless missing == 0 && (← PageMap.pin (trial / "work.egg")).head == source.head do throw (IO.userError "changed observations")
   return ⟨source.head,input.compiler,followInput,relations.map (fun (f,ds) => (f,ds.size)),ObservedControlEvidence.materialize runs relations⟩
 

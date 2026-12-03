@@ -140,7 +140,7 @@ private def checkArchivedReferences : IO Unit := IO.FS.withTempDir fun workspace
   let file : File := ⟨"writer.cpp", ObservedSourceImage.fingerprint source.toUTF8, source.utf8ByteSize⟩
   let wrap := fun text => (Json.mkObj [("content", toJson #[Json.mkObj [("text", toJson text)]])]).compress
   let saved := {doc with files := #[file], source := some (wrap source)}
-  let expect := fun observed => ObservedFileRuns.collect #[observed] none workspace
+  let expect := fun observed => ObservedFileRuns.collect "database" #[observed] none workspace
   let (runs, skipped) ← expect saved
   check (skipped.isEmpty && runs.any (fun rows => (rows.map (·.key.line)) == #[1,2,3] &&
     rows[1]?.any (fun row => row.key.file == file && row.code == "  return 731;")))
@@ -151,6 +151,64 @@ private def checkArchivedReferences : IO Unit := IO.FS.withTempDir fun workspace
     check (rows.isEmpty && missing == #[saved.owner]) "unverified bytes supplied original file coordinates"
   let (derived, _) ← expect {saved with native := false}
   check derived.isEmpty "a derived outcome supplied an archived native reference"
+
+private def checkSavedNumberedRuns : IO Unit := IO.FS.withTempDir fun workspace => do
+  let observed := "    10\t日本語 α\n    11\tbeta\n    12\tgamma\n"
+  let raw := (toJson observed).compress
+  let original := {doc with source := some raw}
+  let collect := fun saved => ObservedFileRuns.collect "database" #[saved] none workspace
+  let (runs, pending) ← collect original
+  let #[rows] := runs | throw (IO.userError "original numbered run unavailable without a checkout")
+  let expected ← IO.ofExcept (recordedRows "database" original)
+  let outer := ObservationContext.originalSubject original.work raw
+  check (pending.isEmpty && (rows.map (·.key.line)) == #[10,11,12] &&
+    (rows.map (·.sources)) == expected.map (fun row =>
+      #[Range.original outer row.binding.first row.binding.limit]) &&
+    rows.all (fun row => row.key.file == file && row.owner == original.owner))
+    "portable run changed the original owner, file or scalar extents"
+  let elided := {original with source := some ((toJson
+    (observed.replace "beta" "prefix…2486 tokens truncated…tail")).compress)}
+  let (split, incomplete) ← collect elided
+  check ((split.map (·.map (·.key.line))) == #[#[10],#[12]] &&
+    incomplete == #[original.owner]) "an elided row was joined into a complete portable run"
+  let ambiguous := {original with files := #[file,{file with
+    fingerprint := ObservedSourceImage.fingerprint "different".toUTF8}]}
+  let (unproven, _) ← collect ambiguous
+  check unproven.isEmpty "ambiguous file fingerprints supplied native line coordinates"
+  let (derived, _) ← collect {original with native := false}
+  check derived.isEmpty "a derived outcome supplied portable native line coordinates"
+
+private def checkSavedUnnumberedRuns : IO Unit := IO.FS.withTempDir fun workspace => do
+  let second := {file with relative := "src/driver.c"}
+  let command := "sed -n '10,11p' src/日本語.cpp\nsed -n '39,40p' src/driver.c"
+  let capture := fun cmd raw =>
+    {doc with
+      files := #[file,second]
+      workText := some ("shell\n" ++ (Json.mkObj [("command",toJson cmd)]).compress)
+      source := some raw}
+  let body := "開始\n\nreturn x;\n}\n"
+  let raw := (toJson body).compress
+  let (runs,missing) ← ObservedFileRuns.collect "database" #[capture command raw] none workspace
+  check (missing.isEmpty && runs.map (·.map (fun row => (row.key.file,row.key.line,row.code))) ==
+    #[#[(file,10,"開始"),(file,11,"")],#[(second,39,"return x;"),(second,40,"}")]])
+    "portable unnumbered source changed the file or line through sequential reads"
+  let decoded ← IO.ofExcept (decodeOutput raw)
+  let expected := decoded.lines.map fun line =>
+    #[Range.original (ObservationContext.originalSubject doc.work raw)
+      decoded.view.offsets[line.first]! decoded.view.offsets[line.limit]!]
+  check ((runs.flatMap id).map (·.sources) == expected)
+    "portable unnumbered source changed a Unicode scalar extent"
+  for rejected in [
+      capture command (toJson "開始\n\nreturn x;\n").compress,
+      capture command (toJson "開始\n\nreturn x;\n}\nextra\n").compress,
+      capture command (toJson (body.replace "return x;" "…940 lines truncated…")).compress,
+      capture (command ++ "; printf extra") raw,
+      capture (command.replace "10,11p" "10p;11p") raw,
+      capture "sed -n '10p' src/日本語.cpp" (toJson "sed: access denied\n").compress,
+      capture command (Json.mkObj [("output",toJson body),("exit_code",toJson (1 : Nat))]).compress] do
+    let (rows,pending) ← ObservedFileRuns.collect "database" #[rejected] none workspace
+    check (rows.isEmpty && pending == #[doc.owner])
+      "an incomplete, failed, or unsupported read received portable coordinates"
 
 private def checkReadPrograms : IO Unit := do
   for joiner in [" && ","&&",";","\n"] do
@@ -267,6 +325,8 @@ def main : IO Unit := do
     "origin encoding lost ordering, a distinct scope or a repeated occurrence"
   checkReadPrograms
   checkArchivedReferences
+  checkSavedNumberedRuns
+  checkSavedUnnumberedRuns
   checkElidedReads
   let (rows, packet) ← checkSource
   checkFeedback rows packet

@@ -87,7 +87,7 @@ def prepare (source : PageMap.Snapshot) (workspace : FilePath) (storage : Sideca
   if (← openAt? source storage).isSome then return Json.mkObj [("ready",toJson true)]
   let reader ← Persistence.Store.NodeReader.new source
   let docs ← (← Build.entries source).mapM fun entry => Build.document reader entry.id
-  let (groups,skipped) ← ObservedFileRuns.runs docs none workspace
+  let (groups,skipped) ← ObservedFileRuns.runs source.head.identity docs none workspace
   let mut owners : Std.HashMap String (Array Run) := {}
   let mut rowCount := 0
   for group in groups do

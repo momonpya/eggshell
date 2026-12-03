@@ -54,7 +54,7 @@ def run (trial workspace installation lease planFile : FilePath) : IO Json := do
     prompts := prompts.push a |>.push b
   let reader ← Persistence.Store.NodeReader.new snapshot
   let docs ← (← Build.entries snapshot).mapM fun e => Build.document reader e.id
-  let (runs,skipped) ← ObservedFileRuns.runs docs none workspace
+  let (runs,skipped) ← ObservedFileRuns.runs snapshot.head.identity docs none workspace
   unless skipped == 0 do throw (IO.userError "missing source dependencies")
   let sites := InquiryCalls.sites runs
   let mut locations : Std.HashMap String (Std.HashSet CanonicalSource.Key) := {}
@@ -87,7 +87,7 @@ def inspectUses (trial workspace : FilePath) (relative : String) (first last : N
   let source ← PageMap.pin (trial / "work.egg")
   let reader ← Persistence.Store.NodeReader.new source
   let docs ← (← Build.entries source).mapM fun entry => Build.document reader entry.id
-  let (runs,skipped) ← ObservedFileRuns.runs docs none workspace
+  let (runs,skipped) ← ObservedFileRuns.runs source.head.identity docs none workspace
   unless skipped == 0 do throw (IO.userError "source images missing")
   let rows := runs.flatten.filter fun r => r.key.file.relative == relative && !r.sources.isEmpty
   let #[file] := (Std.HashSet.ofArray (rows.map (·.key.file))).toArray

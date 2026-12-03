@@ -200,6 +200,7 @@ def refresh (source : PageMap.Snapshot) (storage : Sidecar.Storage) (workspace :
         FileSystem.atomicExistingBytes (views / Index.contentKey m.source) (toJson index.head).compress.toUTF8
     if delta.isNone then w.root.set none
     let pending ← getRows (α := Nat) w "pending"
+    let previouslyPending := Std.HashSet.ofArray pending
     let requested := (Std.HashSet.ofArray (ids ++ pending)).toArray.qsortOrd
     let mut missing := #[]
     for batch in [:((requested.size+15)/16)] do
@@ -209,12 +210,14 @@ def refresh (source : PageMap.Snapshot) (storage : Sidecar.Storage) (workspace :
         if (← source.get (key "candidate" id)).isSome then
           docs := docs.push (id, ← Build.document reader id)
         else eraseOwner w id
-      let (rows,skipped) ← ObservedFileRuns.collect (docs.map Prod.snd) none workspace
+      let (rows,skipped) ← ObservedFileRuns.collect source.head.identity (docs.map Prod.snd) none workspace
       let byOwner := groups rows fun r => (r[0]?.map (·.owner)).getD ""
       for (id,doc) in docs do
         if skipped.contains doc.owner then
           let previous ← getRows (α := OwnerKeys) w "owner" id
-          if previous.any (sameWitness · doc) then continue
+          if previous.any (sameWitness · doc) then
+            if previouslyPending.contains id then missing := missing.push id
+            continue
           missing := missing.push id
         eraseOwner w id
         if let some own := byOwner[doc.owner]? then putOwner w id doc own

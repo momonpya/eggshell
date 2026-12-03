@@ -9,7 +9,7 @@ private def verify (condition : Bool) (message : String) : IO Unit :=
 private def rows (source : Snapshot) (workspace : FilePath) : IO (Array (Array ObservedFileRuns.Row)) := do
   let reader ← NodeReader.new source
   let docs ← (← Build.entries source).mapM fun entry => Build.document reader entry.id
-  let (observed,missing) ← ObservedFileRuns.collect docs none workspace
+  let (observed,missing) ← ObservedFileRuns.collect source.head.identity docs none workspace
   verify missing.isEmpty "oracle missing source dependencies"
   return observed
 

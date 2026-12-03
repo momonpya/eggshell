@@ -47,7 +47,7 @@ def main (args : List String) : IO Unit := do
   let some table ← openAt? snapshot .database | throw (IO.userError "missing prepared index")
   let reader ← Persistence.Store.NodeReader.new snapshot
   let docs ← (← Build.entries snapshot).mapM fun e => Build.document reader e.id
-  let (runs,skipped) ← ObservedFileRuns.runs docs none (.mk workspace)
+  let (runs,skipped) ← ObservedFileRuns.runs snapshot.head.identity docs none (.mk workspace)
   let all := sites runs
   let mut report := #[]
   for t in [1:4] do

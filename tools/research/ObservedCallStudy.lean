@@ -82,7 +82,7 @@ def study (trial workspace cell : FilePath) (useRenderer : Bool) (inquiry : Bool
       result.getObjValD "bodySha256" == toJson (Sha256.hex body.toUTF8) do throw (IO.userError "foreign input")
   let reader ← Persistence.Store.NodeReader.new source
   let docs ← (← Build.entries source).mapM fun e => Build.document reader e.id
-  let (runs,skipped) ← ObservedFileRuns.runs docs none workspace
+  let (runs,skipped) ← ObservedFileRuns.runs source.head.identity docs none workspace
   let defs := definitions runs
   let mut allowed : Option (Std.HashSet String) := none
   if useRenderer then

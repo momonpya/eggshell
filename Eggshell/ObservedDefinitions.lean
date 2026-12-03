@@ -90,7 +90,7 @@ def prepare (source : PageMap.Snapshot) (workspace : FilePath) : IO Json := do
   if (← openAt? source .database).isSome then return Json.mkObj [("ready",toJson true)]
   let reader ← Persistence.Store.NodeReader.new source
   let docs ← (← Build.entries source).mapM fun entry => Build.document reader entry.id
-  let (runs,skipped) ← ObservedFileRuns.runs docs none workspace
+  let (runs,skipped) ← ObservedFileRuns.runs source.head.identity docs none workspace
   let defs := definitions runs
   let mut files : Std.HashMap File (Array Definition) := {}
   for d in defs do files := files.insert d.file ((files.getD d.file #[]).push d)

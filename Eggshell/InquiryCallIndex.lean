@@ -36,7 +36,7 @@ def prepare (source : PageMap.Snapshot) (storage : Sidecar.Storage) (workspace :
   if (← openAt? source storage).isSome then return Json.mkObj [("ready",toJson true)]
   let reader ← Persistence.Store.NodeReader.new source
   let docs ← (← Build.entries source).mapM fun entry => Build.document reader entry.id
-  let (runs,skipped) ← ObservedFileRuns.runs docs none workspace
+  let (runs,skipped) ← ObservedFileRuns.runs source.head.identity docs none workspace
   let all := sites runs
   let mut groups : Std.HashMap (String × String) (Array Site) := {}
   for site in all do

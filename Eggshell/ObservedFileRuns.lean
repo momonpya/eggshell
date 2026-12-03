@@ -77,9 +77,152 @@ structure Row where
   sources : Array Range
   code : String
 
-abbrev Windows := Std.HashMap Subject (Array Range)
+def Row.ofObservation {document : Document} {prepared : Prepared database document}
+    (original : Original) (row : Observation prepared) : Row :=
+  let binding := row.origin.binding
+  ⟨row.key,document.owner,#[Range.original original binding.first binding.limit],row.code⟩
 
-def collect (docs : Array Document) (registry : Option Registry) (workspace : FilePath) :
+theorem Row.keeps_original_extent {document : Document} {prepared : Prepared database document}
+    (original : Original) (row : Observation prepared) :
+    (ofObservation original row).sources =
+      #[Range.original original row.origin.binding.first row.origin.binding.limit] := rfl
+
+def corroborate (registry : Option Registry) (ids : Std.HashMap String Original)
+    (doc : Document) (row : Row) : Option Row := do
+  let some registry := registry | return row
+  let atom ← registry.atoms[row.key]?
+  guard (atom.code == row.code)
+  let other := atom.origins.toArray.filter (fun o => o.binding.work != doc.work)
+  guard (!other.isEmpty)
+  let sources ← other.mapM fun o => do
+    let original ← ids[o.binding.owner]?
+    guard (original.work == o.binding.work)
+    return Range.original original o.binding.first o.binding.limit
+  return {row with sources := row.sources ++ sources}
+
+def appendRow (groups : Array (Array Row) × Array Row) (next : Option Row) :
+    Array (Array Row) × Array Row := Id.run do
+  let mut completed := groups.1
+  let mut current := groups.2
+  if let some last := current.back? then
+    unless next.any (fun row => row.key.file == last.key.file && row.key.line == last.key.line+1) do
+      completed := completed.push current
+      current := #[]
+  if let some row := next then current := current.push row
+  return (completed,current)
+
+/-- Reuse a saved, checked numbered read without opening a checkout. Each
+line carries its own original scalar extent. A hole terminates the run. -/
+def savedNumberedRuns (database : String) (doc : Document) (original : Original)
+    (registry : Option Registry) (ids : Std.HashMap String Original) :
+    Array (Array Row) × Bool := Id.run do
+  let .ok prepared := CanonicalSource.prepare database doc | return (#[],false)
+  let .ok decoded := decodeOutput (doc.source.getD "") | return (#[],false)
+  let mut positions : Std.HashMap (Nat × Nat) (Fin prepared.rows.size) := {}
+  for index in List.finRange prepared.rows.size do
+    let binding := prepared.rows[index].binding
+    let range := (binding.first,binding.limit)
+    if positions.contains range then return (#[],false)
+    positions := positions.insert range index
+  let mut groups := (#[],#[])
+  let mut complete := !decoded.lines.isEmpty
+  for line in decoded.lines do
+    let checked := do
+      let first ← decoded.view.offsets[line.first]?
+      let limit ← decoded.view.offsets[line.limit]?
+      let index ← positions[(first,limit)]?
+      CanonicalSource.observe? prepared index line.text
+    complete := complete && checked.isSome
+    groups := appendRow groups (checked.bind fun row =>
+      corroborate registry ids doc (Row.ofObservation original row))
+  let (completed,last) := groups
+  return (if last.isEmpty then completed else completed.push last,complete)
+
+def plainPlan (files : Array File) (segment : String) : Option Range := do
+  let ["sed","-n",program,path] := ((← (shellWords segment).toOption).toList) | none
+  guard (!path.toList.any (fun c => "$\x60*?{}~".contains c))
+  let [file] := (files.filter (fun f => f.valid && (path == f.relative ||
+    path.endsWith ("/" ++ f.relative)))).toList | none
+  guard (program.endsWith "p")
+  let bounds := (program.dropEnd 1).toString
+  guard (bounds.toList.all (fun c => c.isDigit || c == ','))
+  let (first,last) ← parseBounds (bounds.replace "," "-")
+  guard (last ≤ file.bytes)
+  return ⟨.file file,first,last⟩
+
+structure PlainRead (doc : Document) where
+  raw : String
+  original : doc.source = some raw
+  decoded : DecodedOutput raw
+  intervals : List Range
+  complete : (intervals.map (fun interval => interval.last+1-interval.first)).sum = decoded.lines.size
+
+def stdoutProjection (raw visible : String) : Bool :=
+  match Json.parse raw with
+  | .ok (.str text) => visible == text
+  | .ok (.obj fields) =>
+    let value := Json.obj fields
+    let status := ["exit_code","exitCode"].filterMap fun field => (value.getObjVal? field).toOption
+    let stderr := (value.getObjVal? "stderr").toOption
+    !status.isEmpty && status.all (· == toJson (0 : Nat)) &&
+      (stderr.isNone || stderr == some (.str "")) &&
+      (!(value.getObjValAs? Bool "truncated").toOption.getD false) &&
+      ["stdout","output","aggregatedOutput"].any fun field =>
+        (value.getObjValAs? String field).toOption == some visible
+  | _ => false
+
+def completeDisplayLine (line : TextLine) : Bool :=
+  !outputElision line.text &&
+    !(["sed:","sed.exe:","sh:","bash:","zsh:"].any fun marker => line.text.startsWith marker)
+
+/-- Literal unnumbered reads are positional only when the entire output has
+the exact planned row count. Refuse control syntax, incomplete output and
+elided rows. This recovers advisory coordinates, not certified file contents. -/
+def plainRead? (doc : Document) : Option (PlainRead doc) := do
+  guard (doc.native && doc.occurrences.any Occurrence.valid)
+  let some raw := doc.source | none
+  let command ← (workCommand (doc.workText.getD "")).toOption
+  let segments ← SourceEvidence.sequenceSegments? command
+  let intervals ← segments.mapM (plainPlan doc.files)
+  guard (!intervals.isEmpty)
+  let decoded ← (decodeOutput raw).toOption
+  guard (stdoutProjection raw decoded.view.text && decoded.lines.all completeDisplayLine)
+  if original : doc.source = some raw then
+    if complete : (intervals.map (fun interval => interval.last+1-interval.first)).sum = decoded.lines.size then
+      some ⟨raw,original,decoded,intervals,complete⟩
+    else none
+  else none
+
+theorem PlainRead.keeps_original_output {doc : Document} (read : PlainRead doc) :
+    doc.source = some read.raw ∧ layout read.raw = .ok read.decoded.view :=
+  ⟨read.original,read.decoded.mapped⟩
+
+def PlainRead.runs {doc : Document} (read : PlainRead doc) (original : Original)
+    (registry : Option Registry) (ids : Std.HashMap String Original) : Option (Array (Array Row)) := do
+  let mut position := 0
+  let mut result := #[]
+  for interval in read.intervals do
+    let file ← interval.file?
+    let mut groups := (result,#[])
+    for number in [interval.first:interval.last+1] do
+      let line ← read.decoded.lines[position]?
+      let first ← read.decoded.view.offsets[line.first]?
+      let limit ← read.decoded.view.offsets[line.limit]?
+      guard (first < limit && limit ≤ original.chars)
+      let row : Row := ⟨⟨file,number⟩,doc.owner,#[Range.original original first limit],line.text⟩
+      groups := appendRow groups (corroborate registry ids doc row)
+      position := position+1
+    let (completed,last) := groups
+    result := if last.isEmpty then completed else completed.push last
+  return result
+
+def savedRuns (database : String) (doc : Document) (original : Original)
+    (registry : Option Registry) (ids : Std.HashMap String Original) : Array (Array Row) × Bool :=
+  if let some runs := (plainRead? doc).bind (·.runs original registry ids) then
+    (runs,true)
+  else savedNumberedRuns database doc original registry ids
+
+def collect (database : String) (docs : Array Document) (registry : Option Registry) (workspace : FilePath) :
     IO (Array (Array Row) × Array String) := do
   let distinct := Std.HashSet.ofArray (docs.flatMap (·.files))
   let mut images : Std.HashMap File Lines := {}
@@ -96,8 +239,13 @@ def collect (docs : Array Document) (registry : Option Registry) (workspace : Fi
   let mut skipped := #[]
   for doc in docs do
     if !doc.native || doc.files.isEmpty then continue
+    let some outer := ids[doc.owner]? | continue
     let files := (Std.HashSet.ofArray doc.files).toArray
-    let some references := files.mapM (fun f => images[f]?.map (f,·)) | skipped := skipped.push doc.owner; continue
+    let some references := files.mapM (fun f => images[f]?.map (f,·)) | do
+      let (saved,complete) := savedRuns database doc outer registry ids
+      result := result ++ saved
+      if !complete then skipped := skipped.push doc.owner
+      continue
     let some view := ObservationContext.prepare? doc | continue
     let mut views := #[(view.lines,view.view.offsets)]
     if let some json := view.json then
@@ -113,40 +261,26 @@ def collect (docs : Array Document) (registry : Option Registry) (workspace : Fi
         following := anchors[i]! <|> extend images following codes[i]! false
         right := right.set! i following
       let mut previous := none
-      let mut run : Array Row := #[]
+      let mut groups := (result,#[])
       for i in [:lines.size] do
         previous := anchors[i]! <|> extend images previous codes[i]! true
         let fromRight := right[i]!
         let key := if previous.isSome && fromRight.isSome && previous != fromRight then none else previous <|> fromRight
         let backed := do
           let k ← key
-          let outer ← ids[doc.owner]?
           let line ← lines[i]?
           let a ← offsets[line.first]?
           let b ← offsets[line.limit]?
           guard (a < b && b ≤ outer.chars)
-          let original := Range.original outer a b
-          let some registry := registry | return (⟨k,doc.owner,#[original],codes[i]!⟩ : Row)
-          let atom ← registry.atoms[k]?
-          guard (atom.code == codes[i]!)
-          let other := atom.origins.toArray.filter (fun o => o.binding.work != doc.work)
-          guard (!other.isEmpty)
-          let sources ← other.mapM fun o => do
-            let id ← ids[o.binding.owner]?
-            guard (id.work == o.binding.work)
-            return Range.original id o.binding.first o.binding.limit
-          return (⟨k,doc.owner,#[original] ++ sources,codes[i]!⟩ : Row)
-        if let some last := run.back? then
-          unless backed.any (fun row => row.key.file == last.key.file && row.key.line == last.key.line+1) do
-            result := result.push run
-            run := #[]
-        if let some row := backed then run := run.push row
-      if !run.isEmpty then result := result.push run
+          corroborate registry ids doc ⟨k,doc.owner,#[Range.original outer a b],codes[i]!⟩
+        groups := appendRow groups backed
+      let (completed,last) := groups
+      result := if last.isEmpty then completed else completed.push last
   return (result,skipped)
 
-def runs (docs : Array Document) (registry : Option Registry) (workspace : FilePath) :
+def runs (database : String) (docs : Array Document) (registry : Option Registry) (workspace : FilePath) :
     IO (Array (Array Row) × Nat) := do
-  let (rows,missing) ← collect docs registry workspace
+  let (rows,missing) ← collect database docs registry workspace
   return (rows,missing.size)
 
 end Eggshell.Synapses.ObservedFileRuns
