@@ -605,7 +605,7 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
     let published ← writerTask.mapM fun task => do IO.ofExcept (← IO.wait task)
     let competing ← queued.mapM fun task => do IO.ofExcept (← IO.wait task)
     let writers ← burstWriters.get
-    if !competing.isEmpty then
+    let afterClose ← if competing.isEmpty then pure Json.null else do
       IO.FS.writeFile (root / "competing-writes.json") (toJson competing).compress
       -- The timed wave ended. Retire its managers before starting independent
       -- follow-up readers, while keeping the resident encoder and publisher.
@@ -616,6 +616,20 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
         discard <| nativeHook writer.process writer.workspace.toString writer.session writer.workspace "SessionEnd" []
       burstWriters.set #[]
       shutdownChats process
+      let closed ← DB.PageMap.pin db
+      let started ← IO.monoMsNow
+      let some command ← MiniLM.command installation | throw (IO.userError "missing shared numerical provider")
+      let target : Plugin.IndexTarget := ⟨DB.Sidecar.Owner.ofSnapshot closed,command,.database⟩
+      let prepared ← waitForView db (started+30000) fun latest => do
+        let some rows ← ObservedOperationCache.openAt? latest .database | return false
+        if rows.manifest.pending != 0 then return false
+        if ← Build.required latest .database then return false
+        return !(← Warm.required target latest)
+      let report := Json.mkObj [
+        ("closedHead",toJson closed.head),("readyHead",toJson (prepared.map (·.head))),
+        ("elapsedMs",toJson ((← IO.monoMsNow)-started))]
+      IO.FS.writeFile (root / "post-close.json") report.compress
+      pure report
     let visibleWrites ← writers.zipIdx.mapM fun (writer,index) => do
       if competing[index]?.any (fun row => row.getObjValD "prepared" != Json.null) then
         let observation ← readNewOriginal exe installation db writer privateDir
@@ -660,7 +674,7 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
     let report := if let some second := companionReport then report.setObjVal! "companion" second else report
     let report := if let some c := campaign then report.setObjVal! "wave" (toJson c.wave) else report
     let report := if writeBurst.isSome then report.setObjVal! "competingWrites"
-      (toJson (competing.zip visibleWrites)) else report
+      (toJson (competing.zip visibleWrites)) |>.setObjVal! "postClose" afterClose else report
     IO.FS.writeFile (root / "result.json") report.compress
     IO.println report.compress
   finally

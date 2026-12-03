@@ -272,6 +272,14 @@ def recentIndexWork (now : Option Nat) (modified : IO.FS.SystemTime) : Bool :=
   let millis := modified.sec * 1000 + Int.ofNat (modified.nsec.toNat / 1000000)
   (ObservationAge.assess now (some millis.toNat) indexDrainBudgetMs).status == .recent
 
+def publisherOwns (snapshot : DB.PageMap.Snapshot) : IO Bool := do
+  let path := snapshot.directory / "publisher.guard"
+  if (← FileSystem.regularMetadata? path).isNone then return false
+  let owner ← FileSystem.openRead path.toString
+  if !(← FileSystem.tryReadLock owner false) then return true
+  FileSystem.unlockRead owner
+  return false
+
 /-- A fresh publication with a local shared target and a live publisher can
 give its writer one drain window. An old ticket or a released writer lease
 allows private recovery, and a private ticket is handled by its own lane. -/
@@ -284,12 +292,7 @@ def sharedPreparationInProgress (snapshot : DB.PageMap.Snapshot) (target : Index
   let now ← ObservationAge.now
   unless recentIndexWork now metadata.modified && (← reference.pathExists) do return false
   unless (← readBoundedJson reference 65536 : IndexTarget) == shared do return false
-  let path := snapshot.directory / "publisher.guard"
-  if (← FileSystem.regularMetadata? path).isNone then return false
-  let owner ← FileSystem.openRead path.toString
-  if ← FileSystem.tryReadLock owner false then
-    FileSystem.unlockRead owner
-    return false
+  unless ← publisherOwns snapshot do return false
   let directory ← shared.indexes snapshot
   if !(← directory.pathExists) then return true
   for entry in ← directory.readDir do
@@ -298,24 +301,8 @@ def sharedPreparationInProgress (snapshot : DB.PageMap.Snapshot) (target : Index
     if !recentIndexWork now ticket.modified then return false
   return true
 
-def drainIndexTarget (directory : System.FilePath) (session : String) (deadline : Nat)
-    (reference : System.FilePath) (target : IndexTarget) : IO Unit := do
-  let snapshot ← DB.PageMap.open? (.mk target.owner.directory)
-  let some snapshot := snapshot | do
-    removeIfExists reference
-    return
-  if snapshot.head.identity != target.owner.database then
-    removeIfExists reference
-    return
-  DB.Sidecar.observe snapshot
-  -- A remembered writer grant cannot make a reader chat mutate shared DBs.
-  -- Standalone recovery without a current turn can still finish prior work.
-  if target.storage == .database then
-    let files ← sessionFiles session
-    if let some pending ← readPendingBase? files then
-      unless pending.write.any (fun path =>
-          (System.FilePath.mk path).normalize == (System.FilePath.mk target.owner.directory).normalize) do
-        return
+def drainIndexSnapshot (directory : System.FilePath) (worker : String) (deadline : Nat)
+    (target : IndexTarget) (snapshot : DB.PageMap.Snapshot) : IO Unit := do
   discard <| withIndexDrainClaim (directory / snapshot.head.identity) do
     let lane ← target.indexes snapshot
     let entries ← if ← lane.pathExists then lane.readDir else pure #[]
@@ -328,9 +315,28 @@ def drainIndexTarget (directory : System.FilePath) (session : String) (deadline 
     if entries.isEmpty && !warm && !synapses then return
     let payload := Json.mkObj [("target", toJson target), ("warm", toJson warm),
       ("paths", toJson (entries.take 8 |>.map (·.path.toString)))]
-    if let some result ← runIndexJob directory session deadline payload then
+    if let some result ← runIndexJob directory worker deadline payload then
       unless (fromJson? result : Except String Nat).isOk do
         IO.eprintln s!"Eggshell retained unindexed published work: {result.compress}"
+
+def drainIndexTarget (directory : System.FilePath) (session : String) (deadline : Nat)
+    (reference : System.FilePath) (target : IndexTarget) : IO Unit := do
+  let snapshot ← DB.PageMap.open? (.mk target.owner.directory)
+  let some snapshot := snapshot | do
+    removeIfExists reference
+    return
+  if snapshot.head.identity != target.owner.database then
+    removeIfExists reference
+    return
+  DB.Sidecar.observe snapshot
+  if target.storage == .database then
+    if ← publisherOwns snapshot then return
+    let files ← sessionFiles session
+    if let some pending ← readPendingBase? files then
+      unless pending.write.any (fun path =>
+          (System.FilePath.mk path).normalize == (System.FilePath.mk target.owner.directory).normalize) do
+        return
+  drainIndexSnapshot directory session deadline target snapshot
 
 def drainRegisteredIndexes (directory : System.FilePath) (session : String) (deadline : Nat) : IO Unit := do
   let (shared, readers) := (← registeredIndexTargets).partition (fun entry => entry.2.storage == .database)

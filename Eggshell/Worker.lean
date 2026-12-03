@@ -666,8 +666,7 @@ def run (role : String) : IO UInt32 := do
             let promotion ← if checkpoint && pending.finalMessage.isNone then
                 promoteObservations pending (.mk target)
               else promote pending (.mk target)
-            let command := pending.semanticMatcher.getD
-              [(← IO.appPath).toString, "search-provider", "--mode", "lexical"]
+            let command ← Publication.Client.preparationCommand pending
             -- Lexical maintenance also survives a saving chat without an encoder.
             let queued ← try
               queueIndex target command promotion.promotion (some (.mk pending.cwd))

@@ -1,6 +1,7 @@
 module
 
 public import Eggshell.PublicationWire
+public import Eggshell.PluginHooks
 public import Std.Sync.Mutex
 public import Init.System.Promise
 
@@ -24,6 +25,8 @@ structure ProjectState where
   lease : FileSystem.ReadHandle
   queue : Array Job := #[]
   active : Bool := false
+  preparing : Bool := false
+  nextPreparation : Nat := 0
 
 structure State where
   projects : Array ProjectState := #[]
@@ -160,13 +163,50 @@ def publish (server : Server) (path : System.FilePath) (identity : String) (jobs
     for job in jobs do job.reply.resolve (.error error.toString)
   finally
     let committed ← committed.get
+    let now ← IO.monoMsNow
     server.state.atomically do
       modify fun state => {state with
         projects := state.projects.map (fun project =>
-          if project.identity == identity then {project with active := false} else project)
+          if project.identity == identity then
+            {project with
+              active := false
+              nextPreparation := if committed.1 > 0 then min now project.nextPreparation else project.nextPreparation}
+          else project)
         publishedGroups := state.publishedGroups+committed.1
         publishedReplies := state.publishedReplies+committed.2
         admittedBytes := state.admittedBytes-(jobs.foldl (fun total job => total+job.bytes) 0)}
+
+/-- Each project has one preparation pass. The due time also gives older
+projects priority when several are waiting for the same two worker slots. -/
+def takePreparation (server : Server) (now : Nat) : IO (Option ProjectState) := server.state.atomically do
+  let state ← get
+  if state.closed then return none
+  let mut choice : Option (Nat × ProjectState) := none
+  for (project,index) in state.projects.zipIdx do
+    if !project.preparing && project.nextPreparation ≤ now &&
+        choice.all (fun (_,previous) => project.nextPreparation < previous.nextPreparation) then
+      choice := some (index,project)
+  let some (index,project) := choice | return none
+  set {state with projects := state.projects.set! index {project with preparing := true, nextPreparation := now+1000}}
+  return some project
+
+def prepareProject (server : Server) (project : ProjectState) : IO Unit := do
+  try
+    let snapshot ← PageMap.pin project.directory
+    let owner := Sidecar.Owner.ofSnapshot snapshot
+    unless owner.database == project.identity do throw (IO.userError "publisher's preparation owner changed")
+    let directory ← indexDrainDirectory
+    let deadline := (← IO.monoMsNow)+indexDrainBudgetMs
+    for (_,target) in ← registeredIndexTargets do
+      if (← server.stopping.get) || (← IO.monoMsNow) ≥ deadline then break
+      if target.storage == .database && target.owner == owner then
+        drainIndexSnapshot directory project.identity deadline target snapshot
+  finally
+    -- A commit during this pass can move the due time earlier. Retiring the
+    -- pass releases its slot without overwriting that publication's wakeup.
+    server.state.atomically do
+      modify fun state => {state with projects := state.projects.map fun active =>
+        if active.identity == project.identity then {active with preparing := false} else active}
 
 def stats (server : Server) : IO Json := server.state.atomically do
   let state ← get
@@ -283,8 +323,10 @@ def run : IO UInt32 := do
   -- when its cleanup closure was constructed.
   let clients ← IO.mkRef ([] : List (Task (Except IO.Error Unit)))
   let publications ← IO.mkRef ([] : List (Task (Except IO.Error Unit)))
+  let preparation ← IO.mkRef ([] : List (Task (Except IO.Error Unit)))
   let mut activity ← IO.monoMsNow
   let mut nextAdvertisement := activity+1000
+  let mut nextPreparation := activity
   try
     while !(← server.stopping.get) do
       let now ← IO.monoMsNow
@@ -305,6 +347,13 @@ def run : IO UInt32 := do
         let some (path,identity,jobs) ← takeGroup server | break
         let task ← IO.asTask (publish server path identity jobs) .dedicated
         publications.modify (task :: ·)
+      if now ≥ nextPreparation then
+        nextPreparation := now+50
+        preparation.set (← retain (← preparation.get))
+        while (← preparation.get).length < 2 do
+          let some project ← takePreparation server now | break
+          let task ← IO.asTask (prepareProject server project) .dedicated
+          preparation.modify (task :: ·)
       if (← clients.get).isEmpty && (← publications.get).isEmpty && now > activity+300000 then
         server.stopping.set true
       IO.sleep 1
@@ -314,8 +363,12 @@ def run : IO UInt32 := do
     let projects ← close server
     let publications ← publications.get
     let clients ← clients.get
-    -- No derived preparation is part of this wait. Active source commits
-    -- finish their bounded group; queued requests receive no source ACK.
+    -- Retire preparation workers and release their claims before releasing
+    -- the project leases. Unfinished derived work can be rebuilt from source.
+    Worker.shutdown
+    for task in ← preparation.get do let _ ← IO.wait task; pure ()
+    -- Active source commits finish their bounded group. Queued requests
+    -- receive no source ACK.
     for task in publications do let _ ← IO.wait task; pure ()
     -- receiveLive/awaitReply poll `stopping` every five milliseconds. Do not
     -- cancel tasks parked in async socket selectors: cancelling a selector's

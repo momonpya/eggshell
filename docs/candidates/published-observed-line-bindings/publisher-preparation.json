@@ -1,0 +1,279 @@
+{
+  "answerModelCalls": 0,
+  "runtimeSha256": "0261e1897b14d4fcfb9ab422e2a2a721a282ffe675bfb2bb063b3d06291a4193",
+  "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+  "resources": {
+    "peakKiB": 4185440,
+    "maxPressure": 1,
+    "reason": "",
+    "code": 0,
+    "signal": null
+  },
+  "postClose": {
+    "closedHead": {
+      "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,100,101,97,50,101,100,98,99,55,99,57,55,99,54,56,98,99,102,101,49,102,54,56,48,98,98,98,97,98,52,49,97,48,57,49,100,52,56,49,56,57,54,48,49,52,52,48,57,49,48,102,97,50,57,98,48,53,100,97,101,98,97,48,57]]",
+      "bytes": 212580311,
+      "identity": "ccf95d122efbf654cb1c5cc90e8e5951c5ecd05115c4c492f3908c3217e4172f",
+      "revision": 155,
+      "root": {
+        "bytes": 1041,
+        "checksum": "9b76736d819cf351735342537d6de31b15c8ddfb69b83691dda6873f3fb6b8e3",
+        "first": "all:0",
+        "height": 4,
+        "last": "workSurfaces:995:0",
+        "offset": 212579270,
+        "rows": 206171
+      }
+    },
+    "elapsedMs": 3696,
+    "readyHead": {
+      "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,100,101,97,50,101,100,98,99,55,99,57,55,99,54,56,98,99,102,101,49,102,54,56,48,98,98,98,97,98,52,49,97,48,57,49,100,52,56,49,56,57,54,48,49,52,52,48,57,49,48,102,97,50,57,98,48,53,100,97,101,98,97,48,57]]",
+      "bytes": 212580311,
+      "identity": "ccf95d122efbf654cb1c5cc90e8e5951c5ecd05115c4c492f3908c3217e4172f",
+      "revision": 155,
+      "root": {
+        "bytes": 1041,
+        "checksum": "9b76736d819cf351735342537d6de31b15c8ddfb69b83691dda6873f3fb6b8e3",
+        "first": "all:0",
+        "height": 4,
+        "last": "workSurfaces:995:0",
+        "offset": 212579270,
+        "rows": 206171
+      }
+    }
+  },
+  "readers": [
+    {
+      "client": 0,
+      "topic": 1,
+      "existingChat": true,
+      "elapsedMs": 11583,
+      "semantic": "completed",
+      "error": null,
+      "sourcePublications": [
+        "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70"
+      ],
+      "bodySha256": "e4d50cebd4a1652b0d73c762d039b28a31c79fb84e2d2af93496a2e3ace3362c",
+      "audit": {
+        "delivered": 5,
+        "eligible": 5,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      }
+    },
+    {
+      "client": 1,
+      "topic": 2,
+      "existingChat": false,
+      "elapsedMs": 11911,
+      "semantic": "completed",
+      "error": null,
+      "sourcePublications": [
+        "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70"
+      ],
+      "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+      "audit": {
+        "delivered": 7,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      }
+    },
+    {
+      "client": 2,
+      "topic": 3,
+      "existingChat": false,
+      "elapsedMs": 17135,
+      "semantic": "completed",
+      "error": null,
+      "sourcePublications": [
+        "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70"
+      ],
+      "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+      "audit": {
+        "delivered": 7,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      }
+    },
+    {
+      "client": 3,
+      "topic": 1,
+      "existingChat": false,
+      "elapsedMs": 11444,
+      "semantic": "completed",
+      "error": null,
+      "sourcePublications": [
+        "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70"
+      ],
+      "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+      "audit": {
+        "delivered": 5,
+        "eligible": 5,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      }
+    }
+  ],
+  "writes": [
+    {
+      "offsetMs": 0,
+      "postMs": 741,
+      "durableRevision": 146,
+      "readyRevision": 149,
+      "durableAfterMs": 1178,
+      "readyAfterMs": 20437,
+      "freshReader": {
+        "bodySha256": "b88539e3ecf4e04c7858dbfb5a8938b7485f696cea63613c0b05c408bf7100f2",
+        "elapsedMs": 9484,
+        "originalLineVisible": true,
+        "trace": {
+          "lexicalMs": 0,
+          "route": "configured",
+          "semantic": "completed",
+          "semanticMs": 9041,
+          "sourcePublications": [
+            "9b76736d819cf351735342537d6de31b15c8ddfb69b83691dda6873f3fb6b8e3"
+          ],
+          "warmMs": 0,
+          "warmRequests": 0
+        },
+        "verifiedOriginalRows": 2
+      }
+    },
+    {
+      "offsetMs": 0,
+      "postMs": 796,
+      "durableRevision": 147,
+      "readyRevision": 149,
+      "durableAfterMs": 1317,
+      "readyAfterMs": 20413,
+      "freshReader": {
+        "bodySha256": "6b515ad06e7a9c3c1ea424684e7e60947d57fb5629e3ea7376e0d8cef9c31a24",
+        "elapsedMs": 9056,
+        "originalLineVisible": true,
+        "trace": {
+          "lexicalMs": 0,
+          "route": "configured",
+          "semantic": "completed",
+          "semanticMs": 8617,
+          "sourcePublications": [
+            "9b76736d819cf351735342537d6de31b15c8ddfb69b83691dda6873f3fb6b8e3"
+          ],
+          "warmMs": 0,
+          "warmRequests": 0
+        },
+        "verifiedOriginalRows": 2
+      }
+    },
+    {
+      "offsetMs": 0,
+      "postMs": 766,
+      "durableRevision": 147,
+      "readyRevision": 149,
+      "durableAfterMs": 1318,
+      "readyAfterMs": 20417,
+      "freshReader": {
+        "bodySha256": "ffe64903abc50d3e1646ab0f5f33c9ee58b91aa368c4e5495389bfe2c8851b66",
+        "elapsedMs": 8969,
+        "originalLineVisible": true,
+        "trace": {
+          "lexicalMs": 0,
+          "route": "configured",
+          "semantic": "completed",
+          "semanticMs": 8530,
+          "sourcePublications": [
+            "9b76736d819cf351735342537d6de31b15c8ddfb69b83691dda6873f3fb6b8e3"
+          ],
+          "warmMs": 0,
+          "warmRequests": 0
+        },
+        "verifiedOriginalRows": 2
+      }
+    },
+    {
+      "offsetMs": 5000,
+      "postMs": 562,
+      "durableRevision": 149,
+      "readyRevision": 149,
+      "durableAfterMs": 1183,
+      "readyAfterMs": 15406,
+      "freshReader": {
+        "bodySha256": "bbdaadc2386a42ea4d4017c243dd67567034d76db752a46e9a870e614f639415",
+        "elapsedMs": 10460,
+        "originalLineVisible": true,
+        "trace": {
+          "lexicalMs": 0,
+          "route": "configured",
+          "semantic": "completed",
+          "semanticMs": 10009,
+          "sourcePublications": [
+            "9b76736d819cf351735342537d6de31b15c8ddfb69b83691dda6873f3fb6b8e3"
+          ],
+          "warmMs": 0,
+          "warmRequests": 0
+        },
+        "verifiedOriginalRows": 2
+      }
+    },
+    {
+      "offsetMs": 5000,
+      "postMs": 588,
+      "durableRevision": 149,
+      "readyRevision": 149,
+      "durableAfterMs": 1099,
+      "readyAfterMs": 15416,
+      "freshReader": {
+        "bodySha256": "9e8c4742fd15a848b47042e84f40ca725c043fe617ae5aa6fae1c6322f1dd63d",
+        "elapsedMs": 8882,
+        "originalLineVisible": true,
+        "trace": {
+          "lexicalMs": 0,
+          "route": "configured",
+          "semantic": "completed",
+          "semanticMs": 8447,
+          "sourcePublications": [
+            "9b76736d819cf351735342537d6de31b15c8ddfb69b83691dda6873f3fb6b8e3"
+          ],
+          "warmMs": 0,
+          "warmRequests": 0
+        },
+        "verifiedOriginalRows": 2
+      }
+    },
+    {
+      "offsetMs": 5000,
+      "postMs": 593,
+      "durableRevision": 148,
+      "readyRevision": 149,
+      "durableAfterMs": 923,
+      "readyAfterMs": 15425,
+      "freshReader": {
+        "bodySha256": "ada3bf0d88d702adf17ec235b6a39982e68aa91650ab5c67bcf7ba482f47f9fa",
+        "elapsedMs": 7908,
+        "originalLineVisible": true,
+        "trace": {
+          "lexicalMs": 0,
+          "route": "configured",
+          "semantic": "completed",
+          "semanticMs": 7461,
+          "sourcePublications": [
+            "9b76736d819cf351735342537d6de31b15c8ddfb69b83691dda6873f3fb6b8e3"
+          ],
+          "warmMs": 0,
+          "warmRequests": 0
+        },
+        "verifiedOriginalRows": 2
+      }
+    }
+  ]
+}

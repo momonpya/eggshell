@@ -91,12 +91,21 @@ def restore (request : NativePublication.Prepared) (receipt : NativePublication.
     values_wellFormed := transaction.stagedValues_wellFormed }
   return ⟨← prepareCommitted submitted promotion,receipt⟩
 
+def preparationCommand (pending : PendingTurn) : IO (List String) := do
+  return pending.semanticMatcher.getD [(← IO.appPath).toString, "search-provider", "--mode", "lexical"]
+
 def run (pending : PendingTurn) (target : System.FilePath) (checkpoint : Bool) : IO NativePublication.Published := do
   let target ← PageMap.absolute target
   let source ← match ← PageMap.open? target with
     | some source => pure source
     | none => Persistence.withLock target (Persistence.ensureSnapshot target)
   let request ← NativePublication.prepare pending target checkpoint
+  -- Register trusted local configuration before handing the durable commit to
+  -- the publisher, so recovery does not depend on the writer getting its ACK.
+  try
+    let index ← registerIndexTarget source (← preparationCommand pending)
+    rememberIndexWorkspace index (.mk pending.cwd)
+  catch error => IO.eprintln s!"Eggshell could not register shared preparation: {error}"
   let endpoint ← resolve
   let project ← register endpoint target source.head.identity
   let receipt ← submit endpoint project (Capsule.ofPrepared request)
