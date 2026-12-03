@@ -369,4 +369,23 @@ Nine shared-range bodies matched the same question in this control wave. The ten
 
 The original-row cache reader reads and decodes the complete publication JSON before selecting any owners. Its reader limits that one object to 32 MiB. The observed LLVM publication contained 4,898 canonical rows in 2,878,526 bytes. On a separate copy of the same frozen DB, `egg doctor` opened that original cache. Extending only the copied cache payload to 33,554,433 logical bytes made `egg doctor` return `sourceRowIndex=false` and `canonical-open: storage object exceeds byte budget`. The source head was byte-identical throughout. The sparse padding isolates the reader's size gate and does not model query latency at that size. The gate is checked before the payload digest.
 
-For large project histories, use the publication's pinned owner and file indexes to read only the selected original rows. Retain the existing full-reader result as the comparison oracle for row order, provenance, and rendered bytes. [Current cache reader](../../../Eggshell/CanonicalSourceCache.lean#L48)
+For large project histories, use the publication's pinned owner and file indexes to read only the selected original rows. Retain the existing full-reader result as the comparison oracle for row order, provenance, and rendered bytes. [Reader at the reproduced revision](https://github.com/momonpya/eggshell/blob/f3d6c3f4/Eggshell/CanonicalSourceCache.lean#L48)
+
+### Pin paged canonical rows for actual hooks
+
+The candidate publishes canonical source rows in file-fingerprint buckets of 128 line coordinates under the same PageMap root as the source block and name indexes. Owner postings point to those buckets. Each payload is stored once, with its original Work, occurrence and output offsets. Publication replaces or deletes changed-file postings in the same transaction. A pinned old reader retains its own pages. The manifest names a checked root instead of a monolithic row JSON file.
+
+Native hooks pin the root and load buckets by owner or file. Scoped readers still run the original row and origin checks. Coverage work groups lookups by page and shares a bounded request-local cache of decoded buckets. The full registry reader remains available for the independent comparison and for background rebase. Rebase still materializes that previous registry and needs separate work before making a sustained write-scale claim.
+
+The native store test opened 34,480,128 bytes of original code and returned all 122 rows of a selected owner. The small native fixture checked exact point and owner projection, a span crossing a bucket boundary, owner deletion, and an unchanged old pin after a new write. Against the saved flat LLVM cache, all 4,898 original rows, ordered origins at every coordinate, and 55 owner projections matched. No model authored or judged an answer in these checks.
+
+In the first ten-reader wave, separate lookups repeated raw page work in the supplement. The audited packets delivered 59/62 required passages. In each failed topic 3 hook, the visible scope and term supplement existed, but the last line of the expected HLSL branch was missing and the receipt reported zero literal and citation offers in the later supplement. The candidate then batched the visible coordinates and shared parsed buckets across owner and file reads. With the old flat JSON removed from the replica, the next ten-reader wave completed all semantic searches and delivered 62/62 audited passages. Its elapsed range was 15.993–19.490 seconds, compared with 15.634–23.192 seconds before batching. The earlier flat control on the same LLVM snapshot also delivered 62/62, with a maximum of 19.417 seconds. The ten-second local target remains open.
+
+Two back-to-back waves each ran five LLVM readers, including a resumed chat, five companion-project readers, and one writer per database. The runtime and the readiness-checking harness were rebuilt together. The first setup with a stale harness was stopped after confirming it was checking the old row format.
+
+| Wave | Slowest observed search hook | Required LLVM originals | LLVM write durable | LLVM shared index ready |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 15.083 s | 31/31 | 2.436 s | 13.593 s |
+| 2 | 14.067 s | 31/31 | 1.215 s | 11.437 s |
+
+All 20 replies completed semantic search. The companion replies delivered 20/20 required lines, and the four new chats verified the two newly written lines in their own projects. Peak sampled RSS was 4,126,704 KiB. These local runs cover the original row cache, snapshot replacement and delivery. Sustained same-project publication, multiple machines and the matched answering-token and quality comparison remain open. [Measurements and audited originals](paged-source-rows.json)
