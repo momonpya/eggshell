@@ -121,6 +121,78 @@ private def publishOriginals (source : PageMap.Snapshot) (added : List Value)
     return ids
   return (← PageMap.pin source.directory,ids)
 
+private def mixedRead (file tag : String) : List Value × String × File := Id.run do
+  let lines := [s!"void {tag}() " ++ "{", s!"  use_{tag}();", "}", ""]
+  let text := "\n".intercalate lines
+  let fingerprint := ObservedSourceImage.fingerprint text.toUTF8
+  let dependency : File := ⟨file,fingerprint,text.utf8ByteSize⟩
+  let work := Value.text ("shell\n" ++ (Json.mkObj [
+    ("command",toJson s!"rg -n name {file}\nnl -ba {file}")]).compress)
+  let content := "\n".intercalate ("search output" :: (lines.take 3).zipIdx.map (fun (line,i) =>
+    s!"  {i+1}\t{line}")) ++ "\n"
+  let output := Value.text content
+  let event := Value.applyList .occurrence [Ref.semantic output,Ref.semantic work,
+    Ref.exact (.text "session"),Ref.exact (.text "turn"),Ref.exact (.text tag)]
+  let outcome := OutcomeEdge.make work output [event] (by simp) (by simp [maxOutcomeObservations])
+  let evidence := SourceEvidence.receipt (.text "session") (.text "turn") (.text tag) outcome.relation {
+    workspace := "/fixture", complete := true, files := [⟨file,some ⟨text.utf8ByteSize,fingerprint⟩⟩] }
+  return ([outcome.relation,evidence],text,dependency)
+
+private def operationRows (directory : System.FilePath) : IO Unit := do
+  IO.FS.createDirAll directory
+  let source ← PageMap.create (directory / "project.egg") (Eggshell.Persistence.valueToJson (.text "observed-rows")).compress
+  let (a,text,aFile) := mixedRead "a.cpp" "first"
+  let (b,later,bFile) := mixedRead "b.cpp" "second"
+  let (c,further,_) := mixedRead "c.cpp" "third"
+  IO.FS.writeFile (directory / "a.cpp") text
+  let (first,aIds) ← publishOriginals source a
+  let portable ← Cache.refresh first .database
+  require (portable.metadata.rows == 0) "fixture acquired portable positions before matching the file"
+  let publish ← ObservedOperationCache.refresh first .database directory
+  require (publish.pendingOwners == 0) "operation preparation failed"
+  require (!(← Cache.ready first)) "portable view hid ready operation rows at the same source cut"
+  let merged ← Cache.refresh first .database
+  require (merged.metadata.rows == 3 && merged.metadata.witnesses == 3 && merged.metadata.operations.isSome)
+    "checked operator rows did not reach the canonical view"
+  let some retained ← Cache.pin? first .database | throw (IO.userError "missing first view")
+  let (second,_) ← publishOriginals first b
+  let before ← Cache.refresh second .database
+  require (before.mode == "publication-delta" && before.metadata.rows == 3 &&
+    before.metadata.operations == merged.metadata.operations) "portable progress erased an unchanged witness"
+  let ops ← ObservedOperationCache.refresh second .database directory
+  require (ops.mode == "publication-delta" && ops.ownersExamined == 1 && ops.pendingOwners == 1)
+    "operation preparation revisited unchanged owners"
+  let partialView ← Cache.refresh second .database
+  require (partialView.metadata.rows == 3 && partialView.metadata.operations != merged.metadata.operations)
+    "one unavailable file hid usable observed rows"
+  IO.FS.writeFile (directory / "c.cpp") further
+  IO.FS.writeFile (directory / "b.cpp") later
+  let (third,cIds) ← publishOriginals second c
+  let online ← ObservedOperationCache.refresh third .database directory (retryPending := false)
+  require (online.mode == "publication-delta" && online.ownersExamined == 1 && online.pendingOwners == 1)
+    "online index preparation retried unrelated pending owners"
+  let carried ← Cache.refresh third .database
+  require (carried.mode == "publication-delta" && carried.changedOwners == 1 && carried.metadata.rows == 6)
+    "online preparation hid original rows already located"
+  let recovered ← ObservedOperationCache.refresh third .database directory
+  require (recovered.mode == "retry" && recovered.ownersExamined == 1 && recovered.pendingOwners == 0)
+    "retry did not publish only the now available observation"
+  let updated ← Cache.refresh third .database
+  require (updated.mode == "publication-delta" && updated.changedOwners == 1 &&
+    updated.changedFiles == 1 && updated.metadata.rows == 9 && updated.metadata.witnesses == 9)
+    "same-cut recovery did not update exactly the affected original"
+  let (last,_) ← publishOriginals third [] (aIds ++ cIds)
+  discard <| ObservedOperationCache.refresh last .database directory
+  let latest ← Cache.refresh last .database
+  let some pin ← Cache.pin? last .database | throw (IO.userError "missing latest view")
+  let some operations ← ObservedOperationCache.shared? last | throw (IO.userError "missing operation view")
+  let (expected,_) ← CanonicalSource.build last (Cache.incorporateOperations last (some operations))
+  let actual ← pin.materialize
+  require (latest.mode == "publication-delta" && latest.changedFiles == 2 &&
+    actual.registry.store == expected.store && actual.metadata.witnesses == 3 &&
+    (← pin.atom? ⟨aFile,1⟩).isNone && (← pin.atom? ⟨bFile,1⟩).isSome &&
+    (← retained.atom? ⟨aFile,1⟩).isSome) "revocation changed a retained reader or the wrong file"
+
 private def checkPublication (source : PageMap.Snapshot) (mode : String)
     (files rows : Nat := 0) : IO Cache.Pinned := do
   let result ← Cache.refresh source .database
@@ -264,4 +336,5 @@ def main (args : List String) : IO Unit := do
   require ((← Blocks.open? directory "different" root).isNone) "foreign project"
   pagedRows (directory / "rows") a b
   cacheDelta (directory / "cache-delta.egg")
+  operationRows (directory / "operation-rows")
   IO.println "Source block publication, exact range lookup, delta and pinned reader checks passed."

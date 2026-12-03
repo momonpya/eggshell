@@ -68,13 +68,16 @@ structure Manifest where
   operations : Option PageMap.Head
   deriving BEq, ToJson, FromJson
 
+def implementation := Index.contentKey (CanonicalSource.Cache.implementation,
+  ObservedOperationCache.implementation, Index.implementation, include_str "PreparedEvidence.lean")
+
 def slot (head : PageMap.Head) : String := s!"view:{head.revision % 128}"
 
 def authority (source : PageMap.Snapshot) : String :=
   "eggshell.evidence:" ++ source.head.identity ++ ":" ++ Index.contentKey source.head.authority
 
 def directory (source : PageMap.Snapshot) (storage : Sidecar.Storage) : IO System.FilePath := do
-  return (← Sidecar.locate source storage).indexes / "evidence"
+  return (← Sidecar.locate source storage).indexes / "evidence" / implementation
 
 /-- The publisher records the already checked component heads for this source
 cut. A following warm may move any component's head independently. -/
@@ -86,7 +89,8 @@ def publish (source : PageMap.Snapshot) (storage : Sidecar.Storage)
     let some graph ← Index.open? source storage .shared | return
     let operations ← ObservedOperationCache.openAt? source storage
     let frame : Manifest := ⟨source.head,canonical,graph.index.head,operations.map (·.index.head)⟩
-    let path := sidecar.indexes / "evidence"
+    let catalogue ← Sidecar.childDirectory sidecar.indexes "evidence"
+    let path := catalogue / implementation
     let table ← match ← PageMap.open? path with
       | some table => pure table
       | none => PageMap.create path (authority source)

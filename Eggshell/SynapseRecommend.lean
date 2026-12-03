@@ -270,8 +270,11 @@ structure Prepared where
 
 def prepare (source : PageMap.Snapshot) : IO Prepared := do
   try
+    let (operations,operationFailure) ← try pure (← ObservedOperationCache.shared? source,none)
+      catch error => pure (none,some error.toString)
+    let desired := operations.map CanonicalSource.Cache.operationBasis
     let (canonical,canonicalFailure) ← try
-      pure (← CanonicalSource.Cache.pinShared? source,none)
+      pure (← CanonicalSource.Cache.pinShared? source desired,none)
       catch error => pure (none,some s!"canonical-open: {error}")
     let mut receivers := none
     let mut controls := none
@@ -287,8 +290,6 @@ def prepare (source : PageMap.Snapshot) : IO Prepared := do
       if let some table ← ReceiverPostings.openAt? source storage then
         receivers := some table
         break
-    let (operations,operationFailure) ← try pure (← ObservedOperationCache.shared? source,none)
-      catch error => pure (none,some error.toString)
     let shared ← Index.openShared? source
     let history ← if canonical.isNone || shared.isNone || operations.isNone then
         PreparedEvidence.open? source

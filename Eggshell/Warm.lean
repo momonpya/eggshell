@@ -333,6 +333,17 @@ def refreshSource (snapshot : DB.PageMap.Snapshot) (storage : DB.Sidecar.Storage
   let result ← Synapses.Journal.refresh snapshot storage deadline
   return (snapshot,result)
 
+def refreshOriginals (snapshot : DB.PageMap.Snapshot) (target : Plugin.IndexTarget)
+    (workspace : Option System.FilePath := none) (retryPending : Bool := true) :
+    IO (Option Synapses.ObservedOperationCache.Result × Synapses.CanonicalSource.Cache.Result) := do
+  let location ← match workspace with
+    | some root => pure (some root)
+    | none => Plugin.indexWorkspace? target
+  let operations ← location.mapM fun root =>
+    Synapses.ObservedOperationCache.refresh snapshot target.storage root retryPending
+  let canonical ← Synapses.CanonicalSource.Cache.refresh snapshot target.storage
+  return (operations,canonical)
+
 /-- Preparation uses verified publication deltas; an explicit verification request
 inspects the complete source. Neither runs inside a cold search hook.
 Hydrate missing original windows in bounded batches and require exact ACKs. A
@@ -341,11 +352,7 @@ def runTarget (snapshot : DB.PageMap.Snapshot) (target : Plugin.IndexTarget)
     (verify : Bool := false) (workspace : Option System.FilePath := none) : IO Result := do
   let started ← IO.monoMsNow
   let (snapshot,_) ← refreshSource snapshot target.storage ((← IO.monoMsNow)+60000)
-  let location ← match workspace with
-    | some root => pure (some root)
-    | none => Plugin.indexWorkspace? target
-  let operations ← location.mapM (Synapses.ObservedOperationCache.refresh snapshot target.storage)
-  let canonical ← Synapses.CanonicalSource.Cache.refresh snapshot target.storage
+  let (operations,canonical) ← refreshOriginals snapshot target workspace
   Synapses.PreparedEvidence.publish snapshot target.storage canonical.metadata
   let windowOwners ← WindowOwners.refresh snapshot target.storage
   let lexical ← RetrievalResearch.Index.warm snapshot target.storage

@@ -604,7 +604,7 @@ def indexQueued (target : IndexTarget) (paths : List System.FilePath) (warm := f
   let pinned ← target.owner.pin
   unless warm do
     discard <| Warm.refreshSource pinned target.storage ((← IO.monoMsNow)+60000)
-    discard <| Synapses.CanonicalSource.Cache.refresh pinned target.storage
+    discard <| Warm.refreshOriginals pinned target (retryPending := false)
     discard <| RetrievalResearch.Index.warm pinned target.storage
   let count ← if paths.isEmpty then pure 0 else do
     let directory ← target.indexes pinned

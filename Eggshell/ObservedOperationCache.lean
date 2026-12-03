@@ -12,6 +12,8 @@ def implementation := Index.contentKey (InquiryCallIndex.schema, ObservedDefinit
 structure Manifest where
   source : PageMap.Head
   pending : Nat
+  epoch : Nat
+  retryRevision : Nat
   deriving ToJson, FromJson
 
 structure Ready where
@@ -36,6 +38,11 @@ def decode [FromJson α] (b : ByteArray) : IO α := do
 
 def readManifest (index : PageMap.Snapshot) : IO (Option Manifest) := do
   (← index.get "manifest").mapM decode
+
+def pendingOwners (index : PageMap.Snapshot) : IO (Array Nat) := do
+  let tag := "pending"
+  if (← index.get (key tag 0)).isNone then return #[]
+  decode (← readChunks index index.get tag 0)
 
 def atSource? (index : PageMap.Snapshot) (source : PageMap.Snapshot) : IO (Option Ready) := do
   unless index.head.authority == authority source do throw (IO.userError "foreign operation index")
@@ -168,10 +175,12 @@ def sameWitness (old : OwnerKeys) (doc : Extraction.Document) : Bool :=
   old.owner == doc.owner && old.work == doc.work &&
     old.witnessedFiles == doc.files && old.occurrences == doc.occurrences
 
-def refresh (source : PageMap.Snapshot) (storage : Sidecar.Storage) (workspace : FilePath) : IO Result := do
+def refresh (source : PageMap.Snapshot) (storage : Sidecar.Storage) (workspace : FilePath)
+    (retryPending : Bool := true) : IO Result := do
   let started ← IO.monoMsNow
   if let some ready ← shared? source then
-    if ready.manifest.pending == 0 then return ⟨"warm",0,0,(← IO.monoMsNow)-started⟩
+    if ready.manifest.pending == 0 || !retryPending then
+      return ⟨"warm",0,ready.manifest.pending,(← IO.monoMsNow)-started⟩
   let parent ← Sidecar.childDirectory (← Sidecar.prepare (Sidecar.Owner.ofSnapshot source) storage).indexes "observed-operations"
   let directory := parent / implementation
   let index ← match ← PageMap.open? directory with
@@ -201,8 +210,9 @@ def refresh (source : PageMap.Snapshot) (storage : Sidecar.Storage) (workspace :
     if delta.isNone then w.root.set none
     let pending ← getRows (α := Nat) w "pending"
     let previouslyPending := Std.HashSet.ofArray pending
-    let requested := (Std.HashSet.ofArray (ids ++ pending)).toArray.qsortOrd
-    let mut missing := #[]
+    let scheduled := Std.HashSet.ofArray (if retryPending then ids ++ pending else ids)
+    let requested := scheduled.toArray.qsortOrd
+    let mut missing := pending.filter (!scheduled.contains ·)
     for batch in [:((requested.size+15)/16)] do
       let reader ← NodeReader.new source
       let mut docs := #[]
@@ -222,7 +232,11 @@ def refresh (source : PageMap.Snapshot) (storage : Sidecar.Storage) (workspace :
         eraseOwner w id
         if let some own := byOwner[doc.owner]? then putOwner w id doc own
     storeRows w "pending" missing
-    let manifest : Manifest := ⟨source.head,missing.size⟩
+    let epoch := if delta.isSome then (old.map (·.epoch)).getD 0 else index.head.revision+1
+    let missingSet := Std.HashSet.ofArray missing
+    let retryRevision := if retryPending && pending.any (!missingSet.contains ·) then
+      index.head.revision+1 else (old.map (·.retryRevision)).getD 0
+    let manifest : Manifest := ⟨source.head,missing.size,epoch,retryRevision⟩
     w.put "manifest" (some (toJson manifest).compress.toUTF8)
     return (requested.size,missing.size)
   let mode := if delta.isNone then "built" else if old.any (·.source == source.head) then "retry" else "publication-delta"
