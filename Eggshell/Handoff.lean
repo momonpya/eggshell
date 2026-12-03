@@ -15,7 +15,7 @@ public import tools.PairDecisions
 public import tools.IndexedCharacters
 public import tools.ScalarWidthIndex
 public import tools.BudgetPlan
-public import tools.SharedCoverage
+public import tools.SharedCoveragePruning
 public import tools.DeferredCoverage
 public import Eggshell.CanonicalSourceRecords
 public import Eggshell.AdjacentFields
@@ -6180,7 +6180,7 @@ def fit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
     let recipes := ClosedCoverage.original p ++ (bundles.filterMap fun projected =>
       (bundlePlan? keys units.toArray p candidates projected).bind (bundleRecipe? keys units.toArray pieces p))
     let compiled := ClosedCoverage.compile p recipes
-    let chosen ← SharedCoverage.choose? compiled
+    let chosen ← SharedCoverage.Pruning.chooseIndexed? compiled
     let expanded := (ClosedCoverage.expand p recipes chosen.selected).map (·.val) |>.eraseDups
     let selected ← materialize units.toArray expanded
     let baseline := mandatory ++ selected
@@ -6236,7 +6236,7 @@ def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat
     let recipes := ClosedCoverage.original p ++ (bundles.filterMap fun projected =>
       (bundlePlan? keys unitArray p candidates projected).bind makeRecipe)
     let compiled := ClosedCoverage.compile p recipes
-    let chosen ← SharedCoverage.choose? compiled
+    let chosen ← SharedCoverage.Pruning.chooseIndexed? compiled
     let expanded := (ClosedCoverage.expand p recipes chosen.selected).map (·.val) |>.eraseDups
     let selected ← materialize unitArray expanded
     let baseline := mandatory ++ selected
@@ -8949,7 +8949,9 @@ citation before spending the packet allowance on graph neighbors. -/
     -- consider a replacement if this query identifies new original rows,
     -- and preserve the default packet if it actually carries control.
     if checkRenderedControl && original.isEmpty then return none
+    let start ← IO.monoMsNow
     let baseline := if checkRenderedControl then probeControl chars (some bytes) else none
+    let afterControl ← IO.monoMsNow
     if let some handoff := baseline.filter Handoff.carriesControl then return some handoff
     let support ← try
       Synapses.ObservedBlocks.directSupport source.synaptic owners requested answers delivered
@@ -8958,6 +8960,7 @@ citation before spending the packet allowance on graph neighbors. -/
       if original.isEmpty then throw error
       Receipt.observe source.receipt "direct-support-error" (toJson error.toString)
       pure none
+    let afterSupport ← IO.monoMsNow
     let direct : Synapses.ObservedBlocks.DirectEvidence := support.getD ⟨#[], {}⟩
     if direct.rows.isEmpty && original.isEmpty then return none
     let extra ← if direct.rows.isEmpty then pure {} else do
@@ -8967,6 +8970,7 @@ citation before spending the packet allowance on graph neighbors. -/
       catch error =>
         Receipt.observe source.receipt "source-term-error" (Json.mkObj [("error",toJson error.toString)])
         pure {complete := false}
+    let afterTerms ← IO.monoMsNow
     if requireQueryPosting && original.isEmpty && (!extra.complete || extra.activatedFiles == 0) then
       Receipt.observe source.receipt "direct-resource-scope" (Json.mkObj [
         ("requestedFiles",toJson requested.size),("complete",toJson extra.complete),
@@ -8984,7 +8988,9 @@ citation before spending the packet allowance on graph neighbors. -/
     let reserved := (budgetFor (direct.rows ++ original)).map fun budget => (budget,true)
     let some ((baseChars,baseBytes),includeOriginal) := reserved <|>
       (budgetFor direct.rows).map (fun budget => (budget,false)) | return none
+    let beforeRender ← IO.monoMsNow
     let some base := render baseChars (some baseBytes) | return none
+    let afterRender ← IO.monoMsNow
     if base.completed != 0 || base.blocksCurrent || base.controlDeltaChars != 0 then return none
     let some packet := base.packet | return none
     let fragments := packet.observedFragments
@@ -9015,7 +9021,12 @@ citation before spending the packet allowance on graph neighbors. -/
       (if hasTerms then offer false true else none) <|> offer false false
     let rows := (joined.map (·.2.1)).getD #[]
     let part : Synapses.CanonicalSource.Delivery.Part := {rows}
+    let afterFit ← IO.monoMsNow
     Receipt.observe source.receipt "direct-work-evidence" (Json.mkObj [
+      ("timing",Json.mkObj [("controlProbeMs",toJson (afterControl-start)),
+        ("supportMs",toJson (afterSupport-afterControl)),("termsMs",toJson (afterTerms-afterSupport)),
+        ("reserveMs",toJson (beforeRender-afterTerms)),("renderMs",toJson (afterRender-beforeRender)),
+        ("fitAndReconcileMs",toJson (afterFit-afterRender))]),
       ("requestedFiles",toJson requested.size),("rows",toJson rows.size),
       ("directRows",toJson direct.rows.size),("termRows",toJson extra.rows.size),
       ("optionRows",toJson extra.optionRows),("symbolRows",toJson extra.symbolRows),
