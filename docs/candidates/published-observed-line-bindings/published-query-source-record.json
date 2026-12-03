@@ -1,0 +1,548 @@
+{
+  "adoption": false,
+  "protocol": {
+    "order": [
+      "control,candidate",
+      "candidate,control"
+    ],
+    "roundsOfModelAnswers": 0,
+    "answeringModelCalls": 0,
+    "independentNewChats": 12,
+    "samePinnedSeed": true,
+    "repeatedPresentationWithinArms": true,
+    "completedSemantic": 12,
+    "headCheckedAfterEveryHook": true,
+    "warmRequests": 0,
+    "hookDeadlineMs": 30000,
+    "synapticRequestCeiling": 1024,
+    "indexedBundleReceipt": true,
+    "publishedScopedOptions": true
+  },
+  "source": {
+    "revision": 60,
+    "root": "48535d6b7eee98549f45349d174d3d56263fe02126e6651511f2bc0e6138bc2c",
+    "headSha256": "d6d76d99540f6fff7f356c84a7a383a8c5e2233d955c86017266e09d8a0b6f69",
+    "frozenSha256": "480135ea3881b542a7e635d4c8c85171540a2633faf27b87f675b44fe4088321",
+    "llvmCommit": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689"
+  },
+  "runtime": {
+    "controlCommit": "0a5c0435a6a6e2aef1f351092c087494809fdf9c",
+    "controlSha256": "43bcd32c83552ad0fc573620c3ffb85831031216f2c0a0eb80c8ceb8ba62eda7",
+    "candidateSha256": "bfe7611ed1698e9844be1a8fe95d6fd040e06bfebf08719ac6696c445b1cbdab",
+    "harnessSha256": "5009d649da08ed333e187e10010784cd6a4c2a76340935f477a274b93f190344",
+    "builds": {
+      "eggshell": true,
+      "contractAudit": true
+    }
+  },
+  "guard": {
+    "peakKiB": 1461760,
+    "maxPressure": 1,
+    "reason": "",
+    "code": 0,
+    "signal": null
+  },
+  "summary": {
+    "controlItems": 15,
+    "candidateItems": 16,
+    "eligibleItems": 16,
+    "maximumHookMs": {
+      "control": 9059,
+      "candidate": 9070
+    },
+    "byTopic": [
+      {
+        "topic": 1,
+        "coverage": {
+          "control": 4,
+          "candidate": 4,
+          "eligible": 4
+        },
+        "bodyEqual": true,
+        "hookMs": {
+          "control": [
+            8380,
+            8308
+          ],
+          "candidate": [
+            8259,
+            8476
+          ]
+        }
+      },
+      {
+        "topic": 2,
+        "coverage": {
+          "control": 6,
+          "candidate": 6,
+          "eligible": 6
+        },
+        "bodyEqual": true,
+        "hookMs": {
+          "control": [
+            8353,
+            8380
+          ],
+          "candidate": [
+            8324,
+            8417
+          ]
+        }
+      },
+      {
+        "topic": 3,
+        "coverage": {
+          "control": 5,
+          "candidate": 6,
+          "eligible": 6
+        },
+        "bodyEqual": false,
+        "hookMs": {
+          "control": [
+            9059,
+            9032
+          ],
+          "candidate": [
+            9028,
+            9070
+          ]
+        }
+      }
+    ]
+  },
+  "observedOption": {
+    "owner": "v18284666736568313422",
+    "publishedOriginal": [
+      {
+        "first": 360,
+        "last": 371,
+        "owner": "v18284666736568313422"
+      }
+    ],
+    "canonicalCachedLines": [
+      360,
+      361,
+      362,
+      363,
+      364,
+      365,
+      366,
+      367,
+      368,
+      369,
+      370,
+      371
+    ],
+    "exactSharedRowsControl": [
+      367,
+      368,
+      369
+    ],
+    "exactSharedRowsCandidate": [
+      360,
+      361,
+      362,
+      363,
+      364,
+      365,
+      366,
+      367,
+      368,
+      369,
+      370,
+      371
+    ],
+    "receiptControl": [
+      {
+        "calls": 1,
+        "options": 0
+      },
+      {
+        "activatedFiles": 1,
+        "chars": 671,
+        "directAlreadyInGraph": 8,
+        "directRows": 8,
+        "fitted": true,
+        "included": true,
+        "optionRows": 410,
+        "oversized": 0,
+        "publishedOptionIncluded": true,
+        "publishedOptionRows": 1,
+        "queries": 27,
+        "requestedFiles": 1,
+        "rows": 1,
+        "symbolRows": 170,
+        "termRows": 580,
+        "termSupplementIncluded": false,
+        "termsAlreadyInGraph": 314,
+        "termsComplete": true,
+        "timing": {
+          "controlProbeMs": 0,
+          "fitAndReconcileMs": 13,
+          "renderMs": 1774,
+          "reserveMs": 0,
+          "supportMs": 4,
+          "termsMs": 105
+        }
+      }
+    ],
+    "receiptCandidate": [
+      {
+        "calls": 1,
+        "options": 94
+      },
+      {
+        "activatedFiles": 1,
+        "chars": 21738,
+        "directAlreadyInGraph": 8,
+        "directRows": 8,
+        "fitted": true,
+        "included": true,
+        "optionRows": 410,
+        "oversized": 0,
+        "publishedOptionIncluded": true,
+        "publishedOptionRows": 20,
+        "queries": 27,
+        "requestedFiles": 1,
+        "rows": 290,
+        "symbolRows": 170,
+        "termRows": 580,
+        "termSupplementIncluded": true,
+        "termsAlreadyInGraph": 310,
+        "termsComplete": true,
+        "timing": {
+          "controlProbeMs": 0,
+          "fitAndReconcileMs": 15,
+          "renderMs": 1731,
+          "reserveMs": 1,
+          "supportMs": 4,
+          "termsMs": 106
+        }
+      }
+    ]
+  },
+  "startedWithStaleControlArtifact": true,
+  "reportedComparisonUsesRebuiltControl": true,
+  "runs": [
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "47432304611a97d17e936632f24c53106d3705a01edd4e8a8742e06c42ef9538",
+      "bytes": 119157,
+      "coverage": {
+        "delivered": 4,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 8380,
+      "handoffChars": 120000,
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "rep": "12",
+      "runtimeSha256": "43bcd32c83552ad0fc573620c3ffb85831031216f2c0a0eb80c8ceb8ba62eda7",
+      "semantic": "completed",
+      "sourceRoot": "48535d6b7eee98549f45349d174d3d56263fe02126e6651511f2bc0e6138bc2c",
+      "topic": 1,
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "arm": "control"
+    },
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "47432304611a97d17e936632f24c53106d3705a01edd4e8a8742e06c42ef9538",
+      "bytes": 119157,
+      "coverage": {
+        "delivered": 4,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 8259,
+      "handoffChars": 120000,
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "rep": "12",
+      "runtimeSha256": "bfe7611ed1698e9844be1a8fe95d6fd040e06bfebf08719ac6696c445b1cbdab",
+      "semantic": "completed",
+      "sourceRoot": "48535d6b7eee98549f45349d174d3d56263fe02126e6651511f2bc0e6138bc2c",
+      "topic": 1,
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "arm": "candidate"
+    },
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "29a9af9e646cd4f8ce695a167cae60acaf2ade5297088449021557db7e97ba4d",
+      "bytes": 115915,
+      "coverage": {
+        "delivered": 6,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "dumpmachine-reports-toolchain-triple"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 8353,
+      "handoffChars": 120000,
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "rep": "12",
+      "runtimeSha256": "43bcd32c83552ad0fc573620c3ffb85831031216f2c0a0eb80c8ceb8ba62eda7",
+      "semantic": "completed",
+      "sourceRoot": "48535d6b7eee98549f45349d174d3d56263fe02126e6651511f2bc0e6138bc2c",
+      "topic": 2,
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "arm": "control"
+    },
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "29a9af9e646cd4f8ce695a167cae60acaf2ade5297088449021557db7e97ba4d",
+      "bytes": 115915,
+      "coverage": {
+        "delivered": 6,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "dumpmachine-reports-toolchain-triple"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 8324,
+      "handoffChars": 120000,
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "rep": "12",
+      "runtimeSha256": "bfe7611ed1698e9844be1a8fe95d6fd040e06bfebf08719ac6696c445b1cbdab",
+      "semantic": "completed",
+      "sourceRoot": "48535d6b7eee98549f45349d174d3d56263fe02126e6651511f2bc0e6138bc2c",
+      "topic": 2,
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "arm": "candidate"
+    },
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "305381b6869f892c4cec3fff09d9a7def80e2bc6cd085d81b279332d2bf904b7",
+      "bytes": 117172,
+      "coverage": {
+        "delivered": 5,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action"
+        ],
+        "missing": [
+          [
+            "syntax-only-compile-cutoff"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "elapsedMs": 9059,
+      "handoffChars": 120000,
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "rep": "12",
+      "runtimeSha256": "43bcd32c83552ad0fc573620c3ffb85831031216f2c0a0eb80c8ceb8ba62eda7",
+      "semantic": "completed",
+      "sourceRoot": "48535d6b7eee98549f45349d174d3d56263fe02126e6651511f2bc0e6138bc2c",
+      "topic": 3,
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "arm": "control"
+    },
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "06a762d3adc2833ce0612c2c505f413c2b5fe93700b5ee7bfb4af5665480282f",
+      "bytes": 117123,
+      "coverage": {
+        "delivered": 6,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 9028,
+      "handoffChars": 120000,
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "rep": "12",
+      "runtimeSha256": "bfe7611ed1698e9844be1a8fe95d6fd040e06bfebf08719ac6696c445b1cbdab",
+      "semantic": "completed",
+      "sourceRoot": "48535d6b7eee98549f45349d174d3d56263fe02126e6651511f2bc0e6138bc2c",
+      "topic": 3,
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "arm": "candidate"
+    },
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "47432304611a97d17e936632f24c53106d3705a01edd4e8a8742e06c42ef9538",
+      "bytes": 119157,
+      "coverage": {
+        "delivered": 4,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 8476,
+      "handoffChars": 120000,
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "rep": "13",
+      "runtimeSha256": "bfe7611ed1698e9844be1a8fe95d6fd040e06bfebf08719ac6696c445b1cbdab",
+      "semantic": "completed",
+      "sourceRoot": "48535d6b7eee98549f45349d174d3d56263fe02126e6651511f2bc0e6138bc2c",
+      "topic": 1,
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "arm": "candidate"
+    },
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "47432304611a97d17e936632f24c53106d3705a01edd4e8a8742e06c42ef9538",
+      "bytes": 119157,
+      "coverage": {
+        "delivered": 4,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 8308,
+      "handoffChars": 120000,
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "rep": "13",
+      "runtimeSha256": "43bcd32c83552ad0fc573620c3ffb85831031216f2c0a0eb80c8ceb8ba62eda7",
+      "semantic": "completed",
+      "sourceRoot": "48535d6b7eee98549f45349d174d3d56263fe02126e6651511f2bc0e6138bc2c",
+      "topic": 1,
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "arm": "control"
+    },
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "29a9af9e646cd4f8ce695a167cae60acaf2ade5297088449021557db7e97ba4d",
+      "bytes": 115915,
+      "coverage": {
+        "delivered": 6,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "dumpmachine-reports-toolchain-triple"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 8417,
+      "handoffChars": 120000,
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "rep": "13",
+      "runtimeSha256": "bfe7611ed1698e9844be1a8fe95d6fd040e06bfebf08719ac6696c445b1cbdab",
+      "semantic": "completed",
+      "sourceRoot": "48535d6b7eee98549f45349d174d3d56263fe02126e6651511f2bc0e6138bc2c",
+      "topic": 2,
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "arm": "candidate"
+    },
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "29a9af9e646cd4f8ce695a167cae60acaf2ade5297088449021557db7e97ba4d",
+      "bytes": 115915,
+      "coverage": {
+        "delivered": 6,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "dumpmachine-reports-toolchain-triple"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 8380,
+      "handoffChars": 120000,
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "rep": "13",
+      "runtimeSha256": "43bcd32c83552ad0fc573620c3ffb85831031216f2c0a0eb80c8ceb8ba62eda7",
+      "semantic": "completed",
+      "sourceRoot": "48535d6b7eee98549f45349d174d3d56263fe02126e6651511f2bc0e6138bc2c",
+      "topic": 2,
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "arm": "control"
+    },
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "06a762d3adc2833ce0612c2c505f413c2b5fe93700b5ee7bfb4af5665480282f",
+      "bytes": 117123,
+      "coverage": {
+        "delivered": 6,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 9070,
+      "handoffChars": 120000,
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "rep": "13",
+      "runtimeSha256": "bfe7611ed1698e9844be1a8fe95d6fd040e06bfebf08719ac6696c445b1cbdab",
+      "semantic": "completed",
+      "sourceRoot": "48535d6b7eee98549f45349d174d3d56263fe02126e6651511f2bc0e6138bc2c",
+      "topic": 3,
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "arm": "candidate"
+    },
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "305381b6869f892c4cec3fff09d9a7def80e2bc6cd085d81b279332d2bf904b7",
+      "bytes": 117172,
+      "coverage": {
+        "delivered": 5,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action"
+        ],
+        "missing": [
+          [
+            "syntax-only-compile-cutoff"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "elapsedMs": 9032,
+      "handoffChars": 120000,
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "rep": "13",
+      "runtimeSha256": "43bcd32c83552ad0fc573620c3ffb85831031216f2c0a0eb80c8ceb8ba62eda7",
+      "semantic": "completed",
+      "sourceRoot": "48535d6b7eee98549f45349d174d3d56263fe02126e6651511f2bc0e6138bc2c",
+      "topic": 3,
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "arm": "control"
+    }
+  ]
+}

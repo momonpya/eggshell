@@ -8287,7 +8287,9 @@ theorem inRead_append (origin : Packet.ReadOrigin) (first second : Array StoredR
 
 /-- The supplement uses the same layout records and query option spellings
 as the canonical source route. A posting only nominates an address. Return
-it only when the existing admitted rows contain the whole original read. -/
+it only when the existing admitted rows contain the whole original read.
+Canonical lookup establishes availability. Actual delivery is checked
+against the fitted packet and prior acknowledgments. -/
 def publishedOptions (source : IndexedContext) (owners : Synapses.ObservedBlocks.Owners)
     (files : Std.HashSet Synapses.File) (rows : Std.HashMap String (Array StoredRow))
     (question : String) (deadline : Nat)
@@ -8314,9 +8316,6 @@ def publishedOptions (source : IndexedContext) (owners : Synapses.ObservedBlocks
           let some owner := owners[(db,hit.owner)]? | continue
           unless owner.files.contains file && 0 < hit.first && hit.first ≤ hit.last &&
               hit.last+1-hit.first ≤ 2048 do continue
-          let scope := Synapses.Range.mk file hit.first hit.last
-          if let some canonical := prepared.canonical then
-            if (← canonical.resolve? scope).isSome then continue
           let block := (rows.getD hit.owner #[]).filter fun row => row.key.file == file &&
             hit.first ≤ row.key.line && row.key.line ≤ hit.last
           unless block.map (·.key.line) == (Array.range (hit.last+1-hit.first)).map (hit.first+·) do continue
