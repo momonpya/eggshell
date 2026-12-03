@@ -427,12 +427,18 @@ def deadlineTest (f : Fixture) : IO Unit := do
       (parsed.getObjValD "systemMessage").compress.contains "timed out" &&
       !((parsed.getObjValD "hookSpecificOutput").getObjVal? "permissionDecision").isOk)
     "semantic expiry failed to deliver the original DB body and unfinished status as advisory context"
-  f.post "SAVED_AFTER_DEADLINE" "deadline"
-  f.saved "SAVED_AFTER_DEADLINE"
   let pids ← IO.ofExcept (fromJson? (← readObject marker) : Except String (List Nat))
   for pid in pids do
     let status ← IO.Process.output { cmd := "ps", args := #["-o", "stat=", "-p", toString pid] }
     require (status.stdout.trimAscii.isEmpty || status.stdout.trimAscii.toString.startsWith "Z") "expired provider survived"
+  IO.FS.removeFile marker
+  let probe ← f.hook "PreToolUse" "deadline" [
+    ("tool_name", .str "shell"), ("tool_use_id", .str "new-probe"),
+    ("tool_input", Json.mkObj [("command", .str "cat never-before-read.h")])]
+  require (probe == Json.mkObj [] && !(← marker.pathExists))
+    "work certification entered the prompt's recommendation provider"
+  f.post "SAVED_AFTER_DEADLINE" "deadline"
+  f.saved "SAVED_AFTER_DEADLINE"
   IO.println "Core lifecycle: expired search was reaped and subsequent work saved"
 
 def hungSearchTest (f : Fixture) : IO Unit := do

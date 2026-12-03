@@ -574,10 +574,12 @@ def deliverForWork (input : Json) (pending : PendingTurn) (work : String)
     pure (some state)
   let some initial := snapshot | return none
   let stamp : RequestStamp := { turn := pending.turnId, epoch := initial.epoch, deadline }
+  let route : SearchRoute := if enforce && evidenceText.isNone then .operation else .configured
   let query : Worker.Search := {
-    pending, state := initial, work, enforce, evidence := evidenceText, staged, deadline
+    pending, state := initial, work, enforce, evidence := evidenceText, staged, deadline, route
     receipt := optionalString input "_eggshell_receipt" }
-  let semantic := pending.projection == .automatic && pending.semanticMatcher.isSome && evidenceText.isNone
+  let semantic := route == .configured && pending.projection == .automatic &&
+    pending.semanticMatcher.isSome && evidenceText.isNone
   let started ← IO.monoMsNow
   let firstDeadline := if semantic then semanticSearchDeadline started deadline else deadline
   let readyAt ← IO.mkRef (none : Option Nat)
@@ -603,9 +605,9 @@ def deliverForWork (input : Json) (pending : PendingTurn) (work : String)
       pure (result, trace)
     else do
       let trace : SearchTrace := {
-        semantic := if semantic then .completed else .notRequested, route := .configured
+        semantic := if semantic then .completed else .notRequested, route
         semanticMs := if semantic then observed - started else 0
-        lexicalMs := if semantic then 0 else observed - started }
+        lexicalMs := if semantic || route == .operation then 0 else observed - started }
       pure (first, trace)
   let (handoff, disposition) ← withHookSession input session fun files => do
     let some state ← readState? files | return (none, "missing-state")

@@ -9210,7 +9210,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let referenceQuery := surroundingEvidenceQuery current meaningQuery
   let reuseSemantic := fenceAdvisoryReuse source.advisoryFrontiers referenceQuery delivered reuseSemantic
   let neighborhoodQuery := sourcePositionQuery current meaningQuery native
-  let semanticOwners ← if evidence.isNone then
+  let semanticOwners ← if selection.recommend && evidence.isNone then
       match selection.semanticMatcher with
       | some command =>
           let some owners ← source.semantic all command referenceQuery stagedCandidates |
@@ -9226,7 +9226,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
           if !recommendLexical || (native && meaningQuery.isNone) then pure {}
           else source.lexical referenceQuery stagedCandidates
     else pure ({} : IndexedSemanticNominations)
-  let recommendation := evidence.isNone && (selection.semanticMatcher.isSome ||
+  let recommendation := selection.recommend && evidence.isNone && (selection.semanticMatcher.isSome ||
     !semanticOwners.durable.isEmpty || !semanticOwners.staged.isEmpty)
   let semanticIds := semanticOwners.durable
   trace "semantic nominations"
@@ -9994,7 +9994,7 @@ def indexedDiscovery (selection : Config.Selection)
   -- is restored. The provider still observes the current corpus. A miss
   -- consumes this same observation once, then follows the complete kernel.
   let referenceQuery := meaningQuery.getD current
-  let preparedSemantic ← if staged.isEmpty && evidence.isNone then
+  let preparedSemantic ← if selection.recommend && staged.isEmpty && evidence.isNone then
       selection.semanticMatcher.mapM (fun command => keyedSemanticNominations snapshot command referenceQuery [] receipt supervisedNomination)
     else pure none
   match preparedSemantic with
@@ -10073,7 +10073,8 @@ def indexedDiscovery (selection : Config.Selection)
   let alreadyObserved := preparedSemantic.join.any (fun owners => !owners.hasSourcePositions)
   let reuseRemaining := if alreadyObserved then (fun _ => pure none) else reuseSemantic
   some <$> knownThenLexical
-    (selection.semanticMatcher.isNone && evidence.isNone && lexicalInquiryAllowed current enforce meaningQuery)
+    (selection.recommend && selection.semanticMatcher.isNone &&
+      evidence.isNone && lexicalInquiryAllowed current enforce meaningQuery)
     (fun lexical => indexedDiscoveryUsing source selection current delivered enforce evidence enableLocalUnion
       savedRanks staged stagedVisible savedSaturation rankReader refreshSources reuseRemaining meaningQuery lexical)
 
@@ -10291,7 +10292,8 @@ def federatedDiscovery (selection : Config.Selection)
           return some canonical
       pure none }
   knownThenLexical
-    (selection.semanticMatcher.isNone && evidence.isNone && lexicalInquiryAllowed current enforce meaningQuery)
+    (selection.recommend && selection.semanticMatcher.isNone &&
+      evidence.isNone && lexicalInquiryAllowed current enforce meaningQuery)
     (fun lexical => indexedDiscoveryUsing source selection current delivered enforce evidence enableLocalUnion
       savedRanks staged stagedVisible savedSaturation rankReader refreshSources reuseSemantic meaningQuery lexical)
 
@@ -10337,7 +10339,7 @@ def demandRequest (engine : FileSystem.ReadVersion) (selection : Config.Selectio
     toJson deliveredGraphs, toJson enforce, toJson evidenceText,
     .arr (staged.map Persistence.valueToJson).toArray, toJson stagedVisible,
     toJson enableLocalUnion, toJson selection.handoffChars, toJson selection.handoffBytes,
-    toJson selection.semanticMatcher, toJson refreshSources, toJson meaningQuery]).compress
+    toJson selection.semanticMatcher, toJson selection.recommend, toJson refreshSources, toJson meaningQuery]).compress
 
 /-- Run-local evidence is never written to a shared, persistent demand memo. -/
 def demandCacheable (staged : List Value) : Bool := staged.isEmpty
@@ -10402,7 +10404,9 @@ def automaticHandoff (selection : Config.Selection) (current : String)
   let paths := selection.read.map (·.path)
   let snapshots ← paths.mapM DB.PageMap.open?
   for context in sourceContext do context.awaitPrepared (snapshots.filterMap id)
-  let synaptic ← (snapshots.filterMap id).toArray.mapM Synapses.Recommend.prepare
+  let synaptic ← if selection.recommend then
+      (snapshots.filterMap id).toArray.mapM Synapses.Recommend.prepare
+    else pure #[]
   let agreementMode ← IO.getEnv "EGGSHELL_WORK_AGREEMENT"
   let alternatives ← IO.getEnv "EGGSHELL_ALTERNATIVE_ENTRIES"
   let bridgeMode ← IO.getEnv "EGGSHELL_OBSERVED_SPELLING_BRIDGE"

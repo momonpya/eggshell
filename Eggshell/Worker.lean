@@ -521,6 +521,21 @@ theorem read_only_turn_has_no_save_checkpoint (files : SessionFiles) (pending : 
     queueWritableCheckpoint files pending = pure () := by
   simp [queueWritableCheckpoint, readOnly]
 
+def selectionForSearch (configured : Config.Selection) (route : SearchRoute) : Config.Selection :=
+  {configured with
+    handoffBytes := some Config.nativeHandoffBytes
+    semanticMatcher := if route == .configured then configured.semanticMatcher else none
+    recommend := configured.recommend && route != .operation}
+
+theorem operation_search_certification_only (configured : Config.Selection) :
+    (selectionForSearch configured .operation).semanticMatcher = none ∧
+    (selectionForSearch configured .operation).recommend = false ∧
+    (selectionForSearch configured .operation).read = configured.read ∧
+    (selectionForSearch configured .operation).localUnion = configured.localUnion := by
+  refine ⟨rfl, ?_, rfl, rfl⟩
+  change (configured.recommend && false) = false
+  exact Bool.and_false _
+
 def search (request : Search) (onSemanticReady : IO Unit := pure ())
     (supervisedNomination : IO Bool := pure false) (focusSupervisor : Option FocusSupervisor := none)
     (nominationDeadline : Nat := 0) : IO (Option Handoff) := do
@@ -532,10 +547,7 @@ def search (request : Search) (onSemanticReady : IO Unit := pure ())
   let some pending ← (readJson? files.pending pendingJsonDefaults : IO (Option PendingTurn)) |
     throw (IO.userError "search turn disappeared")
   let some current := currentSearch? request state pending | return none
-  let configured := pendingSelection request.pending
-  let selection := {configured with
-    handoffBytes := some Config.nativeHandoffBytes
-    semanticMatcher := if request.route == .lexical then none else configured.semanticMatcher}
+  let selection := selectionForSearch (pendingSelection request.pending) request.route
   match request.pending.projection with
   | .none => pure none
   | .roots keys => manualHandoff selection request.work keys

@@ -25,7 +25,7 @@ inductive SemanticSearchStatus where
   deriving Repr, DecidableEq, ToJson, FromJson
 
 inductive SearchRoute where
-  | configured | lexical
+  | configured | lexical | operation
   deriving Repr, DecidableEq, ToJson, FromJson
 
 /-- Runtime observations do not authorize equality or completion. -/

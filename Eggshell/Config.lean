@@ -46,6 +46,8 @@ structure Selection where
   /-- Set by the harness independently of the user profile's character budget. -/
   handoffBytes : Option Nat := none
   localUnion : Bool := true
+  /-- Tool admission can restrict retrieval to Work certification. -/
+  recommend : Bool := true
   deriving Repr, DecidableEq
 
 inductive Section where

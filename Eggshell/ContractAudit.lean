@@ -933,6 +933,7 @@ run_meta do
     ``Eggshell.Plugin.native_transport_preserves_control,
     ``Eggshell.Plugin.native_transport_is_original,
     ``Eggshell.Plugin.native_discovery_nominations_empty,
+    ``Eggshell.Plugin.Worker.operation_search_certification_only,
     ``Eggshell.Plugin.control_delta_only_uses_checkpoints,
     ``Eggshell.Plugin.control_delta_omits_staged_native_history,
     ``Eggshell.Plugin.intrinsic_transport_unchanged,
