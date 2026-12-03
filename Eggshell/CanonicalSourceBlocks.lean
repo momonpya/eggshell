@@ -66,8 +66,21 @@ def writeFile (writer : PageMap.Writer) (space : String) (file : File)
     Persistence.Store.putChunks writer shape bucket (toJson entries).compress.toUTF8
   writer.put key (some shape.toUTF8)
 
+def write (index : PageMap.Snapshot) (space : String) (rows : Array StoredRow)
+    (changed : Option (Std.HashSet File)) (stage : PageMap.Writer → IO Unit) : IO Root := do
+  let mut files : Std.HashMap File (Array StoredRow) := {}
+  if let some changed := changed then
+    for file in changed.toList do files := files.insert file #[]
+  for row in rows do
+    if changed.any (fun changed => !changed.contains row.key.file) then continue
+    files := files.insert row.key.file ((files[row.key.file]?.getD #[]).push row)
+  let (_,head,_) ← PageMap.withWriter index fun writer => do
+    for (file,entries) in files.toArray do writeFile writer space file entries
+    stage writer
+  return ⟨head,space⟩
+
 /-- An interrupted publication may leave the sidecar ahead of the manifest.
-In that case rebuild in a fresh key space. Old readers retain their roots. -/
+A complete registry can rebuild in a fresh key space. Old readers keep their roots. -/
 def publish (directory : System.FilePath) (identity : String) (rows : Array StoredRow)
     (delta : Option (Root × Std.HashSet File))
     (stage : PageMap.Writer → String → Bool → IO Unit := fun _ _ _ => pure ()) : IO Root := do
@@ -78,16 +91,15 @@ def publish (directory : System.FilePath) (identity : String) (rows : Array Stor
   unless index.head.authority == authority do throw (IO.userError "foreign source block store")
   let base := delta.filter fun (root, _) => root.head == index.head
   let space := (base.map fun (root, _) => root.space).getD ("base:" ++ toString (index.head.revision+1))
-  let mut files : Std.HashMap File (Array StoredRow) := {}
-  if let some (_,changed) := base then
-    for file in changed.toList do files := files.insert file #[]
-  for row in rows do
-    if base.any (fun (_,changed) => !changed.contains row.key.file) then continue
-    files := files.insert row.key.file ((files[row.key.file]?.getD #[]).push row)
-  let (_,head,_) ← PageMap.withWriter index fun writer => do
-    for (file,entries) in files.toArray do writeFile writer space file entries
-    stage writer space base.isSome
-  return ⟨head,space⟩
+  write index space rows (base.map Prod.snd) (fun writer => stage writer space base.isSome)
+
+/-- A file-scoped replacement is admissible only on its exact prior block
+root. In particular it must never fall back to publishing a partial rebuild. -/
+def publishDelta? (directory : System.FilePath) (prior : Root) (rows : Array StoredRow)
+    (changed : Std.HashSet File) (stage : PageMap.Writer → IO Unit) : IO (Option Root) := do
+  let some index ← PageMap.open? directory | return none
+  unless index.head == prior.head do return none
+  return some (← write index prior.space rows (some changed) stage)
 
 def open? (directory : System.FilePath) (identity : String) (root : Root) : IO (Option Reader) := do
   unless root.head.authority == "source-blocks:" ++ identity do return none

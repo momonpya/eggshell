@@ -68,6 +68,17 @@ def readFileBucket (reader : Blocks.Reader) (file : File) (bucket : Nat) :
     throw (IO.userError "canonical source file or bucket mismatch")
   return rows
 
+def readFilesUsing (reader : Blocks.Reader) (files : Std.HashSet File)
+    (read : String → ByteArray → IO (Array StoredRow)) : IO (Array StoredRow) := do
+  let mut found := #[]
+  for file in files do
+    for (name,digest) in ← headers reader (fileStem reader.space file) do
+      let rows ← read name digest
+      unless rows.all (fun row => row.key.file == file) do
+        throw (IO.userError "canonical source file bucket mismatch")
+      found := found ++ rows
+  return found
+
 /-- Postings name original buckets. Projecting origins after lookup retains
 the same owner eligibility check as a full registry scan. -/
 def readOwnersUsing (reader : Blocks.Reader) (requested : Std.HashSet String)

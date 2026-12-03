@@ -2,6 +2,7 @@ import Eggshell.CanonicalSourceCache
 import Eggshell.CanonicalSourceDelivery
 
 open Eggshell Eggshell.Synapses Eggshell.Synapses.CanonicalSource
+open Lean Eggshell.DB Eggshell.Persistence.Store
 
 private def require (ok : Bool) (message : String) : IO Unit :=
   unless ok do throw (IO.userError message)
@@ -95,9 +96,128 @@ private def compareRows (db oldRows : System.FilePath) : IO Unit := do
       "indexed original point differs from the flat oracle"
   IO.println s!"Flat oracle matched {flat.size} original rows and {knownOwners.size} owner projections."
 
+private def canonicalRead (file tag : String) (first last : Nat)
+    (fingerprint := 'a') (conflict := false) : List Value := Id.run do
+  let work := Value.text ("shell\n" ++ (Json.mkObj [
+    ("command",toJson s!"nl -ba {file} | sed -n '{first},{last}p'")]).compress)
+  let content := "\n".intercalate ((List.range (last+1-first)).map fun i =>
+    s!"  {first+i}\t" ++ (if conflict then "conflict" else s!"row-{first+i}")) ++ "\n"
+  let output := Value.text content
+  let event := Value.applyList .occurrence [Ref.semantic output,Ref.semantic work,
+    Ref.exact (.text "session"),Ref.exact (.text "turn"),Ref.exact (.text tag)]
+  let outcome := OutcomeEdge.make work output [event] (by simp) (by simp [maxOutcomeObservations])
+  let evidence := SourceEvidence.receipt (.text "session") (.text "turn") (.text tag) outcome.relation {
+    workspace := "/fixture", complete := true,
+    files := [⟨file,some ⟨100000,String.ofList (List.replicate 64 fingerprint)⟩⟩] }
+  return [outcome.relation,evidence]
+
+private def publishOriginals (source : PageMap.Snapshot) (added : List Value)
+    (removed : List Nat := []) : IO (PageMap.Snapshot × List Nat) := do
+  let (ids,_,_) ← PageMap.withWriter source fun writer => do
+    for owner in removed do removeRoot writer owner
+    let intern : Intern := ⟨writer,← IO.mkRef {}⟩
+    let ids ← added.mapM intern.root
+    writeChange writer ⟨ids,removed,false⟩
+    return ids
+  return (← PageMap.pin source.directory,ids)
+
+private def checkPublication (source : PageMap.Snapshot) (mode : String)
+    (files rows : Nat := 0) : IO Cache.Pinned := do
+  let result ← Cache.refresh source .database
+  require (result.mode == mode && result.changedFiles == files && result.priorRows == rows)
+    s!"unexpected preparation scope {result.mode} with {result.changedFiles} files and {result.priorRows} prior rows"
+  let some ready ← Cache.pin? source .database | throw (IO.userError "canonical cache unavailable")
+  let (expected,statistics) ← CanonicalSource.build source
+  let actual ← ready.materialize
+  require (actual.registry.store == expected.store && actual.metadata.statistics == statistics &&
+    actual.metadata.rows == expected.atoms.size) "scoped publication differs from full extraction"
+  require ((← PageMap.pin source.directory).head == source.head) "preparation wrote original source"
+  return ready
+
+private def cacheDelta (directory : System.FilePath) : IO Unit := do
+  let source ← PageMap.create directory (Eggshell.Persistence.valueToJson (.text "canonical-file-delta")).compress
+  let a := canonicalRead "src/core.cpp" "first" 126 128
+  let b := canonicalRead "src/core.cpp" "second" 128 130
+  let unchanged := canonicalRead "src/independent.cpp" "untouched" 1 130
+  let (first,aIds) ← publishOriginals source (a ++ unchanged)
+  let old ← checkPublication first "rebuilt"
+  let (second,bIds) ← publishOriginals first b
+  let overlap ← checkPublication second "publication-delta" 1 3
+  require ((← overlap.materialize).registry.store.any
+    (fun row => row.key.file.relative == "src/core.cpp" && row.key.line == 128 && row.origins.size == 2))
+    "a surviving owner lost the shared original"
+  let (retired,_) ← publishOriginals second [] (aIds.take 1)
+  let current ← checkPublication retired "publication-delta" 1 5
+  require (current.metadata.rows == 133 && (← old.materialize).registry.store.size == 133)
+    "removing an owner changed an independent file or the old pinned view"
+  let (noReceipt,_) ← publishOriginals retired [] (bIds.drop 1)
+  let stripped ← checkPublication noReceipt "publication-delta" 1 3
+  require (stripped.metadata.rows == 130) "receipt removal left source bindings"
+  let (restored,_) ← publishOriginals noReceipt (b.drop 1)
+  discard <| checkPublication restored "publication-delta" 1 0
+  let variant := canonicalRead "src/core.cpp" "variant" 128 129 'b'
+  let (distinct,_) ← publishOriginals restored variant
+  let separate ← checkPublication distinct "publication-delta" 1 0
+  require (separate.metadata.rows == 135) "two source fingerprints were merged"
+  let path ← Cache.directory distinct .database
+  let manifest ← IO.FS.readBinFile (path / "manifest.json")
+  let (conflict,badIds) ← publishOriginals distinct (canonicalRead "src/core.cpp" "conflict" 129 129 'a' true)
+  let rejected ← try
+    discard <| Cache.refresh conflict .database
+    pure false
+  catch error => pure (error.toString.contains "conflicting canonical source row")
+  require (rejected && (← IO.FS.readBinFile (path / "manifest.json")) == manifest)
+    "a conflicting update changed the prior manifest"
+  let (recovered,_) ← publishOriginals conflict [] badIds
+  discard <| checkPublication recovered "publication-delta"
+  -- A crash may leave an advanced block head behind the prior manifest.
+  let blocks ← PageMap.pin (path / "blocks")
+  discard <| PageMap.withWriter blocks (fun writer =>
+    writer.put "fixture:unpublished" (some "orphaned block publication".toUTF8))
+  let (latest,_) ← publishOriginals recovered (canonicalRead "src/add.cpp" "after-crash" 1 2)
+  discard <| checkPublication latest "rebuilt"
+  require ((← old.materialize).registry.store.size == 133) "recovery invalidated an old page root"
+  IO.println "File-scoped canonical publication matched full extraction across overlap, receipt removal, conflicts, and interrupted publication."
+
+private def measureDelta (db : System.FilePath) : IO Unit := do
+  let base ← PageMap.pin db
+  let _ ← Cache.refresh base .database
+  let file := "src/CanonicalUpdateProbe.cpp"
+  let (one,_) ← publishOriginals base (canonicalRead file "probe-first" 124 131)
+  let initial ← Cache.refresh one .database
+  require (initial.mode == "publication-delta" && initial.priorRows == 0 && initial.changedFiles == 1)
+    "new file update read existing rows"
+  let some prior ← Cache.pin? one .database | throw (IO.userError "missing baseline row pin")
+  let (two,_) ← publishOriginals one (canonicalRead file "probe-overlap" 128 135)
+  let some plan ← planRebase two prior.metadata.source prior.metadata.statistics
+    | throw (IO.userError "missing source rebase plan")
+  let scopedStart ← IO.monoMsNow
+  let some update ← prior.prepareFiles plan | throw (IO.userError "missing scoped row replacement")
+  let scopedMs := (← IO.monoMsNow)-scopedStart
+  let fullStart ← IO.monoMsNow
+  let all ← prior.materialize
+  let full ← IO.ofExcept (plan.applyTo all.registry)
+  let fullMs := (← IO.monoMsNow)-fullStart
+  require (update.previousRows == 8 && update.files.size == 1 && update.registry.atoms.size == 12 &&
+    full.atoms.size == all.registry.atoms.size + 4) "unexpected affected source row count"
+  let delta ← Cache.refresh two .database
+  require (delta.mode == "publication-delta" && delta.priorRows == 8 && delta.changedFiles == 1)
+    "existing file update did not stay within its file"
+  let some latest ← Cache.open? two .database | throw (IO.userError "missing updated original rows")
+  let (oracle,stats) ← CanonicalSource.build two
+  require (latest.registry.store == oracle.store && latest.registry.store == full.store &&
+    latest.metadata.statistics == stats) "scoped rows differ from a full rebase or fresh extraction"
+  IO.println (Json.mkObj [
+    ("earlierRows", toJson all.registry.atoms.size), ("scopedPriorRows", toJson update.previousRows),
+    ("changedFiles", toJson update.files.size), ("replacementRows", toJson update.registry.atoms.size),
+    ("fullRebaseMs", toJson fullMs), ("prepareFilesMs", toJson scopedMs),
+    ("publishedDelta", toJson delta), ("matchesFullExtraction", toJson true)]).compress
+
 def main (args : List String) : IO Unit := do
   if let ["--wide",path] := args then return ← wideRows (.mk path)
   if let ["--compare",db,oldRows] := args then return ← compareRows (.mk db) (.mk oldRows)
+  if let ["--cache-delta",path] := args then return ← cacheDelta (.mk path)
+  if let ["--measure-delta",path] := args then return ← measureDelta (.mk path)
   let [path] := args | throw (IO.userError "source_block_publication_tests NEW-DIRECTORY")
   let directory := System.FilePath.mk path
   require (!(← directory.pathExists)) "expected a new store"

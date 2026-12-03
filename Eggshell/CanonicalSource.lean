@@ -2,6 +2,7 @@ module
 public import Eggshell.SynapseBuild
 public import Eggshell.SourceDelta
 public import tools.PreparedIdentity
+public import Std.Data.HashMap.Lemmas
 @[expose] public section
 
 namespace Eggshell.Synapses.CanonicalSource
@@ -116,20 +117,23 @@ def Registry.withoutOwners (registry : Registry) (owners : Std.HashSet String) :
 
 /-- Full key equality chooses a class; full text equality permits joining
 origins. A hash alone never merges payloads or resolves contradictory text. -/
-def Registry.insert (registry : Registry) (row : Observation prepared) : Except String Registry :=
-  match registry.atoms[row.key]? with
-  | none => .ok ⟨registry.atoms.insert row.key ⟨row.code,row.origins⟩⟩
+def Registry.insertAtom (registry : Registry) (key : Key) (atom : Atom) : Except String Registry :=
+  match registry.atoms[key]? with
+  | none => .ok ⟨registry.atoms.insert key atom⟩
   | some prior =>
-    if prior.code = row.code then
-      let origins := row.origins.fold (fun found origin => found.insert origin) prior.origins
-      .ok ⟨registry.atoms.insert row.key {prior with origins}⟩
-    else .error s!"conflicting canonical source row: {row.key.file.relative}:{row.key.line}"
+    if prior.code = atom.code then
+      let origins := atom.origins.fold (fun found origin => found.insert origin) prior.origins
+      .ok ⟨registry.atoms.insert key {prior with origins}⟩
+    else .error s!"conflicting canonical source row: {key.file.relative}:{key.line}"
+
+def Registry.insert (registry : Registry) (row : Observation prepared) : Except String Registry :=
+  registry.insertAtom row.key ⟨row.code,row.origins⟩
 
 theorem existing_payload_kept (registry : Registry) (row : Observation prepared) (prior : Atom)
     (existing : registry.atoms[row.key]? = some prior) (next : Registry)
     (inserted : registry.insert row = .ok next) :
     (next.atoms[row.key]?).map (·.code) = some prior.code := by
-  simp only [Registry.insert,existing] at inserted
+  simp only [Registry.insert,Registry.insertAtom,existing] at inserted
   split at inserted
   · cases inserted
     simp
@@ -276,19 +280,19 @@ def build (source : PageMap.Snapshot) : IO (Registry × Statistics) := do
       statistics := next.2
   return (registry,statistics)
 
-structure Rebased where
-  registry : Registry
+structure RebasePlan where
+  additions : Registry
   statistics : Statistics
+  retire : Std.HashSet String
   owners : Nat
   hydrated : Nat
-  changedFiles : Std.HashSet File
 
 /-- Exact publication history determines candidate changes and source-receipt
 owners. Old contributions are removed against the old pinned original, then
 current originals are reinserted by the same checked row extractor as build.
 Provenance timing/usage metadata is not an input to original source rows. -/
-def rebase (source : PageMap.Snapshot) (before : PageMap.Head) (registry : Registry)
-    (statistics : Statistics) : IO (Option Rebased) := do
+def planRebase (source : PageMap.Snapshot) (before : PageMap.Head)
+    (statistics : Statistics) : IO (Option RebasePlan) := do
   let some _ ← SourceDelta.read? source before | return none
   let some history ← PageMap.HistoryReader.make? source before | return none
   let some changes ← Build.changes source before | return none
@@ -299,25 +303,40 @@ def rebase (source : PageMap.Snapshot) (before : PageMap.Head) (registry : Regis
   let oldReader ← Persistence.Store.NodeReader.new history.snapshot
   let newReader ← Persistence.Store.NodeReader.new source
   let mut owners : Std.HashSet String := {}
-  let mut changedFiles : Std.HashSet File := {}
   let mut statistics := statistics
   for entry in previous do
     let document ← Build.document oldReader entry.owner
     owners := owners.insert document.owner
     if document.native then
-      changedFiles := document.files.foldl (·.insert ·) changedFiles
       let (_,contribution) ← IO.ofExcept (addDocument {} {} source.head.identity document)
       statistics ← IO.ofExcept (statistics.subtract contribution)
   let documents ← current.mapM fun entry => Build.document newReader entry.owner
-  for document in documents do owners := owners.insert document.owner
-  let mut registry := registry.withoutOwners owners
+  let mut additions : Registry := {}
   for document in documents do
+    owners := owners.insert document.owner
     if document.native then
-      changedFiles := document.files.foldl (·.insert ·) changedFiles
-      let next ← IO.ofExcept (addDocument registry statistics source.head.identity document)
-      registry := next.1
+      let next ← IO.ofExcept (addDocument additions statistics source.head.identity document)
+      additions := next.1
       statistics := next.2
-  return some ⟨registry,statistics,ids.length,previous.length+current.length,changedFiles⟩
+  return some ⟨additions,statistics,owners,ids.length,previous.length+current.length⟩
+
+def RebasePlan.applyTo (plan : RebasePlan) (previous : Registry) : Except String Registry := do
+  let mut registry := previous.withoutOwners plan.retire
+  for (key,atom) in plan.additions.atoms do
+    registry ← registry.insertAtom key atom
+  return registry
+
+theorem Registry.insertAtom_keeps_other (registry next : Registry) (key other : Key) (atom : Atom)
+    (different : key ≠ other) (inserted : registry.insertAtom key atom = .ok next) :
+    next.atoms[other]? = registry.atoms[other]? := by
+  simp only [Registry.insertAtom] at inserted
+  split at inserted
+  · cases inserted
+    simp [Std.HashMap.getElem?_insert, different]
+  · split at inserted
+    · cases inserted
+      simp [Std.HashMap.getElem?_insert, different]
+    · contradiction
 
 def Registry.summary (registry : Registry) (statistics : Statistics) : Json :=
   let aliases := registry.atoms.fold (fun count _ atom => count+atom.origins.size) 0

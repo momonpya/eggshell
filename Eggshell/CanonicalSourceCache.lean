@@ -171,7 +171,81 @@ structure Result where
   elapsedMs : Nat
   changedOwners : Nat := 0
   hydrated : Nat := 0
+  changedFiles : Nat := 0
+  priorRows : Nat := 0
   deriving ToJson
+
+structure FileUpdate where
+  registry : Registry
+  files : Std.HashSet File
+  previousRows : Nat
+
+/-- Find the old file domain through the changed owners' postings and the
+new domain through checked additions. A file may still have observations
+from untouched owners, so load all of its original buckets before retiring
+any origin. -/
+def Pinned.prepareFiles (pin : Pinned) (plan : RebasePlan) : IO (Option FileUpdate) := do
+  let input ← try
+    let old ← Rows.readOwnersUsing pin.blocks plan.retire pin.loadBucket
+    let files := old.foldl (fun found row => found.insert row.key.file)
+      (plan.additions.atoms.fold (fun found key _ => found.insert key.file) {})
+    let rows ← Rows.readFilesUsing pin.blocks files pin.loadBucket
+    let registry ← IO.ofExcept (load pin.metadata.source.identity rows)
+    pure (some (files,registry))
+  catch _ => pure none
+  let some (files,previous) := input | return none
+  unless previous.atoms.size ≤ pin.metadata.rows do
+    throw (IO.userError "canonical source row count underflow")
+  let registry ← IO.ofExcept (plan.applyTo previous)
+  return some ⟨registry,files,previous.atoms.size⟩
+
+def checkedManifest? (source : PageMap.Snapshot) (path : System.FilePath) :
+    IO (Option Manifest) := do
+  let previous ← try manifest? path catch _ => pure none
+  if let some previous := previous then
+    unless previous.source.identity == source.head.identity &&
+        previous.source.authority == source.head.authority do
+      throw (IO.userError "foreign canonical source publication")
+    if previous.source.revision > source.head.revision then
+      throw (IO.userError "older source cannot replace a later canonical publication")
+  return previous
+
+def saveManifest (source : PageMap.Snapshot) (path : System.FilePath)
+    (rows : Nat) (statistics : Statistics) (blocks : Blocks.Root) : IO Manifest := do
+  let metadata : Manifest := ⟨source.head,implementation,rootDigest blocks,rows,statistics,blocks⟩
+  FileSystem.atomicExistingBytes (path / "manifest.json") (toJson metadata).compress.toUTF8
+  return metadata
+
+def publishUpdate? (source : PageMap.Snapshot) (storage : Sidecar.Storage)
+    (prior : Pinned) (plan : RebasePlan) (update : FileUpdate) : IO (Option Manifest) := do
+  let rows := update.registry.store
+  let total := prior.metadata.rows-update.previousRows+rows.size
+  unless total ≤ plan.statistics.originalRows do
+    throw (IO.userError "canonical source row count exceeds original observations")
+  Sidecar.withIndexClaim (Sidecar.Owner.ofSnapshot source) (fun sidecar => do
+    PreparedRoot.requireSource source
+    let path ← Sidecar.childDirectory sidecar.directory "canonical-source"
+    let previous ← checkedManifest? source path
+    unless previous == some prior.metadata do return none
+    let some blocks ← Blocks.publishDelta? (path / "blocks") prior.metadata.blocks rows update.files
+      (fun writer => do
+        Rows.stage writer prior.blocks.space rows (some (prior.blocks,update.files))
+        Names.stage writer prior.blocks.space source update.registry (some prior.metadata.source))
+      | return none
+    return some (← saveManifest source path total plan.statistics blocks)) storage
+
+def publishFull (source : PageMap.Snapshot) (storage : Sidecar.Storage)
+    (registry : Registry) (statistics : Statistics) : IO Manifest := do
+  let rows := registry.store
+  Sidecar.withIndexClaim (Sidecar.Owner.ofSnapshot source) (fun sidecar => do
+    PreparedRoot.requireSource source
+    let path ← Sidecar.childDirectory sidecar.directory "canonical-source"
+    if let some current ← checkedManifest? source path then
+      if (← pinAt? source path current).isSome then return current
+    let blocks ← Blocks.publish (path / "blocks") source.head.identity rows none fun writer space _ => do
+      Rows.stage writer space rows none
+      Names.stage writer space source registry none
+    saveManifest source path rows.size statistics blocks) storage
 
 /-- Only explicit/background maintenance builds payloads. Publishing a later
 manifest is atomic; an old source cannot replace newer ready data. -/
@@ -180,42 +254,22 @@ def refresh (source : PageMap.Snapshot) (storage : Sidecar.Storage) : IO Result 
   if let some pin ← try pin? source storage catch _ => pure none then
     return {mode := "warm",metadata := pin.metadata,elapsedMs := (← IO.monoMsNow)-started}
   let path ← directory source storage
-  let previous ← try manifest? path catch _ => pure none
-  let priorView ← match previous with
+  let prior ← match ← checkedManifest? source path with
     | none => pure none
     | some metadata => do
       let some history ← PageMap.HistoryReader.make? source metadata.source | pure none
       try pinAt? history.snapshot path metadata catch _ => pure none
-  let rebased ← match priorView with
-    | none => pure none
-    | some prior => do
-      let old ← try some <$> prior.materialize catch _ => pure none
-      let some old := old | pure none
-      rebase source prior.metadata.source old.registry prior.metadata.statistics
-  let (registry,statistics,mode,changed,hydrated) ← match rebased with
-    | some next => pure (next.registry,next.statistics,"publication-delta",next.owners,next.hydrated)
-    | none => do
-      let (registry,statistics) ← build source
-      pure (registry,statistics,"rebuilt",0,0)
-  let rows := registry.store
-  let delta := do return ((← previous).blocks,(← rebased).changedFiles)
-  let metadata ← Sidecar.withIndexClaim (Sidecar.Owner.ofSnapshot source) (fun sidecar => do
-    PreparedRoot.requireSource source
-    let path ← Sidecar.childDirectory sidecar.directory "canonical-source"
-    if let some previous ← try manifest? path catch _ => pure none then
-      unless previous.source.identity == source.head.identity && previous.source.authority == source.head.authority do
-        throw (IO.userError "foreign canonical source publication")
-      if previous.source.revision > source.head.revision then
-        throw (IO.userError "older source cannot replace a later canonical publication")
-    let blocks ← Blocks.publish (path / "blocks") source.head.identity rows delta fun w space incremental => do
-      let rowDelta := if incremental then do
-        return ((← priorView).blocks, (← rebased).changedFiles)
-        else none
-      Rows.stage w space rows rowDelta
-      Names.stage w space source registry (if incremental then previous.map (·.source) else none)
-    let metadata : Manifest := ⟨source.head,implementation,rootDigest blocks,rows.size,statistics,blocks⟩
-    FileSystem.atomicExistingBytes (path / "manifest.json") (toJson metadata).compress.toUTF8
-    return metadata) storage
-  return ⟨mode,metadata,(← IO.monoMsNow)-started,changed,hydrated⟩
+  if let some prior := prior then
+    if let some plan ← planRebase source prior.metadata.source prior.metadata.statistics then
+      if let some update ← prior.prepareFiles plan then
+        if let some metadata ← publishUpdate? source storage prior plan update then
+          let elapsedMs := (← IO.monoMsNow)-started
+          return {
+            mode := "publication-delta", metadata, elapsedMs
+            changedOwners := plan.owners, hydrated := plan.hydrated
+            changedFiles := update.files.size, priorRows := update.previousRows }
+  let (registry,statistics) ← build source
+  let metadata ← publishFull source storage registry statistics
+  return {mode := "rebuilt",metadata, elapsedMs := (← IO.monoMsNow)-started}
 
 end Eggshell.Synapses.CanonicalSource.Cache
