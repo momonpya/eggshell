@@ -126,6 +126,12 @@ private def frozenAudit (frozen : Json) (interrupted : Bool) : IO Json := do
   else require (audit.getObjValD "accepted" == toJson true) "seed audit did not pass"
   return audit
 
+private def storedAudit (frozen : Json) : IO Json := do
+  let audit := frozen.getObjValD "storedOriginals"
+  require (frozen.getObjValD "audit" == Json.null &&
+    (audit.getObjValAs? (Array Json) "topics").isOk) "stored-publication requires a separate diagnostic freeze"
+  return audit
+
 private def residentModel (endpoint : Plugin.Daemon.Endpoint) : IO Nat := do
   let stats ← IO.ofExcept (Json.parse (← Plugin.Daemon.exchange endpoint "stats" Json.null 3000))
   require (stats.getObjValD "modelStarts" == toJson (1 : Nat)) "expected one encoder start"
@@ -180,7 +186,7 @@ private def wording (paraphrases : Option (FilePath × String)) (snapshot : DB.P
 /-- Measure simultaneous first prompts from separate chats at the same warm
 publication. The start barrier excludes session setup. Inspect each actual
 body against the frozen source evidence after all timed requests have finished. -/
-private def burst (trial workspace manifest prefixPath digest count output : String) (interrupted resident : Bool)
+private def burst (trial workspace manifest prefixPath digest count output : String) (interrupted resident stored : Bool)
     (paraphrases : Option (FilePath × String)) : IO Unit := do
   let some clients := count.toNat? | throw (IO.userError "invalid client count")
   require (0 < clients && clients ≤ 16) "expected 1 through 16 local clients"
@@ -188,8 +194,8 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
   let db := t / "work.egg"
   let snapshot ← DB.PageMap.pin db
   let frozen ← readJson (.mk manifest)
-  let audit ← frozenAudit frozen interrupted
-  if interrupted then
+  let audit ← if stored then storedAudit frozen else frozenAudit frozen interrupted
+  if interrupted || stored then
     let mut files : Std.HashSet File := {}
     for topic in ← IO.ofExcept (audit.getObjValAs? (Array Json) "topics") do
       for binding in ← IO.ofExcept (topic.getObjValAs? (Array Json) "bindings") do
@@ -276,6 +282,7 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
     let report := Json.mkObj [("clients",toJson clients),("sourceRoot",toJson (snapshot.head.root.map (·.checksum))),
       ("runtimeSha256",toJson digest),("primedModel",toJson resident),
       ("waveMs",toJson elapsed),("results",toJson results)]
+    let report := if stored then report.setObjVal! "storageInspectionOnly" (toJson true) else report
     IO.FS.writeFile (root / "result.json") report.compress
     IO.println report.compress
   finally
@@ -360,11 +367,15 @@ def main (args : List String) : IO Unit := do
     | "paraphrase" :: path :: sha :: rest => (some (FilePath.mk path,sha),rest)
     | _ => (none,args)
   if let [mode,trial,workspace,manifest,installation,digest,count,output] := args then
-    if mode == "burst" || mode == "burst-resident" then
-      return ← burst trial workspace manifest installation digest count output interrupted (mode == "burst-resident") paraphrases
-  let diagnostic := args.head? == some "inspect-delivery"
+    if mode == "burst" || mode == "burst-resident" || mode == "stored-burst" then
+      let stored := mode == "stored-burst"
+      require (!stored || !interrupted) "stored-burst uses its own diagnostic freeze"
+      return ← burst trial workspace manifest installation digest count output
+        interrupted (mode != "burst") stored paraphrases
+  let stored := args.head? == some "stored-publication"
+  let diagnostic := args.head? == some "inspect-delivery" || stored
   let (answerPreflight,args) := match args with
-    | "inspect-delivery" :: rest | "answer-preflight" :: rest => (true,rest)
+    | "stored-publication" :: rest | "inspect-delivery" :: rest | "answer-preflight" :: rest => (true,rest)
     | _ => (false,args)
   let trial :: workspace :: manifest :: number :: rep :: runtime := args |
     throw (IO.userError "llvm_first_hook TRIAL LLVM SEED-RESULT TOPIC REPETITION [PREFIX SHA256]")
@@ -379,7 +390,10 @@ def main (args : List String) : IO Unit := do
   let exe := installation / "libexec/eggshell"
   let actualRuntime ← ArtifactHash.hex exe
   require (expectedRuntime == actualRuntime) "runtime differs"
-  let audit ← if diagnostic then do
+  let audit ← if stored then do
+      require (!interrupted) "stored-publication uses its own diagnostic freeze"
+      storedAudit frozen
+    else if diagnostic then do
       let audit := frozen.getObjValD "storageInspection"
       require (!interrupted && frozen.getObjValD "audit" == Json.null &&
         audit.getObjValD "accepted" == toJson false && audit.getObjValD "terminalOriginalsVerified" == toJson true)

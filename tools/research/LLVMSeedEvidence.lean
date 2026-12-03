@@ -486,6 +486,26 @@ private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := f
   result.set (presented body docs reads)
 
 def main (args : List String) : IO Unit := do
+  if let ["freeze-publication",trial,workspace,references,manifest] := args then
+    let database := FilePath.mk trial / "work.egg"
+    let snapshot ← DB.PageMap.pin database
+    let prior ← jsonFile (.mk manifest)
+    let audit := prior.getObjValD "audit"
+    let referenceHash := Sha256.hex (← IO.FS.readBinFile (.mk references))
+    require (audit.getObjValD "accepted" == toJson true &&
+      audit.getObjValD "referencesSha256" == toJson referenceHash) "unverified parent or changed references"
+    let parent ← IO.ofExcept (audit.getObjValAs? DB.PageMap.Head "head")
+    require (parent.revision < snapshot.head.revision && (← SourceDelta.read? snapshot parent).isSome)
+      "publication must extend the accepted input"
+    let (documents,reads) ← originalDocuments snapshot
+    let topics ← freeze snapshot documents reads workspace references
+    require ((← DB.PageMap.pin database).head == snapshot.head) "source changed during inspection"
+    let prompts ← IO.ofExcept (prior.getObjValAs? (Array String) "followupPromptSha256")
+    IO.println (Json.mkObj [
+      ("followupPromptSha256",toJson prompts),("audit",Json.null),
+      ("storedOriginals",Json.mkObj [("head",toJson snapshot.head),("parent",toJson parent),
+        ("referencesSha256",toJson referenceHash),("topics",toJson topics)])]).compress
+    return
   if let ["terminal-ranges",trial,workspace,references,report] := args then
     let root := FilePath.mk trial
     let audit ← jsonFile (.mk report)
