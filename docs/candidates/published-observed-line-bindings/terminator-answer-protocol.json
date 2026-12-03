@@ -1,0 +1,171 @@
+{
+  "llvm": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+  "promptSha256s": [
+    "1c6b807d6fecb736b89c3270e019d09556e385ed18e256bac98a330f2e9a93c0",
+    "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+    "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+    "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147"
+  ],
+  "referencesSha256": "737b894736cb00828f3973bd481a734ac38bac41ef468f562c92afaa3c983b2f",
+  "model": "gpt-5.6-luna",
+  "effort": "xhigh",
+  "cli": "0.145.0",
+  "handoffChars": 120000,
+  "developmentReferenceCommit": "0a5c0435a6a6e2aef1f351092c087494809fdf9c",
+  "developmentReferenceRuntimeSha256": "43bcd32c83552ad0fc573620c3ffb85831031216f2c0a0eb80c8ceb8ba62eda7",
+  "requiredPerHookPercent": 98,
+  "hookDeadlineMs": 30000,
+  "observedInclusiveTokensLimitPerTurn": 5000000,
+  "candidateCommit": "fb12998ec34d01d63d27fce64bf422a50eb11d8a",
+  "candidateRuntimeSha256": "c3e059de887f0cd9f18e560bc55aabacc8e26dc5bcff10ccd1f05a91247755d1",
+  "answeringHarnessSha256": "4222fd474451cc328c2340a36f2770090d5c512c68d530da1ddfa3cfaee69ec0",
+  "hookProbeSha256": "5009d649da08ed333e187e10010784cd6a4c2a76340935f477a274b93f190344",
+  "nativeCliSha256": "1da3f4e0e96028b8a771814293c3033dafd1971f943f6c7e79b0897fe705f590",
+  "cliWrapperSha256": "134063e133f0b4244fa3b251acf973d4fe4b4aeeacbdc135211bf480f59f1477",
+  "answerRepetitions": 2,
+  "firstArmOrder": [
+    "candidate",
+    "fresh",
+    "developmentReference"
+  ],
+  "cells": [
+    {
+      "repetition": 1,
+      "stage": 1,
+      "topic": 1,
+      "round": 1,
+      "order": [
+        "candidate",
+        "fresh",
+        "developmentReference"
+      ]
+    },
+    {
+      "repetition": 1,
+      "stage": 2,
+      "topic": 2,
+      "round": 1,
+      "order": [
+        "fresh",
+        "developmentReference",
+        "candidate"
+      ]
+    },
+    {
+      "repetition": 1,
+      "stage": 3,
+      "topic": 3,
+      "round": 1,
+      "order": [
+        "developmentReference",
+        "candidate",
+        "fresh"
+      ]
+    },
+    {
+      "repetition": 1,
+      "stage": 4,
+      "topic": 1,
+      "round": 2,
+      "order": [
+        "candidate",
+        "fresh",
+        "developmentReference"
+      ]
+    },
+    {
+      "repetition": 1,
+      "stage": 5,
+      "topic": 2,
+      "round": 2,
+      "order": [
+        "fresh",
+        "developmentReference",
+        "candidate"
+      ]
+    },
+    {
+      "repetition": 1,
+      "stage": 6,
+      "topic": 3,
+      "round": 2,
+      "order": [
+        "developmentReference",
+        "candidate",
+        "fresh"
+      ]
+    },
+    {
+      "repetition": 2,
+      "stage": 1,
+      "topic": 1,
+      "round": 1,
+      "order": [
+        "developmentReference",
+        "fresh",
+        "candidate"
+      ]
+    },
+    {
+      "repetition": 2,
+      "stage": 2,
+      "topic": 2,
+      "round": 1,
+      "order": [
+        "candidate",
+        "developmentReference",
+        "fresh"
+      ]
+    },
+    {
+      "repetition": 2,
+      "stage": 3,
+      "topic": 3,
+      "round": 1,
+      "order": [
+        "fresh",
+        "candidate",
+        "developmentReference"
+      ]
+    },
+    {
+      "repetition": 2,
+      "stage": 4,
+      "topic": 1,
+      "round": 2,
+      "order": [
+        "developmentReference",
+        "fresh",
+        "candidate"
+      ]
+    },
+    {
+      "repetition": 2,
+      "stage": 5,
+      "topic": 2,
+      "round": 2,
+      "order": [
+        "candidate",
+        "developmentReference",
+        "fresh"
+      ]
+    },
+    {
+      "repetition": 2,
+      "stage": 6,
+      "topic": 3,
+      "round": 2,
+      "order": [
+        "fresh",
+        "candidate",
+        "developmentReference"
+      ]
+    }
+  ],
+  "sourcePolicy": "new empty-DB seed with the candidate runtime; freeze source before viewing delivery; both memory arms receive verified copies of the same publication and private history per cell; per-repetition lineage advances from the candidate arm after durable publication",
+  "freshPolicy": "same prompt, clean source checkout, model, effort, and controller; no active memory hooks",
+  "initialPacketPolicy": "full candidate gate before model dispatch and verify the actual first prompt packet against the warmed preflight",
+  "tokenPolicy": "inclusive input plus output, cached input already counted; retain failed attempts and unknown final counts; seed costs separate",
+  "qualityPolicy": "blind per-cell review against pinned LLVM source, fixed before obtaining trial answers",
+  "adoption": "pending actual matched answering evidence"
+}
