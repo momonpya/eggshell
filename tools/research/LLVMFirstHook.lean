@@ -45,6 +45,9 @@ private def checkedTrace (root : FilePath) (session : String) (reply : Json)
     let trace ← if ← window.pathExists then
       pure (trace.setObjVal! "sourcePublications" ((← readStage "window-evidence").getObjValD "publications"))
       else pure trace
+    let trace ← if ← (entry.path / "publication-readiness.json").pathExists then
+      pure (trace.setObjVal! "publicationReadiness" (← readStage "publication-readiness"))
+      else pure trace
     traces := traces.push trace
   let #[trace] := traces | throw (IO.userError "expected one native search receipt")
   return trace
@@ -352,6 +355,7 @@ private structure MixedCampaign where
 private structure WriteBurst where
   simultaneous : Nat
   gapMs : Nat
+  probeTransition : Bool := false
 
 private def writeBurstSample (i : Nat) : String × String × List String × String :=
   let suffix := toString (i+1)
@@ -620,14 +624,28 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
       let started ← IO.monoMsNow
       let some command ← MiniLM.command installation | throw (IO.userError "missing shared numerical provider")
       let target : Plugin.IndexTarget := ⟨DB.Sidecar.Owner.ofSnapshot closed,command,.database⟩
-      let prepared ← waitForView db (started+30000) fun latest => do
-        let some rows ← ObservedOperationCache.openAt? latest .database | return false
-        if rows.manifest.pending != 0 then return false
-        if ← Build.required latest .database then return false
-        return !(← Warm.required target latest)
+      let pending ← Warm.required target closed
+      let preparation ← IO.asTask (do
+        let ready ← waitForView db (started+30000) fun latest => do
+          let some rows ← ObservedOperationCache.openAt? latest .database | return false
+          if rows.manifest.pending != 0 then return false
+          if ← Build.required latest .database then return false
+          return !(← Warm.required target latest)
+        return (ready,(← IO.monoMsNow)-started)) .dedicated
+      if writeBurst.any (·.probeTransition) then
+        let probes ← writers.mapM fun writer => IO.asTask
+          (readNewOriginal exe installation db writer privateDir "transition") .dedicated
+        let reports ← probes.mapM fun probe => do
+          match ← IO.wait probe with
+          | .ok row => pure row
+          | .error err => pure (Json.mkObj [("error",toJson err.toString)])
+        IO.FS.writeFile (root / "transition.json") (Json.mkObj [
+          ("head",toJson closed.head),("pendingAtLaunch",toJson pending),("replies",toJson reports)]).compress
+        shutdownChats process
+      let (prepared,elapsedMs) ← IO.ofExcept (← IO.wait preparation)
       let report := Json.mkObj [
         ("closedHead",toJson closed.head),("readyHead",toJson (prepared.map (·.head))),
-        ("elapsedMs",toJson ((← IO.monoMsNow)-started))]
+        ("elapsedMs",toJson elapsedMs)]
       IO.FS.writeFile (root / "post-close.json") report.compress
       pure report
     let visibleWrites ← writers.zipIdx.mapM fun (writer,index) => do
@@ -803,13 +821,14 @@ def main (args : List String) : IO Unit := do
     return ← sustained trial workspace manifest installation digest count other repeats output
   if let ["inspect-shared-write-burst",trial,installation,digest,output,count] := args then
     return ← inspectWriteBurst trial installation digest output count
-  if let ["stored-shared-write-burst",trial,workspace,manifest,installation,digest,count,writers,gap,output] := args then
-    let some simultaneous := writers.toNat? | throw (IO.userError "invalid simultaneous writer count")
-    let some gapMs := gap.toNat? | throw (IO.userError "invalid second group offset")
-    require (!interrupted && paraphrases.isNone && 1 < simultaneous && gapMs < 30000 && 0 < gapMs)
-      "shared write bursts need two competing groups and the frozen original prompts"
-    return ← burst trial workspace manifest installation digest count output false true true true none 0 none
-      (some ⟨simultaneous,gapMs⟩)
+  if let [mode,trial,workspace,manifest,installation,digest,count,writers,gap,output] := args then
+    if mode == "stored-shared-write-burst" || mode == "stored-shared-write-transition" then
+      let some simultaneous := writers.toNat? | throw (IO.userError "invalid simultaneous writer count")
+      let some gapMs := gap.toNat? | throw (IO.userError "invalid second group offset")
+      require (!interrupted && paraphrases.isNone && 1 < simultaneous && gapMs < 30000 && 0 < gapMs)
+        "shared write bursts need two competing groups and the frozen original prompts"
+      return ← burst trial workspace manifest installation digest count output false true true true none 0 none
+        (some ⟨simultaneous,gapMs,mode == "stored-shared-write-transition"⟩)
   if let [mode,trial,workspace,manifest,installation,digest,count,output] := args then
     if mode == "burst" || mode == "burst-resident" || mode == "stored-burst" || mode == "stored-mixed" then
       let mixed := mode == "stored-mixed"

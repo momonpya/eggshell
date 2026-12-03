@@ -29,6 +29,8 @@ run_meta do
       ``Eggshell.Deadline.never_extends,
       ``Eggshell.Deadline.reserves_delivery, ``Eggshell.Deadline.reserves_minimum,
       ``Eggshell.Deadline.expired_stays_expired,
+      ``Eggshell.Plugin.PublicationReadiness.wait_limit_is_bounded,
+      ``Eggshell.Plugin.PublicationReadiness.wait_limit_reserves_nomination,
       ``Eggshell.SourceEvidence.matched_status_has_checked_dependencies,
       ``Eggshell.SourceEvidence.external_status_never_matches,
       ``Eggshell.Plugin.DemandMemo.requested_record_rejects_another_request,

@@ -943,6 +943,8 @@ structure SourceContext where
   handoffBytes : Option Nat := none
   /-- Scheduling only: complete checked nominations are not a delivered body. -/
   onSemanticReady : IO Unit := pure ()
+  /-- Readiness is checked against the same source snapshots used for delivery. -/
+  awaitPrepared : List DB.PageMap.Snapshot → IO Unit := fun _ => pure ()
   /-- True while the search worker's parent owns a bounded, unextended response window. -/
   supervisedNomination : IO Bool := pure false
   focusSupervisor : Option FocusSupervisor := none
@@ -10210,6 +10212,7 @@ def automaticHandoff (selection : Config.Selection) (current : String)
   if selection.read.isEmpty then return none
   let paths := selection.read.map (·.path)
   let snapshots ← paths.mapM DB.PageMap.open?
+  for context in sourceContext do context.awaitPrepared (snapshots.filterMap id)
   let synaptic ← (snapshots.filterMap id).toArray.mapM Synapses.Recommend.prepare
   let agreementMode ← IO.getEnv "EGGSHELL_WORK_AGREEMENT"
   let alternatives ← IO.getEnv "EGGSHELL_ALTERNATIVE_ENTRIES"

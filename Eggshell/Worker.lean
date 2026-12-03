@@ -5,6 +5,7 @@ public import Eggshell.Warm
 public import Std.Sync.Mutex
 public import Eggshell.WorkerLifetime
 public import Eggshell.PublicationClient
+public import Eggshell.PublicationReadiness
 
 @[expose] public section
 
@@ -517,7 +518,8 @@ theorem read_only_turn_has_no_save_checkpoint (files : SessionFiles) (pending : 
   simp [queueWritableCheckpoint, readOnly]
 
 def search (request : Search) (onSemanticReady : IO Unit := pure ())
-    (supervisedNomination : IO Bool := pure false) (focusSupervisor : Option FocusSupervisor := none) : IO (Option Handoff) := do
+    (supervisedNomination : IO Bool := pure false) (focusSupervisor : Option FocusSupervisor := none)
+    (nominationDeadline : Nat := 0) : IO (Option Handoff) := do
   let files ← sessionFiles request.pending.sessionId
   -- Metadata is atomically published by the manager. A search may read it but
   -- must not quarantine or rewrite control state outside the manager's lock.
@@ -555,6 +557,10 @@ def search (request : Search) (onSemanticReady : IO Unit := pure ())
         let snapshot := pending.filter (·.turnId == request.pending.turnId)
         staged := staged ++ (← IO.ofExcept (stagedGraphValues (snapshot.getD request.pending)))
       staged := staged.eraseDups
+      let awaitPrepared := fun sources => do
+        let some command := selection.semanticMatcher | return
+        unless !request.enforce && request.evidence.isNone && request.work == request.pending.prompt do return
+        PublicationReadiness.await command nominationDeadline request.receipt sources
       automaticHandoff selection request.work
         (current.state.deliveryClaims pending.turnId (← IO.monoMsNow))
         request.enforce request.evidence staged (!current.state.afterCompaction)
@@ -566,7 +572,7 @@ def search (request : Search) (onSemanticReady : IO Unit := pure ())
           targets := SourceEvidence.workTargets? (System.FilePath.mk request.pending.cwd) request.work
           native := request.enforce || request.evidence.isSome
           receipt := request.receipt
-          onSemanticReady, supervisedNomination, focusSupervisor
+          onSemanticReady, awaitPrepared, supervisedNomination, focusSupervisor
           onDependencies := fun sources =>
             queueWritableCheckpoint files
               {request.pending with tools := [], sources := sources, inFlight := [], finalMessage := none, closed := false} })
@@ -650,7 +656,7 @@ def run (role : String) : IO UInt32 := do
         let focus : FocusSupervisor := {
           beginSearch := fun endMs => send (.focus request.identity endMs)
           endSearch := send (.focused request.identity) }
-        pure (toJson (SearchFrame.reply request.identity (← search request ready supervised (some focus))))
+        pure (toJson (SearchFrame.reply request.identity (← search request ready supervised (some focus) cutoff)))
       else if role == "save" then
         let session ← IO.ofExcept (json.getObjValAs? String "session")
         let path := System.FilePath.mk (← IO.ofExcept (json.getObjValAs? String "path"))
