@@ -1285,10 +1285,18 @@ private def storedTurnPairs (trial workspace manifest prefixPath digest output :
           let body := context reply
           let (coverage,visible,_) ← streamCoverage (.mk workspace) snapshot topic documents reads earlier[i]! body
           earlier := earlier.modify i (·.push body)
+          let printed := (sharedSpellings body).map fun row => (row.file,row.number,row.code,row.origins)
+          let raw := ((body.splitOn "\nWORK GRAPH ").drop 1).map fun graph =>
+            (graph.splitOn "\nEND WORK GRAPH").head!
+          let checkedSources := Eggshell.Plugin.FinalAdvisoryLayout.compactStatuses
+            ((body.splitOn "EGGSHELL PRIOR WORK\n").head!)
           results := results.push (Json.mkObj [
             ("lane",toJson i),("round",toJson round),("topic",topic.getObjValD "topic"),
             ("semantic",trace.getObjValD "semantic"),("elapsedMs",toJson ms),
             ("coverage",coverage),("visibleCoverage",visible),("bodyBytes",toJson body.utf8ByteSize),
+            ("sharedRowsSha256",toJson (Sha256.hex (toJson printed).compress.toUTF8)),
+            ("workGraphsSha256",toJson (Sha256.hex (toJson raw).compress.toUTF8)),
+            ("freshnessSha256",toJson (Sha256.hex checkedSources.toUTF8)),
             ("bodySha256",toJson (Sha256.hex body.toUTF8))])
       require ((← DB.PageMap.pin db).head == snapshot.head) "read-only wave altered the original publication"
       require ((← residentModel endpoint) == pid) "encoder changed during the measured turns"

@@ -1,0 +1,489 @@
+{
+  "source": {
+    "identity": "ccf95d122efbf654cb1c5cc90e8e5951c5ecd05115c4c492f3908c3217e4172f",
+    "revision": 145,
+    "root": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+    "headFileSha256": "2afc9906c045433516371a4326b40e8ba69cc5998cc7042d17b9fd47ba91392a",
+    "llvmCommit": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+    "manifestSha256": "1f3a17944086d8a24a0867ac065a454ec767260db9b06a3a2600036e4b132bd9"
+  },
+  "runtimeSha256": "190b4dc0dab797c18f3e855d0797f241750e9a86ed648bf9a18e13b9a988b8ae",
+  "measuredHarnessSha256": "b2386de0ac48c0137062459c89bf957cc55f078338ad834015824d5c83e42594",
+  "paired": {
+    "flags": {
+      "shared": "EGGSHELL_STUDY_PER_TURN_EVIDENCE=1",
+      "treatment": "EGGSHELL_STUDY_COMPACT_FINAL_ADVISORY=1"
+    },
+    "questionSha256s": [
+      "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147"
+    ],
+    "concurrentChats": 3,
+    "turnsPerChat": 2,
+    "verifiedRealBodyDigestAndSizeCount": 24,
+    "sharedRowsAndWorkGraphsIdentical": true,
+    "canonicalSourceVerdictsIdentical": true,
+    "answeringModelCalls": 0,
+    "arms": [
+      {
+        "arm": "control-1",
+        "measurements": [
+          {
+            "lane": 0,
+            "round": 0,
+            "topic": 1,
+            "elapsedMs": 6961,
+            "semantic": "completed",
+            "delivered": 5,
+            "eligible": 5,
+            "bodyBytes": 99044,
+            "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+            "sharedRowsSha256": "8270166095520e3842230fb4077f86d7fef37ed5ad42661ea1c259bbd7a5abf1",
+            "workGraphsSha256": "4975665317041589621bc14b41b495c75d244dfbd166cf271f7446e435aafe6b"
+          },
+          {
+            "lane": 1,
+            "round": 0,
+            "topic": 2,
+            "elapsedMs": 7436,
+            "semantic": "completed",
+            "delivered": 7,
+            "eligible": 7,
+            "bodyBytes": 119911,
+            "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+            "sharedRowsSha256": "70a2425e9c7022ef176dc387d04506e3b43249a1020fdb4e707295227d7a2d44",
+            "workGraphsSha256": "1c065d98740430747dbfadb35900120f238ffad6aa381a3e9bd3e57fb5d2b4f5"
+          },
+          {
+            "lane": 2,
+            "round": 0,
+            "topic": 3,
+            "elapsedMs": 8250,
+            "semantic": "completed",
+            "delivered": 7,
+            "eligible": 7,
+            "bodyBytes": 119936,
+            "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+            "sharedRowsSha256": "a212e1b2d13f7eb78351275c8aa331555c742c0849700dc50e9813ac60c68ee4",
+            "workGraphsSha256": "ea9f6d3ada15b16615e3654240d9b4b16fc17d0e0323f0198eee2f2a3033468a"
+          },
+          {
+            "lane": 0,
+            "round": 1,
+            "topic": 2,
+            "elapsedMs": 6496,
+            "semantic": "completed",
+            "delivered": 7,
+            "eligible": 7,
+            "bodyBytes": 119911,
+            "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+            "sharedRowsSha256": "70a2425e9c7022ef176dc387d04506e3b43249a1020fdb4e707295227d7a2d44",
+            "workGraphsSha256": "1c065d98740430747dbfadb35900120f238ffad6aa381a3e9bd3e57fb5d2b4f5"
+          },
+          {
+            "lane": 1,
+            "round": 1,
+            "topic": 3,
+            "elapsedMs": 7260,
+            "semantic": "completed",
+            "delivered": 7,
+            "eligible": 7,
+            "bodyBytes": 119936,
+            "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+            "sharedRowsSha256": "a212e1b2d13f7eb78351275c8aa331555c742c0849700dc50e9813ac60c68ee4",
+            "workGraphsSha256": "ea9f6d3ada15b16615e3654240d9b4b16fc17d0e0323f0198eee2f2a3033468a"
+          },
+          {
+            "lane": 2,
+            "round": 1,
+            "topic": 1,
+            "elapsedMs": 6129,
+            "semantic": "completed",
+            "delivered": 5,
+            "eligible": 5,
+            "bodyBytes": 99044,
+            "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+            "sharedRowsSha256": "8270166095520e3842230fb4077f86d7fef37ed5ad42661ea1c259bbd7a5abf1",
+            "workGraphsSha256": "4975665317041589621bc14b41b495c75d244dfbd166cf271f7446e435aafe6b"
+          }
+        ]
+      },
+      {
+        "arm": "compact-1",
+        "measurements": [
+          {
+            "lane": 0,
+            "round": 0,
+            "topic": 1,
+            "elapsedMs": 7201,
+            "semantic": "completed",
+            "delivered": 5,
+            "eligible": 5,
+            "bodyBytes": 99044,
+            "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+            "sharedRowsSha256": "8270166095520e3842230fb4077f86d7fef37ed5ad42661ea1c259bbd7a5abf1",
+            "workGraphsSha256": "4975665317041589621bc14b41b495c75d244dfbd166cf271f7446e435aafe6b"
+          },
+          {
+            "lane": 1,
+            "round": 0,
+            "topic": 2,
+            "elapsedMs": 7349,
+            "semantic": "completed",
+            "delivered": 7,
+            "eligible": 7,
+            "bodyBytes": 117074,
+            "bodySha256": "332db60e4df6f0e0dc188b8bfac037654f009622de5b8129af2f50943b6e5c0c",
+            "sharedRowsSha256": "70a2425e9c7022ef176dc387d04506e3b43249a1020fdb4e707295227d7a2d44",
+            "workGraphsSha256": "1c065d98740430747dbfadb35900120f238ffad6aa381a3e9bd3e57fb5d2b4f5"
+          },
+          {
+            "lane": 2,
+            "round": 0,
+            "topic": 3,
+            "elapsedMs": 8241,
+            "semantic": "completed",
+            "delivered": 7,
+            "eligible": 7,
+            "bodyBytes": 116747,
+            "bodySha256": "f3e05a0105fdd2ce4a325a98452f520f3fec3e31e31e9b3b9282447704b91f9d",
+            "sharedRowsSha256": "a212e1b2d13f7eb78351275c8aa331555c742c0849700dc50e9813ac60c68ee4",
+            "workGraphsSha256": "ea9f6d3ada15b16615e3654240d9b4b16fc17d0e0323f0198eee2f2a3033468a"
+          },
+          {
+            "lane": 0,
+            "round": 1,
+            "topic": 2,
+            "elapsedMs": 6585,
+            "semantic": "completed",
+            "delivered": 7,
+            "eligible": 7,
+            "bodyBytes": 117074,
+            "bodySha256": "332db60e4df6f0e0dc188b8bfac037654f009622de5b8129af2f50943b6e5c0c",
+            "sharedRowsSha256": "70a2425e9c7022ef176dc387d04506e3b43249a1020fdb4e707295227d7a2d44",
+            "workGraphsSha256": "1c065d98740430747dbfadb35900120f238ffad6aa381a3e9bd3e57fb5d2b4f5"
+          },
+          {
+            "lane": 1,
+            "round": 1,
+            "topic": 3,
+            "elapsedMs": 7402,
+            "semantic": "completed",
+            "delivered": 7,
+            "eligible": 7,
+            "bodyBytes": 116747,
+            "bodySha256": "f3e05a0105fdd2ce4a325a98452f520f3fec3e31e31e9b3b9282447704b91f9d",
+            "sharedRowsSha256": "a212e1b2d13f7eb78351275c8aa331555c742c0849700dc50e9813ac60c68ee4",
+            "workGraphsSha256": "ea9f6d3ada15b16615e3654240d9b4b16fc17d0e0323f0198eee2f2a3033468a"
+          },
+          {
+            "lane": 2,
+            "round": 1,
+            "topic": 1,
+            "elapsedMs": 6195,
+            "semantic": "completed",
+            "delivered": 5,
+            "eligible": 5,
+            "bodyBytes": 99044,
+            "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+            "sharedRowsSha256": "8270166095520e3842230fb4077f86d7fef37ed5ad42661ea1c259bbd7a5abf1",
+            "workGraphsSha256": "4975665317041589621bc14b41b495c75d244dfbd166cf271f7446e435aafe6b"
+          }
+        ]
+      },
+      {
+        "arm": "compact-2",
+        "measurements": [
+          {
+            "lane": 0,
+            "round": 0,
+            "topic": 1,
+            "elapsedMs": 7138,
+            "semantic": "completed",
+            "delivered": 5,
+            "eligible": 5,
+            "bodyBytes": 99044,
+            "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+            "sharedRowsSha256": "8270166095520e3842230fb4077f86d7fef37ed5ad42661ea1c259bbd7a5abf1",
+            "workGraphsSha256": "4975665317041589621bc14b41b495c75d244dfbd166cf271f7446e435aafe6b"
+          },
+          {
+            "lane": 1,
+            "round": 0,
+            "topic": 2,
+            "elapsedMs": 7203,
+            "semantic": "completed",
+            "delivered": 7,
+            "eligible": 7,
+            "bodyBytes": 117074,
+            "bodySha256": "332db60e4df6f0e0dc188b8bfac037654f009622de5b8129af2f50943b6e5c0c",
+            "sharedRowsSha256": "70a2425e9c7022ef176dc387d04506e3b43249a1020fdb4e707295227d7a2d44",
+            "workGraphsSha256": "1c065d98740430747dbfadb35900120f238ffad6aa381a3e9bd3e57fb5d2b4f5"
+          },
+          {
+            "lane": 2,
+            "round": 0,
+            "topic": 3,
+            "elapsedMs": 8247,
+            "semantic": "completed",
+            "delivered": 7,
+            "eligible": 7,
+            "bodyBytes": 116747,
+            "bodySha256": "f3e05a0105fdd2ce4a325a98452f520f3fec3e31e31e9b3b9282447704b91f9d",
+            "sharedRowsSha256": "a212e1b2d13f7eb78351275c8aa331555c742c0849700dc50e9813ac60c68ee4",
+            "workGraphsSha256": "ea9f6d3ada15b16615e3654240d9b4b16fc17d0e0323f0198eee2f2a3033468a"
+          },
+          {
+            "lane": 0,
+            "round": 1,
+            "topic": 2,
+            "elapsedMs": 6365,
+            "semantic": "completed",
+            "delivered": 7,
+            "eligible": 7,
+            "bodyBytes": 117074,
+            "bodySha256": "332db60e4df6f0e0dc188b8bfac037654f009622de5b8129af2f50943b6e5c0c",
+            "sharedRowsSha256": "70a2425e9c7022ef176dc387d04506e3b43249a1020fdb4e707295227d7a2d44",
+            "workGraphsSha256": "1c065d98740430747dbfadb35900120f238ffad6aa381a3e9bd3e57fb5d2b4f5"
+          },
+          {
+            "lane": 1,
+            "round": 1,
+            "topic": 3,
+            "elapsedMs": 7231,
+            "semantic": "completed",
+            "delivered": 7,
+            "eligible": 7,
+            "bodyBytes": 116747,
+            "bodySha256": "f3e05a0105fdd2ce4a325a98452f520f3fec3e31e31e9b3b9282447704b91f9d",
+            "sharedRowsSha256": "a212e1b2d13f7eb78351275c8aa331555c742c0849700dc50e9813ac60c68ee4",
+            "workGraphsSha256": "ea9f6d3ada15b16615e3654240d9b4b16fc17d0e0323f0198eee2f2a3033468a"
+          },
+          {
+            "lane": 2,
+            "round": 1,
+            "topic": 1,
+            "elapsedMs": 6245,
+            "semantic": "completed",
+            "delivered": 5,
+            "eligible": 5,
+            "bodyBytes": 99044,
+            "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+            "sharedRowsSha256": "8270166095520e3842230fb4077f86d7fef37ed5ad42661ea1c259bbd7a5abf1",
+            "workGraphsSha256": "4975665317041589621bc14b41b495c75d244dfbd166cf271f7446e435aafe6b"
+          }
+        ]
+      },
+      {
+        "arm": "control-2",
+        "measurements": [
+          {
+            "lane": 0,
+            "round": 0,
+            "topic": 1,
+            "elapsedMs": 6974,
+            "semantic": "completed",
+            "delivered": 5,
+            "eligible": 5,
+            "bodyBytes": 99044,
+            "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+            "sharedRowsSha256": "8270166095520e3842230fb4077f86d7fef37ed5ad42661ea1c259bbd7a5abf1",
+            "workGraphsSha256": "4975665317041589621bc14b41b495c75d244dfbd166cf271f7446e435aafe6b"
+          },
+          {
+            "lane": 1,
+            "round": 0,
+            "topic": 2,
+            "elapsedMs": 7500,
+            "semantic": "completed",
+            "delivered": 7,
+            "eligible": 7,
+            "bodyBytes": 119911,
+            "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+            "sharedRowsSha256": "70a2425e9c7022ef176dc387d04506e3b43249a1020fdb4e707295227d7a2d44",
+            "workGraphsSha256": "1c065d98740430747dbfadb35900120f238ffad6aa381a3e9bd3e57fb5d2b4f5"
+          },
+          {
+            "lane": 2,
+            "round": 0,
+            "topic": 3,
+            "elapsedMs": 8269,
+            "semantic": "completed",
+            "delivered": 7,
+            "eligible": 7,
+            "bodyBytes": 119936,
+            "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+            "sharedRowsSha256": "a212e1b2d13f7eb78351275c8aa331555c742c0849700dc50e9813ac60c68ee4",
+            "workGraphsSha256": "ea9f6d3ada15b16615e3654240d9b4b16fc17d0e0323f0198eee2f2a3033468a"
+          },
+          {
+            "lane": 0,
+            "round": 1,
+            "topic": 2,
+            "elapsedMs": 6546,
+            "semantic": "completed",
+            "delivered": 7,
+            "eligible": 7,
+            "bodyBytes": 119911,
+            "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+            "sharedRowsSha256": "70a2425e9c7022ef176dc387d04506e3b43249a1020fdb4e707295227d7a2d44",
+            "workGraphsSha256": "1c065d98740430747dbfadb35900120f238ffad6aa381a3e9bd3e57fb5d2b4f5"
+          },
+          {
+            "lane": 1,
+            "round": 1,
+            "topic": 3,
+            "elapsedMs": 7169,
+            "semantic": "completed",
+            "delivered": 7,
+            "eligible": 7,
+            "bodyBytes": 119936,
+            "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+            "sharedRowsSha256": "a212e1b2d13f7eb78351275c8aa331555c742c0849700dc50e9813ac60c68ee4",
+            "workGraphsSha256": "ea9f6d3ada15b16615e3654240d9b4b16fc17d0e0323f0198eee2f2a3033468a"
+          },
+          {
+            "lane": 2,
+            "round": 1,
+            "topic": 1,
+            "elapsedMs": 6140,
+            "semantic": "completed",
+            "delivered": 5,
+            "eligible": 5,
+            "bodyBytes": 99044,
+            "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+            "sharedRowsSha256": "8270166095520e3842230fb4077f86d7fef37ed5ad42661ea1c259bbd7a5abf1",
+            "workGraphsSha256": "4975665317041589621bc14b41b495c75d244dfbd166cf271f7446e435aafe6b"
+          }
+        ]
+      }
+    ],
+    "sourceVerdictVerification": "Decoded actual stdout rechecked with the Lean verdict normalizer after preserving the complete footer. The runtime was unchanged."
+  },
+  "concurrentTraffic": {
+    "runtimeSha256": "190b4dc0dab797c18f3e855d0797f241750e9a86ed648bf9a18e13b9a988b8ae",
+    "rounds": 12,
+    "roundMs": 8000,
+    "elapsedMs": 96597,
+    "writes": {
+      "planned": 72,
+      "total": 72,
+      "durable": 72,
+      "ready": 72,
+      "misrouted": 0,
+      "preparingMax": 4,
+      "durableToReadyMs": {
+        "min": 537,
+        "p50": 1127,
+        "p95": 4716,
+        "p99": 5366,
+        "max": 5366
+      },
+      "finalReadyAfterFinalDurableMs": 1051
+    },
+    "hooks": {
+      "total": 24,
+      "semanticCompleted": 24,
+      "within30s": 24,
+      "durationsMs": {
+        "min": 433,
+        "p50": 8149,
+        "p95": 12142,
+        "p99": 13081,
+        "max": 13081
+      },
+      "foreignVisible": 0,
+      "frozen": {
+        "all": {
+          "questions": 10,
+          "delivered": 64,
+          "eligible": 64,
+          "eachMet": true
+        },
+        "fresh": {
+          "questions": 3,
+          "delivered": 19,
+          "eligible": 19,
+          "eachMet": true
+        },
+        "continued": {
+          "questions": 7,
+          "delivered": 45,
+          "eligible": 45,
+          "eachMet": true
+        },
+        "resumed": {
+          "questions": 2,
+          "delivered": 12,
+          "eligible": 12,
+          "eachMet": true
+        },
+        "compacted": {
+          "questions": 2,
+          "delivered": 14,
+          "eligible": 14,
+          "eachMet": true
+        }
+      },
+      "recentRows": {
+        "queries": 14,
+        "presentInReceiptCut": 14,
+        "verified": 28
+      },
+      "bodySha256": [
+        "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+        "332db60e4df6f0e0dc188b8bfac037654f009622de5b8129af2f50943b6e5c0c",
+        "f3e05a0105fdd2ce4a325a98452f520f3fec3e31e31e9b3b9282447704b91f9d",
+        "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+        "332db60e4df6f0e0dc188b8bfac037654f009622de5b8129af2f50943b6e5c0c",
+        "f3e05a0105fdd2ce4a325a98452f520f3fec3e31e31e9b3b9282447704b91f9d",
+        "deed1c3bbc4b04457d3cc53090fcd77098355d140e02f331d948757848e8e1d9",
+        "90358756f4cc1e5250e51ea39a1f830e8ba804d3bcd63e12527aa090a17c74b7",
+        "09487551b3633551cb62e1e2a233138e03b14d0c1ea7d9717d94add609f16a92",
+        "c396d3ec040c7889ba069f5595ee633af23d73cf11d6f74e044450efb9d03292",
+        "7267fedb59d7fbbf61c30b05c60a23ab99c863608cefb6f6a21d730ec9ae3269",
+        "fe93fcbe5eb7fef6200bc607aa17cea8e99e21156e872fa9b50ee5e94f6e95d3",
+        "f3e05a0105fdd2ce4a325a98452f520f3fec3e31e31e9b3b9282447704b91f9d",
+        "6f863ec48bc904d700cca1a441b9d7ef46507ec999b6090f2f0abd7a6d280a54",
+        "c0f6dccf38a65c65fa9be78deac91b0426649c3cffa16293215a8c3f5ca9d709",
+        "acd8edf5f9550ba08331852cb38f1aceafff8db0ac356203c1944c9bb25cbf7e",
+        "07349f7fd4cb3e5bdf9b10e1ea294f3106af4735cb5b351dae12beb627b56c70",
+        "366dc35e2bd089fde371aad46c17efcd4ecb7075a89f0b96125fccae23c4ea00",
+        "0ae7fc20a6bd7e3216a1c15bb26935440b04a4433154e4731f52256294584314",
+        "485c010b6d72f41d370e1f560e75dbaabfd206d7a3f6ff1882d1b2382752aefb",
+        "4817cc51fd7f03a394da9ae761cd65e13962704334700fa32e4289b51ac19f05",
+        "86ddac5da211af5a4a795ec8bf48d8b261bec29aac873f9a282c3260e96a7e67",
+        "cb98f784606f18ffecd6a36d00f5fc7d6c178f13c42e7e204c4fa2bc684cae46",
+        "026e02c666941f6c34ec640e548949a1a0ba5daca2c8d05e0aef764b51a176a5"
+      ]
+    },
+    "hosts": 1,
+    "realProjects": 1,
+    "syntheticProjects": 1,
+    "writers": 6,
+    "readers": 4,
+    "answeringModelCalls": 0
+  },
+  "resources": {
+    "paired": {
+      "peakKiB": 2106496,
+      "maxPressure": 1,
+      "reason": "",
+      "code": 0,
+      "signal": null
+    },
+    "concurrentTraffic": {
+      "peakKiB": 3209088,
+      "maxPressure": 1,
+      "reason": "",
+      "code": 0,
+      "signal": null
+    }
+  },
+  "adoption": {
+    "productionComparison": false,
+    "totalTokensMeasured": false,
+    "answerQualityMeasured": false
+  }
+}
