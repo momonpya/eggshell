@@ -15,7 +15,7 @@ private def readJson (p : FilePath) : IO Json := do IO.ofExcept (Json.parse (←
 
 private def checkedTrace (root : FilePath) (session : String) (reply : Json)
     (database : Option String := none) (turn : String := "first") (allowUnprepared := false)
-    (recordFailure := false) (keyedSources : List String := []) : IO Json := do
+    (recordFailure := false) (keyedSources : List String := []) (stages : List String := []) : IO Json := do
   let mut traces := #[]
   for entry in ← (root / "receipts").readDir do
     let readStage := fun (name : String) => do return (← readJson (entry.path / (name ++ ".json"))).getObjValD "data"
@@ -64,6 +64,10 @@ private def checkedTrace (root : FilePath) (session : String) (reply : Json)
         let delta ← readOptional ("keyed-source-delta-" ++ source)
         return Json.mkObj [("database",toJson source),("readView",view),("publicationDelta",delta)]
       pure (trace.setObjVal! "keyedViews" (toJson views))
+    let trace ← stages.foldlM (fun trace stage => do
+      if ← (entry.path / (stage ++ ".json")).pathExists then
+        pure (trace.setObjVal! stage (← readStage stage))
+      else pure trace) trace
     traces := traces.push trace
   let #[trace] := traces | throw (IO.userError "expected one native search receipt")
   return trace
@@ -1231,6 +1235,15 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
     return endpoint
   Plugin.Daemon.awaitStopped endpoint
 
+private def recordedProbe (run : FilePath) (number : Nat) : IO (Plugin.ToolEvent × Occurrence) := do
+  let call ← readJson (run / s!"writer-{(number-1)%6}" / s!"observation-{number}" / "PostToolUse.input.json")
+  let text := fun name => IO.ofExcept (call.getObjValAs? String name)
+  let tool : Plugin.ToolEvent := {
+    name := ← text "tool_name", useId := ← text "tool_use_id",
+    input := (call.getObjValD "tool_input").compress, response := (call.getObjValD "tool_response").compress }
+  let occurrence : Occurrence := ⟨← text "session_id",← text "turn_id",tool.useId⟩
+  return (tool,occurrence)
+
 /-- Verify that the original was present in the queried cut and absent from
 the exact prepared cut supplied by the provider. A sampling timestamp alone
 does not establish absence from a publication. -/
@@ -1257,12 +1270,7 @@ private def auditDurableCuts (trial run : FilePath) : IO Unit := do
       throw (IO.userError "requested probe head is unavailable")
     let some change ← SourceDelta.read? requested.snapshot basis |
       throw (IO.userError "unverified probe lineage")
-    let call ← readJson (run / s!"writer-{(number-1)%6}" / s!"observation-{number}" / "PostToolUse.input.json")
-    let text := fun name => IO.ofExcept (call.getObjValAs? String name)
-    let tool : Plugin.ToolEvent := {
-      name := ← text "tool_name", useId := ← text "tool_use_id",
-      input := (call.getObjValD "tool_input").compress, response := (call.getObjValD "tool_response").compress }
-    let occurrence : Occurrence := ⟨← text "session_id",← text "turn_id",tool.useId⟩
+    let (tool,occurrence) ← recordedProbe run number
     let work := Plugin.canonicalToolWork tool
     let reader ← Persistence.Store.NodeReader.new requested.snapshot
     let mut originals := #[]
@@ -1275,6 +1283,67 @@ private def auditDurableCuts (trial run : FilePath) : IO Unit := do
       ("source",toJson cut.revision),("newOwners",toJson originals),
       ("rows",request.getObjValD "coverage" |>.getObjValD "verifiedRows")])
   IO.println (toJson checked).compress
+
+/-- Attribute exact emitted bytes and construct a diagnostic projection from
+unchanged whole frames for the named file. Grounded tool excerpts outside
+these frames are counted separately, regardless of their content. -/
+private def sharedPacketLoad (body path : String) : IO (Nat × String) := do
+  let wrapper := CanonicalSource.Packet.wrapper
+  let footer := CanonicalSource.Packet.footer
+  let mut shared := 0
+  let mut retained := #[]
+  for block in (body.splitOn wrapper).drop 1 do
+    let [inside,_] := block.splitOn footer | throw (IO.userError "ambiguous shared source block")
+    shared := shared + wrapper.utf8ByteSize + inside.utf8ByteSize + footer.utf8ByteSize
+    let frames := inside.splitOn "END SOURCE\n"
+    require (frames.getLast? == some "") "incomplete source frame"
+    for frame in frames.dropLast do
+      let header := (frame.splitOn "\n").head!.dropPrefix? "SOURCE "
+      let some header := header | throw (IO.userError "missing source frame header")
+      let file ← IO.ofExcept (Json.parse header.toString >>= fromJson? (α := File))
+      require file.valid "invalid rendered file reference"
+      if file.relative == path then retained := retained.push (frame ++ "END SOURCE\n")
+  require (shared ≤ body.utf8ByteSize) "shared frames exceed published packet"
+  let projection := if retained.isEmpty then "" else wrapper ++ String.join retained.toList ++ footer
+  return (shared,projection)
+
+private def auditRecentPacketLoads (run : FilePath) : IO Unit := do
+  let mut measured := #[]
+  for cell in (← run.readDir).filter (·.fileName.startsWith "read-") do
+    let sample ← readJson (cell.path / "result.json")
+    let .ok number := sample.getObjValAs? Nat "observation" | continue
+    let path := continuousFile number
+    let turn ← IO.ofExcept (sample.getObjValAs? String "turn")
+    let session ← IO.ofExcept (sample.getObjValAs? String "session")
+    let request ← readJson (cell.path / "UserPromptSubmit.input.json")
+    let prompt ← IO.ofExcept (request.getObjValAs? String "prompt")
+    require (prompt.contains path) "named-file probe prompt differs"
+    let reply ← readJson (cell.path / "UserPromptSubmit.json")
+    let trace ← checkedTrace (run / "reader") session reply
+      (turn := turn) (stages := ["direct-work-evidence","original-query-postings"])
+    let body := context reply
+    require (sample.getObjValD "bodySha256" == toJson (Sha256.hex body.toUTF8))
+      "published body differs from original coverage audit"
+    let (shared,projection) ← sharedPacketLoad body path
+    let (tool,occurrence) ← recordedProbe run number
+    let original ← IO.ofExcept (Json.parse tool.response >>= (·.getObjValAs? String "output"))
+    let file : File := ⟨path,ObservedSourceImage.fingerprint original.toUTF8,original.utf8ByteSize⟩
+    let lines := textLines original
+    let spellings := sharedSpellings projection
+    let kept := #[2,3].filter fun number =>
+      lines[number-1]?.any fun line => spellings.any fun row =>
+        row.file == file && row.number == number && row.code == line.text &&
+          row.origins.any (fun (_,_,_,seen) => seen == occurrence)
+    let targeted := trace.getObjValD "direct-work-evidence"
+    measured := measured.push (Json.mkObj [
+      ("observation",toJson number),("bodySha256",sample.getObjValD "bodySha256"),
+      ("bodyBytes",toJson body.utf8ByteSize),("allSharedSourceBytes",toJson shared),
+      ("otherPacketBytes",toJson (body.utf8ByteSize-shared)),
+      ("namedFileProjectionBytes",toJson projection.utf8ByteSize),
+      ("namedFileProjectionLineNumbers",toJson kept),
+      ("publishedRequiredRows",(sample.getObjValD "coverage").getObjValD "verifiedRows"),
+      ("directStage",targeted),("queryPostings",trace.getObjValD "original-query-postings")])
+  IO.println (toJson measured).compress
 
 private def copyDirectory (source destination : FilePath) : IO Unit := do
   let options := if System.Platform.isOSX then #["-cR"] else #["-R"]
@@ -1366,6 +1435,8 @@ def main (args : List String) : IO Unit := do
     return ← continuous trial workspace manifest installation digest rounds gap output (probeDurable := true)
   if let ["audit-durable-probe-cuts",trial,output] := args then
     return ← auditDurableCuts (.mk trial) (.mk output)
+  if let ["audit-recent-packet-loads",output] := args then
+    return ← auditRecentPacketLoads (.mk output)
   if let [mode,trial,workspace,manifest,installation,digest,rounds,gap,output] := args then
     if mode == "stored-continuous-projects" || mode == "stored-continuous-projects-lifecycle" then
       require (!interrupted && paraphrases.isNone) "continuous projects require frozen original prompts"

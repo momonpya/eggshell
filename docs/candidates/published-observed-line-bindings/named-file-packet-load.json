@@ -1,0 +1,258 @@
+{
+  "workload": {
+    "runtimeSha256": "b847bdfb47fd68c9264a313e0d8d06b58a579681949faeb61b59eb8a2e8090e9",
+    "harnessSha256": "89aca8a253a2c34567a5ea468e51f06a84bf1341d3ce1b9a0e0a4a42607676cf",
+    "auditSha256": "d790c84222760e5cbe14a60365e64bde1493fa168298ba97150ad1be5a5f2b11",
+    "initialRevision": 145,
+    "initialRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+    "rounds": 10,
+    "roundMs": 5000,
+    "elapsedMs": 60109,
+    "writers": 6,
+    "readers": 4,
+    "scope": "single host, one LLVM DB, generated observations"
+  },
+  "guard": {
+    "peakKiB": 3308432,
+    "maxPressure": 1,
+    "reason": "",
+    "code": 0,
+    "signal": null
+  },
+  "traffic": {
+    "durable": 60,
+    "prepared": 60,
+    "completedSearch": 20,
+    "maxHookMs": 14100,
+    "frozenQuestions": {
+      "samples": 16,
+      "eligible": 100,
+      "inActualReply": 61,
+      "inCurrentOrEarlierReplies": 100
+    }
+  },
+  "probes": [
+    {
+      "observation": 12,
+      "bodySha256": "3044040487829fccde93d3ea9de660209acb027ab1f5c46b98eab6a6e378dcde",
+      "bodyBytes": 119684,
+      "allSharedSourceBytes": 77777,
+      "otherPacketBytes": 41907,
+      "namedFileProjectionBytes": 619,
+      "namedFileProjectionLineNumbers": [
+        2,
+        3
+      ],
+      "publishedRequiredRows": 2,
+      "queryPostings": {
+        "calls": 0,
+        "options": 2
+      },
+      "directStage": {
+        "activatedFiles": 0,
+        "chars": 619,
+        "directAlreadyInGraph": 0,
+        "directRows": 0,
+        "fitted": true,
+        "included": true,
+        "optionRows": 0,
+        "oversized": 0,
+        "publishedOptionIncluded": true,
+        "publishedOptionRows": 2,
+        "queries": 0,
+        "requestedFiles": 1,
+        "rows": 2,
+        "symbolRows": 0,
+        "termRows": 0,
+        "termSupplementIncluded": false,
+        "termsAlreadyInGraph": 0,
+        "termsComplete": true,
+        "timing": {
+          "controlProbeMs": 0,
+          "fitAndReconcileMs": 11,
+          "renderMs": 2980,
+          "reserveMs": 0,
+          "supportMs": 3,
+          "termsMs": 0
+        }
+      },
+      "publicationCut": {
+        "basis": 153,
+        "newOwners": [
+          1143
+        ],
+        "number": 12,
+        "rows": 2,
+        "source": 157
+      }
+    },
+    {
+      "observation": 28,
+      "bodySha256": "ffee15d8ee6a5808e33d9a699b27c70e90a93facfdf455cdeda32c83fce6ba89",
+      "bodyBytes": 119647,
+      "allSharedSourceBytes": 77349,
+      "otherPacketBytes": 42298,
+      "namedFileProjectionBytes": 618,
+      "namedFileProjectionLineNumbers": [
+        2,
+        3
+      ],
+      "publishedRequiredRows": 2,
+      "queryPostings": {
+        "calls": 0,
+        "options": 2
+      },
+      "directStage": {
+        "activatedFiles": 0,
+        "chars": 618,
+        "directAlreadyInGraph": 0,
+        "directRows": 0,
+        "fitted": true,
+        "included": true,
+        "optionRows": 0,
+        "oversized": 0,
+        "publishedOptionIncluded": true,
+        "publishedOptionRows": 2,
+        "queries": 0,
+        "requestedFiles": 1,
+        "rows": 2,
+        "symbolRows": 0,
+        "termRows": 0,
+        "termSupplementIncluded": false,
+        "termsAlreadyInGraph": 0,
+        "termsComplete": true,
+        "timing": {
+          "controlProbeMs": 0,
+          "fitAndReconcileMs": 7,
+          "renderMs": 2615,
+          "reserveMs": 0,
+          "supportMs": 4,
+          "termsMs": 0
+        }
+      },
+      "publicationCut": {
+        "basis": 168,
+        "newOwners": [
+          1271
+        ],
+        "number": 28,
+        "rows": 2,
+        "source": 175
+      }
+    },
+    {
+      "observation": 48,
+      "bodySha256": "7029e2f23adb3fee826bf56c22d6866a1fea9a714d17ac20f651b9c0da16f6e3",
+      "bodyBytes": 119670,
+      "allSharedSourceBytes": 69954,
+      "otherPacketBytes": 49716,
+      "namedFileProjectionBytes": 618,
+      "namedFileProjectionLineNumbers": [
+        2,
+        3
+      ],
+      "publishedRequiredRows": 2,
+      "queryPostings": {
+        "calls": 0,
+        "options": 2
+      },
+      "directStage": {
+        "activatedFiles": 0,
+        "chars": 618,
+        "directAlreadyInGraph": 0,
+        "directRows": 0,
+        "fitted": true,
+        "included": true,
+        "optionRows": 0,
+        "oversized": 0,
+        "publishedOptionIncluded": true,
+        "publishedOptionRows": 2,
+        "queries": 0,
+        "requestedFiles": 1,
+        "rows": 2,
+        "symbolRows": 0,
+        "termRows": 0,
+        "termSupplementIncluded": false,
+        "termsAlreadyInGraph": 0,
+        "termsComplete": true,
+        "timing": {
+          "controlProbeMs": 0,
+          "fitAndReconcileMs": 5,
+          "renderMs": 2874,
+          "reserveMs": 0,
+          "supportMs": 6,
+          "termsMs": 0
+        }
+      },
+      "publicationCut": {
+        "basis": 188,
+        "newOwners": [
+          1431
+        ],
+        "number": 48,
+        "rows": 2,
+        "source": 194
+      }
+    },
+    {
+      "observation": 60,
+      "bodySha256": "3d5c9ebd660d8fcea40429c2b04ca7d9c223bf967d922cb7b093041589963e30",
+      "bodyBytes": 119711,
+      "allSharedSourceBytes": 68739,
+      "otherPacketBytes": 50972,
+      "namedFileProjectionBytes": 618,
+      "namedFileProjectionLineNumbers": [
+        2,
+        3
+      ],
+      "publishedRequiredRows": 2,
+      "queryPostings": {
+        "calls": 0,
+        "options": 2
+      },
+      "directStage": {
+        "activatedFiles": 0,
+        "chars": 618,
+        "directAlreadyInGraph": 0,
+        "directRows": 0,
+        "fitted": true,
+        "included": true,
+        "optionRows": 0,
+        "oversized": 0,
+        "publishedOptionIncluded": true,
+        "publishedOptionRows": 2,
+        "queries": 0,
+        "requestedFiles": 1,
+        "rows": 2,
+        "symbolRows": 0,
+        "termRows": 0,
+        "termSupplementIncluded": false,
+        "termsAlreadyInGraph": 0,
+        "termsComplete": true,
+        "timing": {
+          "controlProbeMs": 0,
+          "fitAndReconcileMs": 5,
+          "renderMs": 2417,
+          "reserveMs": 0,
+          "supportMs": 5,
+          "termsMs": 0
+        }
+      },
+      "publicationCut": {
+        "basis": 201,
+        "newOwners": [
+          1527
+        ],
+        "number": 60,
+        "rows": 2,
+        "source": 208
+      }
+    }
+  ],
+  "audit": {
+    "projection": "Keep the exact shared original frames whose path the question names. Check line numbers, exact code, fingerprint and the saved tool occurrence.",
+    "preparation": "Check pinned source lineage and confirm the original observation in the requested publication is absent from the older numerical basis.",
+    "meaning": "The projection is an offline excerpt. Other packet bytes include original raw excerpts, graph, positions and provenance. This is neither a relevance label for those bytes nor a measured token saving.",
+    "answeringModelCalls": 0
+  }
+}
