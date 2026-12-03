@@ -114,12 +114,30 @@ def project (plan : Transport.Plan) : Array Projected :=
 theorem projected_sources_unchanged (projected : Projected) :
     projected.members.map (·.source) = projected.demand.sources := projected.sourcesExact
 
-def receipt (plan : Transport.Plan) (projected : Array Projected) (text : String) : Json :=
+def projectedKeys (projected : Array Projected) : Std.HashSet String :=
+  Std.HashSet.ofList (projected.toList.map (·.demand.key))
+
+theorem projectedKeys_exact (projected : Array Projected) (key : String) :
+    (projectedKeys projected).contains key = projected.any (·.demand.key == key) := by
+  rw [projectedKeys, Std.HashSet.contains_ofList, List.contains_map, ← Array.any_toList]
+  exact List.any_congr rfl (fun _ => BEq.comm)
+
+def receipt (plan : Transport.Plan) (projected : Array Projected) (text : String)
+    (indexedMembership : Bool := false) : Json :=
   let (receipt,shown) := plan.receiptWithPresentation text
+  let known : Option (Std.HashSet String) := if indexedMembership then some (projectedKeys projected) else none
   receipt.setObjVal! "bundles" (toJson ((demands plan).map fun demand =>
-    Json.mkObj [("identity",toJson demand.key), ("kind",toJson demand.kind),
+    let key := demand.key
+    let located := match known with
+      | some known => known.contains key
+      | none => projected.any (·.demand.key == demand.key)
+    Json.mkObj [("identity",toJson key), ("kind",toJson demand.kind),
       ("priority",toJson demand.priority), ("members",toJson demand.sources),
-      ("located",toJson (projected.any (·.demand.key == demand.key))),
+      ("located",toJson located),
       ("bodyDelivered",toJson (demand.sources.all fun source => covered source shown.ranges))]))
+
+theorem receipt_membership_exact (plan : Transport.Plan) (projected : Array Projected) (text : String) :
+    receipt plan projected text true = receipt plan projected text false := by
+  simp [receipt, projectedKeys_exact]
 
 end Eggshell.Synapses.Bundles
