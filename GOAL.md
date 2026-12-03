@@ -223,4 +223,6 @@ LLVMの監査を、凍結したDBのツール出力、指紋が一致する出�
 
 重い処理は一度に一つのguardで行い、実行中はそのsource/build入力を変更しない。DB・モデル・hot dataの処理に解釈実行のlean --runを使わず、native実行体を使う。metadata・filesystem・compiler・証明の制御はLeanから行ってよい。観測のtimeoutをprocessの終了と取り違えず、同じ実行handleを確認する。
 
+固定LLVM revision 60で題材3の欠落を再現した。必要な12行は既存の出版済み索引と原文キャッシュにあった。対照はキャッシュにあるだけで明示オプションの候補から外し、実本文では同じ出典を持つ3行だけが確認できた。候補はこの除外を外し、実本文と既送達行を使う既存の重複確認を通す。両順序12フックで、題材1と2の本文はバイト一致し、題材3は5/6→6/6件。各反復の合計は15/16→16/16件、候補最長9.070秒、意味検索は全件完了。古い実行体で開始した比較は除き、再ビルドした対照の実行体と本文のSHAを前回記録に一致させた。`eggshell` と `ContractAudit` は両実行体でビルド済み。これは固定seedの初回照会であり、回答モデルの両周の総トークンと品質、10人の常用、80人規模の運用は未検証。候補は隔離した。[比較と根拠の照合](https://github.com/momonpya/eggshell/blob/d89ceff9/docs/candidates/published-observed-line-bindings/published-query-source-record.json)
+
 全体の完了条件は未達。全要求の実証が揃うまでcompleteにしない。
