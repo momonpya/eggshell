@@ -1,4 +1,5 @@
 import Eggshell.ObservedSourceImage
+import Eggshell.ObservedOperationCache
 import tools.research.RequiredDelivery
 
 open Lean Eggshell Eggshell.Synapses Eggshell.Synapses.Extraction
@@ -122,5 +123,70 @@ def resolve (workspace : System.FilePath) (database : String)
           alternatives := alternatives.push witness.read.source
     result := {result with requirements := result.requirements.push ⟨item.name,alternatives⟩}
   return result
+
+structure DisplayedOriginals where
+  ranges : Array Range := #[]
+  bindings : Array Json := #[]
+
+/-- Check shared source frames against the numbered rows of their saved
+occurrences, including observations whose original output had no line
+numbers. Only complete frozen original intervals count. -/
+def displayedOriginals (source : DB.PageMap.Snapshot)
+    (frozen : RequiredDelivery.Frozen) (bindings : Array Json) (body : String)
+    (legacy : Option CanonicalSource.Registry := none) : IO (Option DisplayedOriginals) := do
+  let published ← ObservedOperationCache.openAt? source .database
+  let table ← match published with
+    | some prepared => pure (some prepared.index)
+    | none => ObservedLineIndex.openAt? source .database
+  let some table := table | return none
+  let spellings := sharedSpellings body
+  let mut owners : Std.HashMap String (Array CanonicalSource.StoredRow) := {}
+  let mut result : DisplayedOriginals := {}
+  for item in bindings do
+    let name ← IO.ofExcept (item.getObjValAs? String "name")
+    let file ← IO.ofExcept (item.getObjValAs? File "file")
+    let first ← IO.ofExcept (item.getObjValAs? Nat "referenceFirst")
+    let last ← IO.ofExcept (item.getObjValAs? Nat "referenceLast")
+    let read ← IO.ofExcept (item.getObjValAs? Read "read")
+    let bound := read.binding
+    unless first > 0 && first ≤ last && read.valid && bound.database == source.head.identity &&
+        frozen.units.any (fun unit => unit.names.contains name && unit.alternatives.contains read.source) do
+      continue
+    unless owners.contains bound.owner do
+      owners := owners.insert bound.owner (← ObservedLineIndex.readOwner table bound.database bound.owner)
+    let rows := owners.getD bound.owner #[]
+    let mut observed := 0
+    let mut canonical := 0
+    let mut shown := #[]
+    let mut ranges := #[]
+    let mut printedRanges := #[]
+    for number in [first:last+1] do
+      let key : CanonicalSource.Key := ⟨file,number⟩
+      if legacy.any (·.atoms.contains key) then canonical := canonical + 1
+      let some row := rows.find? (·.key == key) | continue
+      let accepted := row.origins.filter fun origin =>
+        origin.occurrence == read.occurrence && origin.binding.database == bound.database &&
+        origin.binding.owner == bound.owner && origin.binding.work == bound.work &&
+        bound.first ≤ origin.binding.first && origin.binding.limit ≤ bound.limit
+      if accepted.isEmpty then continue
+      observed := observed + 1
+      let extents := accepted.map fun origin =>
+        Range.mk read.source.subject (origin.binding.first+1) origin.binding.limit
+      ranges := ranges ++ extents
+      if spellings.any (fun spelling => spelling.file == file && spelling.number == number &&
+          spelling.code == row.code &&
+          spelling.origins.contains (bound.database,bound.owner,bound.work,read.occurrence)) then
+        shown := shown.push number
+        printedRanges := printedRanges ++ extents
+    let printed := shown.size == last-first+1 && covered read.source (compactRanges printedRanges)
+    if printed then
+      result := {result with ranges := result.ranges.push read.source}
+    result := {result with bindings := result.bindings.push (Json.mkObj [
+      ("name",toJson name),("owner",toJson bound.owner),("first",toJson first),
+      ("last",toJson last),("oldIndexRows",toJson (legacy.map fun _ => canonical)),
+      ("boundRows",toJson observed),("displayedSharedRows",toJson shown),
+      ("rawIntervalCovered",toJson (covered read.source (compactRanges ranges))),
+      ("displayedOriginalInterval",toJson printed)])}
+  return some result
 
 end Eggshell.Research.OriginalEvidence

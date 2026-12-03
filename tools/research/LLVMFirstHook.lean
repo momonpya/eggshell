@@ -132,14 +132,20 @@ private def loadEvidence (snapshot : DB.PageMap.Snapshot) : IO (Array Document �
     if let .ok rs := recordedRows snapshot.head.identity doc then reads := reads ++ rs
   return (documents,reads)
 
-private def coverageOf (topic : Json) (documents : Array Document) (base : Array Read) (body : String) : IO Json := do
+private def coverageOf (source : DB.PageMap.Snapshot) (topic : Json) (documents : Array Document)
+    (base : Array Read) (body : String) : IO Json := do
   let targets ← IO.ofExcept (topic.getObjValAs? RequiredDelivery.Frozen "items")
+  let bindings ← IO.ofExcept (topic.getObjValAs? (Array Json) "bindings")
   let mut reads := base
-  for binding in ← IO.ofExcept (topic.getObjValAs? (Array Json) "bindings") do
+  for binding in bindings do
     reads := reads.push (← IO.ofExcept (binding.getObjValAs? Read "read"))
   let shown := presented body documents reads
   let ranges := shown.ranges ++ (reads.filter (fun row => shown.coversBinding row.binding)).map (·.source)
-  return toJson (RequiredDelivery.assess targets ranges)
+  let present := RequiredDelivery.assess targets ranges
+  if present.delivered == present.eligible || body.isEmpty then return toJson present
+  let some displayed ← OriginalEvidence.displayedOriginals source targets bindings body |
+    return toJson present
+  return toJson (RequiredDelivery.assess targets (ranges ++ displayed.ranges))
 
 
 private def frozenAudit (frozen : Json) (interrupted : Bool) : IO Json := do
@@ -622,8 +628,9 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
           let identity := if mixed then none else warmReceipts.map (fun _ => snapshot.head.identity)
           let resumed := mixed && i == 0
           let trace ← checkedTrace privateDir session reply identity (if resumed then "after-prelude" else "first")
-          let covered ← coverageOf topic documents reads body
-          let visible ← if resumed then coverageOf topic documents reads (previous ++ "\n" ++ body) else pure covered
+          let covered ← coverageOf snapshot topic documents reads body
+          let visible ← if resumed then coverageOf snapshot topic documents reads (previous ++ "\n" ++ body)
+            else pure covered
           pure <| Json.mergeObj info (Json.mkObj [("elapsedMs",toJson ms),("semantic",trace.getObjValD "semantic"),
             ("warmRequests",trace.getObjValD "warmRequests"),("bytes",toJson body.utf8ByteSize),
             ("existingChat",toJson resumed),("visibleCoverage",visible),
@@ -898,28 +905,33 @@ private def streamReader (root privateDir : FilePath) (process : IO.Process.Spaw
   return reads
 
 private def streamReadResult (privateDir : FilePath) (documents : Array Document) (reads : Array Read)
-    (topics : Array Json) (current : DB.PageMap.Snapshot) (posts : Array StreamPost)
-    (timed : Std.HashMap Occurrence StreamWrite) (sample : StreamRead) (started : Nat) : IO Json := do
+    (topics : Array Json) (initial current : DB.PageMap.Snapshot) (posts : Array StreamPost)
+    (timed : Std.HashMap Occurrence StreamWrite) (earlier : String) (sample : StreamRead)
+    (started : Nat) : IO Json := do
   let trace ← checkedTrace privateDir sample.session sample.reply none sample.turn
   let body := context sample.reply
-  let coverage ← match sample.observation with
+  let (coverage, visibleCoverage) ← match sample.observation with
     | none => do
       let #[topic] := topics.filter (fun item => item.getObjValD "topic" == toJson sample.topic) |
         throw (IO.userError "missing or ambiguous frozen question")
-      coverageOf topic documents reads body
+      let coverage ← coverageOf initial topic documents reads body
+      let visible ← if earlier.isEmpty then pure coverage
+        else coverageOf initial topic documents reads (earlier ++ "\n" ++ body)
+      pure (coverage,visible)
     | some number => do
       let post := posts.find? (fun post => post.writer.tool.useId == s!"traffic-{number}")
       let stamp := post.bind fun post => timed[post.writer.occurrence]?
       let rows ← post.mapM (fun post => deliveredRows current post.writer body)
-      pure (Json.mkObj [("verifiedRows",toJson (rows.getD 0)),
+      let coverage := Json.mkObj [("verifiedRows",toJson (rows.getD 0)),
         ("durableBeforeHook",toJson (stamp.any (·.durable ≤ sample.start))),
-        ("readyBeforeHook",toJson (stamp.any (fun seen => seen.ready.any (·.1 ≤ sample.start))))])
+        ("readyBeforeHook",toJson (stamp.any (fun seen => seen.ready.any (·.1 ≤ sample.start))))]
+      pure (coverage,coverage)
   let result := Json.mkObj [("session",toJson sample.session),("turn",toJson sample.turn),
     ("topic",toJson sample.topic),("observation",toJson sample.observation),("existingChat",toJson sample.existing),
     ("startMs",toJson (sample.start-started)),("elapsedMs",toJson sample.elapsed),
     ("semantic",trace.getObjValD "semantic"),("sourcePublications",trace.getObjValD "sourcePublications"),
     ("transition",trace.getObjValD "publicationReadiness"),
-    ("bodySha256",toJson (Sha256.hex body.toUTF8)),("coverage",coverage)]
+    ("bodySha256",toJson (Sha256.hex body.toUTF8)),("coverage",coverage),("visibleCoverage",visibleCoverage)]
   IO.FS.writeFile (sample.cell / "body.txt") body
   IO.FS.writeFile (sample.cell / "result.json") result.compress
   return result
@@ -980,8 +992,12 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
       let current ← DB.PageMap.pin initial.directory
       let mut results := #[]
       for result in readResults do
+        let mut earlier := ""
         for sample in ← IO.ofExcept result do
-          results := results.push (← streamReadResult privateDir documents reads topics current submitted timed sample start)
+          if !sample.existing then earlier := ""
+          results := results.push
+            (← streamReadResult privateDir documents reads topics initial current submitted timed earlier sample start)
+          earlier := earlier ++ "\n" ++ context sample.reply
       let writes := submitted.map fun post =>
         let time := timed[post.writer.occurrence]?
         Json.mkObj [("plannedMs",toJson (post.planned-start)),("postMs",toJson (post.submitted-start)),
@@ -1031,13 +1047,14 @@ private def answeringView (trial cell db : FilePath) (head : DB.PageMap.Head) :
   return (replica,some localText)
 
 def main (args : List String) : IO Unit := do
-  if let ["audit-burst",trial,manifest,wave,count] := args then
+  if let [mode,trial,manifest,wave,count] := args then if mode == "audit-burst" || mode == "audit-stored-burst" then
     let some clients := count.toNat? | throw (IO.userError "invalid client count")
     require (0 < clients && clients ≤ 16) "invalid local wave size"
     let t := FilePath.mk trial
     let db := t / "work.egg"
     let snapshot ← DB.PageMap.pin db
-    let audit ← frozenAudit (← readJson (.mk manifest)) false
+    let frozen ← readJson (.mk manifest)
+    let audit ← if mode == "audit-stored-burst" then storedAudit frozen else frozenAudit frozen false
     require (audit.getObjValD "head" == toJson snapshot.head) "different source publication"
     checkWarm t db snapshot
     let (documents,reads) ← loadEvidence snapshot
@@ -1059,7 +1076,7 @@ def main (args : List String) : IO Unit := do
       let body ← IO.ofExcept ((reply.getObjValD "hookSpecificOutput").getObjValAs? String "additionalContext")
       rows := rows.push <| Json.mergeObj base (Json.mkObj [("stdout",toJson true),
         ("semantic",trace.getObjValD "semantic"),("warmRequests",trace.getObjValD "warmRequests"),
-        ("coverage",← coverageOf topic documents reads body),("bodySha256",toJson (Sha256.hex body.toUTF8))])
+        ("coverage",← coverageOf snapshot topic documents reads body),("bodySha256",toJson (Sha256.hex body.toUTF8))])
     require ((← DB.PageMap.pin db).head == snapshot.head) "source changed during review"
     IO.println (toJson rows).compress
     return
@@ -1170,7 +1187,7 @@ def main (args : List String) : IO Unit := do
   let body := (reply.getObjVal? "hookSpecificOutput" >>= (·.getObjValAs? String "additionalContext")).toOption.getD ""
   IO.FS.writeFile (cell / "body.txt") body
   let (documents,reads) ← loadEvidence snapshot
-  let coverage ← coverageOf topic documents reads body
+  let coverage ← coverageOf snapshot topic documents reads body
   if answerPreflight then
     require ((← DB.PageMap.pin probeDb).head == snapshot.head) "preflight changed the pinned input"
   require ((← DB.PageMap.pin db).head == snapshot.head) "read-only probe altered the publication"

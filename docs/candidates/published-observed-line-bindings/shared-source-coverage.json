@@ -1,0 +1,1319 @@
+{
+  "sourceRevision": 145,
+  "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+  "frozenManifestSha256": "1f3a17944086d8a24a0867ac065a454ec767260db9b06a3a2600036e4b132bd9",
+  "runtimeSha256": "700b40dea6395c1ce8d287326800f1d29982e08a23701292280e7ba74c1fe7dc",
+  "answeringModelCalls": 0,
+  "fixedReplay": [
+    {
+      "topic": 1,
+      "pastNewChats": 4,
+      "bodySha256": "73ee597f45c5ea94f99c17ca94bbad498c9479e6cc5c01b3c37f2a1aac067724",
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "hookMs": 8777,
+      "packetOnly": {
+        "delivered": 5,
+        "eligible": 5,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "verifiedCoverage": {
+        "delivered": 5,
+        "eligible": 5,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      }
+    },
+    {
+      "topic": 2,
+      "pastNewChats": 3,
+      "bodySha256": "d1fdb329fd0cc717ce687412e52ec89b57dd645a5d011d12f2ff6ecd20c42fcf",
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "hookMs": 8990,
+      "packetOnly": {
+        "delivered": 3,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "mode-before-parse-and-config"
+          ],
+          [
+            "clang-cl-pass-through-reparse"
+          ],
+          [
+            "dumpmachine-reports-toolchain-triple"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "verifiedCoverage": {
+        "delivered": 7,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      }
+    },
+    {
+      "topic": 3,
+      "pastNewChats": 2,
+      "bodySha256": "9cb6a19ab720fecd243ed3c706728b1798502569fb70c90208bd41b14a1f2be5",
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "hookMs": 9763,
+      "packetOnly": {
+        "delivered": 2,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "default-toolchain-selection"
+          ],
+          [
+            "syntax-only-compile-cutoff"
+          ],
+          [
+            "syntax-only-no-output-action"
+          ],
+          [
+            "frontend-job-construction"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "verifiedCoverage": {
+        "delivered": 7,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      }
+    }
+  ],
+  "spanChecks": [
+    {
+      "topic": 2,
+      "offeredUnion": 7,
+      "checkedOriginals": [
+        "clang-cl-pass-through-reparse",
+        "complete-hlsl-branch-scope",
+        "default-toolchain-selection",
+        "dumpmachine-reports-toolchain-triple",
+        "mode-before-parse-and-config",
+        "toolchain-cache-key",
+        "tracked-input-language"
+      ]
+    },
+    {
+      "topic": 3,
+      "offeredUnion": 4,
+      "checkedOriginals": [
+        "complete-hlsl-branch-scope",
+        "default-toolchain-selection",
+        "frontend-job-construction",
+        "syntax-only-compile-cutoff",
+        "syntax-only-no-output-action",
+        "toolchain-cache-key",
+        "trailing-language-warning"
+      ]
+    }
+  ],
+  "negativeControls": [
+    {
+      "variant": "locatorsOnly",
+      "coverage": [
+        {
+          "topic": 1,
+          "delivered": 4,
+          "eligible": 5
+        },
+        {
+          "topic": 2,
+          "delivered": 0,
+          "eligible": 7
+        },
+        {
+          "topic": 3,
+          "delivered": 0,
+          "eligible": 7
+        }
+      ]
+    },
+    {
+      "variant": "foreignOrigin",
+      "coverage": [
+        {
+          "topic": 1,
+          "delivered": 4,
+          "eligible": 5
+        },
+        {
+          "topic": 2,
+          "delivered": 0,
+          "eligible": 7
+        },
+        {
+          "topic": 3,
+          "delivered": 0,
+          "eligible": 7
+        }
+      ]
+    },
+    {
+      "variant": "changedCode",
+      "coverage": [
+        {
+          "topic": 1,
+          "delivered": 4,
+          "eligible": 5
+        },
+        {
+          "topic": 2,
+          "delivered": 0,
+          "eligible": 7
+        },
+        {
+          "topic": 3,
+          "delivered": 0,
+          "eligible": 7
+        }
+      ]
+    }
+  ],
+  "earlierNewChats": {
+    "replies": 9,
+    "previouslyReported": 33,
+    "verified": 55,
+    "required": 55
+  },
+  "replayGuard": {
+    "peakKiB": 1954192,
+    "maxPressure": 1,
+    "reason": "",
+    "code": 0,
+    "signal": null
+  },
+  "repeat": {
+    "runtimeSha256": "700b40dea6395c1ce8d287326800f1d29982e08a23701292280e7ba74c1fe7dc",
+    "elapsedMs": 141970,
+    "readingChats": 4,
+    "writingChats": 6,
+    "guard": {
+      "peakKiB": 3726720,
+      "maxPressure": 1,
+      "reason": "",
+      "code": 0,
+      "signal": null
+    },
+    "verifiedStdout": 24,
+    "semanticCompleted": 15,
+    "noPreparedView": 9,
+    "eligibleHooks": 24,
+    "promptMs": {
+      "min": 815,
+      "max": 19960
+    },
+    "priorFreshCoverage": {
+      "checks": 9,
+      "delivered": 41,
+      "eligible": 55
+    },
+    "resumedCurrentCoverage": {
+      "checks": 10,
+      "delivered": 8,
+      "eligible": 64
+    },
+    "resumedCumulativeCoverage": {
+      "checks": 10,
+      "delivered": 39,
+      "eligible": 64
+    },
+    "newlySavedCoverage": {
+      "delivered": 8,
+      "eligible": 10
+    },
+    "writes": {
+      "submitted": 72,
+      "durable": 72,
+      "ready": 72,
+      "maxPostToDurableMs": 1645,
+      "maxDurableToObservedReadyMs": 120981,
+      "readinessGroups": [
+        {
+          "observedMs": 9977,
+          "revision": 147,
+          "count": 2
+        },
+        {
+          "observedMs": 12655,
+          "revision": 149,
+          "count": 2
+        },
+        {
+          "observedMs": 15496,
+          "revision": 152,
+          "count": 3
+        },
+        {
+          "observedMs": 18677,
+          "revision": 154,
+          "count": 2
+        },
+        {
+          "observedMs": 21229,
+          "revision": 156,
+          "count": 2
+        },
+        {
+          "observedMs": 141907,
+          "revision": 224,
+          "count": 61
+        }
+      ]
+    },
+    "delayedReaderStart": {
+      "lane": 1,
+      "sessionStartFlushMs": 153,
+      "firstPromptStartMs": 88989
+    },
+    "reads": [
+      {
+        "lane": 0,
+        "turn": 0,
+        "topic": 1,
+        "observation": null,
+        "existingChat": false,
+        "startMs": 292,
+        "elapsedMs": 9539,
+        "semantic": "completed",
+        "reason": null,
+        "pinned": [],
+        "coverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "73ee597f45c5ea94f99c17ca94bbad498c9479e6cc5c01b3c37f2a1aac067724"
+      },
+      {
+        "lane": 0,
+        "turn": 1,
+        "topic": 2,
+        "observation": null,
+        "existingChat": true,
+        "startMs": 16009,
+        "elapsedMs": 15493,
+        "semantic": "completed",
+        "reason": null,
+        "pinned": [],
+        "coverage": {
+          "delivered": 3,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "mode-before-parse-and-config"
+            ],
+            [
+              "clang-cl-pass-through-reparse"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "7c2667ee65680262529941d4b1b5a394c0063086ecfdee826f031ae78e28af27"
+      },
+      {
+        "lane": 0,
+        "turn": 2,
+        "topic": 3,
+        "observation": null,
+        "existingChat": true,
+        "startMs": 32006,
+        "elapsedMs": 10370,
+        "semantic": "completed",
+        "reason": null,
+        "pinned": [],
+        "coverage": {
+          "delivered": 3,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "default-toolchain-selection"
+            ],
+            [
+              "trailing-language-warning"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "4c64a7a6fe00db020f3c9dff24a3aa20953d31b3345d6c2c91ba349e21d7f60d"
+      },
+      {
+        "lane": 0,
+        "turn": 3,
+        "topic": 1,
+        "observation": null,
+        "existingChat": true,
+        "startMs": 48008,
+        "elapsedMs": 5974,
+        "semantic": "completed",
+        "reason": null,
+        "pinned": [],
+        "coverage": {
+          "delivered": 0,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "tracked-input-language"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "input-language-predicate"
+            ],
+            [
+              "trailing-language-warning"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "lane": 0,
+        "turn": 4,
+        "topic": 2,
+        "observation": null,
+        "existingChat": true,
+        "startMs": 64011,
+        "elapsedMs": 5300,
+        "semantic": "completed",
+        "reason": null,
+        "pinned": [],
+        "coverage": {
+          "delivered": 0,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "tracked-input-language"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "mode-before-parse-and-config"
+            ],
+            [
+              "clang-cl-pass-through-reparse"
+            ],
+            [
+              "dumpmachine-reports-toolchain-triple"
+            ],
+            [
+              "default-toolchain-selection"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "lane": 0,
+        "turn": 5,
+        "topic": 3,
+        "observation": null,
+        "existingChat": true,
+        "startMs": 80002,
+        "elapsedMs": 7711,
+        "semantic": "pending",
+        "reason": "source discovery has no complete view or bounded prepared ancestor",
+        "pinned": [
+          205
+        ],
+        "coverage": {
+          "delivered": 0,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "default-toolchain-selection"
+            ],
+            [
+              "syntax-only-compile-cutoff"
+            ],
+            [
+              "trailing-language-warning"
+            ],
+            [
+              "syntax-only-no-output-action"
+            ],
+            [
+              "frontend-job-construction"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "d37cfc8b60eb6716f4a99219fe18c4e1e13c4bfdd2f7567551d92824d4aa7a52"
+      },
+      {
+        "lane": 1,
+        "turn": 0,
+        "topic": 2,
+        "observation": null,
+        "existingChat": false,
+        "startMs": 88989,
+        "elapsedMs": 7695,
+        "semantic": "pending",
+        "reason": "source discovery has no complete view or bounded prepared ancestor",
+        "pinned": [
+          212
+        ],
+        "coverage": {
+          "delivered": 0,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "tracked-input-language"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "mode-before-parse-and-config"
+            ],
+            [
+              "clang-cl-pass-through-reparse"
+            ],
+            [
+              "dumpmachine-reports-toolchain-triple"
+            ],
+            [
+              "default-toolchain-selection"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 0,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "tracked-input-language"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "mode-before-parse-and-config"
+            ],
+            [
+              "clang-cl-pass-through-reparse"
+            ],
+            [
+              "dumpmachine-reports-toolchain-triple"
+            ],
+            [
+              "default-toolchain-selection"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "bodySha256": "ccbbe63467bd6afee4dfcf9e9404cdeb4794e02379ecf2a7dd7c63db570ebc3c"
+      },
+      {
+        "lane": 1,
+        "turn": 1,
+        "topic": 3,
+        "observation": null,
+        "existingChat": true,
+        "startMs": 96807,
+        "elapsedMs": 7720,
+        "semantic": "pending",
+        "reason": "source discovery has no complete view or bounded prepared ancestor",
+        "pinned": [
+          219
+        ],
+        "coverage": {
+          "delivered": 0,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "default-toolchain-selection"
+            ],
+            [
+              "syntax-only-compile-cutoff"
+            ],
+            [
+              "trailing-language-warning"
+            ],
+            [
+              "syntax-only-no-output-action"
+            ],
+            [
+              "frontend-job-construction"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 0,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "default-toolchain-selection"
+            ],
+            [
+              "syntax-only-compile-cutoff"
+            ],
+            [
+              "trailing-language-warning"
+            ],
+            [
+              "syntax-only-no-output-action"
+            ],
+            [
+              "frontend-job-construction"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "bodySha256": "41be519976e0d27fadf68625096db3538c687dca7b48f68f801c23f2189c5583"
+      },
+      {
+        "lane": 1,
+        "turn": 2,
+        "topic": 1,
+        "observation": null,
+        "existingChat": true,
+        "startMs": 104656,
+        "elapsedMs": 848,
+        "semantic": "pending",
+        "reason": "source discovery has no complete view or bounded prepared ancestor",
+        "pinned": [],
+        "coverage": {
+          "delivered": 2,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "input-language-predicate"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 2,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "input-language-predicate"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "bodySha256": "e03b8a9bc65e63125338776f62af6457c266a84d6ace007076b8c71a6bb51b08"
+      },
+      {
+        "lane": 1,
+        "turn": 3,
+        "topic": 2,
+        "observation": null,
+        "existingChat": true,
+        "startMs": 105623,
+        "elapsedMs": 821,
+        "semantic": "pending",
+        "reason": "source discovery has no complete view or bounded prepared ancestor",
+        "pinned": [],
+        "coverage": {
+          "delivered": 0,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "tracked-input-language"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "mode-before-parse-and-config"
+            ],
+            [
+              "clang-cl-pass-through-reparse"
+            ],
+            [
+              "dumpmachine-reports-toolchain-triple"
+            ],
+            [
+              "default-toolchain-selection"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 1,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "mode-before-parse-and-config"
+            ],
+            [
+              "clang-cl-pass-through-reparse"
+            ],
+            [
+              "dumpmachine-reports-toolchain-triple"
+            ],
+            [
+              "default-toolchain-selection"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "lane": 1,
+        "turn": 4,
+        "topic": 3,
+        "observation": null,
+        "existingChat": true,
+        "startMs": 106564,
+        "elapsedMs": 823,
+        "semantic": "pending",
+        "reason": "source discovery has no complete view or bounded prepared ancestor",
+        "pinned": [],
+        "coverage": {
+          "delivered": 0,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "default-toolchain-selection"
+            ],
+            [
+              "syntax-only-compile-cutoff"
+            ],
+            [
+              "trailing-language-warning"
+            ],
+            [
+              "syntax-only-no-output-action"
+            ],
+            [
+              "frontend-job-construction"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 1,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "default-toolchain-selection"
+            ],
+            [
+              "syntax-only-compile-cutoff"
+            ],
+            [
+              "syntax-only-no-output-action"
+            ],
+            [
+              "frontend-job-construction"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "lane": 1,
+        "turn": 5,
+        "topic": 1,
+        "observation": null,
+        "existingChat": true,
+        "startMs": 107509,
+        "elapsedMs": 815,
+        "semantic": "pending",
+        "reason": "source discovery has no complete view or bounded prepared ancestor",
+        "pinned": [],
+        "coverage": {
+          "delivered": 0,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "tracked-input-language"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "input-language-predicate"
+            ],
+            [
+              "trailing-language-warning"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 2,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "input-language-predicate"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "lane": 2,
+        "turn": 0,
+        "topic": 3,
+        "observation": null,
+        "existingChat": false,
+        "startMs": 275,
+        "elapsedMs": 10973,
+        "semantic": "completed",
+        "reason": null,
+        "pinned": [],
+        "coverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "9cb6a19ab720fecd243ed3c706728b1798502569fb70c90208bd41b14a1f2be5"
+      },
+      {
+        "lane": 2,
+        "turn": 1,
+        "topic": 1,
+        "observation": null,
+        "existingChat": false,
+        "startMs": 16364,
+        "elapsedMs": 15280,
+        "semantic": "completed",
+        "reason": null,
+        "pinned": [],
+        "coverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "73ee597f45c5ea94f99c17ca94bbad498c9479e6cc5c01b3c37f2a1aac067724"
+      },
+      {
+        "lane": 2,
+        "turn": 2,
+        "topic": 2,
+        "observation": null,
+        "existingChat": false,
+        "startMs": 33294,
+        "elapsedMs": 10191,
+        "semantic": "completed",
+        "reason": null,
+        "pinned": [],
+        "coverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "d1fdb329fd0cc717ce687412e52ec89b57dd645a5d011d12f2ff6ecd20c42fcf"
+      },
+      {
+        "lane": 2,
+        "turn": 3,
+        "topic": 3,
+        "observation": null,
+        "existingChat": false,
+        "startMs": 48305,
+        "elapsedMs": 11521,
+        "semantic": "completed",
+        "reason": null,
+        "pinned": [],
+        "coverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "9cb6a19ab720fecd243ed3c706728b1798502569fb70c90208bd41b14a1f2be5"
+      },
+      {
+        "lane": 2,
+        "turn": 4,
+        "topic": 1,
+        "observation": null,
+        "existingChat": false,
+        "startMs": 64385,
+        "elapsedMs": 9643,
+        "semantic": "completed",
+        "reason": null,
+        "pinned": [],
+        "coverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "73ee597f45c5ea94f99c17ca94bbad498c9479e6cc5c01b3c37f2a1aac067724"
+      },
+      {
+        "lane": 2,
+        "turn": 5,
+        "topic": 2,
+        "observation": null,
+        "existingChat": false,
+        "startMs": 80241,
+        "elapsedMs": 7672,
+        "semantic": "pending",
+        "reason": "source discovery has no complete view or bounded prepared ancestor",
+        "pinned": [
+          205
+        ],
+        "coverage": {
+          "delivered": 0,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "tracked-input-language"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "mode-before-parse-and-config"
+            ],
+            [
+              "clang-cl-pass-through-reparse"
+            ],
+            [
+              "dumpmachine-reports-toolchain-triple"
+            ],
+            [
+              "default-toolchain-selection"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 0,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "tracked-input-language"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "mode-before-parse-and-config"
+            ],
+            [
+              "clang-cl-pass-through-reparse"
+            ],
+            [
+              "dumpmachine-reports-toolchain-triple"
+            ],
+            [
+              "default-toolchain-selection"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "bodySha256": "ccbbe63467bd6afee4dfcf9e9404cdeb4794e02379ecf2a7dd7c63db570ebc3c"
+      },
+      {
+        "lane": 3,
+        "turn": 0,
+        "topic": 1,
+        "observation": null,
+        "existingChat": false,
+        "startMs": 296,
+        "elapsedMs": 10000,
+        "semantic": "completed",
+        "reason": null,
+        "pinned": [],
+        "coverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "73ee597f45c5ea94f99c17ca94bbad498c9479e6cc5c01b3c37f2a1aac067724"
+      },
+      {
+        "lane": 3,
+        "turn": 1,
+        "topic": 2,
+        "observation": 1,
+        "existingChat": false,
+        "startMs": 16345,
+        "elapsedMs": 19960,
+        "semantic": "completed",
+        "reason": null,
+        "pinned": [],
+        "coverage": {
+          "durableBeforeHook": true,
+          "readyBeforeHook": true,
+          "verifiedRows": 2
+        },
+        "visibleCoverage": {
+          "durableBeforeHook": true,
+          "readyBeforeHook": true,
+          "verifiedRows": 2
+        },
+        "bodySha256": "3ff8b75a75d4778cdd3f71303f20805df8568195e01a4201e915d789f0f2b188"
+      },
+      {
+        "lane": 3,
+        "turn": 2,
+        "topic": 3,
+        "observation": 13,
+        "existingChat": false,
+        "startMs": 37941,
+        "elapsedMs": 15243,
+        "semantic": "completed",
+        "reason": null,
+        "pinned": [],
+        "coverage": {
+          "durableBeforeHook": true,
+          "readyBeforeHook": false,
+          "verifiedRows": 2
+        },
+        "visibleCoverage": {
+          "durableBeforeHook": true,
+          "readyBeforeHook": false,
+          "verifiedRows": 2
+        },
+        "bodySha256": "86c6be257703f60e241a5a81bd6622a4920dd902078dd53ec87cd7533617c8eb"
+      },
+      {
+        "lane": 3,
+        "turn": 3,
+        "topic": 1,
+        "observation": 25,
+        "existingChat": false,
+        "startMs": 54971,
+        "elapsedMs": 14214,
+        "semantic": "completed",
+        "reason": null,
+        "pinned": [],
+        "coverage": {
+          "durableBeforeHook": true,
+          "readyBeforeHook": false,
+          "verifiedRows": 2
+        },
+        "visibleCoverage": {
+          "durableBeforeHook": true,
+          "readyBeforeHook": false,
+          "verifiedRows": 2
+        },
+        "bodySha256": "3982d217011581ad3462b4c3b29f5482a48a11258212f5e1d19eb99a76e7edc7"
+      },
+      {
+        "lane": 3,
+        "turn": 4,
+        "topic": 2,
+        "observation": 37,
+        "existingChat": false,
+        "startMs": 70826,
+        "elapsedMs": 8732,
+        "semantic": "completed",
+        "reason": null,
+        "pinned": [],
+        "coverage": {
+          "durableBeforeHook": true,
+          "readyBeforeHook": false,
+          "verifiedRows": 2
+        },
+        "visibleCoverage": {
+          "durableBeforeHook": true,
+          "readyBeforeHook": false,
+          "verifiedRows": 2
+        },
+        "bodySha256": "9711194201e47091af30b0d4c36a3239a84cf0f9c11a852d0bef0b636a9d3096"
+      },
+      {
+        "lane": 3,
+        "turn": 5,
+        "topic": 3,
+        "observation": 49,
+        "existingChat": false,
+        "startMs": 81054,
+        "elapsedMs": 7872,
+        "semantic": "pending",
+        "reason": "source discovery has no complete view or bounded prepared ancestor",
+        "pinned": [
+          206
+        ],
+        "coverage": {
+          "durableBeforeHook": true,
+          "readyBeforeHook": false,
+          "verifiedRows": 0
+        },
+        "visibleCoverage": {
+          "durableBeforeHook": true,
+          "readyBeforeHook": false,
+          "verifiedRows": 0
+        },
+        "bodySha256": "646933b1df757c8d35570773b379a4fc10f99f193361d20207a78ce3e4d922d0"
+      }
+    ]
+  },
+  "auditBinarySha256": "c437b354906531b96ea81e6fdd2aea7515e48f848ea2192a6bb457915da90531"
+}
