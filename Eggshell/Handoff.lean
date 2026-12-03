@@ -8127,6 +8127,22 @@ theorem sourceSubworks_exact (all : List AllEdge) (outcomes : List OutcomeEdge) 
     sourceSubworks all = ({all, outcomes} : WorkGraph).subworks :=
   HashDistinct.reference _
 
+/-- Add source references for admitted observations without adding a completed
+    operation or replacing an existing source use. -/
+def withObservedAdvisorySources (handoff : Handoff) (owners : Synapses.ObservedBlocks.Owners)
+    (identities : List (String × String)) : Option {next : Handoff //
+      next.completed = handoff.completed ∧ next.blocksCurrent = handoff.blocksCurrent} := do
+  let mut records := handoff.sourceRecords
+  let mut uses := handoff.sourceUses
+  for key in hashDistinct identities do
+    let owner ← owners[key]?
+    let provenance := if owner.provenance.isEmpty then [SourceEvidence.unverified] else owner.provenance
+    records := (records ++ provenance).eraseDups
+    let refs := sourceReferences records provenance
+    if !uses.any (fun use => use.owner == key.2 && use.references == refs) then
+      uses := uses ++ [{owner := key.2,references := refs,completed := false}]
+  return ⟨{handoff with sourceRecords := records,sourceUses := uses},rfl,rfl⟩
+
 /-- Append a verified advisory part only when the existing packet, its source
 status envelopes and the complete new part fit. Native control remains with
 the original extraction. A second reconciliation applies ordinary receipts. -/
@@ -8142,18 +8158,10 @@ def addObservedBlockPart (handoff : Handoff) (packet : DeliveryPacket) (owners :
   let text := packet.render
   let reserve := ownerStatusReserve (handoff.sourceUses.map (·.owner) ++ part.owners) format
   guard (text.length+reserve.1 ≤ chars && text.utf8ByteSize+reserve.2 ≤ bytes)
-  let mut records := handoff.sourceRecords
-  let mut uses := handoff.sourceUses
-  for key in hashDistinct (part.rows.toList.flatMap fun row => row.origins.toList.map fun o =>
-      (o.binding.database,o.binding.owner)) do
-    let owner ← owners[key]?
-    let provenance := if owner.provenance.isEmpty then [SourceEvidence.unverified] else owner.provenance
-    records := (records ++ provenance).eraseDups
-    let refs := sourceReferences records provenance
-    if !uses.any (fun use => use.owner == key.2 && use.references == refs) then
-      uses := uses ++ [{owner := key.2,references := refs,completed := false}]
-  let next := {handoff with packet := some packet,text,sourceRecords := records,sourceUses := uses}
-  return (← next.reconcileDelivery delivered chars bytes).handoff
+  let next ← withObservedAdvisorySources {handoff with packet := some packet,text} owners
+    (part.rows.toList.flatMap fun row => row.origins.toList.map fun o =>
+      (o.binding.database,o.binding.owner))
+  return (← next.val.reconcileDelivery delivered chars bytes).handoff
 
 def DeliveryPacket.observedFragments (packet : DeliveryPacket) : Array Synapses.ObservedBlocks.Fragment :=
   packet.parts.toArray.flatMap fun part => match part.context with
@@ -8425,9 +8433,20 @@ structure Offer where
   tie : String
   scope : Synapses.Range
   context : Array StoredRow
+  newWitness : Bool
+
+def admittedWitness? (owners : Synapses.ObservedBlocks.Owners) (database : String)
+    (file : Synapses.File) (rows : Array StoredRow) : Option Packet.ReadOrigin := do
+  let first ← rows[0]?
+  let witness ← first.origins.find? fun origin =>
+    let binding := origin.binding
+    binding.database == database &&
+      (owners[(database,binding.owner)]?).any (fun owner => owner.work == binding.work && owner.files.contains file) &&
+      inRead (Packet.readOrigin origin) rows
+  return Packet.readOrigin witness
 
 def propose (spans : Array Synapses.Range) (packet : DeliveryPacket) (source : IndexedContext)
-    (delivered : List String) (deadline : Nat) : IO (Array Offer) := do
+    (owners : Synapses.ObservedBlocks.Owners) (delivered : List String) (deadline : Nat) : IO (Array Offer) := do
   let parts := packet.parts.toArray
   let visible := Std.HashSet.ofArray (packet.sharedRows.map (·.key))
   let acknowledged := Std.HashSet.ofList delivered
@@ -8457,12 +8476,18 @@ def propose (spans : Array Synapses.Range) (packet : DeliveryPacket) (source : I
         if seen.contains range then continue
         seen := seen.insert range
         let some paragraph ← cache.resolve? range | continue
-        let some (destination,origin) := refs.find? (fun (_,o) => inRead o paragraph.rows) | continue
+        let existing := refs.find? (fun (_,o) => inRead o paragraph.rows)
+        let alternative := fun _ : Unit => do
+          let (destination,_) ← refs[0]?
+          let origin ← admittedWitness? owners db.source.head.identity file paragraph.rows
+          return (destination,origin)
+        let some (destination,origin) := existing.orElse alternative | continue
         let missing := paragraph.rows.filter fun row =>
           !visible.contains row.key && !acknowledged.contains (Delivery.rowKey row.key)
         if missing.isEmpty then continue
         let chars := (missing.map (fun row => (Packet.rowText row).length)).sum
-        offers := offers.push ⟨destination,origin,missing,chars,(toJson range).compress,range,paragraph.rows⟩
+        offers := offers.push ⟨destination,origin,missing,chars,(toJson range).compress,range,paragraph.rows,
+          existing.isNone⟩
   return offers
 
 def paragraphText (rows : Array StoredRow) : String :=
@@ -8535,7 +8560,8 @@ def companions (source : IndexedContext) (packet : DeliveryPacket) (original : A
           if missing.isEmpty then continue
           let first := if lo > primary.scope.last then lo-primary.scope.last else primary.scope.first-hi
           let chars := (missing.map (fun row => (Packet.rowText row).length)).sum
-          let offer : Offer := ⟨primary.destination,primary.origin,missing,chars,(toJson scope).compress,scope,block.rows⟩
+          let offer : Offer := ⟨primary.destination,primary.origin,missing,chars,(toJson scope).compress,scope,
+            block.rows,primary.newWitness⟩
           if closest.all (fun (distance,prior) =>
             first < distance || (first == distance && beforeOffer offer prior)) then
             closest := some (first,offer)
@@ -8545,33 +8571,48 @@ def companions (source : IndexedContext) (packet : DeliveryPacket) (original : A
       scan := {scan with pairs := scan.pairs.push {primary with rows, chars}}
   return scan
 
-def supplement (source : IndexedContext) (base : Handoff) (delivered : List String)
+def supplement (source : IndexedContext) (base : Handoff) (owners : Synapses.ObservedBlocks.Owners)
+    (delivered : List String)
     (chars bytes : Nat) (paired := false) : IO Handoff := do
   let some packet := base.packet | return base
   if base.completed != 0 || base.blocksCurrent || base.controlDeltaChars != 0 then return base
   let locations := (packet.frames.flatMap (·.omitted.toList)).toArray
   if locations.isEmpty then return base
   let deadline := (← IO.monoMsNow)+1000
-  let offers ← propose locations packet source delivered deadline
+  let offers ← propose locations packet source owners delivered deadline
   if offers.isEmpty then return base
   let scan ← if paired then companions source packet offers delivered deadline else pure ({} : PairScan)
   let compact := {packet with joinShared := true,groupReads := true}
   let compactText := compact.render
-  let reserve := ownerStatusReserve (base.sourceUses.map (·.owner)) base.ownerStatusFormat
-  let mut spent := (compactText.length+reserve.1+sourceStatusReserve,
-    compactText.utf8ByteSize+reserve.2+sourceStatusByteReserve)
+  let mut printedOwners := base.sourceUses.map (·.owner)
+  let mut reserve := ownerStatusReserve printedOwners base.ownerStatusFormat
+  let mut spent := (compactText.length+sourceStatusReserve,compactText.utf8ByteSize+sourceStatusByteReserve)
   let mut taken : Std.HashSet Key := {}
   let mut added : Std.HashMap Nat (Array StoredRow) := {}
+  let mut witnessed : Std.HashSet (Nat × Synapses.File × Packet.ReadOrigin) := {}
+  let mut sourceUses : List (String × String) := []
   for offer in scan.pairs.qsort beforeOffer ++ offers.qsort beforeOffer do
     let fresh := offer.rows.filter (!taken.contains ·.key)
     if fresh.isEmpty then continue
     let rows := fresh.map fun row =>
       {row with origins := row.origins.filter (fun o => Packet.readOrigin o == offer.origin)}
+    let some file := offer.scope.file? | continue
+    let sourceKey := (offer.destination,file,offer.origin)
+    let newWitness := offer.newWitness && !witnessed.contains sourceKey
+    let read := if newWitness then Packet.readCost offer.origin else (0,0)
+    let newOwner := newWitness && !printedOwners.contains offer.origin.2.1
+    let ownersAfter := if newOwner then offer.origin.2.1 :: printedOwners else printedOwners
+    let reserveAfter := if newOwner then ownerStatusReserve ownersAfter base.ownerStatusFormat else reserve
     let charge := rows.foldl (fun (c,b) row =>
       let line := Packet.rowText row
-      (c+line.length,b+line.utf8ByteSize)) spent
-    if charge.1 > chars || charge.2 > bytes then continue
+      (c+line.length,b+line.utf8ByteSize)) (spent.1+read.1,spent.2+read.2)
+    if charge.1+reserveAfter.1 > chars || charge.2+reserveAfter.2 > bytes then continue
     spent := charge
+    reserve := reserveAfter
+    printedOwners := ownersAfter
+    if newWitness then
+      witnessed := witnessed.insert sourceKey
+      sourceUses := (offer.origin.1,offer.origin.2.1) :: sourceUses
     for row in rows do taken := taken.insert row.key
     added := added.insert offer.destination ((added.getD offer.destination #[]) ++ rows)
   if added.isEmpty then return base
@@ -8582,13 +8623,16 @@ def supplement (source : IndexedContext) (base : Handoff) (delivered : List Stri
     return {part with shared := some shared,text := shared.render,keys := shared.keys}
   let packet := {compact with parts := parts.toList}
   let text := packet.render
-  let proposed := {base with packet := some packet,text}
-  let some checked := proposed.reconcileDelivery delivered chars bytes | return base
+  let some proposed := withObservedAdvisorySources {base with packet := some packet,text} owners sourceUses |
+    return base
+  let some checked := proposed.val.reconcileDelivery delivered chars bytes | return base
   let out := checked.handoff
   if out.text != text || out.text.length+reserve.1+sourceStatusReserve > chars ||
       out.text.utf8ByteSize+reserve.2+sourceStatusByteReserve > bytes then return base
   Receipt.observe source.receipt "selected-location-evidence" (Json.mkObj [
     ("locators",toJson locations.size),("offers",toJson offers.size),("pairs",toJson scan.pairs.size),
+    ("newWitnessOffers",toJson (offers.filter (·.newWitness)).size),
+    ("newWitnessesDelivered",toJson witnessed.size),
     ("postingReads",toJson scan.postingReads),("blockReads",toJson scan.blockReads),
     ("searchComplete",toJson scan.complete),("addedRows",toJson taken.size),
     ("chars",toJson out.text.length)])
@@ -10123,7 +10167,9 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let locations := (← IO.getEnv "EGGSHELL_SELECTED_LOCATION_EVIDENCE").getD ""
   let rendered ← if advisoryOnly && independentSourceRows && (locations == "1" || locations == "pairs") then
     rendered.mapM fun prior => do
-      try SelectedLocationEvidence.supplement source prior delivered chars bytes (locations == "pairs")
+      try
+        let owners := Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded
+        SelectedLocationEvidence.supplement source prior owners delivered chars bytes (locations == "pairs")
       catch error =>
         Receipt.observe source.receipt "selected-location-evidence" (Json.mkObj [("error",toJson error.toString)])
         return prior

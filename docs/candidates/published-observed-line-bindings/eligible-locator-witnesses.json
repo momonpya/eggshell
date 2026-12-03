@@ -1,0 +1,227 @@
+{
+  "controlCommit": "e170440d33d3e623df95ca5ef45e4f06d19de9d0",
+  "inputHeadSha256": "bf9f3c1e2eda641c88764c38e36789797e54f9e71d3d96bc6b11bd92daa999e0",
+  "nativeHarnessSha256": "5009d649da08ed333e187e10010784cd6a4c2a76340935f477a274b93f190344",
+  "comparison": "same pinned LLVM revision 85, questions, native hook and delivery budgets",
+  "checks": [
+    "eggshell",
+    "Eggshell.ContractAudit",
+    "tests/SelectedSourceCosts.lean"
+  ],
+  "modelCalls": 0,
+  "bases": [
+    {
+      "topic": 1,
+      "coverage": {
+        "delivered": 2,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "trailing-language-warning"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "elapsedMs": 13954,
+      "bytes": 119605,
+      "bodySha256": "39935310572f220a0a2e9f70e3a2291d8de7b529a38bb2b3ce6eae7564a74c96",
+      "sourceRoot": "90382916c0106ce3bd9e33273dc15977790180a80d7eb4d8c6f9fa97b8b15ac0",
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "runtimeSha256": "9893fcd37c8163bbeefb2d7764884b0ff6da2649f9581a2d47dc3e296ba039ac",
+      "handoffChars": 120000,
+      "semantic": "completed"
+    },
+    {
+      "topic": 2,
+      "coverage": {
+        "delivered": 6,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "dumpmachine-reports-toolchain-triple"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 14852,
+      "bytes": 119843,
+      "bodySha256": "2ee3f7c4aecd00f27c0a5fc3fac376314a0e903cb1334b55a15933b7171ac588",
+      "sourceRoot": "90382916c0106ce3bd9e33273dc15977790180a80d7eb4d8c6f9fa97b8b15ac0",
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "runtimeSha256": "9893fcd37c8163bbeefb2d7764884b0ff6da2649f9581a2d47dc3e296ba039ac",
+      "handoffChars": 120000,
+      "semantic": "completed"
+    },
+    {
+      "topic": 3,
+      "coverage": {
+        "delivered": 6,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 14740,
+      "bytes": 118971,
+      "bodySha256": "f89af9c390195c361edc525d06a7103dfb2f6f7caa88816e24f24031e15d3599",
+      "sourceRoot": "90382916c0106ce3bd9e33273dc15977790180a80d7eb4d8c6f9fa97b8b15ac0",
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "runtimeSha256": "9893fcd37c8163bbeefb2d7764884b0ff6da2649f9581a2d47dc3e296ba039ac",
+      "handoffChars": 120000,
+      "semantic": "completed"
+    }
+  ],
+  "candidates": [
+    {
+      "topic": 1,
+      "coverage": {
+        "delivered": 4,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 14556,
+      "bytes": 119880,
+      "bodySha256": "fd1b84f9fd5d21889713938df527ef6d4267b2b6d577d095e77d424900576dee",
+      "sourceRoot": "90382916c0106ce3bd9e33273dc15977790180a80d7eb4d8c6f9fa97b8b15ac0",
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "runtimeSha256": "fa83e24d4e29f08ed0c637c5ca003222559bd036248175bfebcc3ce960ebc1d0",
+      "handoffChars": 120000,
+      "semantic": "completed"
+    },
+    {
+      "topic": 2,
+      "coverage": {
+        "delivered": 6,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "dumpmachine-reports-toolchain-triple"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 14840,
+      "bytes": 119738,
+      "bodySha256": "71c4157bb5040c56dd0b7d8484b33bf41eac71bde4f8d91341f607fb31f8b034",
+      "sourceRoot": "90382916c0106ce3bd9e33273dc15977790180a80d7eb4d8c6f9fa97b8b15ac0",
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "runtimeSha256": "fa83e24d4e29f08ed0c637c5ca003222559bd036248175bfebcc3ce960ebc1d0",
+      "handoffChars": 120000,
+      "semantic": "completed"
+    },
+    {
+      "topic": 3,
+      "coverage": {
+        "delivered": 6,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 14605,
+      "bytes": 119025,
+      "bodySha256": "70a1c683d175378b39411153dec66376355122dafeacb690b04f5634a9a3ae0d",
+      "sourceRoot": "90382916c0106ce3bd9e33273dc15977790180a80d7eb4d8c6f9fa97b8b15ac0",
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "runtimeSha256": "fa83e24d4e29f08ed0c637c5ca003222559bd036248175bfebcc3ce960ebc1d0",
+      "handoffChars": 120000,
+      "semantic": "completed"
+    }
+  ],
+  "locatorReceipts": [
+    {
+      "topic": 1,
+      "receipt": {
+        "addedRows": 59,
+        "blockReads": 16,
+        "chars": 117240,
+        "locators": 150,
+        "newWitnessOffers": 37,
+        "newWitnessesDelivered": 4,
+        "offers": 88,
+        "pairs": 2,
+        "postingReads": 5,
+        "searchComplete": true
+      }
+    },
+    {
+      "topic": 2,
+      "receipt": {
+        "addedRows": 130,
+        "blockReads": 15,
+        "chars": 117056,
+        "locators": 153,
+        "newWitnessOffers": 21,
+        "newWitnessesDelivered": 4,
+        "offers": 57,
+        "pairs": 2,
+        "postingReads": 4,
+        "searchComplete": true
+      }
+    },
+    {
+      "topic": 3,
+      "receipt": {
+        "addedRows": 210,
+        "blockReads": 17,
+        "chars": 117223,
+        "locators": 138,
+        "newWitnessOffers": 23,
+        "newWitnessesDelivered": 1,
+        "offers": 64,
+        "pairs": 0,
+        "postingReads": 6,
+        "searchComplete": true
+      }
+    }
+  ],
+  "recovery": {
+    "topic": 1,
+    "requiredOriginals": [
+      [
+        3097,
+        3104
+      ],
+      [
+        3131,
+        3135
+      ]
+    ],
+    "assessedAgainstPinnedOriginals": true
+  },
+  "guard": {
+    "build": {
+      "peakKiB": 3322960,
+      "maxPressure": 1,
+      "reason": "",
+      "code": 0,
+      "signal": null
+    },
+    "probes": {
+      "peakKiB": 1532432,
+      "maxPressure": 1,
+      "reason": "",
+      "code": 0,
+      "signal": null
+    }
+  },
+  "adoption": "Isolated candidate. Answer token, quality, held-out projects and sustained team testing remain open."
+}
