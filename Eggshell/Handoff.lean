@@ -8605,6 +8605,7 @@ structure ObservedDefinitionPart where
   part : DeliveryPart
   owner : String
   provenance : List SourceEvidence.Record
+  shared : Array Synapses.CanonicalSource.StoredRow := #[]
 
 /-- Only native fragments bound to the same admitted outcome and its original
     bytes can supply a spelling cue in this database. -/
@@ -8674,8 +8675,41 @@ def withDefinitionSpellings (source : IndexedContext) (base : Handoff)
     ("savedLineNumberChars",toJson (base.text.length-prior.text.length)),("fitted",toJson chosen.isSome)])
   return chosen.getD base
 
+def definitionOriginBound (database owner work : String) (extent : Synapses.Range)
+    (origin : Synapses.CanonicalSource.Origin) : Bool :=
+  let binding := origin.binding
+  binding.database == database && binding.owner == owner && binding.work == work &&
+    extent.first-1 ≤ binding.first && binding.limit ≤ extent.last
+
+def definitionRowBound (database owner work : String) (file : Synapses.File)
+    (extent : Synapses.Range) (row : Synapses.CanonicalSource.StoredRow) : Bool :=
+  row.key.file == file && !row.origins.isEmpty && row.origins.all (definitionOriginBound database owner work extent)
+
+/-- An excerpt can use the shared renderer only when its already checked file
+rows cover the original endpoints in order and carry the same observation. -/
+def definitionSourceRows (database owner work : String) (file : Synapses.File)
+    (first last : Nat) (extent : Synapses.Range) (source : Array Synapses.CanonicalSource.StoredRow) :
+    Option {rows : Array Synapses.CanonicalSource.StoredRow //
+      rows.all (definitionRowBound database owner work file extent) = true} := do
+  guard (extent.last-extent.first < 2048)
+  let rows := source.filterMap fun row => do
+    guard (row.key.file == file && first ≤ row.key.line && row.key.line ≤ last)
+    let origins := row.origins.filter (definitionOriginBound database owner work extent)
+    guard (!origins.isEmpty)
+    return {row with origins}
+  let rows := rows.qsort fun left right => left.key.line < right.key.line
+  let start ← rows[0]?
+  let stop ← rows.back?
+  guard (start.origins.any (fun o => o.binding.first == extent.first-1) &&
+    stop.origins.any (fun o => o.binding.limit == extent.last) &&
+    rows.zipIdx.all (fun (row,index) => row.key.line == first+index))
+  if bound : rows.all (definitionRowBound database owner work file extent) = true then
+    some ⟨rows,bound⟩
+  else none
+
 def nativeObservedPart (item : Synapses.Transport.Owner) (file : Synapses.File) (name : String)
-    (first last : Nat) (extent : Synapses.Range) (delivered : List String) : Option ObservedDefinitionPart := do
+    (first last : Nat) (extent : Synapses.Range) (delivered : List String)
+    (source : Array Synapses.CanonicalSource.StoredRow := #[]) : Option ObservedDefinitionPart := do
   let doc ← item.document.toOption
   let raw ← doc.source
   guard (doc.native && doc.files.contains file && extent.valid && extent.subject ==
@@ -8689,12 +8723,14 @@ def nativeObservedPart (item : Synapses.Transport.Owner) (file : Synapses.File) 
     leading := "\nWORK GRAPH " ++ owner ++ "\n  GROUNDED OUTCOME\n", trailing := "\n  TRACE\n"}
   guard (!context.keys.all delivered.contains)
   let part : DeliveryPart := {text := context.render,keys := context.keys,context := some context}
-  return ⟨file,name,first,last,item.database,part,owner,item.provenance⟩
+  let shared := (definitionSourceRows item.database owner doc.work file first last extent source).map (·.val)
+  return ⟨file,name,first,last,item.database,part,owner,item.provenance,shared.getD #[]⟩
 
 /-- Only a pinned native outcome can supply the returned text. The definition
     lookup supplies coordinates and has advisory authority. -/
 def observedDefinitionParts (source : IndexedContext) (packet : DeliveryPacket)
-    (originals : Array Synapses.Transport.Owner) (excluded delivered : List String) :
+    (originals : Array Synapses.Transport.Owner) (excluded delivered : List String)
+    (canonicalRows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow)) :
     IO (Array ObservedDefinitionPart) := do
   let mut parts := #[]
   let shown := packet.sharedRows
@@ -8708,7 +8744,8 @@ def observedDefinitionParts (source : IndexedContext) (packet : DeliveryPacket)
     let candidates ← Synapses.ObservedDefinitions.lookup table database shown (Std.HashSet.ofList byOwner.keys)
     for d in candidates do
       let some item := byOwner[d.owner]? | continue
-      if let some p := nativeObservedPart item d.file d.name d.first d.last d.deliveryExtent.val delivered then
+      if let some p := nativeObservedPart item d.file d.name d.first d.last d.deliveryExtent.val delivered
+          (canonicalRows.getD d.owner #[]) then
         parts := parts.push p
   return parts
 
@@ -8870,10 +8907,19 @@ def fitMissingDefinitions (base : Handoff) (offers : Array ObservedDefinitionPar
     (delivered : List String) (chars bytes : Nat) : Option Handoff := do
   let packet ← base.packet
   let sites := packet.printedCallSites
+  let visible := packet.sharedRows.foldl (fun shown row => row.origins.foldl (fun shown origin =>
+    shown.insert (origin.binding.database,row.key)) shown)
+    ({} : Std.HashSet (String × Synapses.CanonicalSource.Key))
   let parts := offers.filterMap fun d => do
-    let (hit,p) ← missingDefinition packet d
-    let calls := (sites.getD (p.database,p.file,p.name) {}).filter fun n => n < p.first || p.last < n
+    let calls := (sites.getD (d.database,d.file,d.name) {}).filter fun n => n < d.first || d.last < n
     guard (!calls.isEmpty)
+    let (hit,p) ← missingDefinition packet d
+    if hit || d.shared.isEmpty then return (hit,calls.size,p)
+    let unseen := d.shared.filter fun row => !visible.contains (d.database,row.key)
+    let shared ← ({rows := unseen} : Synapses.CanonicalSource.Delivery.Part).remaining delivered
+    let part : DeliveryPart := {text := shared.render,keys := shared.keys,shared := some shared}
+    if part.text.length ≤ p.part.text.length && part.text.utf8ByteSize ≤ p.part.text.utf8ByteSize then
+      return (shared.rows.size < d.shared.size,calls.size,{p with part})
     return (hit,calls.size,p)
   let ranked := parts.qsort fun (a,n,p) (b,m,q) =>
     if a != b then a else if n != m then n > m else
@@ -8883,14 +8929,24 @@ def fitMissingDefinitions (base : Handoff) (offers : Array ObservedDefinitionPar
   let mut kept := #[]
   let mut owners := base.sourceUses.map (·.owner)
   let mut spent := (base.text.length,base.text.utf8ByteSize)
+  let mut claimed := visible
   for (_,_,p) in ranked do
+    let mut part := p.part
+    if let some shared := p.part.shared then
+      let rows := shared.rows.filter fun row => !claimed.contains (p.database,row.key)
+      if rows.isEmpty then continue
+      if rows.size < shared.rows.size then
+        let shared := {shared with rows}
+        part := {text := shared.render,keys := shared.keys,shared := some shared}
     let next := if owners.contains p.owner then owners else p.owner :: owners
     let reserve := ownerStatusReserve next base.ownerStatusFormat
-    let cost := (spent.1+p.part.text.length+1,spent.2+p.part.text.utf8ByteSize+1)
+    let cost := (spent.1+part.text.length+1,spent.2+part.text.utf8ByteSize+1)
     if cost.1+reserve.1+sourceStatusReserve ≤ chars && cost.2+reserve.2+sourceStatusByteReserve ≤ bytes then
-      kept := kept.push p
+      kept := kept.push {p with part}
       owners := next
       spent := cost
+      if let some shared := part.shared then
+        claimed := shared.rows.foldl (fun found row => found.insert (p.database,row.key)) claimed
   attachDefinitionParts base kept delivered chars bytes base.ownerStatusFormat
 
 def withPublishedPeers (source : IndexedContext) (base : Handoff) (originals : Array Synapses.Transport.Owner)
@@ -10017,7 +10073,8 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     let some packet := first.packet | return first
     if first.completed != 0 || first.blocksCurrent || first.controlDeltaChars != 0 then return first
     try
-      let parts ← observedDefinitionParts source packet synapticOwners (advisoryExcluded.map relationKey) delivered
+      let parts ← observedDefinitionParts source packet synapticOwners (advisoryExcluded.map relationKey)
+        delivered (if preserve then canonicalRows else {})
       if preserve then pendingDefinitions.set parts
       if parts.isEmpty then return first
       let bytes := selection.handoffBytes.getD (chars*4)
@@ -10044,6 +10101,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       if useBridge && bounded.isSome then bridgeDefinitions.set kept
       Receipt.observe source.receipt "observed-definitions" (Json.mkObj [
         ("proposed",toJson parts.size),("offers",toJson (parts.map (·.name))),
+        ("sharedOffers",toJson (parts.filterMap fun p => if p.shared.isEmpty then none else some (p.name,p.shared.size))),
         ("savedChars",toJson (packet.render.length-text.length)),
         ("selected",toJson (kept.map (·.name))),("included",toJson bounded.isSome)])
       return bounded.getD first
