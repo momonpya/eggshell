@@ -256,3 +256,15 @@ The original-line audit verifies the SHA of the stdout and the source-selection 
 Write times start at PostToolUse. The smaller project delivered both required rows in all 15 timed replies. Three of those replies used lexical search while semantic preparation was pending. Every LLVM request completed semantic search. All six independent follow-up chats verified both newly saved rows against the original tool observation. They ran after index readiness. The LLVM follow-up hooks took 9.330–9.814 seconds. Both projects kept the same search encoder across the three waves. Sampled aggregate process-tree RSS peaked at 3,984,608 KiB.
 
 For the slowest LLVM hook, the interval from original-query postings to direct Work evidence took 10.633–10.762 seconds across the three waves. The evidence packet path and the variable wait for background preparation are separate costs. The short local campaign passed the 30-second hook deadline. It exceeded the local ten-search target of ten seconds. Each wave waited for its writes and their follow-up checks before starting the next. Sustained writes from several people to the same larger project, use across separate machines, and answering-token savings remain unverified. [Metrics and receipt digests](repeated-project-waves.json).
+
+## Share the original-output projection across budget trials
+
+An audit-disabled profile of LLVM topic 3 showed two calls from direct Work delivery into the packet renderer. The search worker spent 1,807 samples under direct Work delivery. The two calls into the renderer included 277 samples in the repeated projection of source output ranges. The projection used the same admitted graph and original JSON coordinates at both budgets. The isolated candidate shared that projection, the nominations and the ranking in one lazy value. Lean proved the shared value equals recomputation. Inspection of the generated C confirmed the runtime contained both paths.
+
+| Measure | Compute for each budget | Share across budgets |
+| --- | ---: | ---: |
+| Slowest hook of ten | 19.066 s | 18.766 s |
+| Topic 3 direct Work packet interval | 10.671 s | 11.163 s |
+| Peak sampled RSS | 4,108,032 KiB | 4,008,384 KiB |
+
+Each run started at LLVM revision 145 and ran five LLVM readers, five small-project readers and one write per project. The five LLVM bodies and source-selection receipts were identical. Both audits verified 31/31 LLVM passages, and each project delivered both new source rows after preparation. The end-to-end difference was small, and the target interval grew. The change was removed. The slow topic 3 reply carried no completed Match, and the renderer reported an empty admitted Match selection alongside the delivered advisory support. The expensive full-allowance render serves as a check for completion before it renders the reduced packet. A control check over the same admitted selection can avoid the first render if the result is proved incapable of carrying native authority. [Paired receipts](shared-packet-projection.json).
