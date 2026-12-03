@@ -79,9 +79,11 @@ private def hookProcess (cell exe installation privateDir db : FilePath) (worksp
       ("HF_HUB_OFFLINE",some "1"),("PLUGIN_ROOT",none),("CODEX_THREAD_ID",none),("CODEX_TURN_ID",none)] }
 
 private def nativeHook (process : IO.Process.SpawnArgs) (workspace session : String) (cell : FilePath)
-    (event : String) (fields : List (String × Json)) (turn : String := "first") : IO (Json × Nat) := do
-  let request := Json.mkObj ([("session_id",toJson session),("turn_id",toJson turn),
-    ("hook_event_name",toJson event),("cwd",toJson workspace)] ++ fields)
+    (event : String) (fields : List (String × Json)) (turn : String := "first")
+    (omitTurn : Bool := false) : IO (Json × Nat) := do
+  let request := Json.mkObj ([("session_id",toJson session),
+    ("hook_event_name",toJson event),("cwd",toJson workspace)] ++
+    (if omitTurn then [] else [("turn_id",toJson turn)]) ++ fields)
   let output := cell / (event ++ ".json")
   let begin ← IO.monoMsNow
   let proc ← if (← IO.getEnv "EGGSHELL_STUDY_INDEPENDENT_INPUT") == some "1" then do
@@ -113,6 +115,25 @@ private def nativeHook (process : IO.Process.SpawnArgs) (workspace session : Str
 private def shutdownChats (process : IO.Process.SpawnArgs) : IO Unit := do
   let daemon ← IO.Process.output {process with args := #["codex-daemon","shutdown"]}
   require (daemon.exitCode == 0) "could not close the probe chats"
+
+private def checkedCompactReceipt (privateDir : FilePath) (session : String) (reply : Json) : IO Json := do
+  let mut replies := #[]
+  for entry in ← (privateDir / "receipts").readDir do
+    let request := (← readJson (entry.path / "request.json")).getObjValD "data"
+    if request.getObjValD "event" != toJson "SessionStart" ||
+        request.getObjValD "session" != toJson session || request.getObjValD "turn" != Json.null then continue
+    let published := (← readJson (entry.path / "published.json")).getObjValD "data"
+    let stdout ← IO.ofExcept (published.getObjValAs? String "output")
+    require ((Json.parse stdout).toOption == some reply &&
+      published.getObjValD "sha256" == toJson (Sha256.hex stdout.toUTF8) &&
+      published.getObjValD "replyComplete" == toJson true)
+      "compacted continuation stdout differs from its completed publication"
+    let file := entry.path / "search.json"
+    let search ← if ← file.pathExists then
+      pure ((← readJson file).getObjValD "data") else pure Json.null
+    replies := replies.push search
+  let #[receipt] := replies | throw (IO.userError "expected one compacted continuation receipt")
+  return receipt
 
 private def shutdown (process : IO.Process.SpawnArgs) : IO Unit := do
   shutdownChats process
@@ -1283,10 +1304,12 @@ def main (args : List String) : IO Unit := do
       require (!stored || !interrupted) "stored-burst uses its own diagnostic freeze"
       return ← burst trial workspace manifest installation digest count output
         interrupted (mode != "burst") stored mixed paraphrases
-  let stored := args.head? == some "stored-publication"
+  let compactProbe := args.head? == some "stored-context-reset"
+  let stored := args.head? == some "stored-publication" || compactProbe
   let diagnostic := args.head? == some "inspect-delivery" || stored
   let (answerPreflight,args) := match args with
     | "stored-publication" :: rest | "inspect-delivery" :: rest | "answer-preflight" :: rest => (true,rest)
+    | "stored-context-reset" :: rest => (false,rest)
     | _ => (false,args)
   let trial :: workspace :: manifest :: number :: rep :: runtime := args |
     throw (IO.userError "llvm_first_hook TRIAL LLVM SEED-RESULT TOPIC REPETITION [PREFIX SHA256]")
@@ -1330,9 +1353,18 @@ def main (args : List String) : IO Unit := do
   let (probeDb,profileText) ← if answerPreflight then answeringView t cell db snapshot.head else pure (db,none)
   let process ← hookProcess cell exe installation privateDir probeDb workspace profileText
   let call := nativeHook process workspace session cell
-  let (reply,ms) ← try
+  let ((reply,ms),continuation) ← try
       discard <| call "SessionStart" []
-      try call "UserPromptSubmit" [("prompt",toJson prompt)]
+      try
+        let started ← call "UserPromptSubmit" [("prompt",toJson prompt)]
+        let continued ← if compactProbe then do
+          discard <| call "PostCompact" [("trigger",toJson "auto")]
+          let resume := cell / "compact"
+          IO.FS.createDir resume
+          some <$> nativeHook process workspace session resume "SessionStart"
+            [("source",toJson "compact")] (omitTurn := true)
+        else pure none
+        pure (started,continued)
       finally discard <| call "SessionEnd" []
     finally
       shutdown process
@@ -1353,5 +1385,14 @@ def main (args : List String) : IO Unit := do
     ("withinDeadline",toJson (decide (ms < 30000))),("answerModelCalls",toJson (0 : Nat))]
   let result := if interrupted then result.setObjVal! "interruptedPrefix" (toJson true) else result
   let result := if diagnostic then result.setObjVal! "storageInspectionOnly" (toJson true) else result
+  let result ← match continuation with
+    | none => pure result
+    | some (continued,elapsed) => do
+      let search ← checkedCompactReceipt privateDir session continued
+      let after := context continued
+      let coverage ← coverageOf snapshot topic documents reads after
+      pure (result.setObjVal! "compactionContinuation" (Json.mkObj [
+        ("elapsedMs",toJson elapsed),("bodySha256",toJson (Sha256.hex after.toUTF8)),
+        ("bytes",toJson after.utf8ByteSize),("coverage",coverage),("search",search)]))
   IO.FS.writeFile (cell / "result.json") result.compress
   IO.println result.compress

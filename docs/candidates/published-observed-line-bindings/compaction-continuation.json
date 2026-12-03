@@ -1,0 +1,563 @@
+{
+  "workload": {
+    "runtimeControl": "a0f0f95ac54dddf83ad427186e09bb7debc1ad49",
+    "harnessSha256": "d6a63c2275af46eee84306455a4dc4e04687dbbefd6f8673b73fe18278da2ce0",
+    "sourceRevision": 145,
+    "topics": 3,
+    "answeringModelCalls": 0,
+    "events": [
+      "SessionStart",
+      "UserPromptSubmit",
+      "PostCompact auto",
+      "SessionStart compact"
+    ],
+    "continuationHasTurnId": false
+  },
+  "checks": {
+    "build": {
+      "peakKiB": 1671280,
+      "maxPressure": 1,
+      "reason": "",
+      "code": 0,
+      "signal": null
+    },
+    "lifecycle": {
+      "peakKiB": 378000,
+      "maxPressure": 1,
+      "reason": "",
+      "code": 0,
+      "signal": null
+    },
+    "delivery": {
+      "peakKiB": 531024,
+      "maxPressure": 1,
+      "reason": "",
+      "code": 0,
+      "signal": null
+    },
+    "bridge": {
+      "peakKiB": 1447648,
+      "maxPressure": 1,
+      "reason": "",
+      "code": 0,
+      "signal": null
+    }
+  },
+  "control": [
+    {
+      "topic": 1,
+      "runtimeSha256": "ef90a5abf10d1427459ac1b81444720711c8d07bc2dffe297499eb97a4c37ca7",
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+      "first": {
+        "elapsedMs": 7498,
+        "coverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357"
+      },
+      "compactionContinuation": {
+        "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0,
+        "coverage": {
+          "delivered": 0,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "tracked-input-language"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "input-language-predicate"
+            ],
+            [
+              "trailing-language-warning"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "elapsedMs": 112,
+        "search": null
+      }
+    },
+    {
+      "topic": 2,
+      "runtimeSha256": "ef90a5abf10d1427459ac1b81444720711c8d07bc2dffe297499eb97a4c37ca7",
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+      "first": {
+        "elapsedMs": 7637,
+        "coverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8"
+      },
+      "compactionContinuation": {
+        "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0,
+        "coverage": {
+          "delivered": 0,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "tracked-input-language"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "mode-before-parse-and-config"
+            ],
+            [
+              "clang-cl-pass-through-reparse"
+            ],
+            [
+              "dumpmachine-reports-toolchain-triple"
+            ],
+            [
+              "default-toolchain-selection"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "elapsedMs": 115,
+        "search": null
+      }
+    },
+    {
+      "topic": 3,
+      "runtimeSha256": "ef90a5abf10d1427459ac1b81444720711c8d07bc2dffe297499eb97a4c37ca7",
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+      "first": {
+        "elapsedMs": 8385,
+        "coverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a"
+      },
+      "compactionContinuation": {
+        "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0,
+        "coverage": {
+          "delivered": 0,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "default-toolchain-selection"
+            ],
+            [
+              "syntax-only-compile-cutoff"
+            ],
+            [
+              "trailing-language-warning"
+            ],
+            [
+              "syntax-only-no-output-action"
+            ],
+            [
+              "frontend-job-construction"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "elapsedMs": 114,
+        "search": null
+      }
+    }
+  ],
+  "initialCandidate": [
+    {
+      "topic": 1,
+      "runtimeSha256": "9646bd0c53e64b8ad39ca1d3eedd1e84fc03776632c71b93cf821a6825e5a693",
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+      "first": {
+        "elapsedMs": 7214,
+        "coverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357"
+      },
+      "compactionContinuation": {
+        "bodySha256": "e55f78f1dfd92b1c5eb089856893afa230ead32c28bffa2ff5aff5cc19f65789",
+        "bytes": 119723,
+        "coverage": {
+          "delivered": 4,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "tracked-input-language"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "elapsedMs": 6238,
+        "search": {
+          "completed": 0,
+          "deadlineMs": 476456958,
+          "disposition": "offered",
+          "epoch": 3,
+          "equalityOrigin": null,
+          "finishReadyWithinHook": true,
+          "initialSearch": false,
+          "localUnions": 0,
+          "reason": "selected=0 visible=0 new-roots=15 completed=0 advisory=21 local-unions=0 saturation-passes=0 covered-fragments=0 blocks-current=false sources=matched",
+          "searchStartedMs": 476428212,
+          "semanticDeadlineMs": 476442585,
+          "semanticFinishDeadlineMs": 476456958,
+          "semanticReadyMs": 476428763,
+          "trace": {
+            "lexicalMs": 0,
+            "route": "configured",
+            "semantic": "completed",
+            "semanticMs": 6049,
+            "warmMs": 0,
+            "warmRequests": 0
+          },
+          "turn": "first"
+        }
+      }
+    },
+    {
+      "topic": 2,
+      "runtimeSha256": "9646bd0c53e64b8ad39ca1d3eedd1e84fc03776632c71b93cf821a6825e5a693",
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+      "first": {
+        "elapsedMs": 7965,
+        "coverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8"
+      },
+      "compactionContinuation": {
+        "bodySha256": "0195665d6ccfa773cbbb49348cbd9a11be85e887eddb08f25e01c4863073c971",
+        "bytes": 119585,
+        "coverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 6201,
+        "search": {
+          "completed": 0,
+          "deadlineMs": 476475932,
+          "disposition": "offered",
+          "epoch": 3,
+          "equalityOrigin": null,
+          "finishReadyWithinHook": true,
+          "initialSearch": false,
+          "localUnions": 0,
+          "reason": "selected=0 visible=0 new-roots=7 completed=0 advisory=14 local-unions=0 saturation-passes=0 covered-fragments=0 blocks-current=false sources=matched",
+          "searchStartedMs": 476447187,
+          "semanticDeadlineMs": 476461559,
+          "semanticFinishDeadlineMs": 476475932,
+          "semanticReadyMs": 476447757,
+          "trace": {
+            "lexicalMs": 0,
+            "route": "configured",
+            "semantic": "completed",
+            "semanticMs": 5959,
+            "warmMs": 0,
+            "warmRequests": 0
+          },
+          "turn": "first"
+        }
+      }
+    },
+    {
+      "topic": 3,
+      "runtimeSha256": "9646bd0c53e64b8ad39ca1d3eedd1e84fc03776632c71b93cf821a6825e5a693",
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+      "first": {
+        "elapsedMs": 8467,
+        "coverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a"
+      },
+      "compactionContinuation": {
+        "bodySha256": "7ce47d14b33ca92ab1680a78e2ff22964bbaa04625a51ed7bdb84c5d02ef242f",
+        "bytes": 119697,
+        "coverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 6871,
+        "search": {
+          "completed": 0,
+          "deadlineMs": 476495322,
+          "disposition": "offered",
+          "epoch": 3,
+          "equalityOrigin": null,
+          "finishReadyWithinHook": true,
+          "initialSearch": false,
+          "localUnions": 0,
+          "reason": "selected=0 visible=0 new-roots=7 completed=0 advisory=12 local-unions=0 saturation-passes=0 covered-fragments=0 blocks-current=false sources=matched",
+          "searchStartedMs": 476466576,
+          "semanticDeadlineMs": 476480949,
+          "semanticFinishDeadlineMs": 476495322,
+          "semanticReadyMs": 476467152,
+          "trace": {
+            "lexicalMs": 0,
+            "route": "configured",
+            "semantic": "completed",
+            "semanticMs": 6645,
+            "warmMs": 0,
+            "warmRequests": 0
+          },
+          "turn": "first"
+        }
+      }
+    }
+  ],
+  "candidate": [
+    {
+      "topic": 1,
+      "runtimeSha256": "b847bdfb47fd68c9264a313e0d8d06b58a579681949faeb61b59eb8a2e8090e9",
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+      "first": {
+        "elapsedMs": 8187,
+        "coverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357"
+      },
+      "compactionContinuation": {
+        "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+        "bytes": 99044,
+        "coverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 5561,
+        "search": {
+          "completed": 1,
+          "deadlineMs": 476627265,
+          "disposition": "offered",
+          "epoch": 3,
+          "equalityOrigin": {
+            "deliveryAncestry": "untracked",
+            "selection": {
+              "controls": [],
+              "receipt": "08287556d5ce5e935e4f2540633b74eca7114a964345341d098be9396f43ad17",
+              "sha256": "3208139609742f11657e84e99954559ed8294555824582f6671b8d8ca2746abc",
+              "stage": "selection-1e71c69a316aac2fb6ea52444735ccf268207f25a8007eece480af444f6e603d",
+              "visible": [
+                "v8204262013305375048"
+              ]
+            },
+            "status": "partial"
+          },
+          "finishReadyWithinHook": true,
+          "initialSearch": false,
+          "localUnions": 0,
+          "reason": "selected=1 visible=1 new-roots=16 completed=1 advisory=19 local-unions=0 saturation-passes=0 covered-fragments=0 blocks-current=false sources=matched",
+          "searchStartedMs": 476598520,
+          "semanticDeadlineMs": 476612892,
+          "semanticFinishDeadlineMs": 476627265,
+          "semanticReadyMs": 476599080,
+          "trace": {
+            "lexicalMs": 0,
+            "route": "configured",
+            "semantic": "completed",
+            "semanticMs": 5407,
+            "warmMs": 0,
+            "warmRequests": 0
+          },
+          "turn": "first"
+        }
+      }
+    },
+    {
+      "topic": 2,
+      "runtimeSha256": "b847bdfb47fd68c9264a313e0d8d06b58a579681949faeb61b59eb8a2e8090e9",
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+      "first": {
+        "elapsedMs": 7855,
+        "coverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8"
+      },
+      "compactionContinuation": {
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+        "bytes": 119911,
+        "coverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 6009,
+        "search": {
+          "completed": 0,
+          "deadlineMs": 476645319,
+          "disposition": "offered",
+          "epoch": 3,
+          "equalityOrigin": null,
+          "finishReadyWithinHook": true,
+          "initialSearch": false,
+          "localUnions": 0,
+          "reason": "selected=0 visible=0 new-roots=7 completed=0 advisory=19 local-unions=0 saturation-passes=0 covered-fragments=0 blocks-current=false sources=matched",
+          "searchStartedMs": 476616574,
+          "semanticDeadlineMs": 476630946,
+          "semanticFinishDeadlineMs": 476645319,
+          "semanticReadyMs": 476617145,
+          "trace": {
+            "lexicalMs": 0,
+            "route": "configured",
+            "semantic": "completed",
+            "semanticMs": 5788,
+            "warmMs": 0,
+            "warmRequests": 0
+          },
+          "turn": "first"
+        }
+      }
+    },
+    {
+      "topic": 3,
+      "runtimeSha256": "b847bdfb47fd68c9264a313e0d8d06b58a579681949faeb61b59eb8a2e8090e9",
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+      "first": {
+        "elapsedMs": 8758,
+        "coverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a"
+      },
+      "compactionContinuation": {
+        "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+        "bytes": 119936,
+        "coverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 6637,
+        "search": {
+          "completed": 0,
+          "deadlineMs": 476664821,
+          "disposition": "offered",
+          "epoch": 3,
+          "equalityOrigin": null,
+          "finishReadyWithinHook": true,
+          "initialSearch": false,
+          "localUnions": 0,
+          "reason": "selected=0 visible=0 new-roots=7 completed=0 advisory=12 local-unions=0 saturation-passes=0 covered-fragments=0 blocks-current=false sources=matched",
+          "searchStartedMs": 476636075,
+          "semanticDeadlineMs": 476650448,
+          "semanticFinishDeadlineMs": 476664821,
+          "semanticReadyMs": 476636649,
+          "trace": {
+            "lexicalMs": 0,
+            "route": "configured",
+            "semantic": "completed",
+            "semanticMs": 6426,
+            "warmMs": 0,
+            "warmRequests": 0
+          },
+          "turn": "first"
+        }
+      }
+    }
+  ]
+}

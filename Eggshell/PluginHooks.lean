@@ -110,13 +110,38 @@ def compactState (state : ThreadState) : ThreadState := {
       offers := []
       deliveredGraphs := state.deliveredGraphs.filter (·.startsWith "d:")
       afterCompaction := true
+      compactionContinuation := none
       lastHandoff := ""
+      lastSearch := none
       lastReason := "compacted; graph may be resent without repeating a checkpoint" }
 
 theorem compaction_preserves_checkpoint (state : ThreadState) (key : String)
     (present : key ∈ state.deliveredGraphs) (checkpoint : key.startsWith "d:" = true) :
     key ∈ (compactState state).deliveredGraphs := by
   simp [compactState, present, checkpoint]
+
+def clearContext (state : ThreadState) : ThreadState := {
+  state with
+    epoch := state.epoch + 1
+    offers := []
+    deliveredGraphs := []
+    afterCompaction := false
+    compactionContinuation := none
+    lastHandoff := ""
+    lastSearch := none
+    searchStarted := false
+    lastReason := "context cleared" }
+
+def acceptsCompactionContinuation (state : ThreadState) (pending : PendingTurn)
+    (turn : Option String) : Bool :=
+  state.enabled && !pending.closed && pending.finalMessage.isNone && matchesHookTurn pending turn &&
+    state.compactionContinuation == some (pending.turnId, state.epoch)
+
+theorem compaction_continuation_requires_current_epoch (state : ThreadState) (pending : PendingTurn)
+    (turn : Option String) (accepted : acceptsCompactionContinuation state pending turn = true) :
+    state.compactionContinuation = some (pending.turnId, state.epoch) := by
+  simp only [acceptsCompactionContinuation, Bool.and_eq_true, beq_iff_eq] at accepted
+  exact accepted.2
 
 def boundedHookDeadline (now budget : Nat) (upstream : Option Nat) : Nat :=
   min (now + budget) (upstream.getD (now + budget))
@@ -419,36 +444,6 @@ def flushIndexes (session : String) (deadline : Nat) : IO Unit := do
   try flushIndexWork session deadline
   catch error => IO.eprintln s!"Eggshell retained index tickets: {error}"
 
-def sessionStart (input : Json) : IO String := do
-  let session ← IO.ofExcept (requiredString input "session_id")
-  if optionalString input "source" = some "compact" then
-    Worker.cancel session "search"
-    withHookSession input session fun files => do
-      if let some state ← readState? files then
-        if state.enabled then writeJson files.state (compactState state)
-    return emptyHook
-  else
-    let cwd := System.FilePath.mk ((optionalString input "cwd").getD ".")
-    let config ← configFromHook input cwd
-    let state ← withHookSession input session fun files => do
-      let state ← readState? files
-      if state.isNone then
-        if let some config := config then
-          let state := defaultState config
-          writeJson files.state state
-          return some state
-      pure state
-    let some config := config |
-      return systemMessage "Eggshell memory is not configured for this project. Ask Codex: Set up Eggshell for this project."
-    let some state := state | return emptyHook
-    if !state.enabled then
-      return systemMessage "Eggshell memory is off for this chat. Use !egg on only if you want to enable it."
-    let selection ← IO.ofExcept (Config.resolve config state.profile)
-    let mode := if selection.read.isEmpty && selection.write.isNone then "off"
-      else if selection.write.isNone then "read-only" else "read/write"
-    return systemMessage (s!"Eggshell session hook connected: memory {mode}, profile {state.profile}. " ++
-      "Use !egg doctor to check setup; !egg graph shows context actually delivered.")
-
 def acceptOffer (state : ThreadState) (turn : String) (now : Nat)
     (offer : DeliveryOffer) : ThreadState :=
   if state.enabled && offer.stamp.accepts turn state.epoch now then
@@ -560,7 +555,8 @@ def requestBackgroundWarm (pending : PendingTurn) (deadline : Nat) : IO Nat := d
 
 /-- Search results become offers only after checking the current turn and epoch. -/
 def deliverForWork (input : Json) (pending : PendingTurn) (work : String)
-    (enforce : Bool) (evidenceText : Option String := none) (staged : Bool := false) :
+    (enforce : Bool) (evidenceText : Option String := none) (staged : Bool := false)
+    (expectedEpoch : Option Nat := none) :
     IO (Option Handoff) := do
   let session := pending.sessionId
   let deadline ← hookDeadline input
@@ -569,6 +565,7 @@ def deliverForWork (input : Json) (pending : PendingTurn) (work : String)
     let some current ← readPendingBase? files | return none
     if !state.enabled || current.turnId != pending.turnId || (current.closed || current.finalMessage.isSome) then
       return none
+    if expectedEpoch.any (· != state.epoch) then return none
     if pending.projection == .none || pending.read.isEmpty then return none
     writeJson files.state {state with searchStarted := true}
     pure (some state)
@@ -657,6 +654,53 @@ def deliverForWork (input : Json) (pending : PendingTurn) (work : String)
         ("deliveryAncestry", toJson "untracked")]
       else Json.null)])
   pure handoff
+
+def sessionStart (input : Json) : IO String := do
+  let session ← IO.ofExcept (requiredString input "session_id")
+  let source := optionalString input "source"
+  if source == some "compact" then
+    let continuation ← withHookSession input session fun files => do
+      let some state ← readState? files | return none
+      if !state.enabled then return none
+      let pending ← readPendingBase? files
+      let resumed := pending.filter fun turn =>
+        acceptsCompactionContinuation state turn (optionalString input "turn_id")
+      let compacted := compactState state
+      writeJson files.state compacted
+      Synapses.Live.reset files
+      return resumed.map (·, compacted.epoch)
+    Worker.cancel session "search"
+    let some (pending,epoch) := continuation | return emptyHook
+    let handoff ← deliverForWork input pending pending.prompt false
+      (staged := true) (expectedEpoch := some epoch)
+    let text := handoff.map (·.text) |>.getD ""
+    return withSearchNotice handoff (if text.isEmpty then emptyHook else hookContext "SessionStart" text)
+  if source == some "clear" then
+    withHookSession input session fun files => do
+      if let some pending ← readPendingBase? files then deferPending files pending
+      if let some state ← readState? files then writeJson files.state (clearContext state)
+      Synapses.Live.reset files
+    Worker.cancel session "search"
+  let cwd := System.FilePath.mk ((optionalString input "cwd").getD ".")
+  let config ← configFromHook input cwd
+  let state ← withHookSession input session fun files => do
+    let state ← readState? files
+    if state.isNone then
+      if let some config := config then
+        let state := defaultState config
+        writeJson files.state state
+        return some state
+    pure state
+  let some config := config |
+    return systemMessage "Eggshell memory is not configured for this project. Ask Codex: Set up Eggshell for this project."
+  let some state := state | return emptyHook
+  if !state.enabled then
+    return systemMessage "Eggshell memory is off for this chat. Use !egg on only if you want to enable it."
+  let selection ← IO.ofExcept (Config.resolve config state.profile)
+  let mode := if selection.read.isEmpty && selection.write.isNone then "off"
+    else if selection.write.isNone then "read-only" else "read/write"
+  return systemMessage (s!"Eggshell session hook connected: memory {mode}, profile {state.profile}. " ++
+    "Use !egg doctor to check setup; !egg graph shows context actually delivered.")
 
 def userPromptSubmit (input : Json) : IO String := do
   let session ← IO.ofExcept (requiredString input "session_id")
@@ -912,7 +956,13 @@ def postCompact (input : Json) : IO String := do
   withHookSession input session fun files => do
     if let some state ← readState? files then
       if state.enabled then
-        writeJson files.state (compactState state)
+        let compacted := compactState state
+        let active ← if optionalString input "trigger" == some "auto" then readPendingBase? files else pure none
+        let continuation := active.bind fun pending => do
+          let turn ← optionalString input "turn_id"
+          guard (pending.turnId == turn && !pending.closed && pending.finalMessage.isNone)
+          return (turn,compacted.epoch)
+        writeJson files.state {compacted with compactionContinuation := continuation}
         Synapses.Live.reset files
   Worker.cancel session "search"
   pure emptyHook

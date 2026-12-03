@@ -56,6 +56,9 @@ structure ThreadState where
   deliveredGraphs : List String := []
   /-- Native history may have discarded previously visible staged Outcomes. -/
   afterCompaction : Bool := false
+  /-- An automatic compaction observed for the active turn. The request epoch
+  makes this continuation obsolete on interruption, closure or a new turn. -/
+  compactionContinuation : Option (String × Nat) := none
   lastHandoff : String := ""
   lastReason : String := ""
   lastSearch : Option SearchTrace := none
@@ -188,7 +191,8 @@ def sessionFiles (session : String) : IO SessionFiles := do
   }
 
 def stateJsonDefaults : List (String × Json) :=
-  [("searchStarted", toJson false), ("epoch", toJson (0 : Nat)), ("offers", toJson ([] : List DeliveryOffer))]
+  [("searchStarted", toJson false), ("epoch", toJson (0 : Nat)), ("offers", toJson ([] : List DeliveryOffer)),
+    ("compactionContinuation", Json.null)]
 
 def pendingJsonDefaults : List (String × Json) := [("closed", toJson false)]
 

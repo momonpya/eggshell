@@ -32,12 +32,11 @@ def Fixture.env (f : Fixture) : Array (String × Option String) := #[
 
 def Fixture.input (f : Fixture) (event : String) (session := "chat") (extra : List (String × Json) := []) :=
   Json.mkObj ([("hook_event_name", .str event), ("session_id", .str session),
-    ("turn_id", .str "turn"), ("cwd", .str f.root.toString)] ++ extra)
+    ("cwd", .str f.root.toString)] ++ (if event == "SessionStart" then [] else [("turn_id", .str "turn")]) ++ extra)
 
 def Fixture.hook (f : Fixture) (event : String) (session := "chat") (extra : List (String × Json) := []) : IO Json := do
   let input := f.input event session extra
-  let fast := ["Stop", "Interrupt", "PostCompact", "SessionEnd"].contains event ||
-    (event == "SessionStart" && input.getObjValD "source" == .str "compact")
+  let fast := ["Stop", "Interrupt", "PostCompact", "SessionEnd"].contains event
   let result ← IO.Process.output {
     cmd := f.binary.toString
     args := if fast then #["codex-hook", "fast"] else #["codex-hook"]
@@ -400,6 +399,55 @@ def deliveryTests (f : Fixture) : IO Unit := do
   require (!(← delivered)) "old-context receipt was accepted"
   IO.println "Core lifecycle: changed evidence, unchanged denial suppression and lost/stale receipts passed"
 
+def contextResetTest (f : Fixture) : IO Unit := do
+  let marker := "ORIGINAL_CONTEXT_AFTER_COMPACTION_82915"
+  let _ ← f.start "context-seed"
+  f.post marker "context-seed"
+  f.saved marker
+  let reader := "context-reader"
+  let native : ToolEvent := {
+    name := "shell", useId := "read"
+    input := (Json.mkObj [("command", .str "cat clock.c")]).compress, response := ""}
+  let prompt := [("prompt", .str (canonicalToolWork native))]
+  let start := fun source => f.hook "SessionStart" reader [("source", .str source)]
+  let compact := fun trigger => f.hook "PostCompact" reader [("trigger", .str trigger)]
+  let stateFile := f.files reader / "state.json"
+  let context := fun (reply : Json) => ((reply.getObjValD "hookSpecificOutput").getObjValAs? String
+    "additionalContext").toOption.getD ""
+  let _ ← start "startup"
+  let first ← f.hook "UserPromptSubmit" reader prompt
+  require ((context first).contains marker) "first prompt omitted the stored fixture"
+  let before ← readObject stateFile
+  let _ ← start "resume"
+  let resumed ← readObject stateFile
+  require (before.getObjValD "deliveredGraphs" != .arr #[] &&
+    before.getObjValD "deliveredGraphs" == resumed.getObjValD "deliveredGraphs")
+    "ordinary resume discarded the delivered originals"
+  let _ ← compact "auto"
+  let restored ← start "compact"
+  require (((restored.getObjValD "hookSpecificOutput").getObjValD "hookEventName") == .str "SessionStart" &&
+    (context restored).contains marker) "automatic compaction did not restore the original in the active turn"
+  let _ ← compact "auto"
+  let _ ← f.hook "Interrupt" reader
+  let obsolete ← start "compact"
+  require ((context obsolete).isEmpty) "an interrupted turn replayed an obsolete compaction"
+  let _ ← compact "manual"
+  let manual ← start "compact"
+  require ((context manual).isEmpty) "manual compaction replayed an old request"
+  let active ← f.hook "UserPromptSubmit" reader (prompt ++ [("turn_id", .str "before-clear")])
+  let beforeClear ← readObject stateFile
+  require ((context active).contains marker && beforeClear.getObjValD "deliveredGraphs" != .arr #[])
+    "clear fixture did not establish a delivered original"
+  let _ ← start "clear"
+  let cleared ← readObject stateFile
+  require (cleared.getObjValD "deliveredGraphs" == .arr #[] &&
+    cleared.getObjValD "compactionContinuation" == .null &&
+    !(← (f.files reader / "pending.json").pathExists))
+    "clear retained previous delivery claims or an active turn"
+  let fresh ← f.hook "UserPromptSubmit" reader (prompt ++ [("turn_id", .str "after-clear")])
+  require ((context fresh).contains marker) "clearing the context suppressed the stored original"
+  IO.println "Core lifecycle: active compaction restores native source evidence, interruption invalidates replay, and clear starts a fresh context"
+
 def deadlineTest (f : Fixture) : IO Unit := do
   let _ ← f.start "seed"
   f.post "DEADLINE_SEED" "seed"
@@ -515,6 +563,7 @@ def main (args : List String) : IO UInt32 := do
   | ["observed-lines"] => withFixture observedLinePublication *> pure 0
   | ["deadline"] => withFixture deadlineTest *> pure 0
   | ["delivery"] => withFixture deliveryTests *> pure 0
+  | ["context-reset"] => withFixture contextResetTest *> pure 0
   | ["output-extent"] =>
       withFixture (outputExtentTest false)
       withFixture (outputExtentTest true)
@@ -533,7 +582,7 @@ def main (args : List String) : IO UInt32 := do
       pure 0
   | [] =>
       for test in [firstTests, outputExtentTest false, outputExtentTest true, contentionTests,
-          crashTests, isolationTests, deliveryTests, deadlineTest, hungSearchTest, observedLinePublication,
+          crashTests, isolationTests, deliveryTests, contextResetTest, deadlineTest, hungSearchTest, observedLinePublication,
           lexicalPublicationScope, publisherPreparesAfterWriterExit] do withFixture test
       pure 0
   | _ => throw (IO.userError "invalid lifecycle fixture command")

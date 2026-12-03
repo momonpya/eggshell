@@ -1523,6 +1523,7 @@ run_meta do
     ``Eggshell.Plugin.pending_search_has_no_authority,
     ``Eggshell.Plugin.terminal_order_preserves_answer,
     ``Eggshell.Plugin.terminal_seal_preserves_observations,
+    ``Eggshell.Plugin.compaction_continuation_requires_current_epoch,
     ``Eggshell.Plugin.terminal_close_never_reopens,
     ``Eggshell.Plugin.Worker.expired_window_cannot_start,
     ``Eggshell.Plugin.Worker.busy_open_gate_retries,

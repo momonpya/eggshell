@@ -85,8 +85,7 @@ def deliver (raw : Json) : IO Json := do
     captureTerminal input
     captureLateResult input
     let event := (optionalString input "hook_event_name").getD ""
-    let fast := ["Stop", "Interrupt", "PostCompact", "SessionEnd"].contains event ||
-      (event == "SessionStart" && optionalString input "source" == some "compact")
+    let fast := ["Stop", "Interrupt", "PostCompact", "SessionEnd"].contains event
     let deadline := (← IO.monoMsNow) + (if fast then 2000 else 26000)
     let receipt := Blake3.hex (← IO.getRandomBytes 16)
     let input := input.setObjVal! "_eggshell_deadline" (toJson (deadline - 250))

@@ -570,8 +570,12 @@ def search (request : Search) (onSemanticReady : IO Unit := pure ())
               catch _ => pure ()
       if request.staged then
         let pending ← readPending? files
-        let snapshot := pending.filter (·.turnId == request.pending.turnId)
-        staged := staged ++ (← IO.ofExcept (stagedGraphValues (snapshot.getD request.pending)))
+        let active := (pending.filter (·.turnId == request.pending.turnId)).getD request.pending
+        -- A replay of the human prompt can add observations produced before
+        -- compaction. An empty active All would change the original demand.
+        let promptSearch := !request.enforce && request.evidence.isNone && request.work == active.prompt
+        unless promptSearch && active.tools.isEmpty do
+          staged := staged ++ (← IO.ofExcept (stagedGraphValues active))
       staged := staged.eraseDups
       let awaitPrepared := fun sources => do
         let some command := selection.semanticMatcher | return
