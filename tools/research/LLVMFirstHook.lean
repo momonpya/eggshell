@@ -15,7 +15,7 @@ private def readJson (p : FilePath) : IO Json := do IO.ofExcept (Json.parse (←
 
 private def checkedTrace (root : FilePath) (session : String) (reply : Json)
     (database : Option String := none) (turn : String := "first") (allowUnprepared := false)
-    (recordFailure := false) : IO Json := do
+    (recordFailure := false) (keyedSources : List String := []) : IO Json := do
   let mut traces := #[]
   for entry in ← (root / "receipts").readDir do
     let readStage := fun (name : String) => do return (← readJson (entry.path / (name ++ ".json"))).getObjValD "data"
@@ -56,6 +56,14 @@ private def checkedTrace (root : FilePath) (session : String) (reply : Json)
     let trace ← if ← (entry.path / "publication-readiness.json").pathExists then
       pure (trace.setObjVal! "publicationReadiness" (← readStage "publication-readiness"))
       else pure trace
+    let trace ← if keyedSources.isEmpty then pure trace else do
+      let readOptional := fun stage => do
+        if ← (entry.path / (stage ++ ".json")).pathExists then readStage stage else pure Json.null
+      let views ← keyedSources.mapM fun source => do
+        let view ← readOptional ("keyed-vector-view-" ++ source)
+        let delta ← readOptional ("keyed-source-delta-" ++ source)
+        return Json.mkObj [("database",toJson source),("readView",view),("publicationDelta",delta)]
+      pure (trace.setObjVal! "keyedViews" (toJson views))
     traces := traces.push trace
   let #[trace] := traces | throw (IO.userError "expected one native search receipt")
   return trace
@@ -859,11 +867,13 @@ private structure StreamWrite where
   revision : Nat
   ready : Option (Nat × Nat) := none
 
+private abbrev StreamObservations := Std.HashMap Occurrence StreamWrite
+
 /-- Sample one lineage for all writers. Searching a prepared prefix is useful
 even if another writer has already advanced the durable head. -/
 private def observeStream (snapshot : DB.PageMap.Snapshot) (target : Plugin.IndexTarget)
-    (posts : IO.Ref (Array StreamPost)) (drainBy : IO.Ref (Option Nat)) :
-    IO (Std.HashMap Occurrence StreamWrite) := do
+    (posts : IO.Ref (Array StreamPost)) (drainBy : IO.Ref (Option Nat))
+    (live : Option (IO.Ref StreamObservations) := none) : IO StreamObservations := do
   let mut previous := snapshot.head
   let mut writes : Std.HashMap Occurrence StreamWrite := {}
   repeat
@@ -897,11 +907,26 @@ private def observeStream (snapshot : DB.PageMap.Snapshot) (target : Plugin.Inde
                       post.writer.optionParts 64 (sampled+1000)
                     if hits.any (fun hit => hit.first == 2 && hit.last == 3) then
                       writes := writes.insert occurrence {written with ready := some (sampled,source.head.revision)}
+    for observer in live do
+      observer.set writes
     if let some expiry ← drainBy.get then
       if (submitted.all fun post => writes[post.writer.occurrence]?.any (·.ready.isSome)) ||
           (← IO.monoMsNow) ≥ expiry then return writes
     IO.sleep 250
   return writes
+
+/-- Schedule just after a durable observation. The end-of-run audit also
+checks the actual query's source and prepared revisions. -/
+private def awaitStreamWrite (posts : IO.Ref (Array StreamPost)) (observations : IO.Ref StreamObservations)
+    (number : Nat) : IO Unit := do
+  let untilMs := (← IO.monoMsNow)+6000
+  let useId := s!"traffic-{number}"
+  while (← IO.monoMsNow) < untilMs do
+    let post := (← posts.get).find? (·.writer.tool.useId == useId)
+    let observed ← observations.get
+    if post.any (fun submitted => observed.contains submitted.writer.occurrence) then return
+    IO.sleep 50
+  throw (IO.userError s!"no durable observation for scheduled probe {number}")
 
 private def continuousFile (number : Nat) : String := s!"Continuous{number}.cpp"
 
@@ -947,7 +972,8 @@ private def retireStreamChat (privateDir : FilePath) (session : String) : IO Uni
 private def streamReader (root privateDir : FilePath) (process : IO.Process.SpawnArgs) (workspace : String)
     (questions : Array (Json × String)) (databases : List String)
     (seed : Option TrafficWriter) (lane rounds gap start : Nat)
-    (exerciseLifecycle : Bool) : IO (Array StreamRead) := do
+    (exerciseLifecycle : Bool) (posts : IO.Ref (Array StreamPost))
+    (live : Option (IO.Ref StreamObservations)) : IO (Array StreamRead) := do
   let continued := lane < 2
   let session := s!"continuous-reader-{lane}"
   let mut reads := #[]
@@ -970,7 +996,11 @@ private def streamReader (root privateDir : FilePath) (process : IO.Process.Spaw
         else if lane == 1 && round%2 == 1 then some (prior+4)
         else if lane == 2 && round > 0 then some (prior+1)
         else none
-      else if lane == 3 && round > 0 then some (prior+1) else none
+      else if lane == 3 && round > 0 then some (if live.isSome then 12*round else prior+1)
+      else none
+    if let some observer := live then
+      if let some number := observation then
+        awaitStreamWrite posts observer number
     let prompt := match observation with
       | some 0 => (seed.map TrafficWriter.query).getD questions[topic]!.2
       | some number =>
@@ -993,9 +1023,11 @@ private def streamReader (root privateDir : FilePath) (process : IO.Process.Spaw
 private def streamReadResult (privateDir : FilePath) (documents : Array Document) (reads : Array Read)
     (topics : Array Json) (initial current : DB.PageMap.Snapshot) (posts : Array StreamPost)
     (companion : Option (DB.PageMap.Snapshot × TrafficWriter))
-    (timed : Std.HashMap Occurrence StreamWrite) (earlier : Array String) (sample : StreamRead)
-    (started : Nat) : IO Json := do
-  let trace ← checkedTrace privateDir sample.session sample.reply none sample.turn (recordFailure := true)
+    (timed : StreamObservations) (earlier : Array String) (sample : StreamRead)
+    (started : Nat) (captureViews : Bool) : IO Json := do
+  let sources := if captureViews && sample.observation.isSome then sample.databases else []
+  let trace ← checkedTrace privateDir sample.session sample.reply none sample.turn
+    (recordFailure := true) (keyedSources := sources)
   let body := context sample.reply
   let foreign := (sharedSpellings body).any (fun spelling =>
     spelling.origins.any (fun (database,_,_,_) => !sample.databases.contains database)) ||
@@ -1037,6 +1069,8 @@ private def streamReadResult (privateDir : FilePath) (documents : Array Document
     ("transition",trace.getObjValD "publicationReadiness"),
     ("bodySha256",toJson (Sha256.hex body.toUTF8)),("coverage",coverage),("visibleCoverage",visibleCoverage),
     ("earlierOnly",earlierOnly)]
+  let result := if sources.isEmpty then result
+    else result.setObjVal! "keyedViews" (trace.getObjValD "keyedViews")
   IO.FS.writeFile (sample.cell / "body.txt") body
   IO.FS.writeFile (sample.cell / "result.json") result.compress
   return result
@@ -1052,12 +1086,13 @@ private def misroutedStreamWrites (initial current : DB.PageMap.Snapshot) (posts
   pure count
 
 private def continuous (trial workspace manifest prefixPath digest rounds gap output : String)
-    (twoProjects := false) (exerciseLifecycle := false) : IO Unit := do
+    (twoProjects := false) (exerciseLifecycle := false) (probeDurable := false) : IO Unit := do
   let some rounds := rounds.toNat? | throw (IO.userError "invalid round count")
   let some gap := gap.toNat? | throw (IO.userError "invalid round interval")
   require (4 ≤ rounds && rounds ≤ 32 && rounds%2 == 0 && 4000 ≤ gap && gap ≤ 30000)
     "expected four through thirty-two even rounds and a 4 to 30 second interval"
   require (!exerciseLifecycle || rounds ≥ 10) "lifecycle traffic must reach the post-compaction question"
+  require (!probeDurable || !twoProjects) "durable probes use the shared source of all writers"
   let t ← IO.FS.realPath (.mk trial)
   let initial ← DB.PageMap.pin (t / "work.egg")
   let frozen ← readJson (.mk manifest)
@@ -1083,6 +1118,7 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
   let privateDir := root / "reader"
   let process ← hookProcess root exe installation privateDir initial.directory workspace
   let posts ← IO.mkRef #[]
+  let live ← if probeDurable then some <$> IO.mkRef ({} : StreamObservations) else pure none
   let drainBy ← IO.mkRef none
   let endpoint ← withPrimedModel process installation privateDir fun endpoint pid => do
     try
@@ -1119,7 +1155,7 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
         let (client,session) ← startTrafficWriter cell exe installation privateDir source.directory
         return (cell,client,session,source.head.identity)
       let start := (← IO.monoMsNow)+500
-      let observation ← IO.asTask (observeStream initial target posts drainBy) .dedicated
+      let observation ← IO.asTask (observeStream initial target posts drainBy live) .dedicated
       let otherObservation ← companion.mapM fun (source,_) => do
         let target : Plugin.IndexTarget := ⟨DB.Sidecar.Owner.ofSnapshot source,command,.database⟩
         IO.asTask (observeStream source target posts drainBy) .dedicated
@@ -1132,7 +1168,7 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
             else (process,[primaryId])
           | _,_ => (process,[primaryId])
         IO.asTask (streamReader root privateDir client workspace questions databases
-          (companion.map Prod.snd) lane rounds gap start exerciseLifecycle) .dedicated
+          (companion.map Prod.snd) lane rounds gap start exerciseLifecycle posts live) .dedicated
       let writeTasks ← writers.zipIdx.mapM fun ((cell,client,session,database),lane) =>
         IO.asTask (streamWriter cell client session database lane rounds gap start posts) .dedicated
       let writeResults ← writeTasks.mapM fun task => do return ← IO.wait task
@@ -1159,7 +1195,7 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
           if !sample.existing || sample.compacted then earlier := #[]
           results := results.push
             (← streamReadResult privateDir documents reads topics initial current submitted
-              companionCurrent timed earlier sample start)
+              companionCurrent timed earlier sample start probeDurable)
           earlier := earlier.push (context sample.reply)
       let writes := submitted.map fun post =>
         let time := timed[post.writer.occurrence]?
@@ -1273,6 +1309,9 @@ def main (args : List String) : IO Unit := do
   if let ["stored-continuous-traffic",trial,workspace,manifest,installation,digest,rounds,gap,output] := args then
     require (!interrupted && paraphrases.isNone) "continuous traffic requires frozen original prompts"
     return ← continuous trial workspace manifest installation digest rounds gap output
+  if let ["stored-continuous-durable-probes",trial,workspace,manifest,installation,digest,rounds,gap,output] := args then
+    require (!interrupted && paraphrases.isNone) "durable probes require frozen original prompts"
+    return ← continuous trial workspace manifest installation digest rounds gap output (probeDurable := true)
   if let [mode,trial,workspace,manifest,installation,digest,rounds,gap,output] := args then
     if mode == "stored-continuous-projects" || mode == "stored-continuous-projects-lifecycle" then
       require (!interrupted && paraphrases.isNone) "continuous projects require frozen original prompts"
