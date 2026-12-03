@@ -1,0 +1,235 @@
+{
+  "rssGuardKiB": 4358524,
+  "retainedInputLimitBytes": 262144,
+  "answerModelCalls": 0,
+  "boundedWave": {
+    "llvmReaders": 5,
+    "companionReaders": 3,
+    "writers": 2
+  },
+  "unboundedAttempts": {
+    "readers": 10,
+    "writers": 2,
+    "observations": [
+      {
+        "peakKiB": 4379008,
+        "maxPressure": 1,
+        "reason": "RSS or macOS pressure",
+        "code": null,
+        "signal": "SIGTERM"
+      },
+      {
+        "peakKiB": 4414992,
+        "maxPressure": 1,
+        "reason": "RSS or macOS pressure",
+        "code": null,
+        "signal": "SIGTERM"
+      }
+    ]
+  },
+  "profile": {
+    "sampleSeconds": 7,
+    "requestedSampleIntervalMs": 4,
+    "directWorkSamples": 1242,
+    "renderingSamples": 1221,
+    "offeredRangeAuditSamples": 218
+  },
+  "adopted": false,
+  "control": {
+    "runtimeSha256": "4d005cc5d14a270beb2f907de65ea5c14adc8da5423c4105bc932d57b60fb25e",
+    "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+    "llvmReaders": [
+      {
+        "client": 0,
+        "topic": 1,
+        "existingChat": true,
+        "elapsedMs": 15872,
+        "semantic": "completed",
+        "bodySha256": "e4d50cebd4a1652b0d73c762d039b28a31c79fb84e2d2af93496a2e3ace3362c",
+        "sourcePublications": [
+          "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70"
+        ],
+        "error": null
+      },
+      {
+        "client": 1,
+        "topic": 2,
+        "existingChat": false,
+        "elapsedMs": 15043,
+        "semantic": "completed",
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+        "sourcePublications": [
+          "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70"
+        ],
+        "error": null
+      },
+      {
+        "client": 2,
+        "topic": 3,
+        "existingChat": false,
+        "elapsedMs": 21376,
+        "semantic": "completed",
+        "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+        "sourcePublications": [
+          "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70"
+        ],
+        "error": null
+      },
+      {
+        "client": 3,
+        "topic": 1,
+        "existingChat": false,
+        "elapsedMs": 15302,
+        "semantic": "completed",
+        "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+        "sourcePublications": [
+          "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70"
+        ],
+        "error": null
+      },
+      {
+        "client": 4,
+        "topic": 2,
+        "existingChat": false,
+        "elapsedMs": 15130,
+        "semantic": "completed",
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+        "sourcePublications": [
+          "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70"
+        ],
+        "error": null
+      }
+    ],
+    "companionReaders": [
+      {
+        "elapsedMs": 965,
+        "semantic": "completed",
+        "verifiedOriginalRows": 2,
+        "error": null
+      },
+      {
+        "elapsedMs": 998,
+        "semantic": "completed",
+        "verifiedOriginalRows": 2,
+        "error": null
+      },
+      {
+        "elapsedMs": 964,
+        "semantic": "completed",
+        "verifiedOriginalRows": 2,
+        "error": null
+      }
+    ],
+    "newOriginalRows": [
+      2,
+      2
+    ],
+    "originalAudit": {
+      "readers": 5,
+      "delivered": 31,
+      "eligible": 31
+    },
+    "peakSampledRssKiB": 3817312,
+    "primaryDirectPacketMs": 13919
+  },
+  "sharing": {
+    "runtimeSha256": "4d005cc5d14a270beb2f907de65ea5c14adc8da5423c4105bc932d57b60fb25e",
+    "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+    "llvmReaders": [
+      {
+        "client": 0,
+        "topic": 1,
+        "existingChat": true,
+        "elapsedMs": 15026,
+        "semantic": "completed",
+        "bodySha256": "e4d50cebd4a1652b0d73c762d039b28a31c79fb84e2d2af93496a2e3ace3362c",
+        "sourcePublications": [
+          "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70"
+        ],
+        "error": null
+      },
+      {
+        "client": 1,
+        "topic": 2,
+        "existingChat": false,
+        "elapsedMs": 14699,
+        "semantic": "completed",
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+        "sourcePublications": [
+          "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70"
+        ],
+        "error": null
+      },
+      {
+        "client": 2,
+        "topic": 3,
+        "existingChat": false,
+        "elapsedMs": 21258,
+        "semantic": "completed",
+        "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+        "sourcePublications": [
+          "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70"
+        ],
+        "error": null
+      },
+      {
+        "client": 3,
+        "topic": 1,
+        "existingChat": false,
+        "elapsedMs": 15324,
+        "semantic": "completed",
+        "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+        "sourcePublications": [
+          "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70"
+        ],
+        "error": null
+      },
+      {
+        "client": 4,
+        "topic": 2,
+        "existingChat": false,
+        "elapsedMs": 14811,
+        "semantic": "completed",
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+        "sourcePublications": [
+          "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70"
+        ],
+        "error": null
+      }
+    ],
+    "companionReaders": [
+      {
+        "elapsedMs": 1118,
+        "semantic": "completed",
+        "verifiedOriginalRows": 2,
+        "error": null
+      },
+      {
+        "elapsedMs": 1154,
+        "semantic": "completed",
+        "verifiedOriginalRows": 2,
+        "error": null
+      },
+      {
+        "elapsedMs": 975,
+        "semantic": "completed",
+        "verifiedOriginalRows": 2,
+        "error": null
+      }
+    ],
+    "newOriginalRows": [
+      2,
+      2
+    ],
+    "originalAudit": {
+      "readers": 5,
+      "delivered": 31,
+      "eligible": 31
+    },
+    "peakSampledRssKiB": 3962768,
+    "primaryDirectPacketMs": 13546
+  },
+  "llvmBodiesIdentical": true,
+  "sourceIdentical": true,
+  "runtimeIdentical": true
+}

@@ -186,3 +186,21 @@ One local installation served two independent project databases. Five LLVM reade
 The receipt audit verified each LLVM passage against the actual hook output, including shared source frames that the packet-only checker misses. The small-project check matched the source bytes, fingerprint and saved operation in the reply. No tested reply contained the other project's markers. In the ten-reader wave, every search completed semantically. LLVM hooks took 15.477–21.658 seconds and small-project hooks 1.213–1.430 seconds. Both writers' new originals became durable within 1.521 seconds. Shared preparation took a further 10.462 seconds for LLVM and 0.928 seconds for the small project. New read-only chats received both newly written lines from each project after preparation.
 
 For the slowest reader in the ten-reader wave, the first semantic results were ready 1.685 seconds after ingress. There were 13.822 seconds between the original-query-postings and direct-work-evidence receipts. That interval includes original support selection and packet fitting. It does not yet separate those costs. The test used two short bursts on one Mac, with one project much smaller than the other. The local ten-search latency target of 10 seconds, sustained mixed traffic, network file shares, and the matched two-round answering-token requirement remain open. [Receipt measurements and original-coverage audit](mixed-project-readers.json).
+
+## Share original scalar preparation within a hook
+
+Sampling the LLVM topic 3 worker during a separate replay put 1,221 of 1,242 samples on the rendering call under direct Work delivery. The stacks included contextual offer construction and scalar reencoding, coverage selection, and 218 samples under the optional offered-range audit. The audit builds original offer units again after fitting. These measurements identify work inside the worker in addition to the earlier receipt interval.
+
+The candidate shares a lazy decoded layout and its record and scope boundaries between the contextual plans and fitter. The Lean equality fixes the layout to the same immutable original text. A missing layout uses the ordinary constructor. The contextual-plan equality and the equality of the fitted slices hold for arbitrary supplied layouts. The native runtime and ContractAudit built with the bounded candidate.
+
+Two ten-reader attempts with the unbounded candidate stopped at 4,379,008 and 4,414,992 KiB peak sampled RSS. The first stop occurred before the timed LLVM readers reached source layout selection. The second occurred later, while the wave's search workers were active. The unbounded attempt therefore supplies no paired ten-reader speed or delivery result. The bounded candidate retains layouts for at most 256 KiB of original UTF-8 input per request. The guard remained 4,358,524 KiB in both studies.
+
+The bounded comparison used the same binary with sharing disabled and enabled. Each wave had five LLVM readers, three small-project readers, and two simultaneous writers. Every semantic search completed. The LLVM audit matched 31/31 passages and all five LLVM replies were byte-identical across arms. Each wave also verified 6/6 rows in the small-project replies and both new original lines in each follow-up chat.
+
+| Measure | Sharing disabled | Sharing enabled |
+| --- | ---: | ---: |
+| Slowest LLVM hook | 21.376 s | 21.258 s |
+| Topic 3 direct Work packet interval | 13.919 s | 13.546 s |
+| Peak sampled RSS | 3,817,312 KiB | 3,962,768 KiB |
+
+One paired wave shows little change in end-to-end latency and a higher memory peak. The candidate was reverted. A distinct remaining source of work is preparing the same original offers for coverage fitting and for its diagnostic receipt. No answer model was called. [Bounded native comparison](shared-scalar-layout.json).
