@@ -1,7 +1,8 @@
-import tools.research.PreparedInputChecks
 import tools.research.FederationOrderReference
+import Eggshell.FederatedSearch
+import Eggshell.WorkClassLookup
 
-open Lean Eggshell Eggshell.DB Eggshell.Plugin Eggshell.Persistence.Store
+open Lean Eggshell Eggshell.DB Eggshell.Persistence.Store
 open Eggshell.Persistence.Store.Federated
 
 namespace Eggshell.Research.FederationOrderChecks
@@ -18,9 +19,13 @@ private def unionJson (edge : UnionEdge) : Json :=
   toJson (Persistence.valueToJson edge.left,Persistence.valueToJson edge.right,
     kind,Persistence.valueToJson scope)
 
-private def signature (catalogue : Catalogue sources) : Json :=
+private def signature (catalogue : Catalogue sources) : IO Json := do
   let keys := (catalogue.owners.toList.map Prod.fst).mergeSort (· ≤ ·)
-  Json.mkObj [
+  let documents ← catalogue.documents.mapM fun doc => do
+    let original ← doc.readOriginal
+    pure (node doc.node,doc.owner,doc.work,doc.ordinal,original.owner,original.work,
+      original.windows,toJson original.cache)
+  return Json.mkObj [
     ("identity",toJson (catalogue.identity.nodes.map fun entry =>
       (node entry.original,entry.application.map fun key =>
         (reprStr key.operator,key.arguments.map fun (pair : Authority × Nat) => (reprStr pair.1,pair.2))))),
@@ -29,9 +34,7 @@ private def signature (catalogue : Catalogue sources) : Json :=
     ("roots",toJson catalogue.roots),("orders",toJson (catalogue.roots.map fun owner => catalogue.orders[owner]?)),
     ("owners",toJson (keys.map fun key => (key,(catalogue.owners[key]?).map node))),
     ("origins",toJson (keys.map fun key => (key,(catalogue.ownerOrigins.getD key []).map node))),
-    ("documents",toJson (catalogue.documents.map fun doc =>
-      (node doc.node,doc.owner,doc.work,doc.ordinal,doc.original.owner,doc.original.work,
-        doc.original.windows,toJson doc.original.cache))),
+    ("documents",toJson documents),
     ("all",toJson (catalogue.all.map (Persistence.valueToJson ∘ AllEdge.relation))),
     ("unions",toJson (catalogue.unions.map unionJson)),
     ("semanticPopulation",toJson catalogue.semanticPopulation)]
@@ -102,7 +105,7 @@ private def measured (paths : Array System.FilePath) (before : Bool) : IO (Json 
     let catalogue ← Federated.prepare sources
     let elapsed := (← IO.monoMsNow)-started
     pure (catalogue,Json.mkObj [("elapsedMs",toJson elapsed),("physical",toJson (← counters sources))])
-  return (signature catalogue,measurement)
+  return (← signature catalogue,measurement)
 
 private def classAudit (paths : Array System.FilePath) : IO Json := do
   let sources ← paths.mapM PageMap.pin
@@ -157,7 +160,7 @@ def run (root : System.FilePath) (count : Nat) : IO Unit := do
         let after ← measured paths false
         let before ← measured paths true
         pure (before,after)
-    check (actual == reference) "linear construction changed full federation metadata or ordering"
+    check (actual == reference) "deferred windows changed full federation metadata or ordering"
     trials := trials.push (Json.mkObj [("repetition",toJson repetition),("before",before),("after",after),
       ("completeMetadataEqual",toJson true),("signatureSha256",toJson (Sha256.hex actual.compress.toUTF8))])
     IO.FS.writeFile (root/"trials.json") (toJson trials).pretty
@@ -174,12 +177,9 @@ def run (root : System.FilePath) (count : Nat) : IO Unit := do
 
 end Eggshell.Research.FederationOrderChecks
 
-#print axioms Eggshell.Persistence.Store.Federated.reversed_push_order
-#print axioms Eggshell.Persistence.Store.Federated.reversed_batch_order
-
 def main (args : List String) : IO UInt32 := do
   match args with
   | ["federation-order",root,count] =>
     Eggshell.Research.FederationOrderChecks.run (.mk root) (count.toNat?.getD 0)
     return 0
-  | other => preparedInputMain other
+  | _ => throw (IO.userError "usage: federation_order_checks federation-order ROOT COUNT")

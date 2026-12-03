@@ -10079,11 +10079,12 @@ def indexedDiscovery (selection : Config.Selection)
       savedRanks staged stagedVisible savedSaturation rankReader refreshSources reuseRemaining meaningQuery lexical)
 
 inductive FederatedSemanticSource (sources : Array Persistence.Store.Snapshot) where
-  | stored (document : Persistence.Store.Federated.Document sources)
+  | stored (document : Persistence.Store.Federated.Document sources) (original : Persistence.Store.SearchDocument)
   | staged (candidate : Matcher.Candidate) (windows : Array String) (terms : Std.HashSet String)
 
 def federatedIndexedNominations
     (catalogue : Persistence.Store.Federated.Catalogue sources) (all : List AllEdge)
+    (load : Persistence.Store.Federated.Document sources → IO Persistence.Store.SearchDocument)
     (command : List String) (current : String) (staged : List Matcher.Candidate)
     (receipt : Option String := none) :
     IO (Option IndexedSemanticNominations) := do
@@ -10103,17 +10104,19 @@ def federatedIndexedNominations
     let text := SemanticMatcher.candidateText candidate
     FederatedSemanticSource.staged candidate (SearchRank.windows text).toArray
       (Std.HashSet.ofList (SearchRank.terms text))
-  let entries := catalogue.documents.map FederatedSemanticSource.stored ++ added
+  let stored ← catalogue.documents.mapM fun document => do
+    pure (FederatedSemanticSource.stored document (← load document))
+  let entries := stored ++ added
   let child := fun entry => match entry with
-    | .stored document => childIds.contains document.work
+    | .stored document _ => childIds.contains document.work
     | .staged candidate .. => stagedChildren.contains candidate.edge.work
   let entries := entries.filter (!child ·) ++ entries.filter child
   let requests := entries.zipIdx.map fun (entry, index) =>
     let windows := match entry with
-      | .stored document => document.original.windows
+      | .stored _ original => original.windows
       | .staged _ windows _ => windows.toList.map Persistence.Store.windowKey
     let cache := match entry with
-      | .stored document => document.original.cache
+      | .stored _ original => original.cache
       | .staged .. => none
     ({owner := index, work := index, windows, cache} : Persistence.Store.SearchDocument)
   let table := entries.toArray
@@ -10123,11 +10126,11 @@ def federatedIndexedNominations
     let owners ← lexicalPosting unit
     postings := postings.insert unit owners
     let extra := entries.filter fun entry => match entry with
-      | .stored _ => false
+      | .stored .. => false
       | .staged _ _ terms => terms.contains unit
     frequencies := frequencies.insert unit (owners.size + extra.length)
   let contains := fun entry unit => match entry with
-    | .stored document => (postings.getD unit {}).contains document.owner
+    | .stored document _ => (postings.getD unit {}).contains document.owner
     | .staged _ _ terms => terms.contains unit
   let frequency := fun unit => frequencies.getD unit 0
   let lexical := SearchRank.rankRows current entries contains frequency false
@@ -10137,17 +10140,17 @@ def federatedIndexedNominations
       (index : Fin request.windows.length) => do
     let some entry := table[request.owner]? | throw (IO.userError "foreign federated semantic source")
     match entry with
-    | .stored document =>
+    | .stored document original =>
         let some source := pulling[document.node.source.val]? |
           throw (IO.userError "foreign federated source reader")
-        Persistence.Store.readSearchWindow source document.original index.val
+        Persistence.Store.readSearchWindow source original index.val
     | .staged _ windows _ =>
         let some text := windows[index.val]? | throw (IO.userError "foreign federated staged window")
         pure text
   let some nominated ← SemanticMatcher.nominateIndexed command current requests lexical anchors readWindow false receipt |
     return none
   let owner : FederatedSemanticSource sources → Sum Nat Value := fun source => match source with
-    | .stored document => .inl document.owner
+    | .stored document _ => .inl document.owner
     | .staged candidate .. => .inr candidate.edge.relation
   (some ∘ IndexedSemanticNominations.fromProjection) <$>
     OwnerProjection.legacyIO {} nominated.related nominated.ranking
@@ -10173,7 +10176,8 @@ theorem federated_window_position_checked (original : List String) (reported : L
 current federation. Equal Outcomes can have separate window directories. A
 position stays useful only when the representative has the same key there. -/
 def federatedKeyedChoices (catalogue : Persistence.Store.Federated.Catalogue sources)
-    (documents : Std.HashMap Nat Persistence.Store.SearchDocument)
+    (documents : Std.HashMap Nat (Persistence.Store.Federated.Document sources))
+    (load : Persistence.Store.Federated.Document sources → IO Persistence.Store.SearchDocument)
     (rows : List (KeyedProtocol.ScopedChoice sources)) : IO (List (OwnerProjection.Choice Nat Value)) := do
   let mut seen : Std.HashSet Nat := {}
   let mut found := []
@@ -10182,22 +10186,24 @@ def federatedKeyedChoices (catalogue : Persistence.Store.Federated.Catalogue sou
     unless seen.contains owner do
       let some document := documents[owner]? |
         throw (IO.userError "federated keyed nomination is not a current candidate")
-      let positions := federatedWindowPositions document.windows row.choice.windows
+      let positions ← if row.choice.windows.isEmpty then pure [] else do
+        pure (federatedWindowPositions (← load document).windows row.choice.windows)
       found := (.inl owner, positions) :: found
       seen := seen.insert owner
   return found.reverse
 
 def federatedSemanticNominations
     (catalogue : Persistence.Store.Federated.Catalogue sources) (all : List AllEdge)
+    (documents : Std.HashMap Nat (Persistence.Store.Federated.Document sources))
+    (load : Persistence.Store.Federated.Document sources → IO Persistence.Store.SearchDocument)
     (command : List String) (current : String) (staged : List Matcher.Candidate)
     (receipt : Option String := none) (supervised : IO Bool := pure false) :
     IO (Option IndexedSemanticNominations) := do
   unless (KeyedSearchClient.command command).isOk do
-    return ← federatedIndexedNominations catalogue all command current staged receipt
+    return ← federatedIndexedNominations catalogue all load command current staged receipt
   let some checked ← KeyedSearchClient.nominate command sources current receipt supervised | return none
-  let documents := Std.HashMap.ofList (catalogue.documents.map fun doc => (doc.owner,doc.original))
-  let related ← federatedKeyedChoices catalogue documents checked.related
-  let ranked ← federatedKeyedChoices catalogue documents checked.ranked
+  let related ← federatedKeyedChoices catalogue documents load checked.related
+  let ranked ← federatedKeyedChoices catalogue documents load checked.ranked
   let stored := IndexedSemanticNominations.fromProjection (OwnerProjection.project {} related ranked)
   if staged.isEmpty then return some stored
   let some snapshot := sources[0]? | return none
@@ -10219,8 +10225,17 @@ def federatedDiscovery (selection : Config.Selection)
     (focusSupervisor : Option FocusSupervisor := none)
     (hookDeadline : Option Nat := none) (supervisedNomination : IO Bool := pure false) : IO (Option Handoff) := do
   let sources := (snapshots.filterMap id).toArray
+  let started ← IO.monoMsNow
   let catalogue ← Persistence.Store.Federated.prepare sources
+  let catalogueMs := (← IO.monoMsNow) - started
   let readers := catalogue.readers
+  let documents := Std.HashMap.ofList (catalogue.documents.map fun document => (document.owner, document))
+  let opened ← IO.mkRef ({} : Std.HashMap Nat Persistence.Store.SearchDocument)
+  let load := fun (document : Persistence.Store.Federated.Document sources) => do
+    if let some saved := (← opened.get)[document.owner]? then return saved
+    let saved ← document.readOriginal
+    opened.modify (·.insert document.owner saved)
+    pure saved
   let frontiers ← sources.toList.mapM fun snapshot => do
     let nextRoot ← Persistence.Store.getNat snapshot.get "roots"
     pure ({identity := snapshot.head.identity, nextRoot} : AdvisoryFrontier)
@@ -10257,33 +10272,30 @@ def federatedDiscovery (selection : Config.Selection)
         wanted := (← Persistence.Store.Federated.works catalogue work).fold
           (fun known id => known.insert id) wanted
       let originals := catalogue.documents.filter (fun document => wanted.contains document.work)
-      let table := Std.HashMap.ofList (originals.map fun document => (document.owner, document))
-      let requests := originals.map fun document =>
-        ({owner := document.owner, work := document.work, windows := document.original.windows,
-          cache := document.original.cache} :
-          Persistence.Store.SearchDocument)
+      let requests : List Persistence.Store.SearchDocument ← originals.mapM fun document => do
+        let original ← load document
+        pure {original with owner := document.owner, work := document.work}
       let pulling ← sources.mapM DB.PageMap.Snapshot.forkReader
       focusIndexedEvidence command question requests
         (fun request => do
-          let some document := table[request.owner]? | throw (IO.userError "foreign shared source-focus Work")
-          let value ← (readers.at document.node.source).read document.original.work
+          let some document := documents[request.owner]? | throw (IO.userError "foreign shared source-focus Work")
+          let value ← (readers.at document.node.source).read document.originalWork
           match Matcher.atomText? value with
           | some text => pure text
           | none => throw (IO.userError "shared source-focus Work is not indexed text"))
         (fun request index => do
-          let some document := table[request.owner]? | throw (IO.userError "foreign shared source-focus window")
+          let some document := documents[request.owner]? | throw (IO.userError "foreign shared source-focus window")
           let some source := pulling[document.node.source.val]? |
             throw (IO.userError "foreign shared source-focus reader")
-          Persistence.Store.readSearchWindow source document.original index.val) receipt focusSupervisor
+          Persistence.Store.readSearchWindow source (← load document) index.val) receipt focusSupervisor
     supportOwners := some fun works excluded allowance ranking families => do
       let mut remaining := allowance
       let mut found := []
-      let documents := Std.HashMap.ofList (catalogue.documents.map fun document => (document.owner, document))
       let localRankings : Std.HashMap Nat (Array Nat) := ranking.foldl (fun groups id =>
         match documents[id]? with
         | none => groups
         | some document => groups.insert document.node.source.val
-            ((groups.getD document.node.source.val #[]).push document.original.owner)) {}
+            ((groups.getD document.node.source.val #[]).push document.node.id)) {}
       for source in List.finRange sources.size do
         let localRanking := (localRankings.getD source.val #[]).toList
         let owners ← (readers.at source).supportOwners works (excluded ++ found.map (·.relation))
@@ -10301,7 +10313,7 @@ def federatedDiscovery (selection : Config.Selection)
       pure false
     semanticPresent := Persistence.Store.Federated.semanticPresent sources
     semantic := fun all command query staged =>
-      federatedSemanticNominations catalogue all command query staged receipt supervisedNomination
+      federatedSemanticNominations catalogue all documents load command query staged receipt supervisedNomination
     lexical := fun current staged => do
       let posting ← Persistence.Store.Federated.retrievalLookup catalogue false receipt
       lexicalNominations catalogue.documents.length
@@ -10316,10 +10328,12 @@ def federatedDiscovery (selection : Config.Selection)
       pure order
     readWork := fun id => do
       let some node := catalogue.owners[id]? | throw (IO.userError "foreign federated Work owner")
-      (readers.at node.source).workOrigin (← Persistence.Store.locateOutcome node.snapshot node.id)
+      let reader := readers.at node.source
+      reader.workOrigin (← reader.locateOutcome node.id)
     readOwner := fun id => do
       let some node := catalogue.owners[id]? | throw (IO.userError "foreign federated owner")
-      (readers.at node.source).outcome (← Persistence.Store.locateOutcome node.snapshot node.id)
+      let reader := readers.at node.source
+      reader.outcome (← reader.locateOutcome node.id)
     readSources := fun id => do
       let some origins := catalogue.ownerOrigins[id]? |
         throw (IO.userError "foreign federated source owner")
@@ -10345,11 +10359,15 @@ def federatedDiscovery (selection : Config.Selection)
             throw (IO.userError "projected federated owner is not an Outcome")
           return some canonical
       pure none }
-  knownThenLexical
+  let result ← knownThenLexical
     (selection.recommend && selection.semanticMatcher.isNone &&
       evidence.isNone && lexicalInquiryAllowed current enforce meaningQuery)
     (fun lexical => indexedDiscoveryUsing source selection current delivered enforce evidence enableLocalUnion
       savedRanks staged stagedVisible savedSaturation rankReader refreshSources reuseSemantic meaningQuery lexical)
+  Receipt.observe receipt "federated-catalogue" (Json.mkObj [
+    ("elapsedMs",toJson catalogueMs),("sources",toJson sources.size),
+    ("candidates",toJson catalogue.documents.length),("windowDirectories",toJson (← opened.get).size)])
+  return result
 
 def computeAutomaticHandoff (selection : Config.Selection)
     (snapshots : List (Option Persistence.Store.Snapshot)) (current : String)

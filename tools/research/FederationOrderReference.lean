@@ -50,7 +50,7 @@ def prepare (sources : Array Snapshot) (observe : String → IO Unit := fun _ =>
       unless owners.contains owner do throw (IO.userError "federated candidate is not an Outcome")
       unless known.contains owner do
         known := known.insert owner
-        documents := documents ++ [⟨⟨source, document.owner⟩, document, owner,
+        documents := documents ++ [⟨⟨source, document.owner⟩, document.work, owner,
           ← identity.lookup source document.work, 0⟩]
     observe "document-directory"
   roots := hashDistinct roots

@@ -677,6 +677,15 @@ run_meta do
     throwError "Federated discovery allocates a second source reader family"
   unless body.getUsedConstants.contains ``Eggshell.Plugin.federatedSemanticNominations do
     throwError "Federated discovery bypasses source-scoped nominations"
+  let some catalogue := (environment.find? ``Eggshell.Persistence.Store.Federated.prepare).bind (·.value?) |
+    throwError "Missing federated catalogue preparation"
+  let preparation := catalogue.getUsedConstants
+  unless preparation.contains ``Eggshell.Persistence.Store.NodeReader.locateOutcome do
+    throwError "Federated catalogue lost the pinned owner check"
+  if preparation.contains ``Eggshell.Persistence.Store.searchDocuments ||
+      preparation.contains ``Eggshell.SourceDelta.documents ||
+      preparation.contains ``Eggshell.Persistence.Store.Federated.Document.readOriginal then
+    throwError "Federated catalogue eagerly opens all search windows"
   let some nominations := (environment.find? ``Eggshell.Plugin.federatedSemanticNominations).bind (·.value?) |
     throwError "Missing scoped federated nominations"
   unless nominations.getUsedConstants.contains ``Eggshell.KeyedSearchClient.nominate &&
@@ -941,6 +950,7 @@ run_meta do
     ``Eggshell.Plugin.native_transport_is_original,
     ``Eggshell.Plugin.native_discovery_nominations_empty,
     ``Eggshell.Plugin.federated_window_position_checked,
+    ``Eggshell.Persistence.Store.Federated.Document.attached_original,
     ``Eggshell.Plugin.Worker.operation_search_certification_only,
     ``Eggshell.Plugin.control_delta_only_uses_checkpoints,
     ``Eggshell.Plugin.control_delta_omits_staged_native_history,

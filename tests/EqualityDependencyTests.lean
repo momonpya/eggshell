@@ -631,18 +631,24 @@ def indexedTerminalAuthority : IO Unit := do
   let sources := #[ownerSource,duplicate]
   let catalogue ← Persistence.Store.Federated.prepare sources
   let [document] := catalogue.documents | throw (IO.userError "federation duplicated a saved owner")
-  let some key := document.original.windows.head? | throw (IO.userError "missing original window")
+  let stored ← document.readOriginal
+  let [enumerated] ← Persistence.Store.searchDocuments ownerSource |
+    throw (IO.userError "missing full source candidate")
+  require (stored.owner == enumerated.owner && stored.work == enumerated.work && stored.windows == enumerated.windows)
+    "deferred windows did not reconstruct the original representative"
+  let some key := stored.windows.head? | throw (IO.userError "missing original window")
   let some otherId ← Persistence.Store.findNode? duplicate owner.relation |
     throw (IO.userError "missing duplicated original")
   let foreignKey := Persistence.Store.windowKey "unrelated window"
   let original ← IO.ofExcept (KeyedProtocol.checkChoice sources
-    ⟨0,document.original.owner,document.original.work,document.ordinal,[⟨0,key⟩]⟩)
+    ⟨0,stored.owner,stored.work,document.ordinal,[⟨0,key⟩]⟩)
   let second ← IO.ofExcept (KeyedProtocol.checkChoice sources
     ⟨1,otherId,0,0,[⟨0,foreignKey⟩]⟩)
-  let originals := Std.HashMap.ofList [(document.owner,document.original)]
-  require ((← Plugin.federatedKeyedChoices catalogue originals [original,second]) == [(.inl document.owner,[0])])
+  let originals := Std.HashMap.ofList [(document.owner,document)]
+  let load := Persistence.Store.Federated.Document.readOriginal
+  require ((← Plugin.federatedKeyedChoices catalogue originals load [original,second]) == [(.inl document.owner,[0])])
     "another source duplicated a canonical nomination or altered its original window"
-  require ((← Plugin.federatedKeyedChoices catalogue originals [second]) == [(.inl document.owner,[])])
+  require ((← Plugin.federatedKeyedChoices catalogue originals load [second]) == [(.inl document.owner,[])])
     "a source position moved across distinct window keys"
 
 def syntheticDemandFilter : IO Unit := do

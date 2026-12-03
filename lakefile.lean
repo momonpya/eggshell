@@ -95,7 +95,7 @@ lean_exe project_read_trial where
 
 lean_lib StudyModules where
   roots := #[`tools.research.ArtifactHash, `tools.research.ResourceGuard, `tools.research.StudyEnvironment,
-    `tools.research.StudyTransport, `tools.research.StudyAccounting]
+    `tools.research.StudyTransport, `tools.research.StudyAccounting, `tools.research.FederationOrderReference]
 
 lean_exe llvm_study where
   root := `tools.research.LLVMStudy
@@ -135,6 +135,9 @@ lean_exe preserved_first_packet where
 
 lean_exe llvm_first_hook where
   root := `tools.research.LLVMFirstHook
+
+lean_exe federation_order_checks where
+  root := `tools.research.FederationOrderChecks
 
 lean_exe keyed_source_delta_tests where
   root := `tests.KeyedSourceDeltaTests

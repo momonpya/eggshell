@@ -1,6 +1,7 @@
 module
 
 public import Eggshell.SemanticMatcher
+public import Eggshell.SourceDelta
 public import tools.RetrievalIndex
 
 @[expose] public section
@@ -214,10 +215,25 @@ def Identity.lookup (index : Identity sources) (source : Fin sources.size) (id :
 
 structure Document (sources : Array Snapshot) where
   node : Node sources
-  original : SearchDocument
+  originalWork : Nat
   owner : Nat
   work : Nat
   ordinal : Nat
+
+def Document.attachWindows (document : Document sources) (windows : List String) : SearchDocument :=
+  ⟨document.node.id, document.originalWork, windows, some (DB.Sidecar.Owner.ofSnapshot document.node.snapshot)⟩
+
+theorem Document.attached_original (document : Document sources) (windows : List String) :
+    let loaded := document.attachWindows windows
+    loaded.owner = document.node.id ∧ loaded.work = document.originalWork ∧
+      loaded.cache = some (DB.Sidecar.Owner.ofSnapshot document.node.snapshot) := ⟨rfl, rfl, rfl⟩
+
+def Document.readOriginal (document : Document sources) : IO SearchDocument := do
+  let [original] ← SourceDelta.documents document.node.snapshot [document.node.id] |
+    throw (IO.userError "federated candidate lost its original windows")
+  unless original.work == document.originalWork do
+    throw (IO.userError "federated candidate changed its original Work")
+  pure (document.attachWindows original.windows)
 
 structure Catalogue (sources : Array Snapshot) where
   readers : NodeReaders sources
@@ -232,8 +248,8 @@ structure Catalogue (sources : Array Snapshot) where
   semanticPopulation : Nat
 
 /-- Only numeric membership and node nomination directories are enumerated.
-No original body is hydrated to obtain populations, deduplicated source order
-or lexical frequencies. Overlapping sources share one structural owner. -/
+Window payloads are fetched when a nomination or focus actually needs them.
+Overlapping sources share one structural owner. -/
 def prepare (sources : Array Snapshot) : IO (Catalogue sources) := do
   let readers ← NodeReaders.new sources
   let mut identity : Identity sources := {}
@@ -262,23 +278,31 @@ def prepare (sources : Array Snapshot) : IO (Catalogue sources) := do
   let mut known : Std.HashSet Nat := {}
   for source in List.finRange sources.size do
     let snapshot := sources[source]
+    let reader := readers.at source
     for (_, id) in (← rootDirectory snapshot) do
       roots := roots ++ [← identity.lookup source id]
     let rows ← directory snapshot "outcome"
     unless rows.length == (← getNat snapshot.get "liveOutcomes") do
       throw (IO.userError "federated Outcome population is incomplete")
     for (_, id) in rows do
-      let _ ← locateOutcome snapshot id
+      let _ ← reader.locateOutcome id
       let canonical ← identity.lookup source id
       ownerOrigins := ownerOrigins.insert canonical (ownerOrigins.getD canonical [] ++ [⟨source, id⟩])
       unless owners.contains canonical do owners := owners.insert canonical ⟨source, id⟩
-    for document in (← searchDocuments snapshot) do
-      let owner ← identity.lookup source document.owner
+    let entries ← directory snapshot "searchCandidate"
+    unless entries.length == (← getNat snapshot.get "candidates") do
+      throw (IO.userError "search candidate directory is incomplete")
+    for (ordinal, id) in entries do
+      let located ← reader.locateOutcome id
+      unless (← getNat snapshot.get (key "member" id)) == ordinal &&
+          (← getNat snapshot.get (key "candidate" id)) == 1 do
+        throw (IO.userError "search document disagrees with live membership")
+      let owner ← identity.lookup source id
       unless owners.contains owner do throw (IO.userError "federated candidate is not an Outcome")
       unless known.contains owner do
         known := known.insert owner
-        documents := documents ++ [⟨⟨source, document.owner⟩, document, owner,
-          ← identity.lookup source document.work, 0⟩]
+        documents := documents ++ [⟨⟨source, id⟩, located.header.work, owner,
+          ← identity.lookup source located.header.work, 0⟩]
   roots := hashDistinct roots
   let orders := Std.HashMap.ofList (roots.zipIdx)
   documents ← documents.mapM fun document => do
