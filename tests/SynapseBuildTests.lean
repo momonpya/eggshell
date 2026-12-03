@@ -93,7 +93,8 @@ private def scenario (root : System.FilePath) : IO Unit := do
   let canonical ← CanonicalSource.Cache.refresh snapshot .database
   PreparedEvidence.publish snapshot .database canonical.metadata
   let unrelated := owner "unrelated-question" "unrelated answer"
-  let (snapshot, _) ← publish snapshot [unrelated.relation]
+  let otherRoots := (List.range 130).map fun i => Value.text s!"separate metadata {i}"
+  let (snapshot, unrelatedIds) ← publish snapshot (unrelated.relation :: otherRoots)
   let added ← refresh snapshot .database
   check (added.mode == "incremental" && added.hydrated == 1 && added.facts == 4) "unrelated addition rehydrated old source bodies"
   let skipped := snapshot
@@ -105,7 +106,8 @@ private def scenario (root : System.FilePath) : IO Unit := do
   PreparedEvidence.publish snapshot .database canonical.metadata
   let some retained ← PreparedEvidence.open? skipped | throw (IO.userError "skipped evidence cut lost its historical roots")
   check (retained.basis == before && retained.graph.index.head == first.index && retained.canonical.metadata.rows == 3 &&
-    retained.appended.owners.size == 1) "historical evidence used a future or changed root"
+    retained.appended.owners.size == 1 && retained.appended.owners.contains unrelatedIds[0]!)
+    "historical evidence used a future root or included roots outside source search"
   check (← supported snapshot next 12) "newly cited old row was not bound"
   let laterRead := readOwner 14 14 "read-b"
   let waiting := owner "question-c" "C [source.cpp:14](src/source.cpp:14) was not available yet."

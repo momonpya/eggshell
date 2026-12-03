@@ -9485,7 +9485,10 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let referencePriorities := referenced.map fun (owner,priority,_,_,_) => (owner,priority)
   let referenceRanks := referenced.map fun (owner,_,_,ranks,_) => (owner,ranks)
   let referenceRanges := referenced.map fun (owner,_,_,_,ranges) => (owner,ranges)
+  let appended := source.synaptic.foldl (fun known db =>
+    known.insert db.source.head.identity db.appendedOwners) ({} : Std.HashMap String (Std.HashSet Nat))
   let mut synapticOwners := #[]
+  let mut recentOwners := #[]
   for item in focusDomain do
     for position in ← source.advisoryPositions item.owner.relation do
       let original : Synapses.Transport.Owner := {
@@ -9493,6 +9496,8 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
         original := item.owner
         provenance := item.provenance}
       synapticOwners := synapticOwners.push original
+      if (appended.getD original.database {}).contains position.owner then
+        recentOwners := recentOwners.push original
   let synaptic ← if recommendation && evidence.isNone then do
     let now ← IO.monoMsNow
     let deadline := (source.hookDeadline.map (Deadline.synaptic now)).getD (now+500)
@@ -9520,17 +9525,17 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
         support.map (·.owner.relation)).eraseDups.filterM fun owner => do
         pure (!advisoryOwnerAllowed referenceQuery delivered (← source.advisoryPositions owner))
     else pure []
-  let scope := if mode == some "requested" then
-      some (Synapses.ObservedBlocks.requestedFiles
-        (Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded) (meaningQuery.getD current))
-    else none
+  let requested := Thunk.mk fun _ => Synapses.ObservedBlocks.requestedFiles
+    (Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded) (meaningQuery.getD current)
+  let scope := if mode == some "requested" then some requested.get else none
   let mut canonicalRows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow) := {}
   let mut recentOptions : Std.HashMap (String × String) (Array Synapses.ObservedLineIndex.OptionBlock) := {}
   let independentSourceRows := source.synaptic.any (·.operations.isSome)
   let mut observedLineCount := 0
   let mut recentLineCount := 0
-  if recommendation && evidence.isNone && (synaptic.complete || independentSourceRows) then
-    for prepared in source.synaptic do
+  let sharedRowsReady := synaptic.complete || independentSourceRows
+  if recommendation && evidence.isNone then
+    if sharedRowsReady then for prepared in source.synaptic do
       if let some ready := prepared.canonical then
         let requested := allowed.fold (fun found (db,owner) =>
           if db == prepared.source.head.identity then found.insert owner else found)
@@ -9553,24 +9558,24 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
           let merged ← IO.ofExcept (Synapses.CanonicalSource.Delivery.merge (canonicalRows.getD owner #[] ++ extra))
           canonicalRows := canonicalRows.insert owner merged
           observedLineCount := observedLineCount + extra.size
-    if source.synaptic.any (fun prepared => !prepared.appendedOwners.isEmpty) then
+    -- A verified original can answer a request for that file during an
+    -- incomplete advisory walk. Only graph-dependent offers need the walk.
+    let recentScope := if sharedRowsReady then scope else some requested.get
+    unless recentOwners.isEmpty || recentScope.any (·.isEmpty) do
       let now ← IO.monoMsNow
       let cutoff := min (now+1000) ((source.hookDeadline.getD (now+3000))-2000)
       let mut bytes := 0
-      for original in synapticOwners do
+      for original in recentOwners do
         if (← IO.monoMsNow) ≥ cutoff then break
-        let some prepared := source.synaptic.find? (fun row => row.source.head.identity == original.database) |
-          continue
-        let some id ← source.liveOwner original.original.relation | continue
-        unless prepared.appendedOwners.contains id do continue
+        if advisoryExcluded.contains original.original.relation then continue
         let .ok doc := original.document | continue
         unless doc.native && !doc.files.isEmpty &&
-            scope.all (fun files => doc.files.any files.contains) do continue
+            recentScope.all (fun files => doc.files.any files.contains) do continue
         let size := (doc.source.getD "").utf8ByteSize
         if size > 131072 || bytes+size > 4*1024*1024 then continue
         bytes := bytes+size
         let .ok recent := Synapses.ObservedLineIndex.savedRows original.database doc | continue
-        let rows := recent.rows.filter (fun row => scope.all (·.contains row.key.file))
+        let rows := recent.rows.filter (fun row => recentScope.all (·.contains row.key.file))
         if rows.isEmpty then continue
         let .ok joined := Synapses.CanonicalSource.Delivery.merge (canonicalRows.getD doc.owner #[] ++ rows) |
           continue
@@ -10015,8 +10020,8 @@ def indexedDiscovery (selection : Config.Selection)
     identityOwners := some fun _ prepared query => reader.classOwners prepared query
     advisoryFrontiers := [frontier]
     advisoryPositions := fun owner => do
-      let some (ordinal, _) ← reader.liveRoot? owner | return []
-      if published : ordinal < frontier.nextRoot then return [⟨frontier, ordinal, published⟩]
+      let some (ordinal, id) ← reader.liveRoot? owner | return []
+      if published : ordinal < frontier.nextRoot then return [⟨frontier, id, ordinal, published⟩]
       else throw (IO.userError "advisory root position exceeds its pinned publication")
     allCount
     prepareTopology := some demand.read
@@ -10173,11 +10178,11 @@ def federatedDiscovery (selection : Config.Selection)
     advisoryPositions := fun owner => do
       let mut found := []
       for index in List.finRange sources.size do
-        let some (ordinal, _) ← (readers.at index).liveRoot? owner | continue
+        let some (ordinal, id) ← (readers.at index).liveRoot? owner | continue
         let some frontier := frontiers[index.val]? |
           throw (IO.userError "missing pinned source frontier")
         if published : ordinal < frontier.nextRoot then
-          found := found ++ [⟨frontier, ordinal, published⟩]
+          found := found ++ [⟨frontier, id, ordinal, published⟩]
         else throw (IO.userError "federated advisory root exceeds its pinned publication")
       pure found
     persistent := catalogue.unions

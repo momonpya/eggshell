@@ -25,6 +25,7 @@ theorem AppendLineage.lineage (append : AppendLineage basis source) :
 
 structure Appended (basis source : PageMap.Head) where
   lineage : AppendLineage basis source
+  /-- Roots eligible to supply live search evidence in the pinned extent. -/
   owners : Std.HashSet Nat
 
 def walk (extent : PageMap.Snapshot) (basis : PageMap.Head) :
@@ -45,7 +46,11 @@ def walk (extent : PageMap.Snapshot) (basis : PageMap.Head) :
       if removed : publication.change.removed = [] then
         if unions : publication.change.unionsChanged = false then
           let some prior ← walk extent basis fuel publication.parent | return none
-          let owners := publication.change.added.foldl (fun all owner => all.insert owner) prior.owners
+          let membership ← publication.change.added.mapM fun owner => do
+            let live := (← extent.get (key "candidate" owner)).isSome
+            pure (owner,false,live)
+          let owners := (SourceDelta.candidateOwners membership).foldl
+            (fun all owner => all.insert owner) prior.owners
           if owners.size > 128 then return none
           return some ⟨.step prior.lineage linked removed unions,owners⟩
     return none

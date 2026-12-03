@@ -17,6 +17,7 @@ structure AdvisoryFrontier where
 /-- A position checked against the exact pinned source that supplies it. -/
 structure AdvisoryPosition where
   frontier : AdvisoryFrontier
+  owner : Nat
   ordinal : Nat
   published : ordinal < frontier.nextRoot
 
