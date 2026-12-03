@@ -195,5 +195,160 @@
         }
       }
     }
-  ]
+  ],
+  "liveCampaign": {
+    "runtimeSha256": "7633e56c1327ea47114e2f665584d346dc80aa2717b059fbd90ea03ad4443b6e",
+    "initialRevision": 145,
+    "answerModelCalls": 0,
+    "readersPerWave": 4,
+    "writersPerWave": 6,
+    "scheduledOffsetsMs": [
+      0,
+      0,
+      3000,
+      3000,
+      6000,
+      6000
+    ],
+    "waves": [
+      {
+        "wave": 1,
+        "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+        "peakObservedDebt": 6,
+        "drainAfterLastDurableMs": 4083,
+        "nextPreparedRevision": 157,
+        "readerMilliseconds": [
+          10570,
+          10740,
+          11371,
+          10584
+        ],
+        "replySHA256": [
+          "3bb43de4e58d9348d36188c537008aef7b58b97d25d8dd9b926ea72ecc3cc449",
+          "d1fdb329fd0cc717ce687412e52ec89b57dd645a5d011d12f2ff6ecd20c42fcf",
+          "9cb6a19ab720fecd243ed3c706728b1798502569fb70c90208bd41b14a1f2be5",
+          "73ee597f45c5ea94f99c17ca94bbad498c9479e6cc5c01b3c37f2a1aac067724"
+        ],
+        "auditedOriginals": 24,
+        "writeReadyAfterDurableMilliseconds": [
+          9777,
+          9722,
+          7716,
+          7190,
+          4523,
+          4083
+        ],
+        "auditedNewOriginals": 12
+      },
+      {
+        "wave": 2,
+        "sourceRoot": "be0ef4db7c7bcbb810541c793710bc24917f3613d05e2c103a90f690dfe32024",
+        "peakObservedDebt": 6,
+        "drainAfterLastDurableMs": 5601,
+        "nextPreparedRevision": 169,
+        "readerMilliseconds": [
+          10994,
+          11105,
+          11757,
+          10921
+        ],
+        "replySHA256": [
+          "3bb43de4e58d9348d36188c537008aef7b58b97d25d8dd9b926ea72ecc3cc449",
+          "d1fdb329fd0cc717ce687412e52ec89b57dd645a5d011d12f2ff6ecd20c42fcf",
+          "9cb6a19ab720fecd243ed3c706728b1798502569fb70c90208bd41b14a1f2be5",
+          "73ee597f45c5ea94f99c17ca94bbad498c9479e6cc5c01b3c37f2a1aac067724"
+        ],
+        "auditedOriginals": 24,
+        "writeReadyAfterDurableMilliseconds": [
+          11632,
+          10903,
+          8214,
+          8353,
+          5571,
+          5716
+        ],
+        "auditedNewOriginals": 12
+      },
+      {
+        "wave": 3,
+        "sourceRoot": "76c63ea26f7e39543dc28e9818c7dd663f1d941356ce46deaf33f5bf3bcf5c4f",
+        "peakObservedDebt": 6,
+        "drainAfterLastDurableMs": 4983,
+        "nextPreparedRevision": 181,
+        "readerMilliseconds": [
+          10479,
+          10238,
+          11013,
+          10078
+        ],
+        "replySHA256": [
+          "3bb43de4e58d9348d36188c537008aef7b58b97d25d8dd9b926ea72ecc3cc449",
+          "d1fdb329fd0cc717ce687412e52ec89b57dd645a5d011d12f2ff6ecd20c42fcf",
+          "9cb6a19ab720fecd243ed3c706728b1798502569fb70c90208bd41b14a1f2be5",
+          "73ee597f45c5ea94f99c17ca94bbad498c9479e6cc5c01b3c37f2a1aac067724"
+        ],
+        "auditedOriginals": 24,
+        "writeReadyAfterDurableMilliseconds": [
+          11238,
+          10650,
+          7732,
+          7957,
+          4983,
+          5206
+        ],
+        "auditedNewOriginals": 12
+      }
+    ],
+    "resourceGuard": {
+      "peakKiB": 4223472,
+      "maxPressure": 1,
+      "reason": "",
+      "code": 0,
+      "signal": null
+    },
+    "firstLaunchToLastTimedReadMs": 353414,
+    "firstLaunchToLastWriterObservationMs": 354404,
+    "summary": {
+      "readers": 12,
+      "semantic": 12,
+      "readerLatencyMs": {
+        "min": 10078,
+        "max": 11757
+      },
+      "oldOriginals": {
+        "verified": 72,
+        "required": 72
+      },
+      "writers": 18,
+      "durable": 18,
+      "prepared": 18,
+      "newOriginals": {
+        "verified": 36,
+        "required": 36
+      },
+      "durableFromLaunchMs": {
+        "min": 625,
+        "max": 1637
+      },
+      "readyAfterDurableMs": {
+        "min": 4083,
+        "max": 11632
+      },
+      "postHookMs": {
+        "min": 447,
+        "max": 632
+      },
+      "followupHookMs": {
+        "min": 6372,
+        "max": 11144
+      },
+      "peakObservedDebt": 6,
+      "drainedAfterLastDurableMs": {
+        "min": 4083,
+        "max": 5601
+      }
+    },
+    "candidateCommit": "98638b424d2553c377953a4aa78dd1cf7cf0e328",
+    "previousCampaign": "clocked-write-backlog.json"
+  }
 }
