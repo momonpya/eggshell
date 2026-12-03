@@ -48,19 +48,29 @@ def readStamp (index : Snapshot) : IO (Option Stamp) := do
 structure Reader (source : Snapshot) where
   index : Snapshot
   expected : Stamp
+  storage : DB.Sidecar.Storage
 
-def open? (source : Snapshot) : IO (Option (Reader source)) := do
-  DB.Sidecar.observe source
+def openAt? (source : Snapshot) (storage : DB.Sidecar.Storage) :
+    IO (Option (Reader source)) := do
   let expected ← stamp source
-  for storage in [.database, .user] do
-    try
-      let index ← DB.PageMap.pin (← path source storage)
-      unless index.head.authority == authority source do continue
-      unless (← readStamp index) == some expected &&
-          (← getNat index.get "documents") == expected.candidates do continue
-      return some ⟨index, expected⟩
-    catch _ => pure ()
-  pure none
+  try
+    let index ← DB.PageMap.pin (← path source storage)
+    unless index.head.authority == authority source &&
+        (← readStamp index) == some expected &&
+        (← getNat index.get "documents") == expected.candidates do return none
+    return some ⟨index, expected, storage⟩
+  catch _ => pure none
+
+/-- The publication lane must have its own complete index. A reader may
+borrow the shared index before opening or registering a private overlay. -/
+def openFor? (source : Snapshot) (storage : DB.Sidecar.Storage) : IO (Option (Reader source)) := do
+  let project ← openAt? source .database
+  if project.isSome || storage == .database then return project
+  DB.Sidecar.observe source
+  openAt? source .user
+
+def open? (source : Snapshot) : IO (Option (Reader source)) :=
+  openFor? source .user
 
 def Reader.posting (reader : Reader source) (unit : String) : IO (List Nat × Nat) := do
   let some term ← findTerm? reader.index reader.index.get unit | return ([], 0)
@@ -75,9 +85,9 @@ def Reader.posting (reader : Reader source) (unit : String) : IO (List Nat × Na
       throw (IO.userError "lexical posting names a different live source owner")
   pure (rows.map Prod.snd, count)
 
-def ready (source : Snapshot) : IO Bool := do
+def ready (source : Snapshot) (storage : DB.Sidecar.Storage := .user) : IO Bool := do
   if (← getNat source.get "candidates") == 0 then return true
-  pure (← open? source).isSome
+  pure (← openFor? source storage).isSome
 
 def status (source : Snapshot) : IO Json := do
   let expected ← stamp source
@@ -169,7 +179,7 @@ tree. Pinned older readers retain their complete immutable page root. -/
 def warm (source : Snapshot) (storage : DB.Sidecar.Storage) : IO Result := do
   let expected ← stamp source
   if expected.candidates == 0 then return {stamp := expected}
-  if let some known ← open? source then
+  if let some known ← openFor? source storage then
     return {stamp := known.expected}
   DB.Sidecar.withIndexClaim (DB.Sidecar.Owner.ofSnapshot source) (fun sidecar => do
     let current ← (DB.Sidecar.Owner.ofSnapshot source).pin

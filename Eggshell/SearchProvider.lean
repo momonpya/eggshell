@@ -186,7 +186,7 @@ def cacheOptions (options : Options) (request : Json)
           let sidecar ← DB.Sidecar.prepare owner storage
           pure {options with
             cache := sidecar.semantic, owner := some owner
-            fallback := some (if storage == .database then overlay.semantic else primary.semantic)
+            fallback := if storage == .database then none else some primary.semantic
             privateWrite := none}
       | none =>
           pure {options with

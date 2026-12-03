@@ -83,6 +83,47 @@ def Fixture.control (f : Fixture) (command : String) : IO UInt32 := do
     env := f.env.push ("CODEX_THREAD_ID", some "chat") }
   pure result.exitCode
 
+def lexicalPublicationScope (f : Fixture) : IO Unit := do
+  let database := f.root / "work.egg"
+  let source ← DB.PageMap.create database "shared-lexical-fixture"
+  let _ ← DB.PageMap.withWriter source fun writer => do
+    let intern : Persistence.Store.Intern := ⟨writer, ← IO.mkRef {}⟩
+    let edge := OutcomeEdge.make (.text "read kernel dispatch") (.text "dispatcher selects the original handler")
+      [] (by simp) (by simp)
+    let owner ← intern.root edge.relation
+    Persistence.Store.writeChange writer {added := [owner], removed := [], unionsChanged := false}
+  let command := [f.binary.toString, "search-provider", "--mode", "lexical"]
+  let config := "semantic_matcher = " ++ (toJson command).compress ++
+    "\ndefault = \"work\"\n[eggs]\nproject = \"work.egg\"\n[profiles.work]\nread = [\"project\"]\n"
+  let warm := fun (access : String) (data : System.FilePath) => do
+    IO.FS.writeFile f.config (config ++ access)
+    let result ← IO.Process.output {
+      cmd := f.binary.toString, args := #["egg","warm","project"], cwd := some f.root,
+      env := f.env.filter (·.1 != "EGGSHELL_DATA_ROOT") |>.push ("EGGSHELL_DATA_ROOT", some data.toString) }
+    require (result.exitCode == 0) result.stderr
+    let json ← IO.ofExcept (Json.parse result.stdout)
+    let #[entry] ← IO.ofExcept (json.getObjValAs? (Array Json) "databases") |
+      throw (IO.userError "expected one lexical preparation response")
+    return entry.getObjValD "lexical"
+  let writerData := f.root / "data"
+  let privateWarm ← warm "" writerData
+  require (privateWarm.getObjValD "added" == toJson (1 : Nat) && !(← (database / "derived").pathExists))
+    "read-only warm did not keep its lexical index private"
+  let projectWarm ← warm "write = \"project\"\n" writerData
+  let current ← DB.PageMap.pin database
+  let some shared ← RetrievalResearch.Index.openAt? current .database |
+    throw (IO.userError "writer warm reused a private index without publishing the project view")
+  let unit := (RetrievalResearch.tokens "dispatcher").head!
+  let (items,count) ← shared.posting unit
+  require (projectWarm.getObjValD "added" == toJson (1 : Nat) && count == 1 && items.length == 1)
+    "project warm did not publish the confirmed original posting"
+  let readerData := f.root / "new-reader"
+  let borrowed ← warm "" readerData
+  require (borrowed.getObjValD "added" == toJson (0 : Nat) &&
+      !(← (readerData / "read-cache" / current.head.identity / "lexical").pathExists))
+    "an independent reader rebuilt an available project lexical index"
+  IO.println "Core lifecycle: private lexical readiness cannot complete project warm, fresh reader borrows the published index"
+
 def locked (path : System.FilePath) (action : IO α) : IO α := do
   let lock ← IO.FS.Handle.mk path .append
   lock.lock
@@ -417,6 +458,7 @@ def withFixture (test : Fixture → IO Unit) : IO Unit := do
 
 def main (args : List String) : IO UInt32 := do
   match args with
+  | ["shared-lexical"] => withFixture lexicalPublicationScope *> pure 0
   | ["observed-lines"] => withFixture observedLinePublication *> pure 0
   | ["deadline"] => withFixture deadlineTest *> pure 0
   | ["output-extent"] =>
@@ -437,6 +479,7 @@ def main (args : List String) : IO UInt32 := do
       pure 0
   | [] =>
       for test in [firstTests, outputExtentTest false, outputExtentTest true, contentionTests,
-          crashTests, isolationTests, deliveryTests, deadlineTest, hungSearchTest, observedLinePublication] do withFixture test
+          crashTests, isolationTests, deliveryTests, deadlineTest, hungSearchTest, observedLinePublication,
+          lexicalPublicationScope] do withFixture test
       pure 0
   | _ => throw (IO.userError "invalid lifecycle fixture command")

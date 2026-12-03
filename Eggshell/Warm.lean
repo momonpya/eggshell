@@ -94,7 +94,7 @@ def required (target : Plugin.IndexTarget) (snapshot : DB.PageMap.Snapshot) : IO
   if (← Plugin.indexWorkspace? target).isSome && (← Synapses.ObservedOperationCache.shared? snapshot).isNone then return true
   unless ← Synapses.CanonicalSource.Cache.ready snapshot do return true
   unless (← WindowOwners.openShared? snapshot).isSome do return true
-  unless ← RetrievalResearch.Index.ready snapshot do return true
+  unless ← RetrievalResearch.Index.ready snapshot target.storage do return true
   if lexicalOnly target.command then return false
   let _ :: "search-provider" :: _ := target.command | return false
   try
@@ -358,6 +358,7 @@ def runTarget (snapshot : DB.PageMap.Snapshot) (target : Plugin.IndexTarget)
       windowOwners := some windowOwners
       scope := "lexical-only", operations }
   let settings ← options snapshot target.command target.storage
+  let settings := if target.storage == .database then {settings with fallback := none} else settings
   DB.Sidecar.withIndexClaim (DB.Sidecar.Owner.ofSnapshot snapshot) (fun _ => do
     let debt ← PreparationDebt.capture target.owner settings.model SearchProvider.encoderContract
     let selected ← plan snapshot target verify (!debt.isEmpty)
