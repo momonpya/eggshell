@@ -1,6 +1,7 @@
 module
 
 public import Eggshell.SynapseRecommend
+public import tools.KeyPostings
 
 @[expose] public section
 
@@ -186,13 +187,61 @@ def build (prepared : Array Recommend.Prepared) (answers : Array (String × Nat)
       owners := plan.owners.push ⟨owner.original,document,located,outputs,originalRanges⟩}
   return plan
 
-def Plan.receiptWithPresentation (plan : Plan) (text : String) : Json × Extraction.Presentation :=
-  let delivery := Extraction.presented text plan.documents plan.rows
+def orderedCover (wanted : Range) (rows : List Range) : Bool := Id.run do
+  let mut position := wanted.first
+  for row in rows do
+    if position < row.first then return false
+    if position ≤ row.last then position := row.last + 1
+    if wanted.last < position then return true
+  return false
+
+def coverageDirectory (ranges : Array Range) : Std.HashMap Subject (List Range) :=
+  (KeyPostings.compactDirectory Range.subject ranges).map fun _ rows =>
+    rows.toList.mergeSort (fun a b => a.first ≤ b.first)
+
+@[noinline] def coverageIncludes (directory : Std.HashMap Subject (List Range)) (wanted : Range) : Bool :=
+  orderedCover wanted (directory[wanted.subject]?.getD [])
+
+private theorem filteredRows (ranges : Array Range) (subject : Subject) :
+    (KeyPostings.compactDirectory Range.subject ranges)[subject]?.getD #[] =
+      ranges.filter (fun row => row.subject == subject) := by
+  rw [KeyPostings.compactDirectory_exact]
+  exact Array.filterMap_eq_filter (as := ranges) (p := fun row => row.subject == subject) rfl
+
+theorem checkedCoverage_exact (ranges : Array Range) (wanted : Range) :
+    coverageIncludes (coverageDirectory ranges) wanted = covered wanted ranges := by
+  change orderedCover wanted ((coverageDirectory ranges)[wanted.subject]?.getD []) =
+    orderedCover wanted ((ranges.filter (·.subject == wanted.subject)).toList.mergeSort
+      (fun a b => a.first ≤ b.first))
+  congr 1
+  unfold coverageDirectory
+  rw [Std.HashMap.getElem?_map, ← filteredRows]
+  cases (KeyPostings.compactDirectory Range.subject ranges)[wanted.subject]? <;> simp
+
+/-- The caller can reuse a decision only for the ranges verified in this body. -/
+structure ReceiptCoverage (ranges : Array Range) where
+  includes : Range → Bool
+  exact : ∀ wanted, includes wanted = covered wanted ranges
+
+def ReceiptCoverage.prepare (ranges : Array Range) (indexed : Bool) : ReceiptCoverage ranges :=
+  if indexed then
+    let directory := coverageDirectory ranges
+    ⟨coverageIncludes directory,checkedCoverage_exact ranges⟩
+  else ⟨fun wanted => covered wanted ranges,fun _ => rfl⟩
+
+theorem ReceiptCoverage.prepare_exact (ranges : Array Range) :
+    prepare ranges true = prepare ranges false := by
+  have same : coverageIncludes (coverageDirectory ranges) = (fun wanted => covered wanted ranges) :=
+    funext (checkedCoverage_exact ranges)
+  simp [prepare, same]
+
+def Plan.receiptFor (plan : Plan) (delivery : Extraction.Presentation)
+    (coverage : ReceiptCoverage delivery.ranges) : Json :=
   let originals := ((plan.results.flatMap (·.admitted)).toList.filterMap fun offer => do
     let source ← offer.target.source?
     let .original _ := source.subject | none
     some source).eraseDups.toArray
-  (Json.mkObj [
+  Json.mkObj [
     ("complete", toJson plan.complete), ("unsupportedOwners", toJson plan.unsupported),
     ("unlocatedFileOwners",toJson plan.unlocatedFileOwners),
     ("observationAges",toJson plan.observations),
@@ -203,7 +252,7 @@ def Plan.receiptWithPresentation (plan : Plan) (text : String) : Json × Extract
       let origins := bindings.foldl (fun known binding => known.insert binding) ({} : Std.HashSet Binding)
       let origins := origins.toArray.qsort fun a b => (toJson a).compress < (toJson b).compress
       Json.mkObj [
-      ("source",toJson source), ("bodyDelivered",toJson (covered source delivery.ranges)),
+      ("source",toJson source), ("bodyDelivered",toJson (coverage.includes source)),
       ("origins",toJson origins)])),
     ("originalOutputs",toJson (plan.owners.flatMap fun owner => owner.outputs.map fun located =>
       Json.mkObj [
@@ -214,10 +263,14 @@ def Plan.receiptWithPresentation (plan : Plan) (text : String) : Json × Extract
           delivery.coversAddress located.fragment.binding address.path)))])),
     ("offers", toJson (plan.results.flatMap fun result => result.admitted.map fun offer =>
       let delivered := match offer.target with
-        | .range source => covered source delivery.ranges
+        | .range source => coverage.includes source
         | .output _ => plan.owners.any fun owner => owner.outputs.any fun located =>
             located.offer.identity == offer.identity && delivery.coversBinding located.fragment.binding
-      Json.mkObj [("offer", offer.json), ("bodyDelivered", toJson delivered)]))],delivery)
+      Json.mkObj [("offer", offer.json), ("bodyDelivered", toJson delivered)]))]
+
+def Plan.receiptWithPresentation (plan : Plan) (text : String) : Json × Extraction.Presentation :=
+  let delivery := Extraction.presented text plan.documents plan.rows
+  (plan.receiptFor delivery (ReceiptCoverage.prepare delivery.ranges false),delivery)
 
 def Plan.receipt (plan : Plan) (text : String) : Json :=
   (plan.receiptWithPresentation text).1

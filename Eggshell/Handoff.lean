@@ -10079,8 +10079,9 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   if let some audit := rendered.bind (·.sourceSelectionAudit) then
     Receipt.observe source.receipt "source-selection" audit
   let rendered := rendered.map fun handoff => {handoff with synapticComplete := synaptic.complete,sourceSelectionAudit := none}
+  let reuseCoverage := (← IO.getEnv "EGGSHELL_STUDY_INDEXED_SYNAPTIC_RECEIPT") == some "1"
   Receipt.observe source.receipt "synaptic-delivery"
-    (Synapses.Bundles.receipt synaptic synapticBundles ((rendered.map (·.text)).getD ""))
+    (Synapses.Bundles.receipt synaptic synapticBundles ((rendered.map (·.text)).getD "") reuseCoverage)
   let rendered := rendered.map fun handoff =>
     if recommendation && handoff.packet.isSome then
       {handoff with deliveredGraphs := (handoff.deliveredGraphs ++

@@ -114,12 +114,19 @@ def project (plan : Transport.Plan) : Array Projected :=
 theorem projected_sources_unchanged (projected : Projected) :
     projected.members.map (·.source) = projected.demand.sources := projected.sourcesExact
 
-def receipt (plan : Transport.Plan) (projected : Array Projected) (text : String) : Json :=
-  let (receipt,shown) := plan.receiptWithPresentation text
+def receipt (plan : Transport.Plan) (projected : Array Projected) (text : String)
+    (indexedCoverage : Bool := false) : Json :=
+  let shown := Extraction.presented text plan.documents plan.rows
+  let coverage := Transport.ReceiptCoverage.prepare shown.ranges indexedCoverage
+  let receipt := plan.receiptFor shown coverage
   receipt.setObjVal! "bundles" (toJson ((demands plan).map fun demand =>
     Json.mkObj [("identity",toJson demand.key), ("kind",toJson demand.kind),
       ("priority",toJson demand.priority), ("members",toJson demand.sources),
       ("located",toJson (projected.any (·.demand.key == demand.key))),
-      ("bodyDelivered",toJson (demand.sources.all fun source => covered source shown.ranges))]))
+      ("bodyDelivered",toJson (demand.sources.all fun source => coverage.includes source))]))
+
+theorem receipt_indexed_exact (plan : Transport.Plan) (projected : Array Projected) (text : String) :
+    receipt plan projected text true = receipt plan projected text false := by
+  simp only [receipt, Transport.ReceiptCoverage.prepare_exact]
 
 end Eggshell.Synapses.Bundles
