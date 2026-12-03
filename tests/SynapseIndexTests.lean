@@ -102,6 +102,15 @@ private def producerUses (root : System.FilePath) : IO Unit := do
   let damaged ← needReader db
   reject (lookup damaged (.producer p)) "reader trusted a stored digest for a different valid fact"
   check ((← lookup clean (.producer p)).facts == #[fact]) "a substituted body changed an earlier reader"
+  let wrongKey := Key.producer q
+  let _ ← DB.PageMap.withWriter damaged.index fun writer => do
+    writer.put (Index.factName fact) (some (← Index.checkedBytes fact))
+    writer.put (Index.postingName wrongKey fact) (some Index.postingMarker)
+    writer.put (Index.postingName (.consumer q) fact) (some (ByteArray.mk #[1]))
+  let misposted ← needReader db
+  reject (lookup misposted wrongKey) "inverse marker skipped the full fact-key check"
+  reject (lookup misposted (.consumer q)) "inverse posting accepted a foreign marker"
+  check ((← lookup misposted (.producer p)).facts == #[fact]) "a bad posting hid a sound inverse key"
 
 private def bounded (root : System.FilePath) : IO Unit := do
   let snapshot ← DB.PageMap.create (root / "large.egg") "source-authority"
@@ -131,8 +140,7 @@ private def citationReplay (root : System.FilePath) : IO Unit := do
     writer.put ("event:" ++ Index.contentKey usage.event) (some (← Index.checkedBytes usage))
     writer.put (Index.factName old) (some (← Index.checkedBytes old))
     for key in Index.addresses old do
-      let posting : Index.Posting := ⟨key,Index.contentKey old⟩
-      writer.put (Index.postingName key old) (some (← Index.checkedBytes posting))
+      writer.put (Index.postingName key old) (some Index.postingMarker)
   let pinned ← DB.PageMap.pin cache.directory
   let previous ← Index.allFacts pinned
   let _ ← Index.replace db .user .usage (previous ++ #[cited 0 b,cited 1 a])

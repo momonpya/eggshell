@@ -445,3 +445,19 @@ Both real hook runs used the same warm source root, questions, local encoder and
 Eight candidate replies match a control reply for the same question. The two other replies are topic 3. Both used 72 synaptic bundles after the upstream traversal completed. The control topic 3 runs exhausted the traversal before admission and used zero bundles. The only topic 3 comparison with matching bodies rendered in 5.945 seconds with the winner, against 6.210–6.739 seconds in the control. The 500 ms traversal budget applies before the selector. Its all-or-nothing admission made the input vary under load even on a shared warmed snapshot.
 
 The candidate stays isolated. The median improved in this pair, and the worst hook remained above the local ten-second target. Ten-person sustained use, full 80-person operation, and the six-stage matched answering-token and quality trial remain open. [Per-reply timings, traversal counts and audited delivery](restored-winner-readers.json)
+
+## Store synaptic inverse edges without duplicate JSON
+
+An inverse posting already names the lookup key's digest and the Fact's digest in its PageMap row name. The old format also stored a second copy of the key and Fact digest as JSON. A traversal decoded that copy and recomputed the key digest for each posting. This candidate uses an empty value for a present posting. The reader extracts the Fact address from the checked row and validates the canonical Fact's content address, membership under the full lookup key, source and scope, and validity. A wrong key or a nonempty marker is rejected. The graph edges, traversal order, number of allowed requests, byte allowance, and 500 ms deadline are unchanged.
+
+Two clean derived builds used the same immutable LLVM revision 145. Both published 92,157 live rows and exactly the same canonical dump of 16,909 Facts. The new index used 25,289,892 bytes, down from 43,195,546 bytes. The measured build was 16.667 seconds, down from 20.859 seconds. These are isolated index builds. Rewriting an existing append-only cache publishes a new root and leaves old pinned pages present. Reopening and warming that unchanged new root publishes no additional revision. The normal build, ContractAudit, and native index and recommendation tests passed.
+
+The prior run and the two new runs pinned the same LLVM source and used the same frozen questions, encoder, and ten simultaneous new chats. The second new run reused the prepared index from the first with separate chat state. All 30 hooks completed semantic search. Every complete synaptic traversal used 72 bundles. Each wave delivered all 62 required passages in actual hook stdout.
+
+| Wave | Synaptic traversal finished in 500 ms | Median hook | Slowest hook | Peak sampled RSS |
+| --- | ---: | ---: | ---: | ---: |
+| Prior runtime | 4/10 | 16.215 s | 18.467 s | 3,886,064 KiB |
+| Compact inverse postings | 10/10 | 18.531 s | 19.548 s | 3,978,016 KiB |
+| Compact inverse postings, repeat | 9/10 | 18.282 s | 19.340 s | 3,893,568 KiB |
+
+The two candidate waves matched at the same client position for nine replies. The remaining reply had an incomplete traversal and still delivered all audited originals. In the slowest first-wave hook, the receipt interval from the last numerical response to prepared canonical source input was 4.981 seconds, and the final reduced render took 6.799 seconds. The index change improved traversal completion in these waves. The end-to-end hook took longer and still missed the ten-second local target. This candidate has no answering-model results, and the matched total-token and answer-quality comparison and sustained team trials remain open. [Per-reply coverage, traversal counts and index extents](compact-synaptic-postings.json)

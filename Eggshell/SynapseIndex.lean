@@ -77,12 +77,22 @@ def factName (fact : Fact) : String := "fact:" ++ contentKey fact
 
 def postingPrefix (key : Key) : String := "lookup:" ++ contentKey key ++ ":"
 
-structure Posting where
-  key : Key
-  fact : String
-  deriving BEq, ToJson, FromJson
-
 def postingName (key : Key) (fact : Fact) : String := postingPrefix key ++ contentKey fact
+
+/-- The page key carries both addresses. A present empty value is an edge;
+a deleted row has no value. The Fact still certifies the full lookup key. -/
+def postingMarker : ByteArray := ByteArray.empty
+
+structure PostingAddress (keyPrefix name : String) where
+  fact : String
+  exact : name = keyPrefix ++ fact
+
+def postingAddress? (keyPrefix name : String) (value : ByteArray) : Option (PostingAddress keyPrefix name) := do
+  guard (value == postingMarker)
+  let suffix ← name.dropPrefix? keyPrefix
+  let fact := suffix.copy
+  guard (digest fact)
+  if exact : name = keyPrefix ++ fact then some ⟨fact,exact⟩ else none
 
 def usageName (usage : Usage) : String := match usage.key with
   | .event event => "event:" ++ contentKey event
@@ -209,8 +219,7 @@ def insert (writer : PageMap.Writer) (database : String) (scope : Scope) (fact :
   let identity := objectDigest bytes
   let inserted ← putImmutable writer ("fact:" ++ identity) bytes
   for key in addresses fact do
-    let posting : Posting := ⟨key,identity⟩
-    let _ ← putImmutable writer (postingPrefix key ++ identity) (← checkedBytes posting)
+    writer.put (postingPrefix key ++ identity) (some postingMarker)
   return inserted
 
 def erase (writer : PageMap.Writer) (fact : Fact) : IO Bool := do
@@ -303,13 +312,13 @@ def replace (source : PageMap.Snapshot) (storage : Sidecar.Storage) (scope : Sco
     return head) storage
 
 structure Scan where
-  postings : Array Posting := #[]
+  postings : Array String := #[]
   inspected : Nat := 0
   pages : Nat := 0
   complete : Bool := true
 
 /-- Stop in the tree, rather than materializing or traversing all postings. -/
-def scanAt (index : PageMap.Snapshot) (ref : PageMap.Ref) (range : PageMap.KeyRange)
+def scanAt (index : PageMap.Snapshot) (ref : PageMap.Ref) (range : PageMap.KeyRange) (keyPrefix : String)
     (limit deadline : Nat) (initial : Scan) : IO Scan := do
   if !initial.complete then return initial
   if initial.inspected ≥ limit || (← IO.monoMsNow) ≥ deadline then return {initial with complete := false}
@@ -320,15 +329,15 @@ def scanAt (index : PageMap.Snapshot) (ref : PageMap.Ref) (range : PageMap.KeyRa
     for row in range.select rows do
       if result.inspected ≥ limit || (← IO.monoMsNow) ≥ deadline then return {result with complete := false}
       let some bytes := row.2 | continue
-      let posting ← decode (α := Posting) bytes
-      unless row.1 == postingPrefix posting.key ++ posting.fact do throw (IO.userError "foreign synaptic posting")
-      result := {result with postings := result.postings.push posting, inspected := result.inspected+1}
+      let some posting := postingAddress? keyPrefix row.1 bytes |
+        throw (IO.userError "foreign synaptic posting")
+      result := {result with postings := result.postings.push posting.fact, inspected := result.inspected+1}
     return result
   | .branch children =>
     for child in children do
       if range.overlaps child then
         if _smaller : child.height < ref.height then
-          result ← scanAt index child range limit deadline result
+          result ← scanAt index child range keyPrefix limit deadline result
         else throw (IO.userError "synaptic index height did not decrease")
         if !result.complete then return result
     return result
@@ -373,6 +382,12 @@ theorem CheckedFact.accepts_exactly (key : Key) (fact : Fact) (stored : String) 
   cases v : fact.valid <;> cases k : (addresses fact).contains key <;>
     cases h : (contentKey fact == stored) <;> simp_all [check?,checkDigest?]
 
+theorem PostingAddress.bound_to_checked_fact (posting : PostingAddress (postingPrefix key) name)
+    (fact : CheckedFact key) (same : fact.identity = posting.fact) :
+    name = postingName key fact.fact ∧ key ∈ addresses fact.fact := by
+  refine ⟨?_,fact.bound⟩
+  rw [posting.exact,← same,fact.identity_exact,postingName]
+
 structure Lookup (key : Key) where
   checked : Array (CheckedFact key)
   complete : Bool
@@ -393,9 +408,10 @@ theorem Lookup.returned_bound (lookup : Lookup key) (fact : Fact)
 def Reader.lookup (reader : Reader) (key : Key) (limit deadline : Nat)
     (byteLimit : Option Nat := none) : IO (Lookup key) := do
   let stem := "lookup:" ++ contentKey key
+  let keyPrefix := stem ++ ":"
   let scanned ← match reader.index.head.root with
     | none => pure ({} : Scan)
-    | some root => scanAt reader.index root ⟨stem ++ ":", stem ++ ";"⟩ limit deadline {}
+    | some root => scanAt reader.index root ⟨keyPrefix, stem ++ ";"⟩ keyPrefix limit deadline {}
   let mut facts := #[]
   let mut complete := scanned.complete
   let mut payloadBytes := 0
@@ -403,8 +419,7 @@ def Reader.lookup (reader : Reader) (key : Key) (limit deadline : Nat)
     if (← IO.monoMsNow) ≥ deadline then
       complete := false
       break
-    unless posting.key == key do throw (IO.userError "ambiguous synaptic key digest")
-    let some bytes ← reader.index.get ("fact:" ++ posting.fact) |
+    let some bytes ← reader.index.get ("fact:" ++ posting) |
       throw (IO.userError "dangling synaptic posting")
     if byteLimit.any (payloadBytes+bytes.size > ·) then
       complete := false
@@ -412,7 +427,7 @@ def Reader.lookup (reader : Reader) (key : Key) (limit deadline : Nat)
     let decoded ← decodeCanonical (α := Fact) bytes
     unless reader.manifest.scope.accepts decoded.val && belongs reader.manifest.source.identity decoded.val do
       throw (IO.userError "synaptic posting does not bind its original fact")
-    let some checked := CheckedFact.checkEncoded? key decoded posting.fact |
+    let some checked := CheckedFact.checkEncoded? key decoded posting |
       throw (IO.userError "synaptic posting does not bind its original fact")
     facts := facts.push checked
     payloadBytes := payloadBytes+bytes.size

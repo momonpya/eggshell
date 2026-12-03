@@ -1,0 +1,602 @@
+{
+  "answerModelCalls": 0,
+  "buildPeakKiB": 3201776,
+  "buildIndex": {
+    "canonicalFactsByteIdentical": true,
+    "factsSha256": "f4b44f18c4cfbb564cfd9dc74aa23658eaf4e965038eb93d89397d000a07ea51",
+    "previousFresh": {
+      "elapsedMs": 20859,
+      "mode": "rebuild",
+      "facts": 16909,
+      "indexBytes": 43195546,
+      "indexRows": 92157,
+      "indexRevision": 1,
+      "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70"
+    },
+    "candidateFresh": {
+      "elapsedMs": 16667,
+      "mode": "rebuild",
+      "facts": 16909,
+      "indexBytes": 25289892,
+      "indexRows": 92157,
+      "indexRevision": 1,
+      "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70"
+    },
+    "existingCacheRefresh": {
+      "elapsedMs": 20881,
+      "mode": "rebuild",
+      "facts": 16909,
+      "indexBytes": 55560397,
+      "indexRows": 92157,
+      "indexRevision": 2,
+      "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70"
+    },
+    "refreshRepeated": {
+      "elapsedMs": 3,
+      "mode": "warm",
+      "facts": 16909,
+      "indexBytes": 55560397,
+      "indexRows": 92157,
+      "indexRevision": 2,
+      "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70"
+    },
+    "repeatHeadIdentical": true
+  },
+  "liveControl": {
+    "runtimeSha256": "10dac8385673caa2eca9b9d2e653aa2f2b4d1a2afab33c37aebd67b325f02841",
+    "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+    "peakKiB": 3886064,
+    "required": 62,
+    "delivered": 62,
+    "replies": [
+      {
+        "session": "llvm-client-0",
+        "topic": 1,
+        "elapsedMs": 15685,
+        "bodySha256": "742fbcf69a5bc5eb1970406b2037931b0a600fb605102e72eae8788d010ed82b",
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "directWork": null,
+        "synapses": {
+          "complete": false,
+          "bundles": 0,
+          "requests": 64,
+          "facts": 169
+        }
+      },
+      {
+        "session": "llvm-client-1",
+        "topic": 2,
+        "elapsedMs": 16713,
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "directWork": null,
+        "synapses": {
+          "complete": true,
+          "bundles": 72,
+          "requests": 106,
+          "facts": 236
+        }
+      },
+      {
+        "session": "llvm-client-2",
+        "topic": 3,
+        "elapsedMs": 18467,
+        "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+        "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "directWork": {
+          "timing": {
+            "controlProbeMs": 830,
+            "fitAndReconcileMs": 9,
+            "renderMs": 5727,
+            "reserveMs": 1,
+            "supportMs": 26,
+            "termsMs": 148
+          },
+          "rows": 357
+        },
+        "synapses": {
+          "complete": true,
+          "bundles": 72,
+          "requests": 107,
+          "facts": 236
+        }
+      },
+      {
+        "session": "llvm-client-3",
+        "topic": 1,
+        "elapsedMs": 15699,
+        "bodySha256": "742fbcf69a5bc5eb1970406b2037931b0a600fb605102e72eae8788d010ed82b",
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "directWork": null,
+        "synapses": {
+          "complete": false,
+          "bundles": 0,
+          "requests": 95,
+          "facts": 231
+        }
+      },
+      {
+        "session": "llvm-client-4",
+        "topic": 2,
+        "elapsedMs": 17680,
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "directWork": null,
+        "synapses": {
+          "complete": true,
+          "bundles": 72,
+          "requests": 106,
+          "facts": 236
+        }
+      },
+      {
+        "session": "llvm-client-5",
+        "topic": 3,
+        "elapsedMs": 18003,
+        "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+        "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "directWork": {
+          "timing": {
+            "controlProbeMs": 847,
+            "fitAndReconcileMs": 8,
+            "renderMs": 6290,
+            "reserveMs": 1,
+            "supportMs": 25,
+            "termsMs": 190
+          },
+          "rows": 357
+        },
+        "synapses": {
+          "complete": true,
+          "bundles": 72,
+          "requests": 107,
+          "facts": 236
+        }
+      },
+      {
+        "session": "llvm-client-6",
+        "topic": 1,
+        "elapsedMs": 15602,
+        "bodySha256": "742fbcf69a5bc5eb1970406b2037931b0a600fb605102e72eae8788d010ed82b",
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "directWork": null,
+        "synapses": {
+          "complete": false,
+          "bundles": 0,
+          "requests": 61,
+          "facts": 167
+        }
+      },
+      {
+        "session": "llvm-client-7",
+        "topic": 2,
+        "elapsedMs": 14731,
+        "bodySha256": "d5d2c3ec1538258e0630527a3b7f4b41e2783341f147a8cf9e672565767c288c",
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "directWork": null,
+        "synapses": {
+          "complete": false,
+          "bundles": 0,
+          "requests": 85,
+          "facts": 206
+        }
+      },
+      {
+        "session": "llvm-client-8",
+        "topic": 3,
+        "elapsedMs": 16844,
+        "bodySha256": "3cfcfb398a84cc4247e167f0294ea2983e06fd31cb2f603bd2d4732e99daccbf",
+        "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "directWork": {
+          "timing": {
+            "controlProbeMs": 1,
+            "fitAndReconcileMs": 11,
+            "renderMs": 5945,
+            "reserveMs": 1,
+            "supportMs": 46,
+            "termsMs": 143
+          },
+          "rows": 357
+        },
+        "synapses": {
+          "complete": false,
+          "bundles": 0,
+          "requests": 94,
+          "facts": 222
+        }
+      },
+      {
+        "session": "llvm-client-9",
+        "topic": 1,
+        "elapsedMs": 15716,
+        "bodySha256": "742fbcf69a5bc5eb1970406b2037931b0a600fb605102e72eae8788d010ed82b",
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "directWork": null,
+        "synapses": {
+          "complete": false,
+          "bundles": 0,
+          "requests": 79,
+          "facts": 231
+        }
+      }
+    ]
+  },
+  "candidate": {
+    "runtimeSha256": "c20f60af0171b2a6389eb308cc14101fdbec1c960cff94cfd3f11e5cd73e9fbb",
+    "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+    "peakKiB": 3978016,
+    "required": 62,
+    "delivered": 62,
+    "replies": [
+      {
+        "session": "llvm-client-0",
+        "topic": 1,
+        "elapsedMs": 18288,
+        "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "directWork": null,
+        "synapses": {
+          "complete": true,
+          "bundles": 72,
+          "requests": 107,
+          "facts": 236
+        }
+      },
+      {
+        "session": "llvm-client-1",
+        "topic": 2,
+        "elapsedMs": 18696,
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "directWork": null,
+        "synapses": {
+          "complete": true,
+          "bundles": 72,
+          "requests": 106,
+          "facts": 236
+        }
+      },
+      {
+        "session": "llvm-client-2",
+        "topic": 3,
+        "elapsedMs": 19548,
+        "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+        "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "directWork": {
+          "timing": {
+            "controlProbeMs": 886,
+            "fitAndReconcileMs": 12,
+            "renderMs": 6799,
+            "reserveMs": 1,
+            "supportMs": 29,
+            "termsMs": 146
+          },
+          "rows": 357
+        },
+        "synapses": {
+          "complete": true,
+          "bundles": 72,
+          "requests": 107,
+          "facts": 236
+        }
+      },
+      {
+        "session": "llvm-client-3",
+        "topic": 1,
+        "elapsedMs": 18153,
+        "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "directWork": null,
+        "synapses": {
+          "complete": true,
+          "bundles": 72,
+          "requests": 107,
+          "facts": 236
+        }
+      },
+      {
+        "session": "llvm-client-4",
+        "topic": 2,
+        "elapsedMs": 18788,
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "directWork": null,
+        "synapses": {
+          "complete": true,
+          "bundles": 72,
+          "requests": 106,
+          "facts": 236
+        }
+      },
+      {
+        "session": "llvm-client-5",
+        "topic": 3,
+        "elapsedMs": 19476,
+        "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+        "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "directWork": {
+          "timing": {
+            "controlProbeMs": 906,
+            "fitAndReconcileMs": 18,
+            "renderMs": 6580,
+            "reserveMs": 1,
+            "supportMs": 25,
+            "termsMs": 127
+          },
+          "rows": 357
+        },
+        "synapses": {
+          "complete": true,
+          "bundles": 72,
+          "requests": 107,
+          "facts": 236
+        }
+      },
+      {
+        "session": "llvm-client-6",
+        "topic": 1,
+        "elapsedMs": 16372,
+        "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "directWork": null,
+        "synapses": {
+          "complete": true,
+          "bundles": 72,
+          "requests": 107,
+          "facts": 236
+        }
+      },
+      {
+        "session": "llvm-client-7",
+        "topic": 2,
+        "elapsedMs": 18142,
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "directWork": null,
+        "synapses": {
+          "complete": true,
+          "bundles": 72,
+          "requests": 106,
+          "facts": 236
+        }
+      },
+      {
+        "session": "llvm-client-8",
+        "topic": 3,
+        "elapsedMs": 19407,
+        "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+        "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "directWork": {
+          "timing": {
+            "controlProbeMs": 688,
+            "fitAndReconcileMs": 16,
+            "renderMs": 6878,
+            "reserveMs": 1,
+            "supportMs": 19,
+            "termsMs": 165
+          },
+          "rows": 357
+        },
+        "synapses": {
+          "complete": true,
+          "bundles": 72,
+          "requests": 107,
+          "facts": 236
+        }
+      },
+      {
+        "session": "llvm-client-9",
+        "topic": 1,
+        "elapsedMs": 18365,
+        "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "directWork": null,
+        "synapses": {
+          "complete": true,
+          "bundles": 72,
+          "requests": 107,
+          "facts": 236
+        }
+      }
+    ]
+  },
+  "candidateRepeat": {
+    "runtimeSha256": "c20f60af0171b2a6389eb308cc14101fdbec1c960cff94cfd3f11e5cd73e9fbb",
+    "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+    "peakKiB": 3893568,
+    "required": 62,
+    "delivered": 62,
+    "replies": [
+      {
+        "session": "llvm-client-0",
+        "topic": 1,
+        "elapsedMs": 17017,
+        "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "synapses": {
+          "complete": true,
+          "bundles": 72,
+          "requests": 107,
+          "facts": 236
+        }
+      },
+      {
+        "session": "llvm-client-1",
+        "topic": 2,
+        "elapsedMs": 18413,
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "synapses": {
+          "complete": true,
+          "bundles": 72,
+          "requests": 106,
+          "facts": 236
+        }
+      },
+      {
+        "session": "llvm-client-2",
+        "topic": 3,
+        "elapsedMs": 19182,
+        "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+        "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "synapses": {
+          "complete": true,
+          "bundles": 72,
+          "requests": 107,
+          "facts": 236
+        }
+      },
+      {
+        "session": "llvm-client-3",
+        "topic": 1,
+        "elapsedMs": 18236,
+        "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "synapses": {
+          "complete": true,
+          "bundles": 72,
+          "requests": 107,
+          "facts": 236
+        }
+      },
+      {
+        "session": "llvm-client-4",
+        "topic": 2,
+        "elapsedMs": 17809,
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "synapses": {
+          "complete": true,
+          "bundles": 72,
+          "requests": 106,
+          "facts": 236
+        }
+      },
+      {
+        "session": "llvm-client-5",
+        "topic": 3,
+        "elapsedMs": 19340,
+        "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+        "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "synapses": {
+          "complete": true,
+          "bundles": 72,
+          "requests": 107,
+          "facts": 236
+        }
+      },
+      {
+        "session": "llvm-client-6",
+        "topic": 1,
+        "elapsedMs": 18327,
+        "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "synapses": {
+          "complete": true,
+          "bundles": 72,
+          "requests": 107,
+          "facts": 236
+        }
+      },
+      {
+        "session": "llvm-client-7",
+        "topic": 2,
+        "elapsedMs": 17164,
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "synapses": {
+          "complete": true,
+          "bundles": 72,
+          "requests": 106,
+          "facts": 236
+        }
+      },
+      {
+        "session": "llvm-client-8",
+        "topic": 3,
+        "elapsedMs": 19236,
+        "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+        "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "synapses": {
+          "complete": true,
+          "bundles": 72,
+          "requests": 107,
+          "facts": 236
+        }
+      },
+      {
+        "session": "llvm-client-9",
+        "topic": 1,
+        "elapsedMs": 15208,
+        "bodySha256": "742fbcf69a5bc5eb1970406b2037931b0a600fb605102e72eae8788d010ed82b",
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "synapses": {
+          "complete": false,
+          "bundles": 0,
+          "requests": 107,
+          "facts": 236
+        }
+      }
+    ]
+  }
+}
