@@ -234,6 +234,9 @@ private def stageWriter (root exe installation privateDir db : FilePath)
   let source := "int publication_example() {\n  if (" ++ optionName ++ ") {\n" ++
     originalLine ++ "\n  }\n  return 0;\n}\n"
   let query := s!"What does -{"-".intercalate optionParts} return in {path}? Use the checked source."
+  require ((QueryLiterals.identifiers optionName).any (fun parts => parts.drop 1 == optionParts) &&
+    (QueryLiterals.query query).contains optionParts)
+    "writer fixture and recovery question disagree on the option key"
   let session := "llvm-writer-" ++ Sha256.hex writer.toString.toUTF8
   IO.FS.writeFile (writer / path) source
   let profile := "default = \"work\"\n[eggs]\nproject = " ++ (toJson db.toString).compress ++
@@ -358,20 +361,22 @@ private structure MixedCampaign where
   wave : Nat
 
 private structure WriteBurst where
-  simultaneous : Nat
-  gapMs : Nat
+  offsetsMs : Array Nat
   probeTransition : Bool := false
 
-private def writeBurstSample (i : Nat) : String × String × List String × String :=
-  let suffix := toString (i+1)
+private def WriteBurst.groups (simultaneous groups gapMs : Nat) (probeTransition := false) : WriteBurst :=
+  ⟨(Array.range (simultaneous*groups)).map (fun index => index/simultaneous*gapMs),probeTransition⟩
+
+private def writeBurstSample (i : Nat) (wave : Option Nat := none) : String × String × List String × String :=
+  let suffix := toString (100*wave.getD 0+i+1)
   ("writer-" ++ suffix, "SharedBurst" ++ suffix ++ ".cpp", ["shared","publication",suffix], s!"    return {6700+i};")
 
-/-- Two groups enter the same DB. The second group waits only for its clock
-    slot, including when the first group's derived preparation is still live. -/
+/-- Groups enter the same DB on a fixed clock. Their launch is independent
+of prior durable commits and of background preparation. -/
 private def stageWriteBurst (root exe installation privateDir db : FilePath) (load : WriteBurst)
-    (writers : IO.Ref (Array TrafficWriter)) : IO Unit := do
-  for i in [:(2*load.simultaneous)] do
-    let (name,path,parts,line) := writeBurstSample i
+    (writers : IO.Ref (Array TrafficWriter)) (wave : Option Nat := none) : IO Unit := do
+  for i in [:load.offsetsMs.size] do
+    let (name,path,parts,line) := writeBurstSample i wave
     let writer ← stageWriter root exe installation privateDir db name path parts line
     writers.modify (·.push writer)
 
@@ -422,7 +427,7 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
     (paraphrases : Option (FilePath × String)) (companionClients := 0)
     (campaign : Option MixedCampaign := none) (writeBurst : Option WriteBurst := none) : IO Unit := do
   let some clients := count.toNat? | throw (IO.userError "invalid client count")
-  let writerCount := if let some load := writeBurst then 2*load.simultaneous
+  let writerCount := if let some load := writeBurst then load.offsetsMs.size
     else if companionClients > 0 then 2 else if mixed then 1 else 0
   require (0 < clients && clients + companionClients + writerCount ≤ 16) "expected 1 through 16 local clients"
   let t ← IO.FS.realPath (.mk trial)
@@ -521,7 +526,7 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
       discard <| nativeHook process workspace session cell "SessionStart" []
       sessions := sessions.push (session,cell)
     if let some load := writeBurst then
-      stageWriteBurst root exe installation privateDir db load burstWriters
+      stageWriteBurst root exe installation privateDir db load burstWriters (campaign.map (·.wave))
     if mixed && writeBurst.isNone then
       let wave := campaign.map (·.wave)
       let writer ← stageWriter root exe installation privateDir db "writer"
@@ -577,7 +582,7 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
     let queued ← (← burstWriters.get).zipIdx.mapM fun (writer,index) => IO.asTask (do
       let started ← waitForTraffic release
       let some load := writeBurst | throw (IO.userError "missing shared write schedule")
-      let offset := if index < load.simultaneous then 0 else load.gapMs
+      let some offset := load.offsetsMs[index]? | throw (IO.userError "writer has no clock slot")
       let now ← IO.monoMsNow
       if now < started+offset then IO.sleep (UInt32.ofNat (started+offset-now))
       let report ← publishTraffic writer db installation snapshot.head
@@ -718,11 +723,13 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
         discard <| nativeHook writer.process writer.workspace.toString writer.session writer.workspace "SessionEnd" []
     finally if campaign.isSome then shutdownChats process else shutdown process
 
-private def sustained (trial workspace manifest prefixPath digest count other repeats output : String) :
+private def sustained (trial workspace manifest prefixPath digest count other repeats output : String)
+    (writeBurst : Option WriteBurst := none) :
     IO Unit := do
   let some companion := other.toNat? | throw (IO.userError "invalid companion client count")
   let some waves := repeats.toNat? | throw (IO.userError "invalid project wave count")
-  require (0 < companion && 1 < waves && waves ≤ 8) "expected two through eight waves with companion readers"
+  require ((0 < companion || writeBurst.isSome) && 1 < waves && waves ≤ 8)
+    "expected two through eight mixed waves"
   let root := FilePath.mk output
   IO.FS.createDir root
   let privateDir := root / "reader"
@@ -738,10 +745,15 @@ private def sustained (trial workspace manifest prefixPath digest count other re
         let wave := round+1
         let next := (root / s!"wave-{wave}").toString
         let campaign : MixedCampaign := ⟨initial.head,privateDir,companionState,(endpoint,modelPid),wave⟩
-        burst trial workspace manifest prefixPath digest count next false true true true none companion (some campaign)
+        burst trial workspace manifest prefixPath digest count next false true true true none companion (some campaign) writeBurst
         let report ← readJson (.mk next / "result.json")
-        require ((report.getObjValD "writer").getObjValD "originalPublished" != Json.null)
-          "LLVM wave did not publish its original"
+        if writeBurst.isSome then
+          let writers ← IO.ofExcept (report.getObjValAs? (Array (Json × Json)) "competingWrites")
+          require (writers.any (fun writer => writer.1.getObjValD "originalPublished" != Json.null))
+            "LLVM wave published no originals"
+        else
+          require ((report.getObjValD "writer").getObjValD "originalPublished" != Json.null)
+            "LLVM wave did not publish its original"
     finally shutdown process
     pure endpoint
   Plugin.Daemon.awaitStopped endpoint
@@ -829,6 +841,15 @@ def main (args : List String) : IO Unit := do
     return ← sustained trial workspace manifest installation digest count other repeats output
   if let ["inspect-shared-write-burst",trial,installation,digest,output,count] := args then
     return ← inspectWriteBurst trial installation digest output count
+  if let ["stored-scheduled-write-waves",trial,workspace,manifest,installation,digest,count,writers,groups,gap,repeats,output] := args then
+    let some simultaneous := writers.toNat? | throw (IO.userError "invalid simultaneous writer count")
+    let some groupCount := groups.toNat? | throw (IO.userError "invalid writer group count")
+    let some gapMs := gap.toNat? | throw (IO.userError "invalid group interval")
+    require (!interrupted && paraphrases.isNone && simultaneous > 0 && groupCount > 1 &&
+      simultaneous*groupCount < 16 && gapMs > 0 && (groupCount-1)*gapMs < 30000)
+      "scheduled writes require bounded, clocked groups and the frozen original prompts"
+    return ← sustained trial workspace manifest installation digest count "0" repeats output
+      (some (WriteBurst.groups simultaneous groupCount gapMs))
   if let [mode,trial,workspace,manifest,installation,digest,count,writers,gap,output] := args then
     if mode == "stored-shared-write-burst" || mode == "stored-shared-write-transition" then
       let some simultaneous := writers.toNat? | throw (IO.userError "invalid simultaneous writer count")
@@ -836,7 +857,7 @@ def main (args : List String) : IO Unit := do
       require (!interrupted && paraphrases.isNone && 1 < simultaneous && gapMs < 30000 && 0 < gapMs)
         "shared write bursts need two competing groups and the frozen original prompts"
       return ← burst trial workspace manifest installation digest count output false true true true none 0 none
-        (some ⟨simultaneous,gapMs,mode == "stored-shared-write-transition"⟩)
+        (some (WriteBurst.groups simultaneous 2 gapMs (mode == "stored-shared-write-transition")))
   if let [mode,trial,workspace,manifest,installation,digest,count,output] := args then
     if mode == "burst" || mode == "burst-resident" || mode == "stored-burst" || mode == "stored-mixed" then
       let mixed := mode == "stored-mixed"

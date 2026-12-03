@@ -591,3 +591,21 @@ Lean checks the original observation binding and verifies that the production op
 With warm and native readers both running in an empty directory, the numbered-only candidate delivered 15/19 original passages from LLVM revision 145. The candidate with checked unnumbered reads delivered 5/5, 7/7 and 7/7 in the three replies. All three semantic searches completed with zero warm requests. The hooks took 8.911–9.558 seconds. The independent audit used the frozen LLVM checkout to verify the actual hook output and its stored provenance. The checkout was supplied to the audit harness separately from the working directory of the native readers.
 
 The same runtime repeated three waves with 10 readers and two concurrent publishers across two projects. The LLVM reader directory stayed empty throughout the campaign. Actual hook stdout contained all 93 required LLVM passages, all 30 companion rows and all 12 new rows tested in follow-up chats after publication. All 30 semantic searches finished, and the 15 LLVM synaptic traversals completed. The longest LLVM reader hook was 12.095 seconds. Durable publication took 0.966–2.058 seconds and full search preparation took 1.781–9.249 seconds. The resource guard recorded a normal exit. These results cover a short fixture with two projects and a shared local service. [Original evidence, preparation and concurrency measurements](portable-observed-runs.json)
+
+### Clocked writer arrivals in one shared project
+
+The native harness now schedules multiple writer groups for the same DB within each reader wave. This run used four LLVM readers and three groups of two writers at 0, 3 and 6 seconds. The schedule repeated three times with one publisher and encoder. Writer staging and follow-up chats ran outside the timed reader waves. The last group in every wave started while all four previous writes were durable and still awaiting preparation. The sampled number of durable writes awaiting preparation reached six in each wave.
+
+| Measure | Observed |
+| --- | ---: |
+| Writes made durable and later found prepared | 18/18 |
+| Durable publication from each writer launch | 0.773–2.043 s |
+| Search preparation after observed durability | 8.024–17.427 s |
+| Drain after the last observed durable write in each wave | 8.037–10.981 s |
+| Required originals in the timed reader replies | 72/72 |
+| Required new lines in subsequent chats | 36/36 |
+| Timed LLVM reader hooks | 8.895–11.564 s |
+
+Preparation means the first observed project head whose checked indexes included the writer's original option block. The harness polls that condition, then a separate hook audit matches the returned rows to the original tool observation. The largest sampled process-tree RSS was 4,241,456 KiB. The repeated waves let the project drain between bursts, so the measurements cover a backlog followed by recovery on this fixture. Long-running capacity under continuous arrivals remains open. [Per-writer timings and audited evidence](clocked-write-backlog.json)
+
+A separate replay used the same DB lineage and prepared revisions in an isolated sidecar. Each of the three incremental synaptic index updates hydrated six original owners and increased the fact count by 48. Each update took 4.488–4.572 seconds, of which 2.104–2.139 seconds went to reading and checking the previous 16,909–17,005 facts. This isolates a linear preparation cost. The replay did not include lexical, numerical or other index work, and it ran after the live campaign.
