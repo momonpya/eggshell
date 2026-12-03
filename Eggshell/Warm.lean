@@ -10,6 +10,7 @@ public import Eggshell.PluginModel
 public import Eggshell.SearchProvider
 public import Eggshell.SynapseJournal
 public import Eggshell.PreparedEvidence
+public import Eggshell.FocusDirectory
 public import tools.FocusWindows
 public import tools.RetrievalIndex
 
@@ -20,7 +21,8 @@ open Lean
 
 def planningContract := Sha256.hex ((include_str "Warm.lean").toUTF8 ++
   (include_str "SourceDelta.lean").toUTF8 ++ PartitionBuild.implementation.toUTF8 ++
-  VectorPartition.implementation.toUTF8 ++ ProjectionCursor.implementation.toUTF8)
+  VectorPartition.implementation.toUTF8 ++ ProjectionCursor.implementation.toUTF8 ++
+  FocusDirectory.implementation.toUTF8)
 
 structure Checkpoint where
   source : DB.PageMap.Head
@@ -99,6 +101,8 @@ def required (target : Plugin.IndexTarget) (snapshot : DB.PageMap.Snapshot) : IO
   if lexicalOnly target.command then return false
   let _ :: "search-provider" :: _ := target.command | return false
   try
+    let some focus ← FocusDirectory.openAt? snapshot target.storage | return true
+    unless focus.changed.isEmpty do return true
     let previous ← (Plugin.readBoundedJson (← checkpointPath target snapshot) 65536 : IO Checkpoint)
     let current ← checkpoint target snapshot
     unless previous.sameSources current && previous.retainsProjection current do return true
@@ -204,10 +208,9 @@ def planDocuments (snapshot : DB.PageMap.Snapshot) (documents : List Persistence
       let original : Window := ⟨document, index, key, 0⟩
       discovery := discovery.push original
       let start := Plugin.evidenceWindowStart text.length index
-      if start == 0 then focus := focus.push original else
-        let originalText ← Persistence.Store.readSearchWindow snapshot document index
-        let view := Plugin.evidenceWindowText text.length index originalText
-        focus := focus.push ⟨document, index, Persistence.Store.windowKey view, start⟩
+      let focusKey ← FocusDirectory.projectKey text.length index key
+        (Persistence.Store.readSearchWindow snapshot document index)
+      focus := focus.push ⟨document, index, focusKey, start⟩
   pure (discovery.toList, focus.toList)
 
 /-- Only prefixes intersecting Work need an original bounded read. -/
@@ -225,6 +228,8 @@ structure Plan where
   reason : String
   publications : Nat := 0
   owners : Nat := 0
+  basis : Option DB.PageMap.Head := none
+  changedCandidates : List Nat := []
   windows : List Window × List Window
 
 /-- Reuse requires the same source/storage/encoding contract and retained
@@ -236,24 +241,28 @@ def plan (snapshot : DB.PageMap.Snapshot) (target : Plugin.IndexTarget)
     catch _ => pure none
   if !verify && !repair then
     if let some previous := previous then
-      if previous.sameContract current && previous.retainsProjection current then
+      let focus ← FocusDirectory.latest? snapshot target.storage
+      if previous.sameContract current && previous.retainsProjection current &&
+          focus.any (fun table => table.manifest.source == previous.source || table.manifest.source == snapshot.head) then
         if previous.source == current.source && previous.sameSources current then
-          return {scope := "publication-delta",reason := "source-unchanged",windows := ([],[])}
-        if let some delta ← SourceDelta.read? snapshot previous.source then
-          let some history ← DB.PageMap.HistoryReader.make? snapshot previous.source |
-            throw (IO.userError "verified warm history was not retained")
-          if previous.roots == (← Persistence.Store.getNat history.snapshot.get "roots") &&
-              previous.candidates == (← Persistence.Store.getNat history.snapshot.get "candidates") &&
-              previous.change == (← Persistence.Store.getNat history.snapshot.get "sourceChange") then
-            let documents ← SourceDelta.documents snapshot delta.owners
-            let reader ← Persistence.Store.NodeReader.new snapshot
-            let windows ← planDocuments snapshot documents fun document => reader.read document.work
-            return {
-              scope := "publication-delta"
-              reason := "verified-source-history"
-              publications := delta.records
-              owners := documents.length
-              windows := windows }
+          return {scope := "publication-delta",reason := "source-unchanged",basis := some previous.source,windows := ([],[])}
+        if let some history ← DB.PageMap.HistoryReader.make? snapshot previous.source then
+          if let some delta ← SourceDelta.read? snapshot history.snapshot.head then
+            if previous.roots == (← Persistence.Store.getNat history.snapshot.get "roots") &&
+                previous.candidates == (← Persistence.Store.getNat history.snapshot.get "candidates") &&
+                previous.change == (← Persistence.Store.getNat history.snapshot.get "sourceChange") then
+              let changed ← SourceDelta.candidates history.snapshot snapshot delta
+              let documents ← SourceDelta.documents snapshot changed.owners
+              let reader ← Persistence.Store.NodeReader.new snapshot
+              let windows ← planDocuments snapshot documents fun document => reader.read document.work
+              return {
+                scope := "publication-delta"
+                reason := "verified-source-history"
+                publications := delta.records
+                owners := documents.length
+                basis := some previous.source
+                changedCandidates := changed.owners
+                windows := windows }
   return {
     scope := "full-source"
     reason := if verify then "explicit-verification" else if repair then "observed-unavailable-input" else "no-usable-history"
@@ -392,6 +401,8 @@ def runTarget (snapshot : DB.PageMap.Snapshot) (target : Plugin.IndexTarget)
         let some _ ← PartitionBuild.open? settings.cache settings.model SearchProvider.encoderContract snapshot matrix |
           throw (IO.userError "warm did not publish its assignment model")
         pure (some prepared)
+    FocusDirectory.publish snapshot target.storage selected.basis selected.changedCandidates
+      (focus.map fun window => ⟨window.document.owner, window.document.work, window.index, window.key⟩)
     mark target snapshot
     PreparationDebt.acknowledge target.owner settings.model SearchProvider.encoderContract debt
     return {

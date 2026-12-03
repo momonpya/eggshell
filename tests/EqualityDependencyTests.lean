@@ -664,6 +664,60 @@ def indexedTerminalAuthority : IO Unit := do
       (← rankedOnly.forOwners (fun _ => true)).durableWindows == [(document.owner,[0])])
     "a verified ranked window was lost when no related row supplied it"
 
+def preparedFocus : IO Unit := do
+  let directory := (← Paths.dataRoot) / ("prepared-focus-" ++ (← Receipt.fresh) ++ ".egg")
+  let initial ← DB.PageMap.create directory (Persistence.valueToJson (.text "focus fixture")).compress
+  let make := fun name => OutcomeEdge.make
+    (.text (name ++ String.ofList (List.replicate 700 '調')))
+    (.text (name ++ String.ofList (List.replicate 740 'x'))) [] (by simp) (by simp)
+  let a := make "older"
+  let b := make "added"
+  let older ← publishNativeFixture initial [a.relation]
+  let appended ← publishNativeFixture older [b.relation]
+  let positions := fun (source : DB.PageMap.Snapshot) (edge : OutcomeEdge) => do
+    let some id ← Persistence.Store.findNode? source edge.relation |
+      throw (IO.userError "focus fixture omitted its original owner")
+    let reader ← Persistence.Store.NodeReader.new source
+    let [document] ← SourceDelta.documents source [id] |
+      throw (IO.userError "focus fixture omitted its original windows")
+    let (fallback, usedCache) ← Plugin.focusDocument source reader document.owner document.work none (pure document)
+    let expected := (Plugin.evidenceSearchWindows edge).map Persistence.Store.windowKey
+    require (!usedCache && !expected.isEmpty && fallback.windows == expected)
+      "legacy focus did not preserve the original character slots"
+    let rows := expected.zipIdx.map fun (key,index) =>
+      (⟨document.owner,document.work,index,key⟩ : FocusDirectory.Position)
+    pure (document, rows, expected)
+  let (original, before, expected) ← positions older a
+  let publish := fun source basis changed rows =>
+    DB.Sidecar.withIndexClaim (DB.Sidecar.Owner.ofSnapshot source)
+      (fun _ => FocusDirectory.publish source .database basis changed rows) .database
+  publish older none [] before
+  let some overlay ← FocusDirectory.open? appended | throw (IO.userError "missing retained focus view")
+  let (added, after, addedKeys) ← positions appended b
+  require ((← overlay.keys? original.owner original.work) == some expected &&
+      (← overlay.keys? original.owner (original.work+1)).isNone &&
+      (← overlay.keys? added.owner added.work).isNone)
+    "a checked focus prefix accepted a foreign Work or unprepared addition"
+  publish appended (some older.head) [added.owner] after
+  let some complete ← FocusDirectory.open? appended | throw (IO.userError "missing appended focus directory")
+  let reader ← Persistence.Store.NodeReader.new appended
+  let (ready, cached) ← Plugin.focusDocument appended reader added.owner added.work (some complete)
+    (throw (IO.userError "prepared focus reopened source bytes"))
+  require (cached && ready.windows == addedKeys && complete.changed.isEmpty)
+    "prepared focus lost a key or original position"
+  let (_,retracted,_) ← DB.PageMap.withWriter appended fun writer => do
+    Persistence.Store.removeRoot writer original.owner
+    Persistence.Store.writeChange writer ⟨[],[original.owner],false⟩
+  let current := {appended with head := retracted}
+  let some retired ← FocusDirectory.open? current | throw (IO.userError "missing focus retraction view")
+  require ((← retired.keys? original.owner original.work).isNone &&
+      (← retired.keys? added.owner added.work) == some addedKeys)
+    "focus prefix failed to exclude a retracted owner"
+  publish current (some appended.head) [original.owner] []
+  let some historical ← FocusDirectory.open? older | throw (IO.userError "missing original focus pin")
+  require ((← historical.keys? original.owner original.work) == some expected)
+    "writing a new focus publication changed an already pinned reader"
+
 def syntheticDemandFilter : IO Unit := do
   let root := Value.applyList .inquiry []
   let child := Value.text "synthetic child"
@@ -726,6 +780,7 @@ def run : IO Unit := do
   admissionTrace true
   admissionTrace false true
   indexedTerminalAuthority
+  preparedFocus
   syntheticDemandFilter
   advisoryContinuation
   IO.println "PASS equality dependency: direct closure, congruence, Exact, retraction, local ancestry, child deduplication, isolated completed branches and native extraction"

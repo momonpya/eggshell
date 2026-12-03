@@ -30,10 +30,13 @@ def databaseCacheStatus (egg : Config.Egg) (command : Option (List String)) : IO
     let operations := prepared.operations
     let lexical ← RetrievalResearch.Index.open? snapshot
     let lexicalReady := lexical.isSome || (← Persistence.Store.getNat snapshot.get "candidates") == 0
+    let preparedFocus ← FocusDirectory.open? snapshot
+    let focusReady := preparedFocus.any (·.changed.isEmpty)
     let fields := fields ++ [("publication",toJson (snapshot.head.root.map (·.checksum))),
       ("operationPendingOwners",toJson (operations.map (·.manifest.pending))),
       ("graphIndex", toJson graphReady), ("sourceRowIndex", toJson sourceReady),
-      ("lexicalIndex", toJson lexicalReady), ("lexicalIndexStorage", toJson (lexical.map (·.storage)))] ++
+      ("lexicalIndex", toJson lexicalReady), ("lexicalIndexStorage", toJson (lexical.map (·.storage))),
+      ("focusIndex", toJson focusReady)] ++
       prepared.failure.toList.map (fun error => ("graphError",toJson error)) ++
       prepared.canonicalFailure.toList.map (fun error => ("sourceRowError",toJson error)) ++
       prepared.operationFailure.toList.map (fun error => ("operationIndexError",toJson error))
@@ -43,7 +46,8 @@ def databaseCacheStatus (egg : Config.Egg) (command : Option (List String)) : IO
     let inspected ← Warm.inspect snapshot options
     let state := if inspected.coverage.invalid > 0 then "invalid"
       else if inspected.coverage.missing > 0 then "cold"
-      else if graphReady && sourceReady && lexicalReady && operations.any (·.manifest.pending == 0) then "warm" else "partial"
+      else if graphReady && sourceReady && lexicalReady && focusReady &&
+          operations.any (·.manifest.pending == 0) then "warm" else "partial"
     pure (Json.mkObj (fields ++ [("state", toJson state), ("coverage", toJson inspected.coverage)]))
   catch error => pure (Json.mkObj (fields ++ [("state", toJson "error"), ("reason", toJson error.toString)]))
 

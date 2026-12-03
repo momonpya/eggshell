@@ -22,6 +22,7 @@ public import Eggshell.CanonicalSourceRecords
 public import Eggshell.AdjacentFields
 public import tools.ClosedCoverage
 public import tools.FocusWindows
+public import Eggshell.FocusDirectory
 public import tools.SourceWindow
 public import Eggshell.AdvisoryFrontier
 public import Eggshell.SemanticMatcher
@@ -2208,7 +2209,6 @@ theorem evidence_window_is_original_suffix (workChars index : Nat) (window : Str
 /-- Retain the pinned source directory beside its numerical view. Changing
 a prefix locator cannot create, remove or renumber an evidence position. -/
 structure EvidenceDirectory (original : Persistence.Store.SearchDocument) where
-  workChars : Nat
   windows : List String
   sameLength : windows.length = original.windows.length
 
@@ -2227,45 +2227,43 @@ theorem evidence_directory_position_unchanged (directory : EvidenceDirectory ori
     (index : Fin directory.request.windows.length) :
     (directory.originalPosition index).val = index.val := rfl
 
-/-- Rank the whole admitted source neighborhood before spending its bounded
-body-read allowance. Most windows reuse their indexed locator unchanged;
-only windows intersecting the Work prefix need a bounded original read.
-No Outcome body is hydrated to choose which Outcome bodies to hydrate. -/
+def focusDocument (snapshot : Persistence.Store.Snapshot)
+    (reader : Persistence.Store.NodeReader snapshot) (owner work : Nat)
+    (prepared : Option FocusDirectory.Reader)
+    (readOriginal : IO Persistence.Store.SearchDocument) :
+    IO (Persistence.Store.SearchDocument × Bool) := do
+  if let some table := prepared then
+    let keys ← try table.keys? owner work catch _ => pure none
+    if let some keys := keys then
+      return (⟨owner,work,keys,some (DB.Sidecar.Owner.ofSnapshot snapshot)⟩,true)
+  let original ← readOriginal
+  unless original.owner == owner && original.work == work do
+    throw (IO.userError "source-focus directory changed original owner or Work")
+  let some text := Matcher.atomText? (← reader.read original.work) |
+    throw (IO.userError "source-focus Work is not indexed text")
+  let windows ← original.windows.zipIdx.mapM fun (key, index) =>
+    FocusDirectory.projectKey text.length index key (Persistence.Store.readSearchWindow snapshot original index)
+  if same : windows.length = original.windows.length then
+    return ((⟨windows, same⟩ : EvidenceDirectory original).request,false)
+  throw (IO.userError "source-focus view changed original coordinates")
+
+/-- Rank the complete admitted source neighborhood. All requests are pinned
+durable windows, so the numerical provider can only use prepared vectors. -/
 def focusIndexedEvidence (command : List String) (question : String)
-    (documents : List Persistence.Store.SearchDocument)
-    (readWork : Persistence.Store.SearchDocument → IO String)
-    (readWindow : (document : Persistence.Store.SearchDocument) →
-      Fin document.windows.length → IO String) (receipt : Option String := none)
+    (requests : List Persistence.Store.SearchDocument) (receipt : Option String := none)
     (supervisor : Option FocusSupervisor := none) :
     IO (Option (List Nat × List (Nat × List Nat))) := do
-  let directories ← documents.mapM fun original => do
-    let workChars := (← readWork original).length
-    let windows ← (List.finRange original.windows.length).mapM fun index => do
-      if workChars + 1 ≤ index.val * 384 then pure original.windows[index.val] else
-        let text ← readWindow original index
-        pure (Persistence.Store.windowKey (evidenceWindowText workChars index.val text))
-    if same : windows.length = original.windows.length then
-      pure (⟨original, ⟨workChars, windows, same⟩⟩ : Sigma EvidenceDirectory)
-    else throw (IO.userError "source-focus view changed original coordinates")
-  let requests := directories.map (fun directory => directory.2.request)
-  let positions := Std.HashMap.ofList (documents.zipIdx.map fun (document, index) => (document.owner, index))
-  let repair := fun (request : Persistence.Store.SearchDocument) (index : Fin request.windows.length) => do
-    let some ordinal := positions[request.owner]? | throw (IO.userError "foreign source-focus owner")
-    let some directory := directories[ordinal]? | throw (IO.userError "missing source-focus view")
-    if same : request.windows = directory.2.request.windows then
-      unless request.owner == directory.1.owner && request.work == directory.1.work do
-        throw (IO.userError "source-focus request changed its pinned owner")
-      let position : Fin directory.2.request.windows.length := ⟨index.val, same ▸ index.isLt⟩
-      pure (evidenceWindowText directory.2.workChars index.val
-        (← readWindow directory.1 (directory.2.originalPosition position)))
-    else throw (IO.userError "source-focus request changed original window directory")
+  unless requests.all (·.cache.isSome) do
+    throw (IO.userError "source focus requires durable windows")
+  let repair : SemanticMatcher.WindowReader := fun _ _ =>
+    throw (IO.userError "durable focus windows are pending background warm")
   -- Hydration observes the complete body-meaning order. Current-question
   -- lexical weights are applied once, over the actual bounded source pool.
   let rank := fun localReply =>
     SemanticMatcher.nominateIndexed command question requests [] [] repair false receipt "focus" localReply
   let result ← match supervisor, command with
     | some guard, exe :: "search-provider" :: args => do
-      if requests.isEmpty || !requests.all (·.cache.isSome) || exe != (← IO.appPath).toString then
+      if requests.isEmpty || exe != (← IO.appPath).toString then
         rank none
       else
         guard.beginSearch ((← IO.monoMsNow) + 15000)
@@ -10078,15 +10076,15 @@ def indexedDiscovery (selection : Config.Selection)
     supportOwners := some fun works excluded allowance ranking families =>
       reader.supportOwners works excluded allowance ranking families
     focusSupport := some fun works command question => do
-      let documents ← Persistence.Store.supportWindowDocuments snapshot works
-      let pulling ← snapshot.forkReader
-      focusIndexedEvidence command question documents
-        (fun document => do
-          let value ← reader.read document.work
-          match Matcher.atomText? value with
-          | some text => pure text
-          | none => throw (IO.userError "source-focus Work is not indexed text"))
-        (fun document index => Persistence.Store.readSearchWindow pulling document index.val) receipt focusSupervisor
+      let ids ← (hashDistinct works).filterMapM (Persistence.Store.findNode? snapshot)
+      let documents ← Persistence.Store.supportDocuments snapshot ids
+      let prepared ← FocusDirectory.open? snapshot
+      let requests ← documents.mapM fun document =>
+        focusDocument snapshot reader document.owner document.work prepared (do
+          let [original] ← SourceDelta.documents snapshot [document.owner] |
+            throw (IO.userError "missing original source-focus directory")
+          pure original)
+      focusIndexedEvidence command question (requests.map Prod.fst) receipt focusSupervisor
     population
     semanticPopulation := ← Persistence.Store.getNat snapshot.get "semanticPopulation"
     live := fun value => (·.isSome) <$> reader.liveRoot? value
@@ -10302,6 +10300,7 @@ def federatedDiscovery (selection : Config.Selection)
   let opened ← IO.mkRef ({} : Std.HashMap Nat Persistence.Store.SearchDocument)
   let positionReads ← IO.mkRef ({} : Std.HashSet Nat)
   let focusReads ← IO.mkRef ({} : Std.HashSet Nat)
+  let preparedFocus ← IO.mkRef (0 : Nat)
   let load := fun (document : Persistence.Store.Federated.Document sources) => do
     if let some saved := (← opened.get)[document.owner]? then return saved
     let saved ← document.readOriginal
@@ -10346,23 +10345,16 @@ def federatedDiscovery (selection : Config.Selection)
         wanted := (← Persistence.Store.Federated.works catalogue work).fold
           (fun known id => known.insert id) wanted
       let originals := catalogue.documents.filter (fun document => wanted.contains document.work)
+      let indexes ← sources.mapM FocusDirectory.open?
       let requests : List Persistence.Store.SearchDocument ← originals.mapM fun document => do
-        focusReads.modify (·.insert document.owner)
-        let original ← load document
-        pure {original with owner := document.owner, work := document.work}
-      let pulling ← sources.mapM DB.PageMap.Snapshot.forkReader
-      focusIndexedEvidence command question requests
-        (fun request => do
-          let some document := documents[request.owner]? | throw (IO.userError "foreign shared source-focus Work")
-          let value ← (readers.at document.node.source).read document.originalWork
-          match Matcher.atomText? value with
-          | some text => pure text
-          | none => throw (IO.userError "shared source-focus Work is not indexed text"))
-        (fun request index => do
-          let some document := documents[request.owner]? | throw (IO.userError "foreign shared source-focus window")
-          let some source := pulling[document.node.source.val]? |
-            throw (IO.userError "foreign shared source-focus reader")
-          Persistence.Store.readSearchWindow source (← load document) index.val) receipt focusSupervisor
+        let source := document.node.source
+        let some index := indexes[source.val]? | throw (IO.userError "missing original focus scope")
+        let (focus, cached) ← focusDocument document.node.snapshot (readers.at source)
+          document.node.id document.originalWork index (load document)
+        if cached then preparedFocus.modify (·+1)
+        else focusReads.modify (·.insert document.owner)
+        pure {focus with owner := document.owner, work := document.work}
+      focusIndexedEvidence command question requests receipt focusSupervisor
     supportOwners := some fun works excluded allowance ranking families => do
       let mut remaining := allowance
       let mut found := []
@@ -10442,7 +10434,8 @@ def federatedDiscovery (selection : Config.Selection)
   Receipt.observe receipt "federated-catalogue" (Json.mkObj [
     ("elapsedMs",toJson catalogueMs),("sources",toJson sources.size),
     ("candidates",toJson catalogue.documents.length),("windowDirectories",toJson (← opened.get).size),
-    ("positionOwners",toJson (← positionReads.get).size),("focusOwners",toJson (← focusReads.get).size)])
+    ("positionOwners",toJson (← positionReads.get).size),("focusOwners",toJson (← focusReads.get).size),
+    ("preparedFocusOwners",toJson (← preparedFocus.get))])
   return result
 
 def computeAutomaticHandoff (selection : Config.Selection)
