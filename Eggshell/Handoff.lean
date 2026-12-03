@@ -7896,6 +7896,45 @@ theorem inRead_append (origin : Packet.ReadOrigin) (first second : Array StoredR
   simp only [inRead] at left right ⊢
   simp [left,right]
 
+/-- The supplement uses the same layout records and query option spellings
+as the canonical source route. A posting only nominates an address. Return
+it only when the existing admitted rows contain the whole original read. -/
+def publishedOptions (source : IndexedContext) (owners : Synapses.ObservedBlocks.Owners)
+    (files : Std.HashSet Synapses.File) (rows : Std.HashMap String (Array StoredRow))
+    (question : String) (deadline : Nat) : IO (Array StoredRow) := do
+  let mut found := #[]
+  let mut requests := 0
+  let limits : Synapses.Recommend.Limits := {}
+  for prepared in source.synaptic do
+    let some table := prepared.observedLines | continue
+    let db := prepared.source.head.identity
+    for file in files.toArray do
+      for option in QueryLiterals.query question do
+        if requests ≥ limits.requests || (← IO.monoMsNow) ≥ deadline then return #[]
+        let candidates ← Synapses.ObservedLineIndex.readOptionBlocks table file option
+        requests := requests+1
+        for hit in candidates do
+          if (← IO.monoMsNow) ≥ deadline then return #[]
+          let some owner := owners[(db,hit.owner)]? | continue
+          unless owner.files.contains file && 0 < hit.first && hit.first ≤ hit.last &&
+              hit.last+1-hit.first ≤ 2048 do continue
+          let scope := Synapses.Range.mk file hit.first hit.last
+          if prepared.canonical.any (fun canonical => (canonical.registry.resolve? scope).isSome) then continue
+          let block := (rows.getD hit.owner #[]).filter fun row => row.key.file == file &&
+            hit.first ≤ row.key.line && row.key.line ≤ hit.last
+          unless block.map (·.key.line) == (Array.range (hit.last+1-hit.first)).map (hit.first+·) do continue
+          let some first := block[0]? | continue
+          unless (QueryLiterals.identifiers first.code).any (fun name =>
+            option.length < name.length && QueryLiterals.suffix option name) do continue
+          let some witness := first.origins.find? (fun o =>
+            o.binding.database == db && o.binding.owner == hit.owner && o.binding.work == owner.work &&
+              inRead (Packet.readOrigin o) block) | continue
+          let origin := Packet.readOrigin witness
+          found := found ++ block.map fun row =>
+            {row with origins := row.origins.filter (fun o => Packet.readOrigin o == origin)}
+          if found.size ≥ limits.facts then return #[]
+  IO.ofExcept (Delivery.merge found)
+
 structure Offer where
   destination : Nat
   origin : Packet.ReadOrigin
@@ -9117,11 +9156,23 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
           shown := found.fold (fun set key => set.insert key) shown
       let prior := direct.rows.filter fun r => !shown.contains r.key
       let additions := extra.rows.filter fun r => !shown.contains r.key
+      let original ← if (← IO.getEnv "EGGSHELL_PUBLISHED_OPTION_BLOCKS") == some "1" then
+        SelectedLocationEvidence.publishedOptions source owners requested canonicalRows
+          (meaningQuery.getD current) ((← IO.monoMsNow)+1000)
+      else pure #[]
+      let original := original.filter fun r => !shown.contains r.key
       let fit := fun (rows : Array Synapses.CanonicalSource.StoredRow) => if rows.isEmpty then some base else
         addObservedBlockPart base packet owners #[rows] delivered chars bytes
-      let assisted := if extra.complete && !additions.isEmpty then fit (prior ++ additions) else none
-      let rows := if assisted.isSome then prior ++ additions else prior
-      let joined := assisted <|> fit prior
+      let offer := fun includeOriginal includeTerms => do
+        let rows := prior ++ (if includeOriginal then original else #[]) ++
+          (if includeTerms then additions else #[])
+        let next ← fit rows
+        return (next,rows,includeOriginal,includeTerms)
+      let hasTerms := extra.complete && !additions.isEmpty
+      let joined := (if original.isEmpty then none else
+        (if hasTerms then offer true true else none) <|> offer true false) <|>
+        (if hasTerms then offer false true else none) <|> offer false false
+      let rows := (joined.map (·.2.1)).getD #[]
       let part : Synapses.CanonicalSource.Delivery.Part := {rows}
       Receipt.observe source.receipt "direct-work-evidence" (Json.mkObj [
         ("requestedFiles",toJson requested.size),("rows",toJson rows.size),
@@ -9130,9 +9181,12 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
         ("queries",toJson extra.queries),("activatedFiles",toJson extra.activatedFiles),
         ("oversized",toJson extra.oversized),("termsComplete",toJson extra.complete),
         ("directAlreadyInGraph",toJson (direct.rows.size-prior.size)),("termsAlreadyInGraph",toJson (extra.rows.size-additions.size)),
-        ("termSupplementIncluded",toJson assisted.isSome),("chars",toJson part.render.length),("fitted",toJson true),
+        ("publishedOptionRows",toJson original.size),
+        ("publishedOptionIncluded",toJson (joined.any (·.2.2.1))),
+        ("termSupplementIncluded",toJson (joined.any (·.2.2.2))),
+        ("chars",toJson part.render.length),("fitted",toJson true),
         ("included",toJson joined.isSome)])
-      pure joined
+      pure (joined.map (·.1))
     catch error =>
       Receipt.observe source.receipt "direct-work-evidence" (Json.mkObj [("error",toJson error.toString)])
       pure none

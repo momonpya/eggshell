@@ -9,3 +9,19 @@ On publication 30 the index recorded 19,790 row observations for 16 owners. Ever
 Across the three new chats per arm the strict results stayed 4/5, 6/7 and 5/6. No line of any missing item was printed in a corresponding checked shared-source frame. Each control reproduced the previous candidate body byte for byte. The candidate changed each question's body and took 9.032, 8.542 and 9.126 seconds; the controls took 11.379, 9.809 and 10.717 seconds. This is one paired run per question. All six completed semantic search. Source mapping is sufficient to represent these three misses but does not resolve selection. Keep the candidate isolated. Answer-token use and concurrency were not measured. [Paired first hooks and checked intervals](first-hooks.jsonl), [index preparation](preparation.json).
 
 Preparation was explicit on a pinned snapshot. The experiment currently builds its supplementary index in full and keeps per-owner line postings. Incremental maintenance and shared-service load remain open.
+
+## Complete original blocks selected by a question's option
+
+The first native packet for topic 3 on publication 114 omitted the Compile cutoff. Both search and graph expansion completed. Tracing placed the original owner in the offered families, and the content-checked line index contained all twelve original lines at 360–371. The canonical block and spelling route had zero of those lines. Its offered union missed the interval before the character budget was applied.
+
+Preparation now indexes the original addresses of complete layout records from the same read, using option spellings at their entry. The hook follows only the postings for explicit options in a named file. It checks an admitted Work, the file fingerprint, the contiguous rows, the original spelling and the same native occurrence before including a block. The packet stays advisory and uses the existing character, byte and source-status allowances.
+
+| Topic | Frozen publication | Control | Candidate | Control / candidate hook |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 80 | 4/4 | 4/4 | 8.399 / 8.396 s |
+| 2 | 107 | 7/7 | 7/7 | 9.655 / 9.714 s |
+| 3 | 114 | 4/5 | 5/5 | 11.649 / 11.824 s |
+
+These are isolated model-free native first hooks on the three saved input publications from the first round. The two arms used one binary, one prepared snapshot per topic, the same prompts and the same 120,000-character allowance. The control disabled the new lookup. On topic 3 it reproduced the earlier binary's body byte for byte. The topic 1 and 2 bodies matched across arms. The separate original-line checker verified the actual topic 3 packet's twelve newly delivered lines, their saved extent, file digest and original occurrence. The legacy checker alone scored topic 3 at 3/5 in both arms. Three items across the cohort were absent from their frozen DB inputs and are recorded outside the denominator.
+
+All six hooks completed semantic search with zero warm requests. The Lean contract audit passed. Preparation of publication 114 produced 1,802 option postings. This candidate uses explicit index preparation. Incremental maintenance in ordinary use, the second answering round, total tokens, and shared-team load still need verification. [Paired hook results and original-interval audit](published-option-blocks.json).
