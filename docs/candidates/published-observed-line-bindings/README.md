@@ -350,3 +350,17 @@ Every one of the 30 concurrent-wave replies completed semantic search. The compa
 A separate burst on the same revision ran all ten readers against LLVM. Every hook completed semantic search in 15.688–18.448 seconds. The original-line audit verified 62/62 required passages in stdout, including shared excerpts whose exact original lines and provenance were verified separately from the harness's strict output representation. Topic 3's final packet render took 5.521–7.044 seconds. A seven-second sample of one topic 3 worker spent 215 samples in offer preparation and 78 in the deferred coverage selector during the direct Work packet path. These measurements give a concrete target for moving original range preparation out of the hot path. They retain the frozen questions and the same runtime parameters as the earlier local campaign.
 
 The tested hooks all met the 30-second deadline. Both traffic patterns exceeded the ten-second local target, and multi-host operation, sustained concurrent writers in the same heavy project, and the matched answering-token and quality comparison remain open. These runs made no answering-model calls. [Per-hook digests, audited coverage and publication times](ten-client-readiness.json)
+
+### Reuse the range calculation and price each distinct fragment once
+
+The original-range fitter separately computed the same cue geometry for its coverage test, its required excerpts, and its optional excerpts. The first candidate shares one calculation and reuses the successfully decoded required excerpts as the prefix of the richer offer. Lean proves equality of all returned ranges and views, including order and decode failure. The second candidate also defers rendering a fragment during pricing until the existing payload index misses. The compiler substitution preserves the same fragment key, price, and order. The native executable and ContractAudit built successfully for both candidates.
+
+Each arm ran ten actual hooks on the same warmed LLVM revision 145 with the same frozen questions. Every hook completed semantic search. The original-line audit verified 62/62 required passages in each arm.
+
+| Arm | Slowest hook | Topic 3 median final render | Peak sampled RSS |
+| --- | ---: | ---: | ---: |
+| Control | 19.417 s | 6.640 s | 3,958,944 KiB |
+| Shared range calculation | 18.599 s | 6.607 s | 3,991,824 KiB |
+| Also render only on a payload cache miss | 17.638 s | 6.699 s | 4,008,224 KiB |
+
+Nine shared-range bodies matched the same question in this control wave. The tenth matched an earlier control body. Every render-on-miss body matched the same question in this control wave. The longest latency fell, but the target phase barely moved with sharing and rose slightly with deferred rendering. The control probes also varied between waves. Each arm ran once with no answering-model calls. The changes remain on an isolated candidate branch. [Per-hook timings and audited bodies](exact-offer-preparation.json) [Candidate Lean source](https://github.com/momonpya/eggshell/blob/experiment/exact-offer-preparation/Eggshell/Handoff.lean)
