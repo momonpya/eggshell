@@ -168,6 +168,10 @@ run_meta do
 This checks declaration reachability, separately from the kernel contracts. -/
 run_meta do
   let environment ← getEnv
+  let some ingress := (environment.find? ``Eggshell.Plugin.Daemon.readHookResponse).bind (·.value?) |
+    throwError "Missing hook ingress implementation"
+  unless ingress.getUsedConstants.contains ``IO.getStdin do
+    throwError "Hook ingress bypasses the standard input stream"
   for (root, required, forbidden) in #[
       (``Eggshell.DB.PageMap.open?,
         #[``Eggshell.FileSystem.openRead, ``Eggshell.FileSystem.boundedBytes],
@@ -212,17 +216,19 @@ run_meta do
         #[``Eggshell.Matcher.extractAt, ``Eggshell.Extract.runWithPolicyFuel,
           ``Eggshell.QuotientBuilder.build?]),
       (``Eggshell.Plugin.Daemon.hookClient,
-        #[``Eggshell.Plugin.Worker.awaitUntil, ``Eggshell.Plugin.Worker.killGroup,
-          ``Eggshell.Plugin.Daemon.decodeHookReply], #[``IO.getStdin, ``Eggshell.Plugin.captureTerminal]),
-      (``Eggshell.Plugin.Daemon.hookProcess,
+        #[``Eggshell.HookDeadline.arm, ``Eggshell.HookDeadline.claim,
+          ``Eggshell.Plugin.Worker.awaitUntil, ``Eggshell.Plugin.Daemon.readHookResponse,
+          ``Eggshell.Plugin.Daemon.decodeHookReply, ``Eggshell.Plugin.Daemon.publishHookReceipt],
+        #[``Eggshell.Plugin.Worker.killGroup, ``Eggshell.Plugin.Daemon.boundedRpc]),
+      (``Eggshell.Plugin.Daemon.readHookResponse,
         #[``Eggshell.Plugin.Daemon.hookRequest], #[]),
       (``Eggshell.Plugin.Daemon.hookRequest,
         #[``Eggshell.Plugin.captureTerminal, ``Eggshell.Plugin.Daemon.exchangeBefore],
         #[``Eggshell.Plugin.Daemon.boundedRpc]),
       (``Eggshell.Receipt.write,
         #[``Eggshell.FileSystem.atomicExistingBytes], #[]),
-      (``Eggshell.Plugin.Daemon.rpcClient,
-        #[``Eggshell.Receipt.write], #[]),
+      (``Eggshell.Plugin.Daemon.publishHookReceipt,
+        #[``Eggshell.Receipt.write, ``Eggshell.Plugin.Daemon.exchangeBefore], #[]),
       (``Eggshell.Plugin.deliverForWork,
         #[``Eggshell.Receipt.observe], #[]),
       (``Eggshell.Plugin.recordTool,

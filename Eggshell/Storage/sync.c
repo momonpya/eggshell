@@ -8,11 +8,13 @@
 #include <pthread.h>
 #include <spawn.h>
 #include <signal.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/file.h>
+#include <time.h>
 #include <unistd.h>
 #if defined(__APPLE__)
 #include <mach/mach.h>
@@ -24,6 +26,88 @@
 #include <link.h>
 #include <sys/syscall.h>
 #endif
+
+/* A hook has one response pipe. The watchdog owns it only if the Lean caller
+   has not claimed it by the response cutoff. The native side treats the
+   fallback as opaque bytes. */
+enum { HOOK_IDLE, HOOK_WAITING, HOOK_CALLER, HOOK_TIMEOUT };
+
+static struct {
+    atomic_uint owner;
+    uint64_t reply_ns;
+    uint64_t exit_ns;
+    size_t fallback_size;
+    uint8_t fallback[512];
+} egg_hook;
+
+static uint64_t egg_hook_now(void) {
+    struct timespec now;
+    if (clock_gettime(CLOCK_MONOTONIC, &now) != 0) return UINT64_MAX;
+    return (uint64_t)now.tv_sec * 1000000000 + (uint64_t)now.tv_nsec;
+}
+
+static void egg_hook_sleep_until(uint64_t deadline) {
+    for (;;) {
+        uint64_t now = egg_hook_now();
+        if (now >= deadline) return;
+        uint64_t rest = deadline - now;
+        struct timespec delay = {(time_t)(rest / 1000000000), (long)(rest % 1000000000)};
+        if (nanosleep(&delay, NULL) != 0 && errno != EINTR) return;
+    }
+}
+
+static void *egg_hook_watchdog(void *unused) {
+    (void)unused;
+    egg_hook_sleep_until(egg_hook.reply_ns);
+    unsigned pending = HOOK_WAITING;
+    if (atomic_compare_exchange_strong(&egg_hook.owner, &pending, HOOK_TIMEOUT)) {
+        int flags = fcntl(STDOUT_FILENO, F_GETFL);
+        if (flags >= 0 && fcntl(STDOUT_FILENO, F_SETFL, flags | O_NONBLOCK) == 0) {
+            /* One small frame fits atomically in a writable POSIX pipe. */
+            (void)write(STDOUT_FILENO, egg_hook.fallback, egg_hook.fallback_size);
+        }
+        _exit(0);
+    }
+    egg_hook_sleep_until(egg_hook.exit_ns);
+    _exit(0);
+}
+
+LEAN_EXPORT lean_obj_res eggshell_arm_hook_deadline(uint64_t reply_ms, uint64_t exit_ms,
+                                                   b_lean_obj_arg fallback, lean_obj_arg world) {
+    (void)world;
+    uint64_t now = egg_hook_now();
+    size_t length = lean_sarray_size(fallback);
+    if (now == UINT64_MAX || reply_ms > exit_ms || exit_ms > 30000 ||
+        length == 0 || length > sizeof egg_hook.fallback ||
+        atomic_load(&egg_hook.owner) != HOOK_IDLE)
+        return lean_io_result_mk_error(lean_mk_io_user_error(lean_mk_string("invalid hook deadline")));
+    egg_hook.reply_ns = now + reply_ms * 1000000;
+    egg_hook.exit_ns = now + exit_ms * 1000000;
+    egg_hook.fallback_size = length;
+    memcpy(egg_hook.fallback, lean_sarray_cptr(fallback), length);
+    pthread_attr_t attr;
+    int error = pthread_attr_init(&attr);
+    if (error == 0) {
+        error = pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
+        if (error == 0) {
+            pthread_t thread;
+            atomic_store(&egg_hook.owner, HOOK_WAITING);
+            error = pthread_create(&thread, &attr, egg_hook_watchdog, NULL);
+            if (error != 0) atomic_store(&egg_hook.owner, HOOK_IDLE);
+        }
+        pthread_attr_destroy(&attr);
+    }
+    if (error != 0)
+        return lean_io_result_mk_error(lean_mk_io_user_error(lean_mk_string(strerror(error))));
+    return lean_io_result_mk_ok(lean_box(0));
+}
+
+LEAN_EXPORT lean_obj_res eggshell_claim_hook_output(lean_obj_arg world) {
+    (void)world;
+    unsigned pending = HOOK_WAITING;
+    return lean_io_result_mk_ok(lean_box(
+        atomic_compare_exchange_strong(&egg_hook.owner, &pending, HOOK_CALLER)));
+}
 
 typedef struct { int fd; } egg_read_handle;
 static lean_external_class *egg_read_class;

@@ -11,7 +11,7 @@ there is no shared log lock. Files use mode 0600 and directories use 0700.
 
 | Stage | Observation |
 | --- | --- |
-| `ingress.json` | The supervised child started, with the absolute deadline. |
+| `ingress.json` | The ingress task started, with the absolute deadline. |
 | `request.json` | Parsed event/session/turn, input byte count and input-read time. |
 | `failure.json` | A caught ingress/request error, when available. |
 | `search.json` | Semantic state, selected route, stage durations, returned completion counts and the final selected-equality locator when available. |
@@ -22,17 +22,20 @@ there is no shared log lock. Files use mode 0600 and directories use 0700.
 | `published.json` | Exact stdout bytes, byte count, SHA-256, reply validity and monotonic start/flush/deadline times. |
 | `ack.json` | Whether the acknowledgement RPC completed and whether the live offer was accepted. |
 
-Empty responses also receive publication records. An incomplete child reply or
-held stdin records the actual incomplete response emitted by the supervisor.
+Empty responses also receive publication records. When ingress stalls, the
+hook can publish and record an incomplete response while its input task is
+still waiting.
 Missing stages show which boundary was not observed; they are not zero durations
 or evidence of a completed search. `replyComplete` means that the transport reply
 was a valid hook object. The semantic search status is a separate observation.
 
-The stdout receipt is written only after stdout flush, through a supervised RPC
-subprocess that shares the original deadline. This process can record a failed
-or empty request without starting a chat manager. A receipt write failure is
-reported on stderr and cannot replace the already emitted output. A stdout flush
-is not confirmation that the host app or language model ingested the body.
+The hook writes the stdout receipt after flushing and before acknowledging a
+live offer. It can record a failed or empty request without starting a chat
+manager. A receipt write failure is reported on stderr. A process-local
+watchdog can emit the incomplete response if the hook cannot claim stdout in
+time. This last-resort response carries no delivery acknowledgment and may
+lack a publication record. The watchdog also bounds a blocked flush. A stdout
+flush only verifies the producer's side of delivery.
 
 ## Numerical observations
 

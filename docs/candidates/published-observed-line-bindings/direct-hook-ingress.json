@@ -1,0 +1,1752 @@
+{
+  "comparisonRevision": "d6b1722d",
+  "comparisonRuntimeSha256": "76d25274d4ed8fcc12281adc231c7c838a3c503711f91eb066641b0e776dba82",
+  "heldInput": {
+    "control": {
+      "clients": 10,
+      "supervisorRssKiB": 463072,
+      "ingressRssKiB": 461568,
+      "replySha256": [
+        "75a5d0250126650af1e1a9ecefdc7c95d3de25a02778254662d0b244649933ba"
+      ],
+      "latencyMs": {
+        "min": 2160,
+        "max": 2227
+      },
+      "receipts": 0
+    },
+    "separateLeanSupervisor": {
+      "clients": 10,
+      "supervisorRssKiB": 370512,
+      "ingressRssKiB": 461632,
+      "replySha256": [
+        "75a5d0250126650af1e1a9ecefdc7c95d3de25a02778254662d0b244649933ba"
+      ],
+      "latencyMs": {
+        "min": 2866,
+        "max": 2869
+      },
+      "receipts": 0
+    },
+    "directIngress": {
+      "clients": 10,
+      "supervisorRssKiB": 464272,
+      "ingressRssKiB": 0,
+      "replySha256": [
+        "75a5d0250126650af1e1a9ecefdc7c95d3de25a02778254662d0b244649933ba"
+      ],
+      "latencyMs": {
+        "min": 2193,
+        "max": 2215
+      },
+      "receipts": 10
+    }
+  },
+  "verification": {
+    "contractAudit": true,
+    "lifecycle": [
+      "deadline",
+      "delivery"
+    ],
+    "registeredIngressCases": [
+      {
+        "event": "Interrupt",
+        "mode": "normal",
+        "hostLimitSeconds": 3,
+        "elapsedMs": 280,
+        "hostKilled": false,
+        "validJsonObject": true,
+        "publicationReceipts": 1,
+        "errors": []
+      },
+      {
+        "event": "PostToolUse",
+        "mode": "normal",
+        "hostLimitSeconds": 30,
+        "elapsedMs": 235,
+        "hostKilled": false,
+        "validJsonObject": true,
+        "publicationReceipts": 1,
+        "errors": []
+      },
+      {
+        "event": "Interrupt",
+        "mode": "disabled",
+        "hostLimitSeconds": 3,
+        "elapsedMs": 238,
+        "hostKilled": false,
+        "validJsonObject": true,
+        "publicationReceipts": 1,
+        "errors": []
+      },
+      {
+        "event": "PostToolUse",
+        "mode": "disabled",
+        "hostLimitSeconds": 30,
+        "elapsedMs": 273,
+        "hostKilled": false,
+        "validJsonObject": true,
+        "publicationReceipts": 1,
+        "errors": []
+      },
+      {
+        "event": "Interrupt",
+        "mode": "bad-state",
+        "hostLimitSeconds": 3,
+        "elapsedMs": 238,
+        "hostKilled": false,
+        "validJsonObject": true,
+        "publicationReceipts": 1,
+        "errors": []
+      },
+      {
+        "event": "PostToolUse",
+        "mode": "bad-state",
+        "hostLimitSeconds": 30,
+        "elapsedMs": 121,
+        "hostKilled": false,
+        "validJsonObject": true,
+        "publicationReceipts": 1,
+        "errors": []
+      },
+      {
+        "event": "Interrupt",
+        "mode": "blocked-state",
+        "hostLimitSeconds": 3,
+        "elapsedMs": 1864,
+        "hostKilled": false,
+        "validJsonObject": true,
+        "publicationReceipts": 1,
+        "errors": []
+      },
+      {
+        "event": "PostToolUse",
+        "mode": "blocked-state",
+        "hostLimitSeconds": 30,
+        "elapsedMs": 29131,
+        "hostKilled": false,
+        "validJsonObject": true,
+        "publicationReceipts": 1,
+        "errors": []
+      },
+      {
+        "event": "Interrupt",
+        "mode": "held-stdin",
+        "hostLimitSeconds": 3,
+        "elapsedMs": 2147,
+        "hostKilled": false,
+        "validJsonObject": true,
+        "publicationReceipts": 1,
+        "errors": []
+      },
+      {
+        "event": "Interrupt",
+        "mode": "invalid-input",
+        "hostLimitSeconds": 3,
+        "elapsedMs": 120,
+        "hostKilled": false,
+        "validJsonObject": true,
+        "publicationReceipts": 1,
+        "errors": []
+      },
+      {
+        "event": "Interrupt",
+        "mode": "blocked-receipts",
+        "hostLimitSeconds": 3,
+        "elapsedMs": 237,
+        "hostKilled": false,
+        "validJsonObject": true,
+        "publicationReceipts": 0,
+        "errors": []
+      }
+    ],
+    "matchedRawPromptResponses": 24,
+    "guards": {
+      "aggregateRssKiB": 4358524,
+      "freeDiskKiB": 2097152
+    }
+  },
+  "team": {
+    "runtimeSha256": "700b40dea6395c1ce8d287326800f1d29982e08a23701292280e7ba74c1fe7dc",
+    "sourceRevision": 145,
+    "terminalRevision": 222,
+    "readingClients": 4,
+    "writingClients": 6,
+    "postReplies": 72,
+    "scheduledPosts": 72,
+    "scheduledReads": 24,
+    "guard": {
+      "peakKiB": 3885712,
+      "maxPressure": 1,
+      "reason": "",
+      "code": 0,
+      "signal": null
+    },
+    "verifiedReaders": [
+      {
+        "cell": "read-0-0",
+        "replySha256": "9a645e841143534095858f74b42d7b97978b56ba467d19cb9357e41158d43902",
+        "complete": true,
+        "flushedMs": 11838,
+        "bodyBytes": 99037,
+        "semantic": "completed",
+        "ack": {
+          "offerAccepted": true,
+          "rpcCompleted": true
+        }
+      },
+      {
+        "cell": "read-0-1",
+        "replySha256": "c3614a7dc4b0a8c99db32b5fc4f5e14a35ba0016e5cfd9322c2547ebdc2a68ba",
+        "complete": true,
+        "flushedMs": 13613,
+        "bodyBytes": 98485,
+        "semantic": "completed",
+        "ack": {
+          "offerAccepted": true,
+          "rpcCompleted": true
+        }
+      },
+      {
+        "cell": "read-0-2",
+        "replySha256": "1b1b679154639bdb999da9807089074b489abe9d5325be5ad77ad17084db0ea3",
+        "complete": true,
+        "flushedMs": 12089,
+        "bodyBytes": 35369,
+        "semantic": "completed",
+        "ack": {
+          "offerAccepted": true,
+          "rpcCompleted": true
+        }
+      },
+      {
+        "cell": "read-0-3",
+        "replySha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+        "complete": true,
+        "flushedMs": 5946,
+        "bodyBytes": 0,
+        "semantic": "completed"
+      },
+      {
+        "cell": "read-0-4",
+        "replySha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+        "complete": true,
+        "flushedMs": 6245,
+        "bodyBytes": 0,
+        "semantic": "completed"
+      },
+      {
+        "cell": "read-0-5",
+        "replySha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+        "complete": true,
+        "flushedMs": 6148,
+        "bodyBytes": 0,
+        "semantic": "completed"
+      },
+      {
+        "cell": "read-1-0",
+        "replySha256": "5fb60db13398ebadb57cb86ed9ec944520e975222394bed5ecfa7e5bb8771b9a",
+        "complete": true,
+        "flushedMs": 11880,
+        "bodyBytes": 119973,
+        "semantic": "completed",
+        "ack": {
+          "offerAccepted": true,
+          "rpcCompleted": true
+        }
+      },
+      {
+        "cell": "read-1-1",
+        "replySha256": "9886d174017068cda62ae5411bc949bef3297b6578b4c9415670a144c000b658",
+        "complete": true,
+        "flushedMs": 17720,
+        "bodyBytes": 37802,
+        "semantic": "completed",
+        "ack": {
+          "offerAccepted": true,
+          "rpcCompleted": true
+        }
+      },
+      {
+        "cell": "read-1-2",
+        "replySha256": "1ce688470bbc1af37aaa8c7957bb55d8cef7219826aba24c3f9ca5b31e210c4c",
+        "complete": true,
+        "flushedMs": 12486,
+        "bodyBytes": 64901,
+        "semantic": "completed",
+        "ack": {
+          "offerAccepted": true,
+          "rpcCompleted": true
+        }
+      },
+      {
+        "cell": "read-1-3",
+        "replySha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+        "complete": true,
+        "flushedMs": 5922,
+        "bodyBytes": 0,
+        "semantic": "completed"
+      },
+      {
+        "cell": "read-1-4",
+        "replySha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+        "complete": true,
+        "flushedMs": 5897,
+        "bodyBytes": 0,
+        "semantic": "completed"
+      },
+      {
+        "cell": "read-1-5",
+        "replySha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+        "complete": true,
+        "flushedMs": 6282,
+        "bodyBytes": 0,
+        "semantic": "completed"
+      },
+      {
+        "cell": "read-2-0",
+        "replySha256": "b22e0afa76d6fbd865d098ce0b713d05cb002aaa1a80a04a9087c72bc59ef7c6",
+        "complete": true,
+        "flushedMs": 12762,
+        "bodyBytes": 119987,
+        "semantic": "completed",
+        "ack": {
+          "offerAccepted": true,
+          "rpcCompleted": true
+        }
+      },
+      {
+        "cell": "read-2-1",
+        "replySha256": "9a645e841143534095858f74b42d7b97978b56ba467d19cb9357e41158d43902",
+        "complete": true,
+        "flushedMs": 14516,
+        "bodyBytes": 99037,
+        "semantic": "completed",
+        "ack": {
+          "offerAccepted": true,
+          "rpcCompleted": true
+        }
+      },
+      {
+        "cell": "read-2-2",
+        "replySha256": "5fb60db13398ebadb57cb86ed9ec944520e975222394bed5ecfa7e5bb8771b9a",
+        "complete": true,
+        "flushedMs": 11288,
+        "bodyBytes": 119973,
+        "semantic": "completed",
+        "ack": {
+          "offerAccepted": true,
+          "rpcCompleted": true
+        }
+      },
+      {
+        "cell": "read-2-3",
+        "replySha256": "b22e0afa76d6fbd865d098ce0b713d05cb002aaa1a80a04a9087c72bc59ef7c6",
+        "complete": true,
+        "flushedMs": 11366,
+        "bodyBytes": 119987,
+        "semantic": "completed",
+        "ack": {
+          "offerAccepted": true,
+          "rpcCompleted": true
+        }
+      },
+      {
+        "cell": "read-2-4",
+        "replySha256": "9a645e841143534095858f74b42d7b97978b56ba467d19cb9357e41158d43902",
+        "complete": true,
+        "flushedMs": 10145,
+        "bodyBytes": 99037,
+        "semantic": "completed",
+        "ack": {
+          "offerAccepted": true,
+          "rpcCompleted": true
+        }
+      },
+      {
+        "cell": "read-2-5",
+        "replySha256": "5fb60db13398ebadb57cb86ed9ec944520e975222394bed5ecfa7e5bb8771b9a",
+        "complete": true,
+        "flushedMs": 10945,
+        "bodyBytes": 119973,
+        "semantic": "completed",
+        "ack": {
+          "offerAccepted": true,
+          "rpcCompleted": true
+        }
+      },
+      {
+        "cell": "read-3-0",
+        "replySha256": "9a645e841143534095858f74b42d7b97978b56ba467d19cb9357e41158d43902",
+        "complete": true,
+        "flushedMs": 11894,
+        "bodyBytes": 99037,
+        "semantic": "completed",
+        "ack": {
+          "offerAccepted": true,
+          "rpcCompleted": true
+        }
+      },
+      {
+        "cell": "read-3-1",
+        "replySha256": "38ed22b16a1d9e3d12e88a6f37e63856b6af52b42458674ea223523f36903e4a",
+        "complete": true,
+        "flushedMs": 23952,
+        "bodyBytes": 119697,
+        "semantic": "completed",
+        "ack": {
+          "offerAccepted": true,
+          "rpcCompleted": true
+        }
+      },
+      {
+        "cell": "read-3-2",
+        "replySha256": "6b4e11bcb4c7c7b6da0fda42594bdcd63a237d7af771b546b2bdd58239955a2f",
+        "complete": true,
+        "flushedMs": 15245,
+        "bodyBytes": 119653,
+        "semantic": "completed",
+        "ack": {
+          "offerAccepted": true,
+          "rpcCompleted": true
+        }
+      },
+      {
+        "cell": "read-3-3",
+        "replySha256": "df2c61f3b8a6b976121f0726fd1ac899bf1c628634c9d65a5243a68ddf69bde0",
+        "complete": true,
+        "flushedMs": 14540,
+        "bodyBytes": 119629,
+        "semantic": "completed",
+        "ack": {
+          "offerAccepted": true,
+          "rpcCompleted": true
+        }
+      },
+      {
+        "cell": "read-3-4",
+        "replySha256": "d12b3c8bab6946c92cc9b211ee7dc13154a280e27d7abd3b2a7b0682bb300261",
+        "complete": true,
+        "flushedMs": 9559,
+        "bodyBytes": 119619,
+        "semantic": "completed",
+        "ack": {
+          "offerAccepted": true,
+          "rpcCompleted": true
+        }
+      },
+      {
+        "cell": "read-3-5",
+        "replySha256": "8e7d89175abac7bd502942102a1fc7a852d69463aaed272b4b6b5fcef0102f03",
+        "complete": true,
+        "flushedMs": 8936,
+        "bodyBytes": 119650,
+        "semantic": "completed",
+        "ack": {
+          "offerAccepted": true,
+          "rpcCompleted": true
+        }
+      }
+    ],
+    "peakHookKiB": 478384,
+    "peakIngressChildren": 0,
+    "atPeak": {
+      "trial": {
+        "n": 1,
+        "rssKiB": 60576
+      },
+      "codex-numerical-client": {
+        "n": 1,
+        "rssKiB": 48048
+      },
+      "codex-numerical-daemon": {
+        "n": 1,
+        "rssKiB": 257152
+      },
+      "numerical-kernel": {
+        "n": 2,
+        "rssKiB": 1137264
+      },
+      "manager": {
+        "n": 10,
+        "rssKiB": 672208
+      },
+      "worker-save": {
+        "n": 6,
+        "rssKiB": 300128
+      },
+      "codex-publication-daemon": {
+        "n": 1,
+        "rssKiB": 69328
+      },
+      "other": {
+        "n": 5,
+        "rssKiB": 84448
+      },
+      "supervisor": {
+        "n": 10,
+        "rssKiB": 475104
+      },
+      "worker-search": {
+        "n": 10,
+        "rssKiB": 781456
+      }
+    },
+    "answeringModelCalls": 0,
+    "report": {
+      "elapsedMs": 142015,
+      "reads": [
+        {
+          "topic": 1,
+          "observation": null,
+          "existingChat": false,
+          "elapsedMs": 12027,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "bodySha256": "73ee597f45c5ea94f99c17ca94bbad498c9479e6cc5c01b3c37f2a1aac067724"
+        },
+        {
+          "topic": 2,
+          "observation": null,
+          "existingChat": true,
+          "elapsedMs": 14000,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 2,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "toolchain-cache-key"
+              ],
+              [
+                "complete-hlsl-branch-scope"
+              ],
+              [
+                "mode-before-parse-and-config"
+              ],
+              [
+                "clang-cl-pass-through-reparse"
+              ],
+              [
+                "dumpmachine-reports-toolchain-triple"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "bodySha256": "7c2667ee65680262529941d4b1b5a394c0063086ecfdee826f031ae78e28af27"
+        },
+        {
+          "topic": 3,
+          "observation": null,
+          "existingChat": true,
+          "elapsedMs": 12323,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 0,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "toolchain-cache-key"
+              ],
+              [
+                "complete-hlsl-branch-scope"
+              ],
+              [
+                "default-toolchain-selection"
+              ],
+              [
+                "syntax-only-compile-cutoff"
+              ],
+              [
+                "trailing-language-warning"
+              ],
+              [
+                "syntax-only-no-output-action"
+              ],
+              [
+                "frontend-job-construction"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "bodySha256": "4c64a7a6fe00db020f3c9dff24a3aa20953d31b3345d6c2c91ba349e21d7f60d"
+        },
+        {
+          "topic": 1,
+          "observation": null,
+          "existingChat": true,
+          "elapsedMs": 6090,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 0,
+            "eligible": 5,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "toolchain-cache-key"
+              ],
+              [
+                "tracked-input-language"
+              ],
+              [
+                "complete-hlsl-branch-scope"
+              ],
+              [
+                "input-language-predicate"
+              ],
+              [
+                "trailing-language-warning"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "topic": 2,
+          "observation": null,
+          "existingChat": true,
+          "elapsedMs": 6417,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 0,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "toolchain-cache-key"
+              ],
+              [
+                "tracked-input-language"
+              ],
+              [
+                "complete-hlsl-branch-scope"
+              ],
+              [
+                "mode-before-parse-and-config"
+              ],
+              [
+                "clang-cl-pass-through-reparse"
+              ],
+              [
+                "dumpmachine-reports-toolchain-triple"
+              ],
+              [
+                "default-toolchain-selection"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "topic": 3,
+          "observation": null,
+          "existingChat": true,
+          "elapsedMs": 6384,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 0,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "toolchain-cache-key"
+              ],
+              [
+                "complete-hlsl-branch-scope"
+              ],
+              [
+                "default-toolchain-selection"
+              ],
+              [
+                "syntax-only-compile-cutoff"
+              ],
+              [
+                "trailing-language-warning"
+              ],
+              [
+                "syntax-only-no-output-action"
+              ],
+              [
+                "frontend-job-construction"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "topic": 2,
+          "observation": null,
+          "existingChat": false,
+          "elapsedMs": 12128,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 3,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "toolchain-cache-key"
+              ],
+              [
+                "mode-before-parse-and-config"
+              ],
+              [
+                "clang-cl-pass-through-reparse"
+              ],
+              [
+                "dumpmachine-reports-toolchain-triple"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "bodySha256": "d1fdb329fd0cc717ce687412e52ec89b57dd645a5d011d12f2ff6ecd20c42fcf"
+        },
+        {
+          "topic": 3,
+          "observation": null,
+          "existingChat": true,
+          "elapsedMs": 17963,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 0,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "toolchain-cache-key"
+              ],
+              [
+                "complete-hlsl-branch-scope"
+              ],
+              [
+                "default-toolchain-selection"
+              ],
+              [
+                "syntax-only-compile-cutoff"
+              ],
+              [
+                "trailing-language-warning"
+              ],
+              [
+                "syntax-only-no-output-action"
+              ],
+              [
+                "frontend-job-construction"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "bodySha256": "d640aaba5d871e7ce39d8b9f735b8888696c551ec90ed4180ab775a4ac8e9abc"
+        },
+        {
+          "topic": 1,
+          "observation": null,
+          "existingChat": true,
+          "elapsedMs": 12669,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 5,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "complete-hlsl-branch-scope"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "bodySha256": "3e1bc4197eba8a3bed500c8317f1e062cc89b15a3dd32f028e71af157176d499"
+        },
+        {
+          "topic": 2,
+          "observation": null,
+          "existingChat": true,
+          "elapsedMs": 6137,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 0,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "toolchain-cache-key"
+              ],
+              [
+                "tracked-input-language"
+              ],
+              [
+                "complete-hlsl-branch-scope"
+              ],
+              [
+                "mode-before-parse-and-config"
+              ],
+              [
+                "clang-cl-pass-through-reparse"
+              ],
+              [
+                "dumpmachine-reports-toolchain-triple"
+              ],
+              [
+                "default-toolchain-selection"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "topic": 3,
+          "observation": null,
+          "existingChat": true,
+          "elapsedMs": 6087,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 0,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "toolchain-cache-key"
+              ],
+              [
+                "complete-hlsl-branch-scope"
+              ],
+              [
+                "default-toolchain-selection"
+              ],
+              [
+                "syntax-only-compile-cutoff"
+              ],
+              [
+                "trailing-language-warning"
+              ],
+              [
+                "syntax-only-no-output-action"
+              ],
+              [
+                "frontend-job-construction"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "topic": 1,
+          "observation": null,
+          "existingChat": true,
+          "elapsedMs": 6499,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 0,
+            "eligible": 5,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "toolchain-cache-key"
+              ],
+              [
+                "tracked-input-language"
+              ],
+              [
+                "complete-hlsl-branch-scope"
+              ],
+              [
+                "input-language-predicate"
+              ],
+              [
+                "trailing-language-warning"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "topic": 3,
+          "observation": null,
+          "existingChat": false,
+          "elapsedMs": 13000,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 2,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "toolchain-cache-key"
+              ],
+              [
+                "default-toolchain-selection"
+              ],
+              [
+                "syntax-only-compile-cutoff"
+              ],
+              [
+                "syntax-only-no-output-action"
+              ],
+              [
+                "frontend-job-construction"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "bodySha256": "9cb6a19ab720fecd243ed3c706728b1798502569fb70c90208bd41b14a1f2be5"
+        },
+        {
+          "topic": 1,
+          "observation": null,
+          "existingChat": false,
+          "elapsedMs": 14693,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "bodySha256": "73ee597f45c5ea94f99c17ca94bbad498c9479e6cc5c01b3c37f2a1aac067724"
+        },
+        {
+          "topic": 2,
+          "observation": null,
+          "existingChat": false,
+          "elapsedMs": 11550,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 3,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "toolchain-cache-key"
+              ],
+              [
+                "mode-before-parse-and-config"
+              ],
+              [
+                "clang-cl-pass-through-reparse"
+              ],
+              [
+                "dumpmachine-reports-toolchain-triple"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "bodySha256": "d1fdb329fd0cc717ce687412e52ec89b57dd645a5d011d12f2ff6ecd20c42fcf"
+        },
+        {
+          "topic": 3,
+          "observation": null,
+          "existingChat": false,
+          "elapsedMs": 11608,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 2,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "toolchain-cache-key"
+              ],
+              [
+                "default-toolchain-selection"
+              ],
+              [
+                "syntax-only-compile-cutoff"
+              ],
+              [
+                "syntax-only-no-output-action"
+              ],
+              [
+                "frontend-job-construction"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "bodySha256": "9cb6a19ab720fecd243ed3c706728b1798502569fb70c90208bd41b14a1f2be5"
+        },
+        {
+          "topic": 1,
+          "observation": null,
+          "existingChat": false,
+          "elapsedMs": 10367,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "bodySha256": "73ee597f45c5ea94f99c17ca94bbad498c9479e6cc5c01b3c37f2a1aac067724"
+        },
+        {
+          "topic": 2,
+          "observation": null,
+          "existingChat": false,
+          "elapsedMs": 11275,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 3,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "toolchain-cache-key"
+              ],
+              [
+                "mode-before-parse-and-config"
+              ],
+              [
+                "clang-cl-pass-through-reparse"
+              ],
+              [
+                "dumpmachine-reports-toolchain-triple"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "bodySha256": "d1fdb329fd0cc717ce687412e52ec89b57dd645a5d011d12f2ff6ecd20c42fcf"
+        },
+        {
+          "topic": 1,
+          "observation": null,
+          "existingChat": false,
+          "elapsedMs": 12080,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "bodySha256": "73ee597f45c5ea94f99c17ca94bbad498c9479e6cc5c01b3c37f2a1aac067724"
+        },
+        {
+          "topic": 2,
+          "observation": 1,
+          "existingChat": false,
+          "elapsedMs": 24183,
+          "semantic": "completed",
+          "coverage": {
+            "durableBeforeHook": true,
+            "readyBeforeHook": true,
+            "verifiedRows": 2
+          },
+          "bodySha256": "39f6baafa4595b79703566125094ee881648eb2f710d32074ce017eb2f4e23c7"
+        },
+        {
+          "topic": 3,
+          "observation": 13,
+          "existingChat": false,
+          "elapsedMs": 15492,
+          "semantic": "completed",
+          "coverage": {
+            "durableBeforeHook": true,
+            "readyBeforeHook": true,
+            "verifiedRows": 2
+          },
+          "bodySha256": "22e0c9aab253fe8463dca41fd99b72e106775bee355d94815ece1ba46e1c544f"
+        },
+        {
+          "topic": 1,
+          "observation": 25,
+          "existingChat": false,
+          "elapsedMs": 14779,
+          "semantic": "completed",
+          "coverage": {
+            "durableBeforeHook": true,
+            "readyBeforeHook": false,
+            "verifiedRows": 2
+          },
+          "bodySha256": "3655fc3755c79fe7f5b9ed1023ee3355a6e6a39c35675a031798c0fc5d532e2c"
+        },
+        {
+          "topic": 2,
+          "observation": 37,
+          "existingChat": false,
+          "elapsedMs": 9789,
+          "semantic": "completed",
+          "coverage": {
+            "durableBeforeHook": true,
+            "readyBeforeHook": false,
+            "verifiedRows": 2
+          },
+          "bodySha256": "cebcf813b55c2cc6c7735dae604069acc805553394e05ffa8f74bb4f1ef7c77a"
+        },
+        {
+          "topic": 3,
+          "observation": 49,
+          "existingChat": false,
+          "elapsedMs": 9151,
+          "semantic": "completed",
+          "coverage": {
+            "durableBeforeHook": true,
+            "readyBeforeHook": false,
+            "verifiedRows": 2
+          },
+          "bodySha256": "b1b92b157d384dee8530a599f3f356d0c11dbb8fdaf524ea2eae360aabbb5a05"
+        }
+      ],
+      "writes": [
+        {
+          "durableMs": 5526,
+          "durableRevision": 146,
+          "plannedMs": 0,
+          "postMs": 4131,
+          "readyMs": 8765,
+          "readyRevision": 146
+        },
+        {
+          "durableMs": 6987,
+          "durableRevision": 147,
+          "plannedMs": 1333,
+          "postMs": 6195,
+          "readyMs": 12635,
+          "readyRevision": 148
+        },
+        {
+          "durableMs": 8150,
+          "durableRevision": 148,
+          "plannedMs": 2666,
+          "postMs": 6651,
+          "readyMs": 12635,
+          "readyRevision": 148
+        },
+        {
+          "durableMs": 9364,
+          "durableRevision": 149,
+          "plannedMs": 4000,
+          "postMs": 8488,
+          "readyMs": 15332,
+          "readyRevision": 151
+        },
+        {
+          "durableMs": 10535,
+          "durableRevision": 150,
+          "plannedMs": 5333,
+          "postMs": 9502,
+          "readyMs": 15332,
+          "readyRevision": 151
+        },
+        {
+          "durableMs": 11714,
+          "durableRevision": 151,
+          "plannedMs": 6666,
+          "postMs": 10931,
+          "readyMs": 15332,
+          "readyRevision": 151
+        },
+        {
+          "durableMs": 13841,
+          "durableRevision": 152,
+          "plannedMs": 8000,
+          "postMs": 13296,
+          "readyMs": 18774,
+          "readyRevision": 154
+        },
+        {
+          "durableMs": 14158,
+          "durableRevision": 153,
+          "plannedMs": 9333,
+          "postMs": 13376,
+          "readyMs": 18774,
+          "readyRevision": 154
+        },
+        {
+          "durableMs": 15312,
+          "durableRevision": 154,
+          "plannedMs": 10666,
+          "postMs": 14634,
+          "readyMs": 18774,
+          "readyRevision": 154
+        },
+        {
+          "durableMs": 17329,
+          "durableRevision": 155,
+          "plannedMs": 12000,
+          "postMs": 16846,
+          "readyMs": 21563,
+          "readyRevision": 156
+        },
+        {
+          "durableMs": 17627,
+          "durableRevision": 156,
+          "plannedMs": 13333,
+          "postMs": 17096,
+          "readyMs": 21563,
+          "readyRevision": 156
+        },
+        {
+          "durableMs": 22881,
+          "durableRevision": 157,
+          "plannedMs": 14666,
+          "postMs": 21436,
+          "readyMs": 31182,
+          "readyRevision": 159
+        },
+        {
+          "durableMs": 23195,
+          "durableRevision": 158,
+          "plannedMs": 16000,
+          "postMs": 22245,
+          "readyMs": 31182,
+          "readyRevision": 159
+        },
+        {
+          "durableMs": 27007,
+          "durableRevision": 159,
+          "plannedMs": 17333,
+          "postMs": 26377,
+          "readyMs": 31182,
+          "readyRevision": 159
+        },
+        {
+          "durableMs": 28419,
+          "durableRevision": 161,
+          "plannedMs": 20000,
+          "postMs": 26971,
+          "readyMs": 35713,
+          "readyRevision": 164
+        },
+        {
+          "durableMs": 28128,
+          "durableRevision": 160,
+          "plannedMs": 18666,
+          "postMs": 27066,
+          "readyMs": 35713,
+          "readyRevision": 164
+        },
+        {
+          "durableMs": 29029,
+          "durableRevision": 163,
+          "plannedMs": 22666,
+          "postMs": 27476,
+          "readyMs": 35713,
+          "readyRevision": 164
+        },
+        {
+          "durableMs": 28721,
+          "durableRevision": 162,
+          "plannedMs": 21333,
+          "postMs": 27516,
+          "readyMs": 35713,
+          "readyRevision": 164
+        },
+        {
+          "durableMs": 29943,
+          "durableRevision": 164,
+          "plannedMs": 24000,
+          "postMs": 28594,
+          "readyMs": 35713,
+          "readyRevision": 164
+        },
+        {
+          "durableMs": 32094,
+          "durableRevision": 165,
+          "plannedMs": 25333,
+          "postMs": 31396,
+          "readyMs": 40484,
+          "readyRevision": 168
+        },
+        {
+          "durableMs": 33621,
+          "durableRevision": 167,
+          "plannedMs": 28000,
+          "postMs": 32252,
+          "readyMs": 40484,
+          "readyRevision": 168
+        },
+        {
+          "durableMs": 33314,
+          "durableRevision": 166,
+          "plannedMs": 26666,
+          "postMs": 32356,
+          "readyMs": 40484,
+          "readyRevision": 168
+        },
+        {
+          "durableMs": 34803,
+          "durableRevision": 168,
+          "plannedMs": 29333,
+          "postMs": 34026,
+          "readyMs": 40484,
+          "readyRevision": 168
+        },
+        {
+          "durableMs": 37792,
+          "durableRevision": 169,
+          "plannedMs": 30666,
+          "postMs": 36431,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 38086,
+          "durableRevision": 170,
+          "plannedMs": 32000,
+          "postMs": 37066,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 38972,
+          "durableRevision": 171,
+          "plannedMs": 33333,
+          "postMs": 38077,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 42325,
+          "durableRevision": 172,
+          "plannedMs": 34666,
+          "postMs": 41339,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 42623,
+          "durableRevision": 173,
+          "plannedMs": 36000,
+          "postMs": 41647,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 43803,
+          "durableRevision": 174,
+          "plannedMs": 37333,
+          "postMs": 42200,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 44927,
+          "durableRevision": 175,
+          "plannedMs": 38666,
+          "postMs": 44140,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 48061,
+          "durableRevision": 177,
+          "plannedMs": 40000,
+          "postMs": 46765,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 48060,
+          "durableRevision": 177,
+          "plannedMs": 41333,
+          "postMs": 46933,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 48351,
+          "durableRevision": 178,
+          "plannedMs": 42666,
+          "postMs": 47646,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 49511,
+          "durableRevision": 179,
+          "plannedMs": 44000,
+          "postMs": 48426,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 50652,
+          "durableRevision": 180,
+          "plannedMs": 45333,
+          "postMs": 49419,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 51803,
+          "durableRevision": 181,
+          "plannedMs": 46666,
+          "postMs": 50455,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 52975,
+          "durableRevision": 182,
+          "plannedMs": 48000,
+          "postMs": 52362,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 54992,
+          "durableRevision": 183,
+          "plannedMs": 49333,
+          "postMs": 53990,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 56146,
+          "durableRevision": 184,
+          "plannedMs": 50666,
+          "postMs": 54760,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 56460,
+          "durableRevision": 185,
+          "plannedMs": 52000,
+          "postMs": 55746,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 57607,
+          "durableRevision": 186,
+          "plannedMs": 53333,
+          "postMs": 57167,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 59880,
+          "durableRevision": 187,
+          "plannedMs": 54666,
+          "postMs": 58473,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 60974,
+          "durableRevision": 188,
+          "plannedMs": 56000,
+          "postMs": 59678,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 62068,
+          "durableRevision": 189,
+          "plannedMs": 57333,
+          "postMs": 60967,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 63162,
+          "durableRevision": 190,
+          "plannedMs": 58666,
+          "postMs": 62214,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 64535,
+          "durableRevision": 191,
+          "plannedMs": 60000,
+          "postMs": 63580,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 65645,
+          "durableRevision": 192,
+          "plannedMs": 61333,
+          "postMs": 65023,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 67823,
+          "durableRevision": 193,
+          "plannedMs": 62666,
+          "postMs": 66426,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 69999,
+          "durableRevision": 194,
+          "plannedMs": 64000,
+          "postMs": 68873,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 71106,
+          "durableRevision": 195,
+          "plannedMs": 65333,
+          "postMs": 70134,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 72219,
+          "durableRevision": 196,
+          "plannedMs": 66666,
+          "postMs": 70880,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 73317,
+          "durableRevision": 197,
+          "plannedMs": 68000,
+          "postMs": 71955,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 73603,
+          "durableRevision": 198,
+          "plannedMs": 69333,
+          "postMs": 73075,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 75788,
+          "durableRevision": 199,
+          "plannedMs": 70666,
+          "postMs": 74491,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 76885,
+          "durableRevision": 200,
+          "plannedMs": 72000,
+          "postMs": 75721,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 77979,
+          "durableRevision": 201,
+          "plannedMs": 73333,
+          "postMs": 76911,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 79348,
+          "durableRevision": 202,
+          "plannedMs": 74666,
+          "postMs": 78131,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 80458,
+          "durableRevision": 203,
+          "plannedMs": 76000,
+          "postMs": 79693,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 82633,
+          "durableRevision": 204,
+          "plannedMs": 77333,
+          "postMs": 81250,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 84012,
+          "durableRevision": 205,
+          "plannedMs": 78666,
+          "postMs": 82595,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 85928,
+          "durableRevision": 206,
+          "plannedMs": 80000,
+          "postMs": 84809,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 87034,
+          "durableRevision": 207,
+          "plannedMs": 81333,
+          "postMs": 86484,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 88132,
+          "durableRevision": 208,
+          "plannedMs": 82666,
+          "postMs": 87181,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 89510,
+          "durableRevision": 209,
+          "plannedMs": 84000,
+          "postMs": 88420,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 90606,
+          "durableRevision": 210,
+          "plannedMs": 85333,
+          "postMs": 89752,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 91962,
+          "durableRevision": 211,
+          "plannedMs": 86666,
+          "postMs": 91045,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 93053,
+          "durableRevision": 212,
+          "plannedMs": 88000,
+          "postMs": 92394,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 94436,
+          "durableRevision": 214,
+          "plannedMs": 92000,
+          "postMs": 93101,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 93881,
+          "durableRevision": 213,
+          "plannedMs": 89333,
+          "postMs": 93435,
+          "readyMs": 99544,
+          "readyRevision": 214
+        },
+        {
+          "durableMs": 95548,
+          "durableRevision": 216,
+          "plannedMs": 93333,
+          "postMs": 94428,
+          "readyMs": null,
+          "readyRevision": null
+        },
+        {
+          "durableMs": 95265,
+          "durableRevision": 215,
+          "plannedMs": 90666,
+          "postMs": 94593,
+          "readyMs": null,
+          "readyRevision": null
+        },
+        {
+          "durableMs": 96882,
+          "durableRevision": 218,
+          "plannedMs": 94666,
+          "postMs": 95671,
+          "readyMs": null,
+          "readyRevision": null
+        }
+      ],
+      "writeSummary": {
+        "durable": 72,
+        "observedReady": 69,
+        "maxPostToDurabilityMs": 1603,
+        "maxDurabilityToObservedReadyMs": 61752,
+        "drainLimitMs": 45000
+      },
+      "evidenceSummary": {
+        "priorEvidenceAll": {
+          "reads": 19,
+          "delivered": 39,
+          "eligible": 119
+        },
+        "priorEvidenceNewChatsByTopic": [
+          {
+            "topic": 1,
+            "reads": 4,
+            "delivered": 20,
+            "eligible": 20
+          },
+          {
+            "topic": 2,
+            "reads": 3,
+            "delivered": 9,
+            "eligible": 21
+          },
+          {
+            "topic": 3,
+            "reads": 2,
+            "delivered": 4,
+            "eligible": 14
+          }
+        ],
+        "priorEvidenceNewChats": {
+          "reads": 9,
+          "delivered": 33,
+          "eligible": 55
+        },
+        "addedEvidenceRows": 10,
+        "addedEvidenceRequiredRows": 10
+      }
+    },
+    "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+    "finalDoctor": {
+      "revision": 222,
+      "state": "warm",
+      "operationPendingOwners": 0,
+      "missingWindows": 0
+    }
+  }
+}

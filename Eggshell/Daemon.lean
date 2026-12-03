@@ -3,6 +3,7 @@ module
 public import Eggshell.PluginCli
 public import Eggshell.DaemonWire
 public import Eggshell.ObservationAge
+public import Eggshell.HookDeadline
 
 @[expose] public section
 
@@ -189,23 +190,26 @@ def rpcDeadline (now : Nat) (supplied : Option Nat) : Nat :=
 theorem rpc_preserves_supplied_deadline (now deadline : Nat) :
     rpcDeadline now (some deadline) = deadline := rfl
 
+def publishHookReceipt (id : String) (publication ack : Json) (deadline : Nat) : IO Unit := do
+  Receipt.write id "published" publication
+  if ack != Json.null then
+    let acknowledged ← try
+      let session ← IO.ofExcept (requiredString ack "session_id")
+      let endpoint ← ensure session
+      let accepted ← exchangeBefore endpoint "ack" ack deadline
+      pure (Json.mkObj [("rpcCompleted", toJson true),
+        ("offerAccepted", (Json.parse accepted).toOption.getD Json.null)])
+      catch error => pure (Json.mkObj [("rpcCompleted", toJson false), ("error", toJson error.toString)])
+    Receipt.write id "ack" acknowledged
+
 def rpcClient (kind : String) : IO UInt32 := do
   let result ← try
     let input ← IO.ofExcept (Json.parse (← (← IO.getStdin).getLine))
     if kind == "receipt" then
       let id ← IO.ofExcept (requiredString input "receipt")
-      Receipt.write id "published" (input.getObjValD "publication")
-      let ack := input.getObjValD "ack"
-      if ack != Json.null then
-        let acknowledged ← try
-          let session ← IO.ofExcept (requiredString ack "session_id")
-          let endpoint ← ensure session
-          let deadline ← IO.ofExcept (input.getObjValAs? Nat "_eggshell_rpc_deadline")
-          let accepted ← exchangeBefore endpoint "ack" ack deadline
-          pure (Json.mkObj [("rpcCompleted", toJson true),
-            ("offerAccepted", (Json.parse accepted).toOption.getD Json.null)])
-          catch error => pure (Json.mkObj [("rpcCompleted", toJson false), ("error", toJson error.toString)])
-        Receipt.write id "ack" acknowledged
+      let deadline := rpcDeadline (← IO.monoMsNow)
+        (input.getObjValAs? Nat "_eggshell_rpc_deadline").toOption
+      publishHookReceipt id (input.getObjValD "publication") (input.getObjValD "ack") deadline
       pure (Json.mkObj [("output", toJson "")])
     else do
       let session ← IO.ofExcept (requiredString input "session_id")
@@ -323,12 +327,10 @@ def hookRequest (input : Json) (deadline : Nat) (receipt : String) : IO Json := 
     IO.eprintln s!"Eggshell hook failed open: {error}"
     pure (Json.mkObj [("output", incompleteHook event)])
 
-/-- All ingress, journaling and transport IO belongs to this supervised child.
-The parent alone forwards the hook response and acknowledges that write. -/
-def hookProcess (deadline : Nat) (receipt : String) : IO UInt32 := do
+def readHookResponse (deadline : Nat) (receipt : String) : IO Json := do
   let started ← IO.monoMsNow
   Receipt.observe (some receipt) "ingress" (Json.mkObj [("deadlineMs", toJson deadline)])
-  let response ← try
+  try
     let inputText ← (← IO.getStdin).readToEnd
     let input ← IO.ofExcept (Json.parse inputText)
     Receipt.observe (some receipt) "request" (Json.mkObj [
@@ -342,29 +344,36 @@ def hookProcess (deadline : Nat) (receipt : String) : IO UInt32 := do
       Receipt.observe (some receipt) "failure" (Json.mkObj [("stage", toJson "ingress"), ("error", toJson error.toString)])
       IO.eprintln s!"Eggshell hook failed open: {error}"
       pure (Json.mkObj [("output", incompleteHook "")])
-  IO.println response.compress
+
+def hookProcess (deadline : Nat) (receipt : String) : IO UInt32 := do
+  IO.println (← readHookResponse deadline receipt).compress
   pure 0
 
-/-- The registered handler selects its budget before stdin can block. The child
-inherits stdin, so a timed-out reader cannot keep a parent IO task alive. -/
+/-- One hook process owns ingress, publication and the acknowledgment.
+The watchdog bounds lifetime even when ingress or stdout is blocked. -/
 def hookClient (fast : Bool := false) : IO UInt32 := do
   let started ← IO.monoMsNow
   let deadline := started + (if fast then 2000 else 29000)
-  let receipt ← Receipt.fresh
+  let fallback := (incompleteHook "").trimAscii.toString ++ "\n"
   try
-    let child ← IO.Process.spawn {
-      cmd := (← IO.appPath).toString, args := #["codex-hook-child", toString deadline, receipt]
-      stdin := .inherit, stdout := .piped, stderr := .inherit, setsid := true }
-    let task ← IO.asTask child.stdout.readToEnd .dedicated
-    let result ← try
-      Worker.awaitUntil task (deadline - 150)
-      finally
-        Worker.killGroup child
-        let _ ← child.wait
-        let _ ← IO.wait task
-        pure ()
-    let json := result.bind (Json.parse · |>.toOption)
-    let reply := decodeHookReply json
+    let now ← IO.monoMsNow
+    HookDeadline.arm (deadline - 50 - now).toUInt64 (deadline - now).toUInt64 fallback.toUTF8
+  catch error =>
+    IO.eprintln s!"Eggshell could not arm the hook deadline: {error}"
+    (← IO.getStdout).putStr fallback
+    return 0
+  let receipt ← Receipt.fresh
+  let task ← IO.asTask (readHookResponse deadline receipt) .dedicated
+  let json ← try Worker.awaitUntil task (deadline - 150)
+    catch error =>
+      IO.eprintln s!"Eggshell hook failed open: {error}"
+      pure none
+  unless ← HookDeadline.claim do
+    -- The watchdog owns the fallback and exits this process.
+    IO.sleep (deadline + 100 - (← IO.monoMsNow)).toUInt32
+    return 0
+  let reply := if (← IO.monoMsNow) < deadline - 150 then decodeHookReply json else .incomplete
+  try
     let stdout ← IO.getStdout
     let output := (reply.output "").trimAscii.toString ++ "\n"
     stdout.putStr output
@@ -374,19 +383,11 @@ def hookClient (fast : Bool := false) : IO UInt32 := do
       ("bytes", toJson output.utf8ByteSize), ("sha256", toJson (Sha256.hex output.toUTF8)),
       ("replyComplete", toJson reply.isComplete), ("startedMs", toJson started),
       ("flushedMs", toJson flushed), ("deadlineMs", toJson deadline)]
-    let payload := Json.mkObj [("receipt", toJson receipt), ("publication", publication),
-      ("ack", if reply.isComplete then json.map (·.getObjValD "ack") |>.getD Json.null else Json.null)]
-    let recorded ← try boundedRpc "receipt" payload deadline
-      catch error => do
-        IO.eprintln s!"Eggshell publication receipt failed: {error}"
-        pure none
-    unless recorded.bind (Json.parse · |>.toOption) |>.bind (optionalString · "output") |>.isSome do
-      IO.eprintln s!"Eggshell publication receipt was not confirmed: {receipt}"
-    pure 0
+    let ack := if reply.isComplete then json.map (·.getObjValD "ack") |>.getD Json.null else Json.null
+    publishHookReceipt receipt publication ack deadline
   catch error =>
-    IO.eprintln s!"Eggshell hook failed open: {error}"
-    IO.println (incompleteHook "")
-    pure 0
+    IO.eprintln s!"Eggshell publication receipt was not confirmed: {receipt}: {error}"
+  pure 0
 
 def awaitStopped (endpoint : Endpoint) : IO Unit := do
   let deadline := (← IO.monoMsNow) + 3000
