@@ -28,7 +28,7 @@ def intervals (rows : Array StoredRow) : Array (Nat × Nat) := Id.run do
   let mut spans : Std.HashSet (Nat × Nat) := {}
   for record in Records.prepare rows do
     let some first := record.indices.head? | continue
-    let some last := record.indices.getLast? | continue
+    let some last := record.payload.getLast? | continue
     spans := spans.insert (rows[first].key.line,rows[last].key.line)
   return spans.toArray.qsort fun a b => a.1 < b.1 || (a.1 == b.1 && a.2 < b.2)
 

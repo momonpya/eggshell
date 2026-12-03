@@ -15,6 +15,21 @@ private def alternatives (file : File) : Array StoredRow :=
   #["previous","first:","second:","  value","  result","following:"].zipIdx.map fun (code,i) =>
     ⟨⟨file,254+i⟩,code,#[⟨⟨"chat","turn","read"⟩,⟨"project","owner","work",20*i,20*i+10⟩⟩]⟩
 
+private def checkTerminators (file other : File) : IO Unit := do
+  let rows (last : File) (opening closing : String) : Array StoredRow :=
+    #[⟨⟨file,10⟩,"prior",#[]⟩, ⟨⟨file,11⟩,opening,#[]⟩,
+      ⟨⟨file,12⟩,"  data",#[]⟩, ⟨⟨last,13⟩,closing,#[]⟩]
+  for (opening,closing) in [("entry {","}"),("entry [","],"),("entry (",");")] do
+    let original := rows file opening closing
+    require (Blocks.intervals original == #[(11,13)]) "the published block lost its terminator"
+    let witness : Fin original.size := ⟨2,by simp [original,rows]⟩
+    require ((Records.close original (Records.prepare original) [witness]).map (·.key.line) == #[12,11,13])
+      "delivery omitted an observed terminator"
+  require (Blocks.intervals (rows file "entry {" "} else {") == #[(11,12)] &&
+    Blocks.intervals (rows file "entry {" "]") == #[(11,12)] &&
+    (Blocks.intervals (rows other "entry {" "}")).isEmpty)
+    "an unrelated or foreign boundary was admitted"
+
 private def pagedRows (directory : System.FilePath) (a b : File) : IO Unit := do
   let left := alternatives a
   let right := (alternatives b).map fun row =>
@@ -295,6 +310,7 @@ def main (args : List String) : IO Unit := do
   let a : File := ⟨"source", Sha256.hex "first".toUTF8, 1000⟩
   let b : File := ⟨"source", Sha256.hex "second".toUTF8, 1000⟩
   let c : File := ⟨"other", a.fingerprint, a.bytes⟩
+  checkTerminators a b
   let labels := alternatives a
   let original := sample a 126 ++ sample b 40 ++ labels
   let root ← Blocks.publish directory "project" original none

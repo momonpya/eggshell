@@ -34,15 +34,39 @@ def valid (rows : Array StoredRow) (indices : List (Fin rows.size))
       rows[after].key.file == file && rows[after].key.line == start+indices.length &&
       (indices.map fun index => rows[index].code.length+1).sum ≤ 2048
 
+/-- The already checked boundary can also carry a closing token. Match the
+entry's last token and reject lines that start another construct. -/
+def explicitTerminator (rows : Array StoredRow) (indices : List (Fin rows.size))
+    (after : Fin rows.size) : Bool := Id.run do
+  let some first := indices.head? | return false
+  let opening := rows[first].code
+  let closing := rows[after].code
+  let some closer := (match opening.trimAscii.back? with
+    | some '{' => some '}'
+    | some '[' => some ']'
+    | some '(' => some ')'
+    | _ => none) | return false
+  let trimmed := closing.trimAscii
+  return indentation opening == indentation closing && trimmed.front? == some closer &&
+    trimmed.toString.toList.all (fun c => c.isWhitespace || "}]),;".contains c) &&
+    (indices.map fun index => rows[index].code.length+1).sum+closing.length+1 ≤ 2048
+
 structure Record (rows : Array StoredRow) where
   indices : List (Fin rows.size)
   before : Option (Fin rows.size)
   after : Fin rows.size
   checked : valid rows indices before after = true
+  includeAfter : Bool
+  includeAfter_exact : includeAfter = explicitTerminator rows indices after
+
+def Record.payload (record : Record rows) : List (Fin rows.size) :=
+  if record.includeAfter then record.indices ++ [record.after] else record.indices
 
 def check? (rows : Array StoredRow) (indices : List (Fin rows.size))
     (before : Option (Fin rows.size)) (after : Fin rows.size) : Option (Record rows) :=
-  if checked : valid rows indices before after = true then some ⟨indices,before,after,checked⟩ else none
+  if checked : valid rows indices before after = true then
+    some ⟨indices,before,after,checked,explicitTerminator rows indices after,rfl⟩
+  else none
 
 def prepare (rows : Array StoredRow) : List (Record rows) := Id.run do
   let order := (List.finRange rows.size).mergeSort fun a b =>
@@ -97,23 +121,41 @@ Unobserved lines, read gaps, a different fingerprint and unbounded paragraphs
 supply no additional row. The original requested rows are always retained. -/
 def closeIndices (records : List (Record rows)) (requested : List (Fin rows.size)) : List (Fin rows.size) :=
   hashDistinct (requested ++ (records.filter fun record =>
-    record.indices.any requested.contains).flatMap (·.indices))
+    record.indices.any requested.contains).flatMap (·.payload))
 
 theorem requested_retained (records : List (Record rows)) (requested : List (Fin rows.size))
     (index : Fin rows.size) (present : index ∈ requested) : index ∈ closeIndices records requested := by
   rw [closeIndices,HashDistinct.reference]
   exact List.mem_eraseDups.mpr (List.mem_append_left _ present)
 
-theorem complete_record_retained (records : List (Record rows)) (requested : List (Fin rows.size))
+theorem record_payload_retained (records : List (Record rows)) (requested : List (Fin rows.size))
     (record : Record rows) (admitted : record ∈ records)
     (witness : Fin rows.size) (hint : witness ∈ requested) (inside : witness ∈ record.indices)
-    (index : Fin rows.size) (member : index ∈ record.indices) : index ∈ closeIndices records requested := by
+    (index : Fin rows.size) (member : index ∈ record.payload) : index ∈ closeIndices records requested := by
   rw [closeIndices,HashDistinct.reference]
   apply List.mem_eraseDups.mpr
   apply List.mem_append_right
   apply List.mem_flatMap.mpr
   refine ⟨record,List.mem_filter.mpr ⟨admitted,?_⟩,member⟩
   exact List.any_eq_true.mpr ⟨witness,inside,by simpa using hint⟩
+
+theorem complete_record_retained (records : List (Record rows)) (requested : List (Fin rows.size))
+    (record : Record rows) (admitted : record ∈ records)
+    (witness : Fin rows.size) (hint : witness ∈ requested) (inside : witness ∈ record.indices)
+    (index : Fin rows.size) (member : index ∈ record.indices) : index ∈ closeIndices records requested := by
+  apply record_payload_retained records requested record admitted witness hint inside index
+  unfold Record.payload
+  split
+  · exact List.mem_append_left _ member
+  · exact member
+
+theorem checked_terminator_retained (records : List (Record rows)) (requested : List (Fin rows.size))
+    (record : Record rows) (admitted : record ∈ records)
+    (witness : Fin rows.size) (hint : witness ∈ requested) (inside : witness ∈ record.indices)
+    (ending : explicitTerminator rows record.indices record.after = true) :
+    record.after ∈ closeIndices records requested := by
+  exact record_payload_retained records requested record admitted witness hint inside record.after (by
+    simp [Record.payload,record.includeAfter_exact,ending])
 
 def close (rows : Array StoredRow) (records : List (Record rows))
     (requested : List (Fin rows.size)) : Array StoredRow :=
