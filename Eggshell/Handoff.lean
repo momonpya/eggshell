@@ -9625,10 +9625,23 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     Receipt.observe source.receipt "synaptic-deadline" (Json.mkObj [
       ("startMs",toJson now),("cutoffMs",toJson deadline),("hookDeadlineMs",toJson source.hookDeadline),
       ("reservedMs",toJson (source.hookDeadline.map (·-deadline)))])
-    Synapses.Transport.build source.synaptic
+    let study ← IO.getEnv "EGGSHELL_STUDY_SYNAPTIC_REQUESTS"
+    let limits : Synapses.Recommend.Limits ← match study with
+      | none | some "256" => pure {}
+      | some "1024" => pure {requests := 1024}
+      | _ => throw (IO.userError "unknown synaptic request ceiling")
+    let plan ← Synapses.Transport.build source.synaptic
       ((synapticRoots nominationRanking nominatedOwners).toArray.map fun (owner,priority) =>
         (relationKey owner,priority))
-      synapticOwners (Sha256.hex (meaningQuery.getD current).toUTF8) deadline
+      synapticOwners (Sha256.hex (meaningQuery.getD current).toUTF8) deadline limits
+    if study.isSome then
+      Receipt.observe source.receipt "synaptic-checked-prefix" (Json.mkObj [
+        ("requestLimit",toJson limits.requests),
+        ("inputs",toJson (plan.results.map fun result => Json.mkObj [
+          ("index",toJson result.index),("usage",toJson result.usage),
+          ("complete",toJson result.complete),("failure",toJson result.failure),
+          ("checkedOffers",toJson (result.offers.map Synapses.Recommend.Offer.json))]))])
+    pure plan
     else pure ({} : Synapses.Transport.Plan)
   let synapticBundles := Synapses.Bundles.project synaptic
   if synaptic.complete && !focusedWindows.isEmpty && (← IO.getEnv "EGGSHELL_CONSUMED_WINDOWS") == some "1" then

@@ -1,0 +1,832 @@
+{
+  "runtimeSha256": "5d3144c47512aef460bac9712cf6ef8c6878e3783b6b1ab0d9c7c046d138b153",
+  "harnessSha256": "5009d649da08ed333e187e10010784cd6a4c2a76340935f477a274b93f190344",
+  "source": {
+    "headSha256": "d6d76d99540f6fff7f356c84a7a383a8c5e2233d955c86017266e09d8a0b6f69",
+    "revision": 60,
+    "root": "48535d6b7eee98549f45349d174d3d56263fe02126e6651511f2bc0e6138bc2c",
+    "llvm": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689"
+  },
+  "order": [
+    256,
+    1024,
+    1024,
+    256
+  ],
+  "deadlineMs": 1500,
+  "guard": {
+    "peakKiB": 1467632,
+    "maxPressure": 1,
+    "reason": "",
+    "code": 0,
+    "signal": null
+  },
+  "answeringModelCalls": 0,
+  "cells": [
+    {
+      "body": {
+        "topic": 1,
+        "rep": "0",
+        "elapsedMs": 6415,
+        "bodySha256": "7fc5cc025983303d952965c823c2ff371d687b9d416dba06561a030f7c859d16",
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [
+            "input-language-predicate"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "requestLimit": 256,
+        "walk": {
+          "requests": 256,
+          "facts": 591,
+          "bytes": 429376,
+          "walkMs": 546,
+          "complete": false,
+          "available": true,
+          "memoHits": 52,
+          "failure": null,
+          "admittedOffers": 0
+        }
+      },
+      "stage": {
+        "buildMs": 549,
+        "projectionToSelectionMs": 2096,
+        "finishReceiptMs": 6,
+        "bundles": 0,
+        "checkedRangeOffers": 539,
+        "distinctRangeOffers": 306,
+        "distinctSubjects": 33
+      },
+      "checkedExactRangeCoverage": {
+        "delivered": 0,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "tracked-input-language"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "trailing-language-warning"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      }
+    },
+    {
+      "body": {
+        "topic": 2,
+        "rep": "0",
+        "elapsedMs": 6368,
+        "bodySha256": "bd1af7ca7a2d2c5115d5601eaa479e61b7063cfb5808d3b60abb07e1c83571d6",
+        "coverage": {
+          "delivered": 5,
+          "eligible": 6,
+          "initiallyUnavailable": [
+            "dumpmachine-reports-toolchain-triple"
+          ],
+          "missing": [
+            [
+              "complete-hlsl-branch-scope"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "requestLimit": 256,
+        "walk": {
+          "requests": 256,
+          "facts": 591,
+          "bytes": 429376,
+          "walkMs": 551,
+          "complete": false,
+          "available": true,
+          "memoHits": 52,
+          "failure": null,
+          "admittedOffers": 0
+        }
+      },
+      "stage": {
+        "buildMs": 555,
+        "projectionToSelectionMs": 2294,
+        "finishReceiptMs": 5,
+        "bundles": 0,
+        "checkedRangeOffers": 539,
+        "distinctRangeOffers": 306,
+        "distinctSubjects": 33
+      },
+      "checkedExactRangeCoverage": {
+        "delivered": 1,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "dumpmachine-reports-toolchain-triple"
+        ],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "tracked-input-language"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "mode-before-parse-and-config"
+          ],
+          [
+            "clang-cl-pass-through-reparse"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      }
+    },
+    {
+      "body": {
+        "topic": 3,
+        "rep": "0",
+        "elapsedMs": 7190,
+        "bodySha256": "ca712cd73e9b46dabe63547240b448aa5b4f8b982e5df7327b1137a962a01b64",
+        "coverage": {
+          "delivered": 5,
+          "eligible": 6,
+          "initiallyUnavailable": [
+            "syntax-only-no-output-action"
+          ],
+          "missing": [
+            [
+              "syntax-only-compile-cutoff"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "requestLimit": 256,
+        "walk": {
+          "requests": 256,
+          "facts": 591,
+          "bytes": 429376,
+          "walkMs": 550,
+          "complete": false,
+          "available": true,
+          "memoHits": 52,
+          "failure": null,
+          "admittedOffers": 0
+        }
+      },
+      "stage": {
+        "buildMs": 553,
+        "projectionToSelectionMs": 3055,
+        "finishReceiptMs": 5,
+        "bundles": 0,
+        "checkedRangeOffers": 539,
+        "distinctRangeOffers": 306,
+        "distinctSubjects": 33
+      },
+      "checkedExactRangeCoverage": {
+        "delivered": 1,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action"
+        ],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "syntax-only-compile-cutoff"
+          ],
+          [
+            "trailing-language-warning"
+          ],
+          [
+            "frontend-job-construction"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      }
+    },
+    {
+      "body": {
+        "topic": 1,
+        "rep": "1",
+        "elapsedMs": 13960,
+        "bodySha256": "47432304611a97d17e936632f24c53106d3705a01edd4e8a8742e06c42ef9538",
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [
+            "input-language-predicate"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "requestLimit": 1024,
+        "walk": {
+          "requests": 374,
+          "facts": 608,
+          "bytes": 442437,
+          "walkMs": 601,
+          "complete": true,
+          "available": true,
+          "memoHits": 52,
+          "failure": null,
+          "admittedOffers": 556
+        }
+      },
+      "stage": {
+        "buildMs": 777,
+        "projectionToSelectionMs": 3040,
+        "finishReceiptMs": 6584,
+        "bundles": 476,
+        "checkedRangeOffers": 556,
+        "distinctRangeOffers": 312,
+        "distinctSubjects": 33
+      },
+      "checkedExactRangeCoverage": {
+        "delivered": 0,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "tracked-input-language"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "trailing-language-warning"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      }
+    },
+    {
+      "body": {
+        "topic": 2,
+        "rep": "1",
+        "elapsedMs": 13963,
+        "bodySha256": "29a9af9e646cd4f8ce695a167cae60acaf2ade5297088449021557db7e97ba4d",
+        "coverage": {
+          "delivered": 6,
+          "eligible": 6,
+          "initiallyUnavailable": [
+            "dumpmachine-reports-toolchain-triple"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "requestLimit": 1024,
+        "walk": {
+          "requests": 374,
+          "facts": 608,
+          "bytes": 442437,
+          "walkMs": 592,
+          "complete": true,
+          "available": true,
+          "memoHits": 52,
+          "failure": null,
+          "admittedOffers": 556
+        }
+      },
+      "stage": {
+        "buildMs": 769,
+        "projectionToSelectionMs": 3232,
+        "finishReceiptMs": 6423,
+        "bundles": 476,
+        "checkedRangeOffers": 556,
+        "distinctRangeOffers": 312,
+        "distinctSubjects": 33
+      },
+      "checkedExactRangeCoverage": {
+        "delivered": 1,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "dumpmachine-reports-toolchain-triple"
+        ],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "tracked-input-language"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "mode-before-parse-and-config"
+          ],
+          [
+            "clang-cl-pass-through-reparse"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      }
+    },
+    {
+      "body": {
+        "topic": 3,
+        "rep": "1",
+        "elapsedMs": 14456,
+        "bodySha256": "305381b6869f892c4cec3fff09d9a7def80e2bc6cd085d81b279332d2bf904b7",
+        "coverage": {
+          "delivered": 5,
+          "eligible": 6,
+          "initiallyUnavailable": [
+            "syntax-only-no-output-action"
+          ],
+          "missing": [
+            [
+              "syntax-only-compile-cutoff"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "requestLimit": 1024,
+        "walk": {
+          "requests": 374,
+          "facts": 608,
+          "bytes": 442437,
+          "walkMs": 588,
+          "complete": true,
+          "available": true,
+          "memoHits": 52,
+          "failure": null,
+          "admittedOffers": 556
+        }
+      },
+      "stage": {
+        "buildMs": 766,
+        "projectionToSelectionMs": 3866,
+        "finishReceiptMs": 6353,
+        "bundles": 476,
+        "checkedRangeOffers": 556,
+        "distinctRangeOffers": 312,
+        "distinctSubjects": 33
+      },
+      "checkedExactRangeCoverage": {
+        "delivered": 1,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action"
+        ],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "syntax-only-compile-cutoff"
+          ],
+          [
+            "trailing-language-warning"
+          ],
+          [
+            "frontend-job-construction"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      }
+    },
+    {
+      "body": {
+        "topic": 1,
+        "rep": "2",
+        "elapsedMs": 13538,
+        "bodySha256": "47432304611a97d17e936632f24c53106d3705a01edd4e8a8742e06c42ef9538",
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [
+            "input-language-predicate"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "requestLimit": 1024,
+        "walk": {
+          "requests": 374,
+          "facts": 608,
+          "bytes": 442437,
+          "walkMs": 567,
+          "complete": true,
+          "available": true,
+          "memoHits": 52,
+          "failure": null,
+          "admittedOffers": 556
+        }
+      },
+      "stage": {
+        "buildMs": 743,
+        "projectionToSelectionMs": 2959,
+        "finishReceiptMs": 6376,
+        "bundles": 476,
+        "checkedRangeOffers": 556,
+        "distinctRangeOffers": 312,
+        "distinctSubjects": 33
+      },
+      "checkedExactRangeCoverage": {
+        "delivered": 0,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "tracked-input-language"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "trailing-language-warning"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      }
+    },
+    {
+      "body": {
+        "topic": 2,
+        "rep": "2",
+        "elapsedMs": 13608,
+        "bodySha256": "29a9af9e646cd4f8ce695a167cae60acaf2ade5297088449021557db7e97ba4d",
+        "coverage": {
+          "delivered": 6,
+          "eligible": 6,
+          "initiallyUnavailable": [
+            "dumpmachine-reports-toolchain-triple"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "requestLimit": 1024,
+        "walk": {
+          "requests": 374,
+          "facts": 608,
+          "bytes": 442437,
+          "walkMs": 588,
+          "complete": true,
+          "available": true,
+          "memoHits": 52,
+          "failure": null,
+          "admittedOffers": 556
+        }
+      },
+      "stage": {
+        "buildMs": 761,
+        "projectionToSelectionMs": 3172,
+        "finishReceiptMs": 6252,
+        "bundles": 476,
+        "checkedRangeOffers": 556,
+        "distinctRangeOffers": 312,
+        "distinctSubjects": 33
+      },
+      "checkedExactRangeCoverage": {
+        "delivered": 1,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "dumpmachine-reports-toolchain-triple"
+        ],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "tracked-input-language"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "mode-before-parse-and-config"
+          ],
+          [
+            "clang-cl-pass-through-reparse"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      }
+    },
+    {
+      "body": {
+        "topic": 3,
+        "rep": "2",
+        "elapsedMs": 14552,
+        "bodySha256": "305381b6869f892c4cec3fff09d9a7def80e2bc6cd085d81b279332d2bf904b7",
+        "coverage": {
+          "delivered": 5,
+          "eligible": 6,
+          "initiallyUnavailable": [
+            "syntax-only-no-output-action"
+          ],
+          "missing": [
+            [
+              "syntax-only-compile-cutoff"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "requestLimit": 1024,
+        "walk": {
+          "requests": 374,
+          "facts": 608,
+          "bytes": 442437,
+          "walkMs": 578,
+          "complete": true,
+          "available": true,
+          "memoHits": 52,
+          "failure": null,
+          "admittedOffers": 556
+        }
+      },
+      "stage": {
+        "buildMs": 750,
+        "projectionToSelectionMs": 3925,
+        "finishReceiptMs": 6442,
+        "bundles": 476,
+        "checkedRangeOffers": 556,
+        "distinctRangeOffers": 312,
+        "distinctSubjects": 33
+      },
+      "checkedExactRangeCoverage": {
+        "delivered": 1,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action"
+        ],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "syntax-only-compile-cutoff"
+          ],
+          [
+            "trailing-language-warning"
+          ],
+          [
+            "frontend-job-construction"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      }
+    },
+    {
+      "body": {
+        "topic": 1,
+        "rep": "3",
+        "elapsedMs": 6137,
+        "bodySha256": "7fc5cc025983303d952965c823c2ff371d687b9d416dba06561a030f7c859d16",
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [
+            "input-language-predicate"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "requestLimit": 256,
+        "walk": {
+          "requests": 256,
+          "facts": 591,
+          "bytes": 429376,
+          "walkMs": 553,
+          "complete": false,
+          "available": true,
+          "memoHits": 52,
+          "failure": null,
+          "admittedOffers": 0
+        }
+      },
+      "stage": {
+        "buildMs": 557,
+        "projectionToSelectionMs": 2078,
+        "finishReceiptMs": 5,
+        "bundles": 0,
+        "checkedRangeOffers": 539,
+        "distinctRangeOffers": 306,
+        "distinctSubjects": 33
+      },
+      "checkedExactRangeCoverage": {
+        "delivered": 0,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "tracked-input-language"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "trailing-language-warning"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      }
+    },
+    {
+      "body": {
+        "topic": 2,
+        "rep": "3",
+        "elapsedMs": 6379,
+        "bodySha256": "bd1af7ca7a2d2c5115d5601eaa479e61b7063cfb5808d3b60abb07e1c83571d6",
+        "coverage": {
+          "delivered": 5,
+          "eligible": 6,
+          "initiallyUnavailable": [
+            "dumpmachine-reports-toolchain-triple"
+          ],
+          "missing": [
+            [
+              "complete-hlsl-branch-scope"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "requestLimit": 256,
+        "walk": {
+          "requests": 256,
+          "facts": 591,
+          "bytes": 429376,
+          "walkMs": 549,
+          "complete": false,
+          "available": true,
+          "memoHits": 52,
+          "failure": null,
+          "admittedOffers": 0
+        }
+      },
+      "stage": {
+        "buildMs": 553,
+        "projectionToSelectionMs": 2311,
+        "finishReceiptMs": 5,
+        "bundles": 0,
+        "checkedRangeOffers": 539,
+        "distinctRangeOffers": 306,
+        "distinctSubjects": 33
+      },
+      "checkedExactRangeCoverage": {
+        "delivered": 1,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "dumpmachine-reports-toolchain-triple"
+        ],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "tracked-input-language"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "mode-before-parse-and-config"
+          ],
+          [
+            "clang-cl-pass-through-reparse"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      }
+    },
+    {
+      "body": {
+        "topic": 3,
+        "rep": "3",
+        "elapsedMs": 7063,
+        "bodySha256": "ca712cd73e9b46dabe63547240b448aa5b4f8b982e5df7327b1137a962a01b64",
+        "coverage": {
+          "delivered": 5,
+          "eligible": 6,
+          "initiallyUnavailable": [
+            "syntax-only-no-output-action"
+          ],
+          "missing": [
+            [
+              "syntax-only-compile-cutoff"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "requestLimit": 256,
+        "walk": {
+          "requests": 256,
+          "facts": 591,
+          "bytes": 429376,
+          "walkMs": 549,
+          "complete": false,
+          "available": true,
+          "memoHits": 52,
+          "failure": null,
+          "admittedOffers": 0
+        }
+      },
+      "stage": {
+        "buildMs": 552,
+        "projectionToSelectionMs": 2960,
+        "finishReceiptMs": 6,
+        "bundles": 0,
+        "checkedRangeOffers": 539,
+        "distinctRangeOffers": 306,
+        "distinctSubjects": 33
+      },
+      "checkedExactRangeCoverage": {
+        "delivered": 1,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action"
+        ],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "syntax-only-compile-cutoff"
+          ],
+          [
+            "trailing-language-warning"
+          ],
+          [
+            "frontend-job-construction"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      }
+    }
+  ],
+  "adoption": false
+}

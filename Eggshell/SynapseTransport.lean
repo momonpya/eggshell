@@ -136,7 +136,7 @@ theorem outputBindings_exact (database : String) (doc : Document) (wanted : Arra
 /-- Stored original rows are the only source of transport coordinates.
 Neither a graph hint nor its priority may invent a range or an owner. -/
 def build (prepared : Array Recommend.Prepared) (answers : Array (String × Nat))
-    (owners : Array Owner) (query : String) (deadline : Nat) : IO Plan := do
+    (owners : Array Owner) (query : String) (deadline : Nat) (limits : Limits := {}) : IO Plan := do
   let mut plan : Plan := {}
   let assessedUnixMs ← ObservationAge.now
   for source in prepared do
@@ -146,7 +146,7 @@ def build (prepared : Array Recommend.Prepared) (answers : Array (String × Nat)
         if key == Persistence.selectionKey owner.original.relation then some priority else none
       (Provenance.identities owner.original).flatMap fun occurrence =>
         priorities.map fun priority => (occurrence,priority)
-    plan := {plan with results := plan.results.push (← source.collect answers query deadline {} consumers)}
+    plan := {plan with results := plan.results.push (← source.collect answers query deadline limits consumers)}
   let offers := plan.results.flatMap (·.admitted)
   if offers.isEmpty then return plan
   let wanted := (offers.toList.filterMap (·.target.source?)).eraseDups.toArray
