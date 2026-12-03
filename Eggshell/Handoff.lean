@@ -6521,6 +6521,51 @@ def bindingDelivered (fitted : List TransportSlice) (binding : Binding) : Bool :
 def remaining (entries : List Entry) (fitted : List TransportSlice) : List Entry :=
   entries.filter fun entry => !entry.bindings.any (bindingDelivered fitted)
 
+/-- A whole delivered observation covers all its locators. Keep each partial
+slice separate, since a binding must be covered by one slice to disappear. -/
+abbrev VisibleRanges := Option (List (Nat × Nat))
+
+def visibleBindings (fitted : List TransportSlice) :
+    Std.HashMap String (List VisibleRanges) :=
+  fitted.foldr (fun slice owners =>
+    match slice.owner with
+    | none => owners
+    | some owner =>
+      let key := relationKey owner
+      let ranges := slice.context.map (fun ctx => fragmentRanges ctx.fragments)
+      owners.insert key (ranges :: owners.getD key [])) {}
+
+def indexedBindingDelivered (owners : Std.HashMap String (List VisibleRanges))
+    (binding : Binding) : Bool :=
+  (owners.getD binding.owner []).any fun ranges => match ranges with
+    | none => true
+    | some ranges => binding.ranges.all fun (first,last) => covers ranges first last
+
+private theorem indexed_binding_exact (fitted : List TransportSlice) (binding : Binding) :
+    indexedBindingDelivered (visibleBindings fitted) binding = bindingDelivered fitted binding := by
+  induction fitted with
+  | nil => simp [indexedBindingDelivered, visibleBindings, bindingDelivered]
+  | cons head rest ih =>
+    cases owner : head.owner with
+    | none => simpa [visibleBindings, bindingDelivered, owner] using ih
+    | some ownerKey =>
+      simp only [visibleBindings, indexedBindingDelivered, bindingDelivered] at ih
+      by_cases same : relationKey ownerKey = binding.owner
+      · cases context : head.context <;>
+          simp [visibleBindings, indexedBindingDelivered, bindingDelivered, owner, same, context,
+            ih]
+      · simp [visibleBindings, indexedBindingDelivered, bindingDelivered, owner, same,
+          Std.HashMap.getD_insert, ih]
+
+def remainingIndexed (entries : List Entry) (fitted : List TransportSlice) : List Entry :=
+  let owners := visibleBindings fitted
+  entries.filter fun entry => !entry.bindings.any (indexedBindingDelivered owners)
+
+@[csimp] theorem remaining_indexed_exact : @remaining = @remainingIndexed := by
+  funext entries fitted
+  have same := funext (indexed_binding_exact fitted)
+  simp only [remaining, remainingIndexed, same]
+
 /-- In start order, earlier overlapping intervals already display the prefix
 through the previous high-water mark. Every emitted interval stays inside
 one original candidate. -/
