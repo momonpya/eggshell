@@ -1,0 +1,336 @@
+{
+  "adoption": "isolated; incomplete delivery and no answering comparison",
+  "answeringModelCalls": 0,
+  "source": {
+    "revision": 85,
+    "headSha256": "bf9f3c1e2eda641c88764c38e36789797e54f9e71d3d96bc6b11bd92daa999e0",
+    "manifestSha256": "6ccd1e74512033f47683a35070c014e7b379d82aab50ea04417a1131b579ccf3"
+  },
+  "nativeHarnessSha256": "5009d649da08ed333e187e10010784cd6a4c2a76340935f477a274b93f190344",
+  "controlCommit": "73b535d5",
+  "checks": [
+    "Eggshell.ContractAudit",
+    "source_block_publication_tests"
+  ],
+  "readiness": {
+    "state": "warm",
+    "focusIndex": true,
+    "graphIndex": true,
+    "sourceRowIndex": true,
+    "operationPendingOwners": 0,
+    "coverage": {
+      "missing": 0,
+      "invalid": 0
+    }
+  },
+  "control": [
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "14129b52243446e25031709b0c0160dff35ce7b19a11ae3cdcc1845715b85aa8",
+      "bytes": 119691,
+      "coverage": {
+        "delivered": 2,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "trailing-language-warning"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "elapsedMs": 14074,
+      "handoffChars": 120000,
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "rep": "1",
+      "runtimeSha256": "c3e059de887f0cd9f18e560bc55aabacc8e26dc5bcff10ccd1f05a91247755d1",
+      "semantic": "completed",
+      "sourceRoot": "90382916c0106ce3bd9e33273dc15977790180a80d7eb4d8c6f9fa97b8b15ac0",
+      "topic": 1,
+      "warmRequests": 0,
+      "withinDeadline": true
+    },
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "40161b359d262f0b0a4f14842cad1f1d40bb69d75c17209ce3dd87f19b4a697c",
+      "bytes": 118106,
+      "coverage": {
+        "delivered": 5,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "dumpmachine-reports-toolchain-triple"
+        ],
+        "missing": [
+          [
+            "tracked-input-language"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "elapsedMs": 15027,
+      "handoffChars": 120000,
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "rep": "1",
+      "runtimeSha256": "c3e059de887f0cd9f18e560bc55aabacc8e26dc5bcff10ccd1f05a91247755d1",
+      "semantic": "completed",
+      "sourceRoot": "90382916c0106ce3bd9e33273dc15977790180a80d7eb4d8c6f9fa97b8b15ac0",
+      "topic": 2,
+      "warmRequests": 0,
+      "withinDeadline": true
+    },
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "aa93d2a790c24e6fcbd10ee840738cbcde45ebfa429da1512c4ded4de29f131c",
+      "bytes": 118142,
+      "coverage": {
+        "delivered": 6,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 14732,
+      "handoffChars": 120000,
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "rep": "1",
+      "runtimeSha256": "c3e059de887f0cd9f18e560bc55aabacc8e26dc5bcff10ccd1f05a91247755d1",
+      "semantic": "completed",
+      "sourceRoot": "90382916c0106ce3bd9e33273dc15977790180a80d7eb4d8c6f9fa97b8b15ac0",
+      "topic": 3,
+      "warmRequests": 0,
+      "withinDeadline": true
+    }
+  ],
+  "candidate": [
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "39935310572f220a0a2e9f70e3a2291d8de7b529a38bb2b3ce6eae7564a74c96",
+      "bytes": 119605,
+      "coverage": {
+        "delivered": 2,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "trailing-language-warning"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "elapsedMs": 13954,
+      "handoffChars": 120000,
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "rep": "1",
+      "runtimeSha256": "9893fcd37c8163bbeefb2d7764884b0ff6da2649f9581a2d47dc3e296ba039ac",
+      "semantic": "completed",
+      "sourceRoot": "90382916c0106ce3bd9e33273dc15977790180a80d7eb4d8c6f9fa97b8b15ac0",
+      "topic": 1,
+      "warmRequests": 0,
+      "withinDeadline": true
+    },
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "2ee3f7c4aecd00f27c0a5fc3fac376314a0e903cb1334b55a15933b7171ac588",
+      "bytes": 119843,
+      "coverage": {
+        "delivered": 6,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "dumpmachine-reports-toolchain-triple"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 14852,
+      "handoffChars": 120000,
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "rep": "1",
+      "runtimeSha256": "9893fcd37c8163bbeefb2d7764884b0ff6da2649f9581a2d47dc3e296ba039ac",
+      "semantic": "completed",
+      "sourceRoot": "90382916c0106ce3bd9e33273dc15977790180a80d7eb4d8c6f9fa97b8b15ac0",
+      "topic": 2,
+      "warmRequests": 0,
+      "withinDeadline": true
+    },
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "f89af9c390195c361edc525d06a7103dfb2f6f7caa88816e24f24031e15d3599",
+      "bytes": 118971,
+      "coverage": {
+        "delivered": 6,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 14740,
+      "handoffChars": 120000,
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "rep": "1",
+      "runtimeSha256": "9893fcd37c8163bbeefb2d7764884b0ff6da2649f9581a2d47dc3e296ba039ac",
+      "semantic": "completed",
+      "sourceRoot": "90382916c0106ce3bd9e33273dc15977790180a80d7eb4d8c6f9fa97b8b15ac0",
+      "topic": 3,
+      "warmRequests": 0,
+      "withinDeadline": true
+    }
+  ],
+  "directDependency": {
+    "name": "BuildInputs",
+    "definitionFile": "clang/lib/Driver/Driver.cpp",
+    "callLines": [
+      1784,
+      1791
+    ],
+    "definitionHeader": [
+      3097,
+      3098
+    ],
+    "topic1ControlOffers": 17,
+    "topic1CandidateOffers": {
+      "included": true,
+      "offers": [
+        "ParseArgStrings",
+        "getFinalPhase",
+        "makeInputArg",
+        "setZosTargetVersion",
+        "inferOffloadToolchains",
+        "loadZOSCustomizationFile",
+        "appendOneArg",
+        "readConfigFile",
+        "findTripleConfigFile",
+        "BuildInputs",
+        "getTool",
+        "BuildJobsForAction",
+        "getToolChain",
+        "getExecutableForDriverMode",
+        "willEmitRemarks",
+        "ToolChain",
+        "getClang",
+        "getFlang",
+        "getAssemble",
+        "getClangAs",
+        "getLink",
+        "getStaticLibTool",
+        "getIfsMerge",
+        "getOffloadBundler",
+        "getOffloadPackager",
+        "getLinkerWrapper",
+        "getCompilerRTArgString",
+        "needsProfileRT",
+        "GetProgramPath",
+        "ComputeLLVMTriple",
+        "getMultiarchTriple",
+        "getOSLibDir"
+      ],
+      "proposed": 32,
+      "savedChars": 381,
+      "selected": [
+        "GetProgramPath",
+        "getLink"
+      ]
+    },
+    "topic2CandidateOffers": {
+      "included": true,
+      "offers": [
+        "ParseArgStrings",
+        "getFinalPhase",
+        "makeInputArg",
+        "setZosTargetVersion",
+        "getOpenMPRuntime",
+        "inferOffloadToolchains",
+        "loadZOSCustomizationFile",
+        "readConfigFile",
+        "loadConfigFiles",
+        "findTripleConfigFile",
+        "BuildInputs",
+        "BuildJobsForAction",
+        "getToolChain",
+        "getExecutableForDriverMode",
+        "ToolChain",
+        "getOrderedMultilibs",
+        "useIntegratedAs",
+        "getClang",
+        "getFlang",
+        "getClangAs",
+        "getTool",
+        "getRuntimePath"
+      ],
+      "proposed": 22,
+      "savedChars": 508,
+      "selected": [
+        "readConfigFile",
+        "ParseArgStrings",
+        "findTripleConfigFile",
+        "getFlang",
+        "getClangAs",
+        "getClang",
+        "setZosTargetVersion",
+        "useIntegratedAs",
+        "getOrderedMultilibs",
+        "makeInputArg",
+        "getRuntimePath",
+        "getExecutableForDriverMode",
+        "inferOffloadToolchains",
+        "ToolChain"
+      ]
+    },
+    "topic2DeliveredOriginalOffsets": [
+      6135,
+      7783
+    ],
+    "note": "The candidate identifies an advisory bounded definition entry through recorded direct calls. Topic 1 still omits it at final packing; topic 2 delivers its recorded entry."
+  },
+  "stoppedAttempts": [
+    {
+      "peakKiB": 1451840,
+      "maxPressure": 1,
+      "reason": "disk headroom",
+      "code": null,
+      "signal": "SIGTERM"
+    },
+    {
+      "peakKiB": 0,
+      "maxPressure": 1,
+      "reason": "disk headroom",
+      "code": null,
+      "signal": "SIGTERM"
+    }
+  ],
+  "completedGuards": {
+    "candidate": {
+      "peakKiB": 1532256,
+      "maxPressure": 1,
+      "reason": "",
+      "code": 0,
+      "signal": null
+    },
+    "control": {
+      "peakKiB": 1530384,
+      "maxPressure": 1,
+      "reason": "",
+      "code": 0,
+      "signal": null
+    }
+  }
+}

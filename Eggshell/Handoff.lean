@@ -8708,7 +8708,7 @@ def observedDefinitionParts (source : IndexedContext) (packet : DeliveryPacket)
     let candidates ← Synapses.ObservedDefinitions.lookup table database shown (Std.HashSet.ofList byOwner.keys)
     for d in candidates do
       let some item := byOwner[d.owner]? | continue
-      if let some p := nativeObservedPart item d.file d.name d.first d.last d.extent delivered then
+      if let some p := nativeObservedPart item d.file d.name d.first d.last d.deliveryExtent.val delivered then
         parts := parts.push p
   return parts
 
@@ -10043,7 +10043,8 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       let bounded := attachDefinitionParts {first with packet := some compact,text} kept delivered chars bytes
       if useBridge && bounded.isSome then bridgeDefinitions.set kept
       Receipt.observe source.receipt "observed-definitions" (Json.mkObj [
-        ("proposed",toJson parts.size),("savedChars",toJson (packet.render.length-text.length)),
+        ("proposed",toJson parts.size),("offers",toJson (parts.map (·.name))),
+        ("savedChars",toJson (packet.render.length-text.length)),
         ("selected",toJson (kept.map (·.name))),("included",toJson bounded.isSome)])
       return bounded.getD first
     catch error =>

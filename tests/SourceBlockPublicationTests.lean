@@ -1,5 +1,6 @@
 import Eggshell.CanonicalSourceCache
 import Eggshell.CanonicalSourceDelivery
+import Eggshell.ObservedDefinitions
 
 open Eggshell Eggshell.Synapses Eggshell.Synapses.CanonicalSource
 open Lean Eggshell.DB Eggshell.Persistence.Store
@@ -14,6 +15,25 @@ private def sample (file : File) (base : Nat) : Array StoredRow :=
 private def alternatives (file : File) : Array StoredRow :=
   #["previous","first:","second:","  value","  result","following:"].zipIdx.map fun (code,i) =>
     ⟨⟨file,254+i⟩,code,#[⟨⟨"chat","turn","read"⟩,⟨"project","owner","work",20*i,20*i+10⟩⟩]⟩
+
+private def checkObservedDefinitionEntry (file : File) : IO Unit := do
+  let lines := #["static void runStage(Foo &foo,", "                     Bar &bar) {",
+    "  applyOptions(foo, bar);", "", "  " ++ String.ofList (List.replicate 2048 'x') ++ ";", "}"]
+  let content := "\n".intercalate lines.toList
+  let subject := Synapses.ObservationContext.originalSubject "work" content
+  let mut offset := 0
+  let mut run : Array ObservedFileRuns.Row := #[]
+  for (code,index) in lines.zipIdx do
+    run := run.push ⟨⟨file,index+1⟩,"owner",#[Range.original subject offset (offset+code.length)],code⟩
+    offset := offset+code.length+1
+  let #[definition] := ObservedDefinitions.definitions #[run] |
+    throw (IO.userError "multiline definition was not indexed")
+  let entry := definition.deliveryExtent.val
+  require (definition.name == "runStage" && definition.first == 1 && definition.last == 6 &&
+    entry.first == 1 && entry.last == (lines.extract 0 3).foldl (fun n line => n+line.length+1) 0 - 1)
+    "a large definition should deliver its recorded bounded entry"
+  let split := run.modify 1 (fun row => {row with owner := "other"})
+  require ((ObservedDefinitions.definitions #[split]).isEmpty) "joined the declarations of two different reads"
 
 private def checkTerminators (file other : File) : IO Unit := do
   let rows (last : File) (opening closing : String) : Array StoredRow :=
@@ -310,6 +330,7 @@ def main (args : List String) : IO Unit := do
   let a : File := ⟨"source", Sha256.hex "first".toUTF8, 1000⟩
   let b : File := ⟨"source", Sha256.hex "second".toUTF8, 1000⟩
   let c : File := ⟨"other", a.fingerprint, a.bytes⟩
+  checkObservedDefinitionEntry a
   checkTerminators a b
   let labels := alternatives a
   let original := sample a 126 ++ sample b 40 ++ labels
