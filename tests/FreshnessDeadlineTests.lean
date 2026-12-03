@@ -86,4 +86,11 @@ def main (args : List String) : IO Unit := do
       check (stop ≤ deadline && (now > deadline ||
         ((deadline-now)/2 ≤ deadline-stop && min Deadline.minimumDeliveryMs (deadline-now) ≤ deadline-stop)))
         "deadline arithmetic did not preserve the existing budget and delivery reserve"
+      let graph := Deadline.synaptic now deadline
+      check (graph ≤ deadline && graph ≤ now + Deadline.maximumSynapticMs &&
+        (deadline-now)-(deadline-now)/8 ≤ deadline-graph &&
+        min Deadline.minimumDeliveryMs (deadline-now) ≤ deadline-graph)
+        "synaptic traversal spent the time reserved for original evidence delivery"
+  check (Deadline.synaptic 0 30000 == 1500 && Deadline.synaptic 29900 30000 == 29900 &&
+    Deadline.synaptic 30001 30000 == 30000) "synaptic deadline did not honor the live, short, and expired budgets"
   scenario root

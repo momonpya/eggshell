@@ -1,0 +1,1028 @@
+{
+  "sourceRevision": 145,
+  "answerModelCalls": 0,
+  "buildPeakKiB": 3199024,
+  "freshnessNativeTestPassed": true,
+  "control": {
+    "runtimeSha256": "0d460d90868a1e87c3ea54e0fae0e4539c77682cff58ef1a1bee38ba64cbe28b",
+    "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+    "peakKiB": 3987744,
+    "reads": [
+      {
+        "topic": 1,
+        "elapsedMs": 16765,
+        "semantic": "completed",
+        "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "withinDeadline": true,
+        "walk": {
+          "complete": true,
+          "bundles": 72,
+          "inputs": [
+            {
+              "complete": true,
+              "requests": 107,
+              "facts": 236,
+              "bytes": 144671,
+              "walkMs": 386
+            }
+          ]
+        },
+        "originals": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "topic": 2,
+        "elapsedMs": 17463,
+        "semantic": "completed",
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "withinDeadline": true,
+        "walk": {
+          "complete": true,
+          "bundles": 72,
+          "inputs": [
+            {
+              "complete": true,
+              "requests": 106,
+              "facts": 236,
+              "bytes": 144671,
+              "walkMs": 431
+            }
+          ]
+        },
+        "originals": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "topic": 3,
+        "elapsedMs": 18514,
+        "semantic": "completed",
+        "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+        "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "withinDeadline": true,
+        "walk": {
+          "complete": true,
+          "bundles": 72,
+          "inputs": [
+            {
+              "complete": true,
+              "requests": 107,
+              "facts": 236,
+              "bytes": 144671,
+              "walkMs": 479
+            }
+          ]
+        },
+        "originals": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "topic": 1,
+        "elapsedMs": 16750,
+        "semantic": "completed",
+        "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "withinDeadline": true,
+        "walk": {
+          "complete": true,
+          "bundles": 72,
+          "inputs": [
+            {
+              "complete": true,
+              "requests": 107,
+              "facts": 236,
+              "bytes": 144671,
+              "walkMs": 478
+            }
+          ]
+        },
+        "originals": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "topic": 2,
+        "elapsedMs": 17954,
+        "semantic": "completed",
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "withinDeadline": true,
+        "walk": {
+          "complete": true,
+          "bundles": 72,
+          "inputs": [
+            {
+              "complete": true,
+              "requests": 106,
+              "facts": 236,
+              "bytes": 144671,
+              "walkMs": 449
+            }
+          ]
+        },
+        "originals": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "topic": 3,
+        "elapsedMs": 18377,
+        "semantic": "completed",
+        "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+        "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "withinDeadline": true,
+        "walk": {
+          "complete": true,
+          "bundles": 72,
+          "inputs": [
+            {
+              "complete": true,
+              "requests": 107,
+              "facts": 236,
+              "bytes": 144671,
+              "walkMs": 332
+            }
+          ]
+        },
+        "originals": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "topic": 1,
+        "elapsedMs": 16310,
+        "semantic": "completed",
+        "bodySha256": "742fbcf69a5bc5eb1970406b2037931b0a600fb605102e72eae8788d010ed82b",
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "withinDeadline": true,
+        "walk": {
+          "complete": false,
+          "bundles": 0,
+          "inputs": [
+            {
+              "complete": false,
+              "requests": 89,
+              "facts": 231,
+              "bytes": 140883,
+              "walkMs": 504
+            }
+          ]
+        },
+        "originals": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "topic": 2,
+        "elapsedMs": 16289,
+        "semantic": "completed",
+        "bodySha256": "d5d2c3ec1538258e0630527a3b7f4b41e2783341f147a8cf9e672565767c288c",
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "withinDeadline": true,
+        "walk": {
+          "complete": false,
+          "bundles": 0,
+          "inputs": [
+            {
+              "complete": false,
+              "requests": 102,
+              "facts": 232,
+              "bytes": 141635,
+              "walkMs": 501
+            }
+          ]
+        },
+        "originals": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "topic": 3,
+        "elapsedMs": 18481,
+        "semantic": "completed",
+        "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+        "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "withinDeadline": true,
+        "walk": {
+          "complete": true,
+          "bundles": 72,
+          "inputs": [
+            {
+              "complete": true,
+              "requests": 107,
+              "facts": 236,
+              "bytes": 144671,
+              "walkMs": 431
+            }
+          ]
+        },
+        "originals": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "topic": 1,
+        "elapsedMs": 16648,
+        "semantic": "completed",
+        "bodySha256": "742fbcf69a5bc5eb1970406b2037931b0a600fb605102e72eae8788d010ed82b",
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "withinDeadline": true,
+        "walk": {
+          "complete": false,
+          "bundles": 0,
+          "inputs": [
+            {
+              "complete": false,
+              "requests": 99,
+              "facts": 232,
+              "bytes": 141635,
+              "walkMs": 502
+            }
+          ]
+        },
+        "originals": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      }
+    ],
+    "summary": {
+      "minMs": 16289,
+      "maxMs": 18514,
+      "medianMs": 17114,
+      "synapticCompleted": 7,
+      "allowancesMs": [],
+      "minimumReservedMs": null,
+      "walkTimeMs": {
+        "min": 332,
+        "max": 504
+      },
+      "completed": 10,
+      "delivered": 62,
+      "required": 62
+    }
+  },
+  "candidate": {
+    "runtimeSha256": "bdc7b080bb11de9652d7f28bfa6d4eaa7187b06df30fa47a9a1d939ce8138db2",
+    "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+    "peakKiB": 4055792,
+    "reads": [
+      {
+        "topic": 1,
+        "elapsedMs": 16895,
+        "semantic": "completed",
+        "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "withinDeadline": true,
+        "walk": {
+          "complete": true,
+          "bundles": 72,
+          "inputs": [
+            {
+              "complete": true,
+              "requests": 107,
+              "facts": 236,
+              "bytes": 144671,
+              "walkMs": 425
+            }
+          ],
+          "deadline": {
+            "allowanceMs": 1500,
+            "reservedMs": 19663
+          }
+        },
+        "originals": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "topic": 2,
+        "elapsedMs": 17987,
+        "semantic": "completed",
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "withinDeadline": true,
+        "walk": {
+          "complete": true,
+          "bundles": 72,
+          "inputs": [
+            {
+              "complete": true,
+              "requests": 106,
+              "facts": 236,
+              "bytes": 144671,
+              "walkMs": 508
+            }
+          ],
+          "deadline": {
+            "allowanceMs": 1500,
+            "reservedMs": 19144
+          }
+        },
+        "originals": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "topic": 3,
+        "elapsedMs": 18586,
+        "semantic": "completed",
+        "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+        "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "withinDeadline": true,
+        "walk": {
+          "complete": true,
+          "bundles": 72,
+          "inputs": [
+            {
+              "complete": true,
+              "requests": 107,
+              "facts": 236,
+              "bytes": 144671,
+              "walkMs": 508
+            }
+          ],
+          "deadline": {
+            "allowanceMs": 1500,
+            "reservedMs": 19159
+          }
+        },
+        "originals": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "topic": 1,
+        "elapsedMs": 17516,
+        "semantic": "completed",
+        "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "withinDeadline": true,
+        "walk": {
+          "complete": true,
+          "bundles": 72,
+          "inputs": [
+            {
+              "complete": true,
+              "requests": 107,
+              "facts": 236,
+              "bytes": 144671,
+              "walkMs": 478
+            }
+          ],
+          "deadline": {
+            "allowanceMs": 1500,
+            "reservedMs": 19313
+          }
+        },
+        "originals": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "topic": 2,
+        "elapsedMs": 17391,
+        "semantic": "completed",
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "withinDeadline": true,
+        "walk": {
+          "complete": true,
+          "bundles": 72,
+          "inputs": [
+            {
+              "complete": true,
+              "requests": 106,
+              "facts": 236,
+              "bytes": 144671,
+              "walkMs": 482
+            }
+          ],
+          "deadline": {
+            "allowanceMs": 1500,
+            "reservedMs": 19814
+          }
+        },
+        "originals": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "topic": 3,
+        "elapsedMs": 18303,
+        "semantic": "completed",
+        "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+        "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "withinDeadline": true,
+        "walk": {
+          "complete": true,
+          "bundles": 72,
+          "inputs": [
+            {
+              "complete": true,
+              "requests": 107,
+              "facts": 236,
+              "bytes": 144671,
+              "walkMs": 472
+            }
+          ],
+          "deadline": {
+            "allowanceMs": 1500,
+            "reservedMs": 19503
+          }
+        },
+        "originals": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "topic": 1,
+        "elapsedMs": 16855,
+        "semantic": "completed",
+        "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "withinDeadline": true,
+        "walk": {
+          "complete": true,
+          "bundles": 72,
+          "inputs": [
+            {
+              "complete": true,
+              "requests": 107,
+              "facts": 236,
+              "bytes": 144671,
+              "walkMs": 434
+            }
+          ],
+          "deadline": {
+            "allowanceMs": 1500,
+            "reservedMs": 20057
+          }
+        },
+        "originals": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "topic": 2,
+        "elapsedMs": 17917,
+        "semantic": "completed",
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "withinDeadline": true,
+        "walk": {
+          "complete": true,
+          "bundles": 72,
+          "inputs": [
+            {
+              "complete": true,
+              "requests": 106,
+              "facts": 236,
+              "bytes": 144671,
+              "walkMs": 579
+            }
+          ],
+          "deadline": {
+            "allowanceMs": 1500,
+            "reservedMs": 19262
+          }
+        },
+        "originals": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "topic": 3,
+        "elapsedMs": 18438,
+        "semantic": "completed",
+        "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+        "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "withinDeadline": true,
+        "walk": {
+          "complete": true,
+          "bundles": 72,
+          "inputs": [
+            {
+              "complete": true,
+              "requests": 107,
+              "facts": 236,
+              "bytes": 144671,
+              "walkMs": 472
+            }
+          ],
+          "deadline": {
+            "allowanceMs": 1500,
+            "reservedMs": 19742
+          }
+        },
+        "originals": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "topic": 1,
+        "elapsedMs": 17485,
+        "semantic": "completed",
+        "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "withinDeadline": true,
+        "walk": {
+          "complete": true,
+          "bundles": 72,
+          "inputs": [
+            {
+              "complete": true,
+              "requests": 107,
+              "facts": 236,
+              "bytes": 144671,
+              "walkMs": 577
+            }
+          ],
+          "deadline": {
+            "allowanceMs": 1500,
+            "reservedMs": 19282
+          }
+        },
+        "originals": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      }
+    ],
+    "summary": {
+      "minMs": 16855,
+      "maxMs": 18586,
+      "medianMs": 17716.5,
+      "synapticCompleted": 10,
+      "allowancesMs": [
+        1500
+      ],
+      "minimumReservedMs": 19144,
+      "walkTimeMs": {
+        "min": 425,
+        "max": 579
+      },
+      "completed": 10,
+      "delivered": 62,
+      "required": 62
+    }
+  },
+  "candidateRepeat": {
+    "runtimeSha256": "bdc7b080bb11de9652d7f28bfa6d4eaa7187b06df30fa47a9a1d939ce8138db2",
+    "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+    "peakKiB": 4041536,
+    "reads": [
+      {
+        "topic": 1,
+        "elapsedMs": 17723,
+        "semantic": "completed",
+        "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "withinDeadline": true,
+        "walk": {
+          "complete": true,
+          "bundles": 72,
+          "inputs": [
+            {
+              "complete": true,
+              "requests": 107,
+              "facts": 236,
+              "bytes": 144671,
+              "walkMs": 565
+            }
+          ],
+          "deadline": {
+            "allowanceMs": 1500,
+            "reservedMs": 19359
+          }
+        },
+        "originals": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "topic": 2,
+        "elapsedMs": 17419,
+        "semantic": "completed",
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "withinDeadline": true,
+        "walk": {
+          "complete": true,
+          "bundles": 72,
+          "inputs": [
+            {
+              "complete": true,
+              "requests": 106,
+              "facts": 236,
+              "bytes": 144671,
+              "walkMs": 529
+            }
+          ],
+          "deadline": {
+            "allowanceMs": 1500,
+            "reservedMs": 19871
+          }
+        },
+        "originals": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "topic": 3,
+        "elapsedMs": 18674,
+        "semantic": "completed",
+        "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+        "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "withinDeadline": true,
+        "walk": {
+          "complete": true,
+          "bundles": 72,
+          "inputs": [
+            {
+              "complete": true,
+              "requests": 107,
+              "facts": 236,
+              "bytes": 144671,
+              "walkMs": 510
+            }
+          ],
+          "deadline": {
+            "allowanceMs": 1500,
+            "reservedMs": 19010
+          }
+        },
+        "originals": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "topic": 1,
+        "elapsedMs": 17816,
+        "semantic": "completed",
+        "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "withinDeadline": true,
+        "walk": {
+          "complete": true,
+          "bundles": 72,
+          "inputs": [
+            {
+              "complete": true,
+              "requests": 107,
+              "facts": 236,
+              "bytes": 144671,
+              "walkMs": 524
+            }
+          ],
+          "deadline": {
+            "allowanceMs": 1500,
+            "reservedMs": 19132
+          }
+        },
+        "originals": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "topic": 2,
+        "elapsedMs": 16794,
+        "semantic": "completed",
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "withinDeadline": true,
+        "walk": {
+          "complete": true,
+          "bundles": 72,
+          "inputs": [
+            {
+              "complete": true,
+              "requests": 106,
+              "facts": 236,
+              "bytes": 144671,
+              "walkMs": 476
+            }
+          ],
+          "deadline": {
+            "allowanceMs": 1500,
+            "reservedMs": 20035
+          }
+        },
+        "originals": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "topic": 3,
+        "elapsedMs": 18649,
+        "semantic": "completed",
+        "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+        "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "withinDeadline": true,
+        "walk": {
+          "complete": true,
+          "bundles": 72,
+          "inputs": [
+            {
+              "complete": true,
+              "requests": 107,
+              "facts": 236,
+              "bytes": 144671,
+              "walkMs": 414
+            }
+          ],
+          "deadline": {
+            "allowanceMs": 1500,
+            "reservedMs": 18993
+          }
+        },
+        "originals": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "topic": 1,
+        "elapsedMs": 17927,
+        "semantic": "completed",
+        "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "withinDeadline": true,
+        "walk": {
+          "complete": true,
+          "bundles": 72,
+          "inputs": [
+            {
+              "complete": true,
+              "requests": 107,
+              "facts": 236,
+              "bytes": 144671,
+              "walkMs": 487
+            }
+          ],
+          "deadline": {
+            "allowanceMs": 1500,
+            "reservedMs": 19062
+          }
+        },
+        "originals": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "topic": 2,
+        "elapsedMs": 18183,
+        "semantic": "completed",
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "withinDeadline": true,
+        "walk": {
+          "complete": true,
+          "bundles": 72,
+          "inputs": [
+            {
+              "complete": true,
+              "requests": 106,
+              "facts": 236,
+              "bytes": 144671,
+              "walkMs": 519
+            }
+          ],
+          "deadline": {
+            "allowanceMs": 1500,
+            "reservedMs": 18909
+          }
+        },
+        "originals": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "topic": 3,
+        "elapsedMs": 17343,
+        "semantic": "completed",
+        "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+        "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "withinDeadline": true,
+        "walk": {
+          "complete": true,
+          "bundles": 72,
+          "inputs": [
+            {
+              "complete": true,
+              "requests": 107,
+              "facts": 236,
+              "bytes": 144671,
+              "walkMs": 351
+            }
+          ],
+          "deadline": {
+            "allowanceMs": 1500,
+            "reservedMs": 20477
+          }
+        },
+        "originals": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "topic": 1,
+        "elapsedMs": 17932,
+        "semantic": "completed",
+        "bodySha256": "f7d2071fcb07cd9ee791b7c8755da8cca8348c27106f54d1b20c247e06435357",
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "withinDeadline": true,
+        "walk": {
+          "complete": true,
+          "bundles": 72,
+          "inputs": [
+            {
+              "complete": true,
+              "requests": 107,
+              "facts": 236,
+              "bytes": 144671,
+              "walkMs": 533
+            }
+          ],
+          "deadline": {
+            "allowanceMs": 1500,
+            "reservedMs": 19294
+          }
+        },
+        "originals": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      }
+    ],
+    "summary": {
+      "minMs": 16794,
+      "maxMs": 18674,
+      "medianMs": 17871.5,
+      "synapticCompleted": 10,
+      "allowancesMs": [
+        1500
+      ],
+      "minimumReservedMs": 18909,
+      "walkTimeMs": {
+        "min": 351,
+        "max": 565
+      },
+      "completed": 10,
+      "delivered": 62,
+      "required": 62
+    }
+  },
+  "candidateWalksOverOld500Ms": 10,
+  "candidateBodiesSeenInControl": 20
+}

@@ -534,3 +534,17 @@ Each wave used ten concurrent new chats, the same warmed LLVM revision 145, and 
 | Sparse UTF-8 positions, repeat | 15.775 s | 16.666 s | 5.591 s | 9/10 |
 
 Fifteen candidate bodies matched a body for the same question in this control wave. Including earlier control waves with the identical runtime, source root, and prompts, all twenty bodies matched a control body. Synaptic traversal precedes range rendering and varied between waves. The topic 3 rendering interval fell in both candidate waves. Peak sampled RSS was 4,002,576 KiB across the candidate waves. These results cover local read concurrency on the frozen fixture. Sustained multi-host use, stable traversal completion under load, and the matched answering-token and quality comparisons remain open. [Per-hook timings, body digests, and original evidence audit](sparse-utf8-positions.json)
+
+### Reserve delivery time from the original hook deadline
+
+The search worker passes its original absolute deadline through the single-source and federated discovery paths. The advisory synaptic walk gets at most 1.5 seconds and at most one eighth of the time left at its start. The cutoff also leaves up to 250 ms of that remaining interval as a minimum reserve. Lean proves the cap, the assembly reserve, and the expired case. ContractAudit verifies use at the actual native discovery call. The native freshness and deadline tests passed. Request, fact and byte caps and the checks on offered original evidence remain in force.
+
+Three waves each ran ten simultaneous readers at warmed LLVM revision 145. All 30 hooks completed semantic search and delivered all 62 independently audited original passages in each wave. The ten bodies in each candidate wave matched control bodies for the same frozen questions.
+
+| Wave | Complete synaptic walks | Median hook | Slowest hook |
+| --- | ---: | ---: | ---: |
+| Fixed 500 ms control | 7/10 | 17.114 s | 18.514 s |
+| Deadline reservation | 10/10 | 17.717 s | 18.586 s |
+| Deadline reservation, repeat | 10/10 | 17.872 s | 18.674 s |
+
+Ten candidate walks went past the old 500 ms boundary. Their measured range across both waves was 351–579 ms, and every recorded cutoff left at least 18.909 seconds until the parent deadline. The longer bound improved traversal completion on this fixture. The candidates had a higher median and a slightly slower longest hook. The raw evidence was unchanged. The results cover this local concurrency profile. Ten-reader latency, sustained multi-host use and the matched answering-token and quality comparisons remain open. [Per-hook budgets and original evidence audit](synaptic-walk-deadline.json)

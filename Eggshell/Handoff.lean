@@ -7769,6 +7769,7 @@ theorem synaptic_roots_are_nominated (ranking : List Value) (nominated : List Ou
   (List.mem_filter.mp present).2
 
 structure IndexedContext where
+  hookDeadline : Option Nat := none
   synaptic : Array Synapses.Recommend.Prepared := #[]
   receipt : Option String := none
   onSemanticReady : IO Unit := pure ()
@@ -9478,11 +9479,16 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
         original := item.owner
         provenance := item.provenance}
       synapticOwners := synapticOwners.push original
-  let synaptic ← if recommendation && evidence.isNone then
+  let synaptic ← if recommendation && evidence.isNone then do
+    let now ← IO.monoMsNow
+    let deadline := (source.hookDeadline.map (Deadline.synaptic now)).getD (now+500)
+    Receipt.observe source.receipt "synaptic-deadline" (Json.mkObj [
+      ("startMs",toJson now),("cutoffMs",toJson deadline),("hookDeadlineMs",toJson source.hookDeadline),
+      ("reservedMs",toJson (source.hookDeadline.map (·-deadline)))])
     Synapses.Transport.build source.synaptic
       ((synapticRoots nominationRanking nominatedOwners).toArray.map fun (owner,priority) =>
         (relationKey owner,priority))
-      synapticOwners (Sha256.hex (meaningQuery.getD current).toUTF8) ((← IO.monoMsNow)+500)
+      synapticOwners (Sha256.hex (meaningQuery.getD current).toUTF8) deadline
     else pure ({} : Synapses.Transport.Plan)
   let synapticBundles := Synapses.Bundles.project synaptic
   if synaptic.complete && !focusedWindows.isEmpty && (← IO.getEnv "EGGSHELL_CONSUMED_WINDOWS") == some "1" then
@@ -9925,7 +9931,8 @@ def indexedDiscovery (selection : Config.Selection)
     (rankReader : Option Matcher.RankMemo.Reader := none) (refreshSources : Bool := false)
     (reuseSemantic : SemanticReuse := fun _ => pure none) (meaningQuery : Option String := none)
     (receipt : Option String := none) (onSemanticReady : IO Unit := pure ()) (synaptic : Array Synapses.Recommend.Prepared := #[])
-    (supervisedNomination : IO Bool := pure false) (focusSupervisor : Option FocusSupervisor := none) : IO (Option (Option Handoff)) := do
+    (supervisedNomination : IO Bool := pure false) (focusSupervisor : Option FocusSupervisor := none)
+    (hookDeadline : Option Nat := none) : IO (Option (Option Handoff)) := do
   let some single := SingleSource.find? snapshots | return none
   let snapshot := single.snapshot
   let reader ← Persistence.Store.NodeReader.new snapshot
@@ -9956,7 +9963,7 @@ def indexedDiscovery (selection : Config.Selection)
   let allCount := some (← Persistence.Store.getNat snapshot.get "alls")
   let unions ← reader.unions (← Persistence.Store.authority snapshot)
   let source : IndexedContext := {
-    synaptic
+    hookDeadline, synaptic
     receipt, onSemanticReady
     all := [], persistent := unions.map (·.edge), outcomeCount
     identityOwners := some fun _ prepared query => reader.classOwners prepared query
@@ -10104,7 +10111,8 @@ def federatedDiscovery (selection : Config.Selection)
     (rankReader : Option Matcher.RankMemo.Reader := none) (refreshSources : Bool := false)
     (reuseSemantic : SemanticReuse := fun _ => pure none) (meaningQuery : Option String := none)
     (receipt : Option String := none) (onSemanticReady : IO Unit := pure ()) (synaptic : Array Synapses.Recommend.Prepared := #[])
-    (focusSupervisor : Option FocusSupervisor := none) : IO (Option Handoff) := do
+    (focusSupervisor : Option FocusSupervisor := none)
+    (hookDeadline : Option Nat := none) : IO (Option Handoff) := do
   let sources := (snapshots.filterMap id).toArray
   let catalogue ← Persistence.Store.Federated.prepare sources
   let readers := catalogue.readers
@@ -10112,7 +10120,7 @@ def federatedDiscovery (selection : Config.Selection)
     let nextRoot ← Persistence.Store.getNat snapshot.get "roots"
     pure ({identity := snapshot.head.identity, nextRoot} : AdvisoryFrontier)
   let source : IndexedContext := {
-    synaptic
+    hookDeadline, synaptic
     receipt, onSemanticReady
     all := catalogue.all
     advisoryFrontiers := frontiers
@@ -10246,7 +10254,8 @@ def computeAutomaticHandoff (selection : Config.Selection)
     (rankReader : Option Matcher.RankMemo.Reader := none) (refreshSources : Bool := false)
     (reuseSemantic : SemanticReuse := fun _ => pure none) (meaningQuery : Option String := none)
     (receipt : Option String := none) (onSemanticReady : IO Unit := pure ()) (synaptic : Array Synapses.Recommend.Prepared := #[])
-    (supervisedNomination : IO Bool := pure false) (focusSupervisor : Option FocusSupervisor := none) : IO (Option Handoff) := do
+    (supervisedNomination : IO Bool := pure false) (focusSupervisor : Option FocusSupervisor := none)
+    (hookDeadline : Option Nat := none) : IO (Option Handoff) := do
   if selection.read.isEmpty then return none
   unless selection.read.length == snapshots.length do
     throw (IO.userError "source snapshot arity mismatch")
@@ -10260,9 +10269,11 @@ def computeAutomaticHandoff (selection : Config.Selection)
       if let some result ← indexedTerminalRoot selection snapshots current deliveredGraphs
           enforce evidenceText enableLocalUnion refreshSources receipt then return result
     if let some result ← indexedDiscovery selection snapshots current deliveredGraphs
-        enforce evidenceText enableLocalUnion savedRanks staged stagedVisible savedSaturation rankReader refreshSources reuseSemantic meaningQuery receipt onSemanticReady synaptic supervisedNomination focusSupervisor then return result
+        enforce evidenceText enableLocalUnion savedRanks staged stagedVisible savedSaturation rankReader refreshSources reuseSemantic meaningQuery receipt onSemanticReady
+        synaptic supervisedNomination focusSupervisor hookDeadline then return result
     return ← federatedDiscovery selection snapshots current deliveredGraphs
-        enforce evidenceText enableLocalUnion savedRanks staged stagedVisible savedSaturation rankReader refreshSources reuseSemantic meaningQuery receipt onSemanticReady synaptic focusSupervisor
+        enforce evidenceText enableLocalUnion savedRanks staged stagedVisible savedSaturation rankReader refreshSources reuseSemantic meaningQuery receipt onSemanticReady
+        synaptic focusSupervisor hookDeadline
   catch error =>
     IO.eprintln s!"eggshell: indexed search unavailable: {error}"
     return some pendingSearch
@@ -10409,6 +10420,7 @@ def automaticHandoff (selection : Config.Selection) (current : String)
     (sourceContext.map (·.onSemanticReady) |>.getD (pure ())) (synaptic := synaptic)
     (supervisedNomination := sourceContext.map (·.supervisedNomination) |>.getD (pure false))
     (focusSupervisor := sourceContext.bind (·.focusSupervisor))
+    (hookDeadline := sourceContext.map (·.deadline))
   -- Only a genuinely overflowing complete rendering needs a reduced graph
   -- budget. Both passes retain the same immutable source capabilities; the
   -- dependency trace conservatively includes every read from either pass.
@@ -10421,6 +10433,7 @@ def automaticHandoff (selection : Config.Selection) (current : String)
       (sourceContext.map (·.onSemanticReady) |>.getD (pure ())) (synaptic := synaptic)
       (supervisedNomination := sourceContext.map (·.supervisedNomination) |>.getD (pure false))
       (focusSupervisor := sourceContext.bind (·.focusSupervisor))
+      (hookDeadline := sourceContext.map (·.deadline))
   if let some request := request then
     if let some writable := writable then
       if !(← reused.get) && (← publishable.get) &&
