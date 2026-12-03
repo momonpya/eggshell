@@ -1,0 +1,198 @@
+{
+  "diagnosis": {
+    "mixed": {
+      "completedReaderReplies": 4,
+      "postReplies": 14,
+      "guard": {
+        "peakKiB": 4359968,
+        "maxPressure": 1,
+        "reason": "RSS or macOS pressure",
+        "code": null,
+        "signal": "SIGTERM"
+      }
+    },
+    "isolatedPrivateWarm": {
+      "indexPeakKiB": 1012176,
+      "guard": {
+        "peakKiB": 2153520,
+        "maxPressure": 1,
+        "reason": "",
+        "code": 0,
+        "signal": null
+      },
+      "profile": [
+        {
+          "rssKiB": 499344,
+          "threshold": 170000
+        },
+        {
+          "rssKiB": 865648,
+          "threshold": 630000
+        },
+        {
+          "rssKiB": 935824,
+          "threshold": 900000
+        }
+      ],
+      "stack": [
+        "Warm.runTarget",
+        "Synapses.Build.refresh",
+        "Synapses.Index.replace",
+        "PageMap.Writer.flush",
+        "PageMap.Writer.leaves",
+        "Wire.encodeList"
+      ]
+    }
+  },
+  "comparison": {
+    "sourceRevision": 159,
+    "sourceRoot": "548ef16477ef67bbe967178aa2fb54728fca2c3d6ac155a7d43d48a947bfd04b",
+    "control": {
+      "runtimeSha256": "2c49e17226cc8a1bfac1c531c4d7be8a8b1ce0bbecc0042cfc723281872cf3db",
+      "pagesSha256": "dd3e500d8ca25461c9fd701d0619cfdbf5abfa1b7b4cb9ccc03063aa47cfbf4a",
+      "root": "4a109c295c2316ce6c852abca9e1adc606e4490884f309389bfb7584cebf41a5",
+      "bytes": 27783187,
+      "rows": 109910,
+      "guard": {
+        "peakKiB": 1011488,
+        "maxPressure": 1,
+        "reason": "",
+        "code": 0,
+        "signal": null
+      },
+      "workerPeakKiB": 1011488,
+      "durationSampledMs": 19889,
+      "replay": {
+        "ambiguousNativeUses": 0,
+        "complete": true,
+        "consumed": 0,
+        "pending": 0,
+        "turns": 6,
+        "unknown": 0,
+        "usage": 0
+      }
+    },
+    "candidate": {
+      "runtimeSha256": "76d25274d4ed8fcc12281adc231c7c838a3c503711f91eb066641b0e776dba82",
+      "pagesSha256": "dd3e500d8ca25461c9fd701d0619cfdbf5abfa1b7b4cb9ccc03063aa47cfbf4a",
+      "root": "4a109c295c2316ce6c852abca9e1adc606e4490884f309389bfb7584cebf41a5",
+      "bytes": 27783187,
+      "rows": 109910,
+      "guard": {
+        "peakKiB": 120816,
+        "maxPressure": 1,
+        "reason": "",
+        "code": 0,
+        "signal": null
+      },
+      "workerPeakKiB": 120816,
+      "durationSampledMs": 14380,
+      "replay": {
+        "ambiguousNativeUses": 0,
+        "complete": true,
+        "consumed": 0,
+        "pending": 0,
+        "turns": 6,
+        "unknown": 0,
+        "usage": 0
+      }
+    },
+    "sameIndexFile": true,
+    "sameJournalResult": true
+  },
+  "team": {
+    "sourceRevision": 145,
+    "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+    "terminalRevision": 159,
+    "readingClients": 4,
+    "writingClients": 6,
+    "scheduledReads": 24,
+    "scheduledPosts": 72,
+    "postReplies": 14,
+    "verifiedReaders": [
+      {
+        "cell": "read-0-0",
+        "replySha256": "9a645e841143534095858f74b42d7b97978b56ba467d19cb9357e41158d43902",
+        "elapsedMs": 12028,
+        "semantic": true
+      },
+      {
+        "cell": "read-1-0",
+        "replySha256": "5fb60db13398ebadb57cb86ed9ec944520e975222394bed5ecfa7e5bb8771b9a",
+        "elapsedMs": 12035,
+        "semantic": true
+      },
+      {
+        "cell": "read-2-0",
+        "replySha256": "b22e0afa76d6fbd865d098ce0b713d05cb002aaa1a80a04a9087c72bc59ef7c6",
+        "elapsedMs": 13339,
+        "semantic": true
+      },
+      {
+        "cell": "read-3-0",
+        "replySha256": "9a645e841143534095858f74b42d7b97978b56ba467d19cb9357e41158d43902",
+        "elapsedMs": 12134,
+        "semantic": true
+      }
+    ],
+    "answeringModelCalls": 0,
+    "guard": {
+      "peakKiB": 4362144,
+      "maxPressure": 1,
+      "reason": "RSS or macOS pressure",
+      "code": null,
+      "signal": "SIGTERM"
+    },
+    "peakIndexWorkerKiB": 76752,
+    "atStop": {
+      "trial": {
+        "n": 1,
+        "rssKiB": 60864
+      },
+      "codex-numerical-client": {
+        "n": 1,
+        "rssKiB": 48544
+      },
+      "codex-numerical-daemon": {
+        "n": 1,
+        "rssKiB": 246240
+      },
+      "numerical-kernel": {
+        "n": 2,
+        "rssKiB": 1136416
+      },
+      "manager": {
+        "n": 10,
+        "rssKiB": 680512
+      },
+      "worker-save": {
+        "n": 6,
+        "rssKiB": 302096
+      },
+      "codex-publication-daemon": {
+        "n": 1,
+        "rssKiB": 69232
+      },
+      "other": {
+        "n": 4,
+        "rssKiB": 9216
+      },
+      "supervisor": {
+        "n": 10,
+        "rssKiB": 467744
+      },
+      "ingress": {
+        "n": 10,
+        "rssKiB": 472832
+      },
+      "worker-search": {
+        "n": 10,
+        "rssKiB": 811296
+      },
+      "worker-index": {
+        "n": 1,
+        "rssKiB": 57152
+      }
+    }
+  }
+}

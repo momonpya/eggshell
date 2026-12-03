@@ -1267,6 +1267,8 @@ run_meta do
     ``Eggshell.QuotientBuilder.memoSaturateCongruence_exact,
     ``Eggshell.QuotientBuilder.saturateCongruence_reference,
     ``Eggshell.DB.PageMap.page_codec_roundtrip,
+    ``Eggshell.DB.PageMap.encoded_size_exact,
+    ``Eggshell.DB.Wire.encodedListSize_compiled,
     ``Eggshell.DB.PageMap.PageCache.touch_bounded,
     ``Eggshell.DB.PageMap.PageCache.touch_recent,
     ``Eggshell.DB.PageMap.PageCache.find_rejects,

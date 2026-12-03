@@ -498,6 +498,22 @@ def encodedListSize (codec : Codec α) : List α → Nat
   | [] => 1
   | head :: rest => 1 + codec.encodedSize head + encodedListSize codec rest
 
+def encodedListSizeFast (codec : Codec α) (values : List α) : Nat :=
+  values.foldl (fun size value => size + (1 + codec.encodedSize value)) 0 + 1
+
+private theorem encodedListSize_foldl (codec : Codec α) (values : List α) (size : Nat) :
+    values.foldl (fun size value => size + (1 + codec.encodedSize value)) size + 1 =
+      size + encodedListSize codec values := by
+  induction values generalizing size with
+  | nil => rfl
+  | cons value rest ih =>
+    rw [List.foldl_cons, ih]
+    simp only [encodedListSize, Nat.add_assoc]
+
+@[csimp] theorem encodedListSize_compiled : @encodedListSize = @encodedListSizeFast := by
+  funext α codec values
+  simpa [encodedListSizeFast] using (encodedListSize_foldl codec values 0).symm
+
 theorem encodedListSize_exact (codec : Codec α) (values : List α) :
     encodedListSize codec values = (encodeList codec values).length := by
   induction values with

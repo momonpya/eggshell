@@ -49,6 +49,9 @@ def pageCodec : Wire.Codec Page :=
 
 def encode (page : Page) : ByteArray := (pageCodec.encode page).toByteArray
 
+theorem encoded_size_exact (page : Page) : pageCodec.encodedSize page = (encode page).size := by
+  simp only [pageCodec.encodedSizeExact, encode, List.size_toByteArray]
+
 def decode (bytes : ByteArray) : Except String Page := do
   let (page, tail) ← pageCodec.decode bytes.toList
   unless tail.isEmpty do throw "trailing bytes in index page"
@@ -1088,7 +1091,7 @@ def Writer.appendPage (writer : Writer) (page : Page) : IO Ref := do
 
 def Writer.leaves (writer : Writer) (rows : List Row) : IO (List Ref) := do
   let page := Page.leaf rows
-  if (encode page).size ≤ 8192 then pure [← writer.appendPage page]
+  if pageCodec.encodedSize page ≤ 8192 then pure [← writer.appendPage page]
   else
     if _splittable : rows.length > 1 then
       let middle := rows.length / 2
