@@ -6,17 +6,36 @@ open Lean System Eggshell Eggshell.Synapses Eggshell.Synapses.Extraction Eggshel
 
 private def readJson (path : FilePath) := IO.FS.readFile path >>= fun text => IO.ofExcept (Json.parse text)
 
+private def checkPublication (basis latest : DB.PageMap.Snapshot) (recorded : String) : IO Unit := do
+  let mut current := latest
+  for _ in [:latest.head.revision-basis.head.revision+1] do
+    if current.head.root.any (·.checksum == recorded) then
+      unless (← SourceDelta.read? current basis.head).isSome do
+        throw (IO.userError "receipt publication left the frozen source history")
+      return
+    if current.head.revision ≤ basis.head.revision then break
+    let change ← Persistence.Store.readPublication current current.head.revision
+    current := {current with head := change.parent}
+  throw (IO.userError "receipt publication is absent from the project history")
+
 def main (args : List String) : IO Unit := do
-  let [database,report,cell] := args | throw (IO.userError "expected DB, frozen evidence and first-hook directory")
+  let (database,report,cell,growing) ← match args with
+    | [database,report,cell] => pure (database,report,cell,none)
+    | [database,report,cell,growing] => pure (database,report,cell,some growing)
+    | _ => throw (IO.userError "expected DB, frozen evidence, first-hook directory and optional growing DB")
   let cell := FilePath.mk cell
   let source ← DB.PageMap.pin (.mk database)
   let audit ← readJson (.mk report)
   let result ← readJson (cell / "result.json")
   let body ← IO.FS.readFile (cell / "body.txt")
+  let recorded ← IO.ofExcept (result.getObjValAs? String "sourceRoot")
   unless audit.getObjValD "head" == toJson source.head &&
-      result.getObjValD "sourceRoot" == toJson (source.head.root.map (·.checksum)) &&
       result.getObjValD "bodySha256" == toJson (Sha256.hex body.toUTF8) do
     throw (IO.userError "foreign source, report or rendered body")
+  if let some database := growing then
+    checkPublication source (← DB.PageMap.pin (.mk database)) recorded
+  else unless source.head.root.any (·.checksum == recorded) do
+    throw (IO.userError "different frozen publication")
   let #[topic] := (← IO.ofExcept (audit.getObjValAs? (Array Json) "topics")).filter fun t =>
     t.getObjValD "topic" == result.getObjValD "topic" | throw (IO.userError "ambiguous frozen topic")
   let frozen ← IO.ofExcept (topic.getObjValAs? Research.RequiredDelivery.Frozen "items")
@@ -30,14 +49,14 @@ def main (args : List String) : IO Unit := do
     let raw ← IO.ofExcept (published.getObjValAs? String "output")
     let stdout ← IO.ofExcept (Json.parse raw)
     unless receipt.getObjValD "receipt" == toJson entry.fileName &&
-        window.getObjValD "publications" == toJson #[source.head.root.map (·.checksum)] &&
+        window.getObjValD "publications" == toJson #[recorded] &&
         published.getObjValD "sha256" == toJson (Sha256.hex raw.toUTF8) &&
         (stdout.getObjValD "hookSpecificOutput").getObjValD "additionalContext" == toJson body do
       throw (IO.userError "foreign source selection receipt")
     if let .ok ranges := (receipt.getObjValD "data").getObjValAs? (Array Range) "offeredRanges" then
       unless offered == Json.null && ranges.all Range.valid do throw (IO.userError "invalid offered union")
       offered := toJson (Research.RequiredDelivery.assess frozen ranges)
-  let some ready ← Cache.openShared? source | throw (IO.userError "original file index unavailable")
+  let oldIndex ← Cache.openShared? source
   let some table ← ObservedLineIndex.openAt? source .database | throw (IO.userError "line bindings unavailable")
   let spellings := sharedSpellings body
   let mut owners : Std.HashMap String (Array StoredRow) := {}
@@ -62,7 +81,7 @@ def main (args : List String) : IO Unit := do
     let mut printedRanges := #[]
     for number in [first:last+1] do
       let key := Key.mk file number
-      if ready.registry.atoms.contains key then canonical := canonical.push number
+      if oldIndex.any (fun ready => ready.registry.atoms.contains key) then canonical := canonical.push number
       let some row := rows.find? (·.key == key) | continue
       let accepted := row.origins.filter fun origin =>
         origin.occurrence == read.occurrence && origin.binding.database == read.binding.database &&
@@ -79,7 +98,7 @@ def main (args : List String) : IO Unit := do
     let printed := shown.size == last-first+1 && covered read.source (compactRanges printedRanges)
     if printed then displayedOriginals := displayedOriginals.push read.source
     checks := checks.push (Json.mkObj [("name",toJson name),("owner",toJson owner),("first",toJson first),
-      ("last",toJson last),("oldIndexRows",toJson canonical.size),("boundRows",toJson observed.size),
+      ("last",toJson last),("oldIndexRows",toJson (oldIndex.map fun _ => canonical.size)),("boundRows",toJson observed.size),
       ("displayedSharedRows",toJson shown),("rawIntervalCovered",toJson (covered read.source (compactRanges ranges))),
       ("displayedOriginalInterval",toJson printed)])
   let strict ← IO.ofExcept (result.getObjValAs? Research.RequiredDelivery.Result "coverage")

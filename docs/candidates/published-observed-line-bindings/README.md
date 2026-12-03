@@ -240,3 +240,19 @@ The audited comparison used the same binary, the same LLVM publication, and the 
 | Peak sampled RSS | 4,240,736 KiB | 4,092,480 KiB |
 
 The measured candidate remains opt-in. This pair does not establish the latency of sustained traffic or answer-token adoption. Both executions used the same 120,000-character delivery budget. [Native bodies, timings and coverage](minimum-context-plan.json).
+
+## Repeated reads and writes across two project DBs
+
+The `llvm_first_hook stored-project-waves` controller starts from LLVM revision 145 and a second, small C++ project. Each wave releases five LLVM readers, five readers of the latest saved observation in the second project, and one writer per project from the same barrier. One LLVM reader resumes a turn after a prelude. The controller waits for preparation and checks that a separate read-only chat in each project receives the two newly published source lines. It keeps both databases and the search encoder alive across waves. Per-wave chat managers are retired.
+
+The original-line audit verifies the SHA of the stdout and the source-selection receipt. It follows the later source publication back through the project journal and checks the frozen originals against the line bindings from revision 145. The first controller attempt retired its last numerical client between waves and stopped at the next wave's model identity check. The repeated run holds a numerical client for the duration of the campaign.
+
+| Wave | Slowest hook of ten | LLVM passages in hook bodies | LLVM write durable | LLVM indexes ready |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 18.705 s | 31/31 | 1.890 s | 12.307 s |
+| 2 | 18.283 s | 31/31 | 1.628 s | 12.051 s |
+| 3 | 18.049 s | 31/31 | 1.583 s | 25.791 s |
+
+Write times start at PostToolUse. The smaller project delivered both required rows in all 15 timed replies. Three of those replies used lexical search while semantic preparation was pending. Every LLVM request completed semantic search. All six independent follow-up chats verified both newly saved rows against the original tool observation. They ran after index readiness. The LLVM follow-up hooks took 9.330–9.814 seconds. Both projects kept the same search encoder across the three waves. Sampled aggregate process-tree RSS peaked at 3,984,608 KiB.
+
+For the slowest LLVM hook, the interval from original-query postings to direct Work evidence took 10.633–10.762 seconds across the three waves. The evidence packet path and the variable wait for background preparation are separate costs. The short local campaign passed the 30-second hook deadline. It exceeded the local ten-search target of ten seconds. Each wave waited for its writes and their follow-up checks before starting the next. Sustained writes from several people to the same larger project, use across separate machines, and answering-token savings remain unverified. [Metrics and receipt digests](repeated-project-waves.json).

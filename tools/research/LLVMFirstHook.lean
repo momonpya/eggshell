@@ -1,6 +1,7 @@
 import Eggshell.SynapseBuild
 import Eggshell.SynapseUsage
 import Eggshell.Numerical
+import Eggshell.Daemon
 import Eggshell.Config
 import Eggshell.Warm
 import tools.research.OriginalEvidence
@@ -85,10 +86,14 @@ private def nativeHook (process : IO.Process.SpawnArgs) (workspace session : Str
   require (proc.exitCode == 0) s!"native {event} failed: {proc.stderr}"
   return (← IO.ofExcept (Json.parse proc.stdout),ms)
 
-private def shutdown (process : IO.Process.SpawnArgs) : IO Unit := do
+private def shutdownChats (process : IO.Process.SpawnArgs) : IO Unit := do
   let daemon ← IO.Process.output {process with args := #["codex-daemon","shutdown"]}
+  require (daemon.exitCode == 0) "could not close the probe chats"
+
+private def shutdown (process : IO.Process.SpawnArgs) : IO Unit := do
+  shutdownChats process
   let publisher ← IO.Process.output {process with args := #["publication-control","shutdown"]}
-  require (daemon.exitCode == 0 && publisher.exitCode == 0) "could not close the probe services"
+  require (publisher.exitCode == 0) "could not close the probe publisher"
 
 private def checkWarm (t db : FilePath) (snapshot : DB.PageMap.Snapshot) : IO Unit := do
   let t := (← IO.getEnv "EGGSHELL_STUDY_WARM_RECEIPTS").map FilePath.mk |>.getD t
@@ -148,33 +153,35 @@ private def residentModel (endpoint : Plugin.Daemon.Endpoint) : IO Nat := do
   require (stats.getObjValD "modelStarts" == toJson (1 : Nat)) "expected one encoder start"
   IO.ofExcept (stats.getObjValAs? Nat "modelPid")
 
-/-- Prime only the shared model. The sentence never enters a project or a chat. -/
-private def primeModel (process : IO.Process.SpawnArgs) (installation privateDir : FilePath) :
-    IO (Plugin.Daemon.Endpoint × Nat) := do
+/-- Keep the shared model resident while the action runs. The priming
+    sentence never enters a project or a chat. -/
+private def withPrimedModel (process : IO.Process.SpawnArgs) (installation privateDir : FilePath)
+    (action : Plugin.Daemon.Endpoint → Nat → IO α) : IO α := do
   let layout := MiniLM.layout installation
   let some python ← MiniLM.runtimePython? layout | throw (IO.userError "missing numerical runtime")
   let config : Numerical.Config := ⟨MiniLM.model,layout.models,python⟩
   let request := Json.mkObj [("texts",toJson ["A small orchard after the rain."])]
   let client ← IO.Process.spawn {process with args := #["codex-numerical-client",config.model,
     config.models.toString,config.python.toString],stdin := .piped,stdout := .piped,stderr := .inherit}
-  let line ← try
-      client.stdin.putStr ("E" ++ request.compress ++ "\nC\n")
+  try
+    client.stdin.putStr ("E" ++ request.compress ++ "\n")
+    client.stdin.flush
+    let reply ← IO.ofExcept (Json.parse (← client.stdout.getLine))
+    let #[#[vector]] ← IO.ofExcept (reply.getObjValAs? (Array (Array (Array Float))) "vectors") |
+      throw (IO.userError "priming did not return a single vector")
+    require (vector.size == 384 && (reply.getObjValD "timing").getObjValD "modelLoaded" == toJson true)
+      "encoder did not confirm loading the installed MiniLM model"
+    let path := privateDir / "numerical" / config.key / "endpoint.json"
+    let endpoint ← IO.ofExcept (fromJson? (α := Plugin.Daemon.Endpoint) (← readJson path))
+    require (endpoint.session == config.key && endpoint.compatible config.key) "different numerical service"
+    action endpoint (← residentModel endpoint)
+  finally
+    try
+      client.stdin.putStr "C\n"
       client.stdin.flush
-      client.stdout.getLine
-    catch error =>
+    catch _ =>
       try client.kill catch _ => pure ()
-      discard <| client.wait
-      throw error
-  require ((← client.wait) == 0) "numerical priming failed"
-  let reply ← IO.ofExcept (Json.parse line)
-  let #[#[vector]] ← IO.ofExcept (reply.getObjValAs? (Array (Array (Array Float))) "vectors") |
-    throw (IO.userError "priming did not return a single vector")
-  require (vector.size == 384 && (reply.getObjValD "timing").getObjValD "modelLoaded" == toJson true)
-    "encoder did not confirm loading the installed MiniLM model"
-  let path := privateDir / "numerical" / config.key / "endpoint.json"
-  let endpoint ← IO.ofExcept (fromJson? (α := Plugin.Daemon.Endpoint) (← readJson path))
-  require (endpoint.session == config.key && endpoint.compatible config.key) "different numerical service"
-  return (endpoint, ← residentModel endpoint)
+    require ((← client.wait) == 0) "numerical client failed to close"
 
 private def wording (paraphrases : Option (FilePath × String)) (snapshot : DB.PageMap.Snapshot)
     (n : Nat) (prompt : String) : IO (String × String) := do
@@ -333,11 +340,21 @@ private def readNewOriginal (exe installation db : FilePath) (writer : TrafficWr
       ("originalLineVisible",toJson (body.contains writer.originalLine))]
   finally discard <| call "SessionEnd" []
 
+/-- Stage each wave in its own directory. The databases, publisher and numerical
+service span all waves; finished chats are retired between waves. -/
+private structure MixedCampaign where
+  baseline : DB.PageMap.Head
+  privateDir : FilePath
+  companion : IO.Ref (Option (FilePath × TrafficWriter))
+  model : Plugin.Daemon.Endpoint × Nat
+  wave : Nat
+
 /-- Measure simultaneous first prompts from separate chats at the same warm
 publication. The start barrier excludes session setup. Inspect each actual
 body against the frozen source evidence after all timed requests have finished. -/
 private def burst (trial workspace manifest prefixPath digest count output : String) (interrupted resident stored mixed : Bool)
-    (paraphrases : Option (FilePath × String)) (companionClients := 0) : IO Unit := do
+    (paraphrases : Option (FilePath × String)) (companionClients := 0)
+    (campaign : Option MixedCampaign := none) : IO Unit := do
   let some clients := count.toNat? | throw (IO.userError "invalid client count")
   let writerCount := if companionClients > 0 then 2 else if mixed then 1 else 0
   require (0 < clients && clients + companionClients + writerCount ≤ 16) "expected 1 through 16 local clients"
@@ -358,8 +375,10 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
     let changes ← IO.Process.output {cmd := "git", args := #["status","--porcelain"], cwd := some (.mk workspace)}
     require (checkout.exitCode == 0 && changes.exitCode == 0 && changes.stdout.isEmpty &&
       frozen.getObjValD "llvm" == toJson checkout.stdout.trimAscii.toString) "different LLVM checkout"
-  require (audit.getObjValD "head" == toJson snapshot.head) "different source publication"
-  checkWarm t db snapshot
+  let basis := (campaign.map (·.baseline)).getD snapshot.head
+  require (audit.getObjValD "head" == toJson basis) "different frozen source publication"
+  require (← SourceDelta.read? snapshot basis).isSome "source no longer descends from the frozen publication"
+  if campaign.all (·.wave == 1) then checkWarm t db snapshot
   let installation ← IO.FS.realPath (.mk prefixPath)
   let exe := installation / "libexec/eggshell"
   require ((← ArtifactHash.hex exe) == digest) "different native runtime"
@@ -375,7 +394,7 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
     questions := questions.push (topic,prompt)
   let root := FilePath.mk output
   IO.FS.createDir root
-  let privateDir := root / "reader"
+  let privateDir := (campaign.map (·.privateDir)).getD (root / "reader")
   let process ← hookProcess root exe installation privateDir db workspace
   let warmReceipts ← IO.getEnv "EGGSHELL_STUDY_WARM_RECEIPTS"
   let mut sessions := #[]
@@ -389,47 +408,64 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
     let companion ← if companionClients > 0 then do
       let dir := root / "companion"
       IO.FS.createDir dir
-      let project := dir / "work.egg"
-      discard <| Persistence.create project
-      let empty ← DB.PageMap.pin project
-      require (empty.head.identity != snapshot.head.identity) "expected an independent companion project"
-      let seed ← stageWriter dir exe installation privateDir project "seed" "CompanionInitial.cpp"
-        ["companion","initial"] "    return 5713;"
-      let setup ← try publishTraffic seed project installation empty.head
-        finally discard <| nativeHook seed.process seed.workspace.toString seed.session seed.workspace "SessionEnd" []
-      IO.FS.writeFile (dir / "setup.json") setup.compress
-      require (setup.getObjValD "prepared" != Json.null) "companion seed did not become readable"
+      let (project,seed) ← match ← campaign.mapM (fun c => c.companion.get) with
+        | some (some saved) => pure saved
+        | _ =>
+          let project := dir / "work.egg"
+          discard <| Persistence.create project
+          let empty ← DB.PageMap.pin project
+          require (empty.head.identity != snapshot.head.identity) "expected an independent companion project"
+          let seed ← stageWriter dir exe installation privateDir project "seed" "CompanionInitial.cpp"
+            ["companion","initial"] "    return 5713;"
+          let setup ← try publishTraffic seed project installation empty.head
+            finally discard <| nativeHook seed.process seed.workspace.toString seed.session seed.workspace "SessionEnd" []
+          IO.FS.writeFile (dir / "setup.json") setup.compress
+          require (setup.getObjValD "prepared" != Json.null) "companion seed did not become readable"
+          pure (project,seed)
       let source ← DB.PageMap.pin project
-      let writer ← stageWriter dir exe installation privateDir project "writer" "CompanionUpdate.cpp"
-        ["companion","update"] "    return 5719;"
+      let wave := campaign.map (·.wave)
+      let writer ← stageWriter dir exe installation privateDir project "writer"
+        ((wave.map fun n => s!"CompanionWave{n}.cpp").getD "CompanionUpdate.cpp")
+        ((wave.map fun n => ["companion","wave",toString n]).getD ["companion","update"])
+        ((wave.map fun n => s!"    return {5700+n};").getD "    return 5719;")
       companionWriter.set (some writer)
       let client ← hookProcess dir exe installation privateDir project seed.workspace.toString
       for i in [:companionClients] do
-        let session := s!"companion-client-{i}"
-        let cell := dir / session
+        let base := s!"companion-client-{i}"
+        let session := ((campaign.map fun c => s!"wave-{c.wave}-").getD "") ++ base
+        let cell := dir / base
         IO.FS.createDir cell
         discard <| nativeHook client seed.workspace.toString session cell "SessionStart" []
         companionSessions := companionSessions.push (client,seed.workspace,session,cell)
       pure (some (project,source,seed,writer,client))
     else pure none
     for i in [:clients] do
-      let session := s!"llvm-client-{i}"
-      let cell := root / session
+      let base := s!"llvm-client-{i}"
+      let session := ((campaign.map fun c => s!"wave-{c.wave}-").getD "") ++ base
+      let cell := root / base
       IO.FS.createDir cell
       discard <| nativeHook process workspace session cell "SessionStart" []
       sessions := sessions.push (session,cell)
     if mixed then
-      stagedWriter.set (some (← stageWriter root exe installation privateDir db))
+      let wave := campaign.map (·.wave)
+      let writer ← stageWriter root exe installation privateDir db "writer"
+        ((wave.map fun n => s!"PublicationWave{n}.cpp").getD "ConcurrentPublication.cpp")
+        ((wave.map fun n => ["publication","wave",toString n]).getD ["concurrent","publication"])
+        ((wave.map fun n => s!"    return {9600+n};").getD "    return 9617;")
+      stagedWriter.set (some writer)
       let some (session,cell) := sessions[0]? | throw (IO.userError "a mixed wave needs readers")
       let (prelude,_) ← nativeHook process workspace session cell "UserPromptSubmit"
         [("prompt",toJson "Check what project memory is available before the work wave.")] "prelude"
-      discard <| checkedTrace privateDir session prelude snapshot.head.identity "prelude"
+      discard <| checkedTrace privateDir session prelude snapshot.head.identity "prelude" campaign.isSome
       previous := context prelude
       IO.FS.writeFile (cell / "Prelude.txt") previous
       discard <| nativeHook process workspace session cell "Stop" [] "prelude"
     let primed ← if resident then do
         let begin ← IO.monoMsNow
-        let (endpoint,pid) ← primeModel process installation privateDir
+        let (endpoint,pid) ← match campaign with
+          | some c => pure c.model
+          | none => withPrimedModel process installation privateDir fun endpoint pid => pure (endpoint,pid)
+        require ((← residentModel endpoint) == pid) "encoder changed across the project campaign"
         IO.FS.writeFile (root / "resident.json") (Json.mkObj [("servicePid",toJson endpoint.pid),
           ("modelPid",toJson pid),("modelStarts",toJson (1 : Nat)),
           ("primingMs",toJson ((← IO.monoMsNow)-begin))]).compress
@@ -472,7 +508,7 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
     for i in [:clients] do
       let (session,_) := sessions[i]!
       let (topic,prompt) := questions[i%3]!
-      let info := Json.mkObj [("client",toJson i),("topic",topic.getObjValD "topic"),
+      let info := Json.mkObj [("client",toJson i),("session",toJson session),("topic",topic.getObjValD "topic"),
         ("promptSha256",toJson (Sha256.hex prompt.toUTF8))]
       let row ← try
           let (reply,ms) ← IO.ofExcept replies[i]!
@@ -488,7 +524,7 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
             ("sourcePublications",trace.getObjValD "sourcePublications"),
             ("bodySha256",toJson (Sha256.hex body.toUTF8)),("coverage",covered),("withinDeadline",toJson (decide (ms < 30000))),
             ("foreignProjectVisible",toJson (companion.any fun (_,_,seed,writer,_) =>
-              body.contains seed.file.relative || body.contains writer.file.relative))])
+              body.contains seed.file.relative || body.contains writer.file.relative || body.contains "CompanionWave"))])
         catch e => pure (info.setObjVal! "error" (toJson e.toString))
       results := results.push row
     let readers := Json.mkObj [("waveMs",toJson elapsed),("results",toJson results)]
@@ -506,11 +542,15 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
             ("verifiedOriginalRows",toJson (← deliveredRows source seed body)),
             ("bodySha256",toJson (Sha256.hex body.toUTF8)),
             ("foreignProjectVisible",toJson (body.contains "clang/lib/Driver/Driver.cpp" ||
-              body.contains "ConcurrentPublication.cpp"))]
+              body.contains "ConcurrentPublication.cpp" || body.contains "PublicationWave"))]
         catch error => return Json.mkObj [("client",toJson session),("error",toJson error.toString)]
       let published ← companionTask.mapM fun task => do IO.ofExcept (← IO.wait task)
       let followUp ← if published.any (fun report => report.getObjValD "prepared" != Json.null) then
         some <$> readNewOriginal exe installation project writer privateDir else pure none
+      for c in campaign.toList do
+        require (published.any fun report => report.getObjValD "originalPublished" != Json.null)
+          "companion wave did not publish its original"
+        c.companion.set (some (project,writer))
       return Json.mkObj [("source",toJson source.head),("results",toJson results),
         ("writer",toJson published),("newOriginal",toJson followUp)]
     let followUp ← if published.any (fun report => report.getObjValD "prepared" != Json.null) then
@@ -526,6 +566,7 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
       ("writer",toJson published),("newOriginal",toJson followUp)]
     let report := if stored then report.setObjVal! "storageInspectionOnly" (toJson true) else report
     let report := if let some second := companionReport then report.setObjVal! "companion" second else report
+    let report := if let some c := campaign then report.setObjVal! "wave" (toJson c.wave) else report
     IO.FS.writeFile (root / "result.json") report.compress
     IO.println report.compress
   finally
@@ -539,7 +580,35 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
         discard <| nativeHook writer.process writer.workspace.toString writer.session writer.workspace "SessionEnd" []
       for writer in (← companionWriter.get).toList do
         discard <| nativeHook writer.process writer.workspace.toString writer.session writer.workspace "SessionEnd" []
+    finally if campaign.isSome then shutdownChats process else shutdown process
+
+private def sustained (trial workspace manifest prefixPath digest count other repeats output : String) :
+    IO Unit := do
+  let some companion := other.toNat? | throw (IO.userError "invalid companion client count")
+  let some waves := repeats.toNat? | throw (IO.userError "invalid project wave count")
+  require (0 < companion && 1 < waves && waves ≤ 8) "expected two through eight waves with companion readers"
+  let root := FilePath.mk output
+  IO.FS.createDir root
+  let privateDir := root / "reader"
+  let t ← IO.FS.realPath (.mk trial)
+  let db := t / "work.egg"
+  let installation ← IO.FS.realPath (.mk prefixPath)
+  let process ← hookProcess root (installation / "libexec/eggshell") installation privateDir db workspace
+  let initial ← DB.PageMap.pin db
+  let companionState ← IO.mkRef none
+  let endpoint ← withPrimedModel process installation privateDir fun endpoint modelPid => do
+    try
+      for round in [:waves] do
+        let wave := round+1
+        let next := (root / s!"wave-{wave}").toString
+        let campaign : MixedCampaign := ⟨initial.head,privateDir,companionState,(endpoint,modelPid),wave⟩
+        burst trial workspace manifest prefixPath digest count next false true true true none companion (some campaign)
+        let report ← readJson (.mk next / "result.json")
+        require ((report.getObjValD "writer").getObjValD "originalPublished" != Json.null)
+          "LLVM wave did not publish its original"
     finally shutdown process
+    pure endpoint
+  Plugin.Daemon.awaitStopped endpoint
 
 private def copyDirectory (source destination : FilePath) : IO Unit := do
   let options := if System.Platform.isOSX then #["-cR"] else #["-R"]
@@ -619,6 +688,9 @@ def main (args : List String) : IO Unit := do
     let some companion := other.toNat? | throw (IO.userError "invalid companion client count")
     require (!interrupted && 0 < companion) "expected a companion project with readers"
     return ← burst trial workspace manifest installation digest count output false true true true paraphrases companion
+  if let ["stored-project-waves",trial,workspace,manifest,installation,digest,count,other,repeats,output] := args then
+    require (!interrupted && paraphrases.isNone) "project waves require the frozen original prompts"
+    return ← sustained trial workspace manifest installation digest count other repeats output
   if let [mode,trial,workspace,manifest,installation,digest,count,output] := args then
     if mode == "burst" || mode == "burst-resident" || mode == "stored-burst" || mode == "stored-mixed" then
       let mixed := mode == "stored-mixed"
