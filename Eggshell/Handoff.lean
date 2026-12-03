@@ -6046,6 +6046,34 @@ def finishOffered (families : List Family) (units : Array UnitPlan) (chosen : Li
     count := count/2
   return base
 
+def prepareOffers (families : List Family) : List (Family × List UnitPlan) :=
+  (families.map Family.contextualOutputs).zipIdx.map fun (family,index) =>
+    (family,(prepare index family).1)
+
+/-- The audit and fitter consume the same ordered offers. Deferring the table
+lets a contrast packet or an early budget failure skip preparation. -/
+structure PreparedOffers (families : List Family) where
+  entries : Thunk (List (Family × List UnitPlan))
+  exact : entries.get = prepareOffers families
+
+def PreparedOffers.make (families : List Family) : PreparedOffers families :=
+  ⟨⟨fun _ => prepareOffers families⟩,rfl⟩
+
+theorem PreparedOffers.is_canonical (offers : PreparedOffers families) :
+    offers = make families := by
+  cases offers with
+  | mk entries exact =>
+    have same : entries = (make families).entries := Thunk.ext exact
+    subst entries
+    rfl
+
+theorem PreparedOffers.fitter_units (offers : PreparedOffers families) :
+    offers.entries.get.flatMap (·.2) =
+      ((families.map Family.contextualOutputs).zipIdx.map fun (family,index) =>
+        prepare index family).flatMap (·.1) := by
+  rw [offers.exact]
+  simp only [prepareOffers,List.flatMap_map]
+
 /-- The serialized graph frame and all source-status rows are reserved once.
 Source ranges and their owner frames compete globally. Intrinsic control is
 carried unchanged outside this selector. The real final packet is checked.
@@ -6055,7 +6083,8 @@ def fit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
     (families : List Family) (mandatory : List TransportSlice := [])
     (bundles : Array Synapses.Bundles.Projected := #[])
     (planningCost : Option (List TransportSlice → Nat × Nat) := none) (agreement := false)
-    (scope : Option (Std.HashSet Synapses.File) := none) : Option
+    (scope : Option (Std.HashSet Synapses.File) := none)
+    (offers : PreparedOffers families := PreparedOffers.make families) : Option
       {slices : List TransportSlice //
         (cost slices).1 ≤ ceiling.1 ∧ (cost slices).2 ≤ ceiling.2 ∧
         ∃ suffix, slices = mandatory ++ suffix} := do
@@ -6071,8 +6100,7 @@ def fit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
       Synapses.CanonicalSource.Packet.wrapper ++ Synapses.CanonicalSource.Packet.footer ++ "\n" else ""
     let fixed := (allCost.1-dataCost.1+fixedData.1+sharedFrame.length,
       allCost.2-dataCost.2+fixedData.2+sharedFrame.utf8ByteSize)
-    let prepared := families.zipIdx.map fun (family,index) => prepare index family
-    let units := prepared.flatMap (·.1)
+    let units := offers.entries.get.flatMap (·.2)
     let depth := max families.length (families.foldl (fun n family => max n (max family.windows.length family.references.length)) 0)
     let scale := (List.range depth).foldl (fun value rank => Nat.lcm value (61+rank)) 1
     let pieces := cuePieces scale families units
@@ -6106,7 +6134,8 @@ def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat
     (families : List Family) (mandatory : List TransportSlice := [])
     (bundles : Array Synapses.Bundles.Projected := #[])
     (planningCost : Option (List TransportSlice → Nat × Nat) := none) (agreement := false)
-    (scope : Option (Std.HashSet Synapses.File) := none) : Option
+    (scope : Option (Std.HashSet Synapses.File) := none)
+    (offers : PreparedOffers families := PreparedOffers.make families) : Option
       {slices : List TransportSlice //
         (cost slices).1 ≤ ceiling.1 ∧ (cost slices).2 ≤ ceiling.2 ∧
         ∃ suffix, slices = mandatory ++ suffix} := do
@@ -6122,8 +6151,7 @@ def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat
       Synapses.CanonicalSource.Packet.wrapper ++ Synapses.CanonicalSource.Packet.footer ++ "\n" else ""
     let fixed := (allCost.1-dataCost.1+fixedData.1+sharedFrame.length,
       allCost.2-dataCost.2+fixedData.2+sharedFrame.utf8ByteSize)
-    let prepared := families.zipIdx.map fun (family,index) => prepare index family
-    let units := prepared.flatMap (·.1)
+    let units := offers.entries.get.flatMap (·.2)
     let unitArray := units.toArray
     let depth := max families.length (families.foldl (fun n family => max n (max family.windows.length family.references.length)) 0)
     let scale := (List.range depth).foldl (fun value rank => Nat.lcm value (61+rank)) 1
@@ -6291,12 +6319,12 @@ end RangeLocators
 
 /-- Diagnostic union before the budgeted choice. Distinct original observations and
 content-checked file coordinates keep separate identities. -/
-def offeredFootprint (families : List Family) : Array Synapses.Range := Id.run do
+def offeredFootprint (families : List Family)
+    (offers : PreparedOffers families := PreparedOffers.make families) : Array Synapses.Range := Id.run do
   let mut seen : Std.HashSet Synapses.Range := {}
-  for (family,index) in (families.map Family.contextualOutputs).zipIdx do
+  for (family,units) in offers.entries.get do
     let some source := Matcher.atomText? family.owner.outcome | continue
     let original := Synapses.ObservationContext.originalSubject (relationKey family.owner.work) source
-    let (units,_) := prepare index family
     for unit in units do
       if let some part := unit.slice.shared then
         for row in part.rows do
@@ -6309,6 +6337,14 @@ def offeredFootprint (families : List Family) : Array Synapses.Range := Id.run d
           if first < stop && stop ≤ original.chars then
             seen := seen.insert (.original original first stop)
   return Synapses.Extraction.compactRanges seen.toArray
+
+theorem offeredFootprint_shared (offers : PreparedOffers families) :
+    offeredFootprint families offers = offeredFootprint families := by
+  rw [offers.is_canonical]
+
+-- Keep the comparison out of the caller's thunk commoning pass.
+@[noinline] def offeredFootprintIndependent (families : List Family) : Array Synapses.Range :=
+  offeredFootprint families
 
 end SharedRangeAdapter
 
@@ -6354,7 +6390,8 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     (synapticBundles : Array Synapses.Bundles.Projected := #[])
     (canonicalRows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow) := {})
     (auditSelection : Bool := false) (agreement := false)
-    (scope : Option (Std.HashSet Synapses.File) := none) : Option Handoff :=
+    (scope : Option (Std.HashSet Synapses.File) := none)
+    (shareOffers : Bool := false) : Option Handoff :=
   let extraction := prepared.val
   let attach := fun selected : Selected => {
     selected with
@@ -6634,9 +6671,11 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     let contrastSlices := if meaningSelected && !enforce && mandatory.isEmpty && checkpointed.isEmpty then
       observedContrastSlices observedContrast staged surrounding transportable packetCost budget (byteBudget.getD (budget*4))
       else none
+    let offers := SharedRangeAdapter.PreparedOffers.make families
     let fittedSlices := if meaningSelected && !enforce then
       (contrastSlices.orElse fun _ =>
-        (SharedRangeAdapter.fit (budget,byteBudget.getD (budget*4)) (packetCostWith true) families mandatory synapticBundles (some packetCost) agreement scope).map Subtype.val).getD []
+        (SharedRangeAdapter.fit (budget,byteBudget.getD (budget*4)) (packetCostWith true) families
+          mandatory synapticBundles (some packetCost) agreement scope offers).map Subtype.val).getD []
       else if meaningSelected then
       -- Fund the current original-data contexts and the selected interpretation.
       -- Other source-graph owners still compete within the same packet; native
@@ -6811,7 +6850,8 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
           ("surrounding",toJson (surrounding.map fun x => relationKey x.owner.relation)),
           ("choices",toJson (choices.map fun x => relationKey x.1)),
           ("families",toJson (families.map fun f => (relationKey f.owner.relation,f.windows,f.cached.size))),
-          ("offeredRanges",toJson (SharedRangeAdapter.offeredFootprint families)),
+          ("offeredRanges",toJson (if shareOffers then SharedRangeAdapter.offeredFootprint families offers
+            else SharedRangeAdapter.offeredFootprintIndependent families)),
           ("contrast",toJson contrastSlices.isSome),
           ("agreement",toJson agreement),
           ("addressedFiles",toJson (scope.map fun files => files.toArray.map (·.relative))),
@@ -9327,6 +9367,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     else pure pair
     else pure none
   let auditSelection := (← IO.getEnv "EGGSHELL_WINDOW_EVIDENCE_AUDIT") == some "1"
+  let shareOffers := auditSelection && (← IO.getEnv "EGGSHELL_SHARE_FIT_OFFERS") == some "1"
   let agreement := mode == some "1" || scope.any (fun files => !files.isEmpty)
   let render := fun chars byteBudget => renderAutomatic staged chars current delivered enforce stagedVisible discovery
     ⟨extraction, rfl⟩
@@ -9355,6 +9396,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (auditSelection := auditSelection)
     (agreement := agreement)
     (scope := scope)
+    (shareOffers := shareOffers)
   let answers := (synapticRoots nominationRanking nominatedOwners).map fun (owner,_) => relationKey owner
   let advisoryOnly := recommendation && evidence.isNone && !enforce &&
     selected.all (fun item => item.applicability != .completed)

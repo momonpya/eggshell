@@ -13,7 +13,7 @@ private def require (b : Bool) (msg : String) : IO Unit := unless b do throw (IO
 private def readJson (p : FilePath) : IO Json := do IO.ofExcept (Json.parse (← IO.FS.readFile p))
 
 private def checkedTrace (root : FilePath) (session : String) (reply : Json)
-    (database : Option String := none) (turn : String := "first") : IO Json := do
+    (database : Option String := none) (turn : String := "first") (allowUnprepared := false) : IO Json := do
   let mut traces := #[]
   for entry in ← (root / "receipts").readDir do
     let readStage := fun (name : String) => do return (← readJson (entry.path / (name ++ ".json"))).getObjValD "data"
@@ -24,17 +24,22 @@ private def checkedTrace (root : FilePath) (session : String) (reply : Json)
     let raw ← IO.ofExcept (published.getObjValAs? String "output")
     require (published.getObjValD "sha256" == toJson (Sha256.hex raw.toUTF8) && (Json.parse raw).toOption == some reply)
       "published hook receipt differs from stdout"
-    if let some identity := database then
+    let prepared ← if let some identity := database then do
       let canonical ← readStage "canonical-source-input"
-      let #[(db,some _,none)] ← IO.ofExcept (fromJson? (α := Array (String × Option Nat × Option String)) canonical)
-        | throw (IO.userError "first hook did not open a verified source-row index")
-      require (db == identity) "first hook used a foreign source-row index"
+      let #[(db,rows,failed)] ← IO.ofExcept (fromJson? (α := Array (String × Option Nat × Option String)) canonical)
+        | throw (IO.userError "expected a single source-row diagnostic")
+      require (db == identity) "first hook used a foreign source project"
       let synaptic ← readStage "synaptic-delivery"
       let #[input] ← IO.ofExcept (synaptic.getObjValAs? (Array Json) "inputs")
         | throw (IO.userError "expected a single project graph")
-      require (input.getObjValD "available" == toJson true && input.getObjValD "index" != Json.null &&
-        input.getObjValD "failure" == Json.null) "first hook did not open a verified graph index"
+      let graphReady := input.getObjValD "available" == toJson true && input.getObjValD "index" != Json.null &&
+        input.getObjValD "failure" == Json.null
+      let verified := rows.isSome && failed.isNone && graphReady
+      require (allowUnprepared || verified) "first hook did not open verified source-row and graph indexes"
+      pure (some verified)
+    else pure none
     let trace := (← readStage "search").getObjValD "trace"
+    let trace := if let some verified := prepared then trace.setObjVal! "verifiedIndexes" (toJson verified) else trace
     let window := entry.path / "window-evidence.json"
     let trace ← if ← window.pathExists then
       pure (trace.setObjVal! "sourcePublications" ((← readStage "window-evidence").getObjValD "publications"))
@@ -493,10 +498,11 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
       let results ← companionSessions.zipIdx.mapM fun ((_,_,session,_),i) => do
         try
           let (reply,ms) ← IO.ofExcept replies[clients+i]!
-          let trace ← checkedTrace privateDir session reply (some source.head.identity)
+          let trace ← checkedTrace privateDir session reply (some source.head.identity) (allowUnprepared := true)
           let body := context reply
           return Json.mkObj [("client",toJson session),("elapsedMs",toJson ms),
             ("semantic",trace.getObjValD "semantic"),("sourcePublications",trace.getObjValD "sourcePublications"),
+            ("verifiedIndexes",trace.getObjValD "verifiedIndexes"),("warmRequests",trace.getObjValD "warmRequests"),
             ("verifiedOriginalRows",toJson (← deliveredRows source seed body)),
             ("bodySha256",toJson (Sha256.hex body.toUTF8)),
             ("foreignProjectVisible",toJson (body.contains "clang/lib/Driver/Driver.cpp" ||

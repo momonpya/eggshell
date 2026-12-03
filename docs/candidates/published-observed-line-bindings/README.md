@@ -204,3 +204,19 @@ The bounded comparison used the same binary with sharing disabled and enabled. E
 | Peak sampled RSS | 3,817,312 KiB | 3,962,768 KiB |
 
 One paired wave shows little change in end-to-end latency and a higher memory peak. The candidate was reverted. A distinct remaining source of work is preparing the same original offers for coverage fitting and for its diagnostic receipt. No answer model was called. [Bounded native comparison](shared-scalar-layout.json).
+
+## Use the fitted offer table for the diagnostic receipt
+
+The candidate creates a lazy table of normalized families and their original offers. Coverage fitting reads its offers in the original order. The diagnostic union reuses those offers, including the candidates that did not fit. Lean checks both equivalences. A separate comparison function recomputes the diagnostic from the same families. An initial comparison was discarded after inspection of generated C showed that the compiler had removed the switch between its two arms. The corrected build has both runtime branches. The native runtime and ContractAudit built successfully.
+
+The corrected pair ran the same binary against LLVM revision 145 with five LLVM readers, five readers on a small separate project, and simultaneous writes to both projects. One LLVM reader was resumed. All five LLVM replies and their diagnostic objects matched across arms byte for byte after extracting the body and normalizing JSON object order. Each arm's independent audit verified all 31 required LLVM passages.
+
+| Measure | Recompute diagnostic offers | Share fitted offers |
+| --- | ---: | ---: |
+| Slowest LLVM hook | 21.777 s | 18.990 s |
+| Topic 3 direct Work packet interval | 13.942 s | 11.562 s |
+| Peak sampled RSS | 3,769,120 KiB | 4,075,904 KiB |
+
+The harness checks index readiness separately from original delivery. In the sharing wave, two small-project readers pinned the new publication before its indexes were prepared. Their semantic searches were pending, and both returned the two required original lines through the lexical route. The other three used a prepared view. Both projects' follow-up readers verified their two newly written lines after preparation.
+
+With the diagnostic disabled, the slowest LLVM hook still took 19.490 seconds and the direct Work packet interval was 11.406 seconds. All five LLVM receipts pinned the same publication and returned the same bodies as the audited arm. The disk guard stopped the controller after it captured the reader wave, before it could report the post-publication follow-ups. Removing the duplicate work improves the diagnostic path, while the comparison without it puts the remaining delay in ordinary packet construction. This remains an opt-in candidate. The local ten-search latency target, sustained shared workloads, and the matched answering-token comparison remain open. [Paired and audit-disabled results](fitted-offer-reuse.json).
