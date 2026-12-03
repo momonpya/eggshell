@@ -3285,6 +3285,63 @@ def contextStructureHeads (source : String) (layout : Option (DecodedLayout sour
     previousDelimiter := if numbered then delimiter else none
   return heads.reverse
 
+/-- Coordinate tables belong to the immutable original scalar. The first
+consumer forces each table and subsequent fitting passes share it. -/
+structure ObservationLayout (source : String) where
+  decoded : Thunk (Option (DecodedLayout source))
+  decodedExact : decoded.get = (decodedToolText? source).map DecodedLayout.make
+  records : Thunk (List (ContextSpan source))
+  recordsExact : records.get = contextRecordSpans source decoded.get
+  heads : Thunk (List (Nat × Option Nat))
+  headsExact : heads.get = contextStructureHeads source decoded.get
+  scopedHeads : Thunk (List (Nat × Option Nat))
+  scopedExact : scopedHeads.get = contextStructureHeads source decoded.get true
+
+def ObservationLayout.make (source : String) : ObservationLayout source :=
+  let decoded : Thunk (Option (DecodedLayout source)) := ⟨fun _ =>
+    (decodedToolText? source).map DecodedLayout.make⟩
+  ⟨decoded,rfl,⟨fun _ => contextRecordSpans source decoded.get⟩,rfl,
+    ⟨fun _ => contextStructureHeads source decoded.get⟩,rfl,
+    ⟨fun _ => contextStructureHeads source decoded.get true⟩,rfl⟩
+
+theorem ObservationLayout.is_canonical (layout : ObservationLayout source) :
+    layout = make source := by
+  cases layout with
+  | mk decoded decodedExact records recordsExact heads headsExact scopedHeads scopedExact =>
+    let reference := make source
+    have decodedSame : decoded = reference.decoded := Thunk.ext decodedExact
+    subst decoded
+    have recordsSame : records = reference.records := Thunk.ext recordsExact
+    have headsSame : heads = reference.heads := Thunk.ext headsExact
+    have scopedSame : scopedHeads = reference.scopedHeads := Thunk.ext scopedExact
+    subst records heads scopedHeads
+    rfl
+
+structure ObservationLayouts where
+  get : (source : String) → ObservationLayout source := ObservationLayout.make
+  getExact : get = ObservationLayout.make := by rfl
+
+theorem ObservationLayouts.is_canonical (layouts : ObservationLayouts) : layouts = {} := by
+  cases layouts with
+  | mk get getExact => subst get; rfl
+
+def ObservationLayouts.forOwners (owners : List OutcomeEdge) : ObservationLayouts := Id.run do
+  -- Retain lazy tables only for this much original data per request. Larger
+  -- observations are still fitted through the same canonical lookup.
+  let mut remaining := 256 * 1024
+  let mut layouts : Std.HashMap String ((source : String) × ObservationLayout source) := {}
+  for owner in owners do
+    let some source := Matcher.atomText? owner.outcome | continue
+    if source.utf8ByteSize > remaining then continue
+    if !layouts.contains source then
+      layouts := layouts.insert source ⟨source,ObservationLayout.make source⟩
+      remaining := remaining - source.utf8ByteSize
+  let get := fun source => match layouts[source]? with
+    | none => ObservationLayout.make source
+    | some ⟨text,layout⟩ =>
+      if same : text = source then same ▸ layout else ObservationLayout.make source
+  return ⟨get,funext fun source => (get source).is_canonical⟩
+
 /-- A locator in historical prose is only a hint into an already loaded
 observation with the same recorded dependency. It is never followed as a path. -/
 def citedLineNumbers (texts : List String) (relative : String) : List Nat :=
@@ -4794,7 +4851,8 @@ def contextualSupportSlice (delivered : List String) (windows : List Nat)
 
 @[noinline] def prepareContextualOwnerPlan (delivered : List String) (windows : List Nat)
     (owner : OutcomeEdge) (connections : String) (sources : List SourceEvidence.Record)
-    (slice : TransportSlice) (anchors : List Nat := []) : BudgetPlan DeliveryPart :=
+    (slice : TransportSlice) (anchors : List Nat := [])
+    (layouts : ObservationLayouts := {}) : BudgetPlan DeliveryPart :=
   if windows.isEmpty then .constant (some {keys := slice.keys, text := slice.text}) else
     match Matcher.atomText? owner.outcome with
     | none => .constant none
@@ -4803,12 +4861,13 @@ def contextualSupportSlice (delivered : List String) (windows : List Nat)
         match Matcher.atomText? owner.work with
         | none => .constant none
         | some work =>
-          let decoded := (decodedToolText? source).map DecodedLayout.make
+          let layout := layouts.get source
+          let decoded := layout.decoded.get
           let originalChars := match decoded with
             | some layout => layout.original
             | none => IndexedCharacters.make source
-          let records := contextRecordSpans source decoded
-          let heads := contextStructureHeads source decoded
+          let records := layout.records.get
+          let heads := layout.heads.get
           let structural := completeStructureContexts records
             (structureContextRanges source (work.length + 1) windows heads)
           let coherent := (rankedContextRanges source (work.length + 1) windows).map
@@ -4881,19 +4940,21 @@ def contextualSupportSlice (delivered : List String) (windows : List Nat)
 
 theorem prepareContextualOwnerPlan_exact (delivered : List String) (windows : List Nat)
     (owner : OutcomeEdge) (connections : String) (sources : List SourceEvidence.Record)
-    (slice : TransportSlice) (anchors : List Nat := []) :
-    (prepareContextualOwnerPlan delivered windows owner connections sources slice anchors).eval =
+    (slice : TransportSlice) (anchors : List Nat := []) (layouts : ObservationLayouts := {}) :
+    (prepareContextualOwnerPlan delivered windows owner connections sources slice anchors layouts).eval =
       prepareContextualOwnerPart delivered windows owner connections sources slice anchors := by
+  rw [layouts.is_canonical]
   funext budget
   cases outcome : Matcher.atomText? owner.outcome <;>
     cases work : Matcher.atomText? owner.work <;>
     simp only [prepareContextualOwnerPlan, prepareContextualOwnerPart, outcome, work,
-      IndexedCharacters.slice_exact, EvidenceRange.text]
+      ObservationLayout.make, IndexedCharacters.slice_exact, EvidenceRange.text]
   all_goals split <;> try rfl
   all_goals split <;> rfl
 
 @[noinline] def prepareContextualSlicePlan (delivered : List String) (windows : List Nat)
-    (slice : TransportSlice) (anchors : List Nat := []) : BudgetPlan TransportSlice :=
+    (slice : TransportSlice) (anchors : List Nat := [])
+    (layouts : ObservationLayouts := {}) : BudgetPlan TransportSlice :=
   match slice.members with
   | [] => .constant none
   | first :: _ =>
@@ -4904,12 +4965,13 @@ theorem prepareContextualOwnerPlan_exact (delivered : List String) (windows : Li
         "  PRIOR OUTCOME " ++ displayKey item.matched.projectedEdge.relation ++
           " -> EVIDENCE " ++ displayKey owner.outcome).eraseDups)
       let original := {slice with members := selected, visibleKeys := (selected.map graphKey).eraseDups}
-      (prepareContextualOwnerPlan delivered windows owner connections first.sources original anchors).map fun data =>
+      (prepareContextualOwnerPlan delivered windows owner connections first.sources original anchors layouts).map fun data =>
         {original with keys := data.keys, text := data.text, context := data.context}
 
 theorem prepareContextualSlicePlan_exact (delivered : List String) (windows : List Nat)
-    (slice : TransportSlice) (anchors : List Nat := []) :
-    (prepareContextualSlicePlan delivered windows slice anchors).eval = prepareContextualSlice delivered windows slice anchors := by
+    (slice : TransportSlice) (anchors : List Nat := []) (layouts : ObservationLayouts := {}) :
+    (prepareContextualSlicePlan delivered windows slice anchors layouts).eval =
+      prepareContextualSlice delivered windows slice anchors := by
   funext budget
   cases members : slice.members with
   | nil => simp [prepareContextualSlicePlan, prepareContextualSlice, members, BudgetPlan.eval]
@@ -4917,26 +4979,27 @@ theorem prepareContextualSlicePlan_exact (delivered : List String) (windows : Li
     simp only [prepareContextualSlicePlan, prepareContextualSlice, members]
     split
     · rfl
-    · rw [BudgetPlan.eval_map, prepareContextualOwnerPlan_exact (anchors := anchors)]
+    · rw [BudgetPlan.eval_map, prepareContextualOwnerPlan_exact (anchors := anchors) (layouts := layouts)]
       rfl
 
 @[noinline] def prepareContextualSupportPlan (delivered : List String) (windows : List Nat)
-    (support : SourceSupport roots all unions) (anchors : List Nat := []) : BudgetPlan TransportSlice :=
+    (support : SourceSupport roots all unions) (anchors : List Nat := [])
+    (layouts : ObservationLayouts := {}) : BudgetPlan TransportSlice :=
   let original := renderSourceSupport support
   (prepareContextualOwnerPlan delivered windows support.owner
     ("  SUPPORT OUTCOME " ++ displayKey support.owner.relation ++
       " -> EVIDENCE " ++ displayKey support.owner.outcome ++
       "\n  [Surrounding evidence reached through the saved graph, not a completion judgment.]")
-    support.provenance original anchors).map fun data =>
+    support.provenance original anchors layouts).map fun data =>
       {original with keys := data.keys, text := data.text, context := data.context}
 
 theorem prepareContextualSupportPlan_exact (delivered : List String) (windows : List Nat)
-    (support : SourceSupport roots all unions) (anchors : List Nat := []) :
-    (prepareContextualSupportPlan delivered windows support anchors).eval =
+    (support : SourceSupport roots all unions) (anchors : List Nat := []) (layouts : ObservationLayouts := {}) :
+    (prepareContextualSupportPlan delivered windows support anchors layouts).eval =
       prepareContextualSupportSlice delivered windows support anchors := by
   funext budget
   unfold prepareContextualSupportPlan prepareContextualSupportSlice prepareContextualOwnerSlice
-  rw [BudgetPlan.eval_map, prepareContextualOwnerPlan_exact (anchors := anchors)]
+  rw [BudgetPlan.eval_map, prepareContextualOwnerPlan_exact (anchors := anchors) (layouts := layouts)]
 
 theorem contextual_support_has_no_control (delivered : List String) (windows : List Nat)
     (support : SourceSupport roots all unions) (contextBudget : Nat) (result : TransportSlice)
@@ -5467,7 +5530,8 @@ def prepareOutputs (familyIndex : Nat) (family : Family) : List UnitPlan × List
 /-- Prepare the immutable record/structure index once per owner. Each query
 window gets its own complete local dependency closure, not a prefix of the
 other windows of this owner. This creates no control Match. -/
-def prepare (familyIndex : Nat) (family : Family) : List UnitPlan × List (Nat × Nat) := Id.run do
+def prepare (familyIndex : Nat) (family : Family) (layouts : ObservationLayouts := {}) :
+    List UnitPlan × List (Nat × Nat) := Id.run do
   let outputs := prepareOutputs familyIndex family
   if !family.cached.isEmpty then
     let source := prepareCached familyIndex family
@@ -5478,11 +5542,12 @@ def prepare (familyIndex : Nat) (family : Family) : List UnitPlan × List (Nat �
   let some work := Matcher.atomText? family.owner.work | return ([],[])
   let positions := (family.windows ++ family.references).eraseDups
   if positions.isEmpty && family.synapticRanges.isEmpty && family.outputRanges.isEmpty then return ([],[])
-  let decoded := (decodedToolText? source).map DecodedLayout.make
+  let layout := layouts.get source
+  let decoded := layout.decoded.get
   let original := decoded.map (·.original) |>.getD (IndexedCharacters.make source)
-  let records := contextRecordSpans source decoded
-  let heads := contextStructureHeads source decoded
-  let scopedHeads := contextStructureHeads source decoded true
+  let records := layout.records.get
+  let heads := layout.heads.get
+  let scopedHeads := layout.scopedHeads.get
   let aligned := fun range => match decoded with
     | none => some range
     | some layout => (decodedEvidenceUsing? layout range).map (·.original)
@@ -5564,6 +5629,10 @@ def prepare (familyIndex : Nat) (family : Family) : List UnitPlan × List (Nat �
       let slice := {family.template with context := some context,keys := context.keys,text := context.render}
       units := units ++ [{family := familyIndex,slice,ranges}]
   return (units,cues)
+
+theorem prepare_layout_exact (familyIndex : Nat) (family : Family) (layouts : ObservationLayouts) :
+    prepare familyIndex family layouts = prepare familyIndex family {} := by
+  rw [layouts.is_canonical]
 
 def join (prior next : TransportSlice) : Option TransportSlice := do
   match prior.context,next.context with
@@ -6055,7 +6124,8 @@ def fit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
     (families : List Family) (mandatory : List TransportSlice := [])
     (bundles : Array Synapses.Bundles.Projected := #[])
     (planningCost : Option (List TransportSlice → Nat × Nat) := none) (agreement := false)
-    (scope : Option (Std.HashSet Synapses.File) := none) : Option
+    (scope : Option (Std.HashSet Synapses.File) := none)
+    (layouts : ObservationLayouts := {}) : Option
       {slices : List TransportSlice //
         (cost slices).1 ≤ ceiling.1 ∧ (cost slices).2 ≤ ceiling.2 ∧
         ∃ suffix, slices = mandatory ++ suffix} := do
@@ -6071,7 +6141,7 @@ def fit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
       Synapses.CanonicalSource.Packet.wrapper ++ Synapses.CanonicalSource.Packet.footer ++ "\n" else ""
     let fixed := (allCost.1-dataCost.1+fixedData.1+sharedFrame.length,
       allCost.2-dataCost.2+fixedData.2+sharedFrame.utf8ByteSize)
-    let prepared := families.zipIdx.map fun (family,index) => prepare index family
+    let prepared := families.zipIdx.map fun (family,index) => prepare index family layouts
     let units := prepared.flatMap (·.1)
     let depth := max families.length (families.foldl (fun n family => max n (max family.windows.length family.references.length)) 0)
     let scale := (List.range depth).foldl (fun value rank => Nat.lcm value (61+rank)) 1
@@ -6106,7 +6176,8 @@ def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat
     (families : List Family) (mandatory : List TransportSlice := [])
     (bundles : Array Synapses.Bundles.Projected := #[])
     (planningCost : Option (List TransportSlice → Nat × Nat) := none) (agreement := false)
-    (scope : Option (Std.HashSet Synapses.File) := none) : Option
+    (scope : Option (Std.HashSet Synapses.File) := none)
+    (layouts : ObservationLayouts := {}) : Option
       {slices : List TransportSlice //
         (cost slices).1 ≤ ceiling.1 ∧ (cost slices).2 ≤ ceiling.2 ∧
         ∃ suffix, slices = mandatory ++ suffix} := do
@@ -6122,7 +6193,7 @@ def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat
       Synapses.CanonicalSource.Packet.wrapper ++ Synapses.CanonicalSource.Packet.footer ++ "\n" else ""
     let fixed := (allCost.1-dataCost.1+fixedData.1+sharedFrame.length,
       allCost.2-dataCost.2+fixedData.2+sharedFrame.utf8ByteSize)
-    let prepared := families.zipIdx.map fun (family,index) => prepare index family
+    let prepared := families.zipIdx.map fun (family,index) => prepare index family layouts
     let units := prepared.flatMap (·.1)
     let unitArray := units.toArray
     let depth := max families.length (families.foldl (fun n family => max n (max family.windows.length family.references.length)) 0)
@@ -6160,6 +6231,15 @@ def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat
 
 @[csimp] theorem fit_hoisted_compiled : @fit = @fitHoisted := by
   rfl
+
+theorem fit_layout_exact (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
+    (families : List Family) (mandatory : List TransportSlice)
+    (bundles : Array Synapses.Bundles.Projected)
+    (planningCost : Option (List TransportSlice → Nat × Nat)) (agreement : Bool)
+    (scope : Option (Std.HashSet Synapses.File)) (layouts : ObservationLayouts) :
+    fit ceiling cost families mandatory bundles planningCost agreement scope layouts =
+      fit ceiling cost families mandatory bundles planningCost agreement scope {} := by
+  rw [layouts.is_canonical]
 
 namespace RangeLocators
 
@@ -6354,7 +6434,8 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     (synapticBundles : Array Synapses.Bundles.Projected := #[])
     (canonicalRows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow) := {})
     (auditSelection : Bool := false) (agreement := false)
-    (scope : Option (Std.HashSet Synapses.File) := none) : Option Handoff :=
+    (scope : Option (Std.HashSet Synapses.File) := none)
+    (layouts : ObservationLayouts := {}) : Option Handoff :=
   let extraction := prepared.val
   let attach := fun selected : Selected => {
     selected with
@@ -6450,12 +6531,12 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
         if let some rows := canonicalRows[relationKey first.matched.edge.relation]? then
           let shared : Synapses.CanonicalSource.Delivery.Part := {rows}
           return ({slice with keys := [],text := "",context := none,shared := some shared},[])
-      let prepared := prepareContextualSlicePlan planningReceipts windows slice anchors
+      let prepared := prepareContextualSlicePlan planningReceipts windows slice anchors layouts
       let render := fun amount => (prepared.eval amount).map fun slice => {slice with anchors}
       let levels := ownerContextLevels first.matched.edge windows anchors share allowance
       let plan ← contextSlicePlan (levels.filterMap render)
       if referenced.isEmpty then pure plan else do
-        let extra := (prepareContextualSlicePlan planningReceipts referenced slice).eval
+        let extra := (prepareContextualSlicePlan planningReceipts referenced slice [] layouts).eval
         let demand := ownerContextDemand first.matched.edge referenced
         let offers := contextAllowanceLevels demand
           (ownerContextAllowances first.matched.edge referenced share allowance) |>.filterMap extra
@@ -6480,12 +6561,12 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
             owner := some source.owner.relation,keys := [],text := "",shared := some shared
             members := [],visibleKeys := []}
           return (source.owner.relation,(slice,[]))
-      let prepared := prepareContextualSupportPlan planningReceipts windows source anchors
+      let prepared := prepareContextualSupportPlan planningReceipts windows source anchors layouts
       let render := fun amount => (prepared.eval amount).map fun slice => {slice with anchors}
       let levels := ownerContextLevels source.owner windows anchors share allowance
       let plan ← contextSlicePlan (levels.filterMap render)
       let plan := if referenced.isEmpty then plan else
-        let extra := (prepareContextualSupportPlan planningReceipts referenced source).eval
+        let extra := (prepareContextualSupportPlan planningReceipts referenced source [] layouts).eval
         let demand := ownerContextDemand source.owner referenced
         let offers := contextAllowanceLevels demand
           (ownerContextAllowances source.owner referenced share allowance) |>.filterMap extra
@@ -6636,7 +6717,8 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
       else none
     let fittedSlices := if meaningSelected && !enforce then
       (contrastSlices.orElse fun _ =>
-        (SharedRangeAdapter.fit (budget,byteBudget.getD (budget*4)) (packetCostWith true) families mandatory synapticBundles (some packetCost) agreement scope).map Subtype.val).getD []
+        (SharedRangeAdapter.fit (budget,byteBudget.getD (budget*4)) (packetCostWith true) families mandatory
+          synapticBundles (some packetCost) agreement scope layouts).map Subtype.val).getD []
       else if meaningSelected then
       -- Fund the current original-data contexts and the selected interpretation.
       -- Other source-graph owners still compete within the same packet; native
@@ -9328,6 +9410,9 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     else pure none
   let auditSelection := (← IO.getEnv "EGGSHELL_WINDOW_EVIDENCE_AUDIT") == some "1"
   let agreement := mode == some "1" || scope.any (fun files => !files.isEmpty)
+  let layouts := if recommendation && !enforce && (← IO.getEnv "EGGSHELL_SHARED_RENDER_LAYOUT") == some "1" then
+    ObservationLayouts.forOwners (discovery.hits.map (·.edge) ++ focusDomain.map (·.owner))
+    else {}
   let render := fun chars byteBudget => renderAutomatic staged chars current delivered enforce stagedVisible discovery
     ⟨extraction, rfl⟩
     (provenance := provenance) (refreshSources := refreshSources)
@@ -9355,6 +9440,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (auditSelection := auditSelection)
     (agreement := agreement)
     (scope := scope)
+    (layouts := layouts)
   let answers := (synapticRoots nominationRanking nominatedOwners).map fun (owner,_) => relationKey owner
   let advisoryOnly := recommendation && evidence.isNone && !enforce &&
     selected.all (fun item => item.applicability != .completed)
