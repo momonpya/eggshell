@@ -1,0 +1,350 @@
+{
+  "adopted": false,
+  "runtimeSha256": "f1f6b2892caaf4e8732a8a296d134f3833464f387f1ea45db7f87aefbba44e32",
+  "answeringModelCalls": 0,
+  "synthetic": {
+    "overlappingSourcePublications": 2,
+    "lexicalAppendDelta": {
+      "added": 1,
+      "batches": 1,
+      "examinedOwners": 1,
+      "hydrated": 1,
+      "mode": "publication-delta",
+      "removed": 0,
+      "stamp": {
+        "authority": "2c2f833ee9b519da3c5d3e1e01000ac858c813f4856f3bd1e8630ba0ba32ff14",
+        "candidates": 9,
+        "contract": "57bae5510fe6c8b8ebf5f2e92889016f81e0f1211cf449f6bd116b39729cca0b",
+        "database": "2f09a88941e0cdfe8d3958b897816ed419c181c66d011eddb2091f247885b80c",
+        "roots": 9
+      }
+    },
+    "lexicalReplaceDelta": {
+      "added": 1,
+      "batches": 2,
+      "examinedOwners": 2,
+      "hydrated": 1,
+      "mode": "publication-delta",
+      "removed": 1,
+      "stamp": {
+        "authority": "2c2f833ee9b519da3c5d3e1e01000ac858c813f4856f3bd1e8630ba0ba32ff14",
+        "candidates": 9,
+        "contract": "57bae5510fe6c8b8ebf5f2e92889016f81e0f1211cf449f6bd116b39729cca0b",
+        "database": "2f09a88941e0cdfe8d3958b897816ed419c181c66d011eddb2091f247885b80c",
+        "roots": 10
+      }
+    },
+    "windowAppendDelta": {
+      "added": 2,
+      "changedOwners": 1,
+      "elapsedMs": 5,
+      "mode": "publication-delta",
+      "occurrences": 18,
+      "removed": 0,
+      "writtenBytes": 1987
+    },
+    "canonicalPrefixVerified": true,
+    "interruptedLexicalCommitRetainedWorkspace": true,
+    "activeReadersRetained": true,
+    "oldRingCollisionCannotDisplaceNewer": true,
+    "namedViews": 64,
+    "viewCapacity": 64,
+    "elapsedMs": 798
+  },
+  "llvmOriginalScan": {
+    "sourceRevision": 147,
+    "sourceRoot": "902f6bc27dd6beeae0a28a94d5d39d4a10e3dda61326fb044d1c2786542e9f55",
+    "historicalRevision": 146,
+    "historicalRoot": "7dba34955527fd2cf0473ded8147843cd974ee44d75964d89e04649383f65896",
+    "verifiedPublicationsBetween": 1,
+    "first": {
+      "stamp": {
+        "roots": 403,
+        "database": "ccf95d122efbf654cb1c5cc90e8e5951c5ecd05115c4c492f3908c3217e4172f",
+        "contract": "57bae5510fe6c8b8ebf5f2e92889016f81e0f1211cf449f6bd116b39729cca0b",
+        "candidates": 144,
+        "authority": "c2355cd6e7a097c77c78141e042616c1644efee4d757c6f5b87178a9e1ad6271"
+      },
+      "removed": 0,
+      "mode": "full-source",
+      "hydrated": 144,
+      "examinedOwners": 144,
+      "batches": 5,
+      "added": 144
+    },
+    "catchup": {
+      "stamp": {
+        "roots": 404,
+        "database": "ccf95d122efbf654cb1c5cc90e8e5951c5ecd05115c4c492f3908c3217e4172f",
+        "contract": "57bae5510fe6c8b8ebf5f2e92889016f81e0f1211cf449f6bd116b39729cca0b",
+        "candidates": 144,
+        "authority": "c2355cd6e7a097c77c78141e042616c1644efee4d757c6f5b87178a9e1ad6271"
+      },
+      "removed": 0,
+      "mode": "publication-delta",
+      "hydrated": 0,
+      "examinedOwners": 1,
+      "batches": 0,
+      "added": 0
+    },
+    "windowFirst": {
+      "writtenBytes": 283359,
+      "removed": 0,
+      "occurrences": 3271,
+      "mode": "full-source",
+      "elapsedMs": 62,
+      "changedOwners": 144,
+      "added": 3271
+    },
+    "windowCatchup": {
+      "writtenBytes": 13410,
+      "removed": 0,
+      "occurrences": 3271,
+      "mode": "publication-delta",
+      "elapsedMs": 7,
+      "changedOwners": 1,
+      "added": 0
+    },
+    "bothSourceRootsReadableAfterCatchup": true,
+    "lexicalFullScanProbesPerSource": 12,
+    "windowOwnerFullCensus": true,
+    "originalDataSha256": "6653c0c138271d7ac5ccde4b9af54b0dad34ca4b783a8f0ddfb2f57eb159198e",
+    "originalBytesUnchanged": true,
+    "elapsedMs": 26655
+  },
+  "guards": {
+    "synthetic": {
+      "peakKiB": 91552,
+      "maxPressure": 1,
+      "reason": "",
+      "code": 0,
+      "signal": null
+    },
+    "reopen": {
+      "peakKiB": 3744,
+      "maxPressure": 1,
+      "reason": "",
+      "code": 0,
+      "signal": null
+    },
+    "llvm": {
+      "peakKiB": 169056,
+      "maxPressure": 1,
+      "reason": "",
+      "code": 0,
+      "signal": null
+    }
+  },
+  "firstNativeAttempt": {
+    "entryRevision": 145,
+    "sourceReached": 146,
+    "cutoffKiB": 4358524,
+    "guard": {
+      "peakKiB": 4513520,
+      "maxPressure": 1,
+      "reason": "RSS or macOS pressure",
+      "code": null,
+      "signal": "SIGTERM"
+    }
+  },
+  "secondNativeAttempt": {
+    "entryRevision": 145,
+    "sourceReached": 146,
+    "cutoffKiB": 4608000,
+    "guard": {
+      "peakKiB": 4698064,
+      "maxPressure": 1,
+      "reason": "RSS or macOS pressure",
+      "code": null,
+      "signal": "SIGTERM"
+    },
+    "stackAtPeak": {
+      "trial": {
+        "n": 1,
+        "rssKiB": 53520
+      },
+      "manager": {
+        "n": 10,
+        "rssKiB": 555632
+      },
+      "worker-search": {
+        "n": 10,
+        "rssKiB": 1200736
+      },
+      "codex-numerical-daemon": {
+        "n": 1,
+        "rssKiB": 144272
+      },
+      "numerical-kernel": {
+        "n": 2,
+        "rssKiB": 1144384
+      },
+      "worker-save": {
+        "n": 1,
+        "rssKiB": 49312
+      },
+      "worker-index": {
+        "n": 1,
+        "rssKiB": 633952
+      },
+      "other": {
+        "n": 9,
+        "rssKiB": 20800
+      },
+      "supervisor": {
+        "n": 9,
+        "rssKiB": 418688
+      },
+      "ingress": {
+        "n": 9,
+        "rssKiB": 423664
+      },
+      "codex-publication-daemon": {
+        "n": 1,
+        "rssKiB": 53104
+      }
+    },
+    "bootstrapWarmMs": 34118
+  },
+  "isolatedSourcePreparation": [
+    {
+      "elapsedMs": 9409,
+      "phase": "synapse-build",
+      "result": {
+        "answers": 0,
+        "candidates": 144,
+        "consumptionRebuilt": true,
+        "elapsedMs": 9401,
+        "facts": 16917,
+        "hydrated": 1,
+        "mode": "incremental",
+        "provenanceIgnored": 0,
+        "provenanceOriginals": 140,
+        "unsupported": 0
+      },
+      "revision": 146,
+      "peakKiB": 105952
+    },
+    {
+      "elapsedMs": 35,
+      "phase": "synapse-journal",
+      "result": {
+        "ambiguousNativeUses": 0,
+        "complete": true,
+        "consumed": 0,
+        "pending": 0,
+        "turns": 1,
+        "unknown": 0,
+        "usage": 0
+      },
+      "revision": 146,
+      "peakKiB": 46256
+    },
+    {
+      "elapsedMs": 74,
+      "phase": "operations",
+      "result": {
+        "elapsedMs": 73,
+        "mode": "publication-delta",
+        "ownersExamined": 1,
+        "pendingOwners": 0
+      },
+      "revision": 146,
+      "peakKiB": 46224
+    },
+    {
+      "elapsedMs": 207,
+      "phase": "canonical",
+      "result": {
+        "changedOwners": 1,
+        "elapsedMs": 205,
+        "hydrated": 1,
+        "mode": "publication-delta"
+      },
+      "revision": 146,
+      "peakKiB": 76080
+    },
+    {
+      "elapsedMs": 17,
+      "phase": "window-owners",
+      "result": {
+        "added": 1,
+        "changedOwners": 3,
+        "elapsedMs": 16,
+        "mode": "publication-delta",
+        "occurrences": 3271,
+        "removed": 0,
+        "writtenBytes": 18792
+      },
+      "revision": 146,
+      "peakKiB": 45408
+    },
+    {
+      "elapsedMs": 61,
+      "phase": "lexical",
+      "result": {
+        "added": 1,
+        "batches": 1,
+        "examinedOwners": 3,
+        "hydrated": 1,
+        "mode": "publication-delta",
+        "removed": 0
+      },
+      "revision": 146,
+      "peakKiB": 45168
+    }
+  ],
+  "durableSourceRecovery": {
+    "revision": 146,
+    "scope": "publication-delta",
+    "changedOwners": 1,
+    "elapsedMs": 1434,
+    "requested": 2,
+    "partition": {
+      "addedKeys": 1,
+      "assignmentMs": 9,
+      "cells": 128,
+      "changedOwners": 3,
+      "elapsedMs": 66,
+      "mode": "publication-delta",
+      "peakSampleRows": 0,
+      "points": 3271,
+      "projectionRows": 1,
+      "readMs": 57,
+      "removedKeys": 0,
+      "retainedMetadataProbes": 274,
+      "touchedCells": 1,
+      "trainingMs": 0,
+      "writtenBytes": 26804
+    },
+    "guard": {
+      "peakKiB": 1261792,
+      "maxPressure": 1,
+      "reason": "",
+      "code": 0,
+      "signal": null
+    }
+  },
+  "readOnlyRecoveryHook": {
+    "revision": 146,
+    "fileFingerprint": "436b8c5cd0321fdfeb92db6ed3cc23f32f39eb3415b13bbcbd545339a5644e5a",
+    "owner": "v1788319411847681972",
+    "work": "v16667665670951146455",
+    "verifiedLines": [
+      2,
+      3
+    ],
+    "bodySha256": "88864b1e4e6fe171acc160df23cd5e9cde2d6a362cd95d4ef366b7355fd09935",
+    "bodyReceiptMatches": true,
+    "elapsedMs": 11892,
+    "semantic": "completed",
+    "warmRequests": 0,
+    "guard": {
+      "peakKiB": 1510096,
+      "maxPressure": 1,
+      "reason": "",
+      "code": 0,
+      "signal": null
+    }
+  }
+}

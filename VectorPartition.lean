@@ -290,8 +290,7 @@ structure Ready where
   snapshot : PageMap.Snapshot
   header : Header
 
-def load? (path : System.FilePath) : IO (Option Ready) := do
-  let some snapshot ← PageMap.open? path | return none
+def at? (snapshot : PageMap.Snapshot) : IO (Option Ready) := do
   unless snapshot.head.authority == authority do throw (IO.userError "foreign partition authority")
   let some raw ← snapshot.get "ready" | return none
   unless raw.size ≤ 65536 do throw (IO.userError "oversized partition header")
@@ -302,6 +301,10 @@ def load? (path : System.FilePath) : IO (Option Ready) := do
       snapshot.head.root.any (·.rows == header.nodes+header.cells+header.slots+1) do
     throw (IO.userError "partition publication does not cover its header")
   return some ⟨snapshot,header⟩
+
+def load? (path : System.FilePath) : IO (Option Ready) := do
+  let some snapshot ← PageMap.open? path | return none
+  at? snapshot
 
 def open? (path : System.FilePath) (basis : Basis) : IO (Option Ready) := do
   let some ready ← load? path | return none

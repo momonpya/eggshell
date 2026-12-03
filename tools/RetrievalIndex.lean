@@ -3,6 +3,7 @@ module
 public import Eggshell.Persistence
 public import Eggshell.DB.Sidecar
 public import Eggshell.Receipt
+public import Eggshell.PreparedRoot
 public import tools.RetrievalGrams
 
 @[expose] public section
@@ -16,7 +17,7 @@ def contract : String := Sha256.hex (
   (include_str "RetrievalCategories.lean").toUTF8 ++
   (include_str "../Eggshell/SearchUnicode.lean").toUTF8 ++
   (include_str "../Eggshell/SearchRank.lean").toUTF8 ++
-  (include_str "RetrievalIndex.lean").toUTF8)
+  (include_str "RetrievalIndex.lean").toUTF8 ++ PreparedRoot.implementation.toUTF8)
 
 /-- Source roots are append ordinals; candidate deletion changes population.
 Both remain stable across derived query/matcher memo publications. -/
@@ -54,9 +55,10 @@ def openAt? (source : Snapshot) (storage : DB.Sidecar.Storage) :
     IO (Option (Reader source)) := do
   let expected ← stamp source
   try
-    let index ← DB.PageMap.pin (← path source storage)
-    unless index.head.authority == authority source &&
-        (← readStamp index) == some expected &&
+    let workspace ← DB.PageMap.pin (← path source storage)
+    unless workspace.head.authority == authority source do return none
+    let some index ← PreparedRoot.select? source workspace | return none
+    unless (← readStamp index) == some expected &&
         (← getNat index.get "documents") == expected.candidates do return none
     return some ⟨index, expected, storage⟩
   catch _ => pure none
@@ -171,66 +173,109 @@ structure Result where
   removed : Nat := 0
   hydrated : Nat := 0
   batches : Nat := 0
+  mode : String := "warm"
+  examinedOwners : Nat := 0
   deriving ToJson
 
+def readBasis (index : Snapshot) : IO (Option DB.PageMap.Head) := do
+  let some bytes ← index.get "basis" | return none
+  unless bytes.size ≤ 16384 do throw (IO.userError "oversized lexical basis")
+  let some text := String.fromUTF8? bytes | throw (IO.userError "invalid lexical basis encoding")
+  some <$> IO.ofExcept (Json.parse text >>= fromJson?)
+
+def documentOrdinals (source : Snapshot) (documents : List SearchDocument) :
+    IO (List (SearchDocument × Nat)) :=
+  documents.mapM fun document => do
+    pure (document, ← getNat source.get (key "member" document.owner))
+
+structure EditPlan where
+  removed : List (Nat × Nat)
+  added : List (SearchDocument × Nat)
+  live : Std.HashMap Nat Nat
+  fullScan : Bool
+  examinedOwners : Nat
+
+def edits (before : List (Nat × Nat)) (after : List (SearchDocument × Nat))
+    (fullScan : Bool) (examinedOwners : Nat) : EditPlan :=
+  let live := Std.HashMap.ofList (after.map fun (document, ordinal) => (document.owner, ordinal))
+  let known := Std.HashMap.ofList before
+  ⟨before.filter (fun (owner, ordinal) => live[owner]? != some ordinal),
+    after.filter (fun (document, ordinal) => known[document.owner]? != some ordinal),
+    live,fullScan,examinedOwners⟩
+
+/-- An authenticated source delta localizes changes to these owners. The
+completed workspace supplies the old population and reverse postings. -/
+def deltaEdits (source initial : Snapshot) (expected : Stamp) : IO (Option EditPlan) := do
+  let some stampBefore ← readStamp initial | return none
+  let some basis ← readBasis initial | return none
+  let some delta ← SourceDelta.read? source basis | return none
+  let some history ← DB.PageMap.HistoryReader.make? source basis | return none
+  let before := history.snapshot
+  unless (← stamp before) == stampBefore &&
+      (← getNat initial.get "documents") == stampBefore.candidates do return none
+  let old ← documentOrdinals before (← SourceDelta.documents before delta.owners)
+  let fresh ← documentOrdinals source (← SourceDelta.documents source delta.owners)
+  let oldOrdinals := old.map fun (document, ordinal) => (document.owner, ordinal)
+  let known := Std.HashMap.ofList oldOrdinals
+  for owner in delta.owners do
+    let recorded ← initial.get (key "owner" owner)
+    let actual ← IO.ofExcept <| recorded.mapM (fun bytes => payloadSize (some bytes))
+    unless actual == known[owner]? do return none
+  let plan := edits oldOrdinals fresh false delta.owners.length
+  unless stampBefore.candidates + plan.added.length ==
+      expected.candidates + plan.removed.length do return none
+  return some plan
+
 /-- Explicit maintenance only. Read hooks never create or repair an index.
-Removing readiness precedes every delta, so a crash cannot certify a partial
-tree. Pinned older readers retain their complete immutable page root. -/
+Page batches bound the writer's pending edits; a single durable head covers
+all postings and readiness. The previous completed view remains readable. -/
 def warm (source : Snapshot) (storage : DB.Sidecar.Storage) : IO Result := do
   let expected ← stamp source
   if expected.candidates == 0 then return {stamp := expected}
   if let some known ← openFor? source storage then
     return {stamp := known.expected}
   DB.Sidecar.withIndexClaim (DB.Sidecar.Owner.ofSnapshot source) (fun sidecar => do
-    let current ← (DB.Sidecar.Owner.ofSnapshot source).pin
-    unless (← stamp current) == expected do throw (IO.userError "source changed before lexical warm")
+    PreparedRoot.requireSource source
     let folder ← DB.Sidecar.childDirectory sidecar.directory "lexical"
     let folder ← DB.Sidecar.childDirectory folder contract
     let target := folder / "tree"
     let initial ← if ← target.pathExists then DB.PageMap.pin target
       else DB.PageMap.create target (authority source)
     unless initial.head.authority == authority source do throw (IO.userError "foreign lexical index")
-    let documents ← searchDocuments source
-    let wanted ← documents.mapM fun document => do
-      pure (document, ← getNat source.get (key "member" document.owner))
-    let live := Std.HashMap.ofList (wanted.map fun (document, ordinal) => (document.owner, ordinal))
-    let previous ← directory initial "owner"
-    let known := Std.HashMap.ofList previous
-    let removed := previous.filter fun (owner, ordinal) => live[owner]? != some ordinal
-    let added := wanted.filter fun (document, ordinal) => known[document.owner]? != some ordinal
-    let _ ← DB.PageMap.withWriter initial fun writer => writer.put "ready" none
-    let mut index ← DB.PageMap.pin target
-    let mut batches := 0
-    let mut hydrated := 0
-    let mut remainingRemoved := removed
-    while !remainingRemoved.isEmpty do
-      let batch := remainingRemoved.take 32
-      let _ ← DB.PageMap.withWriter index fun writer =>
-        for (owner, ordinal) in batch do retract writer owner ordinal
-      remainingRemoved := remainingRemoved.drop 32
-      index ← DB.PageMap.pin target
-      batches := batches + 1
-    let mut remainingAdded := added
-    while !remainingAdded.isEmpty do
-      let batch := remainingAdded.take 32
-      let (read, _, _) ← DB.PageMap.withWriter index fun writer => do
-        let mut read := 0
-        for (document, ordinal) in batch do
-          if ← add writer source document ordinal then read := read + 1
-        pure read
-      hydrated := hydrated + read
-      remainingAdded := remainingAdded.drop 32
-      index ← DB.PageMap.pin target
-      batches := batches + 1
-    let current ← (DB.Sidecar.Owner.ofSnapshot source).pin
-    unless (← stamp current) == expected do throw (IO.userError "source changed during lexical warm")
-    let observed ← directory index "owner"
-    unless observed.length == expected.candidates &&
-        observed.all (fun (owner, ordinal) => live[owner]? == some ordinal) do
-      throw (IO.userError "lexical index does not cover the complete source catalogue")
-    let _ ← DB.PageMap.withWriter index fun writer => do
+    if (← readBasis initial) == some source.head && (← readStamp initial) == some expected &&
+        (← getNat initial.get "documents") == expected.candidates then
+      PreparedRoot.publish source initial
+      return {stamp := expected}
+    let plan ← match ← deltaEdits source initial expected with
+      | some plan => pure plan
+      | none => do
+        let wanted ← documentOrdinals source (← searchDocuments source)
+        let previous ← directory initial "owner"
+        pure (edits previous wanted true wanted.length)
+    let (hydrated,completed,_) ← DB.PageMap.withWriter initial fun writer => do
+      for ((owner, ordinal), position) in plan.removed.zipIdx do
+        retract writer owner ordinal
+        if position % 32 == 31 then writer.flush
+      let mut hydrated := 0
+      for ((document, ordinal), position) in plan.added.zipIdx do
+        if ← add writer source document ordinal then hydrated := hydrated + 1
+        if position % 32 == 31 then writer.flush
+      if plan.fullScan then
+        writer.flush
+        let staged ← writer.snapshot
+        let observed ← directory {staged with head := {staged.head with root := ← writer.root.get}} "owner"
+        unless observed.length == expected.candidates &&
+            observed.all (fun (owner, ordinal) => plan.live[owner]? == some ordinal) do
+          throw (IO.userError "lexical index does not cover the complete source catalogue")
       putNat writer "documents" expected.candidates
+      writer.put "basis" (some (toJson source.head).compress.toUTF8)
       writer.put "ready" (some (toJson expected).compress.toUTF8)
-    pure {stamp := expected, added := added.length, removed := removed.length, hydrated, batches}) storage
+      return hydrated
+    PreparedRoot.publish source {initial with head := completed}
+    let batches := (plan.removed.length+31)/32 + (plan.added.length+31)/32
+    let mode := if plan.fullScan then "full-source" else "publication-delta"
+    return {
+      stamp := expected, added := plan.added.length, removed := plan.removed.length,
+      hydrated, batches, mode, examinedOwners := plan.examinedOwners }) storage
 
 end Eggshell.RetrievalResearch.Index

@@ -1,6 +1,7 @@
 module
 public import Eggshell.CanonicalSourceBlocks
 public import Eggshell.SourceNameIndex
+public import Eggshell.PreparedRoot
 @[expose] public section
 
 namespace Eggshell.Synapses.CanonicalSource.Cache
@@ -116,9 +117,7 @@ def refresh (source : PageMap.Snapshot) (storage : Sidecar.Storage) : IO Result 
   let payloadHash := Sha256.hex bytes
   let delta := do return ((← previous).blocks,(← rebased).changedFiles)
   let metadata ← Sidecar.withIndexClaim (Sidecar.Owner.ofSnapshot source) (fun sidecar => do
-    let current ← (Sidecar.Owner.ofSnapshot source).pin
-    unless ← Index.sameSources current source.head 4096 do
-      throw (IO.userError "original source changed during canonical preparation")
+    PreparedRoot.requireSource source
     let path ← Sidecar.childDirectory sidecar.directory "canonical-source"
     if let some previous ← try manifest? path catch _ => pure none then
       unless previous.source.identity == source.head.identity && previous.source.authority == source.head.authority do

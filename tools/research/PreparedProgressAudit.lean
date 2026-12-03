@@ -2,7 +2,7 @@ import tools.RetrievalIndex
 import PartitionBuild
 import Eggshell.PreparationDebt
 import Eggshell.WindowOwners
-import Eggshell.ContractAudit
+import Eggshell.CanonicalSourceCache
 
 open Lean Eggshell DB Persistence.Store
 
@@ -82,6 +82,10 @@ private def scenario (root : System.FilePath) : IO Json := do
   let firstMatrix ← vectors matrixRoot first
   let second ← publish first [outcome 8]
   let secondMatrix ← vectors matrixRoot second
+  let canonicalFirst ← Synapses.CanonicalSource.Cache.refresh first .user
+  check (canonicalFirst.metadata.source == first.head &&
+      (← Synapses.CanonicalSource.Cache.open? second .user).isNone)
+    "canonical preparation did not publish the pinned source precisely"
   let _ ← WindowOwners.refresh first .user
   windows first
   check ((← WindowOwners.open? second .user).isNone) "old window-owner completion certified later records"
@@ -93,8 +97,15 @@ private def scenario (root : System.FilePath) : IO Json := do
   let oldPartition ← numeric matrixRoot first firstMatrix
   check ((← PartitionBuild.open? matrixRoot "fixture" "fixture-encoder" second secondMatrix).isNone)
     "old numeric completion certified later records"
-  let _ ← RetrievalResearch.Index.warm second .user
-  let _ ← WindowOwners.refresh second .user
+  let lexicalDelta ← RetrievalResearch.Index.warm second .user
+  check (lexicalDelta.mode == "publication-delta" && lexicalDelta.examinedOwners == 1 &&
+    lexicalDelta.added == 1 && lexicalDelta.removed == 0) "lexical append reopened unchanged owners"
+  let windowDelta ← WindowOwners.refresh second .user
+  check (windowDelta.mode == "publication-delta" && windowDelta.changedOwners == 1)
+    "window preparation reopened unchanged owners"
+  let canonicalSecond ← Synapses.CanonicalSource.Cache.refresh second .user
+  check (canonicalSecond.mode == "publication-delta" && canonicalSecond.metadata.source == second.head)
+    "canonical preparation failed to catch up incrementally"
   windows first
   windows second
   lexical second
@@ -105,12 +116,28 @@ private def scenario (root : System.FilePath) : IO Json := do
   check (retained.snapshot.head == oldPartition.snapshot.head) "older partition root was overwritten"
   let probe := (RetrievalResearch.tokens "kernelsignal0").head!
   check ((← oldReader.posting probe).2 == 1) "active lexical reader changed after publication"
-  let third ← publish second [outcome 9]
+  let lexicalWorkspace ← PageMap.pin (← RetrievalResearch.Index.path second .user)
+  check (← rejected (PageMap.withWriter lexicalWorkspace fun writer => do
+    writer.put "ready" none
+    writer.flush
+    throw (IO.userError "interrupted lexical publication") : IO (Unit × PageMap.Head × Nat)))
+    "lexical failure fixture unexpectedly committed"
+  check ((← PageMap.pin lexicalWorkspace.directory).head == lexicalWorkspace.head)
+    "interrupted lexical write invalidated the completed workspace"
+  let some retired := (← searchDocuments second).head? |
+    throw (IO.userError "no original for retraction")
+  let third ← publish second [outcome 9] [retired.owner]
   let thirdMatrix ← vectors matrixRoot third
   let fourth ← publish third [outcome 10]
   let fourthMatrix ← vectors matrixRoot fourth
   let incremental ← PartitionBuild.prepare matrixRoot "fixture" "fixture-encoder" third thirdMatrix
   let _ ← numeric matrixRoot third thirdMatrix
+  let retracted ← RetrievalResearch.Index.warm third .user
+  check (retracted.mode == "publication-delta" && retracted.examinedOwners == 2 &&
+    retracted.added == 1 && retracted.removed == 1)
+    "lexical replacement did not process exactly the added and retracted owners"
+  lexical third
+  lexical second
   check (incremental.mode == "publication-delta" &&
     (← PartitionBuild.open? matrixRoot "fixture" "fixture-encoder" fourth fourthMatrix).isNone)
     "in-flight incremental completion failed or consumed later debt"
@@ -173,18 +200,25 @@ private def scenario (root : System.FilePath) : IO Json := do
   let some complete ← PageMap.HistoryReader.make? workspace valid.index |
     throw (IO.userError "completed later lexical root is unavailable")
   let mut tail := later
+  let mut collision := later.head
   for i in [:PreparedRoot.capacity+5] do
     let _ ← PageMap.withWriter tail fun writer => do
       writer.put s!"memo:fixture-{i}" (some "neutral".toUTF8)
       writeChange writer {added := [],removed := [],unionsChanged := false}
     tail ← PageMap.pin tail.directory
     PreparedRoot.publish tail complete.snapshot
+    if i+1 == PreparedRoot.capacity then collision := tail.head
+  PreparedRoot.publish later complete.snapshot
   let catalogue ← PageMap.pin catalogue.directory
   let rows ← catalogue.foldRange ⟨"view:","view;"⟩ (fun count (_,value) => pure (count+if value.isSome then 1 else 0)) 0
   check (rows ≤ PreparedRoot.capacity &&
-    catalogue.head.root.all (·.rows ≤ PreparedRoot.capacity+1))
+    catalogue.head.root.all (fun ref : PageMap.Ref => ref.rows ≤ PreparedRoot.capacity+1))
     "prepared lookup metadata grew without its configured bound"
   lexical tail
+  let retainedCollision ← PreparedRoot.read? catalogue (PreparedRoot.key later.head)
+  check (PreparedRoot.key later.head == PreparedRoot.key collision &&
+    retainedCollision.any (·.source == collision))
+    "an old completion may displace a newer named view"
   let liveRoot := root / "live"
   FileSystem.privateDirectory liveRoot
   let liveBase ← PageMap.create (liveRoot / "source.egg") "continuous-source-fixture"
@@ -211,6 +245,10 @@ private def scenario (root : System.FilePath) : IO Json := do
   return Json.mkObj [
     ("lexicalMatchesFullScan",toJson true),("numericMatchesFullCensus",toJson true),
     ("olderSourceAndMatrixCompletion",toJson true),("activeReadersRetained",toJson true),
+    ("lexicalAppendDelta",toJson lexicalDelta),("lexicalReplaceDelta",toJson retracted),
+    ("windowAppendDelta",toJson windowDelta),
+    ("canonicalPrefixVerified",toJson true),("oldRingCollisionCannotDisplaceNewer",toJson true),
+    ("interruptedLexicalCommitRetainedWorkspace",toJson true),
     ("laterSourcesRemainUnprepared",toJson true),("newRepairDebtRetained",toJson true),
     ("outOfOrderLexicalLatestRetained",toJson true),("foreignAuthorityRejected",toJson true),
     ("outOfOrderNumericReadyRetained",toJson true),("windowOwnersMatchFullDirectory",toJson true),

@@ -17,6 +17,14 @@ structure View where
 
 def capacity : Nat := 64
 def key (source : PageMap.Head) : String := s!"view:{source.revision % capacity}"
+
+def mayReplace (candidate current : PageMap.Head) : Bool :=
+  decide (current.revision ≤ candidate.revision)
+
+theorem retained_slot_never_moves_backward (candidate current : PageMap.Head)
+    (replace : mayReplace candidate current = true) :
+    current.revision ≤ candidate.revision := of_decide_eq_true replace
+
 def path (index : PageMap.Snapshot) := index.directory / "prepared"
 def authority (source index : PageMap.Head) : String :=
   "eggshell.prepared-root:" ++ Sha256.hex (toJson
@@ -30,6 +38,14 @@ def decode (raw : ByteArray) : IO View := do
 def read? (catalogue : PageMap.Snapshot) (name : String) : IO (Option View) := do
   let some raw ← catalogue.get name | return none
   some <$> decode raw
+
+/-- The source can advance while a component prepares its immutable input.
+Reject an unrelated or replaced authority before registering readiness. -/
+def requireSource (source : PageMap.Snapshot) : IO Unit := do
+  let latest ← (Sidecar.Owner.ofSnapshot source).pin
+  if latest.head == source.head then return
+  unless (← SourceDelta.read? latest source.head).isSome do
+    throw (IO.userError "prepared source does not belong to the current publication history")
 
 /-- A promotion carries checked publication ancestry. Revision numbers alone
 never authorize replacing the current ready view. -/
@@ -71,9 +87,7 @@ Only an exact component root is recorded; no live-head equality is required.
 The catalogue has at most 64 named views plus its latest view. Active readers
 own their opened snapshot independently of this bounded lookup directory. -/
 def publish (source index : PageMap.Snapshot) : IO Unit := do
-  let current ← (Sidecar.Owner.ofSnapshot source).pin
-  unless current.head.authority == source.head.authority do
-    throw (IO.userError "prepared source authority changed")
+  requireSource source
   let directory := path index
   let catalogue ← match ← PageMap.open? directory with
     | some value => pure value
@@ -82,13 +96,15 @@ def publish (source index : PageMap.Snapshot) : IO Unit := do
     throw (IO.userError "foreign prepared-root writer")
   let view : View := ⟨source.head,index.head⟩
   let name := key source.head
-  if (← read? catalogue name) == some view then return
+  let previousSlot ← read? catalogue name
+  if previousSlot == some view then return
   let latest ← read? catalogue "latest"
   let promote ← match latest with
     | none => pure true
     | some previous => do pure (← promotion? source previous.source).isSome
   let _ ← PageMap.withWriter catalogue fun writer => do
-    writer.put name (some (toJson view).compress.toUTF8)
+    unless previousSlot.any (fun prior => !mayReplace source.head prior.source) do
+      writer.put name (some (toJson view).compress.toUTF8)
     if promote then writer.put "latest" (some (toJson view).compress.toUTF8)
   pure ()
 

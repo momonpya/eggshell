@@ -5,6 +5,7 @@ public import ProjectionRetention
 public import SourceCatalogue
 public import BoundedSample
 public import Eggshell.SourceDelta
+public import Eggshell.PreparedRoot
 
 @[expose] public section
 namespace Eggshell.PartitionBuild
@@ -14,7 +15,8 @@ def check (value : Bool) (message : String) : IO Unit :=
   unless value do throw (IO.userError message)
 
 def implementation := Sha256.hex ((include_str "PartitionBuild.lean").toUTF8 ++
-  (include_str "SourceCatalogue.lean").toUTF8 ++ (include_str "BoundedSample.lean").toUTF8)
+  (include_str "SourceCatalogue.lean").toUTF8 ++ (include_str "BoundedSample.lean").toUTF8 ++
+  PreparedRoot.implementation.toUTF8)
 
 def contract (model encoder : String) := Sha256.hex (toJson
   [model,encoder,VectorPartition.implementation,ProjectionCursor.implementation,ProjectionRetention.implementation,implementation]).compress.toUTF8
@@ -31,7 +33,11 @@ def eligibility (source : PageMap.Snapshot) : IO String := do
 
 def open? (root : System.FilePath) (model encoder : String) (source : PageMap.Snapshot)
     (matrix : VectorMatrix.Ready) : IO (Option VectorPartition.Ready) := do
-  let some ready ← VectorPartition.load? (folder root model encoder) | return none
+  let some workspace ← PageMap.open? (folder root model encoder) | return none
+  unless workspace.head.authority == VectorPartition.authority do
+    throw (IO.userError "foreign partition authority")
+  let some snapshot ← PreparedRoot.select? source workspace | return none
+  let some ready ← VectorPartition.at? snapshot | return none
   unless ready.header.basis.matrix == matrix.snapshot.head &&
       ready.header.basis.width*8 == (← ProjectionCursor.width matrix) &&
       ready.header.basis.eligibility == (← eligibility source) &&
@@ -107,13 +113,11 @@ def rebuild (root : System.FilePath) (model encoder : String) (source : PageMap.
   let assignmentMs := (← IO.monoMsNow)-beginAssign
   let basis : VectorPartition.Basis := ⟨source.head,matrix.snapshot.head,
     ← eligibility source,eligible,input.rowBytes/8⟩
-  check ((← PageMap.pin source.directory).head == source.head &&
-    (← PageMap.pin matrix.snapshot.directory).head == matrix.snapshot.head)
-    "original basis changed during partition preparation"
   let path := folder root model encoder
   FileSystem.privateDirectory (root / "partition")
   let before ← PageMap.open? path
   let prepared ← VectorPartition.publish path basis geometry cells references
+  PreparedRoot.publish source prepared
   let some _ ← open? root model encoder source matrix |
     throw (IO.userError "partition unavailable after publication")
   return {
@@ -189,10 +193,7 @@ def incremental (root : System.FilePath) (model encoder : String) (source : Page
     eligibility := ← eligibility source
     rows := ← rows.get }
   let header : VectorPartition.Header := {before.header with basis,slots := ← slots.get}
-  check ((← PageMap.pin source.directory).head == source.head &&
-    (← PageMap.pin matrix.snapshot.directory).head == matrix.snapshot.head)
-    "original basis changed during incremental assignment"
-  let (_,_,written) ← PageMap.withWriter before.snapshot fun writer => do
+  let (_,published,written) ← PageMap.withWriter before.snapshot fun writer => do
     for edit in ← pending.get do
       writer.put (VectorPartition.postingKey edit.cell edit.key) (some (Wire.natural.encode edit.count).toByteArray)
     for (id,value) in (← cells.get).toList do
@@ -201,9 +202,7 @@ def incremental (root : System.FilePath) (model encoder : String) (source : Page
     writer.flush
     check ((← writer.root.get).any (·.rows == header.nodes+header.cells+header.slots+1))
       "incremental member coverage differs from its header"
-    check ((← PageMap.pin source.directory).head == source.head &&
-      (← PageMap.pin matrix.snapshot.directory).head == matrix.snapshot.head)
-      "original basis changed before incremental publication"
+  PreparedRoot.publish source {before.snapshot with head := published}
   let some _ ← open? root model encoder source matrix |
     throw (IO.userError "incremental assignment unavailable after publication")
   return some {
@@ -222,6 +221,7 @@ def prepare (root : System.FilePath) (model encoder : String) (source : PageMap.
       points := ready.header.basis.rows
       cells := ready.header.cells
       elapsedMs := (← IO.monoMsNow)-started}
+  PreparedRoot.requireSource source
   if let some previous ← VectorPartition.load? (folder root model encoder) then
     if let some result ← incremental root model encoder source matrix previous then return result
   rebuild root model encoder source matrix

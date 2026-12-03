@@ -2,6 +2,7 @@ module
 public import Eggshell.SourceDelta
 public import SourceCatalogue
 public import Eggshell.VectorMatrix
+public import Eggshell.PreparedRoot
 
 @[expose] public section
 namespace Eggshell.WindowOwners
@@ -49,7 +50,7 @@ def implementation : String := Sha256.hex (
   (include_str "WindowOwners.lean").toUTF8 ++
   (include_str "SourceDelta.lean").toUTF8 ++
   (include_str "GraphStore.lean").toUTF8 ++
-  (include_str "SearchRank.lean").toUTF8)
+  (include_str "SearchRank.lean").toUTF8 ++ PreparedRoot.implementation.toUTF8)
 
 def authority (database : String) := "eggshell.window-owners:" ++ database ++ ":" ++ implementation
 
@@ -66,8 +67,7 @@ structure Ready where
 def folder (source : Snapshot) (storage : Sidecar.Storage) : IO System.FilePath := do
   return (← Sidecar.locate source storage).indexes / "window-owners" / implementation
 
-def load? (source : Snapshot) (storage : Sidecar.Storage) : IO (Option Ready) := do
-  let some index ← PageMap.open? (← folder source storage) | return none
+def at? (source index : Snapshot) : IO (Option Ready) := do
   unless index.head.authority == authority source.head.identity do
     throw (IO.userError "foreign window-owner index authority")
   let some bytes ← index.get "manifest" | return none
@@ -80,11 +80,19 @@ def load? (source : Snapshot) (storage : Sidecar.Storage) : IO (Option Ready) :=
     throw (IO.userError "foreign window-owner source")
   return some ⟨index,manifest⟩
 
+def load? (source : Snapshot) (storage : Sidecar.Storage) : IO (Option Ready) := do
+  let some index ← PageMap.open? (← folder source storage) | return none
+  at? source index
+
 /-- A cold, divergent or changed source is unavailable, never a successful
 empty search. Neutral publications are checked against their real parent chain.
 No original candidate directory is opened by this foreground operation. -/
 def open? (source : Snapshot) (storage : Sidecar.Storage) : IO (Option Ready) := do
-  let some ready ← load? source storage | return none
+  let some workspace ← PageMap.open? (← folder source storage) | return none
+  unless workspace.head.authority == authority source.head.identity do
+    throw (IO.userError "foreign window-owner index authority")
+  let some index ← PreparedRoot.select? source workspace | return none
+  let some ready ← at? source index | return none
   unless ready.manifest.stamp == (← SourceCatalogue.stamp source) do return none
   if ready.manifest.source != source.head then
     let some delta ← SourceDelta.read? source ready.manifest.source | return none
@@ -226,11 +234,13 @@ directory. Data and coverage basis switch in one atomic PageMap head. -/
 def refresh (source : Snapshot) (storage : Sidecar.Storage) : IO Result := do
   let started ← IO.monoMsNow
   Sidecar.withIndexClaim (Sidecar.Owner.ofSnapshot source) (fun sidecar => do
-    unless (← (Sidecar.Owner.ofSnapshot source).pin).head == source.head do
-      throw (IO.userError "source changed before window-owner preparation")
+    if let some ready ← open? source storage then
+      return ⟨"warm",0,0,0,ready.manifest.occurrences,0,(← IO.monoMsNow)-started⟩
+    PreparedRoot.requireSource source
     let previous ← load? source storage
     if let some previous := previous then
       if previous.manifest.source == source.head then
+        PreparedRoot.publish source previous.snapshot
         return ⟨"warm",0,0,0,previous.manifest.occurrences,0,(← IO.monoMsNow)-started⟩
     let delta : Option (List Nat) ← match previous with
       | none => pure none
@@ -252,9 +262,11 @@ def refresh (source : Snapshot) (storage : Sidecar.Storage) : IO Result := do
     let directory := parent / implementation
     let index ← match previous with
       | some previous => pure previous.snapshot
-      | none => PageMap.create directory (authority source.head.identity)
+      | none =>
+        if let some existing ← PageMap.open? directory then pure existing
+        else PageMap.create directory (authority source.head.identity)
     let metadata : Manifest := ⟨source.head,← SourceCatalogue.stamp source,occurrences⟩
-    let (_,_,written) ← PageMap.withWriter index fun writer => do
+    let (_,published,written) ← PageMap.withWriter index fun writer => do
       if mode == "full-source" then
         let rows := List.mergeSort (("manifest",some (toJson metadata).compress.toUTF8) ::
           added.map (fun (key,row) => (postingKey key row,some (occurrenceCodec.encode row).toByteArray)))
@@ -274,8 +286,7 @@ def refresh (source : Snapshot) (storage : Sidecar.Storage) : IO Result := do
         for (key,row) in added do
           writer.put (postingKey key row) (some (occurrenceCodec.encode row).toByteArray)
         writer.put "manifest" (some (toJson metadata).compress.toUTF8)
-      unless (← (Sidecar.Owner.ofSnapshot source).pin).head == source.head do
-        throw (IO.userError "source changed during window-owner preparation")
+    PreparedRoot.publish source {index with head := published}
     return ⟨mode,changed,removed.length,added.length,occurrences,written,(← IO.monoMsNow)-started⟩) storage
 
 end Eggshell.WindowOwners
