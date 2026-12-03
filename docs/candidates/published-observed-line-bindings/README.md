@@ -364,3 +364,9 @@ Each arm ran ten actual hooks on the same warmed LLVM revision 145 with the same
 | Also render only on a payload cache miss | 17.638 s | 6.699 s | 4,008,224 KiB |
 
 Nine shared-range bodies matched the same question in this control wave. The tenth matched an earlier control body. Every render-on-miss body matched the same question in this control wave. The longest latency fell, but the target phase barely moved with sharing and rose slightly with deferred rendering. The control probes also varied between waves. Each arm ran once with no answering-model calls. The changes remain on an isolated candidate branch. [Per-hook timings and audited bodies](exact-offer-preparation.json) [Candidate Lean source](https://github.com/momonpya/eggshell/blob/experiment/exact-offer-preparation/Eggshell/Handoff.lean)
+
+### Canonical source rows hit a hard read limit
+
+The original-row cache reader reads and decodes the complete publication JSON before selecting any owners. Its reader limits that one object to 32 MiB. The observed LLVM publication contained 4,898 canonical rows in 2,878,526 bytes. On a separate copy of the same frozen DB, `egg doctor` opened that original cache. Extending only the copied cache payload to 33,554,433 logical bytes made `egg doctor` return `sourceRowIndex=false` and `canonical-open: storage object exceeds byte budget`. The source head was byte-identical throughout. The sparse padding isolates the reader's size gate and does not model query latency at that size. The gate is checked before the payload digest.
+
+For large project histories, use the publication's pinned owner and file indexes to read only the selected original rows. Retain the existing full-reader result as the comparison oracle for row order, provenance, and rendered bytes. [Current cache reader](../../../Eggshell/CanonicalSourceCache.lean#L48)
