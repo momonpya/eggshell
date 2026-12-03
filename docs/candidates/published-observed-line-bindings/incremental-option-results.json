@@ -1,0 +1,126 @@
+{
+  "backgroundHookFixture": {
+    "priorSourceRevision": 1,
+    "currentSourceRevision": 3,
+    "priorOriginalBytesRetained": true,
+    "olderIndexExcludesFuturePosting": true
+  },
+  "beforeJournalOptimization": {
+    "status": "native usage deadline before operation index",
+    "budgetMs": 60000
+  },
+  "warm": {
+    "elapsedMs": 26848,
+    "planReason": "source-unchanged",
+    "operations": {
+      "elapsedMs": 1763,
+      "mode": "built",
+      "ownersExamined": 112,
+      "pendingOwners": 0
+    },
+    "sourceRevision": 114
+  },
+  "hook": {
+    "answerModelCalls": 0,
+    "bodySha256": "4dc23ba6637daddd208b818586f3e1e84ab74b91649c5dee9c2ed37daea48757",
+    "bytes": 118943,
+    "coverage": {
+      "delivered": 3,
+      "eligible": 5,
+      "initiallyUnavailable": [
+        "syntax-only-no-output-action",
+        "frontend-job-construction"
+      ],
+      "missing": [
+        [
+          "toolchain-cache-key"
+        ],
+        [
+          "syntax-only-compile-cutoff"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "elapsedMs": 12254,
+    "handoffChars": 120000,
+    "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+    "rep": "1",
+    "runtimeSha256": "a890f16c1c799640052c1bf2f09e80286be8ad30afa59c649d3bc487d092a211",
+    "semantic": "completed",
+    "sourceRoot": "cf31e485de401db2f4f0ef8c259e12217c72225c7defe354d575ac9ea0faf545",
+    "topic": 3,
+    "warmRequests": 0,
+    "withinDeadline": true,
+    "peakProcessFamilyRssKiB": 1678800,
+    "matchesManualPreparation": true
+  },
+  "originalCoverage": {
+    "delivered": 5,
+    "eligible": 5,
+    "initiallyUnavailable": [
+      "syntax-only-no-output-action",
+      "frontend-job-construction"
+    ],
+    "missing": [],
+    "targetMet": true,
+    "targetPercent": 98
+  },
+  "originalCutoff": {
+    "boundRows": 12,
+    "displayedOriginalInterval": true,
+    "displayedSharedRows": [
+      360,
+      361,
+      362,
+      363,
+      364,
+      365,
+      366,
+      367,
+      368,
+      369,
+      370,
+      371
+    ],
+    "first": 360,
+    "last": 371,
+    "name": "syntax-only-compile-cutoff",
+    "oldIndexRows": 0,
+    "owner": "v5520887183786624577",
+    "rawIntervalCovered": true
+  },
+  "operationIndex": {
+    "priorRevision": 113,
+    "publishedRevision": 114,
+    "initial": {
+      "elapsedMs": 1719,
+      "mode": "built",
+      "ownersExamined": 111,
+      "pendingOwners": 0
+    },
+    "update": {
+      "elapsedMs": 66,
+      "mode": "publication-delta",
+      "ownersExamined": 1,
+      "pendingOwners": 0
+    },
+    "retraction": {
+      "elapsedMs": 253,
+      "mode": "publication-delta",
+      "ownersExamined": 1,
+      "pendingOwners": 0
+    },
+    "reinsertion": {
+      "elapsedMs": 357,
+      "mode": "publication-delta",
+      "ownersExamined": 1,
+      "pendingOwners": 0
+    },
+    "archivedOracle": {
+      "branches": 13,
+      "definitions": 82,
+      "sites": 1450
+    }
+  }
+}
