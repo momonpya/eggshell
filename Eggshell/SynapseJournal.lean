@@ -106,13 +106,22 @@ theorem retry_keeps_receipt_time (previous next accepted : Entry)
     accepted.receivedUnixMs = previous.receivedUnixMs := by
   rw [retry_keeps_first_observation previous next accepted result]
 
+def Knowledge.canCheckUsage (known : Knowledge) : Bool :=
+  !known.uncertain && (known.archive.isNone || known.archived.isSome)
+
 def completeKnowledge (known : Knowledge) (indexed : Bool) : Bool :=
-  !known.uncertain && indexed && (known.archive.isNone || known.archived.isSome)
+  known.canCheckUsage && indexed
+
+theorem complete_knowledge_unchanged (known : Knowledge) (indexed : Bool) :
+    completeKnowledge known indexed =
+      (!known.uncertain && indexed && (known.archive.isNone || known.archived.isSome)) := by
+  cases indexed <;> cases uncertain : known.uncertain <;>
+    simp [completeKnowledge, Knowledge.canCheckUsage, uncertain]
 
 theorem complete_knowledge_is_confirmed (known : Knowledge) (indexed : Bool)
     (complete : completeKnowledge known indexed = true) : known.uncertain = false ∧ indexed = true := by
   cases unknown : known.uncertain <;> cases available : indexed <;>
-    simp_all [completeKnowledge]
+    simp_all [completeKnowledge, Knowledge.canCheckUsage]
 
 def Turn.name (turn : Turn) : String := Index.contentKey turn
 
@@ -248,28 +257,59 @@ def indexAt? (source : PageMap.Snapshot) (known : Knowledge) : IO (Option Index.
   unless ← Index.sameSources original manifest.source do return none
   return some ⟨index, manifest⟩
 
+/-- Neither locating prior reads nor rehydrating receipt output can make
+uncertain or unpinned knowledge suitable for a usage event. -/
+def usageIndex? (source : PageMap.Snapshot) (known : Knowledge) : IO (Option Index.Reader) :=
+  if known.canCheckUsage then indexAt? source known else pure none
+
+theorem usage_index_ineligible (source : PageMap.Snapshot) (known : Knowledge)
+    (ineligible : known.canCheckUsage = false) :
+    usageIndex? source known = pure none := by
+  simp [usageIndex?, ineligible]
+
 def ownerKeys (known : List String) : Array String :=
   (known.filterMap fun value => match value.splitOn ":" with
     | ["h", owner] | ["g", owner, _] | ["e", owner, _, _, _] => some owner
     | _ => none).eraseDups.toArray
 
-def acknowledged (keys : List String) (doc : Document) (row : Read) : Bool :=
+structure OwnerAcknowledgement where
+  whole : Bool
+  spans : Presentation
+
+def OwnerAcknowledgement.covers (ack : OwnerAcknowledgement) (row : Read) : Bool :=
+  ack.whole || ack.spans.coversBinding row.binding
+
+/-- The receipt has one result identity and one set of original intervals
+per owner. These do not depend on the row whose coverage we are checking. -/
+def OwnerAcknowledgement.prepare (keys : List String) (owner : String)
+    (matchesResult : String → Bool) : OwnerAcknowledgement :=
   let whole := keys.any fun value => match value.splitOn ":" with
-    | ["h", owner] => owner == doc.owner
-    | ["g", owner, result] => owner == doc.owner &&
-        doc.source.any (fun text => Persistence.selectionKey (.text text) == result)
+    | ["h", id] => id == owner
+    | ["g", id, result] => id == owner && matchesResult result
     | _ => false
   let spans := keys.filterMap fun value => match value.splitOn ":" with
-    | ["e", owner, result, first, limit] =>
-        if owner == doc.owner && doc.source.any (fun text => Persistence.selectionKey (.text text) == result) then do
+    | ["e", id, result, first, limit] =>
+        if id == owner && matchesResult result then do
           let a ← first.toNat?
           let b ← limit.toNat?
-          if a < b then some (owner,a,b) else none
+          if a < b then some (id,a,b) else none
         else none
     | _ => none
-  whole || ({bindings := spans.toArray} : Presentation).coversBinding row.binding
+  ⟨whole, {bindings := spans.toArray}⟩
+
+def acknowledged (keys : List String) (doc : Document) (row : Read) : Bool :=
+  (OwnerAcknowledgement.prepare keys doc.owner fun result =>
+    doc.source.any (fun text => Persistence.selectionKey (.text text) == result)).covers row
+
+theorem OwnerAcknowledgement.prepare_exact (keys : List String) (doc : Document) (row : Read) :
+    let resultKey := doc.source.map fun text => Persistence.selectionKey (.text text)
+    (prepare keys doc.owner (fun result => resultKey.any (· == result))).covers row =
+      acknowledged keys doc row := by
+  cases source : doc.source <;> simp [acknowledged, source]
 
 def presentation (source : PageMap.Snapshot) (known : Knowledge) : IO Presentation := do
+  let owners := ownerKeys known.acknowledged
+  if owners.isEmpty then return {}
   let some original ← originalAt? source known.source | return {}
   let archive ← known.archive.bindM fun path => do
     let some head := known.archived | return none
@@ -279,11 +319,16 @@ def presentation (source : PageMap.Snapshot) (known : Knowledge) : IO Presentati
   let mut ranges := #[]
   for snapshot in sources do
     let reader ← NodeReader.new snapshot
-    for owner in ownerKeys known.acknowledged do
+    for owner in owners do
       let some id ← Build.ownerId? snapshot owner | continue
       let doc ← Build.document reader id
       let some catalog := ObservationContext.recorded snapshot.head.identity doc | continue
-      ranges := ranges ++ (catalog.located.flatMap (·.originalRows) |>.filter (acknowledged known.acknowledged doc) |>.map (·.source))
+      let rows := catalog.located.flatMap (·.originalRows)
+      unless rows.isEmpty do
+        let resultKey := doc.source.map fun text => Persistence.selectionKey (.text text)
+        let ack := OwnerAcknowledgement.prepare known.acknowledged doc.owner
+          (fun result => resultKey.any (· == result))
+        ranges := ranges ++ (rows.filter ack.covers |>.map (·.source))
   return {ranges := compactRanges ranges}
 
 abbrev Starts := Std.HashMap Occurrence (String × Knowledge × String)
@@ -328,10 +373,8 @@ def nativeFeedback (source : PageMap.Snapshot) (starts : Starts) (facts : Array 
   for (producer,uses) in groups do
     if (← IO.monoMsNow) ≥ deadline then throw (IO.userError "native usage deadline")
     let some (query,known,_) := starts[producer]? | result := {result with unknown := result.unknown+1}; continue
-    let indexed ← indexAt? source known
-    unless completeKnowledge known indexed.isSome do
+    let some indexed ← usageIndex? source known |
       result := {result with unknown := result.unknown+1}; continue
-    let some indexed := indexed | throw (IO.userError "missing checked pre-read index")
     let subjects := uses.foldl (fun subjects (_,range) => subjects.insert range.subject) ({} : Std.HashSet Subject)
     let mut stored := #[]
     for subject in subjects do
@@ -365,6 +408,31 @@ def acceptPublishedOutput (ownerId : Option Nat) (previous observed : Trace) : T
 theorem unowned_output_keeps_public_trace (previous observed : Trace) :
     acceptPublishedOutput none previous observed = previous := rfl
 
+abbrev OutputLocations := Std.HashMap Occurrence (Array OutputRow)
+
+/-- Until an archived output separates the histories, the observed trace and
+its rows are exactly the shared ones. The computed step can be used on both. -/
+def advanceObserved {α : Type} (published : Bool) (advanced : α)
+    (observed : Option α) (step : α → Except String α) : Except String (Option α) :=
+  match observed with
+  | none => .ok (if published then none else some advanced)
+  | some previous => (step previous).map some
+
+theorem advanceObserved_resolves {α : Type} (published : Bool) (shared advanced : α)
+    (observed : Option α) (step : α → Except String α) (computed : step shared = .ok advanced) :
+    (advanceObserved published advanced observed step).map
+      (fun next => next.getD (if published then advanced else shared)) =
+      step (observed.getD shared) := by
+  cases observed with
+  | none => cases published <;> simp [advanceObserved, computed, Except.map]
+  | some previous => cases run : step previous <;> simp [advanceObserved, Except.map, run]
+
+def locateObserved (shared : Trace) (observed : Option (Trace × OutputLocations)) :
+    Except String Trace :=
+  match observed with
+  | none => .ok shared
+  | some (privateTrace, privateRows) => privateTrace.locate privateRows
+
 /-- All original body/row work happens in the background. A finish without
 an exact published native owner remains pending instead of inventing evidence. -/
 def replay (source : PageMap.Snapshot) (values : Array Entry) (deadline : Nat) : IO Replay := do
@@ -372,15 +440,14 @@ def replay (source : PageMap.Snapshot) (values : Array Entry) (deadline : Nat) :
   let mut trace : Trace := {}
   let mut domain := ""
   let mut starts : Starts := {}
-  let mut locations : Std.HashMap Occurrence (Array OutputRow) := {}
-  let mut observed : Trace := {}
-  let mut observedLocations : Std.HashMap Occurrence (Array OutputRow) := {}
+  let mut locations : OutputLocations := {}
+  let mut observed : Option (Trace × OutputLocations) := none
   let mut usage : Graph := .empty
   for value in values do
     if (← IO.monoMsNow) ≥ deadline then throw (IO.userError "synaptic replay deadline")
     if domain != value.clock.domain then
       let projected ← IO.ofExcept (trace.locate locations)
-      let privateTrace ← IO.ofExcept (observed.locate observedLocations)
+      let privateTrace ← IO.ofExcept (locateObserved projected observed)
       let feedback ← nativeFeedback source starts privateTrace.graph.snapshot usage deadline
       usage := feedback.graph
       result := {result with consumed := result.consumed ++ projected.graph.snapshot}
@@ -388,7 +455,7 @@ def replay (source : PageMap.Snapshot) (values : Array Entry) (deadline : Nat) :
         unknown := result.unknown+feedback.unknown
         ambiguousNativeUses := result.ambiguousNativeUses+feedback.ambiguous}
       trace := {}; starts := {}; locations := {}; domain := value.clock.domain
-      observed := {}; observedLocations := {}
+      observed := none
     if trace.lastOrdinal.any (value.clock.nanos < ·) then
       result := {result with unknown := result.unknown+1}
       continue
@@ -397,8 +464,11 @@ def replay (source : PageMap.Snapshot) (values : Array Entry) (deadline : Nat) :
       let .ok (command,format) := invocationData work | result := {result with unknown := result.unknown+1}; continue
       if let some (_,_,original) := starts[occurrence]? then
         unless original == work do throw (IO.userError "native start changed its complete invocation")
-      trace ← IO.ofExcept (trace.start occurrence value.clock.nanos command format)
-      observed ← IO.ofExcept (observed.start occurrence value.clock.nanos command format)
+      let advanced ← IO.ofExcept (trace.start occurrence value.clock.nanos command format)
+      observed ← IO.ofExcept (advanceObserved true (advanced, locations) observed fun (prior, rows) => do
+        let started ← prior.start occurrence value.clock.nanos command format
+        return (started, rows))
+      trace := advanced
       starts := starts.insert occurrence (query, known, work)
       result := {result with consumers := result.consumers.push occurrence}
     | .finish occurrence name input response archive =>
@@ -437,14 +507,16 @@ def replay (source : PageMap.Snapshot) (values : Array Entry) (deadline : Nat) :
       let some raw := doc.source | result := {result with unknown := result.unknown+1}; continue
       let outputFormat := if (Json.parse raw).isOk then DataFormat.json else .text
       let completed ← IO.ofExcept (trace.finish occurrence value.clock.nanos raw outputFormat)
-      observed ← IO.ofExcept (observed.finish occurrence value.clock.nanos raw outputFormat)
+      let located := ObservationContext.locate recorded.head.identity doc completed
+      let rows := locations.insert occurrence (located.flatMap (·.rows))
+      observed ← IO.ofExcept (advanceObserved currentOriginal (completed, rows) observed fun (prior, privateRows) => do
+        let finished ← prior.finish occurrence value.clock.nanos raw outputFormat
+        let located := ObservationContext.locate recorded.head.identity doc finished
+        return (finished, privateRows.insert occurrence (located.flatMap (·.rows))))
       -- Foreign private work can label usage of this DB's memory, but cannot
       -- publish its terms or consumption edges into the shared DB lane.
       trace := acceptPublishedOutput localId trace completed
-      let located := ObservationContext.locate recorded.head.identity doc completed
-      observedLocations := observedLocations.insert occurrence
-        ((ObservationContext.locate recorded.head.identity doc observed).flatMap (·.rows))
-      if currentOriginal then locations := locations.insert occurrence (located.flatMap (·.rows))
+      if currentOriginal then locations := rows
       -- A general result does not state which part was requested as a read.
       -- Locate all its consumption witnesses, but do not label every returned
       -- field "missing then read". Native usage needs its own consumption/ACK
@@ -452,21 +524,17 @@ def replay (source : PageMap.Snapshot) (values : Array Entry) (deadline : Nat) :
       let reads := located.filter (·.read.source.file?.isSome)
       if !reads.isEmpty then
         if let some (query, known, _) := starts[occurrence]? then
-          let storedIndex ← indexAt? source known
+          let some storedIndex ← usageIndex? source known |
+            result := {result with unknown := result.unknown+1}; continue
           let mut stored := #[]
-          if let some index := storedIndex then
-            let files := reads.foldl (fun files read => files.insert read.read.source.subject) ({} : Std.HashSet Subject)
-            for file in files do
-              let found ← index.lookup (.subject file) 100000 deadline
-              unless found.complete do throw (IO.userError "incomplete stored-read evidence")
-              stored := stored ++ found.facts.filterMap (fun fact => match fact with
-                | .read read => if read.occurrence != occurrence then some read.source else none
-                | _ => none)
+          let files := reads.foldl (fun files read => files.insert read.read.source.subject) ({} : Std.HashSet Subject)
+          for file in files do
+            let found ← storedIndex.lookup (.subject file) 100000 deadline
+            unless found.complete do throw (IO.userError "incomplete stored-read evidence")
+            stored := stored ++ found.facts.filterMap (fun fact => match fact with
+              | .read read => if read.occurrence != occurrence then some read.source else none
+              | _ => none)
           let shown ← presentation source known
-          let uncertain := !(completeKnowledge known storedIndex.isSome)
-          if uncertain then
-            result := {result with unknown := result.unknown+1}
-            continue
           let feedback : Feedback := ({graph := usage, delivered := shown} : Feedback).start occurrence
           let feedback ← IO.ofExcept (feedback.completedRead occurrence query (reads.map (·.read.source)) stored)
           usage := feedback.graph
@@ -476,7 +544,7 @@ def replay (source : PageMap.Snapshot) (values : Array Entry) (deadline : Nat) :
       let feedback ← IO.ofExcept (({graph := usage, delivered := shown} : Feedback).answer occurrence query text)
       usage := feedback.graph
   let projected ← IO.ofExcept (trace.locate locations)
-  let privateTrace ← IO.ofExcept (observed.locate observedLocations)
+  let privateTrace ← IO.ofExcept (locateObserved projected observed)
   let feedback ← nativeFeedback source starts privateTrace.graph.snapshot usage deadline
   return {result with
     consumed := result.consumed ++ projected.graph.snapshot, usage := feedback.graph.snapshot
