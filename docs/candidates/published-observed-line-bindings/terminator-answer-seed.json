@@ -1,5 +1,5 @@
 {
-  "status": "seed accepted; answering cells pending",
+  "status": "first candidate answering cell withheld by the native preflight",
   "candidateRuntimeSha256": "c3e059de887f0cd9f18e560bc55aabacc8e26dc5bcff10ccd1f05a91247755d1",
   "llvmCommit": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
   "promptSha256s": [
@@ -122,5 +122,80 @@
       "developmentReference"
     ]
   },
-  "referenceRuntimeSha256": "866cabf9300f23246adce20f57e27cc76f38992d0ca982cb5b75c46eefc7c11e"
+  "referenceRuntimeSha256": "866cabf9300f23246adce20f57e27cc76f38992d0ca982cb5b75c46eefc7c11e",
+  "firstCandidatePreflight": {
+    "answerModelCalls": 0,
+    "bodySha256": "14129b52243446e25031709b0c0160dff35ce7b19a11ae3cdcc1845715b85aa8",
+    "bytes": 119691,
+    "coverage": {
+      "delivered": 2,
+      "eligible": 4,
+      "initiallyUnavailable": [
+        "input-language-predicate"
+      ],
+      "missing": [
+        [
+          "tracked-input-language"
+        ],
+        [
+          "trailing-language-warning"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "elapsedMs": 14074,
+    "handoffChars": 120000,
+    "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+    "rep": "1",
+    "runtimeSha256": "c3e059de887f0cd9f18e560bc55aabacc8e26dc5bcff10ccd1f05a91247755d1",
+    "semantic": "completed",
+    "sourceRoot": "90382916c0106ce3bd9e33273dc15977790180a80d7eb4d8c6f9fa97b8b15ac0",
+    "topic": 1,
+    "warmRequests": 0,
+    "withinDeadline": true
+  },
+  "preflightGuard": {
+    "peakKiB": 1693088,
+    "maxPressure": 1,
+    "reason": "",
+    "code": 1,
+    "signal": null
+  },
+  "deliveryTrace": {
+    "complete": true,
+    "offers": 1272,
+    "bundles": 1106,
+    "located": 1106
+  },
+  "omissions": [
+    {
+      "name": "tracked-input-language",
+      "required": [
+        3097,
+        3104
+      ],
+      "coveringOffers": [
+        {
+          "first": 3081,
+          "last": 3149
+        }
+      ],
+      "intersectingLocatedBundles": 0
+    },
+    {
+      "name": "trailing-language-warning",
+      "required": [
+        3131,
+        3135
+      ],
+      "coveringOffers": [
+        {
+          "first": 3081,
+          "last": 3149
+        }
+      ],
+      "intersectingLocatedBundles": 0
+    }
+  ]
 }
