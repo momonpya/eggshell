@@ -675,6 +675,13 @@ run_meta do
     throwError "Federated owners do not reuse the topology reader family"
   if body.getUsedConstants.contains ``Eggshell.Persistence.Store.NodeReaders.new then
     throwError "Federated discovery allocates a second source reader family"
+  unless body.getUsedConstants.contains ``Eggshell.Plugin.federatedSemanticNominations do
+    throwError "Federated discovery bypasses source-scoped nominations"
+  let some nominations := (environment.find? ``Eggshell.Plugin.federatedSemanticNominations).bind (·.value?) |
+    throwError "Missing scoped federated nominations"
+  unless nominations.getUsedConstants.contains ``Eggshell.KeyedSearchClient.nominate &&
+      nominations.getUsedConstants.contains ``Eggshell.Plugin.federatedKeyedChoices do
+    throwError "Federated nominations skip the pinned scopes or canonical owners"
   for root in #[``Eggshell.Persistence.Store.NodeReader.readTopology,
       ``Eggshell.Persistence.Store.NodeReader.unions] do
     let some definition := environment.find? root | throwError "Missing bound topology reader {root}"
@@ -933,6 +940,7 @@ run_meta do
     ``Eggshell.Plugin.native_transport_preserves_control,
     ``Eggshell.Plugin.native_transport_is_original,
     ``Eggshell.Plugin.native_discovery_nominations_empty,
+    ``Eggshell.Plugin.federated_window_position_checked,
     ``Eggshell.Plugin.Worker.operation_search_certification_only,
     ``Eggshell.Plugin.control_delta_only_uses_checkpoints,
     ``Eggshell.Plugin.control_delta_omits_staged_native_history,

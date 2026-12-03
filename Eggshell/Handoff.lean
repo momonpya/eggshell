@@ -10082,7 +10082,7 @@ inductive FederatedSemanticSource (sources : Array Persistence.Store.Snapshot) w
   | stored (document : Persistence.Store.Federated.Document sources)
   | staged (candidate : Matcher.Candidate) (windows : Array String) (terms : Std.HashSet String)
 
-def federatedSemanticNominations
+def federatedIndexedNominations
     (catalogue : Persistence.Store.Federated.Catalogue sources) (all : List AllEdge)
     (command : List String) (current : String) (staged : List Matcher.Candidate)
     (receipt : Option String := none) :
@@ -10154,6 +10154,59 @@ def federatedSemanticNominations
     (resolveSemanticOwner owner table "foreign federated semantic nomination")
     (resolveSemanticOwner owner table "foreign federated ranked semantic source")
 
+def federatedWindowPositions (original : List String) (reported : List KeyedProtocol.Window) : List Nat :=
+  reported.filterMap fun row =>
+    if original[row.position]? == some row.key then some row.position else none
+
+theorem federated_window_position_checked (original : List String) (reported : List KeyedProtocol.Window)
+    (position : Nat) (present : position ∈ federatedWindowPositions original reported) :
+    ∃ row ∈ reported, row.position = position ∧ original[position]? = some row.key := by
+  simp only [federatedWindowPositions, List.mem_filterMap] at present
+  obtain ⟨row, member, projected⟩ := present
+  split at projected
+  next agrees =>
+    have equal := Option.some.inj projected
+    exact ⟨row, member, equal, equal ▸ beq_iff_eq.mp agrees⟩
+  next => contradiction
+
+/-- Deduplicate only after resolving the original source-local owner into the
+current federation. Equal Outcomes can have separate window directories. A
+position stays useful only when the representative has the same key there. -/
+def federatedKeyedChoices (catalogue : Persistence.Store.Federated.Catalogue sources)
+    (documents : Std.HashMap Nat Persistence.Store.SearchDocument)
+    (rows : List (KeyedProtocol.ScopedChoice sources)) : IO (List (OwnerProjection.Choice Nat Value)) := do
+  let mut seen : Std.HashSet Nat := {}
+  let mut found := []
+  for row in rows do
+    let owner ← catalogue.identity.lookup row.source row.choice.owner
+    unless seen.contains owner do
+      let some document := documents[owner]? |
+        throw (IO.userError "federated keyed nomination is not a current candidate")
+      let positions := federatedWindowPositions document.windows row.choice.windows
+      found := (.inl owner, positions) :: found
+      seen := seen.insert owner
+  return found.reverse
+
+def federatedSemanticNominations
+    (catalogue : Persistence.Store.Federated.Catalogue sources) (all : List AllEdge)
+    (command : List String) (current : String) (staged : List Matcher.Candidate)
+    (receipt : Option String := none) (supervised : IO Bool := pure false) :
+    IO (Option IndexedSemanticNominations) := do
+  unless (KeyedSearchClient.command command).isOk do
+    return ← federatedIndexedNominations catalogue all command current staged receipt
+  let some checked ← KeyedSearchClient.nominate command sources current receipt supervised | return none
+  let documents := Std.HashMap.ofList (catalogue.documents.map fun doc => (doc.owner,doc.original))
+  let related ← federatedKeyedChoices catalogue documents checked.related
+  let ranked ← federatedKeyedChoices catalogue documents checked.ranked
+  let stored := IndexedSemanticNominations.fromProjection (OwnerProjection.project {} related ranked)
+  if staged.isEmpty then return some stored
+  let some snapshot := sources[0]? | return none
+  let some unpublished ← indexedSemanticNominationsUsing snapshot [] {} {} command current staged receipt | return none
+  return some {stored with
+    staged := unpublished.staged, stagedRanking := unpublished.stagedRanking,
+    stagedWindows := unpublished.stagedWindows,
+    presentationOrder := stored.presentationOrder ++ unpublished.presentationOrder}
+
 def federatedDiscovery (selection : Config.Selection)
     (snapshots : List (Option Persistence.Store.Snapshot)) (current : String)
     (delivered : List String) (enforce : Bool) (evidence : Option String)
@@ -10164,7 +10217,7 @@ def federatedDiscovery (selection : Config.Selection)
     (reuseSemantic : SemanticReuse := fun _ => pure none) (meaningQuery : Option String := none)
     (receipt : Option String := none) (onSemanticReady : IO Unit := pure ()) (synaptic : Array Synapses.Recommend.Prepared := #[])
     (focusSupervisor : Option FocusSupervisor := none)
-    (hookDeadline : Option Nat := none) : IO (Option Handoff) := do
+    (hookDeadline : Option Nat := none) (supervisedNomination : IO Bool := pure false) : IO (Option Handoff) := do
   let sources := (snapshots.filterMap id).toArray
   let catalogue ← Persistence.Store.Federated.prepare sources
   let readers := catalogue.readers
@@ -10247,7 +10300,8 @@ def federatedDiscovery (selection : Config.Selection)
         if (← (readers.at source).liveRoot? value).isSome then return true
       pure false
     semanticPresent := Persistence.Store.Federated.semanticPresent sources
-    semantic := fun all command query staged => federatedSemanticNominations catalogue all command query staged receipt
+    semantic := fun all command query staged =>
+      federatedSemanticNominations catalogue all command query staged receipt supervisedNomination
     lexical := fun current staged => do
       let posting ← Persistence.Store.Federated.retrievalLookup catalogue false receipt
       lexicalNominations catalogue.documents.length
@@ -10326,8 +10380,9 @@ def computeAutomaticHandoff (selection : Config.Selection)
         synaptic supervisedNomination focusSupervisor hookDeadline then return result
     return ← federatedDiscovery selection snapshots current deliveredGraphs
         enforce evidenceText enableLocalUnion savedRanks staged stagedVisible savedSaturation rankReader refreshSources reuseSemantic meaningQuery receipt onSemanticReady
-        synaptic focusSupervisor hookDeadline
+        synaptic focusSupervisor hookDeadline supervisedNomination
   catch error =>
+    Receipt.observe receipt "discovery-unavailable" (Json.mkObj [("error",toJson error.toString)])
     IO.eprintln s!"eggshell: indexed search unavailable: {error}"
     return some pendingSearch
 
