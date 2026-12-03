@@ -718,6 +718,24 @@ def preparedFocus : IO Unit := do
   require ((← historical.keys? original.owner original.work) == some expected)
     "writing a new focus publication changed an already pinned reader"
 
+def preparedScalarOccurrences : IO Unit := do
+  let text := String.join (List.replicate 40 "調é🧪\t\n\x0d\"\\\x00")
+  let source := (Lean.Json.str text).compress
+  let some decoded := Plugin.decodedToolText? source |
+    throw (IO.userError "mixed scalar fixture did not decode")
+  let layout := Plugin.DecodedLayout.make decoded
+  require (layout.encoding.get.isSome &&
+      (Plugin.checkScalarEncoding? (source ++ " ") text).isNone)
+    "scalar layout skipped verification of the complete source"
+  for index in List.range text.length do
+    let offset := 1 + (Plugin.encodedTextBody ((text.take index).copy)).length
+    require ((ScalarWidthIndex.certify? layout.pages.get offset index).isSome &&
+        (layout.occurrence? offset index).isSome)
+      s!"scalar layout dropped an original offset at character {index}"
+    require ((ScalarWidthIndex.certify? layout.pages.get offset (index+1)).isNone &&
+        (layout.occurrence? offset (index+1)).isNone)
+      s!"scalar layout accepted a foreign character position at {index}"
+
 def syntheticDemandFilter : IO Unit := do
   let root := Value.applyList .inquiry []
   let child := Value.text "synthetic child"
@@ -781,6 +799,7 @@ def run : IO Unit := do
   admissionTrace false true
   indexedTerminalAuthority
   preparedFocus
+  preparedScalarOccurrences
   syntheticDemandFilter
   advisoryContinuation
   IO.println "PASS equality dependency: direct closure, congruence, Exact, retraction, local ancestry, child deduplication, isolated completed branches and native extraction"

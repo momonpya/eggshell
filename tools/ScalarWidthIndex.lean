@@ -63,4 +63,33 @@ theorem lookup_exact (pages : Pages widths) (lower : Nat) (read : Nat → List W
     · simpa [lookup, found, h] using (c.witness.skip step h).symm
     · simp [lookup, found, h]
 
+/-- A reached cursor retains the consumed prefix and its exact raw length. -/
+theorem Prefix.split (witness : Prefix whole pos rest) :
+    ∃ before, before ++ rest = whole ∧ pos = 1 + (before.map Prod.snd).sum := by
+  induction witness with
+  | start => exact ⟨[],rfl,rfl⟩
+  | @step pos i w rest _ ih =>
+    obtain ⟨before, same, length⟩ := ih
+    exact ⟨before ++ [(i,w)], by simpa using same, by simp [length, Nat.add_assoc]⟩
+
+def Boundary (whole : List Width) (raw index : Nat) : Prop :=
+  ∃ width tail, Prefix whole raw ((index,width)::tail)
+
+def certifyFrom? (whole : List Width) (rest : List Width) (pos raw index : Nat)
+    (witness : Prefix whole pos rest) : Option (PLift (Boundary whole raw index)) :=
+  match rest with
+  | [] => none
+  | (i,w)::tail =>
+    if same : pos = raw then
+      if sameIndex : i = index then some ⟨⟨w,tail,same ▸ sameIndex ▸ witness⟩⟩ else none
+    else if pos < raw then certifyFrom? whole tail (pos+w) raw index (.step witness)
+    else none
+
+def certify? (pages : Pages widths) (raw index : Nat) : Option (PLift (Boundary widths raw index)) :=
+  match pages[raw / pageSize]? with
+  | some cursor => if cursor.pos ≤ raw then
+      certifyFrom? widths cursor.rest cursor.pos raw index cursor.witness
+    else certifyFrom? widths widths 1 raw index .start
+  | none => certifyFrom? widths widths 1 raw index .start
+
 end Eggshell.ScalarWidthIndex

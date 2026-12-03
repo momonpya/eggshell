@@ -2964,6 +2964,38 @@ theorem encoded_text_body_exact (text : String) :
   apply String.ext
   simp [encodedTextBody, List.dropLast_eq_take]
 
+def scalarPrefixHolds (source content : String) (first second : Nat) : Prop :=
+  (source.take first).copy = "\"" ++ encodedTextBody ((content.take second).copy)
+
+def scalarCharacterBody (char : Char) : String :=
+  encodedTextBody (String.singleton char)
+
+@[noinline] def scalarAsciiBodies : Vector String 128 :=
+  Vector.ofFn fun index => scalarCharacterBody (Char.ofNat index.val)
+
+def scalarCharacterBodyCached (char : Char) : String :=
+  if h : char.toNat < 128 then scalarAsciiBodies[char.toNat] else scalarCharacterBody char
+
+@[csimp] theorem scalarCharacterBody_compiled : scalarCharacterBody = scalarCharacterBodyCached := by
+  funext char
+  unfold scalarCharacterBodyCached
+  split
+  · simp [scalarAsciiBodies]
+  · rfl
+
+def encodedScalarCharacters (chars : List Char) : String :=
+  String.join (chars.map scalarCharacterBody)
+
+def ScalarEncoding (source content : String) : Prop :=
+  source = "\"" ++ encodedScalarCharacters content.toList ++ "\""
+
+inductive ScalarOccurrence (source content : String) (raw index : Nat) : Prop where
+  | compare (checked : scalarPrefixHolds source content raw index) :
+      ScalarOccurrence source content raw index
+  | positions (checked : ScalarEncoding source content)
+      (matched : (source.take raw).copy = "\"" ++ encodedScalarCharacters (content.toList.take index)) :
+      ScalarOccurrence source content raw index
+
 /-- Both display coordinates and serialized coordinates are owned by the same
 stored string. Token-boundary alignment cannot create text or relabel a different
 occurrence of identical text as the meaning-selected context. -/
@@ -2972,8 +3004,7 @@ structure DecodedEvidence (source : String) where
   content : EvidenceRange decoded.text
   original : EvidenceRange source
   reencoded : encodedTextBody content.text = original.text
-  prefixExact : (source.take original.start).copy = "\"" ++
-    encodedTextBody (String.ofList (decoded.text.toList.take content.start))
+  prefixExact : ScalarOccurrence source decoded.text original.start content.start
 
 theorem decoded_evidence_source_exact (evidence : DecodedEvidence source) :
     evidence.content.text.toList = (evidence.decoded.text.toList.drop evidence.content.start).take
@@ -2983,8 +3014,7 @@ theorem decoded_evidence_reencodes_original (evidence : DecodedEvidence source) 
     encodedTextBody evidence.content.text = evidence.original.text := evidence.reencoded
 
 theorem decoded_evidence_occurrence_bound (evidence : DecodedEvidence source) :
-    (source.take evidence.original.start).copy = "\"" ++
-      encodedTextBody (String.ofList (evidence.decoded.text.toList.take evidence.content.start)) :=
+    ScalarOccurrence source evidence.decoded.text evidence.original.start evidence.content.start :=
   evidence.prefixExact
 
 def encodedCharacterWidths (chars : List Char) : List (Nat × Nat) :=
@@ -3000,8 +3030,51 @@ def tableCharacterWidths (chars : List Char) : List (Nat × Nat) :=
   funext entry
   simp [encoded_text_body_exact, JsonScalars.singletonLength, Nat.sub_sub, toJson, String.length_toList]
 
-def scalarPrefixHolds (source content : String) (first second : Nat) : Prop :=
-  (source.take first).copy = "\"" ++ encodedTextBody ((content.take second).copy)
+theorem scalarWidth_prefix_length (chars : List Char) (index : Nat) :
+    (((encodedCharacterWidths chars).take index).map Prod.snd).sum =
+      (encodedScalarCharacters (chars.take index)).length := by
+  rw [List.map_take, encodedCharacterWidths, List.map_map]
+  simp only [Function.comp_def]
+  change ((List.map (fun entry => (scalarCharacterBody entry.1).length) chars.zipIdx).take index).sum = _
+  have mapped : (chars.zipIdx.map (fun p => (scalarCharacterBody p.1).length)) =
+      chars.map (fun c => (scalarCharacterBody c).length) := by
+    change chars.zipIdx.map ((fun c => (scalarCharacterBody c).length) ∘ Prod.fst) = _
+    rw [← List.map_map, List.zipIdx_map_fst]
+  rw [mapped, ← List.map_take]
+  simp [encodedScalarCharacters, String.length_join, List.map_map, Function.comp_def]
+
+theorem checked_position_prefix (checked : ScalarEncoding source content)
+    (coordinate : ScalarWidthIndex.Boundary (encodedCharacterWidths content.toList) raw index) :
+    (source.take raw).copy = "\"" ++ encodedScalarCharacters (content.toList.take index) := by
+  obtain ⟨width, tail, witness⟩ := coordinate
+  obtain ⟨before, same, length⟩ := witness.split
+  have found : (encodedCharacterWidths content.toList)[before.length]? = some (index,width) := by
+    rw [← same, List.getElem?_append_right (Nat.le_refl _)]
+    simp
+  have ordinal : before.length = index := by
+    have atIndex := congrArg (Option.map Prod.fst) found
+    simp [encodedCharacterWidths, List.getElem?_zipIdx, Function.comp_def] at atIndex
+    exact atIndex.2
+  have beforeExact : (encodedCharacterWidths content.toList).take index = before := by
+    rw [← ordinal, ← same, List.take_append_of_le_length (Nat.le_refl _), List.take_length]
+  have widthExact : raw = 1 + (encodedScalarCharacters (content.toList.take index)).length := by
+    rw [length, ← beforeExact, scalarWidth_prefix_length]
+  have pieces : encodedScalarCharacters content.toList =
+      encodedScalarCharacters (content.toList.take index) ++
+      encodedScalarCharacters (content.toList.drop index) := by
+    calc
+      _ = encodedScalarCharacters (content.toList.take index ++ content.toList.drop index) :=
+        congrArg encodedScalarCharacters (List.take_append_drop index content.toList).symm
+      _ = _ := by simp only [encodedScalarCharacters, List.map_append, String.join_append]
+  have sourceExact : source = ("\"" ++ encodedScalarCharacters (content.toList.take index)) ++
+      (encodedScalarCharacters (content.toList.drop index) ++ "\"") := by
+    rw [checked, pieces]
+    simp [String.append_assoc]
+  have offset : ("\"" ++ encodedScalarCharacters (content.toList.take index)).toList.length = raw := by
+    simp [widthExact, String.length_toList, Nat.add_comm]
+  apply String.ext
+  rw [String.toList_copy_take, sourceExact, String.toList_append]
+  exact List.take_left' offset
 
 instance : DecidableRel (scalarPrefixHolds source content) :=
   let original := IndexedCharacters.make source
@@ -3016,6 +3089,11 @@ def scalarPrefixDepth (source content : String) : Nat :=
 abbrev ScalarPrefixMemo (source content : String) :=
   PairDecisions (scalarPrefixHolds source content) (content.length + 1) (scalarPrefixDepth source content)
 
+def checkScalarEncoding? (source content : String) : Option (PLift (ScalarEncoding source content)) :=
+  if checked : source = "\"" ++ encodedScalarCharacters content.toList ++ "\"" then
+    some ⟨checked⟩
+  else none
+
 /-- Request-local layout of one immutable scalar. The expensive canonical
 encoding of each character is prepared once, not for each budget/range. -/
 structure DecodedLayout (source : String) where
@@ -3028,6 +3106,8 @@ structure DecodedLayout (source : String) where
   pagesExact : pages.get = ScalarWidthIndex.build widths
   original : IndexedCharacters source
   content : IndexedCharacters decoded.text
+  encoding : Thunk (Option (PLift (ScalarEncoding source decoded.text)))
+  encodingExact : encoding.get = checkScalarEncoding? source decoded.text
   prefixes : ScalarPrefixMemo source decoded.text
 
 def DecodedLayout.make (decoded : DecodedToolText source) : DecodedLayout source :=
@@ -3035,20 +3115,35 @@ def DecodedLayout.make (decoded : DecodedToolText source) : DecodedLayout source
   let widths := encodedCharacterWidths chars
   ⟨decoded, chars, rfl, widths, rfl, ⟨fun _ => ScalarWidthIndex.build widths⟩, rfl,
     IndexedCharacters.make source, IndexedCharacters.make decoded.text,
+    ⟨fun _ => checkScalarEncoding? source decoded.text⟩, rfl,
     PairDecisions.make _ (decoded.text.length + 1) (scalarPrefixDepth source decoded.text)⟩
 
 theorem DecodedLayout.is_canonical (layout : DecodedLayout source) :
     layout = make layout.decoded := by
   cases layout with
-  | mk decoded chars charsExact widths widthsExact pages pagesExact original content prefixes =>
+  | mk decoded chars charsExact widths widthsExact pages pagesExact original content encoding encodingExact prefixes =>
     subst chars
     subst widths
     have same : pages = ⟨fun _ => ScalarWidthIndex.build (encodedCharacterWidths decoded.text.toList)⟩ :=
       Thunk.ext pagesExact
     subst pages
+    have sameEncoding : encoding = ⟨fun _ => checkScalarEncoding? source decoded.text⟩ :=
+      Thunk.ext encodingExact
+    subst encoding
     rw [IndexedCharacters.is_canonical original, IndexedCharacters.is_canonical content,
       PairDecisions.is_canonical prefixes]
     rfl
+
+def DecodedLayout.occurrence? (layout : DecodedLayout source) (raw index : Nat) :
+    Option (PLift (ScalarOccurrence source layout.decoded.text raw index)) := do
+  if let some encoding := layout.encoding.get then
+    if let some boundary := ScalarWidthIndex.certify? layout.pages.get raw index then
+      have same : layout.widths = encodedCharacterWidths layout.decoded.text.toList :=
+        layout.widthsExact.trans (congrArg encodedCharacterWidths layout.charsExact)
+      let coordinate : ScalarWidthIndex.Boundary (encodedCharacterWidths layout.decoded.text.toList) raw index :=
+        same ▸ boundary.down
+      return ⟨.positions encoding.down (checked_position_prefix encoding.down coordinate)⟩
+  layout.prefixes.branch raw index (fun exact => some ⟨.compare exact⟩) (fun _ => none)
 
 /-- Recorded line boundaries in the original scalar, including JSON escape
 widths. These are presentation spans, not file identity or relevance gates. -/
@@ -3153,18 +3248,9 @@ def decodedEvidenceUsing? (layout : DecodedLayout source) (requested : EvidenceR
         requested.start ≤ rawStart ∧ rawStop ≤ requested.stop then
       let original : EvidenceRange source := ⟨rawStart, rawStop, rawBounds.1,
         rawBounds.2.1, rawBounds.2.2.1⟩
-      if reencoded : encodedTextBody content.text = original.text then
-        if prefixExact : scalarPrefixHolds source decoded.text original.start content.start then
-          some ⟨decoded, content, original, reencoded,
-            by
-              change (source.take original.start).copy = "\"" ++
-                encodedTextBody ((decoded.text.take content.start).copy) at prefixExact
-              have samePrefix : (decoded.text.take content.start).copy =
-                  String.ofList (decoded.text.toList.take content.start) := by
-                apply String.ext
-                simp
-              simpa only [samePrefix] using prefixExact⟩
-        else none
+      if reencoded : encodedTextBody content.text = original.text then do
+        let occurrence ← layout.occurrence? original.start content.start
+        some ⟨decoded, content, original, reencoded, occurrence.down⟩
       else none
     else none
   else none
@@ -3200,19 +3286,9 @@ def decodedEvidenceFrom? (layout : DecodedLayout source) (requested : EvidenceRa
       layout.content.branch₂ content.start (content.stop - content.start)
         layout.original original.start (original.stop - original.start)
         (fun left right => encodedTextBody left = right)
-        (fun reencoded =>
-          layout.prefixes.branch original.start content.start
-            (fun prefixExact =>
-              some ⟨decoded, content, original, reencoded,
-                by
-                  change (source.take original.start).copy = "\"" ++
-                    encodedTextBody ((decoded.text.take content.start).copy) at prefixExact
-                  have samePrefix : (decoded.text.take content.start).copy =
-                      String.ofList (decoded.text.toList.take content.start) := by
-                    apply String.ext
-                    simp
-                  simpa only [samePrefix] using prefixExact⟩)
-            (fun _ => none))
+        (fun reencoded => do
+          let occurrence ← layout.occurrence? original.start content.start
+          some ⟨decoded, content, original, reencoded, occurrence.down⟩)
         (fun _ => none)
     else none
   else none
@@ -3236,7 +3312,6 @@ def decodedEvidenceUsingIndexed? (layout : DecodedLayout source) (requested : Ev
   rw [ScalarWidthIndex.lookup_exact _ _ _ (decodedEvidenceFrom_skip layout requested)]
   simp only [decodedEvidenceUsing?, decodedEvidenceFrom?,
     IndexedCharacters.branch₂_exact, EvidenceRange.text]
-  simp only [PairDecisions.branch_function_eq, scalarPrefixHolds]
   rfl
 
 def decodedEvidence? (decoded : DecodedToolText source) (requested : EvidenceRange source) :

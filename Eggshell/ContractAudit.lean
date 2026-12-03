@@ -1033,6 +1033,8 @@ run_meta do
     ``Eggshell.Plugin.decoded_layout_preserves_evidence,
     ``Eggshell.Plugin.decoded_tool_text_recreates_source,
     ``Eggshell.Plugin.encoded_text_body_exact,
+    ``Eggshell.ScalarWidthIndex.Prefix.split,
+    ``Eggshell.Plugin.checked_position_prefix,
     ``Eggshell.Plugin.decoded_evidence_source_exact,
     ``Eggshell.Plugin.decoded_evidence_reencodes_original,
     ``Eggshell.Plugin.decoded_evidence_occurrence_bound,
