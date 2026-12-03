@@ -67,8 +67,11 @@ theorem producer_address (p : Occurrence) (fact : Fact) :
     Key.producer p ∈ addresses fact ↔ ∃ edge, fact = .consumed edge ∧ edge.producer = p := by
   cases fact <;> simp [addresses, eq_comm]
 
+def objectDigest (bytes : ByteArray) : String :=
+  Blake3.hex (Blake3.digest "eggshell.synaptic-object".toUTF8 [bytes])
+
 def contentKey [ToJson α] (value : α) : String :=
-  Blake3.hex (Blake3.digest "eggshell.synaptic-object".toUTF8 [(toJson value).compress.toUTF8])
+  objectDigest (toJson value).compress.toUTF8
 
 def factName (fact : Fact) : String := "fact:" ++ contentKey fact
 
@@ -106,13 +109,25 @@ structure Manifest where
 
 def payloadLimit : Nat := 262144
 
-def decode [FromJson α] [ToJson α] (bytes : ByteArray) : IO α := do
+abbrev CanonicalObject (α : Type _) [ToJson α] (bytes : ByteArray) :=
+  { value : α // (toJson value).compress.toUTF8 = bytes }
+
+def decodeCanonical [FromJson α] [ToJson α] (bytes : ByteArray) :
+    IO (CanonicalObject α bytes) := do
   unless bytes.size ≤ payloadLimit do throw (IO.userError "synaptic record exceeds its byte bound")
   let some text := String.fromUTF8? bytes | throw (IO.userError "invalid synaptic UTF-8")
   let value ← IO.ofExcept (Json.parse text >>= fromJson? (α := α))
-  unless (toJson value).compress.toUTF8 == bytes do
-    throw (IO.userError "noncanonical synaptic record")
-  return value
+  if canonical : (toJson value).compress.toUTF8 = bytes then
+    return ⟨value,canonical⟩
+  throw (IO.userError "noncanonical synaptic record")
+
+def decode [FromJson α] [ToJson α] (bytes : ByteArray) : IO α := do
+  return (← decodeCanonical (α := α) bytes).val
+
+theorem CanonicalObject.same_digest [ToJson α] (decoded : CanonicalObject α bytes) :
+    objectDigest bytes = contentKey decoded.val := by
+  unfold contentKey
+  rw [decoded.property]
 
 def manifest? (snapshot : PageMap.Snapshot) : IO (Option Manifest) := do
   (← snapshot.get "manifest").mapM (decode (α := Manifest))
@@ -190,19 +205,23 @@ def insert (writer : PageMap.Writer) (database : String) (scope : Scope) (fact :
     throw (IO.userError "invalid fact or wrong synaptic privacy/DB scope")
   if let .used usage := fact then
     let _ ← putImmutable writer (usageName usage) (← checkedBytes usage)
-  let inserted ← putImmutable writer (factName fact) (← checkedBytes fact)
+  let bytes ← checkedBytes fact
+  let identity := objectDigest bytes
+  let inserted ← putImmutable writer ("fact:" ++ identity) bytes
   for key in addresses fact do
-    let posting : Posting := ⟨key, contentKey fact⟩
-    let _ ← putImmutable writer (postingName key fact) (← checkedBytes posting)
+    let posting : Posting := ⟨key,identity⟩
+    let _ ← putImmutable writer (postingPrefix key ++ identity) (← checkedBytes posting)
   return inserted
 
 def erase (writer : PageMap.Writer) (fact : Fact) : IO Bool := do
-  let name := factName fact
+  let bytes := (toJson fact).compress.toUTF8
+  let identity := objectDigest bytes
+  let name := "fact:" ++ identity
   let some previous ← writer.get name | return false
-  unless previous == (toJson fact).compress.toUTF8 do
+  unless previous == bytes do
     throw (IO.userError "retired synaptic object differs from its content address")
   writer.put name none
-  for key in addresses fact do writer.put (postingName key fact) none
+  for key in addresses fact do writer.put (postingPrefix key ++ identity) none
   -- Retiring a recommendation does not permit relabelling an observed event.
   -- The small immutable witness remains until its owning DB cache is retired.
   return true
@@ -250,9 +269,10 @@ def publishDelta (source : PageMap.Snapshot) (storage : Sidecar.Storage) (scope 
 def factRows (index : PageMap.Snapshot) : IO (Array (String × Fact)) :=
   index.foldRange ⟨"fact:", "fact;"⟩ (fun facts row => do
     let some bytes := row.2 | return facts
-    let fact ← decode (α := Fact) bytes
-    unless row.1 == factName fact && fact.valid do throw (IO.userError "foreign synaptic fact row")
-    return facts.push (row.1,fact)) #[]
+    let decoded ← decodeCanonical (α := Fact) bytes
+    unless row.1 == "fact:" ++ objectDigest bytes && decoded.val.valid do
+      throw (IO.userError "foreign synaptic fact row")
+    return facts.push (row.1,decoded.val)) #[]
 
 def allFacts (index : PageMap.Snapshot) : IO (Array Fact) := do
   return (← factRows index).map Prod.snd
@@ -269,10 +289,10 @@ def replace (source : PageMap.Snapshot) (storage : Sidecar.Storage) (scope : Sco
       if scope == .shared && previous.source.revision > source.head.revision then
         throw (IO.userError "older source cannot replace a later synaptic publication")
     let wanted := facts.foldl (fun wanted fact => wanted.insert (factName fact)) ({} : Std.HashSet String)
-    let old ← allFacts index
+    let old ← factRows index
     let (_, head, _) ← PageMap.withWriter index fun writer => do
-      for fact in old do
-        if !wanted.contains (factName fact) then let _ ← erase writer fact; pure ()
+      for (name,fact) in old do
+        if !wanted.contains name then let _ ← erase writer fact; pure ()
       for fact in facts do let _ ← insert writer source.head.identity scope fact; pure ()
       let next : Manifest := ⟨source.head, implementation, scope, wanted.size⟩
       let bytes ← checkedBytes next
@@ -322,20 +342,36 @@ structure CheckedFact (key : Key) where
   identity : String
   identity_exact : identity = contentKey fact
 
-def CheckedFact.check? (key : Key) (fact : Fact) (stored : String) : Option (CheckedFact key) :=
+def CheckedFact.checkDigest? (key : Key) (fact : Fact) (stored computed : String)
+    (digestExact : computed = contentKey fact) : Option (CheckedFact key) :=
   if valid : fact.valid = true then
     if bound : (addresses fact).contains key = true then
-      if idOk : (contentKey fact == stored) = true then
-        some ⟨fact, valid, Array.mem_of_contains_eq_true bound, stored, (eq_of_beq idOk).symm⟩
+      if idOk : (computed == stored) = true then
+        some ⟨fact, valid, Array.mem_of_contains_eq_true bound, stored, (eq_of_beq idOk).symm.trans digestExact⟩
       else none
     else none
   else none
+
+def CheckedFact.check? (key : Key) (fact : Fact) (stored : String) : Option (CheckedFact key) :=
+  checkDigest? key fact stored (contentKey fact) rfl
+
+def CheckedFact.checkEncoded? (key : Key) (decoded : CanonicalObject Fact bytes) (stored : String) :
+    Option (CheckedFact key) :=
+  checkDigest? key decoded.val stored (objectDigest bytes) decoded.same_digest
+
+theorem CheckedFact.encoded_exact (key : Key) (decoded : CanonicalObject Fact bytes) (stored : String) :
+    checkEncoded? key decoded stored = check? key decoded.val stored := by
+  let usingDigest : { hash : String // hash = contentKey decoded.val } → Option (CheckedFact key) :=
+    fun digest => checkDigest? key decoded.val stored digest.val digest.property
+  have equal : (⟨objectDigest bytes, decoded.same_digest⟩ : { hash : String // hash = contentKey decoded.val })
+      = ⟨contentKey decoded.val, rfl⟩ := Subtype.ext decoded.same_digest
+  exact congrArg usingDigest equal
 
 theorem CheckedFact.accepts_exactly (key : Key) (fact : Fact) (stored : String) :
     (check? key fact stored).isSome = (fact.valid && (addresses fact).contains key &&
       (contentKey fact == stored)) := by
   cases v : fact.valid <;> cases k : (addresses fact).contains key <;>
-    cases h : (contentKey fact == stored) <;> simp_all [check?]
+    cases h : (contentKey fact == stored) <;> simp_all [check?,checkDigest?]
 
 structure Lookup (key : Key) where
   checked : Array (CheckedFact key)
@@ -373,10 +409,10 @@ def Reader.lookup (reader : Reader) (key : Key) (limit deadline : Nat)
     if byteLimit.any (payloadBytes+bytes.size > ·) then
       complete := false
       break
-    let fact ← decode (α := Fact) bytes
-    unless reader.manifest.scope.accepts fact && belongs reader.manifest.source.identity fact do
+    let decoded ← decodeCanonical (α := Fact) bytes
+    unless reader.manifest.scope.accepts decoded.val && belongs reader.manifest.source.identity decoded.val do
       throw (IO.userError "synaptic posting does not bind its original fact")
-    let some checked := CheckedFact.check? key fact posting.fact |
+    let some checked := CheckedFact.checkEncoded? key decoded posting.fact |
       throw (IO.userError "synaptic posting does not bind its original fact")
     facts := facts.push checked
     payloadBytes := payloadBytes+bytes.size

@@ -399,3 +399,27 @@ The Lean audit checks that inserting or merging an atom leaves other keys unchan
 On a copy of LLVM revision 145, an eight-line numbered tool observation was added, then overlapped by a second eight-line observation. The second update read eight prior rows of one file out of 4,906 existing rows and published twelve replacement rows. The entire registry and statistics matched both a full-row rebase and fresh extraction. In this single local comparison, scoped preparation took 4 ms, full-row rebase took 280 ms, and the scoped publication took 23 ms end to end. Those timings cover the canonical source component. A large affected file still requires its own canonical rows for record geometry.
 
 The same runtime completed two local waves, each with ten concurrent readers and one writer in each of two projects. Both waves delivered all 31 required LLVM passages. The companion project delivered both requested lines to each of its ten readers, and all four follow-up chats retrieved both newly written lines. All 20 concurrent search hooks completed semantic search. The slowest hooks were 14.321 and 13.184 seconds. The LLVM publication became durable in 1.491 and 1.185 seconds, and its shared indexes became ready in 12.719 and 10.857 seconds. Peak sampled process-tree RSS was 4,147,008 KiB. The local ten-second target and sustained multi-host operation remain open. These runs made no answering-model calls. [Scoped update and concurrent delivery measurements](file-scoped-canonical-rebase.json)
+
+## Same-project publication under concurrent use
+
+The same-project test starts at stored LLVM revision 145. Four real search hooks (one resumed chat) run alongside six writers to the same DB. The writers arrive as two groups of three, five seconds apart. Six separate new chats then look up the newly saved lines as soon as the writers close, while derived preparation can still be pending. The original-line audit checks the frozen passages against actual hook stdout. The follow-up probes check the lines against the exact stored tool observations. No answering model runs in this test.
+
+The original runtime needed 8.723 seconds to prepare a separate replay of the resulting revision 157 from revision 145. In an independent synapse-only replay of those same two source roots, the index changed from 16,909 to 16,957 facts. All 48 changes were additions. The candidate verifies the content address using the canonical bytes it already decoded, then sorts only the additions before publication. Lean proves that the encoded check returns the same result as the existing check, and that the sorted array contains exactly the new facts. The candidate passes the index, build and journal tests, along with the build of `ContractAudit`.
+
+| Synapse-only replay | Original | Reuse canonical bytes | Also sort additions only |
+| --- | ---: | ---: | ---: |
+| Initial construction | 27.589 s | 22.074 s | 22.040 s |
+| Refresh from the same source change | 6.978 s | 6.967 s | 4.574 s |
+
+The sorted fact dumps match byte for byte across all three arms for each source root. The candidate still reads and checks the 16,909 prior facts. That step took 2.061 seconds in the candidate refresh, and extraction took 2.033 seconds. Publication including delta selection took 0.463 seconds. The full prior-fact traversal remains a scaling cost.
+
+| Live same-project test | Original | Candidate |
+| --- | ---: | ---: |
+| Four hooks during writes | 11.969–13.115 s | 12.644–13.649 s |
+| Six writes durable after PostToolUse starts | 0.694–1.431 s | 0.914–1.726 s |
+| Six writes visible in prepared indexes, from each PostToolUse start | 14.502–19.537 s | 9.650–14.680 s |
+| Frozen original passages in the four concurrent replies | 24/24 | 24/24 |
+| Six new-chat hooks issued while post-close preparation was pending | 12.069–15.277 s | 13.564–16.437 s |
+| Newly saved original lines in those six replies | 12/12 | 12/12 |
+
+The four concurrent replies match byte for byte across arms. Index readiness improved in these two runs. The candidate's hooks took longer in both phases. All ten hooks per arm completed semantic search within 30 seconds. The mixed wave involves ten clients, four of which are searching concurrently. The later six probes search concurrently. This test does not establish sustained ten-person operation, ten simultaneous searches under the local ten-second target, or delivery in the six-stage answering benchmark. The candidate remains isolated under the matched total-token and answer-quality adoption rule. [Replay and actual hook results](synaptic-delta-publication.json)

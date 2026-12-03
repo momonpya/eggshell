@@ -101,6 +101,18 @@ theorem retained_support_independent (reads answers : Std.HashSet String) (keep 
 theorem usage_never_enters_shared_rebuild (reads answers : Std.HashSet String) (keep : Bool) (usage : Usage) :
     retain reads answers keep (.used usage) = false := rfl
 
+/-- An incremental publication sorts only facts it is going to insert.
+Previously published facts need no interchange representation here. -/
+def additions (graph : Graph) (previous : Std.HashSet Fact) : Array Fact :=
+  (graph.facts.toArray.filter (!previous.contains ·)).mergeSort
+    (fun a b => (toJson a).compress ≤ (toJson b).compress)
+
+theorem additions_exact (graph : Graph) (previous : Std.HashSet Fact) (fact : Fact) :
+    fact ∈ additions graph previous ↔ fact ∈ graph.facts ∧ previous.contains fact = false := by
+  unfold additions
+  rw [Array.mergeSort_perm.mem_iff, Array.mem_filter]
+  simp
+
 structure Result where
   mode : String
   source : PageMap.Head
@@ -115,6 +127,9 @@ structure Result where
   answers : Nat := 0
   unsupported : Nat := 0
   facts : Nat := 0
+  priorFactsMs : Nat := 0
+  extractionMs : Nat := 0
+  publicationMs : Nat := 0
   elapsedMs : Nat := 0
   deriving ToJson
 
@@ -268,10 +283,12 @@ def refresh (snapshot : PageMap.Snapshot) (storage : Sidecar.Storage) : IO Resul
   let compatible := metadata.filter fun value => value.implementation == Index.implementation && value.scope == .shared
   let delta ← compatible.bindM fun value => changes snapshot value.source
   let incremental := delta.isSome
+  let factStart ← IO.monoMsNow
   let previousFacts ← if incremental then previous.mapM Index.factRows else pure none
   let oldFacts := previousFacts.getD #[]
   let old := oldFacts.map Prod.snd
   Index.checkFacts snapshot.head.identity .shared old
+  let extractionStart ← IO.monoMsNow
   let catalog ← entries snapshot
   let all ← topology snapshot
   let changed := delta.getD {}
@@ -374,19 +391,22 @@ def refresh (snapshot : PageMap.Snapshot) (storage : Sidecar.Storage) : IO Resul
       | _ => table) {}
     replayConsumption snapshot (if incremental then previous else none) known
   graph ← IO.ofExcept (portable.facts.foldlM Graph.insert graph)
-  let facts := graph.snapshot
+  let publishStart ← IO.monoMsNow
   let head ← if incremental then
       let wanted := graph.facts
       let previous := old.foldl (fun set fact => set.insert fact) ({} : Std.HashSet Fact)
       Index.publishDelta snapshot storage .shared (metadata.map (·.source)) {
         removed := old.filter (!wanted.contains ·)
-        added := facts.filter (!previous.contains ·) } (portable.stage snapshot.head)
-    else Index.replace snapshot storage .shared facts (portable.stage snapshot.head)
+        added := additions graph previous } (portable.stage snapshot.head)
+    else Index.replace snapshot storage .shared graph.snapshot (portable.stage snapshot.head)
+  let finished ← IO.monoMsNow
   return {
     mode := if incremental then "incremental" else "rebuild", source := snapshot.head, index := head
     candidates := catalog.size, hydrated := (← documents.cache.get).size, answers := answerOwners.size,
     consumptionRebuilt := !keepConsumption,provenanceOriginals := portable.originals,provenanceIgnored := portable.ignored,
     provenanceGroupsReplayed := portable.writes.size,provenanceGroupsReused := portable.reused,
-    unsupported, facts := facts.size, elapsedMs := (← IO.monoMsNow) - started}
+    unsupported, facts := graph.evidenceCount, priorFactsMs := extractionStart-factStart
+    extractionMs := publishStart-extractionStart, publicationMs := finished-publishStart
+    elapsedMs := finished-started}
 
 end Eggshell.Synapses.Build
