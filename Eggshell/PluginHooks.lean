@@ -241,6 +241,38 @@ def readerPrepared (snapshot : DB.PageMap.Snapshot) (target : IndexTarget) (hasT
     return !(← Warm.required {target with storage := .database} snapshot)
   catch _ => return false
 
+def indexDrainBudgetMs : Nat := 60000
+
+def recentIndexWork (now : Option Nat) (modified : IO.FS.SystemTime) : Bool :=
+  let millis := modified.sec * 1000 + Int.ofNat (modified.nsec.toNat / 1000000)
+  (ObservationAge.assess now (some millis.toNat) indexDrainBudgetMs).status == .recent
+
+/-- A fresh publication with a local shared target and a live publisher can
+give its writer one drain window. An old ticket or a released writer lease
+allows private recovery, and a private ticket is handled by its own lane. -/
+def sharedPreparationInProgress (snapshot : DB.PageMap.Snapshot) (target : IndexTarget) : IO Bool := do
+  if target.storage != .user then return false
+  let _ :: "search-provider" :: _ := target.command | return false
+  let shared := {target with storage := .database}
+  let reference := (← indexRegistry) / (shared.key ++ ".json")
+  let some metadata ← FileSystem.regularMetadata? (snapshot.directory / "head") | return false
+  let now ← ObservationAge.now
+  unless recentIndexWork now metadata.modified && (← reference.pathExists) do return false
+  unless (← readBoundedJson reference 65536 : IndexTarget) == shared do return false
+  let path := snapshot.directory / "publisher.guard"
+  if (← FileSystem.regularMetadata? path).isNone then return false
+  let owner ← FileSystem.openRead path.toString
+  if ← FileSystem.tryReadLock owner false then
+    FileSystem.unlockRead owner
+    return false
+  let directory ← shared.indexes snapshot
+  if !(← directory.pathExists) then return true
+  for entry in ← directory.readDir do
+    if !entry.fileName.endsWith ".json" then continue
+    let some ticket ← FileSystem.regularMetadata? entry.path | continue
+    if !recentIndexWork now ticket.modified then return false
+  return true
+
 def drainIndexTarget (session : String) (deadline : Nat)
     (reference : System.FilePath) (target : IndexTarget) : IO Unit := do
   let snapshot ← DB.PageMap.open? (.mk target.owner.directory)
@@ -264,6 +296,7 @@ def drainIndexTarget (session : String) (deadline : Nat)
   let entries := (entries.toList.filter (·.fileName.endsWith ".json"))
     |>.mergeSort (fun a b => a.fileName ≤ b.fileName)
   if ← readerPrepared snapshot target (!entries.isEmpty) then return
+  if entries.isEmpty && (← try sharedPreparationInProgress snapshot target catch _ => pure false) then return
   let warm ← Warm.required target snapshot
   let synapses := (← Synapses.Build.required snapshot target.storage) || (← Synapses.Journal.required snapshot target.storage)
   if entries.isEmpty && !warm && !synapses then return
@@ -274,7 +307,8 @@ def drainIndexTarget (session : String) (deadline : Nat)
       IO.eprintln s!"Eggshell retained unindexed published work: {result.compress}"
 
 def drainRegisteredIndexes (session : String) (deadline : Nat) : IO Unit := do
-  for (reference, target) in ← registeredIndexTargets do
+  let (shared, readers) := (← registeredIndexTargets).partition (fun entry => entry.2.storage == .database)
+  for (reference, target) in shared ++ readers do
     if (← IO.monoMsNow) ≥ deadline then return
     try drainIndexTarget session deadline reference target
     catch error => IO.eprintln s!"Eggshell retained DB index work: {error}"
@@ -326,9 +360,10 @@ def flushIndexWork (session : String) (deadline : Nat) : IO Unit := do
       let _ ← DB.Sidecar.collect (min deadline ((← IO.monoMsNow) + 50))
       pure ()
     catch error => IO.eprintln s!"Eggshell retained private caches: {error}"
-    drainSynapticTargets session deadline
     drainRegisteredIndexes session deadline
-  finally guard.unlock
+    drainSynapticTargets session deadline
+  finally
+    try Worker.retireIdleIndex session finally guard.unlock
 
 /-- Installation-wide discovery survives chats. The single drain admission and
 per-DB worker claim never acquire the graph writer or a session state lock. -/

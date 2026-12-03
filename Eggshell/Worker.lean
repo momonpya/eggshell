@@ -84,6 +84,13 @@ def retire (slot : Slot) (child : Child) : IO Unit := do
     let _ ← owned.wait
     pure ()
 
+/-- An index worker can share a drain pass across targets. Its heap is freed
+before another manager admits a pass. The slot gate excludes an active caller. -/
+def retireIdleIndex (session : String) : IO Unit := do
+  let slot ← slotFor session "index"
+  discard <| slot.gate.tryAtomically do
+    if let .reuse child := Lifetime.admit (← slot.child.atomically get) then retire slot child
+
 partial def awaitUntil (task : Task (Except IO.Error α)) (deadline : Nat) : IO (Option α) := do
   if ← IO.hasFinished task then
     match ← IO.wait task with
@@ -567,13 +574,17 @@ def search (request : Search) (onSemanticReady : IO Unit := pure ())
 
 /-- Batch compatible metadata tickets on one read snapshot. Index failure
     retains every ticket; indexing never republishes or locks the graph writer. -/
-def indexQueued (target : IndexTarget) (paths : List System.FilePath) : IO Nat := do
+def indexQueued (target : IndexTarget) (paths : List System.FilePath) (warm := false) : IO Nat := do
   let pinned ← target.owner.pin
-  let (pinned,_) ← Warm.refreshSource pinned target.storage ((← IO.monoMsNow)+60000)
-  let _ ← Synapses.CanonicalSource.Cache.refresh pinned target.storage
-  let _ ← RetrievalResearch.Index.warm pinned target.storage
-  let directory ← target.indexes pinned
-  DB.Sidecar.withIndexClaim target.owner (fun _ => indexOwned pinned directory) target.storage
+  unless warm do
+    discard <| Warm.refreshSource pinned target.storage ((← IO.monoMsNow)+60000)
+    discard <| Synapses.CanonicalSource.Cache.refresh pinned target.storage
+    discard <| RetrievalResearch.Index.warm pinned target.storage
+  let count ← if paths.isEmpty then pure 0 else do
+    let directory ← target.indexes pinned
+    DB.Sidecar.withIndexClaim target.owner (fun _ => indexOwned pinned directory) target.storage
+  if warm then discard <| Warm.runTarget pinned target
+  return count
 where
  indexOwned (pinned : DB.PageMap.Snapshot) (directory : System.FilePath) : IO Nat := do
   let mut tickets : List System.FilePath := []
@@ -681,11 +692,8 @@ def run (role : String) : IO UInt32 := do
         else
           let target ← IO.ofExcept (json.getObjVal? "target" >>= fromJson? (α := IndexTarget))
           let paths ← IO.ofExcept (json.getObjValAs? (List String) "paths")
-          let count ← indexQueued target (paths.map System.FilePath.mk)
-          if (json.getObjValAs? Bool "warm").toOption.getD false then
-            let _ ← Warm.runTarget (← target.owner.pin) target
-            pure ()
-          pure (toJson count)
+          let warm := (json.getObjValAs? Bool "warm").toOption.getD false
+          pure (toJson (← indexQueued target (paths.map System.FilePath.mk) warm))
       else throw (IO.userError "unknown worker role")
       catch error => pure (Json.mkObj [("error", error.toString)])
     output.putStr (result.compress ++ "\n")

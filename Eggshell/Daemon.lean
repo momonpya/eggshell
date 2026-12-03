@@ -122,7 +122,7 @@ where
         saves := [← IO.asTask (flushDeferred session (now + 60000) (some saveCursor)) .dedicated]
         nextSave := now + 1000
       if indexes.isEmpty && now ≥ nextIndex then
-        indexes := [← IO.asTask (flushIndexes session (now + 60000)) .dedicated]
+        indexes := [← IO.asTask (flushIndexes session (now + indexDrainBudgetMs)) .dedicated]
         nextIndex := now + 1000
       if saves.isEmpty && indexes.isEmpty && now > lastActivity + 300000 then stopping.set true
     pure 0
