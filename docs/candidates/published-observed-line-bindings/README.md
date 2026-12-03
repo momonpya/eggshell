@@ -226,3 +226,17 @@ With the diagnostic disabled, the slowest LLVM hook still took 19.490 seconds an
 The isolated scorer normalized duplicate offer IDs once and used bounded array membership for the nodes already paid for and the cues already covered. It accumulated marginal value in one pass. Lean proved exact agreement with the existing greedy choice, including its tie order and byte and character costs. Both arms used the same runtime with the audit disabled and the same pinned LLVM publication, with ten concurrent readers and two writes across the two projects. All five LLVM replies matched byte for byte, and each independent audit verified 31/31 required passages.
 
 The topic 3 direct packet interval was 11.357 seconds without the new scorer and 10.627 seconds with it. The slowest LLVM hook was 18.677 and 18.519 seconds. Peak sampled RSS was 4,103,536 and 4,230,000 KiB. In this pair the end-to-end gain was small and the observed memory peak increased. The candidate was reverted. [Matched native evidence](dense-coverage.json).
+
+## Stop rendering once the required context slice exists
+
+The advisory packet fitter uses the first rendered context slice of each offer family as its template. Some code built every larger variant and attached reference alternatives before projecting that first slice. The candidate stops at the first successful render on paths that consume only the minimum. It keeps the full planning path for native control and for supporting observations that require a coupled reference minimum. Lean proves equality of the selected first slice for arbitrary levels, rendering functions and reference inputs.
+
+The audited comparison used the same binary, the same LLVM publication, and the regular packet path with the offered-range diagnostic disabled. Each wave ran five LLVM readers, five small-project readers and two writers. One LLVM reader was resumed. All five LLVM replies matched byte for byte across arms and also matched the earlier array scorer's control. Both arms verified 31/31 LLVM passages and 10/10 small-project rows. The first control attempt stopped during setup at the disk guard. It was repeated from the same pinned source after clearing identified test databases and an unused build output.
+
+| Measure | Full context alternatives | Stop at the first required slice |
+| --- | ---: | ---: |
+| Slowest LLVM hook | 19.321 s | 18.738 s |
+| Topic 3 direct Work packet interval | 11.294 s | 10.574 s |
+| Peak sampled RSS | 4,240,736 KiB | 4,092,480 KiB |
+
+The measured candidate remains opt-in. This pair does not establish the latency of sustained traffic or answer-token adoption. Both executions used the same 120,000-character delivery budget. [Native bodies, timings and coverage](minimum-context-plan.json).

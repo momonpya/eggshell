@@ -4315,11 +4315,45 @@ theorem ordinary_context_levels_preserved (owner : OutcomeEdge) (windows : List 
       contextAllowanceLevels (ownerContextDemand owner windows)
         (ownerContextAllowances owner windows share limit) := rfl
 
+def appendContextAlternative (kept : List TransportSlice) (slice : TransportSlice) :
+    List TransportSlice :=
+  if kept.any (fun old => old.text == slice.text) then kept else kept ++ [slice]
+
 def contextSlicePlan (slices : List TransportSlice) : Option (TransportSlice × List TransportSlice) := do
-  let unique := slices.foldl (fun kept slice =>
-    if kept.any (fun old => old.text == slice.text) then kept else kept ++ [slice]) []
+  let unique := slices.foldl appendContextAlternative []
   let first ← unique.head?
   pure (first, unique.drop 1)
+
+private theorem appendContextAlternative_first (slices kept : List TransportSlice) (head : TransportSlice) :
+    (slices.foldl appendContextAlternative (head :: kept)).head? = some head := by
+  induction slices generalizing kept with
+  | nil => rfl
+  | cons next rest ih =>
+      simp only [List.foldl_cons, appendContextAlternative]
+      split
+      · exact ih kept
+      · exact ih (kept ++ [next])
+
+theorem contextSlicePlan_first (slices : List TransportSlice) :
+    (contextSlicePlan slices).map Prod.fst = slices.head? := by
+  cases slices with
+  | nil => rfl
+  | cons head rest =>
+      unfold contextSlicePlan
+      simp only [List.foldl_cons]
+      change (Option.map Prod.fst (do
+        let first ← (rest.foldl appendContextAlternative [head]).head?
+        pure (first,(rest.foldl appendContextAlternative [head]).drop 1))) = some head
+      rw [appendContextAlternative_first rest [] head]
+      rfl
+
+theorem firstContextLevel_exact (levels : List Nat) (render : Nat → Option TransportSlice) :
+    (contextSlicePlan (levels.filterMap render)).map Prod.fst = levels.findSome? render := by
+  rw [contextSlicePlan_first]
+  induction levels with
+  | nil => rfl
+  | cons level rest ih =>
+      cases found : render level <;> simp [List.findSome?, found, ih]
 
 /-- Preference is an existing rendered alternative, never invented data.
 The minimum context remains the fallback when the shared packet cannot fit
@@ -4404,6 +4438,10 @@ def referencedContextPlan (plan : TransportSlice × List TransportSlice)
           alternatives := alternatives ++ [current]
   return (plan.1, alternatives)
 
+theorem referencedContextPlan_first (plan : TransportSlice × List TransportSlice)
+    (references : List TransportSlice) :
+    (referencedContextPlan plan references).1 = plan.1 := rfl
+
 /-- Unanchored support retains its coupled reference minimum. An explicit
 current-question cue is useful independently; its references remain optional. -/
 def requireReferenceContext (plan : TransportSlice × List TransportSlice) :
@@ -4423,6 +4461,29 @@ theorem ordinary_reference_minimum_preserved (plan : TransportSlice × List Tran
     (ordinary : plan.1.anchors.isEmpty = true) :
     requireReferenceContext plan = (match plan.2 with | [] => plan | first :: rest => (first,rest)) := by
   simp [requireReferenceContext, ordinary]
+
+/-- Only callers that consume the first slice may stop at its first successful
+render. A coupled reference minimum still needs the ordinary enrichment. -/
+def ownerContextPlan (minimumOnly : Bool) (levels : List Nat) (render : Nat → Option TransportSlice)
+    (references : Option (Thunk (List TransportSlice))) (couple : Bool) :
+    Option (TransportSlice × List TransportSlice) := do
+  if minimumOnly && (!couple || references.isNone) then
+    return ((← levels.findSome? render),[])
+  let plan ← contextSlicePlan (levels.filterMap render)
+  let some extra := references | return plan
+  let enriched := referencedContextPlan plan extra.get
+  return if couple then requireReferenceContext enriched else enriched
+
+theorem ownerContextPlan_first (minimumOnly : Bool) (levels : List Nat)
+    (render : Nat → Option TransportSlice)
+    (references : Option (Thunk (List TransportSlice))) (couple : Bool) :
+    (ownerContextPlan minimumOnly levels render references couple).map Prod.fst =
+      (ownerContextPlan false levels render references couple).map Prod.fst := by
+  unfold ownerContextPlan
+  rw [← firstContextLevel_exact levels render]
+  cases fitted : contextSlicePlan (List.filterMap render levels) <;>
+    cases minimumOnly <;> cases references <;> cases couple <;>
+      simp [referencedContextPlan_first]
 
 /-- Count the union of selected meaning-cue positions. Repeated overlapping
 cues add no utility; graph headers and optional neighboring text add none. -/
@@ -6391,7 +6452,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     (canonicalRows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow) := {})
     (auditSelection : Bool := false) (agreement := false)
     (scope : Option (Std.HashSet Synapses.File) := none)
-    (shareOffers : Bool := false) : Option Handoff :=
+    (shareOffers : Bool := false) (minimumContextFirst := false) : Option Handoff :=
   let extraction := prepared.val
   let attach := fun selected : Selected => {
     selected with
@@ -6471,6 +6532,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     let footer := "\nEND EGGSHELL PRIOR WORK"
     let rawSlices := transportSlices (if stagedVisible then staged else [])
       (transportOrder enforce nominated transportable)
+    let minimumOnly := minimumContextFirst && meaningSelected && !enforce
     let allowance := min budget (byteBudget.getD (budget * 4))
     let share := allowance / max 1 (rawSlices.length + surrounding.length)
     let slices := if enforce then rawSlices.map fun slice => (slice, [])
@@ -6490,13 +6552,12 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
       let prepared := prepareContextualSlicePlan planningReceipts windows slice anchors
       let render := fun amount => (prepared.eval amount).map fun slice => {slice with anchors}
       let levels := ownerContextLevels first.matched.edge windows anchors share allowance
-      let plan ← contextSlicePlan (levels.filterMap render)
-      if referenced.isEmpty then pure plan else do
+      let references := if referenced.isEmpty then none else some ⟨fun _ =>
         let extra := (prepareContextualSlicePlan planningReceipts referenced slice).eval
         let demand := ownerContextDemand first.matched.edge referenced
-        let offers := contextAllowanceLevels demand
-          (ownerContextAllowances first.matched.edge referenced share allowance) |>.filterMap extra
-        pure (referencedContextPlan plan offers)
+        (contextAllowanceLevels demand
+          (ownerContextAllowances first.matched.edge referenced share allowance)).filterMap extra⟩
+      ownerContextPlan minimumOnly levels render references false
     let entries := slices.filterMap fun choice =>
       choice.1.members.head?.map fun first => (first.matched.edge.relation, choice)
     -- Omit a duplicate root only when an actual entry view represents it.
@@ -6520,14 +6581,12 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
       let prepared := prepareContextualSupportPlan planningReceipts windows source anchors
       let render := fun amount => (prepared.eval amount).map fun slice => {slice with anchors}
       let levels := ownerContextLevels source.owner windows anchors share allowance
-      let plan ← contextSlicePlan (levels.filterMap render)
-      let plan := if referenced.isEmpty then plan else
+      let references := if referenced.isEmpty then none else some ⟨fun _ =>
         let extra := (prepareContextualSupportPlan planningReceipts referenced source).eval
         let demand := ownerContextDemand source.owner referenced
-        let offers := contextAllowanceLevels demand
-          (ownerContextAllowances source.owner referenced share allowance) |>.filterMap extra
-        let coupled := referencedContextPlan plan offers
-        if nominated.contains source.owner.relation then coupled else requireReferenceContext coupled
+        (contextAllowanceLevels demand
+          (ownerContextAllowances source.owner referenced share allowance)).filterMap extra⟩
+      let plan ← ownerContextPlan minimumOnly levels render references (!nominated.contains source.owner.relation)
       pure (source.owner.relation, plan)
     let choices := entries ++ neighbors
     let choices := if meaningSelected && !evidenceRanking.isEmpty then
@@ -9368,6 +9427,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     else pure none
   let auditSelection := (← IO.getEnv "EGGSHELL_WINDOW_EVIDENCE_AUDIT") == some "1"
   let shareOffers := auditSelection && (← IO.getEnv "EGGSHELL_SHARE_FIT_OFFERS") == some "1"
+  let minimumContextFirst := (← IO.getEnv "EGGSHELL_MINIMUM_CONTEXT_FIRST") == some "1"
   let agreement := mode == some "1" || scope.any (fun files => !files.isEmpty)
   let render := fun chars byteBudget => renderAutomatic staged chars current delivered enforce stagedVisible discovery
     ⟨extraction, rfl⟩
@@ -9397,6 +9457,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (agreement := agreement)
     (scope := scope)
     (shareOffers := shareOffers)
+    (minimumContextFirst := minimumContextFirst)
   let answers := (synapticRoots nominationRanking nominatedOwners).map fun (owner,_) => relationKey owner
   let advisoryOnly := recommendation && evidence.isNone && !enforce &&
     selected.all (fun item => item.applicability != .completed)
