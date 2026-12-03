@@ -401,8 +401,14 @@ def runTarget (snapshot : DB.PageMap.Snapshot) (target : Plugin.IndexTarget)
         let some _ ← PartitionBuild.open? settings.cache settings.model SearchProvider.encoderContract snapshot matrix |
           throw (IO.userError "warm did not publish its assignment model")
         pure (some prepared)
-    FocusDirectory.publish snapshot target.storage selected.basis selected.changedCandidates
-      (focus.map fun window => ⟨window.document.owner, window.document.work, window.index, window.key⟩)
+    let positions ← focus.mapM fun window => do
+      let original ← Persistence.Store.readSearchWindow snapshot window.document window.index
+      let suffix := (original.drop window.start).copy
+      unless Persistence.Store.windowKey suffix == window.key do
+        throw (IO.userError "literal index disagrees with its pinned original suffix")
+      pure (⟨window.document.owner, window.document.work, window.index, window.key,
+        QueryLiterals.windowSuffixes suffix⟩ : FocusDirectory.Position)
+    FocusDirectory.publish snapshot target.storage selected.basis selected.changedCandidates positions
     mark target snapshot
     PreparationDebt.acknowledge target.owner settings.model SearchProvider.encoderContract debt
     return {

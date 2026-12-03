@@ -684,8 +684,9 @@ def preparedFocus : IO Unit := do
     let expected := (Plugin.evidenceSearchWindows edge).map Persistence.Store.windowKey
     require (!usedCache && !expected.isEmpty && fallback.windows == expected)
       "legacy focus did not preserve the original character slots"
-    let rows := expected.zipIdx.map fun (key,index) =>
-      (⟨document.owner,document.work,index,key⟩ : FocusDirectory.Position)
+    let rows := (Plugin.evidenceSearchWindows edge).zipIdx.map fun (window,index) =>
+      (⟨document.owner,document.work,index,Persistence.Store.windowKey window,
+        QueryLiterals.windowSuffixes window⟩ : FocusDirectory.Position)
     pure (document, rows, expected)
   let (original, before, expected) ← positions older a
   let publish := fun source basis changed rows =>
@@ -698,6 +699,12 @@ def preparedFocus : IO Unit := do
       (← overlay.keys? original.owner (original.work+1)).isNone &&
       (← overlay.keys? added.owner added.work).isNone)
     "a checked focus prefix accepted a foreign Work or unprepared addition"
+  let some literalRows ← overlay.literalRows? original.owner original.work |
+    throw (IO.userError "missing literal suffix publication")
+  require (literalRows.slots.toList == (Plugin.evidenceSearchWindows a).map QueryLiterals.windowSuffixes &&
+      (← overlay.literalRows? original.owner (original.work+1)).isNone &&
+      (← overlay.literalRows? added.owner added.work).isNone)
+    "literal suffix rows crossed their pinned Work or original window domain"
   publish appended (some older.head) [added.owner] after
   let some complete ← FocusDirectory.open? appended | throw (IO.userError "missing appended focus directory")
   let reader ← Persistence.Store.NodeReader.new appended
@@ -711,11 +718,13 @@ def preparedFocus : IO Unit := do
   let current := {appended with head := retracted}
   let some retired ← FocusDirectory.open? current | throw (IO.userError "missing focus retraction view")
   require ((← retired.keys? original.owner original.work).isNone &&
-      (← retired.keys? added.owner added.work) == some addedKeys)
+      (← retired.keys? added.owner added.work) == some addedKeys &&
+      (← retired.literalRows? original.owner original.work).isNone)
     "focus prefix failed to exclude a retracted owner"
   publish current (some appended.head) [original.owner] []
   let some historical ← FocusDirectory.open? older | throw (IO.userError "missing original focus pin")
-  require ((← historical.keys? original.owner original.work) == some expected)
+  require ((← historical.keys? original.owner original.work) == some expected &&
+      (← historical.literalRows? original.owner original.work).isSome)
     "writing a new focus publication changed an already pinned reader"
 
 def preparedScalarOccurrences : IO Unit := do

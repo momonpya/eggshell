@@ -30,7 +30,8 @@ def Ready.focus {documents : List String} (ready : Ready documents)
 theorem Ready.focus_exact {documents : List String} (ready : Ready documents)
     (question : String) (ranked : List Nat) :
     ready.focus question ranked = QueryLiterals.focus question documents ranked := by
-  simp only [Ready.focus,focusWords,ready.exact,List.length_map,QueryLiterals.focus]
+  simp only [Ready.focus,focusWords,ready.exact,List.length_map,QueryLiterals.focus,
+    QueryLiterals.focusUsing, QueryLiterals.matchingPositions]
   by_cases empty : (QueryLiterals.query question).isEmpty = true
   · have queryNil : QueryLiterals.query question = [] := List.nil_of_isEmpty empty
     simp [queryNil]
