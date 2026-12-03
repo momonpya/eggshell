@@ -259,15 +259,13 @@ theorem nomination_has_corpus_owner {corpus : Matcher.Corpus}
 
 /-- Run after durable publication in the independent index worker. Completion
     requires acknowledgement of this exact batch. The owning worker controls
-    cancellation; hook responses do not wait for this index operation. -/
+    cancellation. Providers use their own numerical service admission. -/
 def withIndexProvider (command : List String) (action : Running → IO α) : IO α := do
   let command := match command with
     | executable :: "search-provider" :: arguments =>
         executable :: "search-provider" :: (arguments ++ ["--lane", "index"])
     | command => command
-  let some result ← withLane .index (withProvider command action)
-    | throw (IO.userError "index lane did not produce an acknowledgement")
-  pure result
+  withProvider command action
 
 def indexReply (running : Running) (items : List Item) (request : Json) : IO (IndexReceipt items) := do
   running.child.stdin.putStrLn request.compress

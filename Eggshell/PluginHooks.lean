@@ -243,6 +243,33 @@ def readerPrepared (snapshot : DB.PageMap.Snapshot) (target : IndexTarget) (hasT
 
 def indexDrainBudgetMs : Nat := 60000
 
+def withIndexDrainClaim (path : System.FilePath) (action : IO α) : IO (Option α) := do
+  let guard ← try FileSystem.openRead path.toString catch _ => do
+    FileSystem.immutableExistingBytes path ByteArray.empty
+    FileSystem.openRead path.toString
+  unless ← FileSystem.tryReadLock guard true do return none
+  try some <$> action
+  finally FileSystem.unlockRead guard
+
+def indexDrainDirectory : IO System.FilePath := do
+  let root ← dataRoot
+  Persistence.rejectSymlinkAncestors root
+  Persistence.privateDirectory root
+  DB.Sidecar.childDirectory root "index-drain"
+
+/-- Admission belongs to background preparation. A busy project does not
+prevent another chat from preparing a different project. Two installation
+permits bound resident index heaps, including while a worker is reaped. -/
+def runIndexJob (directory : System.FilePath) (session : String)
+    (deadline : Nat) (payload : Json) : IO (Option Json) := do
+  for permit in List.finRange 2 do
+    if (← IO.monoMsNow) ≥ deadline then return none
+    let reply ← withIndexDrainClaim (directory / s!"worker-{permit.val}") do
+      try Worker.exchange session "index" payload deadline
+      finally Worker.retireIdleIndex session
+    if let some reply := reply then return reply
+  return none
+
 def recentIndexWork (now : Option Nat) (modified : IO.FS.SystemTime) : Bool :=
   let millis := modified.sec * 1000 + Int.ofNat (modified.nsec.toNat / 1000000)
   (ObservationAge.assess now (some millis.toNat) indexDrainBudgetMs).status == .recent
@@ -273,7 +300,7 @@ def sharedPreparationInProgress (snapshot : DB.PageMap.Snapshot) (target : Index
     if !recentIndexWork now ticket.modified then return false
   return true
 
-def drainIndexTarget (session : String) (deadline : Nat)
+def drainIndexTarget (directory : System.FilePath) (session : String) (deadline : Nat)
     (reference : System.FilePath) (target : IndexTarget) : IO Unit := do
   let snapshot ← DB.PageMap.open? (.mk target.owner.directory)
   let some snapshot := snapshot | do
@@ -291,29 +318,30 @@ def drainIndexTarget (session : String) (deadline : Nat)
       unless pending.write.any (fun path =>
           (System.FilePath.mk path).normalize == (System.FilePath.mk target.owner.directory).normalize) do
         return
-  let directory ← target.indexes snapshot
-  let entries ← if ← directory.pathExists then directory.readDir else pure #[]
-  let entries := (entries.toList.filter (·.fileName.endsWith ".json"))
-    |>.mergeSort (fun a b => a.fileName ≤ b.fileName)
-  if ← readerPrepared snapshot target (!entries.isEmpty) then return
-  if entries.isEmpty && (← try sharedPreparationInProgress snapshot target catch _ => pure false) then return
-  let warm ← Warm.required target snapshot
-  let synapses := (← Synapses.Build.required snapshot target.storage) || (← Synapses.Journal.required snapshot target.storage)
-  if entries.isEmpty && !warm && !synapses then return
-  let payload := Json.mkObj [("target", toJson target), ("warm", toJson warm),
-    ("paths", toJson (entries.take 8 |>.map (·.path.toString)))]
-  if let some result ← Worker.exchange session "index" payload deadline then
-    if !(fromJson? result : Except String Nat).isOk then
-      IO.eprintln s!"Eggshell retained unindexed published work: {result.compress}"
+  discard <| withIndexDrainClaim (directory / snapshot.head.identity) do
+    let lane ← target.indexes snapshot
+    let entries ← if ← lane.pathExists then lane.readDir else pure #[]
+    let entries := (entries.toList.filter (·.fileName.endsWith ".json"))
+      |>.mergeSort (fun a b => a.fileName ≤ b.fileName)
+    if ← readerPrepared snapshot target (!entries.isEmpty) then return
+    if entries.isEmpty && (← try sharedPreparationInProgress snapshot target catch _ => pure false) then return
+    let warm ← Warm.required target snapshot
+    let synapses := (← Synapses.Build.required snapshot target.storage) || (← Synapses.Journal.required snapshot target.storage)
+    if entries.isEmpty && !warm && !synapses then return
+    let payload := Json.mkObj [("target", toJson target), ("warm", toJson warm),
+      ("paths", toJson (entries.take 8 |>.map (·.path.toString)))]
+    if let some result ← runIndexJob directory session deadline payload then
+      unless (fromJson? result : Except String Nat).isOk do
+        IO.eprintln s!"Eggshell retained unindexed published work: {result.compress}"
 
-def drainRegisteredIndexes (session : String) (deadline : Nat) : IO Unit := do
+def drainRegisteredIndexes (directory : System.FilePath) (session : String) (deadline : Nat) : IO Unit := do
   let (shared, readers) := (← registeredIndexTargets).partition (fun entry => entry.2.storage == .database)
   for (reference, target) in shared ++ readers do
     if (← IO.monoMsNow) ≥ deadline then return
-    try drainIndexTarget session deadline reference target
+    try drainIndexTarget directory session deadline reference target
     catch error => IO.eprintln s!"Eggshell retained DB index work: {error}"
 
-def drainSynapticTargets (session : String) (deadline : Nat) : IO Unit := do
+def drainSynapticTargets (directory : System.FilePath) (session : String) (deadline : Nat) : IO Unit := do
   for (reference, target) in ← Synapses.Journal.targets do
     if (← IO.monoMsNow) ≥ deadline then return
     try
@@ -328,11 +356,12 @@ def drainSynapticTargets (session : String) (deadline : Nat) : IO Unit := do
         if let some pending ← readPendingBase? files then
           unless pending.write.any (fun path => (System.FilePath.mk path).normalize ==
               (System.FilePath.mk target.owner.directory).normalize) do continue
-      if !(← Synapses.Journal.required source target.storage) then continue
-      let payload := Json.mkObj [("kind", toJson "synapses"), ("target", toJson target)]
-      let reply ← Worker.exchange session "index" payload deadline
-      if reply.any (fun json => !(fromJson? json : Except String Synapses.Journal.Result).isOk) then
-        IO.eprintln "Eggshell retained native synaptic index work"
+      discard <| withIndexDrainClaim (directory / source.head.identity) do
+        unless ← Synapses.Journal.required source target.storage do return
+        let payload := Json.mkObj [("kind", toJson "synapses"), ("target", toJson target)]
+        let reply ← runIndexJob directory session deadline payload
+        if reply.any (fun json => !(fromJson? json : Except String Synapses.Journal.Result).isOk) then
+          IO.eprintln "Eggshell retained native synaptic index work"
     catch error => IO.eprintln s!"Eggshell retained native synaptic index work: {error}"
 
 def flushIndexWork (session : String) (deadline : Nat) : IO Unit := do
@@ -347,26 +376,16 @@ def flushIndexWork (session : String) (deadline : Nat) : IO Unit := do
             let _ ← registerIndexTarget snapshot command (pending.write == some path)
             pure ()
   catch error => IO.eprintln s!"Eggshell retained undiscovered DB work: {error}"
-  let root ← dataRoot
-  Persistence.rejectSymlinkAncestors root
-  Persistence.privateDirectory root
-  let guardPath := root / "index-drain.guard"
-  Persistence.rejectSymlinkAncestors guardPath
-  let guard ← IO.FS.Handle.mk guardPath .append
-  Persistence.privateFile guardPath
-  if !(← guard.tryLock) then return
+  let directory ← indexDrainDirectory
   try
-    try
-      let _ ← DB.Sidecar.collect (min deadline ((← IO.monoMsNow) + 50))
-      pure ()
-    catch error => IO.eprintln s!"Eggshell retained private caches: {error}"
-    drainRegisteredIndexes session deadline
-    drainSynapticTargets session deadline
-  finally
-    try Worker.retireIdleIndex session finally guard.unlock
+    discard <| withIndexDrainClaim (directory / "collect")
+      (DB.Sidecar.collect (min deadline ((← IO.monoMsNow) + 50)))
+  catch error => IO.eprintln s!"Eggshell retained private caches: {error}"
+  drainRegisteredIndexes directory session deadline
+  drainSynapticTargets directory session deadline
 
-/-- Installation-wide discovery survives chats. The single drain admission and
-per-DB worker claim never acquire the graph writer or a session state lock. -/
+/-- Installation-wide discovery survives chats. Admission never acquires the
+graph writer or a session state lock. -/
 def flushIndexes (session : String) (deadline : Nat) : IO Unit := do
   try flushIndexWork session deadline
   catch error => IO.eprintln s!"Eggshell retained index tickets: {error}"

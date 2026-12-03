@@ -3405,7 +3405,8 @@ def semanticProviderFixture (index : Nat := 0)
     (retryMarker : Option System.FilePath := none)
     (batchLog : Option System.FilePath := none)
     (contextWindows : List Nat := []) (nominate : Bool := true)
-    (entries : Option (List Nat) := none) : IO UInt32 := do
+    (entries : Option (List Nat) := none)
+    (indexRelease : Option System.FilePath := none) : IO UInt32 := do
   let input ← IO.getStdin
   let output ← IO.getStdout
   repeat
@@ -3418,6 +3419,12 @@ def semanticProviderFixture (index : Nat := 0)
         let handle ← IO.FS.Handle.mk log .append
         handle.putStrLn (toString ids.length)
         handle.flush
+      if let some release := indexRelease then
+        let deadline := (← IO.monoMsNow) + 10000
+        while !(← release.pathExists) do
+          if (← IO.monoMsNow) ≥ deadline then
+            throw (IO.userError "index fixture release expired")
+          IO.sleep 5
       let ids ← match retryMarker with
         | some marker =>
             if ← marker.pathExists then pure ids
@@ -3606,10 +3613,10 @@ def testSaveWhileIndexBusy : IO Unit := IO.FS.withTempDir fun attempt => do
   Persistence.privateDirectory files.directory
   let target := ((← IO.currentDir) / testRoot / (session ++ ".egg")).normalize
   let executable ← IO.appPath
-  let ready := files.directory / "index-lane-ready"
-  let release := files.directory / "index-lane-release"
+  let release := files.directory / "index-provider-release"
   let batchLog := files.directory / "index-batches"
-  let command := [executable.toString, "semantic-provider-fixture", "batch-index", batchLog.toString]
+  let command := [executable.toString, "semantic-provider-fixture", "batch-index",
+    batchLog.toString, release.toString]
   let body := String.ofList (List.replicate 4096 'x')
   let pendingFor (index : Nat) : PendingTurn := { seed with
     sessionId := session, turnId := "independent-index-turn"
@@ -3629,18 +3636,12 @@ def testSaveWhileIndexBusy : IO Unit := IO.FS.withTempDir fun attempt => do
     let result ← Worker.exchange session "save" (Lean.Json.mkObj [
       ("session", session), ("path", queued.path.toString)]) (started + 3000)
     let elapsed := (← IO.monoMsNow) - started
-    check (result.any fun json => json.getArr?.isOk) "independent writer failed"
+    let some (.published saved) := result.bind fun json =>
+        (NativePublication.SaveReply.check? json).toOption |
+      throw (IO.userError "independent writer failed")
+    check saved.preparationQueued "independent writer did not queue preparation"
     pure elapsed
-  let holder ← IO.Process.spawn {
-    cmd := executable.toString
-    args := #["semantic-lane-holder", "index", ready.toString, release.toString]
-    stdin := .null, stdout := .null, stderr := .inherit, setsid := true }
-  let holderReaped ← IO.mkRef false
   try
-    let deadline := (← IO.monoMsNow) + 3000
-    while !(← ready.pathExists) do
-      if (← IO.monoMsNow) ≥ deadline then throw (IO.userError "index holder did not start")
-      IO.sleep 5
     let firstMs ← save (pendingFor 0)
     let registered ← registerIndexTarget (← DB.PageMap.pin target) command
     let ticketDirectory ← registered.indexes (← DB.PageMap.pin target)
@@ -3648,16 +3649,13 @@ def testSaveWhileIndexBusy : IO Unit := IO.FS.withTempDir fun attempt => do
     check (firstTickets.size == 1 && !(← batchLog.pathExists))
       "saving started the unavailable indexer"
     let some firstTicket := firstTickets[0]? | throw (IO.userError "missing first index ticket")
+    let deadline := (← IO.monoMsNow) + 3000
     let indexing ← IO.asTask (Worker.exchange session "index" (Lean.Json.mkObj [
       ("target", Lean.toJson registered),
-      ("paths", Lean.toJson [firstTicket.path.toString])])
-      ((← IO.monoMsNow) + 3000)) .dedicated
+      ("paths", Lean.toJson [firstTicket.path.toString])]) deadline) .dedicated
     let slot ← Worker.slotFor session "index"
-    -- Do not acquire the admission gate while waiting for the other task to
-    -- enter: the observer itself could win its one-shot admission probe.
-    -- Child publication happens after admission, under a separate mutex.
-    while (← slot.child.atomically get).isNone do
-      if (← IO.monoMsNow) ≥ deadline then throw (IO.userError "index task did not enter its lane")
+    while !(← batchLog.pathExists) do
+      if (← IO.monoMsNow) ≥ deadline then throw (IO.userError "index provider did not start")
       IO.sleep 5
     check ((← slot.gate.tryAtomically (pure ())).isNone)
       "published index pipe did not retain its execution gate"
@@ -3670,9 +3668,7 @@ def testSaveWhileIndexBusy : IO Unit := IO.FS.withTempDir fun attempt => do
     check ((← ticketDirectory.readDir).size == 2)
       "unfinished index batch consumed publication tickets"
     IO.FS.writeFile release "continue"
-    let _ ← holder.wait
-    holderReaped.set true
-    let .ok indexed ← IO.wait indexing | throw (IO.userError "index worker failed after lease release")
+    let .ok indexed ← IO.wait indexing | throw (IO.userError "index worker failed after provider release")
     check (indexed.any fun json => (Lean.fromJson? json : Except String Nat).toOption == some 1)
       "released indexer did not acknowledge its original batch"
     for index in List.range 7 do
@@ -3692,10 +3688,6 @@ def testSaveWhileIndexBusy : IO Unit := IO.FS.withTempDir fun attempt => do
       "index batching republished the graph, repeated a model batch, or left acknowledged tickets"
     IO.println s!"PASS blocked indexer leaves saving independent ({firstMs}ms/{secondMs}ms), batches eight tickets without graph writes"
   finally
-    if !(← holderReaped.get) then
-      try holder.kill catch _ => pure ()
-      let _ ← holder.wait
-      pure ()
     Worker.cancel session "index"
     Worker.cancel session "save"
 
@@ -6275,6 +6267,8 @@ def main (arguments : List String) : IO UInt32 :=
       semanticProviderFixture 0 (some (.mk marker))
   | ["semantic-provider-fixture", "batch-index", log] =>
       semanticProviderFixture 0 none (some (.mk log))
+  | ["semantic-provider-fixture", "batch-index", log, release] =>
+      semanticProviderFixture 0 none (some (.mk log)) (indexRelease := some (.mk release))
   | ["semantic-lane-holder", "search", ready, release] =>
       semanticLaneHolder .search (.mk ready) (.mk release)
   | ["semantic-lane-holder", "index", ready, release] =>
