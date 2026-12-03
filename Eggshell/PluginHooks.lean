@@ -170,8 +170,9 @@ def deferPending (files : SessionFiles) (pending : PendingTurn) : IO Unit := do
   -- become observed roots; Stop separately clears them when sealing an answer.
   let pending := { pending with closed := true }
   writeJson (closedTurnPath files pending.turnId) pending
-  let key := SemanticMatcher.contentKey (.text pending.turnId)
-  writeJson (files.directory / "deferred" / (key ++ ".json")) pending
+  if pending.write.isSome then
+    let key := SemanticMatcher.contentKey (.text pending.turnId)
+    writeJson (files.directory / "deferred" / (key ++ ".json")) pending
   removeIfExists files.pending
 
 /-- The journal is authoritative for observed events even if the native hook
@@ -184,6 +185,7 @@ def reconcileToolReceipts (session : String) (files : SessionFiles)
     if !state.enabled then return none
     readPendingBase? files
   let some pending := pending | return
+  unless pending.write.isSome do return
   let (turn, seen) ← cursor.get
   let mut seen := if turn == pending.turnId then seen else []
   let directory := toolDirectory files pending.turnId
@@ -764,7 +766,8 @@ def captureTerminal (input : Json) : IO Unit := do
       recordTool files turn tool
       let paths := (Json.parse tool.input).toOption.map
         (SourceObservation.targets (System.FilePath.mk pending.cwd) tool.name) |>.getD []
-      queueCheckpoint files {pending with tools := [tool], inFlight := [], sources := paths.map (fun relative => ⟨relative, none⟩)}
+      Worker.queueWritableCheckpoint files
+        {pending with tools := [tool], inFlight := [], sources := paths.map (fun relative => ⟨relative, none⟩)}
       return
   if let some pending ← readClosedTurn? files turn then
     unless pending.sessionId == session do throw (IO.userError "closed receipt belongs to another chat")
@@ -772,7 +775,8 @@ def captureTerminal (input : Json) : IO Unit := do
     recordTool files turn tool
     let paths := (Json.parse tool.input).toOption.map
       (SourceObservation.targets (System.FilePath.mk pending.cwd) tool.name) |>.getD []
-    queueCheckpoint files {pending with tools := [tool], inFlight := [], sources := paths.map (fun relative => ⟨relative, none⟩), finalMessage := none, closed := false}
+    Worker.queueWritableCheckpoint files
+      {pending with tools := [tool], inFlight := [], sources := paths.map (fun relative => ⟨relative, none⟩), finalMessage := none, closed := false}
 
 def postToolUse (input : Json) : IO String := do
   let session ← IO.ofExcept (requiredString input "session_id")
@@ -799,7 +803,7 @@ def postToolUse (input : Json) : IO String := do
         pure PostToolState.ignore
       else
         recordTool files turn tool
-        queueCheckpoint files { pending with tools := [tool], inFlight := [] }
+        Worker.queueWritableCheckpoint files { pending with tools := [tool], inFlight := [] }
         let pending := cancelTool pending tool.useId
         writeJson files.pending pending
         let roots := observedRoots { pending with tools := [tool] }
@@ -844,7 +848,7 @@ def stop (input : Json) : IO String := do
     let sealed := sealPending pending finalMessage
     -- Queue first. A crash while updating lifecycle metadata cannot discard
     -- the already durable final answer, and replay is idempotent in the DB.
-    queueCheckpoint files sealed
+    Worker.queueWritableCheckpoint files sealed
     Synapses.Live.answer input files sealed state
     if current then
       writeJson files.pending sealed

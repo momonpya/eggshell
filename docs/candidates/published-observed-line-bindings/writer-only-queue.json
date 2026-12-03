@@ -1,0 +1,168 @@
+{
+  "runtimeSha256": "e97465d6f9129db42de9663cbedc1bc88f981cbc3dcdb372dc11561e4a42b66e",
+  "answerModelCalls": 0,
+  "adopted": false,
+  "initialRevision": 145,
+  "inputRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+  "readOnlySaveJobs": 0,
+  "readOnlyLateReceiptRetained": true,
+  "mixed": {
+    "readers": [
+      {
+        "client": 0,
+        "topic": 1,
+        "existingChat": true,
+        "elapsedMs": 18022,
+        "bodySha256": "8c89f70fef1f6ff25eb7874efb44a8d4dfb9ecfe8c290ee740e7996db4af1b15",
+        "delivered": 5,
+        "eligible": 5
+      },
+      {
+        "client": 1,
+        "topic": 2,
+        "existingChat": false,
+        "elapsedMs": 19734,
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+        "delivered": 7,
+        "eligible": 7
+      },
+      {
+        "client": 2,
+        "topic": 3,
+        "existingChat": false,
+        "elapsedMs": 24275,
+        "bodySha256": "3cfcfb398a84cc4247e167f0294ea2983e06fd31cb2f603bd2d4732e99daccbf",
+        "delivered": 7,
+        "eligible": 7
+      },
+      {
+        "client": 3,
+        "topic": 1,
+        "existingChat": false,
+        "elapsedMs": 17919,
+        "bodySha256": "742fbcf69a5bc5eb1970406b2037931b0a600fb605102e72eae8788d010ed82b",
+        "delivered": 5,
+        "eligible": 5
+      },
+      {
+        "client": 4,
+        "topic": 2,
+        "existingChat": false,
+        "elapsedMs": 19303,
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+        "delivered": 7,
+        "eligible": 7
+      },
+      {
+        "client": 5,
+        "topic": 3,
+        "existingChat": false,
+        "elapsedMs": 26303,
+        "bodySha256": "c164b4e763ad12621faf3c8055d7a743e52a33f520b12f4964b5bd4fc583706a",
+        "delivered": 7,
+        "eligible": 7
+      },
+      {
+        "client": 6,
+        "topic": 1,
+        "existingChat": false,
+        "elapsedMs": 17587,
+        "bodySha256": "742fbcf69a5bc5eb1970406b2037931b0a600fb605102e72eae8788d010ed82b",
+        "delivered": 5,
+        "eligible": 5
+      },
+      {
+        "client": 7,
+        "topic": 2,
+        "existingChat": false,
+        "elapsedMs": 19794,
+        "bodySha256": "d06afe157ae547ffde7d7619be8d2018145a1466d7ceb99b6fa85fd95ec41ac8",
+        "delivered": 7,
+        "eligible": 7
+      },
+      {
+        "client": 8,
+        "topic": 3,
+        "existingChat": false,
+        "elapsedMs": 23557,
+        "bodySha256": "3cfcfb398a84cc4247e167f0294ea2983e06fd31cb2f603bd2d4732e99daccbf",
+        "delivered": 7,
+        "eligible": 7
+      }
+    ],
+    "writers": 1,
+    "cutoffKiB": 4358524,
+    "peakKiB": 4445504,
+    "stopped": "RSS or macOS pressure",
+    "roles": {
+      "maxSaveWorkers": 1,
+      "maxPublishers": 1,
+      "peak": {
+        "total": 4445504,
+        "byRole": {
+          "trial": {
+            "n": 1,
+            "rssKiB": 70080
+          },
+          "manager": {
+            "n": 10,
+            "rssKiB": 633408
+          },
+          "worker-search": {
+            "n": 10,
+            "rssKiB": 1272592
+          },
+          "codex-numerical-daemon": {
+            "n": 1,
+            "rssKiB": 139984
+          },
+          "numerical-kernel": {
+            "n": 2,
+            "rssKiB": 827824
+          },
+          "worker-index": {
+            "n": 3,
+            "rssKiB": 1399696
+          },
+          "worker-save": {
+            "n": 1,
+            "rssKiB": 48864
+          },
+          "codex-publication-daemon": {
+            "n": 1,
+            "rssKiB": 53056
+          }
+        }
+      }
+    },
+    "delivered": 57,
+    "eligible": 57,
+    "postReplyMs": 591,
+    "newRoot": "b3698f100840f476397b071d2e049668e26a6055d8ad427bc3513a54b835ea5a",
+    "newRevision": 146
+  },
+  "restart": {
+    "checkpointObservedSeconds": 82,
+    "peakKiB": 1665392,
+    "readOnlyReplyMs": 12141,
+    "trace": {
+      "lexicalMs": 0,
+      "route": "configured",
+      "semantic": "completed",
+      "semanticMs": 12013,
+      "warmMs": 0,
+      "warmRequests": 0
+    },
+    "original": {
+      "bodySha256": "dd41bc7a537217be2d953dc49c4174f79773b7da47b129970c91bee4bb4821e3",
+      "fileFingerprint": "436b8c5cd0321fdfeb92db6ed3cc23f32f39eb3415b13bbcbd545339a5644e5a",
+      "owner": "v16609079775962555106",
+      "revision": 146,
+      "verifiedLines": [
+        2,
+        3
+      ],
+      "work": "v16667665670951146455"
+    }
+  }
+}

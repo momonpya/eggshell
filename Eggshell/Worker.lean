@@ -499,6 +499,16 @@ theorem changed_waiter_context_cannot_start (request : Search) (state : ThreadSt
     currentSearch? request state pending = none := by
   simp [currentSearch?, changed]
 
+/-- The checkpoint queue feeds project publication and its source observer.
+Read-only turns retain their own hook receipts without queuing a save worker. -/
+def queueWritableCheckpoint (files : SessionFiles) (pending : PendingTurn) : IO Unit :=
+  if pending.write.isSome then queueCheckpoint files pending else pure ()
+
+theorem read_only_turn_has_no_save_checkpoint (files : SessionFiles) (pending : PendingTurn)
+    (readOnly : pending.write = none) :
+    queueWritableCheckpoint files pending = pure () := by
+  simp [queueWritableCheckpoint, readOnly]
+
 def search (request : Search) (onSemanticReady : IO Unit := pure ())
     (supervisedNomination : IO Bool := pure false) (focusSupervisor : Option FocusSupervisor := none) : IO (Option Handoff) := do
   let files ← sessionFiles request.pending.sessionId
@@ -551,7 +561,8 @@ def search (request : Search) (onSemanticReady : IO Unit := pure ())
           receipt := request.receipt
           onSemanticReady, supervisedNomination, focusSupervisor
           onDependencies := fun sources =>
-            queueCheckpoint files {request.pending with tools := [], sources := sources, inFlight := [], finalMessage := none, closed := false} })
+            queueWritableCheckpoint files
+              {request.pending with tools := [], sources := sources, inFlight := [], finalMessage := none, closed := false} })
         (request.route != .lexical)
 
 /-- Batch compatible metadata tickets on one read snapshot. Index failure
