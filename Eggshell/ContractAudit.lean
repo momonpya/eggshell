@@ -40,6 +40,9 @@ run_meta do
       ``Eggshell.Matcher.completed_authority,
       ``Eggshell.Matcher.extraction_comparisons_generated,
       ``Eggshell.Matcher.completed_not_retrieved,
+      ``Eggshell.Matcher.Match.truncated_native_result_is_advisory,
+      ``Eggshell.WorkClassLookup.Prepared.select_full,
+      ``Eggshell.WorkClassLookup.Owner.preservesExact,
       ``Eggshell.IncrementalQuotient.certifyExplicit_exact,
       ``Eggshell.IncrementalQuotient.ProducedView.certified_exact,
       ``Eggshell.IncrementalQuotient.make_localUnions,
@@ -165,8 +168,21 @@ run_meta do
         #[``Eggshell.SelectionAudit.analyzeAdmission]),
       (``Eggshell.Plugin.indexedDiscoveryUsing,
         #[``Eggshell.Plugin.auditRenderedSelection, ``Eggshell.SelectionAudit.Admission.observe,
-          ``Eggshell.DiscoveryAudit.Trail.observe],
+          ``Eggshell.DiscoveryAudit.Trail.observe, ``Eggshell.WorkClassLookup.prepare?,
+          ``Eggshell.Plugin.IndexedContext.identityOwners, ``Eggshell.Matcher.Match.identified,
+          ``Eggshell.Matcher.Match.nominated, ``Eggshell.Matcher.Match.truncatedNativeResult],
         #[``Eggshell.SelectionAudit.analyzeAdmission]),
+      (``Eggshell.Plugin.indexedIdentifiedRoot,
+        #[``Eggshell.Persistence.Store.NodeReaders.classOwners,
+          ``Eggshell.Persistence.Store.DemandTopology.childLookup,
+          ``Eggshell.Matcher.Match.truncatedNativeResult],
+        #[``Eggshell.Persistence.Store.Federated.prepare, ``Eggshell.KeyedSearchClient.nominate,
+          ``Eggshell.Persistence.Store.searchDocuments]),
+      (``Eggshell.Persistence.Store.NodeReader.classOwners,
+        #[``Eggshell.WorkClassLookup.Prepared.members, ``Eggshell.Persistence.Store.supportDocuments,
+          ``Eggshell.Persistence.Store.NodeReader.locateOutcome],
+        #[``Eggshell.Persistence.Store.searchDocuments, ``Eggshell.Persistence.Store.readSearchWindow,
+          ``Eggshell.Persistence.Store.Federated.prepare]),
       (``Eggshell.DiscoveryAudit.Schedule.observe,
         #[``Eggshell.SelectionDependency.Report.ofValid],
         #[``Eggshell.Matcher.extractAt, ``Eggshell.Extract.runWithPolicyFuel,
@@ -268,7 +284,7 @@ run_meta do
           ``Eggshell.Plugin.contextSlicePlan, ``Eggshell.Plugin.boundedFlexiblePacketSlices,
           ``Eggshell.Plugin.deliveredEvidenceRanges, ``Eggshell.Plugin.EvidenceRange.subtractAll,
           ``Eggshell.Plugin.DecodedLayout.make, ``Eggshell.Plugin.decodedEvidenceUsing?,
-          ``Eggshell.Plugin.prepareContextualOwnerPart, ``Eggshell.Plugin.coalesceRankedContexts,
+          ``Eggshell.Plugin.prepareContextualOwnerPlan, ``Eggshell.Plugin.coalesceRankedContexts,
           ``Eggshell.Plugin.ownerContextDemand, ``Eggshell.Plugin.adaptivePacketBudget,
           ``Eggshell.Plugin.minimumContextCostFor,
           ``Eggshell.Plugin.coherentPacketDemand,
@@ -281,7 +297,7 @@ run_meta do
           ``Eggshell.Plugin.prepareContextViews,
           ``Eggshell.Plugin.meaningPacketEntry,
           ``Eggshell.Plugin.evidenceAdmissionPriority,
-          ``Eggshell.Plugin.remainingEvidence], #[]),
+          ``Eggshell.Plugin.remainingEvidence], #[``Eggshell.Plugin.prepareContextualOwnerPart]),
       (``Eggshell.Plugin.nativeOccurrence,
         #[], #[``Eggshell.SourceEvidence.encode]) ] do
     let mut seen : Std.HashSet Name := {}
@@ -434,14 +450,13 @@ run_meta do
       throwError "Source projection boundary {root}: streamed={streamed}, copied-list={copiedList}"
     logInfo m!"Audited source projection {root}: streamed={streamed}, copied-list={copiedList}"
 
-/- Keep the selective frequency path connected to actual discovery and
-outside append. Reject a return to eager Outcome scoring in that controller. -/
+/- Work identity uses class and child postings. Lexical nomination ranks query
+postings with their frequencies. Neither needs an Outcome alignment pass. -/
 run_meta do
   let environment ← getEnv
-  let selective := #[``Eggshell.Matcher.prepareInUsing, ``Eggshell.Matcher.contextTerms,
-    ``Eggshell.Plugin.readDemandFrequencies]
-  for (root, normalSearch) in #[(``Eggshell.Plugin.indexedDiscoveryUsing, true),
-      (``Eggshell.Persistence.appendPrepared, false)] do
+  for (root, required) in #[(``Eggshell.Plugin.lexicalNominations,
+        #[``Eggshell.SearchRank.terms, ``Eggshell.SearchRank.rankRows]),
+      (``Eggshell.Plugin.indexedDiscoveryUsing, #[]), (``Eggshell.Persistence.appendPrepared, #[])] do
     let mut seen : Std.HashSet Name := {}
     let mut pending := [root]
     while !pending.isEmpty do
@@ -454,12 +469,12 @@ run_meta do
             for dependency in value.getUsedConstants do
               if dependency.toString.startsWith "Eggshell." then
                 pending := dependency :: pending
-    for target in selective do
-      unless seen.contains target == normalSearch do
-        throwError "Demand frequency path {root} has unexpected dependency {target}"
-    if seen.contains ``Eggshell.Matcher.Corpus.scoringTerms then
-      throwError "Demand frequency path {root} reaches eager Outcome scoring terms"
-    logInfo m!"Audited selective frequency path {root}: search={normalSearch}"
+    for target in required do
+      unless seen.contains target do throwError "Posting-based scoring at {root} omits {target}"
+    for target in #[``Eggshell.Matcher.Corpus.scoringTerms, ``Eggshell.Matcher.prepareInUsing,
+        ``Eggshell.Plugin.readDemandFrequencies] do
+      if seen.contains target then throwError "Outcome alignment scoring entered {root} through {target}"
+    logInfo m!"Audited frequency path {root}"
 
 /- The actual term collector must stream over existing units. Its complete
 flat-list specification belongs only to the erased equality theorem. -/
@@ -641,39 +656,29 @@ run_meta do
       throwError "Production caller does not consume canonical Outcome reuse: {root}"
     logInfo m!"Audited canonical Outcome compilation reuse in {root}"
 
-/- Durable rank advice must be consumed by the actual sparse discovery path.
-Administrative enumeration may not enter the automatic hook call graph. -/
+/- The controller uses checked pinned nominations and exact demand-memo
+validation. Standalone rank and geometry memo routines have their own
+contracts. This controller does not replay intermediate discovery. -/
 run_meta do
   let environment ← getEnv
   let some automatic := environment.find? ``Eggshell.Plugin.automaticHandoff |
     throwError "Missing automatic handoff"
   let some automaticBody := automatic.value? | throwError "Missing automatic handoff body"
-  unless automaticBody.getUsedConstants.contains ``Eggshell.Matcher.RankMemo.Reader.new do
-    throwError "Automatic handoff does not bind a durable rank reader"
   if automaticBody.getUsedConstants.contains ``Eggshell.Matcher.RankMemo.read then
     throwError "Automatic handoff enumerates every unused rank record"
   let some indexed := environment.find? ``Eggshell.Plugin.indexedDiscoveryUsing |
     throwError "Missing indexed discovery"
   let some indexedBody := indexed.value? | throwError "Missing indexed discovery body"
-  unless indexedBody.getUsedConstants.contains ``Eggshell.Matcher.GeometryMemo.prepareRanksFromM do
-    throwError "Indexed discovery does not consume demanded durable rank advice"
-  logInfo "Audited actual demanded rank lookup: pinned reader, no administrative enumeration"
-  unless indexedBody.getUsedConstants.contains ``Eggshell.Matcher.GeometryMemo.prepareUsingM do
-    throwError "Indexed discovery does not consume durable selection replay"
-  unless indexedBody.getUsedConstants.contains ``Eggshell.Matcher.GeometryMemo.Context.groundM do
-    throwError "Indexed discovery does not consume demanded durable context plans"
-  unless indexedBody.getUsedConstants.contains ``Eggshell.Plugin.DiscoveryMemo.Publisher.checkpoint do
-    throwError "Indexed discovery does not preserve completed calculations before terminal delivery"
   for forbidden in #[``Eggshell.Matcher.RankMemo.publish, ``Eggshell.Plugin.SaturationMemo.publish] do
     if indexedBody.getUsedConstants.contains forbidden then
-      throwError "Discovery bypasses the single checkpoint publication: {forbidden}"
+      throwError "Discovery publishes intermediate rank or saturation through {forbidden}"
   for name in #[``Eggshell.Matcher.GeometryMemo.Context.groundPatternsM,
       ``Eggshell.Matcher.GeometryMemo.Context.Prepared.addM] do
     let some definition := environment.find? name | throwError "Missing context plan caller: {name}"
     let some value := definition.value? | throwError "Missing context plan implementation: {name}"
     if value.getUsedConstants.contains ``Eggshell.Matcher.RankMemo.read then
       throwError "Context plan enumerates unused durable demands: {name}"
-  logInfo "Audited durable context plans in the actual discovery controller"
+  logInfo "Audited the standalone context planner's point-read and repair requirements"
   let some contextObtain := environment.find? ``Eggshell.Matcher.GeometryMemo.Context.obtain |
     throwError "Missing durable context certifier"
   let some contextBody := contextObtain.value? | throwError "Missing context certifier body"
@@ -700,8 +705,11 @@ run_meta do
   let some controller := environment.find? ``Eggshell.Plugin.indexedDiscovery |
     throwError "Missing single-source controller"
   let some controllerBody := controller.value? | throwError "Missing single-source controller body"
-  unless controllerBody.getUsedConstants.contains ``Eggshell.Plugin.headerSemanticNominations do
-    throwError "Single-source semantic reuse hydrates topology before its current observation"
+  unless controllerBody.getUsedConstants.contains ``Eggshell.Plugin.keyedSemanticNominations &&
+      controllerBody.getUsedConstants.contains ``Eggshell.Persistence.Store.NodeReader.classOwners &&
+      controllerBody.getUsedConstants.contains ``Eggshell.LexicalReads.coarseQuery &&
+      controllerBody.getUsedConstants.contains ``Eggshell.Plugin.lexicalNominations do
+    throwError "Single-source controller bypasses pinned nomination, class or lexical readers"
   unless controllerBody.getUsedConstants.contains ``Eggshell.Persistence.Store.DemandTopology.new &&
       controllerBody.getUsedConstants.contains ``Eggshell.Persistence.Store.DemandTopology.read &&
       controllerBody.getUsedConstants.contains ``Eggshell.Persistence.Store.DemandTopology.childLookup do
@@ -735,20 +743,23 @@ run_meta do
       ``Eggshell.Persistence.Store.NodeReader.topology] do
     if childPostingBody.getUsedConstants.contains forbidden then
       throwError "Child diagnostics hydrate unrelated source bodies: {forbidden}"
-  let mut queue := [``Eggshell.Plugin.headerSemanticNominations]
+  let mut queue := [``Eggshell.Plugin.keyedSemanticNominations]
   let mut seen : Std.HashSet Name := {}
   while let name :: remaining := queue do
     queue := remaining
     if seen.contains name then continue
     seen := seen.insert name
-    for forbidden in #[``Eggshell.Persistence.Store.resolve, ``Eggshell.Persistence.Store.readNode,
-        ``Eggshell.Persistence.Store.NodeReader.read, ``Eggshell.Persistence.Store.NodeReader.topology,
-        ``Eggshell.Persistence.Store.NodeReader.unions, ``Eggshell.Persistence.Store.materialize] do
-      if name == forbidden then throwError "Semantic preflight restores a whole Value: {name}"
+    for forbidden in #[``Eggshell.Plugin.headerSemanticNominations,
+        ``Eggshell.Persistence.Store.searchDocuments, ``Eggshell.Persistence.Store.Federated.prepare,
+        ``Eggshell.Persistence.Store.materialize] do
+      if name == forbidden then throwError "Single-source semantic preflight enumerates the corpus: {name}"
     if name.toString.startsWith "Eggshell." then
       if let some declaration := environment.find? name then
         if let some body := declaration.value? then queue := body.getUsedConstants.toList ++ queue
-  logInfo "Audited header-only semantic preflight before selected Value restoration"
+  for required in #[``Eggshell.KeyedSearchClient.nominate, ``Eggshell.KeyedProtocol.check,
+      ``Eggshell.KeyedProtocol.validateRelated] do
+    unless seen.contains required do throwError "Semantic preflight bypasses pinned nomination checks: {required}"
+  logInfo "Audited keyed semantic preflight and selected original-owner validation"
   for root in #[``Eggshell.Matcher.SelectionReplay.check, ``Eggshell.Matcher.SelectionReplay.positions,
       ``Eggshell.Matcher.SelectionReplay.Index.extend] do
     let some definition := environment.find? root | throwError "Missing selection runtime {root}"
