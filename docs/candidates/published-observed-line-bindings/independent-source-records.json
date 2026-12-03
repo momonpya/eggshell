@@ -171,5 +171,147 @@
       "signal": null
     }
   },
-  "adoption": "Rejected: the first topic recovered neither original, and topic 2 lost the tracked-input-language record."
+  "adoption": "Rejected: the first topic recovered neither original, and topic 2 lost the tracked-input-language record.",
+  "topic1PublishedRecordAudit": {
+    "controlBodySha256": "39935310572f220a0a2e9f70e3a2291d8de7b529a38bb2b3ce6eae7564a74c96",
+    "locations": {
+      "addedRows": 69,
+      "blockReads": 2,
+      "chars": 118086,
+      "locators": 150,
+      "offers": 51,
+      "pairs": 0,
+      "postingReads": 1,
+      "searchComplete": true
+    },
+    "offeredCoverage": [
+      3081,
+      3149
+    ],
+    "persistedRecords": [
+      {
+        "point": 3097,
+        "spans": [
+          {
+            "lines": [
+              3096,
+              3104
+            ],
+            "options": [
+              [
+                "x"
+              ]
+            ],
+            "witnesses": 2
+          },
+          {
+            "lines": [
+              3097,
+              3104
+            ],
+            "options": [
+              [
+                "x"
+              ]
+            ],
+            "witnesses": 2
+          }
+        ]
+      },
+      {
+        "point": 3100,
+        "spans": [
+          {
+            "lines": [
+              3096,
+              3104
+            ],
+            "options": [
+              [
+                "x"
+              ]
+            ],
+            "witnesses": 2
+          },
+          {
+            "lines": [
+              3097,
+              3104
+            ],
+            "options": [
+              [
+                "x"
+              ]
+            ],
+            "witnesses": 2
+          }
+        ]
+      },
+      {
+        "point": 3131,
+        "spans": [
+          {
+            "lines": [
+              3129,
+              3136
+            ],
+            "options": [
+              [
+                "x"
+              ]
+            ],
+            "witnesses": 2
+          },
+          {
+            "lines": [
+              3130,
+              3136
+            ],
+            "options": [],
+            "witnesses": 2
+          }
+        ]
+      },
+      {
+        "point": 3135,
+        "spans": [
+          {
+            "lines": [
+              3129,
+              3136
+            ],
+            "options": [
+              [
+                "x"
+              ]
+            ],
+            "witnesses": 2
+          },
+          {
+            "lines": [
+              3130,
+              3136
+            ],
+            "options": [],
+            "witnesses": 2
+          },
+          {
+            "lines": [
+              3133,
+              3135
+            ],
+            "options": [],
+            "witnesses": 2
+          }
+        ]
+      }
+    ],
+    "commonReadCount": 2,
+    "commonAdmittedOwners": [
+      "v9784139683493921837",
+      "v9793955382543801243"
+    ],
+    "commonOwnersShownInControl": 0,
+    "finding": "The two persisted paragraphs have the same two admissible read witnesses. Neither read is present in the fitted control packet. The locator supplement requires such a read to be a destination before evaluating a companion."
+  }
 }
