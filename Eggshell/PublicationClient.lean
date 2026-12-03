@@ -1,7 +1,6 @@
 module
 
 public import Eggshell.PublicationWire
-public import Eggshell.Numerical
 
 @[expose] public section
 
@@ -9,38 +8,54 @@ namespace Eggshell.Plugin.Publication.Client
 open Lean DB
 
 def endpoint? : IO (Option Daemon.Endpoint) := do
-  readJson? ((← directory) / "endpoint.json") []
+  endpointAt? (← directory)
+
+def compatible (endpoint : Daemon.Endpoint) (expected : String) : Bool :=
+  endpoint.session == "publisher" && endpoint.compatible expected
+
+def connect (endpoint : Daemon.Endpoint) : IO Daemon.Endpoint := do
+  let _ ← Daemon.exchange endpoint "ping" (budget := 500)
+  return endpoint
 
 def ready (endpoint : Daemon.Endpoint) : IO Unit := do
-  unless endpoint.session == "publisher" && endpoint.compatible (← generation) do
+  unless compatible endpoint (← generation) do
     throw (IO.userError "publisher executable identity differs from this caller")
-  let _ ← Daemon.exchange endpoint "ping" (budget := 500)
-  pure ()
+  discard <| connect endpoint
 
 def resolve : IO Daemon.Endpoint := do
   let root ← directory
-  Persistence.withLockWithin (root / "starting") 10000 do
-    if let some endpoint ← endpoint? then
-      let live ← Numerical.alive endpoint.pid
-      if live then
-        if endpoint.compatible (← generation) then
-          ready endpoint
-          return endpoint
-        let _ ← Daemon.exchange endpoint "shutdown" (budget := 500)
-        let deadline := (← IO.monoMsNow)+10000
-        while (← endpoint?).isSome do
-          unless (← IO.monoMsNow) < deadline do throw (IO.userError "old publisher did not release its ownership")
-          IO.sleep 5
-      else removeIfExists (root / "endpoint.json")
-    let child ← Daemon.spawnDetached (← IO.appPath).toString #["codex-publication-daemon"]
-    let deadline := (← IO.monoMsNow)+10000
+  let owner ← serviceLease root
+  let expected ← generation
+  let readEndpoint := do try endpointAt? root catch _ => pure none
+  if let some endpoint ← readEndpoint then
+    if compatible endpoint expected then
+      if ← FileSystem.tryReadLock owner false then
+        FileSystem.unlockRead owner
+      else
+        if let some connected ← try some <$> connect endpoint catch _ => pure none then return connected
+  let deadline := (← IO.monoMsNow)+10000
+  Persistence.withLockUntil (root / "starting") deadline do
+    let mut child : Option Daemon.DetachedChild := none
+    let mut retiring := none
     repeat
-      unless (← child.tryWait).isNone do throw (IO.userError "publisher exited during startup")
-      if let some endpoint ← endpoint? then
-        unless endpoint.pid == child.pid.toNat do throw (IO.userError "publisher startup returned another owner")
-        ready endpoint
-        return endpoint
-      unless (← IO.monoMsNow) < deadline do throw (IO.userError "publisher startup expired")
+      unless (← IO.monoMsNow) < deadline do throw (IO.userError "publisher readiness expired")
+      if ← FileSystem.tryReadLock owner false then
+        try
+          -- Keep the lease while removing the file so a concurrently
+          -- launching server cannot publish a new endpoint under this check.
+          if child.isNone then removeIfExists (root / "endpoint.json")
+        finally FileSystem.unlockRead owner
+        if child.isNone then
+          child ← some <$> Daemon.spawnDetached (← IO.appPath).toString #["codex-publication-daemon"]
+        else if let some running := child then
+          if (← running.tryWait).isSome && (← readEndpoint).isNone then
+            throw (IO.userError "publisher exited before advertising its endpoint")
+      else if let some endpoint ← readEndpoint then
+        if compatible endpoint expected then return ← connect endpoint
+        unless endpoint.session == "publisher" do throw (IO.userError "foreign publisher endpoint")
+        if retiring != some endpoint.secret then
+          let _ ← Daemon.exchange endpoint "shutdown" (budget := 500)
+          retiring := some endpoint.secret
       IO.sleep 5
     throw (IO.userError "unreachable publisher startup")
 

@@ -1,0 +1,100 @@
+{
+  "runtimeSha256": "0aa6bfa4f62a5c16d1fad2fb2b7fd364df41838c26f6e4378a8e3c13a22f1077",
+  "answerModelCalls": 0,
+  "adopted": false,
+  "regression": {
+    "controlExit": 1,
+    "passed": 3,
+    "keepsLiveAdvertisementWhenPidUnavailable": true,
+    "reopensAfterAdvertisementLoss": true,
+    "acknowledgedOriginalsLost": 0,
+    "duplicateOnReplay": false
+  },
+  "mixed": {
+    "readers": 9,
+    "writers": 1,
+    "cutoffKiB": 4358524,
+    "peakKiB": 4624880,
+    "stopped": "RSS or macOS pressure",
+    "peakRoles": {
+      "maxPublishers": 1,
+      "maxReaderSaveWorkers": 9,
+      "peakByRole": {
+        "trial": {
+          "n": 1,
+          "rssKiB": 63376
+        },
+        "manager": {
+          "n": 10,
+          "rssKiB": 648640
+        },
+        "worker-search": {
+          "n": 10,
+          "rssKiB": 1262000
+        },
+        "codex-numerical-daemon": {
+          "n": 1,
+          "rssKiB": 138512
+        },
+        "numerical-kernel": {
+          "n": 2,
+          "rssKiB": 1065072
+        },
+        "worker-save": {
+          "n": 9,
+          "rssKiB": 420944
+        },
+        "worker-index": {
+          "n": 1,
+          "rssKiB": 879280
+        },
+        "other": {
+          "n": 1,
+          "rssKiB": 2304
+        },
+        "supervisor": {
+          "n": 1,
+          "rssKiB": 45904
+        },
+        "ingress": {
+          "n": 1,
+          "rssKiB": 46304
+        },
+        "codex-publication-daemon": {
+          "n": 1,
+          "rssKiB": 52544
+        }
+      }
+    },
+    "postReplyMs": 562,
+    "durableRevision": 146,
+    "durableRoot": "185f367d25c6c155fbe9294e3feb6f40be67f403bc72b7b886ee03bba76110e2"
+  },
+  "restart": {
+    "checkpointObservedSeconds": 11,
+    "peakKiB": 1512256,
+    "readOnlyReplyMs": 12013,
+    "trace": {
+      "lexicalMs": 0,
+      "route": "configured",
+      "semantic": "completed",
+      "semanticMs": 11890,
+      "warmMs": 0,
+      "warmRequests": 0
+    },
+    "pendingOperationOwners": 0,
+    "publisherStartupErrors": 0,
+    "remainingOwnedServices": 0,
+    "original": {
+      "bodySha256": "0f423d897b52decd1f344275933ff8ff874dc7e95d2e8d1f70a9058e8060755b",
+      "fileFingerprint": "436b8c5cd0321fdfeb92db6ed3cc23f32f39eb3415b13bbcbd545339a5644e5a",
+      "owner": "v5606254184776909797",
+      "revision": 146,
+      "verifiedLines": [
+        2,
+        3
+      ],
+      "work": "v16667665670951146455"
+    }
+  }
+}

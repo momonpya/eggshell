@@ -267,7 +267,8 @@ def close (server : Server) : IO (Array ProjectState) := server.state.atomically
 owner; project capabilities are distinct. Network deployment/auth is separate. -/
 def run : IO UInt32 := do
   let root ← directory
-  let owner ← lease (root / "service.guard")
+  let owner ← serviceLease root
+  unless ← FileSystem.tryReadLock owner true do throw (IO.userError "another process owns publication")
   let socket ← Socket.Server.mk
   socket.bind (Daemon.loopback 0)
   socket.listen maxClients.toUInt32
@@ -283,12 +284,18 @@ def run : IO UInt32 := do
   let clients ← IO.mkRef ([] : List (Task (Except IO.Error Unit)))
   let publications ← IO.mkRef ([] : List (Task (Except IO.Error Unit)))
   let mut activity ← IO.monoMsNow
+  let mut nextAdvertisement := activity+1000
   try
     while !(← server.stopping.get) do
+      let now ← IO.monoMsNow
+      if now ≥ nextAdvertisement then
+        nextAdvertisement := now+1000
+        let current ← try endpointAt? root catch _ => pure none
+        unless current.any (·.secret == endpoint.secret) do break
       match ← socket.tryAccept with
       | none => pure ()
       | some client =>
-          activity ← IO.monoMsNow
+          activity := now
           if (← clients.get).length < maxClients then
             let task ← IO.asTask (serveClient server endpoint.secret client) .dedicated
             clients.modify (task :: ·)
@@ -298,7 +305,7 @@ def run : IO UInt32 := do
         let some (path,identity,jobs) ← takeGroup server | break
         let task ← IO.asTask (publish server path identity jobs) .dedicated
         publications.modify (task :: ·)
-      if (← clients.get).isEmpty && (← publications.get).isEmpty && (← IO.monoMsNow) > activity+300000 then
+      if (← clients.get).isEmpty && (← publications.get).isEmpty && now > activity+300000 then
         server.stopping.set true
       IO.sleep 1
     return 0
@@ -315,7 +322,7 @@ def run : IO UInt32 := do
     -- waiter does not guarantee that its blocking task completes.
     for task in clients do let _ ← IO.wait task; pure ()
     for project in projects do FileSystem.unlockRead project.lease
-    if let some current ← (readJson? (root / "endpoint.json") [] : IO (Option Daemon.Endpoint)) then
+    if let some current ← try endpointAt? root catch _ => pure none then
       if current.secret == endpoint.secret then removeIfExists (root / "endpoint.json")
     FileSystem.unlockRead owner
 

@@ -1,7 +1,8 @@
 import Eggshell.PublicationService
 import Eggshell.PublicationClient
+import Eggshell.Numerical
 
-open Eggshell Eggshell.Plugin.Publication
+open Lean Eggshell Eggshell.Plugin.Publication
 
 private def waitUntil (deadline : Nat) (ready : IO Bool) : IO Bool := do
   repeat
@@ -35,17 +36,66 @@ private def checkLauncher (service : String) (checkReady : IO Unit) : IO Unit :=
     pure ()
 
 private def publisher : IO Unit := do
+  let initial ← IO.mkRef (none : Option Plugin.Daemon.Endpoint)
   try
     checkLauncher "publisher" do
       let some endpoint ← Client.endpoint? | throw (IO.userError "publisher is absent")
       Client.ready endpoint
+      initial.set (some endpoint)
+    let some endpoint ← initial.get | throw (IO.userError "publisher was never advertised")
+    let service := ← directory
+    let path := service / "endpoint.json"
+    let database := service.parent.getD service / "source.egg"
+    let source ← Persistence.ensureSnapshot database
+    let fixture : Capsule := {
+      session := "publisher-lifetime", turn := "initial", cwd := "/fixture", work := "inspect a native observation",
+      tools := #[⟨"shell","read","{\"command\":\"cat sample.txt\"}","{\"output\":\"original evidence\"}",none⟩],
+      finalMessage := none, checkpoint := true,
+      timing := #[.interval ⟨Sha256.hex "publisher-lifetime".toUTF8,10,20,some 1000⟩] }
+    let project ← Client.register endpoint database source.head.identity
+    let acknowledged ← Client.submit endpoint project fixture
+    unless acknowledged.complete do throw (IO.userError "initial source publication was not acknowledged")
+    -- Process-table information can be unavailable without affecting the
+    -- listening socket or the publisher's kernel lease.
+    Plugin.writeJson path {endpoint with pid := 0}
+    checkLauncher "publisher" do
+      let some current ← Client.endpoint? | throw (IO.userError "live publisher lost its advertisement")
+      unless current.port == endpoint.port && current.secret == endpoint.secret do
+        throw (IO.userError "launcher did not reuse the existing publisher")
+      Client.ready current
+    IO.FS.removeFile path
+    checkLauncher "publisher" do
+      let some fresh ← Client.endpoint? | throw (IO.userError "publisher did not restart after losing its advertisement")
+      initial.set (some fresh)
+      unless fresh.secret != endpoint.secret && fresh.pid != endpoint.pid do
+        throw (IO.userError "missing advertisement retained the old publisher")
+      let stillResponds ← try
+        let _ ← Plugin.Daemon.exchange endpoint "ping" (budget := 500)
+        pure true
+        catch _ => pure false
+      if stillResponds then throw (IO.userError "unadvertised publisher survived its replacement")
+      Client.ready fresh
+      let saved ← DB.PageMap.pin database
+      unless saved.head == acknowledged.head && (← Synapses.Provenance.records saved).size == 1 do
+        throw (IO.userError "publisher retirement lost the acknowledged source")
+      let newProject ← Client.register fresh database source.head.identity
+      let replay ← Client.submit fresh newProject fixture
+      unless replay.complete && replay.head == saved.head do
+        throw (IO.userError "publisher recovery duplicated a native observation")
+      IO.println "publisher: unadvertised owner exited and a new owner became ready"
   finally
-    let endpoint ← Client.endpoint?
-    let _ ← Client.control "shutdown"
+    let endpoint ← initial.get
+    if let some endpoint := endpoint then
+      try
+        let _ ← Plugin.Daemon.exchange endpoint "shutdown" (budget := 5000)
+        pure ()
+      catch _ => pure ()
+    let lease ← serviceLease (← directory)
     unless ← waitUntil ((← IO.monoMsNow)+5000) (do
       if (← Client.endpoint?).isSome then return false
-      let some endpoint := endpoint | return true
-      return !(← Numerical.alive endpoint.pid)) do
+      unless ← FileSystem.tryReadLock lease false do return false
+      FileSystem.unlockRead lease
+      return true) do
       throw (IO.userError "test publisher failed to stop")
 
 private def numericalConfig : Numerical.Config :=

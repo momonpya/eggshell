@@ -79,6 +79,16 @@ def directory : IO System.FilePath := do
   FileSystem.privateDirectory root
   return root
 
+/-- The server holds this inode exclusively while it owns the service. A
+client may remove stale connection metadata only with a shared lease held. -/
+def serviceLease (root : System.FilePath) : IO FileSystem.ReadHandle := do
+  let path := root / "service.guard"
+  unless ← path.pathExists do FileSystem.immutableExistingBytes path ByteArray.empty
+  FileSystem.openRead path.toString
+
+def endpointAt? (root : System.FilePath) : IO (Option Daemon.Endpoint) :=
+  readJson? (root / "endpoint.json") []
+
 def generation : IO String := do Daemon.executableGeneration (← IO.appPath)
 
 def maxClients : Nat := 128
