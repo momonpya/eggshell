@@ -90,7 +90,127 @@ private def witnessPayload (source : DB.PageMap.Snapshot) (workspace : FilePath)
   return Json.mkObj [("rows",toJson rows.size),("bytes",toJson body.utf8ByteSize),("characters",toJson body.length),
     ("sha256",toJson (Sha256.hex body.toUTF8)),("coverage",toJson (RequiredDelivery.assess frozen (seen ++ additional.ranges)))]
 
+/-- Serialize a complete missing recipe out of band. Check the appended bytes
+against the frozen originals without changing the captured hook reply. -/
+private def renderedAddition (database workspace : FilePath) (head : DB.PageMap.Head)
+    (publication body : String) (selection trace : Json) (bindings : Array Json) (ranked : Array (Array Range))
+    (frozen : RequiredDelivery.Frozen) (missing : Array (Array String))
+    (limit : Nat × Nat) : IO Json := do
+  if missing.isEmpty then return .null
+  let latest ← DB.PageMap.pin database
+  let some history ← DB.PageMap.HistoryReader.make? latest head |
+    throw (IO.userError "frozen original publication is unavailable")
+  let basis := history.snapshot
+  checkPublication basis latest publication
+  let need : RequiredDelivery.Frozen := {
+    units := frozen.units.filter (missing.contains ∘ (·.names))
+    initiallyUnavailable := #[] }
+  let (ranges,_) ← IO.ofExcept (ObservedSelectionScores.frozenFitWitness trace need)
+  let some cache ← CanonicalSource.Cache.pinShared? latest |
+    throw (IO.userError "prepared original rows are unavailable")
+  let families ← IO.ofExcept (selection.getObjValAs? (List (String × (List Nat × Nat))) "families")
+  let allowed := Std.HashSet.ofList (families.map fun family => (head.identity,family.1))
+  let (documents,reads) ← OriginalEvidence.loadEvidence basis
+  let bound ← bindings.mapM fun item => IO.ofExcept (item.getObjValAs? Read "read")
+  let coverage := fun text => do
+    let verified ← OriginalEvidence.displayedOriginals workspace head.identity documents frozen bindings text
+    return RequiredDelivery.assess frozen
+      (OriginalEvidence.groundedRanges text documents (reads ++ bound) ++ verified.ranges)
+  let render := fun (base : String) (wanted : Array Range) => do
+    if wanted.isEmpty || !wanted.all (·.file?.isSome) then return none
+    let registry ← cache.registryFor wanted
+    let byOwner := CanonicalSource.Delivery.byOwner registry allowed
+    let rows ← IO.ofExcept (CanonicalSource.Delivery.merge (byOwner.toArray.flatMap (·.2)))
+    let available := rows.map fun row => (⟨.file row.key.file,row.key.line,row.key.line⟩ : Range)
+    unless wanted.all (covered · available) do return none
+    let part : CanonicalSource.Delivery.Part := {rows}
+    let addition := "\n" ++ part.render
+    let combined := base ++ addition
+    let fits := combined.length ≤ limit.1 && combined.utf8ByteSize ≤ limit.2
+    return some (combined,fits,Json.mkObj [
+      ("rows",toJson rows.size),("added",toJson (addition.length,addition.utf8ByteSize)),
+      ("combined",toJson (combined.length,combined.utf8ByteSize)),("withinLimit",toJson fits)])
+  let some (combined,_,oracle) ← render body ranges |
+    throw (IO.userError "missing recipe has no complete shared row serialization")
+  let mut replay := body
+  let mut accepted : Array Range := #[]
+  let mut attempts := #[]
+  for (wanted,rank) in ranked.zipIdx do
+    let combinedRanges := accepted ++ wanted
+    if let some (next,fits,details) ← render body combinedRanges then
+      if fits then
+        replay := next
+        accepted := combinedRanges
+      attempts := attempts.push (details.setObjVal! "rank" (toJson (rank+1)))
+    else attempts := attempts.push (Json.mkObj [("rank",toJson (rank+1)),("completeSerialization",toJson false)])
+  return Json.mkObj [
+    ("original",toJson (body.length,body.utf8ByteSize)),
+    ("oracle",(oracle.setObjVal! "coverage" (toJson (← coverage combined))).setObjVal!
+      "combinedSha256" (toJson (Sha256.hex combined.toUTF8))),
+    ("ranked",Json.mkObj [("attempts",toJson attempts),
+      ("combined",toJson (replay.length,replay.utf8ByteSize)),("coverage",toJson (← coverage replay)),
+      ("sha256",toJson (Sha256.hex replay.toUTF8))])]
+
+private def auditCapturedFit (manifest cell receipt : FilePath)
+    (renderFrom : Option (FilePath × FilePath) := none) : IO Unit := do
+  let result ← readJson (cell / "result.json")
+  let body ← IO.FS.readFile (cell / "body.txt")
+  let request ← readJson (receipt / "request.json")
+  let published ← readJson (receipt / "published.json")
+  let selected ← readJson (receipt / "source-selection.json")
+  let window ← readJson (receipt / "window-evidence.json")
+  let requestData := request.getObjValD "data"
+  let publishedData := published.getObjValD "data"
+  let raw ← IO.ofExcept (publishedData.getObjValAs? String "output")
+  let parsed ← IO.ofExcept (Json.parse raw)
+  unless #[request,published,selected,window].all (fun row => row.getObjValD "receipt" == toJson receipt.fileName) &&
+      requestData.getObjValD "event" == toJson "UserPromptSubmit" &&
+      requestData.getObjValD "session" == result.getObjValD "session" &&
+      requestData.getObjValD "turn" == result.getObjValD "turn" &&
+      (window.getObjValD "data").getObjValD "publications" == result.getObjValD "sourcePublications" &&
+      publishedData.getObjValD "sha256" == toJson (Sha256.hex raw.toUTF8) &&
+      publishedData.getObjValD "replyComplete" == toJson true &&
+      result.getObjValD "bodySha256" == toJson (Sha256.hex body.toUTF8) &&
+      (parsed.getObjValD "hookSpecificOutput").getObjValD "additionalContext" == toJson body do
+    throw (IO.userError "foreign publication or selector receipt")
+  let freeze ← readJson manifest
+  let topics ← IO.ofExcept ((freeze.getObjValD "storedOriginals").getObjValAs? (Array Json) "topics")
+  let topicNumber ← IO.ofExcept (result.getObjValAs? Nat "topic")
+  let #[topic] := topics.filter (fun row => row.getObjValD "topic" == toJson topicNumber) |
+    throw (IO.userError "missing or ambiguous frozen topic")
+  let prompt ← IO.ofExcept ((← readJson (cell / "UserPromptSubmit.input.json")).getObjValAs? String "prompt")
+  let hashes ← IO.ofExcept (freeze.getObjValAs? (Array String) "followupPromptSha256")
+  unless topicNumber > 0 && hashes[topicNumber-1]? == some (Sha256.hex prompt.toUTF8) do
+    throw (IO.userError "different frozen question")
+  let frozen ← IO.ofExcept (topic.getObjValAs? RequiredDelivery.Frozen "items")
+  let coverage ← IO.ofExcept (result.getObjValAs? RequiredDelivery.Result "coverage")
+  unless coverage.eligible == frozen.units.size &&
+      coverage.delivered + coverage.missing.size == coverage.eligible do
+    throw (IO.userError "inconsistent frozen evidence count")
+  let selection := selected.getObjValD "data"
+  let scoredFit ← IO.ofExcept (selection.getObjVal? "scoredFit")
+  let audit ← IO.ofExcept (ObservedSelectionScores.missingRecipeCosts scoredFit frozen coverage.missing)
+  let addition ← if let some (database,workspace) := renderFrom then do
+      let #[publication] ← IO.ofExcept (result.getObjValAs? (Array String) "sourcePublications") |
+        throw (IO.userError "rendered witness requires one source project")
+      let head ← IO.ofExcept ((freeze.getObjValD "storedOriginals").getObjValAs? DB.PageMap.Head "head")
+      let bindings ← IO.ofExcept (topic.getObjValAs? (Array Json) "bindings")
+      let limit ← IO.ofExcept (audit.getObjValAs? (Nat × Nat) "limit")
+      let ranked ← IO.ofExcept (audit.getObjValAs? (Array (Array Range)) "firstEstimatedAdditions")
+      renderedAddition database workspace head publication body selection scoredFit bindings ranked frozen coverage.missing limit
+    else pure .null
+  IO.println (Json.mkObj [
+    ("bodySha256",result.getObjValD "bodySha256"),
+    ("sourcePublications",result.getObjValD "sourcePublications"),
+    ("topic",toJson topicNumber),("session",result.getObjValD "session"),
+    ("turn",result.getObjValD "turn"),("actualCoverage",toJson coverage),("fit",audit),
+    ("renderedAddition",addition)]).compress
+
 def main (args : List String) : IO Unit := do
+  if let ["captured-fit",manifest,cell,receipt] := args then
+    return ← auditCapturedFit (.mk manifest) (.mk cell) (.mk receipt)
+  if let ["captured-fit",manifest,cell,receipt,database,workspace] := args then
+    return ← auditCapturedFit (.mk manifest) (.mk cell) (.mk receipt) (some (.mk database,.mk workspace))
   let (database,workspace,report,cell,growing) ← match args with
     | [database,workspace,report,cell] => pure (database,workspace,report,cell,none)
     | [database,workspace,report,cell,growing] => pure (database,workspace,report,cell,some growing)

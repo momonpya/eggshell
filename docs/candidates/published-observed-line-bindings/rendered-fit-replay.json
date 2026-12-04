@@ -1,0 +1,576 @@
+{
+  "adoption": false,
+  "answeringModelCalls": 0,
+  "implementation": "7114313452c06889a1c9a9b281e0ce5f3a5de9f3",
+  "nativeRuntimeSha256": "4bc4772849b95c9a5401ee7be00f65d03674f288da36f4a85f9990331e522cae",
+  "manifestSha256": "1f3a17944086d8a24a0867ac065a454ec767260db9b06a3a2600036e4b132bd9",
+  "replaySha256": "286181ae565508de615d00945fabbc99c086c2b82d684c6853e4dc3768cc503e",
+  "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+  "sourceRevision": 145,
+  "workload": {
+    "projects": 2,
+    "realProjects": 1,
+    "writers": 6,
+    "readers": 4,
+    "rounds": 12,
+    "roundMs": 8000,
+    "durationMs": 99201,
+    "diagnostics": true,
+    "peakRssKiB": 3576688
+  },
+  "reads": {
+    "hooks": 24,
+    "semanticCompleted": 24,
+    "within30s": 24,
+    "maxHookMs": 16448,
+    "frozen": {
+      "eligible": 64,
+      "actual": 62,
+      "visible": 63
+    },
+    "recent": {
+      "eligible": 28,
+      "actual": 28
+    },
+    "total": {
+      "eligible": 92,
+      "actual": 90,
+      "visible": 91
+    }
+  },
+  "writes": {
+    "expected": 72,
+    "submitted": 72,
+    "durable": 72,
+    "indexed": 72,
+    "misrouted": 0
+  },
+  "costs": [
+    {
+      "actualCoverage": {
+        "delivered": 6,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "dumpmachine-reports-toolchain-triple"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "bodySha256": "35e50f6e710ac9d1e92f964b9f94e5d0477565010cc1935efc53a64b4aac9ccb",
+      "fit": {
+        "estimatedFitWitness": {
+          "baselineOffers": 88,
+          "filledCost": [
+            119831,
+            119831
+          ],
+          "filledWitness": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "keptFromBaseline": 85,
+          "limit": [
+            120000,
+            128000
+          ],
+          "plannedWitness": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "usesFrozenAnswers": true,
+          "witnessCost": [
+            63001,
+            63001
+          ],
+          "witnessOffers": 7
+        },
+        "exactSelectorReplay": true,
+        "gaps": [
+          {
+            "cheapestEstimatedAddition": [
+              675,
+              675
+            ],
+            "cheapestStandalone": [
+              58095,
+              58095
+            ],
+            "cheapestWithRetained": [
+              120669,
+              120669
+            ],
+            "completeRecipes": 3,
+            "completeRecipesFit": 3,
+            "completingRecipesFitWithRetained": 0,
+            "estimatedSlackCompletionRank": 2,
+            "items": [
+              "dumpmachine-reports-toolchain-triple"
+            ],
+            "offeredUnionCovers": true,
+            "positiveCompletingRecipesFitWithRetained": 0,
+            "positiveCompletionsPricedWithinRenderedSlack": 3,
+            "retainedPlanCovers": false
+          }
+        ],
+        "limit": [
+          120000,
+          128000
+        ],
+        "positiveRecipesPricedWithinRenderedSlack": 503,
+        "renderedPlanCost": [
+          118829,
+          124081
+        ],
+        "renderedSlack": [
+          1171,
+          3919
+        ],
+        "retainedPlanCost": [
+          119994,
+          119994
+        ],
+        "firstEstimatedAdditionRangeCounts": [
+          18,
+          15
+        ]
+      },
+      "renderedAddition": {
+        "oracle": {
+          "added": [
+            1270,
+            1270
+          ],
+          "combined": [
+            118889,
+            124141
+          ],
+          "combinedSha256": "95ab2214e90f810d4040d65791a269b67c717b74bf3532208d75df7e7b695350",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "rows": 8,
+          "withinLimit": true
+        },
+        "original": [
+          117619,
+          122871
+        ],
+        "ranked": {
+          "attempts": [
+            {
+              "added": [
+                1657,
+                1657
+              ],
+              "combined": [
+                119276,
+                124528
+              ],
+              "rank": 1,
+              "rows": 18,
+              "withinLimit": true
+            },
+            {
+              "added": [
+                2355,
+                2355
+              ],
+              "combined": [
+                119974,
+                125226
+              ],
+              "rank": 2,
+              "rows": 33,
+              "withinLimit": true
+            }
+          ],
+          "combined": [
+            119974,
+            125226
+          ],
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "sha256": "7e7682d5e3650f397aa1bb4162dae9bebf287d4d270e190bfc599f7f8a60a159"
+        },
+        "separateFrames": {
+          "attempts": [
+            {
+              "added": [
+                1657,
+                1657
+              ],
+              "combined": [
+                119276,
+                124528
+              ],
+              "rank": 1,
+              "rows": 18,
+              "withinLimit": true
+            },
+            {
+              "added": [
+                1582,
+                1582
+              ],
+              "combined": [
+                120858,
+                126110
+              ],
+              "rank": 2,
+              "rows": 15,
+              "withinLimit": false
+            }
+          ],
+          "combined": [
+            119276,
+            124528
+          ],
+          "coverage": {
+            "delivered": 6,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "dumpmachine-reports-toolchain-triple"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "sha256": "893512e38fe6d4370e9bb02e6ab7a4a73c1a7451fcb6a921a50100d244b0bc52"
+        }
+      },
+      "session": "continuous-reader-0",
+      "sourcePublications": [
+        "02d3ab090b063a694fb488fa49c872f88c3f7e88be10e30009f35552d7f464db"
+      ],
+      "topic": 2,
+      "turn": "turn-1"
+    },
+    {
+      "actualCoverage": {
+        "delivered": 6,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "dumpmachine-reports-toolchain-triple"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "bodySha256": "35e50f6e710ac9d1e92f964b9f94e5d0477565010cc1935efc53a64b4aac9ccb",
+      "fit": {
+        "estimatedFitWitness": {
+          "baselineOffers": 88,
+          "filledCost": [
+            119831,
+            119831
+          ],
+          "filledWitness": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "keptFromBaseline": 85,
+          "limit": [
+            120000,
+            128000
+          ],
+          "plannedWitness": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "usesFrozenAnswers": true,
+          "witnessCost": [
+            63001,
+            63001
+          ],
+          "witnessOffers": 7
+        },
+        "exactSelectorReplay": true,
+        "gaps": [
+          {
+            "cheapestEstimatedAddition": [
+              675,
+              675
+            ],
+            "cheapestStandalone": [
+              58095,
+              58095
+            ],
+            "cheapestWithRetained": [
+              120669,
+              120669
+            ],
+            "completeRecipes": 3,
+            "completeRecipesFit": 3,
+            "completingRecipesFitWithRetained": 0,
+            "estimatedSlackCompletionRank": 2,
+            "items": [
+              "dumpmachine-reports-toolchain-triple"
+            ],
+            "offeredUnionCovers": true,
+            "positiveCompletingRecipesFitWithRetained": 0,
+            "positiveCompletionsPricedWithinRenderedSlack": 3,
+            "retainedPlanCovers": false
+          }
+        ],
+        "limit": [
+          120000,
+          128000
+        ],
+        "positiveRecipesPricedWithinRenderedSlack": 503,
+        "renderedPlanCost": [
+          118829,
+          124081
+        ],
+        "renderedSlack": [
+          1171,
+          3919
+        ],
+        "retainedPlanCost": [
+          119994,
+          119994
+        ],
+        "firstEstimatedAdditionRangeCounts": [
+          18,
+          15
+        ]
+      },
+      "renderedAddition": {
+        "oracle": {
+          "added": [
+            1270,
+            1270
+          ],
+          "combined": [
+            118889,
+            124141
+          ],
+          "combinedSha256": "95ab2214e90f810d4040d65791a269b67c717b74bf3532208d75df7e7b695350",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "rows": 8,
+          "withinLimit": true
+        },
+        "original": [
+          117619,
+          122871
+        ],
+        "ranked": {
+          "attempts": [
+            {
+              "added": [
+                1657,
+                1657
+              ],
+              "combined": [
+                119276,
+                124528
+              ],
+              "rank": 1,
+              "rows": 18,
+              "withinLimit": true
+            },
+            {
+              "added": [
+                2355,
+                2355
+              ],
+              "combined": [
+                119974,
+                125226
+              ],
+              "rank": 2,
+              "rows": 33,
+              "withinLimit": true
+            }
+          ],
+          "combined": [
+            119974,
+            125226
+          ],
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "sha256": "7e7682d5e3650f397aa1bb4162dae9bebf287d4d270e190bfc599f7f8a60a159"
+        },
+        "separateFrames": {
+          "attempts": [
+            {
+              "added": [
+                1657,
+                1657
+              ],
+              "combined": [
+                119276,
+                124528
+              ],
+              "rank": 1,
+              "rows": 18,
+              "withinLimit": true
+            },
+            {
+              "added": [
+                1582,
+                1582
+              ],
+              "combined": [
+                120858,
+                126110
+              ],
+              "rank": 2,
+              "rows": 15,
+              "withinLimit": false
+            }
+          ],
+          "combined": [
+            119276,
+            124528
+          ],
+          "coverage": {
+            "delivered": 6,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "dumpmachine-reports-toolchain-triple"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "sha256": "893512e38fe6d4370e9bb02e6ab7a4a73c1a7451fcb6a921a50100d244b0bc52"
+        }
+      },
+      "session": "continuous-reader-0",
+      "sourcePublications": [
+        "d500a602033c6476ae279dd6335752552e2be208686633f3c5772ce229cf65cc"
+      ],
+      "topic": 2,
+      "turn": "turn-4"
+    },
+    {
+      "actualCoverage": {
+        "delivered": 7,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "bodySha256": "d8bf96df1e3ad0d04e9ad40b5896187e9967834e0d48cdd75f22fcf96c4a6314",
+      "fit": {
+        "estimatedFitWitness": {
+          "baselineOffers": 55,
+          "filledCost": [
+            119627,
+            119627
+          ],
+          "filledWitness": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "keptFromBaseline": 54,
+          "limit": [
+            120000,
+            128000
+          ],
+          "plannedWitness": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "usesFrozenAnswers": true,
+          "witnessCost": [
+            62735,
+            62735
+          ],
+          "witnessOffers": 7
+        },
+        "exactSelectorReplay": true,
+        "gaps": [],
+        "limit": [
+          120000,
+          128000
+        ],
+        "positiveRecipesPricedWithinRenderedSlack": 0,
+        "renderedPlanCost": [
+          119903,
+          121793
+        ],
+        "renderedSlack": [
+          97,
+          6207
+        ],
+        "retainedPlanCost": [
+          119965,
+          119965
+        ],
+        "firstEstimatedAdditionRangeCounts": []
+      },
+      "renderedAddition": null,
+      "session": "continuous-reader-1",
+      "sourcePublications": [
+        "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+        "99d07d1c069d7c20be751ed5828fc80bdba65f1a416cd3d23c9538b1c610a128"
+      ],
+      "topic": 2,
+      "turn": "turn-0"
+    }
+  ],
+  "method": "Replay the complete candidate and cost arrays from each body-checked hook receipt. Compare a frozen-answer feasibility witness with up to two candidates ordered only by the captured selector. Render admitted originals and append the merged frame to the original body in isolation, checking both wire limits after each trial.",
+  "limits": [
+    "The extra rendering was never served by a hook. It demonstrates an in-budget packet, not that a live selector would pick it.",
+    "This execution used one host with a real LLVM history and synthetic write traffic. Operational load, model tokens and answer quality remain unverified."
+  ]
+}

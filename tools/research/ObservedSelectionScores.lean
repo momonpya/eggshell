@@ -417,6 +417,79 @@ def frozenFitWitness (trace : Json) (targets : RequiredDelivery.Frozen) : Except
     ("keptFromBaseline",toJson both),("baselineOffers",toJson recorded.length),
     ("limit",toJson problem.limit)])
 
+/-- Compare missing units with the actual complete recipes and both captured
+budget dimensions. The expected originals are consulted only after replay. -/
+def missingRecipeCosts (trace : Json) (targets : RequiredDelivery.Frozen)
+    (actualMissing : Array (Array String)) : Except String Json := do
+  let (offered,retained) ← retainedFootprints trace
+  let input ← fromJson? (α := Input) trace
+  let prior ← input.problem
+  let recipes ← input.closedRecipes prior
+  let p := ClosedCoverage.compile prior recipes
+  let entries := (List.finRange p.offers.size).toArray
+  let alternatives ← entries.mapM fun index =>
+    input.ranges ((ClosedCoverage.recipeAt prior recipes index).parts.map Fin.val)
+  let some empty := SharedCoverage.empty? p | throw "captured fixed cost exceeds the ceiling"
+  let ids ← indices p.offers.size (input.selected.take (input.retainedRecipes.getD input.selected.length))
+  let some selected := ids.foldlM (fun plan index => SharedCoverage.extend? plan index) empty |
+    throw "retained recipes do not fit the captured model"
+  let start := SharedCoverage.evaluation empty
+  let endState := SharedCoverage.evaluation selected
+  let fits := fun (cost : Nat × Nat) => cost.1 ≤ p.limit.1 && cost.2 ≤ p.limit.2
+  let order := fun (chars,bytes) => max (chars*p.limit.2) (bytes*p.limit.1)
+  let additional := fun index =>
+    let cost := endState.afterCost index
+    (cost.1-endState.beforeCost.1,cost.2-endState.beforeCost.2)
+  let renderedSlack := input.renderedCost.map fun (chars,bytes) => (p.limit.1-chars,p.limit.2-bytes)
+  let slackOrder : Array (Fin p.offers.size) ← if let some slack := renderedSlack then do
+      let adjusted := {p with limit := (endState.beforeCost.1+slack.1,endState.beforeCost.2+slack.2)}
+      let some empty := SharedCoverage.empty? adjusted | throw "captured slack lost the retained plan"
+      let some retainedPlan := ids.foldlM (fun plan index => SharedCoverage.extend? plan index) empty |
+        throw "retained recipes do not fit the slack comparison"
+      let cached := SharedCoverage.evaluation retainedPlan
+      let proposals := entries.filterMap fun index =>
+        (SharedCoverage.proposalCached? retainedPlan cached index).map (index,·)
+      pure ((proposals.qsort fun (a,left) (b,right) =>
+        SharedCoverage.better left right ||
+          (!SharedCoverage.better right left && a.val < b.val)).map Prod.fst)
+    else pure #[]
+  let mut gaps := #[]
+  for names in actualMissing do
+    let #[unit] := targets.units.filter (·.names == names) |
+      throw "missing evidence is outside the frozen target set"
+    let solo := entries.filter fun index => completeUnit unit alternatives[index.val]!
+    let retainedCovers := completeUnit unit retained
+    let joining := if retainedCovers then #[] else entries.filter fun index =>
+      !ids.contains index && completeUnit unit (retained ++ alternatives[index.val]!)
+    gaps := gaps.push (Json.mkObj [
+      ("items",toJson names),
+      ("offeredUnionCovers",toJson (completeUnit unit offered)),
+      ("retainedPlanCovers",toJson retainedCovers),
+      ("completeRecipes",toJson solo.size),
+      ("cheapestStandalone",toJson ((solo.map start.afterCost).toList.minOn? order)),
+      ("completeRecipesFit",toJson (solo.countP (fits ∘ start.afterCost))),
+      ("cheapestWithRetained",toJson ((joining.map endState.afterCost).toList.minOn? order)),
+      ("cheapestEstimatedAddition",toJson ((joining.map additional).toList.minOn? order)),
+      ("completingRecipesFitWithRetained",toJson (joining.countP (fits ∘ endState.afterCost))),
+      ("estimatedSlackCompletionRank",toJson ((slackOrder.findIdx? joining.contains).map (·+1))),
+      ("positiveCompletionsPricedWithinRenderedSlack",toJson (renderedSlack.map fun slack =>
+        joining.countP fun index =>
+          let cost := additional index
+          cost.1 ≤ slack.1 && cost.2 ≤ slack.2 && endState.afterBenefit index > endState.beforeBenefit)),
+      ("positiveCompletingRecipesFitWithRetained",toJson (joining.countP fun index =>
+        fits (endState.afterCost index) && endState.afterBenefit index > endState.beforeBenefit))])
+  let (_,budgetWitness) ← frozenFitWitness trace targets
+  return Json.mkObj [
+    ("exactSelectorReplay",toJson true),
+    ("retainedPlanCost",toJson (SharedCoverage.cost p selected.selected)),
+    ("renderedPlanCost",toJson input.renderedCost),
+    ("renderedSlack",toJson renderedSlack),
+    ("positiveRecipesPricedWithinRenderedSlack",toJson slackOrder.size),
+    ("firstEstimatedAdditions",toJson (slackOrder.toList.take 2 |>.map fun index => alternatives[index.val]!)),
+    ("limit",toJson p.limit),
+    ("estimatedFitWitness",budgetWitness),
+    ("gaps",toJson gaps)]
+
 private def Input.toKeys (input : Input) (witness : Array ObservedFileRuns.Row) :
     Except String (Array (Std.HashSet Key)) := do
   let mut originals : Std.HashMap Original (Array (Range × Key)) := {}
