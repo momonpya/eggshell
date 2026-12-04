@@ -91,6 +91,10 @@ private def checkedTrace (root : FilePath) (session : String) (reply : Json)
   return trace
 
 private def promptBudget : IO Nat := do
+  if let some specified ← IO.getEnv "EGGSHELL_STUDY_PACKET_CHARS" then
+    let some budget := specified.toNat? | throw (IO.userError "invalid research packet allowance")
+    require (budget > 0) "the research packet allowance must be positive"
+    return budget
   match ← IO.getEnv "EGGSHELL_STUDY_HALF_PACKET" with
   | none => return 120000
   | some "1" => return 60000
@@ -1735,6 +1739,14 @@ private def answeringView (trial cell db : FilePath) (head : DB.PageMap.Head) :
   return (replica,some localText)
 
 def main (args : List String) : IO Unit := do
+  if let ["publication-delta-audit",beforePath,afterPath] := args then
+    let before ← DB.PageMap.pin (.mk beforePath)
+    let after ← DB.PageMap.pin (.mk afterPath)
+    let some delta ← SourceDelta.read? after before.head |
+      throw (IO.userError "input DBs are not snapshots of one lineage")
+    IO.println (Json.mkObj [("records",toJson delta.records),("changedOwners",toJson delta.owners.length),
+      ("neutral",toJson (← SourceDelta.sameSources after before.head))]).compress
+    return
   if let [mode,trial,workspace,manifest,wave,count] := args then if mode == "audit-burst" || mode == "audit-stored-burst" then
     let some clients := count.toNat? | throw (IO.userError "invalid client count")
     require (0 < clients && clients ≤ 16) "invalid local wave size"
