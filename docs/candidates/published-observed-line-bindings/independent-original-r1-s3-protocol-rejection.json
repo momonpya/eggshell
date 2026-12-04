@@ -118,7 +118,7 @@
     },
     "nextCommonCreated": false
   },
-  "scope": "Raw registered protocol verdict retained. Offline native control verification does not amend the protocol or supply a fresh measurement. No additional model call was made after rejection.",
+  "scope": "The original runner stopped before fresh. The separately resumed fresh arm used the same sealed executable and conditions. The raw transcript contains the completed final answer and completed turn before the old limit sent an interrupt. The original arm exit is kept, the revised harness leaves fresh uncapped, and the measured total is retained. No paid repeat ran. The candidate-side original rejection and unfinished source preparation remain; this does not complete an eligible adoption cell.",
   "correctedAccountingReplay": {
     "harnessSha256": "7cd194dc9be6fffa3e1c8f212fdc3816e81c2f318ea28e9aacffc3cbd182709d",
     "verificationScriptSha256": "283bde1f7fc95f93335ed4c5bce321547ddfb2a11bcd54d8af8699619eb2ddac",
@@ -157,5 +157,63 @@
     ],
     "originalVerdictRetained": true,
     "adoptionChanged": false
+  },
+  "supplementalFresh": {
+    "started": true,
+    "model": "gpt-5.6-luna",
+    "effort": "xhigh",
+    "originalSealedHarnessSha256": "4222fd474451cc328c2340a36f2770090d5c512c68d530da1ddfa3cfaee69ec0",
+    "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+    "sourceHeadSha256": "0a415fb898f1cbe9f1d15e596dbb3f060158d4e65d35a971e37f57535130434a",
+    "headUnchanged": true,
+    "hookCount": 0,
+    "observedUsage": {
+      "cachedInputTokens": 4958336,
+      "inputTokens": 5184492,
+      "outputTokens": 17370,
+      "reasoningOutputTokens": 9382,
+      "totalTokens": 5201862
+    },
+    "terminalStatus": "completed",
+    "finalUsageKnown": true,
+    "answerSha256": "e691143ba30022ece3f9b9a2a58a36ead683eef3ad861805f42417cee4147ccd",
+    "exchangeSha256": "59642649c8f3e18d134642d0f033ecae8918d9b79eb04b181b597622dea5433c",
+    "run": {
+      "role": "fresh",
+      "returnCode": 1,
+      "cleanupCode": 0,
+      "elapsedSec": 366
+    },
+    "guard": {
+      "peakKiB": 303760,
+      "maxPressure": 1,
+      "reason": "",
+      "code": 1,
+      "signal": null
+    },
+    "independentReplayAgreed": true,
+    "originalLimit": 5000000,
+    "originalEventOrder": {
+      "finalAnswerRecord": 2512,
+      "completedTurnRecord": 2516,
+      "clientInterruptRecord": 2517,
+      "interventionOccurredAfterCompletion": true
+    },
+    "uncappedReplay": {
+      "harnessSha256": "f8cdfa9780a509d66acb7ff071e193976de157df2a562f049832169911bb78e3",
+      "protocolPassed": true,
+      "tokenLimit": null
+    },
+    "completedObservation": true
+  },
+  "observedCandidateSavingsVsSupplementalFreshPercent": 65.6,
+  "revisedTokenPolicy": {
+    "freshLimit": null,
+    "memoryAndSeedLimit": 5000000,
+    "overLimitMemoryReplay": {
+      "total": 5201862,
+      "finalUsageKnown": true,
+      "protocolPassed": false
+    }
   }
 }

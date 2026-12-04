@@ -40,6 +40,16 @@ private def tokenEvent (counters : Json) : Json := record "thread/tokenUsage/upd
   let finished ← IO.ofExcept (consume scope first terminal)
   check (((report scope finished).getObjValAs? Bool "finalUsageKnown").toOption == some true)
     "completed usage was not recognized"
+  let answered := {finished with answer := some "final answer"}
+  let complete := acquisitionReport scope answered .fresh false
+  let admitted := enforceInclusiveLimit answered 111 complete
+  let overLimit := enforceInclusiveLimit answered 110 complete
+  check (admitted.getObjValD "protocolPassed" == toJson true) "a finished under-limit answer was rejected"
+  check (overLimit.getObjValD "protocolPassed" == toJson false &&
+    overLimit.getObjValD "inclusiveTokenLimitReached" == toJson (110 : Nat) &&
+    overLimit.getObjValD "finalUsageKnown" == toJson true &&
+    overLimit.getObjValD "observedInclusiveTokens" == toJson (110 : Nat))
+    "a completed terminal update at the limit was admitted or lost counted usage"
   check (((report scope {finished with issues := #["broken JSON"]}).getObjValAs? Bool "unknownFinalUsage").toOption == some true)
     "malformed trace was given a known final cost"
   let hook := record "hook/completed" (scopedParams [("run",Json.mkObj [

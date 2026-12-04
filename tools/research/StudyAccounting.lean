@@ -178,6 +178,14 @@ def acquisitionReport (scope : Scope) (state : State) (kind : Acquisition) (obse
     |>.setObjVal! "observedPromptHook" (toJson observedPromptHook)
     |>.setObjVal! "protocolPassed" (toJson (acquisitionAccepted kind observedPromptHook state))
 
+/-- A provider update can bring the cumulative total over the stop limit
+as the final answer arrives. Keep its measured usage and reject admission. -/
+def enforceInclusiveLimit (state : State) (limit : Nat) (summary : Json) : Json :=
+  if state.lastUsage.any (fun usage => decide (limit ≤ usage.inclusive)) then
+    summary.setObjVal! "protocolPassed" (toJson false)
+      |>.setObjVal! "inclusiveTokenLimitReached" (toJson limit)
+  else summary
+
 def replay (scope : Scope) (path : System.FilePath) : IO State := do
   unless (← path.metadata).byteSize ≤ 256 * 1024 * 1024 do
     throw (IO.userError "exchange exceeds the 256 MiB research trace bound")

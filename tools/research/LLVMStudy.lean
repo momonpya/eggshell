@@ -9,6 +9,7 @@ open Lean System Eggshell Eggshell.Research
 private def check (ok : Bool) (msg : String) : IO Unit := unless ok do throw (IO.userError msg)
 private def model := "gpt-5.6-luna"
 private def llvm := "6dfe1677ab8dffbc6ec13d53a1e0215d75147689"
+private def inclusiveTokenLimit : Nat := 5000000
 
 private def command (cmd : String) (args : Array String) (cwd : FilePath) : IO String := do
   let r ← IO.Process.output {cmd,args,cwd := some cwd}
@@ -134,6 +135,7 @@ private def admit (root source : FilePath) (generate : Bool) (follow : Option Fo
       "actual thread model, effort, provider or project instructions differ"
     let threadId ← IO.ofExcept (thread.getObjVal? "thread" >>= (·.getObjValAs? String "id"))
     if generate then
+      let fresh := follow.any (·.fresh)
       let turn ← StudyTransport.request client (.run .turnStart) (Json.mkObj [
         ("threadId",toJson threadId),("model",toJson model),("effort",toJson "xhigh"),
         ("input",toJson #[Json.mkObj [("type",toJson "text"),("text",toJson prompt)]])])
@@ -153,9 +155,9 @@ private def admit (root source : FilePath) (generate : Bool) (follow : Option Fo
               discard <| StudyTransport.request client (.run .interrupt)
                 (Json.mkObj [("threadId",toJson threadId),("turnId",toJson turnId)])
               throw (IO.userError "actual first prompt packet differs from the frozen hook")
-        if message.getObjValD "method" == toJson "thread/tokenUsage/updated" then
+        if !fresh && message.getObjValD "method" == toJson "thread/tokenUsage/updated" then
           let usage ← IO.ofExcept (StudyAccounting.usage ((p.getObjValD "tokenUsage").getObjValD "total"))
-          if usage.inclusive ≥ 5000000 then
+          if usage.inclusive ≥ inclusiveTokenLimit then
             discard <| StudyTransport.request client (.run .interrupt)
               (Json.mkObj [("threadId",toJson threadId),("turnId",toJson turnId)])
             throw (IO.userError "observed turn token budget reached")
@@ -168,6 +170,7 @@ private def admit (root source : FilePath) (generate : Bool) (follow : Option Fo
         let summary ← match follow with
           | some cell => answerReport root scope state cell observed
           | none => pure (StudyAccounting.acquisitionReport scope state .seed observed)
+        let summary := if fresh then summary else StudyAccounting.enforceInclusiveLimit state inclusiveTokenLimit summary
         IO.FS.writeFile (.mk setup.output / "usage.json") summary.compress
         if let some answer := state.answer then IO.FS.writeFile (.mk setup.output / "answer.txt") answer
         if follow.isSome then StudyAccounting.savePackets scope (.mk setup.output / "exchange.jsonl") (.mk setup.output)
@@ -194,6 +197,7 @@ def main (args : List String) : IO Unit := do
     let scope : StudyAccounting.Scope := ⟨thread,turn,cell.bodySha256⟩
     let state ← StudyAccounting.replay scope exchange
     let report ← answerReport root scope state cell (state.packets.any (·.event == "userPromptSubmit"))
+    let report := if cell.fresh then report else StudyAccounting.enforceInclusiveLimit state inclusiveTokenLimit report
     return ← IO.println report.compress
   if let ["answer",trial,llvmSource,cellPath] := args then
     let cell ← IO.ofExcept (Json.parse (← IO.FS.readFile (.mk cellPath)) >>= fromJson? (α := Followup))
