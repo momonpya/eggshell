@@ -651,5 +651,56 @@
       "One question, one stored history. Neither a full six-stage token comparison nor a multi-project load run.",
       "The native tests show extra caller material on some other questions; token effect and quality for those questions remain unmeasured."
     ]
+  },
+  "concurrentReadProbe": {
+    "scope": "One host and one warm xv6 project, new chats only, resident numerical service, no model calls or write workload.",
+    "waves": [
+      {
+        "variant": "active-1",
+        "runtimeSha256": "f175d5b5a68dbff9585749469065b409a4a34fa0f6196f9280f1d0fb81bb9efa",
+        "sourceRoot": "acc091b2eb5284215ead69ae55bb6f8c7fcc9c161b17d7e637574ccf1408d69e",
+        "clients": 10,
+        "primedModel": true,
+        "waveMs": 2025,
+        "completed": 10,
+        "delivered": 37,
+        "eligible": 40,
+        "maxHookMs": 2025,
+        "warmRequests": 0,
+        "maxPressure": 1,
+        "peakKiB": 2885104
+      },
+      {
+        "variant": "active-published",
+        "runtimeSha256": "f175d5b5a68dbff9585749469065b409a4a34fa0f6196f9280f1d0fb81bb9efa",
+        "sourceRoot": "acc091b2eb5284215ead69ae55bb6f8c7fcc9c161b17d7e637574ccf1408d69e",
+        "clients": 10,
+        "primedModel": true,
+        "waveMs": 2184,
+        "completed": 10,
+        "delivered": 40,
+        "eligible": 40,
+        "maxHookMs": 2184,
+        "warmRequests": 0,
+        "maxPressure": 1,
+        "peakKiB": 2889632
+      },
+      {
+        "variant": "16",
+        "runtimeSha256": "f175d5b5a68dbff9585749469065b409a4a34fa0f6196f9280f1d0fb81bb9efa",
+        "sourceRoot": "acc091b2eb5284215ead69ae55bb6f8c7fcc9c161b17d7e637574ccf1408d69e",
+        "clients": 16,
+        "primedModel": true,
+        "waveMs": 3092,
+        "completed": 16,
+        "delivered": 64,
+        "eligible": 64,
+        "maxHookMs": 3092,
+        "warmRequests": 0,
+        "maxPressure": 1,
+        "peakKiB": 3867232
+      }
+    ],
+    "unchangedFrozenSource": true
   }
 }
