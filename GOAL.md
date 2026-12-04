@@ -8,6 +8,10 @@
 
 候補の出版サービスはloopbackで待ち受ける。チーム試験には、別端末から指定したプロジェクトDBへ保存・照会できる認証付き経路が必要。10人以上・複数端末・複数実プロジェクトで一勤務日、保存と新規・再開チャットを混ぜて判定する。接続やサービスの再開も含め、受領済み原文の消失と許可外配送が0件、索引の未反映が蓄積せず、フックp99が30秒未満で必要原文の98%以上が期限内の実本文に届くことを確認する。回答の両周で総トークンと品質を照合する採用試験も残る。[出版サービスの待ち受け](https://github.com/momonpya/eggshell/blob/e170440d33d3e623df95ca5ef45e4f06d19de9d0/Eggshell/PublicationService.lean#L306-L320)
 
+同じMacの30分試験では、2 DBで原文614/614件を配送し、保存504/504件を確認した。168フックのp99は13.451秒。過去のチャットの明示的な中断・再開、保存workerの強制終了後の復旧は試験済み。回答モデルのHTTP 429や生成途中の通信断を起こして同じチャットを再開する試験、および別端末の切断・再接続は未実施。[30分試験の受領監査](https://github.com/momonpya/eggshell/blob/13676cddfd4f08de0224b7826b91b496f9b3016d/docs/candidates/published-observed-line-bindings/independent-original-phased-soak.json)
+
+LLVMの回答比較は12組中1組（1周目・題材1・反復1）。同じ保存snapshotから候補4/4件、固定した開発対照2/4件の原文を実際の回答に配送した。gpt-5.6-luna/xhighの入力と出力は候補1,584,467、記憶なし4,895,151、開発対照856,481トークン。候補は記憶なし比67.6%減、開発対照比85.0%増。候補の回答は対照より具体的な根拠を示したが、ビルド不足で再現実行は未確認。初回1組の差で採用しない。[条件・配送・使用量・盲検評価](https://github.com/momonpya/eggshell/blob/33327aea/docs/candidates/published-observed-line-bindings/independent-original-r1-s1.json)
+
 ### ローカル判断器で消費の辺を再採点した結果（2026-12-01）
 
 候補の実装、Leanの試験器、実際の配送本文をコミット [8023a881](https://github.com/momonpya/eggshell/tree/8023a88169b22121e9c2b6d236c0a6bb026fe8b6) に保存した。空のプロジェクトから作った同一のseedで、遮断と再開のどちらの計測記録が必要かを別々の新規チャットで尋ねた。関連する過去の操作を起点に含めると、実フックで消費の辺2本が候補に入った。日本語対応のLaya Multilingualによる関係の再採点は158・162 ms。モデルありとグラフだけの配送本文は2問ともバイト一致し、必要な番号と反対の操作の番号が両方とも届いた。必要な番号だけが届いたのは0/2。LLVMの回答品質と総トークン削減率は未測定。通常の配送への採用は見送った。[実験条件・保存とwarmの不具合・配送記録](https://github.com/momonpya/eggshell/blob/8023a88169b22121e9c2b6d236c0a6bb026fe8b6/docs/candidates/synapse-decision/README.md)
