@@ -1,0 +1,135 @@
+{
+  "scope": "single Mac, actual Codex App Server and Eggshell hooks, loopback synthetic Responses endpoint, lexical delivery of a short original",
+  "cli": "codex-cli 0.145.0",
+  "eggshellRuntimeSha256": "cd73370075267f2f60e30906221f9a2490505c24f09daddb34bf9d1f849dd1b6",
+  "appFixtureSha256": "4c33fb8595f3f1d752a37b513150aad390ea4500b24fab1a51d45f8f4252b55d",
+  "hookFixtureSha256": "7c9b8b2b9ee3145615ea8ad5160eb140dc443862fd07c61dd5be5818b187fac8",
+  "paidModelCalls": 0,
+  "credentialless": true,
+  "appServerWithoutEggshell": [
+    {
+      "injection": "rate-limit",
+      "sameThread": true,
+      "failedStatus": "failed",
+      "failure": "exceeded retry limit, last status: 429 Too Many Requests",
+      "replacementTurnStatus": "completed"
+    },
+    {
+      "injection": "disconnect",
+      "sameThread": true,
+      "failedStatus": "failed",
+      "failure": "stream disconnected before completion: Transport error: network error: error decoding response body",
+      "replacementTurnStatus": "completed"
+    }
+  ],
+  "nativeEggshellHooks": [
+    {
+      "injection": "rate-limit",
+      "sameThread": true,
+      "newIndependentThread": true,
+      "originalDelivered": true,
+      "failedStatus": "failed",
+      "failure": "exceeded retry limit, last status: 429 Too Many Requests",
+      "successfulHookEvents": [
+        {
+          "name": "sessionStart",
+          "status": "completed"
+        },
+        {
+          "name": "userPromptSubmit",
+          "status": "completed"
+        },
+        {
+          "name": "preToolUse",
+          "status": "completed"
+        },
+        {
+          "name": "postToolUse",
+          "status": "completed"
+        }
+      ],
+      "toolOutputObserved": true,
+      "replacementTurnStatus": "completed",
+      "freshHookMs": [
+        261
+      ]
+    },
+    {
+      "injection": "disconnect",
+      "sameThread": true,
+      "newIndependentThread": true,
+      "originalDelivered": true,
+      "failedStatus": "failed",
+      "failure": "stream disconnected before completion: Transport error: network error: error decoding response body",
+      "successfulHookEvents": [
+        {
+          "name": "sessionStart",
+          "status": "completed"
+        },
+        {
+          "name": "userPromptSubmit",
+          "status": "completed"
+        },
+        {
+          "name": "preToolUse",
+          "status": "completed"
+        },
+        {
+          "name": "postToolUse",
+          "status": "completed"
+        }
+      ],
+      "toolOutputObserved": true,
+      "replacementTurnStatus": "completed",
+      "freshHookMs": [
+        264
+      ]
+    }
+  ],
+  "callsByMode": [
+    {
+      "mode": "disconnect",
+      "count": 2
+    },
+    {
+      "mode": "rate-limit",
+      "count": 2
+    },
+    {
+      "mode": "recover",
+      "count": 4
+    }
+  ],
+  "durableBeforeDrain": [
+    {
+      "mode": "rate-limit",
+      "sourceHeadSha256": "aba2b37115e031fdb0d18fdeec41f1099ceea7908a3b905d26cdfc0d84406712",
+      "materializedGraphSha256": "bea9c79eec44c083e910f585ea0b463b40be8525f5fb318646c1721bc0d00830",
+      "toolMarkerPresent": true
+    },
+    {
+      "mode": "disconnect",
+      "sourceHeadSha256": "0b4da8ce234b32a9179a9532d025704ac1f08f3870b983b711e7660739b57c81",
+      "materializedGraphSha256": "7dec5dcbebbead141bea2bf837ba3844e570cdf217e691e3d6f166c71823cb0a",
+      "toolMarkerPresent": true
+    }
+  ],
+  "durableAfterExplicitRecovery": [
+    {
+      "mode": "rate-limit",
+      "queuedBefore": 3,
+      "queuedAfter": 0,
+      "headAfterSha256": "a82cad49ad7b0e58dffd0a71f4831b43a0151f367f268c1ce16d31c8cd350b1e",
+      "exactOriginalCount": 1
+    },
+    {
+      "mode": "disconnect",
+      "queuedBefore": 3,
+      "queuedAfter": 0,
+      "headAfterSha256": "4e3155df2124dd8bd6357aa58112d61ca91d9d003b878fdd336b386c4061670d",
+      "exactOriginalCount": 1
+    }
+  ],
+  "restart": "reopen App Server and resume the stored thread, then submit a new turn",
+  "boundary": "no real provider outage, no resumed partial generation, no remote database server or inter-host connection"
+}
