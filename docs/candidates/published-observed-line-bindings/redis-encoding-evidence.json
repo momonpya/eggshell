@@ -1,0 +1,494 @@
+{
+  "adopted": false,
+  "runtimeCommit": "0e24580c83cdef61344858e1a9226d32d4cb9fbe",
+  "capturePlanCommit": "3ccc92499b49ee90784c72e26489193b0fce885f",
+  "sourceCommit": "c9d29f6a918c335bc1778d9f68e521c1bbb36a0f",
+  "runtimeSha256": "80778138b1ef8910663b7523c872335730164d61f65d165a4ffcb45de2853311",
+  "harnessSha256": "17a88c762ebb3b09648de91732c256591a20cb66dc4eaff7fc833177c2642af9",
+  "auditorSha256": "f6e3b85f2a6e866824590788abc8066e0e82054e70757ac48cf575e2c87dc7a9",
+  "frozenManifestSha256": "fec1c4515b1eb91f6318f5a7a4461effecf5c41b07a43d1c5b409556a743e850",
+  "rawDiagnosisSha256": "4ee7e9b75bf19cb2262f78f877d87820073db5dc445b338d37b5e4e487579039",
+  "source": {
+    "revision": 4,
+    "root": "7ab14008070d1401b22d757f4fa3c9c0e59ea76b305427e6ce5d34a5b1dea856",
+    "capturedObservations": 28,
+    "required": 24,
+    "previouslyUnavailable": 0
+  },
+  "ready": {
+    "state": "warm",
+    "graphIndex": true,
+    "sourceRowIndex": true,
+    "lexicalIndex": true,
+    "operationPendingOwners": 0,
+    "discoveryWindows": 370,
+    "focusWindows": 370
+  },
+  "limits": {
+    "handoffChars": 120000,
+    "answeringModelCalls": 0,
+    "claim": "Scope is three questions on a single Redis source snapshot with scripted native read capture. No team-load, answer-quality, or total-token claim.",
+    "setup": "The labels for both GT/LT branches were widened to include their distinct lookup calls after the freeze oracle detected overlapping literal witnesses. This occurred before any lookup hook. The static build guard stopped at the disk floor, then the produced object files were dynamically linked before the run."
+  },
+  "diagnosis": [
+    {
+      "topic": 1,
+      "offered": [
+        4,
+        4
+      ],
+      "retained": [
+        4,
+        4
+      ],
+      "missing": [
+        {
+          "names": [
+            "non-integer packed-list capacity test"
+          ],
+          "canonicalRows": 9,
+          "fileInFit": true,
+          "ownerStages": [
+            {
+              "hookNominated": false,
+              "owner": "v6061277709008751877",
+              "provenanceResolved": true,
+              "providerReplayNominated": false,
+              "providerReplayRank": 12,
+              "transportable": false
+            }
+          ]
+        },
+        {
+          "names": [
+            "hash-table branch for an oversized non-integer insertion"
+          ],
+          "canonicalRows": 7,
+          "fileInFit": true,
+          "ownerStages": [
+            {
+              "hookNominated": false,
+              "owner": "v6061277709008751877",
+              "provenanceResolved": true,
+              "providerReplayNominated": false,
+              "providerReplayRank": 12,
+              "transportable": false
+            }
+          ]
+        },
+        {
+          "names": [
+            "set encoding defaults"
+          ],
+          "canonicalRows": 3,
+          "fileInFit": false,
+          "ownerStages": [
+            {
+              "hookNominated": false,
+              "owner": "v4107597495925015436",
+              "provenanceResolved": true,
+              "providerReplayNominated": false,
+              "providerReplayRank": 28,
+              "transportable": false
+            }
+          ]
+        },
+        {
+          "names": [
+            "SADD dispatch and reply count"
+          ],
+          "canonicalRows": 19,
+          "fileInFit": true,
+          "ownerStages": [
+            {
+              "hookNominated": false,
+              "owner": "v14070654066363049121",
+              "provenanceResolved": true,
+              "providerReplayNominated": false,
+              "providerReplayRank": 24,
+              "transportable": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "topic": 2,
+      "offered": [
+        6,
+        6
+      ],
+      "retained": [
+        6,
+        6
+      ],
+      "missing": [
+        {
+          "names": [
+            "positive byte growth crosses the sparse limit"
+          ],
+          "canonicalRows": 9,
+          "fileInFit": true,
+          "ownerStages": [
+            {
+              "hookNominated": false,
+              "owner": "v16432203358207682860",
+              "provenanceResolved": true,
+              "providerReplayNominated": false,
+              "providerReplayRank": 18,
+              "transportable": false
+            }
+          ]
+        },
+        {
+          "names": [
+            "sparse-byte default"
+          ],
+          "canonicalRows": 1,
+          "fileInFit": false,
+          "ownerStages": [
+            {
+              "hookNominated": false,
+              "owner": "v4107597495925015436",
+              "provenanceResolved": true,
+              "providerReplayNominated": false,
+              "providerReplayRank": 24,
+              "transportable": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "topic": 3,
+      "offered": [
+        5,
+        5
+      ],
+      "retained": [
+        5,
+        5
+      ],
+      "missing": [
+        {
+          "names": [
+            "bulk size-hint conversion"
+          ],
+          "canonicalRows": 6,
+          "fileInFit": true,
+          "ownerStages": [
+            {
+              "hookNominated": false,
+              "owner": "v10827378147097359026",
+              "provenanceResolved": true,
+              "providerReplayNominated": false,
+              "providerReplayRank": 10,
+              "transportable": false
+            }
+          ]
+        },
+        {
+          "names": [
+            "count update flags and score replies"
+          ],
+          "canonicalRows": 15,
+          "fileInFit": true,
+          "ownerStages": [
+            {
+              "hookNominated": false,
+              "owner": "v10500479966434866418",
+              "provenanceResolved": true,
+              "providerReplayNominated": false,
+              "providerReplayRank": 22,
+              "transportable": false
+            }
+          ]
+        },
+        {
+          "names": [
+            "maximum member byte-length and legacy config alias"
+          ],
+          "canonicalRows": 1,
+          "fileInFit": false,
+          "ownerStages": [
+            {
+              "hookNominated": false,
+              "owner": "v4107597495925015436",
+              "provenanceResolved": true,
+              "providerReplayNominated": false,
+              "providerReplayRank": 28,
+              "transportable": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "nextExperiment": "Test the existing shared-budget multi-demand search on the frozen input. All nine misses had original rows, and their only source owner was absent from hook nominations. Future tuning on this Redis fixture requires a new held-out corpus for a generalization claim.",
+  "trials": [
+    {
+      "arm": "ordinary",
+      "repetition": 1,
+      "topic": 1,
+      "promptSha256": "2f208ff982d629dce1e8a1eb8aca9e4c63642170a83b44362921c11098fb3cc2",
+      "sourceRoot": "7ab14008070d1401b22d757f4fa3c9c0e59ea76b305427e6ce5d34a5b1dea856",
+      "semantic": "completed",
+      "first": {
+        "ms": 1808,
+        "sha256": "5a536091e4f6944cd1c04e09584932e84bfb426c4bd1d1723654d5ea7b9a38ab",
+        "bytes": 49189,
+        "delivered": 4,
+        "eligible": 8
+      },
+      "continuation": {
+        "ms": 677,
+        "sha256": "5a536091e4f6944cd1c04e09584932e84bfb426c4bd1d1723654d5ea7b9a38ab",
+        "bytes": 49189,
+        "delivered": 4,
+        "eligible": 8
+      }
+    },
+    {
+      "arm": "ordinary",
+      "repetition": 2,
+      "topic": 1,
+      "promptSha256": "2f208ff982d629dce1e8a1eb8aca9e4c63642170a83b44362921c11098fb3cc2",
+      "sourceRoot": "7ab14008070d1401b22d757f4fa3c9c0e59ea76b305427e6ce5d34a5b1dea856",
+      "semantic": "completed",
+      "first": {
+        "ms": 1806,
+        "sha256": "5a536091e4f6944cd1c04e09584932e84bfb426c4bd1d1723654d5ea7b9a38ab",
+        "bytes": 49189,
+        "delivered": 4,
+        "eligible": 8
+      },
+      "continuation": {
+        "ms": 674,
+        "sha256": "5a536091e4f6944cd1c04e09584932e84bfb426c4bd1d1723654d5ea7b9a38ab",
+        "bytes": 49189,
+        "delivered": 4,
+        "eligible": 8
+      }
+    },
+    {
+      "arm": "ordinary",
+      "repetition": 1,
+      "topic": 2,
+      "promptSha256": "af97497fe568030302cf60fc0a27380af064857d7349a06cac87c7bf3da66827",
+      "sourceRoot": "7ab14008070d1401b22d757f4fa3c9c0e59ea76b305427e6ce5d34a5b1dea856",
+      "semantic": "completed",
+      "first": {
+        "ms": 1803,
+        "sha256": "a9e8753ff834e26cdf6c85853f3f1efa719d9de46f815534f77b36aebbbdd185",
+        "bytes": 48148,
+        "delivered": 6,
+        "eligible": 8
+      },
+      "continuation": {
+        "ms": 675,
+        "sha256": "a9e8753ff834e26cdf6c85853f3f1efa719d9de46f815534f77b36aebbbdd185",
+        "bytes": 48148,
+        "delivered": 6,
+        "eligible": 8
+      }
+    },
+    {
+      "arm": "ordinary",
+      "repetition": 2,
+      "topic": 2,
+      "promptSha256": "af97497fe568030302cf60fc0a27380af064857d7349a06cac87c7bf3da66827",
+      "sourceRoot": "7ab14008070d1401b22d757f4fa3c9c0e59ea76b305427e6ce5d34a5b1dea856",
+      "semantic": "completed",
+      "first": {
+        "ms": 1815,
+        "sha256": "a9e8753ff834e26cdf6c85853f3f1efa719d9de46f815534f77b36aebbbdd185",
+        "bytes": 48148,
+        "delivered": 6,
+        "eligible": 8
+      },
+      "continuation": {
+        "ms": 664,
+        "sha256": "a9e8753ff834e26cdf6c85853f3f1efa719d9de46f815534f77b36aebbbdd185",
+        "bytes": 48148,
+        "delivered": 6,
+        "eligible": 8
+      }
+    },
+    {
+      "arm": "ordinary",
+      "repetition": 1,
+      "topic": 3,
+      "promptSha256": "84a60bc3778e57b04342e484c5ae76c392b71e8f6a22d7704e4d49ceb908e6ce",
+      "sourceRoot": "7ab14008070d1401b22d757f4fa3c9c0e59ea76b305427e6ce5d34a5b1dea856",
+      "semantic": "completed",
+      "first": {
+        "ms": 1760,
+        "sha256": "84a1d8937ebec5d47643a9a8aaf77eb9aa86f02d00eac2b2db7f875f50bf8212",
+        "bytes": 38952,
+        "delivered": 5,
+        "eligible": 8
+      },
+      "continuation": {
+        "ms": 621,
+        "sha256": "84a1d8937ebec5d47643a9a8aaf77eb9aa86f02d00eac2b2db7f875f50bf8212",
+        "bytes": 38952,
+        "delivered": 5,
+        "eligible": 8
+      }
+    },
+    {
+      "arm": "ordinary",
+      "repetition": 2,
+      "topic": 3,
+      "promptSha256": "84a60bc3778e57b04342e484c5ae76c392b71e8f6a22d7704e4d49ceb908e6ce",
+      "sourceRoot": "7ab14008070d1401b22d757f4fa3c9c0e59ea76b305427e6ce5d34a5b1dea856",
+      "semantic": "completed",
+      "first": {
+        "ms": 1786,
+        "sha256": "84a1d8937ebec5d47643a9a8aaf77eb9aa86f02d00eac2b2db7f875f50bf8212",
+        "bytes": 38952,
+        "delivered": 5,
+        "eligible": 8
+      },
+      "continuation": {
+        "ms": 624,
+        "sha256": "84a1d8937ebec5d47643a9a8aaf77eb9aa86f02d00eac2b2db7f875f50bf8212",
+        "bytes": 38952,
+        "delivered": 5,
+        "eligible": 8
+      }
+    },
+    {
+      "arm": "study",
+      "repetition": 1,
+      "topic": 1,
+      "promptSha256": "2f208ff982d629dce1e8a1eb8aca9e4c63642170a83b44362921c11098fb3cc2",
+      "sourceRoot": "7ab14008070d1401b22d757f4fa3c9c0e59ea76b305427e6ce5d34a5b1dea856",
+      "semantic": "completed",
+      "first": {
+        "ms": 1835,
+        "sha256": "fc9846ddfa55957c81e8068c6c4a23a0f3e866940d1d35233bc0cb28aaa832dd",
+        "bytes": 45371,
+        "delivered": 4,
+        "eligible": 8
+      },
+      "continuation": {
+        "ms": 725,
+        "sha256": "5a536091e4f6944cd1c04e09584932e84bfb426c4bd1d1723654d5ea7b9a38ab",
+        "bytes": 49189,
+        "delivered": 4,
+        "eligible": 8
+      }
+    },
+    {
+      "arm": "study",
+      "repetition": 2,
+      "topic": 1,
+      "promptSha256": "2f208ff982d629dce1e8a1eb8aca9e4c63642170a83b44362921c11098fb3cc2",
+      "sourceRoot": "7ab14008070d1401b22d757f4fa3c9c0e59ea76b305427e6ce5d34a5b1dea856",
+      "semantic": "completed",
+      "first": {
+        "ms": 1832,
+        "sha256": "fc9846ddfa55957c81e8068c6c4a23a0f3e866940d1d35233bc0cb28aaa832dd",
+        "bytes": 45371,
+        "delivered": 4,
+        "eligible": 8
+      },
+      "continuation": {
+        "ms": 710,
+        "sha256": "5a536091e4f6944cd1c04e09584932e84bfb426c4bd1d1723654d5ea7b9a38ab",
+        "bytes": 49189,
+        "delivered": 4,
+        "eligible": 8
+      }
+    },
+    {
+      "arm": "study",
+      "repetition": 1,
+      "topic": 2,
+      "promptSha256": "af97497fe568030302cf60fc0a27380af064857d7349a06cac87c7bf3da66827",
+      "sourceRoot": "7ab14008070d1401b22d757f4fa3c9c0e59ea76b305427e6ce5d34a5b1dea856",
+      "semantic": "completed",
+      "first": {
+        "ms": 1960,
+        "sha256": "ee445207812e62c384f39c3a4dd17d6c1f0e44b26542a626aac5224897c67f82",
+        "bytes": 45595,
+        "delivered": 6,
+        "eligible": 8
+      },
+      "continuation": {
+        "ms": 722,
+        "sha256": "693bd1684626ff42ff77d8566964f8d61440c8b4e56a53117ab72206cfe31c6b",
+        "bytes": 49986,
+        "delivered": 6,
+        "eligible": 8
+      }
+    },
+    {
+      "arm": "study",
+      "repetition": 2,
+      "topic": 2,
+      "promptSha256": "af97497fe568030302cf60fc0a27380af064857d7349a06cac87c7bf3da66827",
+      "sourceRoot": "7ab14008070d1401b22d757f4fa3c9c0e59ea76b305427e6ce5d34a5b1dea856",
+      "semantic": "completed",
+      "first": {
+        "ms": 1839,
+        "sha256": "ee445207812e62c384f39c3a4dd17d6c1f0e44b26542a626aac5224897c67f82",
+        "bytes": 45595,
+        "delivered": 6,
+        "eligible": 8
+      },
+      "continuation": {
+        "ms": 726,
+        "sha256": "693bd1684626ff42ff77d8566964f8d61440c8b4e56a53117ab72206cfe31c6b",
+        "bytes": 49986,
+        "delivered": 6,
+        "eligible": 8
+      }
+    },
+    {
+      "arm": "study",
+      "repetition": 1,
+      "topic": 3,
+      "promptSha256": "84a60bc3778e57b04342e484c5ae76c392b71e8f6a22d7704e4d49ceb908e6ce",
+      "sourceRoot": "7ab14008070d1401b22d757f4fa3c9c0e59ea76b305427e6ce5d34a5b1dea856",
+      "semantic": "completed",
+      "first": {
+        "ms": 1806,
+        "sha256": "e68cea83593f0fe325cda79d3c3223e653a9cf8421c3c29d5236b8a8b43d2741",
+        "bytes": 38119,
+        "delivered": 5,
+        "eligible": 8
+      },
+      "continuation": {
+        "ms": 663,
+        "sha256": "2b626a75e59ed917aa2341305c6f90e9bf647aae7f496226543a1805e50195db",
+        "bytes": 39867,
+        "delivered": 5,
+        "eligible": 8
+      }
+    },
+    {
+      "arm": "study",
+      "repetition": 2,
+      "topic": 3,
+      "promptSha256": "84a60bc3778e57b04342e484c5ae76c392b71e8f6a22d7704e4d49ceb908e6ce",
+      "sourceRoot": "7ab14008070d1401b22d757f4fa3c9c0e59ea76b305427e6ce5d34a5b1dea856",
+      "semantic": "completed",
+      "first": {
+        "ms": 1801,
+        "sha256": "e68cea83593f0fe325cda79d3c3223e653a9cf8421c3c29d5236b8a8b43d2741",
+        "bytes": 38119,
+        "delivered": 5,
+        "eligible": 8
+      },
+      "continuation": {
+        "ms": 670,
+        "sha256": "2b626a75e59ed917aa2341305c6f90e9bf647aae7f496226543a1805e50195db",
+        "bytes": 39867,
+        "delivered": 5,
+        "eligible": 8
+      }
+    }
+  ]
+}
