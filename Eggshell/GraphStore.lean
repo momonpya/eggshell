@@ -1555,7 +1555,7 @@ def writeChange (writer : Writer) (change : Change) : IO Unit := do
       (← getNat writer.get "sourceChange"))
   putChunks writer "change" (writer.base.head.revision + 1)
     (publicationCodec.encode ⟨writer.base.head, checked.change⟩).toByteArray
-  writer.journalSealed.set true
+  writer.sealPublication
 
 def readPublication (snapshot : Snapshot) (revision : Nat) : IO Publication := do
   if (← snapshot.get (key "change" revision)).isNone then

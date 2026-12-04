@@ -242,13 +242,13 @@ def knowledge (source : PageMap.Snapshot) (known : List String) (uncertain : Boo
 
 def originalAt? (source : PageMap.Snapshot) (head : PageMap.Head)
     (history : Option (SourceDelta.Ancestry source) := none) : IO (Option PageMap.Snapshot) := do
-  if source.head.revision-head.revision > SourceDelta.Ancestry.allowance then
-    if (← Build.changes source head).isNone then return none
-    return (← PageMap.HistoryReader.make? source head).map (·.snapshot)
   let history ← match history with
     | some previous => pure previous
     | none => SourceDelta.Ancestry.new source
-  return (← history.at? head).map (·.snapshot)
+  if let some pinned ← history.at? head then return some pinned.snapshot
+  if source.head.revision-head.revision ≤ SourceDelta.Ancestry.allowance then return none
+  if (← Build.changes source head).isNone then return none
+  return (← PageMap.HistoryReader.make? source head).map (·.snapshot)
 
 def indexAt? (source : PageMap.Snapshot) (known : Knowledge)
     (history : Option (SourceDelta.Ancestry source) := none) : IO (Option Index.Reader) := do

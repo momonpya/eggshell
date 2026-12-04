@@ -22,6 +22,41 @@ private def publish (source : Snapshot) (name : String) (removed : List Nat := [
     return owner
   return (← PageMap.pin source.directory,owner)
 
+private def checkPublicationParents (directory : System.FilePath) : IO Unit := do
+  let db ← PageMap.create (directory / "publication-parents.egg") "publication ancestry fixture"
+  let (first, _) ← publish db "first original"
+  let (second, _) ← publish first "second original"
+  let mut latest := second
+  for n in [0:24] do
+    let (next, _) ← publish latest s!"later observation {n}"
+    latest := next
+  let key := PageMap.publicationParentKey (first.head.revision + 1)
+  let initial ← second.get key
+  check (initial == some (PageMap.headCodec.encode first.head).toByteArray && (← latest.get key) == initial)
+    "subsequent publications changed a historical parent"
+  for replacement in [none, some (PageMap.headCodec.encode db.head).toByteArray] do
+    let rejected ← try
+      let _ ← PageMap.withWriter latest (·.put key replacement)
+      pure false
+    catch error => pure (error.toString.contains "publisher-owned")
+    check rejected "an ordinary edit replaced a published parent"
+  for _ in [0:3] do
+    -- Open independent readers so neither an ancestry cache nor a page cache
+    -- from the previous lookup can conceal a journal walk.
+    let source ← PageMap.pin latest.directory
+    let history ← SourceDelta.Ancestry.new source
+    let count ← source.reads.get
+    let some cut ← history.at? first.head | throw (IO.userError "missing historical source cut")
+    check (cut.snapshot.head == first.head) "parent lookup changed the original snapshot"
+    let reads := (← source.reads.get) - count
+    check (0 < reads && reads ≤ (source.head.root.map (·.height)).getD 0 + 1)
+      "historical source lookup read more than one index path"
+    let different := {first.head with root := db.head.root}
+    check ((← history.at? different).isNone) "same-revision forged root was accepted"
+    let fresh ← SourceDelta.Ancestry.new source
+    check ((← fresh.at? different).isNone) "same-revision forged root bypassed direct verification"
+  IO.println "historical source cuts passed: exact roots, publisher-owned rows, one point read per independent job"
+
 private def checkPublishedHead (directory : System.FilePath) : IO Unit := do
   let db ← PageMap.create (directory / "replaced-head.egg") "atomic head read fixture"
   let path := db.directory / "head"
@@ -146,6 +181,7 @@ def main (args : List String) : IO Unit := do
   check (!(← directory.pathExists)) "fixture must be new"
   IO.FS.createDirAll directory
   checkPublishedHead directory
+  checkPublicationParents directory
   let empty ← PageMap.create (directory / "source.egg") "keyed publication delta fixture"
   let (first,kept) ← publish empty "kept"
   let (base,removed) ← publish first "removed"

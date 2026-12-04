@@ -37,18 +37,18 @@ private structure Ancestor (target : PageMap.Head) where
   head : PageMap.Head
   lineage : Lineage head target
 
-/-- All historical requests in one replay share the verified prefix of the
-same publication chain. The reader owns its cache and cannot admit a head
-from a different source or one that merely has the requested revision. -/
+/-- Historical requests share checked cuts of the pinned source. The chain
+cache is needed when the source has no publisher-owned parent row. -/
 structure Ancestry (source : PageMap.Snapshot) where
   private mk ::
   private oldest : IO.Ref (Ancestor source.head)
   private seen : IO.Ref (Std.HashMap Nat (Ancestor source.head))
+  private indexed : IO.Ref (Std.HashMap Nat PageMap.Head)
 
 @[no_expose] def Ancestry.new (source : PageMap.Snapshot) : IO (Ancestry source) := do
   let latest : Ancestor source.head := ⟨source.head, .same _⟩
   return ⟨← IO.mkRef latest, ← IO.mkRef (({} : Std.HashMap Nat (Ancestor source.head)).insert
-    source.head.revision latest)⟩
+    source.head.revision latest), ← IO.mkRef {}⟩
 
 def Ancestry.allowance : Nat := 4096
 
@@ -74,6 +74,18 @@ private def Ancestry.find? (chain : Ancestry source) (basis : PageMap.Head) :
 
 @[no_expose] def Ancestry.at? (chain : Ancestry source) (basis : PageMap.Head) :
     IO (Option (PageMap.HistoryReader source basis)) := do
+  unless basis.identity == source.head.identity && basis.authority == source.head.authority &&
+      basis.revision ≤ source.head.revision && basis.bytes ≤ source.head.bytes do return none
+  let seen := ((← chain.seen.get)[basis.revision]?).map (·.head)
+  let saved := seen.or (← chain.indexed.get)[basis.revision]?
+  if let some exact := saved then
+    if exact == basis then return ← PageMap.HistoryReader.make? source basis
+    else return none
+  if let some encoded ← source.get (PageMap.publicationParentKey (basis.revision + 1)) then
+    unless encoded == (PageMap.headCodec.encode basis).toByteArray do return none
+    let result ← PageMap.HistoryReader.make? source basis
+    if result.isSome then chain.indexed.modify (·.insert basis.revision basis)
+    return result
   let some _ ← chain.find? basis | return none
   PageMap.HistoryReader.make? source basis
 

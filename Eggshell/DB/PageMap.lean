@@ -1040,6 +1040,34 @@ theorem derived_trace_preserve (rows : List Row) (before : String → Option Byt
     applyRows rows before key = before key :=
   derived_rows_preserve rows before ((derived_trace_exact rows true).mp accepted).2 key outside
 
+def publicationParentPrefix : String := "publication-parent:"
+
+def publicationParentKey (revision : Nat) : String := publicationParentPrefix ++ toString revision
+
+def ordinaryKey (key : String) : Bool := !key.startsWith publicationParentPrefix
+
+private theorem publicationParentKey_reserved (revision : Nat) :
+    ordinaryKey (publicationParentKey revision) = false := by
+  simp [ordinaryKey, publicationParentKey]
+
+/-- Only the publisher may insert a parent row. Ordinary edits cannot replace
+or remove it, even when the same entry is submitted as a tombstone. -/
+theorem ordinary_edits_preserve_publication_parent (rows : List Row)
+    (before : String → Option ByteArray) (revision : Nat)
+    (permitted : rows.all (fun row => ordinaryKey row.1) = true) :
+    applyRows rows before (publicationParentKey revision) = before (publicationParentKey revision) := by
+  induction rows generalizing before with
+  | nil => rfl
+  | cons row rest ih =>
+    simp only [List.all_cons, Bool.and_eq_true] at permitted
+    obtain ⟨accepted, tail⟩ := permitted
+    have distinct : publicationParentKey revision ≠ row.1 := by
+      intro same
+      rw [← same, publicationParentKey_reserved] at accepted
+      cases accepted
+    simpa only [applyRows, List.foldl_cons, distinct, ↓reduceIte] using
+      ih (fun key => if key = row.1 then row.2 else before key) tail
+
 structure Writer where
   base : Snapshot
   handle : FileSystem.AppendHandle
@@ -1047,7 +1075,7 @@ structure Writer where
   written : IO.Ref Nat
   root : IO.Ref (Option Ref)
   failed : IO.Ref Bool
-  pending : IO.Ref (Std.TreeMap String (Option ByteArray))
+  private pending : IO.Ref (Std.TreeMap String (Option ByteArray))
   onlyDerived : IO.Ref Bool
   journalSealed : IO.Ref Bool
 
@@ -1207,7 +1235,7 @@ def Writer.finishRoots (writer : Writer) (roots : List Ref) : IO Ref := do
     else throw (IO.userError "directory grouping did not progress")
 termination_by roots.length
 
-def Writer.flush (writer : Writer) : IO Unit := do
+@[no_expose] def Writer.flush (writer : Writer) : IO Unit := do
   let edits := (← writer.pending.get).toList
   if edits.isEmpty then return
   let roots ← match ← writer.root.get with
@@ -1216,14 +1244,27 @@ def Writer.flush (writer : Writer) : IO Unit := do
   writer.root.set (some (← writer.finishRoots roots))
   writer.pending.set {}
 
-def Writer.put (writer : Writer) (key : String) (value : Option ByteArray) : IO Unit := do
+@[no_expose] def Writer.put (writer : Writer) (key : String) (value : Option ByteArray) : IO Unit := do
   unless key.toUTF8.size ≤ 1024 do throw (IO.userError "index key exceeds its page budget")
+  unless ordinaryKey key do throw (IO.userError "publication parent rows are publisher-owned")
   if ← writer.journalSealed.get then
     throw (IO.userError "index write after the change journal was sealed")
   writer.onlyDerived.modify (derivedStep · key)
   writer.pending.modify (·.insert key value)
 
-def Writer.get (writer : Writer) (key : String) : IO (Option ByteArray) := do
+/-- Add the exact base head to the same root that publishes the change record.
+The next revision is assigned by the guarded commit, so writes never edit an
+earlier parent's key. Large head encodings use the authenticated chain reader. -/
+@[no_expose] def Writer.sealPublication (writer : Writer) : IO Unit := do
+  if ← writer.journalSealed.get then
+    throw (IO.userError "change journal was already sealed")
+  let base := writer.base.head
+  let entry := (publicationParentKey (base.revision + 1), some (headCodec.encode base).toByteArray)
+  if pageCodec.encodedSize (.leaf [entry]) ≤ 8192 then
+    writer.pending.modify (·.insert entry.1 entry.2)
+  writer.journalSealed.set true
+
+@[no_expose] def Writer.get (writer : Writer) (key : String) : IO (Option ByteArray) := do
   match (← writer.pending.get)[key]? with
   | some value => pure value
   | none =>

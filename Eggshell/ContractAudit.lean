@@ -1380,6 +1380,7 @@ run_meta do
     ``Eggshell.DB.PageMap.derived_trace_exact,
     ``Eggshell.DB.PageMap.derived_rows_preserve,
     ``Eggshell.DB.PageMap.derived_trace_preserve,
+    ``Eggshell.DB.PageMap.ordinary_edits_preserve_publication_parent,
     ``Eggshell.Persistence.Store.Change.authoritative_neutral_rejected,
     ``Eggshell.Persistence.Store.CheckedChange.neutral_derived,
     ``Eggshell.Plugin.DemandMemo.codec_roundtrip,
