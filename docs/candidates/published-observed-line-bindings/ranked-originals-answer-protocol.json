@@ -1,0 +1,209 @@
+{
+  "model": "gpt-5.6-luna",
+  "effort": "xhigh",
+  "cli": "0.145.0",
+  "llvm": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+  "answerRepetitions": 2,
+  "promptSha256s": [
+    "1c6b807d6fecb736b89c3270e019d09556e385ed18e256bac98a330f2e9a93c0",
+    "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+    "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+    "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147"
+  ],
+  "referencesSha256": "737b894736cb00828f3973bd481a734ac38bac41ef468f562c92afaa3c983b2f",
+  "hookDeadlineMs": 30000,
+  "handoffChars": 120000,
+  "observedInclusiveTokensLimitPerTurn": 5000000,
+  "freshPolicy": "same prompt, clean source checkout, model, effort, and controller; no active memory hooks",
+  "qualityPolicy": "blind per-cell review against pinned LLVM source, fixed before obtaining trial answers",
+  "blindReviewCriteria": {
+    "referenceCommit": "d07e11c3",
+    "sha256": "730ede2e3271755f15c59f2271ee4a7ec735fcd1f3453599f967c40fbb6a8204"
+  },
+  "cells": [
+    {
+      "repetition": 1,
+      "stage": 1,
+      "topic": 1,
+      "round": 1,
+      "order": [
+        "candidate",
+        "fresh",
+        "control"
+      ]
+    },
+    {
+      "repetition": 1,
+      "stage": 2,
+      "topic": 2,
+      "round": 1,
+      "order": [
+        "fresh",
+        "control",
+        "candidate"
+      ]
+    },
+    {
+      "repetition": 1,
+      "stage": 3,
+      "topic": 3,
+      "round": 1,
+      "order": [
+        "control",
+        "candidate",
+        "fresh"
+      ]
+    },
+    {
+      "repetition": 1,
+      "stage": 4,
+      "topic": 1,
+      "round": 2,
+      "order": [
+        "candidate",
+        "fresh",
+        "control"
+      ]
+    },
+    {
+      "repetition": 1,
+      "stage": 5,
+      "topic": 2,
+      "round": 2,
+      "order": [
+        "fresh",
+        "control",
+        "candidate"
+      ]
+    },
+    {
+      "repetition": 1,
+      "stage": 6,
+      "topic": 3,
+      "round": 2,
+      "order": [
+        "control",
+        "candidate",
+        "fresh"
+      ]
+    },
+    {
+      "repetition": 2,
+      "stage": 1,
+      "topic": 1,
+      "round": 1,
+      "order": [
+        "control",
+        "fresh",
+        "candidate"
+      ]
+    },
+    {
+      "repetition": 2,
+      "stage": 2,
+      "topic": 2,
+      "round": 1,
+      "order": [
+        "candidate",
+        "control",
+        "fresh"
+      ]
+    },
+    {
+      "repetition": 2,
+      "stage": 3,
+      "topic": 3,
+      "round": 1,
+      "order": [
+        "fresh",
+        "candidate",
+        "control"
+      ]
+    },
+    {
+      "repetition": 2,
+      "stage": 4,
+      "topic": 1,
+      "round": 2,
+      "order": [
+        "control",
+        "fresh",
+        "candidate"
+      ]
+    },
+    {
+      "repetition": 2,
+      "stage": 5,
+      "topic": 2,
+      "round": 2,
+      "order": [
+        "candidate",
+        "control",
+        "fresh"
+      ]
+    },
+    {
+      "repetition": 2,
+      "stage": 6,
+      "topic": 3,
+      "round": 2,
+      "order": [
+        "fresh",
+        "candidate",
+        "control"
+      ]
+    }
+  ],
+  "candidateCommit": "6fb7d01d2faf0449278e7421b82872453ca096bb",
+  "runtimeSha256": "58e947339005572725636a939195e70e28efef5e15d2593b58fe256f8087cfb1",
+  "answeringHarnessSha256": "661e23cb1421c3200a05ee3b3143d5077659bd5cdec8c6d881d08c203daf57da",
+  "hookProbeSha256": "f405abcdac575cdcaf9fd059bd02b0433083a6b2b7ce338e21273bb5f61d71a4",
+  "sourceAuditSha256": "153a6dece1539413b6c0e4b22dc76fdac611189fafb7e46ec38a70f73eb59472",
+  "historyHarnessSha256": "e594b910ca975cbde20f31557dad6a7a51b9df9e613ea588b721b920570a951f",
+  "cliWrapperSha256": "134063e133f0b4244fa3b251acf973d4fe4b4aeeacbdc135211bf480f59f1477",
+  "benchmarkEnvironmentSha256": "b7d646249ab596d1c4f1963acdd0a6d172009edc35f00d3dab2bd743c0bf7b87",
+  "seedAccountTemplateSha256": "89e735e465986528f518fe9ece4265d2411300353b42d1e460a756b45b0a38a9",
+  "adaptedFromProtocolSha256": "d2b19a8e400fb2a2ea67121a0f9ff4681b6d5b1a14aa42838a5be9f2abbc5870",
+  "seed": "One new ephemeral chat with an empty project DB. This same frozen executable is used throughout.",
+  "commonEnvironment": {
+    "LEAN_NUM_THREADS": "1",
+    "HF_HUB_OFFLINE": "1",
+    "EGGSHELL_OBSERVED_CONTROL": "1",
+    "EGGSHELL_WORK_AGREEMENT": "requested",
+    "EGGSHELL_ANCHORED_CITATIONS": "append",
+    "EGGSHELL_SELECTED_LOCATION_EVIDENCE": "pairs",
+    "EGGSHELL_ADJACENT_FIELDS": "1",
+    "EGGSHELL_FIRST_PACKET_DEPENDENCIES": "preserve",
+    "EGGSHELL_OBSERVED_LINE_BINDINGS": "1",
+    "EGGSHELL_WINDOW_EVIDENCE_AUDIT": "1",
+    "EGGSHELL_SHARE_FIT_OFFERS": "1",
+    "EGGSHELL_MINIMUM_CONTEXT_FIRST": "1",
+    "EGGSHELL_PUBLISHED_OPTION_BLOCKS": "1",
+    "EGGSHELL_CLOSE_VISIBLE_DEFINITIONS": "1",
+    "EGGSHELL_STUDY_TRIAL": "1",
+    "EGGSHELL_STUDY_INDEPENDENT_INPUT": "1",
+    "EGGSHELL_STUDY_PER_TURN_EVIDENCE": "1",
+    "EGGSHELL_STUDY_COMPACT_FINAL_ADVISORY": "1",
+    "EGGSHELL_STUDY_NATIVE_REFINEMENT_OFFERS": "1",
+    "EGGSHELL_STUDY_FORWARD_READ_REFINEMENTS": "1",
+    "EGGSHELL_STUDY_CROSS_FILE_REFERENCES": "fields-fit",
+    "EGGSHELL_STUDY_OBSERVED_CALLERS": "published",
+    "EGGSHELL_STUDY_PINNED_PRODUCERS": "0",
+    "EGGSHELL_STUDY_SYNAPTIC_REQUESTS": "1024",
+    "EGGSHELL_STUDY_INDEXED_SYNAPTIC_RECEIPT": "1",
+    "EGGSHELL_STUDY_SHARED_REFILL": "0",
+    "EGGSHELL_STUDY_KEYED_VIEWS": "1",
+    "EGGSHELL_STUDY_PREPARATION_TIMINGS": "1"
+  },
+  "conditions": {
+    "control": "Same runtime, EGGSHELL_STUDY_RANKED_ORIGINALS=0",
+    "candidate": "Same runtime, EGGSHELL_STUDY_RANKED_ORIGINALS=depth",
+    "fresh": "Same source, question and model without memory hooks. No per-turn token cap."
+  },
+  "publication": "Clone one audited publication per stage for both memory arms. Freeze the actual eligible ranges before dispatch. For each repetition, extend the common history with verified outputs from both memory arms in the fixed order candidate then control. Omit fresh outputs from the common history.",
+  "admission": "Run the exact native preflight for each memory arm. The candidate must meet the 98 percent original requirement within 30 seconds before an answering cell is admitted. Compare the live packet digest to the preflight. Report seed cost separately.",
+  "accounting": "Sum observed input and output, including cached input and failed attempts. Reasoning tokens are already included in output. Keep unknown final usage explicit and do not declare a failed cell matched.",
+  "adoption": "Unadopted. Require inclusive token improvement and preserved answer quality with all planned cells and equal repetitions.",
+  "controlScope": "The control is the same experimental runtime with only ranked-original delivery disabled. This estimates the feature effect under shared study settings. Adoption also requires a matched comparison against the deployed reference if its behavior differs.",
+  "referenceIsolation": "Ground-truth source and ranges are read only by the audit harness. The runtime receives the ordinary question and project configuration."
+}
