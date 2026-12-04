@@ -24,6 +24,28 @@ private def publish (source : Snapshot) (name : String) (removed : List Nat := [
 
 private def vector : String := "000000000000f03f0000000000000000"
 
+private def checkDemandRanking : IO Unit := do
+  let split := KeyedSearchProvider.additionalQuestions
+  check (split "Why failed? What moved?" == ["Why failed?","What moved?"] &&
+    split "失敗の原因は？どの版から？" == ["失敗の原因は？","どの版から？"] &&
+    split "What does `test ? x` return?" == [] &&
+    split "What changed in https://example.invalid/?view=diff?" == [] &&
+    split "What changed? Include dates." == []) "question boundary or original clause text changed"
+  let one : KeyedProtocol.Choice := ⟨0,2,3,4,[⟨0,"original"⟩]⟩
+  let second := {one with windows := [⟨1,"later"⟩]}
+  let foreign := {one with source := 1}
+  let weak := {one with owner := 6}
+  let primary : KeyedProtocol.Response := ⟨[one,weak],[0],[]⟩
+  let part : KeyedProtocol.Response := ⟨[foreign,second],[0,1],[]⟩
+  let merged ← IO.ofExcept (KeyedSearchProvider.mergeRankings [primary,part])
+  check (merged.ranked == [{one with windows := one.windows ++ second.windows},foreign,weak] &&
+    merged.related == [0,1]) "source scope, separate admission, or original window was lost"
+  let bounded ← IO.ofExcept (KeyedSearchProvider.mergeRankings [primary,part,part] true)
+  check (bounded.ranked == [foreign,{one with windows := one.windows ++ second.windows},weak] &&
+    bounded.related == [0,1]) "a repeated subquestion admitted extra owners or hid the full query"
+  check ((KeyedSearchProvider.mergeRankings [primary,{part with ranked := [{second with work := 9}]}]).isOk == false)
+    "different owners' windows were merged across Work identities"
+
 private def prepare (source : Snapshot) : IO VectorMatrix.Ready := do
   let root := (← Sidecar.prepare (Sidecar.Owner.ofSnapshot source) .database).semantic
   let keys := (← SourceCatalogue.references source).toList.map Prod.fst
@@ -38,6 +60,7 @@ private def prepare (source : Snapshot) : IO VectorMatrix.Ready := do
   return matrix
 
 def main (args : List String) : IO Unit := do
+  checkDemandRanking
   let [directory] := args | throw (IO.userError "expected a fresh fixture directory")
   let directory : System.FilePath := .mk directory
   check (!(← directory.pathExists)) "fixture must be new"

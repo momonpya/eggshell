@@ -241,19 +241,30 @@ structure SourcePlan where
   changed : Std.HashSet Nat
   coverage : KeyedProtocol.Coverage
 
-def planSource (source : Snapshot) (index count : Nat) (options : SearchProvider.Options)
-    (numerical : Bool) (request : KeyedProtocol.Request) (queries : Array Json) : IO SourcePlan := do
+structure SourceView (source : Snapshot) where
+  population : Nat
+  view : Option (ReadView source)
+
+def prepareSource (source : Snapshot) (options : SearchProvider.Options)
+    (numerical : Bool) (receipt : Option String) : IO (SourceView source) := do
   let population ← getNat source.get "candidates"
-  if population == 0 then return ⟨#[],⟨[],[]⟩,{},⟨index,0,0,0,0,0,0,[],0,0,true,0,0,false⟩⟩
-  let trace ← if request.receipt.isSome && (← IO.getEnv "EGGSHELL_STUDY_KEYED_VIEWS") == some "1" then
+  if population == 0 then return ⟨0,none⟩
+  let trace ← if receipt.isSome && (← IO.getEnv "EGGSHELL_STUDY_KEYED_VIEWS") == some "1" then
     some <$> IO.mkRef (#[] : Array (Nat × String))
     else pure none
   let view ← readView source options numerical trace
   if let some trace := trace then
     let stage := if numerical then "keyed-vector-view-" else "keyed-lexical-view-"
-    Receipt.observe request.receipt (stage ++ source.head.identity) (Json.mkObj [
+    Receipt.observe receipt (stage ++ source.head.identity) (Json.mkObj [
       ("sourceRevision",toJson source.head.revision),("numerical",toJson numerical),
       ("selectedRevision",toJson (view.map (·.basis.head.revision))),("rejected",toJson (← trace.get))])
+  return ⟨population,view⟩
+
+def planSourceUsing (source : Snapshot) (prepared : SourceView source) (index count : Nat)
+    (options : SearchProvider.Options) (request : KeyedProtocol.Request) (queries : Array Json) : IO SourcePlan := do
+  let population := prepared.population
+  if population == 0 then return ⟨#[],⟨[],[]⟩,{},⟨index,0,0,0,0,0,0,[],0,0,true,0,0,false⟩⟩
+  let view := prepared.view
   let some view := view |
     throw (IO.userError "source discovery has no complete view or bounded prepared ancestor")
   let ranked ← view.query request.query request.receipt
@@ -286,21 +297,13 @@ def planSource (source : Snapshot) (index count : Nat) (options : SearchProvider
     nomination.totalPoints-nomination.keys.length,nomination.partialCell⟩
   return ⟨choices,⟨ranked.ranked,ranked.anchors⟩,ranked.changed,coverage⟩
 
-/-- The wire carries source scopes, not a document catalogue. Vector keys and
-postings nominate a bounded score domain. Coverage remains advisory. -/
-def handle (options : SearchProvider.Options) (child : Option Encoder) (request : KeyedProtocol.Request) : IO Json := do
-  unless request.keys ≤ 4096 && request.rows ≤ 8192 && options.topK ≤ 128 && options.anchorK ≤ 128 do
-    throw (IO.userError "excess keyed request allowance")
-  let sources ← request.sources.mapM KeyedProtocol.Scope.pin
-  let queries : Array Json ← match child with
-    | none => pure #[]
-    | some child => do
-      let privateOptions ← queryOptions options
-      store privateOptions child [request.query] true
-      IO.ofExcept (← vectors privateOptions request.query).getArr?
-  let plans ← sources.toList.zipIdx.mapM fun (source,index) =>
-    planSource source index sources.size options child.isSome request queries
-  let plans := plans.toArray
+def planSource (source : Snapshot) (index count : Nat) (options : SearchProvider.Options)
+    (numerical : Bool) (request : KeyedProtocol.Request) (queries : Array Json) : IO SourcePlan := do
+  planSourceUsing source (← prepareSource source options numerical request.receipt)
+    index count options request queries
+
+def rankPrepared (options : SearchProvider.Options) (child : Option Encoder)
+    (request : KeyedProtocol.Request) (plans : Array SourcePlan) : IO KeyedProtocol.Response := do
   -- Float-score ties and within-owner evidence ties use the original order,
   -- not the order in which approximate cells happened to nominate them.
   let choices := (canonical (plans.toList.flatMap fun plan => plan.choices.toList)).toArray
@@ -323,7 +326,121 @@ def handle (options : SearchProvider.Options) (child : Option Encoder) (request 
   let result ← handleIndexed options child request.query input unavailableRepair lexicalOnly
   let response ← IO.ofExcept (fromJson? result : Except String SemanticMatcher.IndexedResponse)
   let (ranked,related) ← IO.ofExcept (project choices response)
-  let output : KeyedProtocol.Response := ⟨ranked,related,plans.toList.map (·.coverage)⟩
+  return ⟨ranked,related,plans.toList.map (·.coverage)⟩
+
+/-- Preserve the original clause bytes. An ASCII question mark inside an
+identifier or URL is not a sentence boundary. Inline code remains whole. -/
+def additionalQuestions (query : String) : List String := Id.run do
+  let chars := query.toList
+  let mut questions := []
+  let mut current := ""
+  let mut inCode := false
+  let mut escaped := false
+  for (char,next) in chars.zip (chars.drop 1 ++ ['\n']) do
+    current := current.push char
+    if escaped then
+      escaped := false
+      continue
+    if char == '\\' then
+      escaped := true
+    else if char == '`' then
+      inCode := !inCode
+    else if !inCode && ((char == '?' && next.isWhitespace) || char == '？' || char == '؟') then
+      questions := current.trimAscii.toString :: questions
+      if questions.length > 3 then return []
+      current := ""
+  if 2 ≤ questions.length && current.trimAscii.isEmpty then return hashDistinct questions.reverse
+  return []
+
+def admitted (response : KeyedProtocol.Response) : List KeyedProtocol.Choice :=
+  let ranked := response.ranked.toArray
+  response.related.filterMap (ranked[·]?)
+
+/-- Keep the full-query admissions and add one previously unrepresented
+owner per demand. Only that demand's admitted owners can win its rank lift.
+An owner with no comparable full-query rank is eligible in lane order. -/
+def distinctiveAdmissions (primary : KeyedProtocol.Response)
+    (parts : List KeyedProtocol.Response) : List KeyedProtocol.Choice := Id.run do
+  let key := fun choice : KeyedProtocol.Choice => (choice.source,choice.owner)
+  let rank := Std.HashMap.ofList (primary.ranked.zipIdx.map fun (choice,index) => (key choice,index))
+  let base := admitted primary
+  let mut represented := Std.HashSet.ofList (base.map key)
+  let mut result := []
+  for part in parts do
+    let ranked := part.ranked.toArray
+    let mut best : Option (KeyedProtocol.Choice × Nat) := none
+    for index in part.related do
+      let some choice := ranked[index]? | continue
+      let owner := key choice
+      if represented.contains owner then continue
+      let lift := ((rank[owner]?).map (· - index)).getD 0
+      if best.all (fun (_,prior) => prior < lift) then best := some (choice,lift)
+    if let some (choice,_) := best then
+      represented := represented.insert (key choice)
+      result := choice :: result
+  return result.reverse ++ base
+
+def mergeRankings (responses : List KeyedProtocol.Response)
+    (bounded := false) : Except String KeyedProtocol.Response := do
+  let some primary := responses.head? | throw "missing primary query"
+  -- Interleave positive admissions before any lane's support ranking.
+  -- This keeps each demand represented without credit for duplicate owners.
+  let roots := if bounded then distinctiveAdmissions primary (responses.drop 1) else
+    (responses.flatMap fun response => (admitted response).zipIdx).mergeSort
+      (fun a b => a.2 ≤ b.2) |>.map Prod.fst
+  let mut ranked : Array KeyedProtocol.Choice := #[]
+  let mut positions : Std.HashMap (Nat × Nat) Nat := {}
+  for choice in roots ++ responses.flatMap (·.ranked) do
+    let key := (choice.source,choice.owner)
+    if let some position := positions[key]? then
+      let some known := ranked[position]? | throw "invalid merged owner directory"
+      unless known.work == choice.work && known.ordinal == choice.ordinal do
+        throw "query lanes disagreed about a pinned owner"
+      let mut windows := known.windows
+      for window in choice.windows do
+        if let some prior := windows.find? (·.position == window.position) then
+          unless prior == window do throw "query lanes disagreed about a pinned window"
+        else if windows.length < 16 then windows := windows ++ [window]
+      ranked := ranked.set! position {known with windows}
+    else
+      positions := positions.insert key ranked.size
+      ranked := ranked.push choice
+  let related := (hashDistinct (roots.map fun choice => (choice.source,choice.owner))).filterMap (positions[·]?)
+  return ⟨ranked.toList.take 8192, related.take 128,primary.coverage⟩
+
+/-- All demands share the pinned view and the encoder. The router and
+posting reads divide the original allowance across the entire request. -/
+def handle (options : SearchProvider.Options) (child : Option Encoder) (request : KeyedProtocol.Request) : IO Json := do
+  unless request.keys ≤ 4096 && request.rows ≤ 8192 && options.topK ≤ 128 && options.anchorK ≤ 128 do
+    throw (IO.userError "excess keyed request allowance")
+  let sources ← request.sources.mapM KeyedProtocol.Scope.pin
+  let mode ← IO.getEnv "EGGSHELL_STUDY_MULTI_DEMAND"
+  let parts := if child.isSome && (mode == some "1" || mode == some "bounded") then
+    additionalQuestions request.query else []
+  let questions := request.query :: parts
+  let demands := if min request.keys request.rows < questions.length * sources.size then [request.query]
+    else questions
+  let privateOptions ← queryOptions options
+  if let some encoder := child then store privateOptions encoder demands true
+  let views : List (Σ source : Snapshot, SourceView source) ← sources.toList.mapM fun source => do
+    return ⟨source, ← prepareSource source options child.isSome request.receipt⟩
+  let mut responses := []
+  for (query,lane) in demands.zipIdx do
+    let laneRequest := {request with
+      query := query
+      keys := PartitionBuild.share request.keys demands.length lane
+      rows := PartitionBuild.share request.rows demands.length lane}
+    let queries ← if child.isSome then IO.ofExcept (← vectors privateOptions query).getArr? else pure #[]
+    let plans ← views.zipIdx.mapM fun (view,index) =>
+      planSourceUsing view.1 view.2 index views.length options laneRequest queries
+    responses := responses ++ [← rankPrepared options child laneRequest plans.toArray]
+  let output ← match responses with
+    | [only] => pure only
+    | _ =>
+      Receipt.observe request.receipt "keyed-demand-coverage" (Json.mkObj [
+        ("lanes",toJson (responses.map (·.coverage))),("keyBudget",toJson request.keys),
+        ("rowBudget",toJson request.rows)])
+      IO.ofExcept (mergeRankings responses (mode == some "bounded"))
   let _ ← IO.ofExcept (KeyedProtocol.check sources output)
   Receipt.observe request.receipt "keyed-coverage" (toJson output.coverage)
   return toJson output
