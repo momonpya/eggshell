@@ -18,7 +18,7 @@ LLVMの回答は12組中1組（1周目・題材1・反復1）を測定した。�
 
 題材2の対照DBで、実際の元観測2件が8,912・8,577バイトの名前索引を生成し、従来の1行保存が8,192バイトのページ上限を超えることを再現した。小さな索引値は従来どおり格納し、大きい値には既存の4,096バイトの分割保存を使う候補を隔離した。同一の原文2件を欠落なく再読でき、失敗した出版の複製から原文索引8,354行を2.826秒で再構築した。その修正1件だけを固定対照に適用した実行体では、同じ失敗DBの複製で全索引のwarmが25.153秒で完了し、数値索引の不足52件と日誌の準備残りが0になった。元DBのheadは不変。これは復旧検証で、固定対照の失敗した測定を差し替えていない。[原文索引の再現と修正](https://github.com/momonpya/eggshell/blob/92e9ea94/docs/candidates/published-observed-line-bindings/bounded-source-name-postings.json) [固定対照での全索引の復旧](https://github.com/momonpya/eggshell/blob/4a2122c6/docs/candidates/published-observed-line-bindings/bounded-reference-full-warm.json)
 
-題材1・2の回答を保存した共通履歴のrevision 131で、題材3の候補の実フックは保存済み必要原文6/6件を14.238秒で配送した。日誌の準備残りは0。保存元に無かった `syntax-only-no-output-action` は今回の分母に入れていない。回答前の検査であり、固定対照と実回答の計測が残る。[題材3の事前配送と固定履歴](https://github.com/momonpya/eggshell/blob/8656c872/docs/candidates/published-observed-line-bindings/independent-original-r1-s3-preflight.json)
+題材1・2の回答を保存した共通履歴のrevision 131で、題材3の候補と固定対照は、同じ質問で保存済み必要原文6/6件を実フック本文に配送した。候補14.238秒、固定対照13.140秒で、両版の意味検索と索引準備は完了し、日誌の準備残りは0。保存元に無かった `syntax-only-no-output-action` は今回の分母に入れていない。回答前の検査であり、総トークンと回答品質の比較は別に行う。[題材3の事前配送と固定履歴](https://github.com/momonpya/eggshell/blob/71f598c1/docs/candidates/published-observed-line-bindings/independent-original-r1-s3-preflight.json)
 
 ### ローカル判断器で消費の辺を再採点した結果（2026-12-01）
 
