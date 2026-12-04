@@ -945,6 +945,7 @@ private def observeStream (snapshot : DB.PageMap.Snapshot) (target : Plugin.Inde
             unpublished := unpublished.erase occurrence
             unindexed := unindexed.insert occurrence post
       previous := current.head
+      for observer in live do observer.set writes
     if !unindexed.isEmpty then
       let checkpoint ← Warm.checkpointPath target current
       if let some saved ← (try some <$> (Plugin.readBoundedJson checkpoint 65536 : IO Warm.Checkpoint)
@@ -964,8 +965,6 @@ private def observeStream (snapshot : DB.PageMap.Snapshot) (target : Plugin.Inde
                 if hits.any coversTrafficLines then
                   writes := writes.insert occurrence {written with ready := some (sampled,source.head.revision)}
                   unindexed := unindexed.erase occurrence
-    for observer in live do
-      observer.set writes
     if let some expiry ← drainBy.get then
       if (cursor == (← posts.get).size && unpublished.isEmpty && unindexed.isEmpty) ||
           (← IO.monoMsNow) ≥ expiry then return writes
@@ -1088,13 +1087,13 @@ private def streamReader (root privateDir : FilePath) (process : IO.Process.Spaw
     if compacted then discard <| call "PostCompact" []
     let topic := (lane+round)%questions.size
     let prior := 6*(2*round-2)
-    let observation ← if let some observer := live then
-        if lane == 3 && round > 0 then
-          let remaining := pace.rounds/2-(round+1)
-          some <$> awaitStreamWrite posts observer (max (12*round) (lastProbe+1)) (6*pace.rounds-remaining)
-        else pure none
-      else if seed.isSome then pure (projectProbe lane round)
-      else pure (if lane == 3 && round > 0 then some (prior+1) else none)
+    let scheduled := if seed.isSome then projectProbe lane round
+      else if lane == 3 && round > 0 then some (prior+1) else none
+    let observation ← match live, scheduled with
+      | some observer, some (.succ _) =>
+        let remaining := pace.rounds/2-(round+1)
+        some <$> awaitStreamWrite posts observer (max (12*round) (lastProbe+1)) (6*pace.rounds-remaining)
+      | _, _ => pure scheduled
     lastProbe := observation.getD lastProbe
     let prompt := match observation with
       | some 0 => (seed.map TrafficWriter.query).getD questions[topic]!.2
@@ -1196,7 +1195,6 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
   require (4 ≤ rounds && rounds%2 == 0 && 4000 ≤ gap && gap ≤ 30000 && pace.offset rounds ≤ 3600000)
     "expected an even number of at least four rounds, a 4 to 30 second interval and at most one scheduled hour"
   require (!exerciseLifecycle || rounds ≥ 10) "lifecycle traffic must reach the post-compaction question"
-  require (!probeDurable || !twoProjects) "durable probes use the shared source of all writers"
   let t ← IO.FS.realPath (.mk trial)
   let initial ← DB.PageMap.pin (t / "work.egg")
   requireWriterFile initial
@@ -1224,6 +1222,7 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
   let process ← hookProcess root exe installation privateDir initial.directory workspace
   let posts ← IO.mkRef #[]
   let live ← if probeDurable then some <$> IO.mkRef ({} : StreamObservations) else pure none
+  let companionLive ← if twoProjects && probeDurable then some <$> IO.mkRef ({} : StreamObservations) else pure none
   let drainBy ← IO.mkRef none
   let endpoint ← withPrimedModel process installation privateDir fun endpoint pid => do
     try
@@ -1263,7 +1262,7 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
       let observation ← IO.asTask (observeStream initial target posts drainBy live) .dedicated
       let otherObservation ← companion.mapM fun (source,_) => do
         let target : Plugin.IndexTarget := ⟨DB.Sidecar.Owner.ofSnapshot source,command,.database⟩
-        IO.asTask (observeStream source target posts drainBy) .dedicated
+        IO.asTask (observeStream source target posts drainBy companionLive) .dedicated
       let readTasks ← (Array.range 4).mapM fun lane => do
         let primaryId := initial.head.identity
         let (client,databases) := match companion,companionReaders with
@@ -1272,8 +1271,9 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
             else if lane == 1 then (multiple,[primaryId,source.head.identity])
             else (process,[primaryId])
           | _,_ => (process,[primaryId])
+        let observed := if twoProjects && (lane == 1 || lane == 3) then companionLive else live
         IO.asTask (streamReader root privateDir client workspace questions databases
-          (companion.map Prod.snd) lane pace start exerciseLifecycle posts live) .dedicated
+          (companion.map Prod.snd) lane pace start exerciseLifecycle posts observed) .dedicated
       let writeTasks ← writers.zipIdx.mapM fun ((cell,client,session,database),lane) =>
         IO.asTask (streamWriter cell client session database lane pace start posts) .dedicated
       let writeResults ← writeTasks.mapM fun task => do return ← IO.wait task
@@ -1489,9 +1489,26 @@ private def auditSharedCuts (trial run : FilePath) : IO Unit := do
     let seen ← observedRows snapshot image occurrence accepts body
     let claimed ← IO.ofExcept ((saved.getObjValD "coverage").getObjValAs? Nat "verifiedRows")
     require (seen.getD 0 == claimed) "final database and exact receipt cut give different original coverage"
+    let views := (saved.getObjValAs? (Array Json) "keyedViews").toOption.getD #[]
+    let prepared ← if let #[view] := views.filter (fun view => view.getObjValD "database" == toJson db) then do
+        let delta := view.getObjValD "publicationDelta"
+        let .ok basis := delta.getObjValAs? DB.PageMap.Head "preparedSource" | pure none
+        let source ← IO.ofExcept (delta.getObjValAs? DB.PageMap.Head "source")
+        let readView := view.getObjValD "readView"
+        require (source == snapshot.head && basis.identity == db &&
+          readView.getObjValD "numerical" == toJson true &&
+          readView.getObjValD "selectedRevision" == toJson basis.revision)
+          "prepared numerical view differs from the probe's receipt cut"
+        let some before ← DB.PageMap.HistoryReader.make? snapshot basis |
+          throw (IO.userError "prepared numerical publication is unavailable")
+        let prior ← observedRows before.snapshot image occurrence accepts ""
+        pure (some (basis.revision,prior.isSome))
+      else pure none
     audited := audited.push (Json.mkObj [("observation",toJson number),("database",toJson db),
       ("revision",toJson snapshot.head.revision),("root",toJson (snapshot.head.root.map (·.checksum))),
-      ("originalPresent",toJson seen.isSome),("verifiedRows",toJson (seen.getD 0))])
+      ("originalPresent",toJson seen.isSome),("verifiedRows",toJson (seen.getD 0)),
+      ("preparedRevision",toJson (prepared.map Prod.fst)),
+      ("presentInPrepared",toJson (prepared.map Prod.snd))])
   require (audited.size == (reads.filter (fun row => row.getObjValD "observation" != Json.null)).size)
     "some recorded observation probes were missing"
   IO.println (toJson audited).compress
@@ -1816,6 +1833,9 @@ def main (args : List String) : IO Unit := do
   if let ["stored-continuous-durable-probes",trial,workspace,manifest,installation,digest,rounds,gap,output] := args then
     require (!interrupted && paraphrases.isNone) "durable probes require frozen original prompts"
     return ← continuous trial workspace manifest installation digest rounds gap output (probeDurable := true)
+  if let ["stored-continuous-projects-durable-probes",trial,workspace,manifest,installation,digest,rounds,gap,output] := args then
+    require (!interrupted && paraphrases.isNone) "durable probes require frozen original prompts"
+    return ← continuous trial workspace manifest installation digest rounds gap output true true (probeDurable := true)
   if let ["stored-phased-projects",trial,workspace,manifest,installation,digest,rounds,gap,burstRounds,burstGap,output] := args then
     require (!interrupted && paraphrases.isNone) "phased projects require frozen original prompts"
     return ← continuous trial workspace manifest installation digest rounds gap output true true
