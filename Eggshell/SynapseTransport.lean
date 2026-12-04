@@ -118,6 +118,7 @@ structure OutputRange where
 structure LocatedOwner where
   owner : OutcomeEdge
   document : Document
+  input : OutputLayout (document.source.getD "")
   located : Array Located
   outputs : Array (LocatedOutput document)
   originalRanges : Thunk (Array (Range × OutputRange))
@@ -134,13 +135,14 @@ structure Observation where
 structure Plan where
   results : Array Recommend.Result := #[]
   owners : Array LocatedOwner := #[]
-  documents : Array Document := #[]
   rows : Array Read := #[]
   unsupported : Nat := 0
   unlocatedFileOwners : Nat := 0
   observations : Array Observation := #[]
 
-def Plan.complete (plan : Plan) : Bool := plan.results.all (·.complete)
+def Plan.complete (plan : Plan) : Bool := plan.results.all (·.wholeComplete)
+
+def Plan.documents (plan : Plan) : Array Document := plan.owners.map (·.document)
 
 def Plan.ranges (plan : Plan) : List (Value × List (Nat × Nat × Nat)) :=
   plan.owners.toList.map fun owner =>
@@ -221,7 +223,8 @@ theorem outputBindings_exact (database : String) (doc : Document) (wanted : Arra
 /-- Stored original rows are the only source of transport coordinates.
 Neither a graph hint nor its priority may invent a range or an owner. -/
 def build (prepared : Array Recommend.Prepared) (answers : Array (String × Nat))
-    (owners : Array Owner) (query : String) (deadline : Nat) (limits : Limits := {}) : IO Plan := do
+    (owners : Array Owner) (query : String) (deadline : Nat) (limits : Limits := {})
+    (preferDirect := false) : IO Plan := do
   let mut plan : Plan := {}
   let assessedUnixMs ← ObservationAge.now
   for source in prepared do
@@ -231,7 +234,15 @@ def build (prepared : Array Recommend.Prepared) (answers : Array (String × Nat)
         if key == Persistence.selectionKey owner.original.relation then some priority else none
       (Provenance.identities owner.original).flatMap fun occurrence =>
         priorities.map fun priority => (occurrence,priority)
-    plan := {plan with results := plan.results.push (← source.collect answers query deadline limits consumers)}
+    let result ← if preferDirect then do
+        let direct ← source.collect answers query deadline limits (directOnly := true)
+        if !direct.admitted.isEmpty || !direct.complete || !direct.available then pure direct
+        else do
+          let remaining := limits.after direct
+          let expanded ← source.collect answers query deadline remaining consumers
+          pure (expanded.afterProbe direct)
+      else source.collect answers query deadline limits consumers
+    plan := {plan with results := plan.results.push result}
   let offers := plan.results.flatMap (·.admitted)
   if offers.isEmpty then return plan
   let wanted := (offers.toList.filterMap (·.target.source?)).eraseDups.toArray
@@ -264,20 +275,96 @@ def build (prepared : Array Recommend.Prepared) (answers : Array (String × Nat)
           database := owner.database,owner := document.owner,work := document.work,occurrence
           age := ObservationAge.assess assessedUnixMs receivedUnixMs,metadataFailure}}
     plan := {plan with
-      documents := plan.documents.push document
       rows := plan.rows ++ rows
       unlocatedFileOwners := plan.unlocatedFileOwners +
         if !document.files.isEmpty && recorded.toOption.isNone then 1 else 0
-      owners := plan.owners.push ⟨owner.original,document,located,outputs,originalRanges⟩}
+      owners := plan.owners.push ⟨owner.original,document,input,located,outputs,originalRanges⟩}
   return plan
 
-def Plan.receiptWithPresentation (plan : Plan) (text : String) : Json × Extraction.Presentation :=
-  let delivery := Extraction.presented text plan.documents plan.rows
+def Plan.presentation (plan : Plan) (text : String) (reuseLayouts : Bool) : Extraction.Presentation :=
+  if reuseLayouts then
+    let views := plan.owners.map fun owner => (⟨owner.document,owner.input⟩ : Extraction.DocumentView)
+    Extraction.presentedUsing text views plan.rows
+  else Extraction.presented text plan.documents plan.rows
+
+theorem Plan.presentation_layouts_exact (plan : Plan) (text : String) :
+    plan.presentation text true = plan.presentation text false := by
+  simp [presentation,documents,Extraction.presentedUsing_exact,Array.map_map,Function.comp_def]
+
+namespace ReceiptCoverage
+
+def group (rows : List Range) : Std.HashMap Subject (List Range) :=
+  rows.foldr (fun row buckets =>
+    buckets.insert row.subject (row :: buckets.getD row.subject [])) {}
+
+theorem group_exact (rows : List Range) (subject : Subject) :
+    (group rows).getD subject [] = rows.filter (fun row => row.subject == subject) := by
+  induction rows with
+  | nil => simp [group]
+  | cons row rest ih =>
+    change ((group rest).insert row.subject (row :: (group rest).getD row.subject [])).getD subject [] = _
+    rw [Std.HashMap.getD_insert, List.filter_cons]
+    split
+    · rename_i same
+      have equal := eq_of_beq same
+      rw [equal]
+      simp [ih]
+    · simpa only [if_neg (by assumption)] using ih
+
+def order (rows : List Range) : List Range :=
+  rows.mergeSort (fun a b => a.first ≤ b.first)
+
+def prepare (rows : Array Range) : Std.HashMap Subject (List Range) :=
+  (group rows.toList).map (fun _ values => order values)
+
+theorem prepare_exact (rows : Array Range) (subject : Subject) :
+    (prepare rows).getD subject [] =
+      order ((rows.filter (fun row => row.subject == subject)).toList) := by
+  rw [prepare, Std.HashMap.getD_map, Array.toList_filter, ← group_exact]
+  rw [Std.HashMap.getD_eq_getD_getElem?]
+  cases (group rows.toList)[subject]? <;> simp [order]
+
+def covers (index : Std.HashMap Subject (List Range)) (wanted : Range) : Bool := Id.run do
+  let mut position := wanted.first
+  for row in index.getD wanted.subject [] do
+    if position < row.first then return false
+    if position ≤ row.last then position := row.last + 1
+    if wanted.last < position then return true
+  return false
+
+theorem covers_exact (rows : Array Range) (wanted : Range) :
+    covers (prepare rows) wanted = covered wanted rows := by
+  simp only [covers,covered,prepare_exact,order]
+
+inductive View where
+  | original (shown : Array Range)
+  | indexed (prepared : Std.HashMap Subject (List Range))
+
+def View.contains (view : View) (wanted : Range) : Bool :=
+  match view with
+  | .original shown => covered wanted shown
+  | .indexed prepared => covers prepared wanted
+
+end ReceiptCoverage
+
+/-- The published subject identity chooses a bucket, once per receipt. Its
+sorted intervals are shared by the original, recommendation and bundle rows. -/
+def receiptCoverage (shown : Array Range) (indexed : Bool) : ReceiptCoverage.View :=
+  if indexed then .indexed (ReceiptCoverage.prepare shown) else .original shown
+
+theorem receiptCoverage_exact (shown : Array Range) (indexed : Bool) :
+    (receiptCoverage shown indexed).contains = fun wanted => covered wanted shown := by
+  cases indexed
+  · rfl
+  · exact funext (ReceiptCoverage.covers_exact shown)
+
+def Plan.presentationReceipt (plan : Plan) (delivery : Extraction.Presentation)
+    (isCovered : Range → Bool) : Json :=
   let originals := ((plan.results.flatMap (·.admitted)).toList.filterMap fun offer => do
     let source ← offer.target.source?
     let .original _ := source.subject | none
     some source).eraseDups.toArray
-  (Json.mkObj [
+  Json.mkObj [
     ("complete", toJson plan.complete), ("unsupportedOwners", toJson plan.unsupported),
     ("unlocatedFileOwners",toJson plan.unlocatedFileOwners),
     ("observationAges",toJson plan.observations),
@@ -288,7 +375,7 @@ def Plan.receiptWithPresentation (plan : Plan) (text : String) : Json × Extract
       let origins := bindings.foldl (fun known binding => known.insert binding) ({} : Std.HashSet Binding)
       let origins := origins.toArray.qsort fun a b => (toJson a).compress < (toJson b).compress
       Json.mkObj [
-      ("source",toJson source), ("bodyDelivered",toJson (covered source delivery.ranges)),
+      ("source",toJson source), ("bodyDelivered",toJson (isCovered source)),
       ("origins",toJson origins)])),
     ("originalOutputs",toJson (plan.owners.flatMap fun owner => owner.outputs.map fun located =>
       Json.mkObj [
@@ -299,10 +386,15 @@ def Plan.receiptWithPresentation (plan : Plan) (text : String) : Json × Extract
           delivery.coversAddress located.fragment.binding address.path)))])),
     ("offers", toJson (plan.results.flatMap fun result => result.admitted.map fun offer =>
       let delivered := match offer.target with
-        | .range source => covered source delivery.ranges
+        | .range source => isCovered source
         | .output _ => plan.owners.any fun owner => owner.outputs.any fun located =>
             located.offer.identity == offer.identity && delivery.coversBinding located.fragment.binding
-      Json.mkObj [("offer", offer.json), ("bodyDelivered", toJson delivered)]))],delivery)
+      Json.mkObj [("offer", offer.json), ("bodyDelivered", toJson delivered)]))]
+
+def Plan.receiptWithPresentation (plan : Plan) (text : String) (reuseLayouts := false) :
+    Json × Extraction.Presentation :=
+  let delivery := plan.presentation text reuseLayouts
+  (plan.presentationReceipt delivery (receiptCoverage delivery.ranges false).contains,delivery)
 
 def Plan.receipt (plan : Plan) (text : String) : Json :=
   (plan.receiptWithPresentation text).1

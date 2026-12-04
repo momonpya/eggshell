@@ -1726,6 +1726,9 @@ theorem retain_source_support_protected (support : List (SourceSupport roots all
 def qualifiedSupportEnabled : IO Bool := do
   return (← IO.getEnv "EGGSHELL_STUDY_QUALIFIED_SUPPORT") == some "1"
 
+def preferDirectSynapses : IO Bool := do
+  return (← IO.getEnv "EGGSHELL_STUDY_DIRECT_SYNAPSES") == some "1"
+
 /-- Entry bodies participate in source-only scoring alongside the connected
 neighborhood. They are already hydrated and admitted; this adds neither a
 graph edge nor another database read or completion authority. -/
@@ -10665,16 +10668,19 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       | none | some "256" => pure {}
       | some "1024" => pure {requests := 1024}
       | _ => throw (IO.userError "unknown synaptic request ceiling")
+    let preferDirect ← if !enforce && selected.all (·.applicability != .completed) then
+      preferDirectSynapses else pure false
     let plan ← Synapses.Transport.build source.synaptic
       ((synapticRoots nominationRanking nominatedOwners).toArray.map fun (owner,priority) =>
         (relationKey owner,priority))
-      synapticOwners (Sha256.hex (meaningQuery.getD current).toUTF8) deadline limits
+      synapticOwners (Sha256.hex (meaningQuery.getD current).toUTF8) deadline limits preferDirect
     if study.isSome then
       Receipt.observe source.receipt "synaptic-checked-prefix" (Json.mkObj [
         ("requestLimit",toJson limits.requests),
         ("inputs",toJson (plan.results.map fun result => Json.mkObj [
           ("index",toJson result.index),("usage",toJson result.usage),
-          ("complete",toJson result.complete),("failure",toJson result.failure),
+          ("complete",toJson result.wholeComplete),("directOnly",toJson result.directOnly),
+          ("failure",toJson result.failure),
           ("checkedOffers",toJson (result.offers.map Synapses.Recommend.Offer.json))]))])
     pure plan
     else pure ({} : Synapses.Transport.Plan)
@@ -11283,8 +11289,11 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     Receipt.observe source.receipt "source-selection" audit
   let rendered := rendered.map fun handoff => {handoff with synapticComplete := synaptic.complete,sourceSelectionAudit := none}
   let indexedMembership := (← IO.getEnv "EGGSHELL_STUDY_INDEXED_SYNAPTIC_RECEIPT") == some "1"
+  let reuseLayouts := (← IO.getEnv "EGGSHELL_STUDY_RECEIPT_LAYOUT_REUSE") == some "1"
+  let indexedRanges := (← IO.getEnv "EGGSHELL_STUDY_RECEIPT_INDEXED_RANGES") == some "1"
   Receipt.observe source.receipt "synaptic-delivery"
-    (Synapses.Bundles.receipt synaptic synapticBundles ((rendered.map (·.text)).getD "") indexedMembership)
+    (Synapses.Bundles.receipt synaptic synapticBundles ((rendered.map (·.text)).getD "")
+      indexedMembership reuseLayouts indexedRanges)
   let rendered := rendered.map fun handoff =>
     if recommendation && handoff.packet.isSome then
       {handoff with deliveredGraphs := (handoff.deliveredGraphs ++
@@ -11897,6 +11906,7 @@ def automaticHandoff (selection : Config.Selection) (current : String)
       let sharedRefill := sharedRefillEnabled (← IO.getEnv "EGGSHELL_STUDY_SHARED_REFILL")
       let recordOffers ← SharedRangeAdapter.recordOffersEnabled
       let qualifiedSupport ← qualifiedSupportEnabled
+      let directSynapses ← preferDirectSynapses
       let focusLexical ← IO.getEnv "EGGSHELL_STUDY_FOCUS_LEXICAL"
       pure (some (demandRequest engine selection current deliveredGraphs enforce evidenceText
         staged stagedVisible enableLocalUnion sourceContext.isSome meaningQuery ++
@@ -11906,6 +11916,7 @@ def automaticHandoff (selection : Config.Selection) (current : String)
         (if sharedRefill then "\nshared-refill=1" else "") ++
         (if recordOffers then "\nrecord-offers=1" else "") ++
         (if qualifiedSupport then "\nqualified-support=1" else "") ++
+        (if directSynapses then "\ndirect-synapses=1" else "") ++
         (focusLexical.map (fun mode => "\nfocus-lexical=" ++ mode)).getD ""))
     catch _ => pure none
     else pure none

@@ -123,8 +123,10 @@ theorem projectedKeys_exact (projected : Array Projected) (key : String) :
   exact List.any_congr rfl (fun _ => BEq.comm)
 
 def receipt (plan : Transport.Plan) (projected : Array Projected) (text : String)
-    (indexedMembership : Bool := false) : Json :=
-  let (receipt,shown) := plan.receiptWithPresentation text
+    (indexedMembership : Bool := false) (reuseLayouts := false) (indexedRanges := false) : Json :=
+  let shown := plan.presentation text reuseLayouts
+  let coverage := Transport.receiptCoverage shown.ranges indexedRanges
+  let receipt := plan.presentationReceipt shown coverage.contains
   let known : Option (Std.HashSet String) := if indexedMembership then some (projectedKeys projected) else none
   receipt.setObjVal! "bundles" (toJson ((demands plan).map fun demand =>
     let key := demand.key
@@ -134,10 +136,20 @@ def receipt (plan : Transport.Plan) (projected : Array Projected) (text : String
     Json.mkObj [("identity",toJson key), ("kind",toJson demand.kind),
       ("priority",toJson demand.priority), ("members",toJson demand.sources),
       ("located",toJson located),
-      ("bodyDelivered",toJson (demand.sources.all fun source => covered source shown.ranges))]))
+      ("bodyDelivered",toJson (demand.sources.all coverage.contains))]))
 
 theorem receipt_membership_exact (plan : Transport.Plan) (projected : Array Projected) (text : String) :
     receipt plan projected text true = receipt plan projected text false := by
   simp [receipt, projectedKeys_exact]
+
+theorem receipt_layouts_exact (plan : Transport.Plan) (projected : Array Projected) (text : String)
+    (indexed : Bool) :
+    receipt plan projected text indexed true = receipt plan projected text indexed false := by
+  simp [receipt, Transport.Plan.presentation_layouts_exact]
+
+theorem receipt_ranges_exact (plan : Transport.Plan) (projected : Array Projected) (text : String)
+    (indexed reuse : Bool) :
+    receipt plan projected text indexed reuse true = receipt plan projected text indexed reuse false := by
+  simp only [receipt, Transport.receiptCoverage_exact]
 
 end Eggshell.Synapses.Bundles
