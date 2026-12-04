@@ -7907,22 +7907,32 @@ def scopedWindowKey (head : DB.PageMap.Head) (owner : Nat) :=
 
 structure ScopedWindowFocus where
   rows : Std.HashMap (String × Nat × Option String × Nat) ScopedWindow := {}
+  rankedOriginals : Array (Nat × ScopedWindow) := #[]
   digest : String := ""
 
 def scopedWindowFocus (sources : Array Persistence.Store.Snapshot)
-    (ranking : List (KeyedProtocol.ScopedChoice sources)) : IO ScopedWindowFocus := do
-  unless (← IO.getEnv "EGGSHELL_STUDY_OBSERVED_CALLERS") == some "focused" do return {}
-  let first := ranking.filterMap fun row =>
+    (ranking : List (KeyedProtocol.ScopedChoice sources))
+    (related : List (KeyedProtocol.ScopedChoice sources)) : IO ScopedWindowFocus := do
+  let callers := (← IO.getEnv "EGGSHELL_STUDY_OBSERVED_CALLERS") == some "focused"
+  let supplement := (← IO.getEnv "EGGSHELL_STUDY_RANKED_ORIGINALS") == some "1"
+  unless callers || supplement do return {}
+  let first := if !callers then [] else ranking.filterMap fun row =>
     let windows := if row.choice.anchors.isEmpty then row.choice.windows.head?.toList else row.choice.anchors
     if windows.isEmpty then none else
       some (row.source, row.choice.owner, row.choice.work, row.choice.ordinal, windows)
+  let nominated := Std.HashSet.ofList (related.map fun row => (row.source.val,row.choice.owner))
+  let remaining := if !supplement then [] else (ranking.filter fun row =>
+    !row.choice.windows.isEmpty && !nominated.contains (row.source.val,row.choice.owner)).take 32
   let mut rows : Std.HashMap (String × Nat × Option String × Nat) ScopedWindow := {}
   for (scope,owner,work,ordinal,windows) in first do
     let publication := sources[scope].head
     rows := rows.insert (scopedWindowKey publication owner) ⟨publication,work,ordinal,windows⟩
-  let stamp := toJson (sources.map (·.head), first.map fun (scope,owner,work,ordinal,windows) =>
-    (scope.val,owner,work,ordinal,windows))
-  return ⟨rows,Sha256.hex stamp.compress.toUTF8⟩
+  let originals : Array (Nat × ScopedWindow) := remaining.toArray.map fun row =>
+    (row.choice.owner, ⟨sources[row.source].head,row.choice.work,row.choice.ordinal,row.choice.windows⟩)
+  let stamp := toJson (sources.map (·.head),
+    first.map (fun (scope,owner,work,ordinal,windows) => (scope.val,owner,work,ordinal,windows)),
+    remaining.map fun row => (row.source.val,row.choice))
+  return ⟨rows,originals,Sha256.hex stamp.compress.toUTF8⟩
 
 def ScopedWindowFocus.includes (focus : ScopedWindowFocus) (snapshot : Persistence.Store.Snapshot)
     (owner : Nat) (extent : Synapses.ObservedCallers.SearchExtent) : IO Bool := do
@@ -8237,7 +8247,7 @@ def keyedSemanticNominations (snapshot : Persistence.Store.Snapshot)
       let original := choice row
       if original.windows.isEmpty then none else some (original.owner,original.windows.map (·.position))
     presentationOrder := nominated.ranked.map (fun row => .inl (choice row).owner)
-    scopedWindows := ← scopedWindowFocus #[snapshot] nominated.ranked }
+    scopedWindows := ← scopedWindowFocus #[snapshot] nominated.ranked nominated.related }
   if staged.isEmpty then return some stored
   -- Unpublished text is a separate, already bounded local domain. No stored
   -- catalogue is reopened to combine it with the persistent nominations.
@@ -8614,6 +8624,98 @@ def fitReferenceSubset (base : Handoff) (packet : DeliveryPacket)
     text.length+1+cost.1+reserve.1 ≤ chars && text.utf8ByteSize+1+cost.2+reserve.2 ≤ bytes
   addObservedBlockPart {base with packet := some packet,text,ownerStatusFormat := format}
     packet owners kept delivered chars bytes format
+
+/-- A file row participates in a selected slot through a saved original
+character interval. Both the Work prefix and its separator precede the outcome. -/
+def rankedOriginalOverlap (workChars slot : Nat) (origin : Synapses.CanonicalSource.Origin) : Bool :=
+  origin.binding.valid &&
+    (Synapses.ObservedCallers.SearchExtent.mk (workChars+1+origin.binding.first)
+      (workChars+1+origin.binding.limit)).overlaps slot
+
+theorem ranked_original_overlap_checked (workChars slot : Nat) (origin : Synapses.CanonicalSource.Origin)
+    (accepted : rankedOriginalOverlap workChars slot origin = true) :
+    origin.binding.valid = true ∧ slot*384 < workChars+1+origin.binding.limit ∧
+      workChars+1+origin.binding.first < slot*384+512 := by
+  simp only [rankedOriginalOverlap, Bool.and_eq_true] at accepted
+  have verified := Synapses.ObservedCallers.SearchExtent.checked_overlap _ _ accepted.2
+  exact ⟨accepted.1, verified.2⟩
+
+/-- Read a bounded owner posting. The score chooses positions; the source
+publication and occurrence supply the bytes and provenance independently. -/
+def rankedOriginalRows (prepared : Synapses.Recommend.Prepared) (candidate : Nat) (view : ScopedWindow)
+    (frontier : Option Nat) (excluded : Std.HashSet String) :
+    IO (Option (String × Synapses.ObservedBlocks.Owner × Array (Array Synapses.CanonicalSource.StoredRow))) := do
+  let snapshot := prepared.source
+  unless snapshot.head == view.publication && advisoryPositionAllowed frontier view.ordinal do return none
+  let some operations := prepared.operations | return none
+  unless operations.manifest.pending == 0 do return none
+  let table := operations.index
+  let some header ← table.get (Persistence.Store.key "owner" candidate) | return none
+  unless (← IO.ofExcept (Persistence.Store.payloadSize (some header))) ≤ 65536 do return none
+  let #[metadata] ← Synapses.ObservedOperationCache.decode (α := Array Synapses.ObservedOperationCache.OwnerKeys)
+    (← Persistence.Store.readChunks table table.get "owner" candidate) | return none
+  if excluded.contains metadata.owner || metadata.occurrences.size > 16 then return none
+  let tag := Synapses.ObservedLineIndex.ownerKey metadata.owner
+  let some rowHeader ← table.get (Persistence.Store.key tag 0) | return none
+  unless (← IO.ofExcept (Persistence.Store.payloadSize (some rowHeader))) ≤ 65536 do return none
+  let _ ← WindowOwners.resolve snapshot
+    ⟨view.windows.map (fun window => (window.key, ⟨candidate,view.work,view.ordinal,window.position⟩)),0,0,0,[]⟩
+  let reader ← Persistence.Store.NodeReader.new snapshot
+  let some workSize ← snapshot.get (Persistence.Store.key "body" view.work) | return none
+  unless (← IO.ofExcept (Persistence.Store.payloadSize (some workSize))) ≤ 65536 do return none
+  let work ← reader.read view.work
+  let some command := Persistence.Store.text? work | return none
+  unless relationKey work == metadata.work do return none
+  let state ← Synapses.Provenance.state snapshot
+  let mut originals : Std.HashSet Synapses.Occurrence := {}
+  for occurrence in metadata.occurrences do
+    if let some checked ← Synapses.Provenance.checkedAt? snapshot state occurrence then
+      if checked.origin.owner == candidate then originals := originals.insert occurrence
+  if originals.isEmpty then return none
+  let rows ← Synapses.ObservedLineIndex.readOwner table snapshot.head.identity metadata.owner
+  let usable := rows.filterMap fun row => do
+    guard (metadata.witnessedFiles.contains row.key.file && row.key.file.valid)
+    let origins := row.origins.filter fun origin =>
+      origin.binding.database == snapshot.head.identity && origin.binding.owner == metadata.owner &&
+      origin.binding.work == metadata.work && originals.contains origin.occurrence
+    guard (!origins.isEmpty)
+    return {row with origins}
+  let groups := view.windows.toArray.map fun window =>
+    usable.filter fun row => row.origins.all (rankedOriginalOverlap command.length window.position)
+  if groups.all (·.isEmpty) then return none
+  let files := (Std.HashSet.ofArray (groups.flatten.map (·.key.file))).toArray
+  return some (metadata.owner,⟨metadata.work,files,← reader.sources candidate⟩,groups)
+
+def withRankedOriginals (source : IndexedContext) (base : Handoff) (focus : ScopedWindowFocus)
+    (query : String) (delivered : List String) (chars bytes : Nat) : IO Handoff := do
+  let some packet := base.packet | return base
+  if base.carriesControl || focus.rankedOriginals.isEmpty then return base
+  let now ← IO.monoMsNow
+  let deadline := Deadline.synaptic now (source.hookDeadline.getD (now+30000))
+  let excluded := Std.HashSet.ofList (base.sourceUses.map (·.owner))
+  let known := Std.HashSet.ofArray (packet.sharedRows.map (·.key))
+  let mut groups := #[]
+  let mut owners : Synapses.ObservedBlocks.Owners := {}
+  let mut checked := 0
+  let mut rejected := 0
+  for (id,view) in focus.rankedOriginals do
+    if (← IO.monoMsNow) ≥ deadline then break
+    let some prepared := source.synaptic.find? (·.source.head == view.publication) | continue
+    let frontier := acceptedAdvisoryFrontier query view.publication.identity delivered
+    checked := checked + 1
+    let found ← try
+        some <$> rankedOriginalRows prepared id view frontier excluded
+      catch _ => pure none
+    let some lookup := found | rejected := rejected+1; continue
+    let some (key,owner,rows) := lookup | continue
+    owners := owners.insert (view.publication.identity,key) owner
+    groups := groups ++ rows.map (·.filter (!known.contains ·.key))
+  let next := (fitReferenceSubset base packet owners groups delivered (chars-sourceStatusReserve)
+    (bytes-sourceStatusByteReserve)).filter (! ·.carriesControl)
+  Receipt.observe source.receipt "ranked-originals" (Json.mkObj [
+    ("ranked",toJson focus.rankedOriginals.size),("checked",toJson checked),("rejected",toJson rejected),
+    ("owners",toJson owners.size),("rows",toJson groups.flatten.size),("included",toJson next.isSome)])
+  return next.getD base
 
 /-- Follow exact names already visible in the checked advisory packet to a
 unique saved declaration in another file of the same project. Only the
@@ -10977,6 +11079,13 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
         Receipt.observe source.receipt "observed-callers" (Json.mkObj [("error",toJson error.toString)])
         return prior
     else pure rendered
+  let rendered ← if advisoryOnly && !semanticOwners.scopedWindows.rankedOriginals.isEmpty then
+    rendered.mapM fun prior => do
+      try withRankedOriginals source prior semanticOwners.scopedWindows referenceQuery delivered chars bytes
+      catch error =>
+        Receipt.observe source.receipt "ranked-originals" (Json.mkObj [("error",toJson error.toString)])
+        return prior
+    else pure rendered
   if let some audit := rendered.bind (·.sourceSelectionAudit) then
     Receipt.observe source.receipt "source-selection" audit
   let rendered := rendered.map fun handoff => {handoff with synapticComplete := synaptic.complete,sourceSelectionAudit := none}
@@ -11230,7 +11339,7 @@ def federatedKeyedObservation
     (documents : Std.HashMap Nat (Persistence.Store.Federated.Document sources))
     (load : Persistence.Store.Federated.Document sources → IO Persistence.Store.SearchDocument)
     (related ranked : List (KeyedProtocol.ScopedChoice sources)) : IO IndexedSemanticObservation := do
-  let scopedWindows ← scopedWindowFocus sources ranked
+  let scopedWindows ← scopedWindowFocus sources ranked related
   let related ← federatedKeyedChoices catalogue documents related
   let ranked ← federatedKeyedChoices catalogue documents ranked
   let durable := related.map Prod.fst
@@ -11576,11 +11685,13 @@ def automaticHandoff (selection : Config.Selection) (current : String)
       let references := if referenceMode.any (["fields","fields-fit"].contains ·) then referenceMode.getD ""
         else toString (referenceMode == some "1")
       let callers ← IO.getEnv "EGGSHELL_STUDY_OBSERVED_CALLERS"
+      let rankedOriginals := (← IO.getEnv "EGGSHELL_STUDY_RANKED_ORIGINALS") == some "1"
       let sharedRefill := sharedRefillEnabled (← IO.getEnv "EGGSHELL_STUDY_SHARED_REFILL")
       pure (some (demandRequest engine selection current deliveredGraphs enforce evidenceText
         staged stagedVisible enableLocalUnion sourceContext.isSome meaningQuery ++
         "\nsynaptic-input=" ++ synapticIdentity ++ "\nlinked-producers=" ++ toString linked ++
         "\ncross-file-references=" ++ references ++ "\nobserved-callers=" ++ callers.getD "" ++
+        (if rankedOriginals then "\nranked-originals=1" else "") ++
         (if sharedRefill then "\nshared-refill=1" else "")))
     catch _ => pure none
     else pure none
