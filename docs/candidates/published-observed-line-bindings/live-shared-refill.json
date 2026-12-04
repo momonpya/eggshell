@@ -1,0 +1,791 @@
+{
+  "adopted": false,
+  "answeringModelCalls": 0,
+  "implementationBase": "7d7cb7d9b41214ac05b92a003670ffd11650b250",
+  "nativeRuntimeSha256": "aadad6446fd35a2884a9f5e35997b4d22137617119c228618faa864f24a65a87",
+  "manifestSha256": "1f3a17944086d8a24a0867ac065a454ec767260db9b06a3a2600036e4b132bd9",
+  "sourceCommit": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+  "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+  "sourceRevision": 145,
+  "nativeRegressionChecks": [
+    "unavailable or unverified source is excluded",
+    "coalesced output respects both wire limits",
+    "received and in-flight row claims are excluded",
+    "native control is preserved"
+  ],
+  "workload": {
+    "projects": 2,
+    "realProjects": 1,
+    "writers": 6,
+    "readers": 4,
+    "rounds": 12,
+    "roundMs": 8000,
+    "protocol": "Separate clones of one prepared initial publication. The refill flag is the only runtime change."
+  },
+  "control": {
+    "hooks": 24,
+    "semanticCompleted": 24,
+    "within30s": 24,
+    "maxHookMs": 15353,
+    "durationMs": 98704,
+    "peakRssKiB": 3657712,
+    "foreignVisible": 0,
+    "writes": {
+      "expected": 72,
+      "submitted": 72,
+      "durable": 72,
+      "indexed": 72,
+      "misrouted": 0
+    },
+    "frozen": {
+      "eligible": 64,
+      "actual": 63,
+      "visible": 64
+    },
+    "afterResume": {
+      "eligible": 12,
+      "actual": 12,
+      "visible": 12
+    },
+    "afterCompaction": {
+      "eligible": 14,
+      "actual": 14,
+      "visible": 14
+    },
+    "recent": {
+      "eligible": 28,
+      "actual": 28,
+      "queries": 14,
+      "absentFromPrepared": 22
+    },
+    "total": {
+      "eligible": 92,
+      "actual": 91,
+      "visible": 92
+    },
+    "historyPerHook": [
+      {
+        "session": "continuous-reader-0",
+        "turn": "turn-0",
+        "topic": 1,
+        "elapsedMs": 12844,
+        "coverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "789a993af870c7fa0714f83d222acb0795cf254032f35c64e1a00ee5284d5985",
+        "sourcePublications": [
+          "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70"
+        ],
+        "compacted": false
+      },
+      {
+        "session": "continuous-reader-0",
+        "turn": "turn-1",
+        "topic": 2,
+        "elapsedMs": 11245,
+        "coverage": {
+          "delivered": 6,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "dumpmachine-reports-toolchain-triple"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "35e50f6e710ac9d1e92f964b9f94e5d0477565010cc1935efc53a64b4aac9ccb",
+        "sourcePublications": [
+          "8f7c9a7d576759d102bd5a637285bfe816645410156a4b7abb3f8da4e9220081"
+        ],
+        "compacted": false
+      },
+      {
+        "session": "continuous-reader-0",
+        "turn": "turn-2",
+        "topic": 3,
+        "elapsedMs": 15289,
+        "coverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "324fa6967ea9c1f38c1bd63a6049abfbbc7804ce07bf44e1a0b9c632d1e5057b",
+        "sourcePublications": [
+          "2b6cb576c394791f382aad324976ba40cb7d7db48e68dc803912929cdd117a51"
+        ],
+        "compacted": false
+      },
+      {
+        "session": "continuous-reader-0",
+        "turn": "turn-3",
+        "topic": 1,
+        "elapsedMs": 14242,
+        "coverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "13786c8c2caa4b29bc40f564795d1ca63ea5446d647fc24cce47c5a8c122824d",
+        "sourcePublications": [
+          "3d1ee72715c8c5bb58d7d6d22e7dd5fac06427bf8f95dcd1c64cd3afe383d8cc"
+        ],
+        "compacted": false
+      },
+      {
+        "session": "continuous-reader-0",
+        "turn": "turn-4",
+        "topic": 2,
+        "elapsedMs": 10939,
+        "coverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "415f729c6c6ef9bcbc0e5b62b1eb6b80ece4093e9478c508159067d85060851b",
+        "sourcePublications": [
+          "db23faae268cab24efafbd0b58b75979dc238d41ce64b5cf0e571c080ad38864"
+        ],
+        "compacted": true
+      },
+      {
+        "session": "continuous-reader-0",
+        "turn": "turn-5",
+        "topic": 3,
+        "elapsedMs": 15353,
+        "coverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "67a008d483b10a264e9a371229c16683f6804ce5ea13160ca5b728e64536602a",
+        "sourcePublications": [
+          "a2b7ed857d3d99b1298211ca0cd50d5fafeb635cb36e8ed69223bc4923e62ab3"
+        ],
+        "compacted": false
+      },
+      {
+        "session": "continuous-reader-1",
+        "turn": "turn-0",
+        "topic": 2,
+        "elapsedMs": 13509,
+        "coverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "d8bf96df1e3ad0d04e9ad40b5896187e9967834e0d48cdd75f22fcf96c4a6314",
+        "sourcePublications": [
+          "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+          "22fdc5a2953a5c5d9fea5fb3f36d2c67397d775fbe57e6c887047f962f138db8"
+        ],
+        "compacted": false
+      },
+      {
+        "session": "continuous-reader-1",
+        "turn": "turn-2",
+        "topic": 1,
+        "elapsedMs": 13267,
+        "coverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "8053cd20f6a32bd94fd63f3990867a3a0735c12d04d10eb772e420413f74eed9",
+        "sourcePublications": [
+          "2b6cb576c394791f382aad324976ba40cb7d7db48e68dc803912929cdd117a51",
+          "d535790dd0fc79b27c313990b66149e7dbcfec3ecbd298aa098594c81545834a"
+        ],
+        "compacted": false
+      },
+      {
+        "session": "continuous-reader-1",
+        "turn": "turn-4",
+        "topic": 3,
+        "elapsedMs": 15025,
+        "coverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "d82d6e4f3a6a9e858abc2ce3472c0abe676a74e98cabb824d8557d17b9c3ad15",
+        "sourcePublications": [
+          "db23faae268cab24efafbd0b58b75979dc238d41ce64b5cf0e571c080ad38864",
+          "ce3e3db4ccafc87a049f09409f02800c8dbb6c26992eed2e975290f43a828c51"
+        ],
+        "compacted": true
+      },
+      {
+        "session": "continuous-reader-2-0",
+        "turn": "turn-0",
+        "topic": 3,
+        "elapsedMs": 14733,
+        "coverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "324fa6967ea9c1f38c1bd63a6049abfbbc7804ce07bf44e1a0b9c632d1e5057b",
+        "sourcePublications": [
+          "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70"
+        ],
+        "compacted": false
+      }
+    ]
+  },
+  "candidate": {
+    "hooks": 24,
+    "semanticCompleted": 24,
+    "within30s": 24,
+    "maxHookMs": 14279,
+    "durationMs": 97158,
+    "peakRssKiB": 3665920,
+    "foreignVisible": 0,
+    "writes": {
+      "expected": 72,
+      "submitted": 72,
+      "durable": 72,
+      "indexed": 72,
+      "misrouted": 0
+    },
+    "frozen": {
+      "eligible": 64,
+      "actual": 64,
+      "visible": 64
+    },
+    "afterResume": {
+      "eligible": 12,
+      "actual": 12,
+      "visible": 12
+    },
+    "afterCompaction": {
+      "eligible": 14,
+      "actual": 14,
+      "visible": 14
+    },
+    "recent": {
+      "eligible": 28,
+      "actual": 28,
+      "queries": 14,
+      "absentFromPrepared": 24
+    },
+    "total": {
+      "eligible": 92,
+      "actual": 92,
+      "visible": 92
+    },
+    "historyPerHook": [
+      {
+        "session": "continuous-reader-0",
+        "turn": "turn-0",
+        "topic": 1,
+        "elapsedMs": 11184,
+        "coverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "789a993af870c7fa0714f83d222acb0795cf254032f35c64e1a00ee5284d5985",
+        "sourcePublications": [
+          "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70"
+        ],
+        "compacted": false
+      },
+      {
+        "session": "continuous-reader-0",
+        "turn": "turn-1",
+        "topic": 2,
+        "elapsedMs": 9383,
+        "coverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "a722e88293b6bd2aa7275414b94908c568ab373a622507017a9f297ad03fafe9",
+        "sourcePublications": [
+          "6049d249727e8e9ae9bb98f59cd29c330c1c5442dbb250bea36a954550ad80c8"
+        ],
+        "compacted": false
+      },
+      {
+        "session": "continuous-reader-0",
+        "turn": "turn-2",
+        "topic": 3,
+        "elapsedMs": 13707,
+        "coverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "324fa6967ea9c1f38c1bd63a6049abfbbc7804ce07bf44e1a0b9c632d1e5057b",
+        "sourcePublications": [
+          "b52c867ce3b24501e215013c2c9f758cab9cf5e47c6dca1c17d55ef4b92986cd"
+        ],
+        "compacted": false
+      },
+      {
+        "session": "continuous-reader-0",
+        "turn": "turn-3",
+        "topic": 1,
+        "elapsedMs": 12716,
+        "coverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "67184102647a3aedb9b6e420e138f6ea83dd758a279f5784d837320ac550917e",
+        "sourcePublications": [
+          "720e76ac31494a550061a9c9a32f2f51732e522cd4cb87a4ca9308ce90983582"
+        ],
+        "compacted": false
+      },
+      {
+        "session": "continuous-reader-0",
+        "turn": "turn-4",
+        "topic": 2,
+        "elapsedMs": 11012,
+        "coverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "c318495a024ec00d5ea2a2dcc86a8a1b2d22e8fd1b4bce60fd28ee59138d1b66",
+        "sourcePublications": [
+          "dcb6ef03fa5c32ff9e0bab2b17e454f09fdb84e00e255813274aaa0dfab3a6be"
+        ],
+        "compacted": true
+      },
+      {
+        "session": "continuous-reader-0",
+        "turn": "turn-5",
+        "topic": 3,
+        "elapsedMs": 13446,
+        "coverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "d98ee9cf7c9c07925acc654354d4b3a25808081a0cda9c78dc529761c978e708",
+        "sourcePublications": [
+          "e74f0edbba694c1ad63a4f283d7c9df9194fba016d6b15061dd556f714808350"
+        ],
+        "compacted": false
+      },
+      {
+        "session": "continuous-reader-1",
+        "turn": "turn-0",
+        "topic": 2,
+        "elapsedMs": 11897,
+        "coverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "d8bf96df1e3ad0d04e9ad40b5896187e9967834e0d48cdd75f22fcf96c4a6314",
+        "sourcePublications": [
+          "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+          "c2f16c3c50f0074bd70813143ffb7047a7727167d47ab0b96b6c9f36a1a0d7de"
+        ],
+        "compacted": false
+      },
+      {
+        "session": "continuous-reader-1",
+        "turn": "turn-2",
+        "topic": 1,
+        "elapsedMs": 11819,
+        "coverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "8053cd20f6a32bd94fd63f3990867a3a0735c12d04d10eb772e420413f74eed9",
+        "sourcePublications": [
+          "b52c867ce3b24501e215013c2c9f758cab9cf5e47c6dca1c17d55ef4b92986cd",
+          "4d224145a5ef9ed598c9dbdf07ca1554dd0ffd35d5ac0ae862f567fd9c52c6a0"
+        ],
+        "compacted": false
+      },
+      {
+        "session": "continuous-reader-1",
+        "turn": "turn-4",
+        "topic": 3,
+        "elapsedMs": 14279,
+        "coverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "36810b209d542333be32b1e70be6d32993c7b06de79d9cf473903c309d5455ab",
+        "sourcePublications": [
+          "dcb6ef03fa5c32ff9e0bab2b17e454f09fdb84e00e255813274aaa0dfab3a6be",
+          "a69f1745bd1751d66c709378fd8f00771d0574a952a754e23a4e6dfcc55689ee"
+        ],
+        "compacted": true
+      },
+      {
+        "session": "continuous-reader-2-0",
+        "turn": "turn-0",
+        "topic": 3,
+        "elapsedMs": 12643,
+        "coverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "324fa6967ea9c1f38c1bd63a6049abfbbc7804ce07bf44e1a0b9c632d1e5057b",
+        "sourcePublications": [
+          "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70"
+        ],
+        "compacted": false
+      }
+    ],
+    "refills": [
+      {
+        "session": "continuous-reader-0",
+        "turn": "turn-1",
+        "event": "UserPromptSubmit",
+        "accepted": [
+          1
+        ]
+      },
+      {
+        "session": "continuous-reader-0",
+        "turn": "turn-2",
+        "event": "UserPromptSubmit",
+        "accepted": []
+      },
+      {
+        "session": "continuous-reader-0",
+        "turn": "turn-4",
+        "event": "UserPromptSubmit",
+        "accepted": [
+          1,
+          2
+        ]
+      },
+      {
+        "session": "continuous-reader-0",
+        "turn": "turn-5",
+        "event": "UserPromptSubmit",
+        "accepted": [
+          1
+        ]
+      },
+      {
+        "session": "continuous-reader-1",
+        "turn": "turn-1",
+        "event": "UserPromptSubmit",
+        "accepted": [
+          1
+        ]
+      },
+      {
+        "session": "continuous-reader-1",
+        "turn": "turn-3",
+        "event": "UserPromptSubmit",
+        "accepted": [
+          1,
+          2
+        ]
+      },
+      {
+        "session": "continuous-reader-1",
+        "turn": "turn-4",
+        "event": "UserPromptSubmit",
+        "accepted": [
+          1
+        ]
+      },
+      {
+        "session": "continuous-reader-1",
+        "turn": "turn-5",
+        "event": "UserPromptSubmit",
+        "accepted": [
+          1,
+          2
+        ]
+      },
+      {
+        "session": "continuous-reader-2-0",
+        "turn": "turn-0",
+        "event": "UserPromptSubmit",
+        "accepted": []
+      },
+      {
+        "session": "continuous-reader-2-1",
+        "turn": "turn-1",
+        "event": "UserPromptSubmit",
+        "accepted": []
+      },
+      {
+        "session": "continuous-reader-2-3",
+        "turn": "turn-3",
+        "event": "UserPromptSubmit",
+        "accepted": [
+          1
+        ]
+      },
+      {
+        "session": "continuous-reader-2-4",
+        "turn": "turn-4",
+        "event": "UserPromptSubmit",
+        "accepted": []
+      },
+      {
+        "session": "continuous-reader-2-5",
+        "turn": "turn-5",
+        "event": "UserPromptSubmit",
+        "accepted": [
+          1,
+          2
+        ]
+      }
+    ]
+  },
+  "limits": [
+    "Synaptic deadlines, new publication timings and live-probe choices can differ across arms.",
+    "One single-host measured pair. Inclusive model tokens and answer quality and the full shared operational target remain unverified.",
+    "The bounded extension handles canonical file rows with validated source coordinates. Support and recall for other observation kinds and independent corpora were not evaluated."
+  ],
+  "liveAttribution": {
+    "exactNumberedSourceInFinalBody": [
+      {
+        "session": "continuous-reader-0",
+        "turn": "turn-1",
+        "target": "dumpmachine-reports-toolchain-triple",
+        "verifiedRows": 4,
+        "location": "base packet",
+        "originalSha256": "76fc23ec441024e9218bb3b9ca95057533005bb01073b483222f358a65d19834"
+      },
+      {
+        "session": "continuous-reader-0",
+        "turn": "turn-4",
+        "target": "dumpmachine-reports-toolchain-triple",
+        "verifiedRows": 4,
+        "location": "refill frame",
+        "originalSha256": "76fc23ec441024e9218bb3b9ca95057533005bb01073b483222f358a65d19834"
+      }
+    ],
+    "interpretation": "The added frame carried the checked original in turn-4. In turn-1, the raw original was already in the candidate base packet. The arms saw different concurrent publication cuts, so the aggregate difference alone does not measure the causal effect of refill."
+  }
+}

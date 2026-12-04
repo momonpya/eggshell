@@ -387,6 +387,8 @@ structure Handoff where
   ownerStatusFormat : OwnerStatusFormat := .full
   /-- Ephemeral owner and interval decisions for the opt-in research receipt. -/
   sourceSelectionAudit : Option Json := none
+  sharedRefill : Array (Array Synapses.CanonicalSource.StoredRow) := #[]
+  checkedSharedRefill : Array (Array Synapses.CanonicalSource.StoredRow) := #[]
   deriving Lean.ToJson, Lean.FromJson
 
 /-- A memo decoder may return only the exact canonical captured payload. -/
@@ -1400,6 +1402,15 @@ theorem unnamed_source_refresh_is_silent (newStatus : Bool) (files : List Source
     sourceRefreshText newStatus files "" = "" := by
   simp [sourceRefreshText]
 
+/-- Extensions use only immutable original rows of files already observed
+by the regular source check. They carry advisory evidence alone. -/
+def Handoff.checkSharedRefill (handoff : Handoff) (ledger : SourceEvidence.Ledger) :
+    Array (Array Synapses.CanonicalSource.StoredRow) :=
+  if handoff.completed != 0 || handoff.blocksCurrent || handoff.controlDeltaChars != 0 then #[]
+  else handoff.sharedRefill.filter fun rows => !rows.isEmpty && rows.all fun row =>
+    let file := row.key.file
+    (ledger[file.relative]?).join == some ⟨file.relative,some ⟨file.bytes,file.fingerprint⟩⟩
+
 set_option maxRecDepth 8192 in
 theorem source_refresh_overhead_bounded :
     ("EGGSHELL SOURCE STATUS\nStatuses apply only to the named recorded files. " ++
@@ -1460,7 +1471,12 @@ def Handoff.checkSources (handoff : Handoff) (context : SourceContext) : IO Hand
   let bytes := context.handoffBytes.getD (context.handoffChars * 4)
   if context.handoffChars < sourceStatusReserve || bytes < notice.utf8ByteSize then
     let historical := handoff.withSourceAuthority none
-    return {historical with text := "", deliveredGraphs := [], packet := none}
+    return {historical with
+      text := ""
+      deliveredGraphs := []
+      packet := none
+      sharedRefill := #[]
+      checkedSharedRefill := #[]}
   let describe := fun file : SourceEvidence.File =>
     let status := match (ledger[file.relative]?).join with
       | none => "file observation unavailable"
@@ -1480,9 +1496,17 @@ def Handoff.checkSources (handoff : Handoff) (context : SourceContext) : IO Hand
   let text := if refresh then sourceRefreshText newStatus files details else
     if checked.text.isEmpty then "" else notice ++ owners ++ checked.text
   let some frame := sourceFrame? context.handoffChars bytes text |
-    return {checked.withSourceAuthority none with text := "", deliveredGraphs := [], packet := none, controlDeltaChars := 0}
+    return {checked.withSourceAuthority none with
+      text := ""
+      deliveredGraphs := []
+      packet := none
+      controlDeltaChars := 0
+      sharedRefill := #[]
+      checkedSharedRefill := #[]}
   pure {checked with
     text := frame.text
+    sharedRefill := #[]
+    checkedSharedRefill := handoff.checkSharedRefill ledger
     packet := if refresh then none else checked.packet.map fun packet =>
       {packet with header := notice ++ owners ++ packet.header}
     deliveredGraphs := checked.deliveredGraphs ++
@@ -4240,6 +4264,37 @@ def Handoff.reconcileDelivery (handoff : Handoff) (delivered : List String)
       controlDeltaChars := if delta.isEmpty then 0 else delta.length + (if body.isEmpty then 0 else 2)},
       frame.charsFit, frame.bytesFit⟩
 
+/-- Try at most two already checked alternatives against the actual delivered
+packet. Every accepted addition shares one original-source frame. -/
+def Handoff.applySharedRefill (handoff : Handoff) (delivered : List String) (chars bytes : Nat) :
+    Handoff × List Nat := Id.run do
+  let base := {handoff with sharedRefill := #[], checkedSharedRefill := #[]}
+  let some packet := base.packet | return (base,[])
+  if handoff.checkedSharedRefill.isEmpty || base.completed != 0 || base.blocksCurrent ||
+      base.controlDeltaChars != 0 then return (base,[])
+  let shown := Std.HashSet.ofList (packet.parts.flatMap fun part =>
+    (part.shared.map (·.keys)).getD [])
+  let excluded := shown.union (Std.HashSet.ofList delivered)
+  let mut accepted : Array Synapses.CanonicalSource.StoredRow := #[]
+  let mut included := []
+  let mut result := base
+  for (rows,rank) in (handoff.checkedSharedRefill.extract 0 2).zipIdx do
+    let extra := rows.filter fun row => !excluded.contains (Synapses.CanonicalSource.Delivery.rowKey row.key)
+    if extra.isEmpty then continue
+    let .ok merged := Synapses.CanonicalSource.Delivery.merge (accepted ++ extra) | continue
+    if merged == accepted then continue
+    let part : Synapses.CanonicalSource.Delivery.Part := {rows := merged}
+    let delivery : DeliveryPart := {keys := part.keys,text := part.render,shared := some part}
+    let next := {packet with parts := packet.parts ++ [delivery]}
+    if let some frame := sourceFrame? chars bytes next.render then
+      result := {base with
+        text := frame.text
+        packet := some next
+        deliveredGraphs := (base.deliveredGraphs ++ delivery.keys).eraseDups}
+      accepted := merged
+      included := (rank+1) :: included
+  return (result,included.reverse)
+
 /-- Budget levels follow the actual central span, independent cue extents,
 fair packet share, and remaining packet allowance. No fixed owner allocation
 or range count decides whether a nominated source is transported. -/
@@ -6501,6 +6556,39 @@ structure FittedPacket (ceiling : Nat × Nat) (cost : List TransportSlice → Na
   val : List TransportSlice
   property : (cost val).1 ≤ ceiling.1 ∧ (cost val).2 ≤ ceiling.2 ∧ ∃ suffix, val = mandatory ++ suffix
   audit : Option (Thunk Json) := none
+  sharedRefill : Array (Array Synapses.CanonicalSource.StoredRow) := #[]
+
+/-- Rank a bounded extension using the spare space seen after rendering.
+The result is still only a proposal until source and wire checks succeed. -/
+def sharedRefillCandidates (p : SharedCoverage.Problem) (units : Array UnitPlan)
+    (recipes : Array (ClosedCoverage.Recipe p))
+    (retained : List (Fin (ClosedCoverage.compile p recipes).offers.size))
+    (slack : Nat × Nat) : Array (Array Synapses.CanonicalSource.StoredRow) := Id.run do
+  if slack.1 == 0 || slack.2 == 0 then return #[]
+  let compiled := ClosedCoverage.compile p recipes
+  let spent := SharedCoverage.cost compiled retained
+  let adjusted := {compiled with limit := (spent.1+slack.1,spent.2+slack.2)}
+  if valid : retained.Nodup ∧
+      (SharedCoverage.cost adjusted retained).1 ≤ adjusted.limit.1 ∧
+      (SharedCoverage.cost adjusted retained).2 ≤ adjusted.limit.2 then
+    let plan : SharedCoverage.Selection adjusted := ⟨retained,valid.1,valid.2.1,valid.2.2⟩
+    let cached := SharedCoverage.evaluation plan
+    let mut best : Option (Fin compiled.offers.size × SharedCoverage.Proposal plan) := none
+    let mut second : Option (Fin compiled.offers.size × SharedCoverage.Proposal plan) := none
+    for index in List.finRange compiled.offers.size do
+      let some proposal := SharedCoverage.proposalCached? plan cached index | continue
+      if best.all (fun found => SharedCoverage.better proposal found.2) then
+        second := best
+        best := some (index,proposal)
+      else if second.all (fun found => SharedCoverage.better proposal found.2) then
+        second := some (index,proposal)
+    return #[best,second].filterMap fun entry => do
+      let (index,_) ← entry
+      let shared ← (ClosedCoverage.recipeAt p recipes index).parts.mapM fun part =>
+        units[part.val]?.bind (·.slice.shared)
+      let rows := shared.toArray.flatMap (·.rows)
+      if rows.isEmpty then none else some rows
+  else return #[]
 
 /-- Private diagnostics keep the actual optimizer inputs and coordinates.
 The payload bytes stay in the pinned original observations. -/
@@ -6544,7 +6632,7 @@ def finishChoice (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × N
     (candidates : Std.HashMap Synapses.Range (List (Fin units.size)))
     (bundles : Array Synapses.Bundles.Projected) (mandatory : List TransportSlice)
     (recipes : Array (ClosedCoverage.Recipe p))
-    (selected : List (Fin (ClosedCoverage.compile p recipes).offers.size)) (capture trim : Bool) :
+    (selected : List (Fin (ClosedCoverage.compile p recipes).offers.size)) (capture trim refill : Bool) :
     Option (FittedPacket ceiling cost mandatory) := Id.run do
   let mut count := selected.length
   repeat
@@ -6555,9 +6643,14 @@ def finishChoice (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × N
       let result := mandatory ++ slices
       let renderedCost := cost result
       if h : renderedCost.1 ≤ ceiling.1 ∧ renderedCost.2 ≤ ceiling.2 then
-        return some ⟨result,⟨h.1,h.2,⟨slices,rfl⟩⟩,if capture then some ⟨fun _ =>
+        let proposals := if refill && mandatory.isEmpty then
+          sharedRefillCandidates p units recipes (selected.take count)
+            (ceiling.1-renderedCost.1,ceiling.2-renderedCost.2)
+          else #[]
+        let audit := if capture then some ⟨fun _ =>
           let all := (ClosedCoverage.expand p recipes selected).map (·.val) |>.eraseDups
-          fitAudit families units p recipes selected all renderedCost count refilled⟩ else none⟩
+          fitAudit families units p recipes selected all renderedCost count refilled⟩ else none
+        return some ⟨result,⟨h.1,h.2,⟨slices,rfl⟩⟩,audit,proposals⟩
     if !trim || count ≤ 1 then return none
     count := count/2
   return none
@@ -6573,7 +6666,7 @@ def fit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
     (planningCost : Option (List TransportSlice → Nat × Nat) := none) (agreement := false)
     (scope : Option (Std.HashSet Synapses.File) := none)
     (offers : PreparedOffers families := PreparedOffers.make families) (capture := false) (trim := false)
-    (canonicalRowCues := false) :
+    (canonicalRowCues := false) (sharedRefill := false) :
     Option (FittedPacket ceiling cost mandatory) := do
   let families := families.map Family.contextualOutputs
   let templates := families.map (·.template) ++ mandatory
@@ -6605,7 +6698,7 @@ def fit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
       (bundlePlan? keys units.toArray p candidates projected).bind (bundleRecipe? keys units.toArray pieces p))
     let compiled := ClosedCoverage.compile p recipes
     let chosen ← SharedCoverage.choose? compiled
-    finishChoice ceiling cost families units.toArray p candidates bundles mandatory recipes chosen.selected capture trim
+    finishChoice ceiling cost families units.toArray p candidates bundles mandatory recipes chosen.selected capture trim sharedRefill
 
 def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
     (families : List Family) (mandatory : List TransportSlice := [])
@@ -6613,7 +6706,7 @@ def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat
     (planningCost : Option (List TransportSlice → Nat × Nat) := none) (agreement := false)
     (scope : Option (Std.HashSet Synapses.File) := none)
     (offers : PreparedOffers families := PreparedOffers.make families) (capture := false) (trim := false)
-    (canonicalRowCues := false) :
+    (canonicalRowCues := false) (sharedRefill := false) :
     Option (FittedPacket ceiling cost mandatory) := do
   let families := families.map Family.contextualOutputs
   let templates := families.map (·.template) ++ mandatory
@@ -6650,10 +6743,10 @@ def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat
       (bundlePlan? keys unitArray p candidates projected).bind makeRecipe)
     let compiled := ClosedCoverage.compile p recipes
     let chosen ← SharedCoverage.Deferred.VerifiedWinner.choose? compiled
-    finishChoice ceiling cost families unitArray p candidates bundles mandatory recipes chosen.selected capture trim
+    finishChoice ceiling cost families unitArray p candidates bundles mandatory recipes chosen.selected capture trim sharedRefill
 
 @[csimp] theorem fit_hoisted_compiled : @fit = @fitHoisted := by
-  funext ceiling cost families mandatory bundles planningCost agreement scope offers capture trim canonicalRowCues
+  funext ceiling cost families mandatory bundles planningCost agreement scope offers capture trim canonicalRowCues sharedRefill
   simp only [fit,fitHoisted,← SharedCoverage.Deferred.VerifiedWinner.choose_exact]
   rfl
 
@@ -6913,7 +7006,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     (scope : Option (Std.HashSet Synapses.File) := none)
     (shareOffers : Bool := false) (minimumContextFirst := false)
     (controlOnly : Bool := false) (captureFit := false) (settleFitOverhead := false)
-    (refillNominations := false) (canonicalRowCues := false) : Option Handoff :=
+    (refillNominations := false) (canonicalRowCues := false) (sharedRefill := false) : Option Handoff :=
   let extraction := prepared.val
   let attach := fun selected : Selected => {
     selected with
@@ -7195,7 +7288,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     let offers := SharedRangeAdapter.PreparedOffers.make families
     let fitWith := fun estimate trim =>
       SharedRangeAdapter.fit (budget,byteBudget.getD (budget*4)) (packetCostWith true) families
-        mandatory synapticBundles (some estimate) agreement scope offers captureFit trim canonicalRowCues
+        mandatory synapticBundles (some estimate) agreement scope offers captureFit trim canonicalRowCues sharedRefill
     let priorFit := if meaningSelected && !enforce && contrastSlices.isNone then fitWith packetCost false else none
     let coverageFit := priorFit.map fun prior =>
       if !settleFitOverhead then prior else
@@ -7414,6 +7507,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
             completed := false})
         sourceCheckpoints := newlyCovered.filterMap (·.sourceCheckpoint? records)
         controlDeltaChars := if deltaText.isEmpty then 0 else deltaText.length + (if fullText.isEmpty then 0 else 2)
+        sharedRefill := coverageFit.map (·.sharedRefill) |>.getD #[]
       }
       if meaningSelected then
         (result.reconcileDelivery deliveredGraphs budget (byteBudget.getD (budget * 4))).map (·.handoff)
@@ -10498,6 +10592,8 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       ("ranges",toJson (refinementOffers.toArray.flatMap fun (_,offers) => offers.map (·.range)))])
   let canonicalRowCues := recommendation && !enforce && evidence.isNone &&
     (← IO.getEnv "EGGSHELL_STUDY_CANONICAL_ROW_CUES") == some "1"
+  let sharedRefill := recommendation && !enforce && evidence.isNone &&
+    (← IO.getEnv "EGGSHELL_STUDY_SHARED_REFILL") == some "1"
   let renderWith := fun controlOnly chars byteBudget =>
     renderAutomatic staged chars current delivered enforce stagedVisible discovery
     ⟨extraction, rfl⟩
@@ -10534,6 +10630,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (settleFitOverhead := settleFitOverhead)
     (refillNominations := refillNominations)
     (canonicalRowCues := canonicalRowCues)
+    (sharedRefill := sharedRefill)
   let render := renderWith false
   let answers := (synapticRoots nominationRanking nominatedOwners).map fun (owner,_) => relationKey owner
   let advisoryOnly := recommendation && evidence.isNone && !enforce &&
@@ -11425,10 +11522,12 @@ def automaticHandoff (selection : Config.Selection) (current : String)
       let linked := (← IO.getEnv "EGGSHELL_STUDY_PINNED_PRODUCERS") == some "1"
       let references := (← IO.getEnv "EGGSHELL_STUDY_CROSS_FILE_REFERENCES") == some "1"
       let callers ← IO.getEnv "EGGSHELL_STUDY_OBSERVED_CALLERS"
+      let sharedRefill := (← IO.getEnv "EGGSHELL_STUDY_SHARED_REFILL") == some "1"
       pure (some (demandRequest engine selection current deliveredGraphs enforce evidenceText
         staged stagedVisible enableLocalUnion sourceContext.isSome meaningQuery ++
         "\nsynaptic-input=" ++ synapticIdentity ++ "\nlinked-producers=" ++ toString linked ++
-        "\ncross-file-references=" ++ toString references ++ "\nobserved-callers=" ++ callers.getD ""))
+        "\ncross-file-references=" ++ toString references ++ "\nobserved-callers=" ++ callers.getD "" ++
+        (if sharedRefill then "\nshared-refill=1" else "")))
     catch _ => pure none
     else pure none
   let lookup := fun (nominations : Option (List Nat)) => do

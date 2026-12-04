@@ -691,10 +691,14 @@ def deliverForWork (input : Json) (pending : PendingTurn) (work : String)
     | .found _ handoff _ _ => do
         -- Linearize only publication, never the search or semantic matcher.
         -- Concurrent offers subtract the same original ranges under this short lock.
-        let some reconciled := handoff.reconcileDelivery
-            (state.deliveryClaims current.turnId now) pending.handoffChars Config.nativeHandoffBytes |
+        let claims := state.deliveryClaims current.turnId now
+        let some reconciled := handoff.reconcileDelivery claims pending.handoffChars Config.nativeHandoffBytes |
           return (none, "reconciled-empty")
         let handoff := if compactAdvisory then FinalAdvisoryLayout.apply reconciled.handoff else reconciled.handoff
+        let handoff := if !handoff.checkedSharedRefill.isEmpty && now+50 < deadline then
+          let (filled,ranks) := handoff.applySharedRefill claims pending.handoffChars Config.nativeHandoffBytes
+          {filled with reason := filled.reason ++ s!" shared-refill={ranks}"}
+          else {handoff with sharedRefill := #[], checkedSharedRefill := #[]}
         let handoff := {handoff with search := some trace}
         let checkpoints := handoff.sourceCheckpoints.map (·.key)
         let id := (optionalString input "_eggshell_receipt").getD "direct"

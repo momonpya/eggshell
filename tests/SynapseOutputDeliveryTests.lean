@@ -218,6 +218,42 @@ private def testInferredOriginalScope : IO Unit := do
   check ((ObservedBlocks.inferredScope? tied ["one","two","three","four"]).isNone)
     "equally corroborated projects were resolved arbitrarily"
 
+private def testCheckedSharedRefill : IO Unit := do
+  let content := "base\n一\n二"
+  let file : File := ⟨"example.txt",Sha256.hex content.toUTF8,content.utf8ByteSize⟩
+  let origins : Array CanonicalSource.Origin := #[⟨⟨"session","turn","read"⟩,⟨"project","owner","work",0,1⟩⟩]
+  let row := fun line code => (⟨⟨file,line⟩,code,origins⟩ : CanonicalSource.StoredRow)
+  let initial : CanonicalSource.Delivery.Part := {rows := #[row 1 "base"]}
+  let packet : DeliveryPacket := {header := "recorded",footer := "",parts :=
+    [{keys := initial.keys,text := initial.render,shared := some initial}]}
+  let request := {sourceRefresh [] with
+    packet := some packet
+    text := packet.render
+    deliveredGraphs := initial.keys
+    sharedRefill := #[#[row 2 "一"],#[row 2 "一",row 3 "二"]]}
+  let current : SourceEvidence.File := ⟨file.relative,some ⟨file.bytes,file.fingerprint⟩⟩
+  let ledger : SourceEvidence.Ledger := ({} : SourceEvidence.Ledger).insert file.relative (some current)
+  let ready := request.checkSharedRefill ledger
+  check (ready.size == 2 && (request.checkSharedRefill {}).isEmpty &&
+    (request.checkSharedRefill (ledger.insert file.relative (some {current with content := none}))).isEmpty)
+    "shared refill accepted an unavailable or changed fingerprint"
+  let checked := {request with sharedRefill := #[],checkedSharedRefill := ready}
+  let (filled,ranks) := checked.applySharedRefill [] 4096 4096
+  check (ranks == [1,2] && filled.packet.any (fun packet =>
+      packet.parts.length == 2 && packet.sharedRows == #[row 1 "base",row 2 "一",row 3 "二"]) &&
+      !filled.carriesControl && filled.checkedSharedRefill.isEmpty)
+    "shared refill repeated a row, split its frame or gained native authority"
+  let (tightChars,_) := checked.applySharedRefill [] (filled.text.length-1) 4096
+  let (tightBytes,_) := checked.applySharedRefill [] 4096 (filled.text.utf8ByteSize-1)
+  check (!tightChars.text.contains "二" && !tightBytes.text.contains "二" &&
+    tightChars.text.contains "一" && tightBytes.text.contains "一")
+    "shared refill exceeded a rendered character or byte limit"
+  let claim := CanonicalSource.Delivery.rowKey ⟨file,3⟩
+  let (withoutClaim,ranks) := checked.applySharedRefill [claim] 4096 4096
+  check (ranks == [1] && !withoutClaim.text.contains "二" &&
+    !withoutClaim.deliveredGraphs.contains claim)
+    "shared refill reintroduced an active delivery claim"
+
 def main (args : List String) : IO Unit := do
   let [rootPath] := args | throw (IO.userError "SynapseOutputDeliveryTests NEW-DIRECTORY")
   let root := System.FilePath.mk rootPath
@@ -227,6 +263,7 @@ def main (args : List String) : IO Unit := do
   testOriginalWithoutGraph
   testInferredOriginalScope
   testRefillUsesRenderedBudget
+  testCheckedSharedRefill
   trial (root / "small.egg") "東京 } [ \" quoted"
   trial (root / "irrelevant-large.egg") (String.ofList (List.replicate 5000 'x'))
   trial (root / "selected-large.egg") (String.ofList (List.replicate 5000 'x')) true
