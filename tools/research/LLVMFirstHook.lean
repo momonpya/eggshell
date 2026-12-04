@@ -899,20 +899,6 @@ private structure StreamWrite where
 
 private abbrev StreamObservations := Std.HashMap Occurrence StreamWrite
 
-/-- An atomic head replacement can change the old handle's metadata between
-the two checks of a bounded read. Retry just that race, retaining the last
-verified observations and propagating other storage failures. -/
-private def samplePublishedMetadata (read : IO α) : IO α := do
-  for _ in [:3] do
-    try return ← read
-    catch error =>
-      match error with
-      | .userError message =>
-        unless message == "storage object mutated during read" do throw error
-      | _ => throw error
-    IO.sleep 5
-  read
-
 /-- Sample one lineage for all writers. Searching a prepared prefix is useful
 even if another writer has already advanced the durable head. -/
 private def observeStream (snapshot : DB.PageMap.Snapshot) (target : Plugin.IndexTarget)
@@ -924,7 +910,7 @@ private def observeStream (snapshot : DB.PageMap.Snapshot) (target : Plugin.Inde
   let mut unpublished : Std.HashMap Occurrence StreamPost := {}
   let mut unindexed : Std.HashMap Occurrence StreamPost := {}
   repeat
-    let current ← samplePublishedMetadata (DB.PageMap.pin snapshot.directory)
+    let current ← DB.PageMap.pin snapshot.directory
     let submitted ← posts.get
     for post in submitted.extract cursor submitted.size do
       if post.database != snapshot.head.identity then continue
@@ -948,11 +934,11 @@ private def observeStream (snapshot : DB.PageMap.Snapshot) (target : Plugin.Inde
       for observer in live do observer.set writes
     if !unindexed.isEmpty then
       let checkpoint ← Warm.checkpointPath target current
-      if let some saved ← (try some <$> (Plugin.readBoundedJson checkpoint 65536 : IO Warm.Checkpoint)
+      if let some saved ← (try some <$> Warm.readCheckpoint checkpoint
           catch _ => pure none) then
         if let some history ← DB.PageMap.HistoryReader.make? current saved.source then
           let source := history.snapshot
-          let operations ← samplePublishedMetadata do
+          let operations ← do
             if (← Warm.required target source) || (← Build.required source .database) then pure none
             else ObservedOperationCache.openAt? source .database
           if let some operations := operations then

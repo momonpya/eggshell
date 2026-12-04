@@ -83,6 +83,11 @@ def checkpointPath (target : Plugin.IndexTarget) (snapshot : DB.PageMap.Snapshot
     Plugin.focusWindowContract, VectorMatrix.implementation, planningContract]).compress.toUTF8
   return (← DB.Sidecar.locate snapshot target.storage).indexes / "warm" / key
 
+def readCheckpoint (path : System.FilePath) : IO Checkpoint := do
+  let bytes ← FileSystem.boundedPublishedBytes path 65536
+  let some text := String.fromUTF8? bytes | throw (IO.userError "invalid warm checkpoint encoding")
+  IO.ofExcept (Json.parse text >>= fromJson?)
+
 def lexicalOnly (command : List String) : Bool :=
   match command with
   | _ :: "search-provider" :: args =>
@@ -103,7 +108,7 @@ def required (target : Plugin.IndexTarget) (snapshot : DB.PageMap.Snapshot) : IO
   try
     let some focus ← FocusDirectory.openAt? snapshot target.storage | return true
     unless focus.changed.isEmpty do return true
-    let previous ← (Plugin.readBoundedJson (← checkpointPath target snapshot) 65536 : IO Checkpoint)
+    let previous ← readCheckpoint (← checkpointPath target snapshot)
     let current ← checkpoint target snapshot
     unless previous.sameSources current && previous.retainsProjection current do return true
     unless ← SourceDelta.sameSources snapshot previous.source do return true
@@ -123,7 +128,7 @@ def mark (target : Plugin.IndexTarget) (snapshot : DB.PageMap.Snapshot) : IO Uni
   let value ← checkpoint target snapshot
   unless value.candidates == 0 || value.projection.isSome do
     throw (IO.userError "cannot mark unprepared projections")
-  let previous ← try some <$> (Plugin.readBoundedJson path 65536 : IO Checkpoint) catch _ => pure none
+  let previous ← try some <$> readCheckpoint path catch _ => pure none
   if previous.any (fun old => (old.source == value.source && old.sameSources value && old.retainsProjection value) ||
       (old.sameContract value && old.source.revision > value.source.revision)) then return
   FileSystem.atomicExistingBytes path (toJson value).compress.toUTF8
@@ -237,7 +242,7 @@ projection incarnation. A discontinuous journal always selects full planning. -/
 def plan (snapshot : DB.PageMap.Snapshot) (target : Plugin.IndexTarget)
     (verify : Bool) (repair : Bool) : IO Plan := do
   let current ← checkpoint target snapshot
-  let previous ← try some <$> (Plugin.readBoundedJson (← checkpointPath target snapshot) 65536 : IO Checkpoint)
+  let previous ← try some <$> readCheckpoint (← checkpointPath target snapshot)
     catch _ => pure none
   if !verify && !repair then
     if let some previous := previous then

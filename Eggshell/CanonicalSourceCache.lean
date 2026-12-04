@@ -58,7 +58,7 @@ def decode [FromJson α] [ToJson α] (bytes : ByteArray) : IO α := do
 def manifest? (path : System.FilePath) : IO (Option Manifest) := do
   let file := path / "manifest.json"
   if !(← file.pathExists) then return none
-  some <$> (FileSystem.boundedBytes file 131072 >>= decode)
+  some <$> (FileSystem.boundedPublishedBytes file 131072 >>= decode)
 
 structure Ready where
   metadata : Manifest

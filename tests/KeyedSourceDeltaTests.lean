@@ -22,6 +22,54 @@ private def publish (source : Snapshot) (name : String) (removed : List Nat := [
     return owner
   return (← PageMap.pin source.directory,owner)
 
+private def checkPublishedHead (directory : System.FilePath) : IO Unit := do
+  let db ← PageMap.create (directory / "replaced-head.egg") "atomic head read fixture"
+  let path := db.directory / "head"
+  let original ← FileSystem.boundedBytes path 16384
+  let opens ← IO.mkRef (0 : Nat)
+  let openFile := do
+    opens.modify (·+1)
+    FileSystem.openRead path.toString
+  let actual ← FileSystem.boundedPublishedReadUsing openFile 16384 fun handle offset count => do
+    let first ← opens.get
+    if first == 1 then
+      IO.sleep 5
+      discard <| publish db "published during the read"
+    let bytes ← FileSystem.readPage handle offset count
+    if first == 1 then
+      check (bytes == original) "head replacement changed the read from the old descriptor"
+    return bytes
+  let snapshot ← PageMap.pin db.directory
+  check ((← opens.get) == 2 && snapshot.head.revision == 1 &&
+    actual == (toJson snapshot.head).compress.toUTF8) "a changed head did not reopen the current publication"
+
+  opens.set 0
+  let pages ← IO.mkRef (0 : Nat)
+  let failed ← try
+    discard <| FileSystem.boundedPublishedReadUsing openFile 16384 fun _ _ _ => do
+      pages.modify (·+1)
+      return ByteArray.empty
+    pure false
+  catch error => pure (error.toString.contains "truncated storage object")
+  check (failed && (← opens.get) == 1 && (← pages.get) == 1)
+    "a short storage page triggered a publication retry"
+
+  let churning := directory / "churning-checkpoint"
+  FileSystem.atomicBytes churning "a".toUTF8
+  opens.set 0
+  let failed ← try
+    discard <| FileSystem.boundedPublishedReadUsing (do
+      opens.modify (·+1)
+      FileSystem.openRead churning.toString) 1 fun handle offset count => do
+      let attempt ← opens.get
+      IO.sleep 5
+      FileSystem.atomicExistingBytes churning (if attempt % 2 == 0 then "a" else "b").toUTF8
+      FileSystem.readPage handle offset count
+    pure false
+  catch error => pure (error.toString.contains "storage object mutated during read")
+  check (failed && (← opens.get) == 3) "publication retry was not bounded by three attempts"
+  IO.println "publication metadata passed: exact new head after replacement, short-read rejection, three attempts under continuous replacement"
+
 private def vector : String := "000000000000f03f0000000000000000"
 
 private theorem demandSharesPrefix (total count lanes : Nat) :
@@ -97,6 +145,7 @@ def main (args : List String) : IO Unit := do
   let directory : System.FilePath := .mk directory
   check (!(← directory.pathExists)) "fixture must be new"
   IO.FS.createDirAll directory
+  checkPublishedHead directory
   let empty ← PageMap.create (directory / "source.egg") "keyed publication delta fixture"
   let (first,kept) ← publish empty "kept"
   let (base,removed) ← publish first "removed"
