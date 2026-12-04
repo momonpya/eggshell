@@ -12,6 +12,8 @@
 
 LLVMの回答は12組中1組（1周目・題材1・反復1）を測定した。同じ保存snapshotから候補4/4件、固定した開発対照2/4件の原文を実際の回答に配送した。gpt-5.6-luna/xhighの入力と出力は候補1,584,467、記憶なし4,895,151、開発対照856,481トークン。候補は記憶なし比67.6%減、開発対照比85.0%増。候補の回答は対照より具体的な根拠を示したが、ビルド不足で再現実行は未確認。候補のツール出力23件と回答の保存・索引準備を確認した。対照は保存済みのまま、続くwarmがシナプス索引の照合エラーで止まった。この1組は採用条件を満たしていない。[条件・配送・使用量・盲検評価](https://github.com/momonpya/eggshell/blob/ab5d18fc/docs/candidates/published-observed-line-bindings/independent-original-r1-s1.json)
 
+対照の保存済みDBを複製し、日誌を分けて46.256秒で再生した。原典head不変、再生保留0、後続の通常warmと全索引の準備を確認した。これは失敗後の複製による回復であり、最初の通常warmの結果は失敗のまま記録する。題材2は題材1の回答を含む共通履歴から切り出し、候補の実フックが保存済み必要原文6/6件を11.374秒で配送した。履歴のみを複製した初回準備には230.203秒かかった。回答モデル投入前の計測で、題材2の総トークンは未測定。[回復と題材2の本文照合](https://github.com/momonpya/eggshell/blob/fd4b8993/docs/candidates/published-observed-line-bindings/independent-original-r1-s2-preflight.json)
+
 ### ローカル判断器で消費の辺を再採点した結果（2026-12-01）
 
 候補の実装、Leanの試験器、実際の配送本文をコミット [8023a881](https://github.com/momonpya/eggshell/tree/8023a88169b22121e9c2b6d236c0a6bb026fe8b6) に保存した。空のプロジェクトから作った同一のseedで、遮断と再開のどちらの計測記録が必要かを別々の新規チャットで尋ねた。関連する過去の操作を起点に含めると、実フックで消費の辺2本が候補に入った。日本語対応のLaya Multilingualによる関係の再採点は158・162 ms。モデルありとグラフだけの配送本文は2問ともバイト一致し、必要な番号と反対の操作の番号が両方とも届いた。必要な番号だけが届いたのは0/2。LLVMの回答品質と総トークン削減率は未測定。通常の配送への採用は見送った。[実験条件・保存とwarmの不具合・配送記録](https://github.com/momonpya/eggshell/blob/8023a88169b22121e9c2b6d236c0a6bb026fe8b6/docs/candidates/synapse-decision/README.md)
