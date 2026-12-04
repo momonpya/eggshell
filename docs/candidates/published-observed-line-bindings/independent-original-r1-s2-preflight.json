@@ -1,0 +1,100 @@
+{
+  "protocolSha256": "d2b19a8e400fb2a2ea67121a0f9ff4681b6d5b1a14aa42838a5be9f2abbc5870",
+  "stage2": {
+    "repetition": 1,
+    "round": 1,
+    "topic": 2,
+    "answerModelCalls": 0,
+    "commonHistory": {
+      "manifestSha256": "08b59bbeabdd0366bf6e62fe918ae8a22fa39a4af93e975c6df570ee22cf4ef4",
+      "headSha256": "931ba610167f2488f0ffec892f6fd7907bbe92b086a700202f8a78aecf572414",
+      "revision": 109
+    },
+    "candidate": {
+      "preflight": {
+        "answerModelCalls": 0,
+        "bodySha256": "557a251089356e15890103a856c5dc7935f34b5fae8c7728078762732a58b12e",
+        "bytes": 119734,
+        "coverage": {
+          "delivered": 6,
+          "eligible": 6,
+          "initiallyUnavailable": [
+            "dumpmachine-reports-toolchain-triple"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 11374,
+        "handoffChars": 120000,
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "rep": "1",
+        "runtimeSha256": "cd73370075267f2f60e30906221f9a2490505c24f09daddb34bf9d1f849dd1b6",
+        "semantic": "completed",
+        "sourceRoot": "27e66e12de23b8145257b6ce3af3f4ce3629091a4237c1796bfa0d4b5257e97c",
+        "topic": 2,
+        "warmRequests": 0,
+        "withinDeadline": true
+      },
+      "preparation": {
+        "elapsedMs": 230203,
+        "scope": "full-source",
+        "planReason": "no-usable-history",
+        "requested": 4048,
+        "batches": 127
+      },
+      "journal": {
+        "elapsedMs": 16,
+        "unchanged": true,
+        "debt": false,
+        "result": {
+          "ambiguousNativeUses": 0,
+          "complete": true,
+          "consumed": 0,
+          "pending": 0,
+          "turns": 0,
+          "unknown": 0,
+          "usage": 0
+        }
+      }
+    }
+  },
+  "developmentReferenceStage1Recovery": {
+    "qualification": "diagnostic recovery of a clone after the ordinary warm failed",
+    "initialFailure": "incomplete consumer retirement evidence",
+    "initialFailureApproximateSpanMs": 61769,
+    "headSha256": "8d595d71af714a769ee5a65843dfd95a302402c511a5a282460bd7bd61f0b88a",
+    "pinnedReplayerBudgetMs": 180000,
+    "replay": {
+      "revision": 132,
+      "elapsedMs": 46256,
+      "unchanged": true,
+      "debt": false,
+      "result": {
+        "ambiguousNativeUses": 37851,
+        "complete": true,
+        "consumed": 37873,
+        "pending": 0,
+        "turns": 1,
+        "unknown": 6,
+        "usage": 0
+      }
+    },
+    "ordinaryWarm": {
+      "elapsedMs": 16296,
+      "requested": 221,
+      "batches": 7
+    },
+    "doctor": {
+      "state": "warm",
+      "graphIndex": true,
+      "lexicalIndex": true,
+      "sourceRowIndex": true,
+      "focusIndex": true,
+      "missing": 0,
+      "invalid": 0
+    },
+    "headUnchanged": true
+  },
+  "scope": "model-free first hook and local derived-index recovery only; team gates and adoption remain open"
+}
