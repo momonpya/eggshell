@@ -57,7 +57,60 @@
           "usage": 0
         }
       }
-    }
+    },
+    "developmentReference": {
+      "preflight": {
+        "answerModelCalls": 0,
+        "bodySha256": "567bed33effe259c5659b1db5eca21ce41ec909f893b3040e553e4b876e40a3a",
+        "bytes": 119418,
+        "coverage": {
+          "delivered": 5,
+          "eligible": 6,
+          "initiallyUnavailable": [
+            "dumpmachine-reports-toolchain-triple"
+          ],
+          "missing": [
+            [
+              "tracked-input-language"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "elapsedMs": 10350,
+        "handoffChars": 120000,
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "rep": "1",
+        "runtimeSha256": "866cabf9300f23246adce20f57e27cc76f38992d0ca982cb5b75c46eefc7c11e",
+        "semantic": "completed",
+        "sourceRoot": "27e66e12de23b8145257b6ce3af3f4ce3629091a4237c1796bfa0d4b5257e97c",
+        "topic": 2,
+        "warmRequests": 0,
+        "withinDeadline": true
+      },
+      "preparation": {
+        "elapsedMs": 225102,
+        "scope": "full-source",
+        "planReason": "no-usable-history",
+        "requested": 4048,
+        "batches": 127
+      },
+      "journal": {
+        "elapsedMs": 14,
+        "unchanged": true,
+        "debt": false,
+        "result": {
+          "ambiguousNativeUses": 0,
+          "complete": true,
+          "consumed": 0,
+          "pending": 0,
+          "turns": 0,
+          "unknown": 0,
+          "usage": 0
+        }
+      }
+    },
+    "matchedInputHeads": true
   },
   "developmentReferenceStage1Recovery": {
     "qualification": "diagnostic recovery of a clone after the ordinary warm failed",
