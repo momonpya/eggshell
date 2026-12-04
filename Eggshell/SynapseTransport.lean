@@ -140,7 +140,7 @@ structure Plan where
   unlocatedFileOwners : Nat := 0
   observations : Array Observation := #[]
 
-def Plan.complete (plan : Plan) : Bool := plan.results.all (·.complete)
+def Plan.complete (plan : Plan) : Bool := plan.results.all (·.wholeComplete)
 
 def Plan.ranges (plan : Plan) : List (Value × List (Nat × Nat × Nat)) :=
   plan.owners.toList.map fun owner =>
@@ -221,7 +221,8 @@ theorem outputBindings_exact (database : String) (doc : Document) (wanted : Arra
 /-- Stored original rows are the only source of transport coordinates.
 Neither a graph hint nor its priority may invent a range or an owner. -/
 def build (prepared : Array Recommend.Prepared) (answers : Array (String × Nat))
-    (owners : Array Owner) (query : String) (deadline : Nat) (limits : Limits := {}) : IO Plan := do
+    (owners : Array Owner) (query : String) (deadline : Nat) (limits : Limits := {})
+    (preferDirect := false) : IO Plan := do
   let mut plan : Plan := {}
   let assessedUnixMs ← ObservationAge.now
   for source in prepared do
@@ -231,7 +232,15 @@ def build (prepared : Array Recommend.Prepared) (answers : Array (String × Nat)
         if key == Persistence.selectionKey owner.original.relation then some priority else none
       (Provenance.identities owner.original).flatMap fun occurrence =>
         priorities.map fun priority => (occurrence,priority)
-    plan := {plan with results := plan.results.push (← source.collect answers query deadline limits consumers)}
+    let result ← if preferDirect then do
+        let direct ← source.collect answers query deadline limits (directOnly := true)
+        if !direct.admitted.isEmpty || !direct.complete || !direct.available then pure direct
+        else do
+          let remaining := limits.after direct
+          let expanded ← source.collect answers query deadline remaining consumers
+          pure (expanded.afterProbe direct)
+      else source.collect answers query deadline limits consumers
+    plan := {plan with results := plan.results.push result}
   let offers := plan.results.flatMap (·.admitted)
   if offers.isEmpty then return plan
   let wanted := (offers.toList.filterMap (·.target.source?)).eraseDups.toArray

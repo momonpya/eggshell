@@ -74,6 +74,19 @@ private def scenario (root : System.FilePath) : IO Unit := do
   let plan ← Transport.build #[prepared] #[("answer", 7)] owners query ((← IO.monoMsNow)+3000)
   check (plan.complete && plan.owners.all (fun original => !original.located.isEmpty))
     "recommendations were not projected onto all original owner rows"
+  let direct ← Transport.build #[prepared] #[("answer", 7)] owners query ((← IO.monoMsNow)+3000)
+    (preferDirect := true)
+  let directOffers := direct.results.flatMap (·.admitted)
+  check (!direct.complete && direct.results.all (fun result => result.directOnly && result.complete) &&
+    directOffers.any (·.kind == "support") && directOffers.any (·.kind == "coquotation") &&
+    directOffers.any (·.kind == "omitted_then_read") && !directOffers.any (·.kind == "consumption"))
+    "the direct scope lost a checked witness, traversed consumers, or claimed full closure"
+  let originKey := Persistence.selectionKey (nativeOwner database "A" 11).original.relation
+  let fallback ← Transport.build #[prepared] #[(originKey,0)] owners "" ((← IO.monoMsNow)+3000)
+    {requests := 8} true
+  check (fallback.complete && fallback.results.all (fun result => result.requests ≤ 8) &&
+    (fallback.results.flatMap (·.admitted)).any (·.kind == "consumption"))
+    "an empty direct scope removed the consumption route or exceeded the lookup limit"
   let wrong := {d.source with subject := .file {file with fingerprint := String.ofList (List.replicate 64 'd')}}
   let some offer := Recommend.Offer.check? (.range wrong) 0 (usage "wrong-fingerprint" wrong .omittedThenRead)
       ⟨Index.contentKey (usage "wrong-fingerprint" wrong .omittedThenRead), rfl⟩ |
