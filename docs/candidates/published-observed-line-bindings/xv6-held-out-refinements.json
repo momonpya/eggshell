@@ -1,0 +1,791 @@
+{
+  "adopted": false,
+  "protocol": {
+    "sourceRepository": "https://github.com/k-mrm/xv6-aarch64",
+    "sourceCommit": "9ec33c510d1d14d5423ed711a1a7e1b744b94bfa",
+    "sourceTreeExportedWithoutVCS": true,
+    "runtimeCommit": "34accbb6ca310ea81c31f52a1a63f3e6edb4b395",
+    "runtimeSha256": "8d85aebac997f74c3c8128a0fac952082f78d1c095e43b21954758a8f27fb684",
+    "sameRuntimeBothArms": true,
+    "declaredCaptureSha256": "7e464bb1fe290c82cb1e6d023813a0640ac617e4d15972dd4d693660154580d9",
+    "declaredQuestionsAndRequirementsSha256": "005fe485a229f571b7c966fc9bb2e4964ee303b580cff623f93444c36b3f497d",
+    "frozenDatabaseAndQuestionsSha256": "9764e928eec3e00cffdabe999c773e35af69de01655b66e0ed664c842a215868",
+    "sourceRoot": "72b23e47fd214464d98019c3419433ab9367d13c8d7925437dd9a83e04a1ffd1",
+    "sameFrozenSourceAndPromptsVerified": true,
+    "contextBudgetCharacters": 120000,
+    "answerModelCalls": 0
+  },
+  "capturePlan": {
+    "sessions": [
+      {
+        "name": "cache trace",
+        "reads": [
+          {
+            "path": "kernel/bio.c",
+            "first": 1,
+            "last": 152
+          },
+          {
+            "path": "kernel/bio.c",
+            "first": 59,
+            "last": 89
+          },
+          {
+            "path": "kernel/bio.c",
+            "first": 114,
+            "last": 151
+          },
+          {
+            "path": "kernel/buf.h",
+            "first": 1,
+            "last": 45
+          },
+          {
+            "path": "kernel/sleeplock.c",
+            "first": 1,
+            "last": 120
+          },
+          {
+            "path": "kernel/virtio_disk.c",
+            "first": 1,
+            "last": 340
+          }
+        ]
+      },
+      {
+        "name": "persistent storage trace",
+        "reads": [
+          {
+            "path": "kernel/log.c",
+            "first": 1,
+            "last": 235
+          },
+          {
+            "path": "kernel/log.c",
+            "first": 65,
+            "last": 123
+          },
+          {
+            "path": "kernel/log.c",
+            "first": 170,
+            "last": 235
+          },
+          {
+            "path": "kernel/log.c",
+            "first": 127,
+            "last": 175
+          },
+          {
+            "path": "kernel/fs.c",
+            "first": 1,
+            "last": 1000
+          },
+          {
+            "path": "kernel/param.h",
+            "first": 1,
+            "last": 30
+          }
+        ]
+      },
+      {
+        "name": "file syscall trace",
+        "reads": [
+          {
+            "path": "kernel/file.c",
+            "first": 1,
+            "last": 181
+          },
+          {
+            "path": "kernel/file.c",
+            "first": 135,
+            "last": 181
+          },
+          {
+            "path": "kernel/sysfile.c",
+            "first": 1,
+            "last": 650
+          },
+          {
+            "path": "kernel/fs.c",
+            "first": 550,
+            "last": 700
+          },
+          {
+            "path": "kernel/pipe.c",
+            "first": 1,
+            "last": 300
+          }
+        ]
+      },
+      {
+        "name": "scheduler trace",
+        "reads": [
+          {
+            "path": "kernel/proc.c",
+            "first": 1,
+            "last": 800
+          },
+          {
+            "path": "kernel/proc.h",
+            "first": 1,
+            "last": 150
+          },
+          {
+            "path": "kernel/spinlock.c",
+            "first": 1,
+            "last": 150
+          },
+          {
+            "path": "kernel/trap.c",
+            "first": 1,
+            "last": 350
+          },
+          {
+            "path": "kernel/timer.c",
+            "first": 1,
+            "last": 200
+          }
+        ]
+      },
+      {
+        "name": "address-space trace",
+        "reads": [
+          {
+            "path": "kernel/vm.c",
+            "first": 1,
+            "last": 650
+          },
+          {
+            "path": "kernel/exec.c",
+            "first": 1,
+            "last": 300
+          },
+          {
+            "path": "kernel/kalloc.c",
+            "first": 1,
+            "last": 200
+          }
+        ]
+      },
+      {
+        "name": "console trace",
+        "reads": [
+          {
+            "path": "kernel/console.c",
+            "first": 1,
+            "last": 350
+          },
+          {
+            "path": "kernel/uart.c",
+            "first": 1,
+            "last": 350
+          },
+          {
+            "path": "kernel/printf.c",
+            "first": 1,
+            "last": 300
+          }
+        ]
+      }
+    ]
+  },
+  "questionRequirements": {
+    "questions": [
+      {
+        "prompt": "In this kernel's filesystem, which write makes a transaction durable, and how does restart distinguish data that must be replayed from stale log contents? Trace the ordering of data writes, the durable commit marker, and replay.",
+        "required": [
+          {
+            "name": "durable header write",
+            "path": "kernel/log.c",
+            "first": 103,
+            "last": 114
+          },
+          {
+            "name": "commit write ordering",
+            "path": "kernel/log.c",
+            "first": 194,
+            "last": 203
+          },
+          {
+            "name": "restart replay and clear",
+            "path": "kernel/log.c",
+            "first": 117,
+            "last": 123
+          },
+          {
+            "name": "replay writes to home blocks",
+            "path": "kernel/log.c",
+            "first": 73,
+            "last": 81
+          }
+        ]
+      },
+      {
+        "prompt": "When filesystem code records repeated changes to one disk block, how does the buffer remain available until the transaction finishes? Explain deduplication, which buffers are eligible for recycling, and when the hold is dropped.",
+        "required": [
+          {
+            "name": "duplicate block and first pin",
+            "path": "kernel/log.c",
+            "first": 225,
+            "last": 232
+          },
+          {
+            "name": "reference count pin and unpin",
+            "path": "kernel/bio.c",
+            "first": 139,
+            "last": 151
+          },
+          {
+            "name": "recycle requires zero references",
+            "path": "kernel/bio.c",
+            "first": 75,
+            "last": 85
+          },
+          {
+            "name": "write home and release log pin",
+            "path": "kernel/log.c",
+            "first": 73,
+            "last": 81
+          }
+        ]
+      },
+      {
+        "prompt": "How does an ordinary large inode write avoid consuming all journal space when other filesystem operations are in flight? Follow the individual write chunks into the journal admission and commit policy.",
+        "required": [
+          {
+            "name": "inode write chunk budget and transaction boundaries",
+            "path": "kernel/file.c",
+            "first": 149,
+            "last": 167
+          },
+          {
+            "name": "reservations for outstanding operations",
+            "path": "kernel/log.c",
+            "first": 127,
+            "last": 142
+          },
+          {
+            "name": "last outstanding operation commits",
+            "path": "kernel/log.c",
+            "first": 151,
+            "last": 173
+          },
+          {
+            "name": "transaction and log capacity constants",
+            "path": "kernel/param.h",
+            "first": 9,
+            "last": 10
+          }
+        ]
+      }
+    ]
+  },
+  "preparation": {
+    "observationCount": 28,
+    "elapsedMs": 24757,
+    "verifiedSourceRows": 4531,
+    "windowCount": 499,
+    "pendingOperationOwners": 0
+  },
+  "comparison": [
+    {
+      "topic": 1,
+      "baseline": {
+        "answerModelCalls": 0,
+        "bodySha256": "ef5d6486743bd2e79b90bdb224fb72287a0d769304960ada1b0b2ee74b81d2f8",
+        "bytes": 51527,
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 2187,
+        "handoffChars": 120000,
+        "promptSha256": "8bcc8f4f43b80ce755aa2f55c2612283c7a86999245a498b9e8609391563a82c",
+        "rep": "2",
+        "runtimeSha256": "8d85aebac997f74c3c8128a0fac952082f78d1c095e43b21954758a8f27fb684",
+        "semantic": "completed",
+        "sourceRoot": "72b23e47fd214464d98019c3419433ab9367d13c8d7925437dd9a83e04a1ffd1",
+        "topic": 1,
+        "warmRequests": 0,
+        "withinDeadline": true
+      },
+      "candidate": {
+        "answerModelCalls": 0,
+        "bodySha256": "4869715d4c96d57b0e3ef865417bf767052eed202cba4394c0cdc6e27773e839",
+        "bytes": 51890,
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 2189,
+        "handoffChars": 120000,
+        "promptSha256": "8bcc8f4f43b80ce755aa2f55c2612283c7a86999245a498b9e8609391563a82c",
+        "rep": "3",
+        "runtimeSha256": "8d85aebac997f74c3c8128a0fac952082f78d1c095e43b21954758a8f27fb684",
+        "semantic": "completed",
+        "sourceRoot": "72b23e47fd214464d98019c3419433ab9367d13c8d7925437dd9a83e04a1ffd1",
+        "topic": 1,
+        "warmRequests": 0,
+        "withinDeadline": true
+      },
+      "refinements": {
+        "checked": 2,
+        "fileScopes": 6,
+        "indexes": 1,
+        "namedFiles": null,
+        "offers": 2,
+        "owners": 2
+      }
+    },
+    {
+      "topic": 2,
+      "baseline": {
+        "answerModelCalls": 0,
+        "bodySha256": "ccc14fc9a6acf81cf54d93d86368813b7a5de6f0e7e9df798f624537cd84b2ff",
+        "bytes": 50541,
+        "coverage": {
+          "delivered": 3,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "duplicate block and first pin"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "elapsedMs": 2180,
+        "handoffChars": 120000,
+        "promptSha256": "68b9326ede9474c90e8e382ff6522ea628c242b658d050ee65dd00c7cce0dd86",
+        "rep": "4",
+        "runtimeSha256": "8d85aebac997f74c3c8128a0fac952082f78d1c095e43b21954758a8f27fb684",
+        "semantic": "completed",
+        "sourceRoot": "72b23e47fd214464d98019c3419433ab9367d13c8d7925437dd9a83e04a1ffd1",
+        "topic": 2,
+        "warmRequests": 0,
+        "withinDeadline": true
+      },
+      "candidate": {
+        "answerModelCalls": 0,
+        "bodySha256": "ccc14fc9a6acf81cf54d93d86368813b7a5de6f0e7e9df798f624537cd84b2ff",
+        "bytes": 50541,
+        "coverage": {
+          "delivered": 3,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "duplicate block and first pin"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "elapsedMs": 2176,
+        "handoffChars": 120000,
+        "promptSha256": "68b9326ede9474c90e8e382ff6522ea628c242b658d050ee65dd00c7cce0dd86",
+        "rep": "5",
+        "runtimeSha256": "8d85aebac997f74c3c8128a0fac952082f78d1c095e43b21954758a8f27fb684",
+        "semantic": "completed",
+        "sourceRoot": "72b23e47fd214464d98019c3419433ab9367d13c8d7925437dd9a83e04a1ffd1",
+        "topic": 2,
+        "warmRequests": 0,
+        "withinDeadline": true
+      },
+      "refinements": {
+        "checked": 1,
+        "fileScopes": 7,
+        "indexes": 1,
+        "namedFiles": null,
+        "offers": 1,
+        "owners": 1
+      }
+    },
+    {
+      "topic": 3,
+      "baseline": {
+        "answerModelCalls": 0,
+        "bodySha256": "156583c218726fdda3d404f7845ca4c62d295c1c7d3f51faf07370bd47731601",
+        "bytes": 43603,
+        "coverage": {
+          "delivered": 2,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "inode write chunk budget and transaction boundaries"
+            ],
+            [
+              "transaction and log capacity constants"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "elapsedMs": 2054,
+        "handoffChars": 120000,
+        "promptSha256": "79b0ad75228c7cece6adf4645d5ed633858341c8864dbb452b38e49bad94f3b9",
+        "rep": "6",
+        "runtimeSha256": "8d85aebac997f74c3c8128a0fac952082f78d1c095e43b21954758a8f27fb684",
+        "semantic": "completed",
+        "sourceRoot": "72b23e47fd214464d98019c3419433ab9367d13c8d7925437dd9a83e04a1ffd1",
+        "topic": 3,
+        "warmRequests": 0,
+        "withinDeadline": true
+      },
+      "candidate": {
+        "answerModelCalls": 0,
+        "bodySha256": "156583c218726fdda3d404f7845ca4c62d295c1c7d3f51faf07370bd47731601",
+        "bytes": 43603,
+        "coverage": {
+          "delivered": 2,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "inode write chunk budget and transaction boundaries"
+            ],
+            [
+              "transaction and log capacity constants"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "elapsedMs": 2069,
+        "handoffChars": 120000,
+        "promptSha256": "79b0ad75228c7cece6adf4645d5ed633858341c8864dbb452b38e49bad94f3b9",
+        "rep": "7",
+        "runtimeSha256": "8d85aebac997f74c3c8128a0fac952082f78d1c095e43b21954758a8f27fb684",
+        "semantic": "completed",
+        "sourceRoot": "72b23e47fd214464d98019c3419433ab9367d13c8d7925437dd9a83e04a1ffd1",
+        "topic": 3,
+        "warmRequests": 0,
+        "withinDeadline": true
+      },
+      "refinements": {
+        "checked": 2,
+        "fileScopes": 6,
+        "indexes": 1,
+        "namedFiles": null,
+        "offers": 2,
+        "owners": 2
+      }
+    }
+  ],
+  "sourceSelectionAudit": [
+    {
+      "admittedRefinements": {
+        "delivered": 4,
+        "eligible": 4,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "fit": [
+        {
+          "offered": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "retained": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "offered": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "retained": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        }
+      ],
+      "missing": [],
+      "topic": 1
+    },
+    {
+      "admittedRefinements": {
+        "delivered": 1,
+        "eligible": 4,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "duplicate block and first pin"
+          ],
+          [
+            "reference count pin and unpin"
+          ],
+          [
+            "write home and release log pin"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "fit": [
+        {
+          "offered": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "duplicate block and first pin"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "retained": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "duplicate block and first pin"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          }
+        },
+        {
+          "offered": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "duplicate block and first pin"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "retained": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "duplicate block and first pin"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          }
+        }
+      ],
+      "missing": [
+        {
+          "canonicalRows": 8,
+          "fileInFit": true,
+          "names": [
+            "duplicate block and first pin"
+          ],
+          "ownerCount": 2,
+          "publishedCoveringRefinements": [
+            [
+              "v15798504731030985519",
+              {
+                "occurrence": {
+                  "session": "persistent storage trace",
+                  "turn": "seed",
+                  "useId": "read-2"
+                },
+                "range": {
+                  "first": 170,
+                  "last": 235,
+                  "subject": {
+                    "file": {
+                      "file": {
+                        "bytes": 5722,
+                        "fingerprint": "e476146e13d11fe585a8a923152b5592dd18a5824609a92f1ec135f1c22e8f04",
+                        "relative": "kernel/log.c"
+                      }
+                    }
+                  }
+                },
+                "work": "v13802355938785429627"
+              }
+            ]
+          ],
+          "refinementWorkInFit": false
+        }
+      ],
+      "topic": 2
+    },
+    {
+      "admittedRefinements": {
+        "delivered": 2,
+        "eligible": 4,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "inode write chunk budget and transaction boundaries"
+          ],
+          [
+            "transaction and log capacity constants"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "fit": [
+        {
+          "offered": {
+            "delivered": 2,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "inode write chunk budget and transaction boundaries"
+              ],
+              [
+                "transaction and log capacity constants"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "retained": {
+            "delivered": 2,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "inode write chunk budget and transaction boundaries"
+              ],
+              [
+                "transaction and log capacity constants"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          }
+        },
+        {
+          "offered": {
+            "delivered": 2,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "inode write chunk budget and transaction boundaries"
+              ],
+              [
+                "transaction and log capacity constants"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "retained": {
+            "delivered": 2,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "inode write chunk budget and transaction boundaries"
+              ],
+              [
+                "transaction and log capacity constants"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          }
+        }
+      ],
+      "missing": [
+        {
+          "canonicalRows": 19,
+          "fileInFit": false,
+          "names": [
+            "inode write chunk budget and transaction boundaries"
+          ],
+          "ownerCount": 2,
+          "publishedCoveringRefinements": [
+            [
+              "v13202761058266393329",
+              {
+                "occurrence": {
+                  "session": "file syscall trace",
+                  "turn": "seed",
+                  "useId": "read-1"
+                },
+                "range": {
+                  "first": 135,
+                  "last": 181,
+                  "subject": {
+                    "file": {
+                      "file": {
+                        "bytes": 3611,
+                        "fingerprint": "b51700ea41465b6161e93b4c8067581cffc3cab904f1f765a8bbd34ff92ef075",
+                        "relative": "kernel/file.c"
+                      }
+                    }
+                  }
+                },
+                "work": "v16285002875904993193"
+              }
+            ]
+          ],
+          "refinementWorkInFit": false
+        },
+        {
+          "canonicalRows": 2,
+          "fileInFit": false,
+          "names": [
+            "transaction and log capacity constants"
+          ],
+          "ownerCount": 1,
+          "publishedCoveringRefinements": [],
+          "refinementWorkInFit": false
+        }
+      ],
+      "topic": 3
+    }
+  ],
+  "summary": {
+    "eligible": 12,
+    "baselineDelivered": 9,
+    "candidateDelivered": 9,
+    "maxHookMs": 2189
+  },
+  "scope": [
+    "One held-out project, one verified snapshot, controlled tool observation sequences, one first-hook probe per arm per question.",
+    "No second-round answering comparison, inclusive tokens, judgment of answer quality, or team load.",
+    "The held-out labels were used for verification after freezing, including diagnosis of the misses. Keep them out of subsequent selection design."
+  ]
+}

@@ -61,6 +61,120 @@ private def publish (snapshot : PageMap.Snapshot) (root : FilePath) (session : S
     if !added.isEmpty || provenanceChanged then writeChange writer ⟨added.reverse,[],false⟩
   return ← PageMap.pin snapshot.directory
 
+private structure SourceExcerpt where
+  path : String
+  first : Nat
+  last : Nat
+  deriving FromJson
+
+private structure CaptureSession where
+  name : String
+  reads : Array SourceExcerpt
+  deriving FromJson
+
+private structure SourceQuestion where
+  prompt : String
+  required : Array OriginalEvidence.Reference
+  deriving FromJson
+
+/-- Capture inputs and evaluation labels are two different files. Only the
+capture plan can enter the work graph. Each read executes against the local
+source tree and publishes its original tool result and source receipt. -/
+private def captureSources (workspace database plan : FilePath) : IO Unit := do
+  let json ← IO.ofExcept (Json.parse (← IO.FS.readFile plan))
+  let sessions ← IO.ofExcept (json.getObjValAs? (Array CaptureSession) "sessions")
+  assert (!sessions.isEmpty) "the capture plan contains no observations"
+  let source ← PageMap.create database (Persistence.valueToJson (.text "source delivery study")).compress
+  let mut current := source
+  let mut seen : Std.HashSet String := {}
+  for session in sessions do
+    assert (!session.name.isEmpty && !seen.contains session.name && !session.reads.isEmpty)
+      "empty or duplicate observation session"
+    seen := seen.insert session.name
+    let mut events := #[]
+    for (excerpt,index) in session.reads.zipIdx do
+      assert (safeRelative excerpt.path && excerpt.path.toList.all (fun c =>
+        c.isAlphanum || "/_.-".contains c) && 0 < excerpt.first && excerpt.first ≤ excerpt.last)
+        "invalid source excerpt"
+      let command := s!"nl -ba {excerpt.path} | sed -n '{excerpt.first},{excerpt.last}p'"
+      let evidence ← SourceEvidence.capture workspace (input "command" command) ((← IO.monoMsNow)+5000)
+      assert (evidence.record.valid && evidence.record.files.length == 1)
+        "original source fingerprint was not captured"
+      let event ← runTool workspace s!"read-{index}" "/bin/sh" #["-c",command] command
+      events := events.push {event with source := some evidence}
+    current ← publish current workspace session.name events.toList
+  IO.println (toJson current.head).compress
+
+private def freezeSources (workspace database questions output : FilePath) : IO Unit := do
+  let source ← PageMap.pin database
+  let json ← IO.ofExcept (Json.parse (← IO.FS.readFile questions))
+  let prompts ← IO.ofExcept (json.getObjValAs? (Array SourceQuestion) "questions")
+  assert (prompts.size == 3 && prompts.all (fun question => !question.prompt.isEmpty && !question.required.isEmpty))
+    "expected three declared source questions"
+  let (documents,rows) ← OriginalEvidence.loadEvidence source
+  let mut topics := #[]
+  let directory := database.parent.get! / "questions"
+  IO.FS.createDir directory
+  for (question,index) in prompts.zipIdx do
+    let resolved ← OriginalEvidence.resolve workspace source.head.identity documents rows question.required
+    let frozen ← IO.ofExcept (RequiredDelivery.freeze resolved.requirements (resolved.reads.map (·.source)))
+    assert (frozen.initiallyUnavailable.isEmpty && frozen.units.size == question.required.size)
+      "some predeclared evidence lacks an independently verified original"
+    topics := topics.push (Json.mkObj [("topic",toJson (index+1)),("items",toJson frozen),
+      ("bindings",toJson resolved.bindings)])
+    IO.FS.writeFile (directory / s!"{index+1}.txt") question.prompt
+  assert ((← PageMap.pin database).head == source.head) "the evidence oracle altered the source DB"
+  IO.FS.writeFile output (Json.mkObj [
+    ("audit",Json.mkObj [("accepted",toJson true),("head",toJson source.head),("topics",toJson topics)]),
+    ("followupPromptSha256",toJson (prompts.map fun question => Sha256.hex question.prompt.toUTF8))]).compress
+
+private def auditSourceStudy (root : FilePath) : IO Json := do
+  let read := fun name => do
+    IO.ofExcept (Json.parse (← IO.FS.readFile (root / name)))
+  let source ← PageMap.pin (root / "trial/work.egg")
+  let some canonical ← CanonicalSource.Cache.pin? source .database |
+    throw (IO.userError "missing prepared original source")
+  let frozen := (← read "frozen.json").getObjValD "audit"
+  assert (frozen.getObjValD "head" == toJson source.head) "source differs from the frozen delivery study"
+  let topics ← IO.ofExcept (frozen.getObjValAs? (Array Json) "topics")
+  let mut results := #[]
+  for (entry,index) in topics.zipIdx do
+    let topic := index+1
+    let targets ← IO.ofExcept (entry.getObjValAs? RequiredDelivery.Frozen "items")
+    let actual ← IO.ofExcept ((← read s!"hook-{topic}-1.json").getObjValAs? RequiredDelivery.Result "coverage")
+    let active ← read s!"offers-{topic}.json"
+    let admitted ← IO.ofExcept (active.getObjValAs? (Array Range) "ranges")
+    let chosen ← read s!"selection-{topic}-1.json"
+    let chosenFiles ← IO.ofExcept (chosen.getObjValAs? (Array File) "files")
+    let chosenOriginals ← IO.ofExcept (chosen.getObjValAs? (Array (Option Original)) "originals")
+    let measure := fun ranges => toJson (RequiredDelivery.assess targets ranges)
+    let mut arms := #[]
+    for arm in [0,1] do
+      let fit ← if arm == 1 then pure chosen else read s!"selection-{topic}-0.json"
+      let (offered,retained) ← IO.ofExcept (ObservedSelectionScores.retainedFootprints fit)
+      arms := arms.push (Json.mkObj [("offered",measure offered),("retained",measure retained)])
+    let mut missing := #[]
+    for unit in targets.units do
+      unless actual.missing.contains unit.names do continue
+      let expected := unit.alternatives.filter (·.file?.isSome)
+      let registry ← canonical.registryFor expected
+      let mut seen : Std.HashSet (File × String) := {}
+      for row in registry.unorderedRows do
+        for origin in row.origins do seen := seen.insert (row.key.file,origin.binding.owner)
+      let mut pointers := #[]
+      for (file,owner) in seen do
+        for pointer in ← ObservedReadRefinement.lookup canonical.blocks file owner do
+          if expected.any (pointer.range.contains ·) then pointers := pointers.push (owner,pointer)
+      let visibleFile := expected.any (fun range => range.file?.any chosenFiles.contains)
+      let visibleWork := pointers.any (fun (_,pointer) =>
+        chosenOriginals.any (fun original => original.any (·.work == pointer.work)))
+      missing := missing.push (Json.mkObj [("names",toJson unit.names),("canonicalRows",toJson registry.atoms.size),
+        ("ownerCount",toJson seen.size),("fileInFit",toJson visibleFile),
+        ("refinementWorkInFit",toJson visibleWork),("publishedCoveringRefinements",toJson pointers)])
+    results := results.push (Json.mkObj [("topic",toJson topic),("admittedRefinements",measure admitted),
+      ("fit",toJson arms),("missing",toJson missing)])
+  return toJson results
+
 private def render (part : Part) : String :=
   let fragment : Plugin.DeliveryFragment := {
     first := part.binding.first, original := part.payload}
@@ -848,6 +962,13 @@ private def contrastArchive (source : PageMap.Snapshot) (questions manifest : Fi
     ("comparableAxes",toJson catalogue.comparableAxes),("contrasts",toJson pairs.size),("cases",toJson results)]
 
 def main (args : List String) : IO Unit := do
+  if let ["capture-source-study",workspace,database,plan] := args then
+    return ← captureSources (.mk workspace) (.mk database) (.mk plan)
+  if let ["freeze-source-study",workspace,database,questions,output] := args then
+    return ← freezeSources (.mk workspace) (.mk database) (.mk questions) (.mk output)
+  if let ["audit-source-study",root] := args then
+    IO.println (← auditSourceStudy (.mk root)).compress
+    return
   if let ["observed-read-refinement-fixture",path] := args then
     IO.println (← refinementScenario (.mk path)).compress
     return
