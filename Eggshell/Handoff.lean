@@ -8213,21 +8213,29 @@ theorem sourceSubworks_exact (all : List AllEdge) (outcomes : List OutcomeEdge) 
     sourceSubworks all = ({all, outcomes} : WorkGraph).subworks :=
   HashDistinct.reference _
 
-/-- Add source references for admitted observations without adding a completed
-    operation or replacing an existing source use. -/
+/-- Record the provenance of admitted original evidence. The source may be
+an immutable file extent or a literal range in a tool outcome. -/
+def withAdvisoryProvenance (handoff : Handoff) (sources : List (String × List SourceEvidence.Record)) :
+    {next : Handoff // next.completed = handoff.completed ∧ next.blocksCurrent = handoff.blocksCurrent} := Id.run do
+  let mut records := handoff.sourceRecords
+  let mut uses := handoff.sourceUses
+  for (owner,source) in sources do
+    let provenance := if source.isEmpty then [SourceEvidence.unverified] else source
+    records := (records ++ provenance).eraseDups
+    let refs := sourceReferences records provenance
+    if !uses.any (fun use => use.owner == owner && use.references == refs) then
+      uses := uses ++ [{owner,references := refs,completed := false}]
+  return ⟨{handoff with sourceRecords := records,sourceUses := uses},rfl,rfl⟩
+
+/-- File rows must resolve to admitted owners before their provenance is
+attached to the packet. -/
 def withObservedAdvisorySources (handoff : Handoff) (owners : Synapses.ObservedBlocks.Owners)
     (identities : List (String × String)) : Option {next : Handoff //
       next.completed = handoff.completed ∧ next.blocksCurrent = handoff.blocksCurrent} := do
-  let mut records := handoff.sourceRecords
-  let mut uses := handoff.sourceUses
-  for key in hashDistinct identities do
+  let sources ← (hashDistinct identities).mapM fun key => do
     let owner ← owners[key]?
-    let provenance := if owner.provenance.isEmpty then [SourceEvidence.unverified] else owner.provenance
-    records := (records ++ provenance).eraseDups
-    let refs := sourceReferences records provenance
-    if !uses.any (fun use => use.owner == key.2 && use.references == refs) then
-      uses := uses ++ [{owner := key.2,references := refs,completed := false}]
-  return ⟨{handoff with sourceRecords := records,sourceUses := uses},rfl,rfl⟩
+    return (key.2,owner.provenance)
+  return withAdvisoryProvenance handoff sources
 
 /-- Append a verified advisory part only when the existing packet, its source
 status envelopes and the complete new part fit. Native control remains with
@@ -8274,6 +8282,57 @@ theorem original_advisory_no_control (owners : Synapses.ObservedBlocks.Owners)
   cases originalAdvisoryDelivery owners rows delivered chars bytes with
   | none => rfl
   | some delivery => exact delivery.property
+
+def linkedOriginalPart (found : Synapses.Transport.LinkedEvidence) : DeliveryPart :=
+  let item := found.2
+  let original := item.fragment
+  let owner := relationKey item.owner.original.relation
+  let fragment : DeliveryFragment := {
+    first := original.binding.first, original := original.payload
+    path := original.address.map (·.path)}
+  let context : ContextDelivery := {
+    owner, outcome := relationKey item.owner.original.outcome, sourceChars := original.raw.length
+    cues := [(original.binding.first,original.binding.limit)], fragments := [fragment]
+    compactCaptions := true
+    leading := "\nWORK GRAPH " ++ owner ++ "\n  GROUNDED OUTCOME\n", trailing := "\n  TRACE\n"}
+  {text := context.render,keys := context.keys,context := some context}
+
+/-- Directly witnessed input evidence competes for the packet allowance
+before unrelated graph observations consume it. The final packet is still
+checked with the ordinary source status reserve and receipt reconciliation. -/
+def linkedOriginalDelivery (evidence : Array Synapses.Transport.LinkedEvidence) (delivered : List String)
+    (render : Nat → Option Nat → Option Handoff) (chars bytes : Nat) : Option Handoff := do
+  let mut pieces : Array (Synapses.Transport.LinkedEvidence × DeliveryPart) := #[]
+  let mut keys := Std.HashSet.ofList delivered
+  let mut owners : Std.HashSet String := {}
+  let mut spent := (0,0)
+  for witness in evidence do
+    let part := linkedOriginalPart witness
+    if part.keys.all keys.contains then continue
+    let nextOwners := owners.insert witness.1.owner
+    let reserve := ownerStatusReserve nextOwners.toList
+    let next := (spent.1+part.text.length+1,spent.2+part.text.utf8ByteSize+1)
+    unless next.1+reserve.1 < chars && next.2+reserve.2 < bytes do continue
+    pieces := pieces.push (witness,part)
+    keys := part.keys.foldl (fun known key => known.insert key) keys
+    spent := next
+    owners := nextOwners
+  guard (!pieces.isEmpty)
+  let reserve := ownerStatusReserve owners.toList
+  let base ← render (chars-spent.1-reserve.1) (some (bytes-spent.2-reserve.2))
+  guard (!base.carriesControl)
+  let packet ← base.packet
+  let present := Std.HashSet.ofList (packet.parts.flatMap (·.keys))
+  let novel := pieces.filter (fun (_,part) => !part.keys.all present.contains)
+  guard (!novel.isEmpty)
+  let sources := novel.toList.map fun (witness,_) => (witness.1.owner,witness.2.owner.provenance)
+  let current := {packet with parts := packet.parts ++ novel.toList.map Prod.snd}
+  let joined := withAdvisoryProvenance {base with packet := some current,text := current.render} sources
+  let fullReserve := ownerStatusReserve (joined.val.sourceUses.map (·.owner)) joined.val.ownerStatusFormat
+  guard (joined.val.text.length+fullReserve.1 ≤ chars && joined.val.text.utf8ByteSize+fullReserve.2 ≤ bytes)
+  let result ← joined.val.reconcileDelivery delivered chars bytes
+  guard (!result.handoff.carriesControl)
+  return result.handoff
 
 def DeliveryPacket.observedFragments (packet : DeliveryPacket) : Array Synapses.ObservedBlocks.Fragment :=
   packet.parts.toArray.flatMap fun part => match part.context with
@@ -10164,6 +10223,36 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       requireQueryPosting render c (b.getD (c*4)) (!advisoryOnly) (renderWith fastControlProbe) recentOptions
       reserveDirect natives
     return primary <|> render c b
+  let linkedStudy := recommendation && evidence.isNone && !enforce &&
+    (← IO.getEnv "EGGSHELL_STUDY_PINNED_PRODUCERS") == some "1"
+  let linked ← if linkedStudy then do
+    let start ← IO.monoMsNow
+    let deadline := Deadline.synaptic start (source.hookDeadline.getD (start+30000))
+    let priorities := Std.HashMap.ofList nominationRanking.zipIdx
+    let anchors := synapticOwners.filterMap (fun owner => do
+      guard (!advisoryExcluded.contains owner.original.relation)
+      let rank ← priorities[owner.original.relation]?
+      return (owner,rank))
+    let anchors := anchors.qsort (fun a b => a.2 < b.2)
+    let linked ← try
+      source.synaptic.foldlM (fun found db => do
+        let identity := db.source.head.identity
+        let admitted := allowed.fold (fun names (project,key) =>
+          if project == identity then names.insert key else names) ({} : Std.HashSet String)
+        let accepted := acceptedAdvisoryFrontier referenceQuery identity delivered
+        return found ++ (← Synapses.Transport.linkedOriginals db anchors admitted accepted deadline)) #[]
+      catch error =>
+        Receipt.observe source.receipt "linked-original-error" (toJson error.toString)
+        pure #[]
+    Receipt.observe source.receipt "linked-originals" (Json.mkObj [
+      ("anchors",toJson anchors.size),("origins",toJson (linked.map (·.2.fragment.binding)))])
+    pure linked
+    else pure #[]
+  let ordinary := fun c (b : Option Nat) => do
+    if !linked.isEmpty then
+      if let some found := linkedOriginalDelivery linked delivered render c (b.getD (c*4)) then
+        return some found
+    ordinary c b
   let withAliases := fun (_ : Unit) => do
     let owners := Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded
     let rows ← Synapses.ConsumerAliasRows.collect source.synaptic synaptic owners
@@ -10980,8 +11069,10 @@ def automaticHandoff (selection : Config.Selection) (current : String)
   let request ← if cacheable && writable.isSome then do
     try
       let engine ← FileSystem.readVersion (← FileSystem.openRead (← IO.appPath).toString)
+      let linked := (← IO.getEnv "EGGSHELL_STUDY_PINNED_PRODUCERS") == some "1"
       pure (some (demandRequest engine selection current deliveredGraphs enforce evidenceText
-        staged stagedVisible enableLocalUnion sourceContext.isSome meaningQuery ++ "\nsynaptic-input=" ++ synapticIdentity))
+        staged stagedVisible enableLocalUnion sourceContext.isSome meaningQuery ++
+        "\nsynaptic-input=" ++ synapticIdentity ++ "\nlinked-producers=" ++ toString linked))
     catch _ => pure none
     else pure none
   let lookup := fun (nominations : Option (List Nat)) => do

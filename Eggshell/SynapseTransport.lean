@@ -23,6 +23,91 @@ def Owner.document (owner : Owner) : Except String Document := do
     occurrences := Provenance.identities owner.original
     files := ← fileMap (owner.provenance.toArray.map toJson) }
 
+structure LinkedOriginal (doc : Document) where
+  owner : Owner
+  anchor : Occurrence
+  evidence : String
+  fragment : ObservationContext.Fragment doc
+  sameDocument : owner.document = .ok doc
+
+theorem LinkedOriginal.literal_original (found : LinkedOriginal doc) :
+    doc.source = some found.fragment.raw ∧
+      found.fragment.payload = String.ofList
+        ((found.fragment.raw.toList.drop found.fragment.binding.first).take
+          (found.fragment.binding.limit-found.fragment.binding.first)) :=
+  ObservationContext.fragment_is_original found.fragment
+
+abbrev LinkedEvidence := (doc : Document) × LinkedOriginal doc
+
+/-- Retain a literal whose original producer is unique for this input slot
+among the fully checked postings of the consumer. -/
+def uniqueProducerEdges (consumer : Occurrence) (checked : Array (Index.CheckedFact (.consumer consumer))) :
+    Array (String × Consumption) := Id.run do
+  let mut owners : Std.HashMap (DataFormat × Nat × Nat) (Option Occurrence) := {}
+  let mut exact := #[]
+  for entry in checked do
+    let .consumed edge := entry.fact | continue
+    if edge.consumer != consumer then continue
+    let input := (edge.inputFormat,edge.inputFirst,edge.inputLimit)
+    let next := match owners[input]? with
+      | none => some edge.producer
+      | some old => old.filter (· == edge.producer)
+    owners := owners.insert input next
+    if edge.kind == .value || edge.kind == .pathLine then exact := exact.push (entry.identity,edge)
+  return exact.filter fun (_,edge) =>
+    owners[(edge.inputFormat,edge.inputFirst,edge.inputLimit)]?.any (· == some edge.producer)
+
+/-- Traverse one observed input edge from a nominated native Work. The
+producer's original is checked in its own pinned project. No Match is made. -/
+def linkedOriginals (prepared : Recommend.Prepared) (anchors : Array (Owner × Nat))
+    (alreadyAdmitted : Std.HashSet String) (previousFrontier : Option Nat)
+    (deadline : Nat) : IO (Array LinkedEvidence) := do
+  let some graph := prepared.shared | return #[]
+  let source := prepared.source
+  let state ← Provenance.state source
+  let reader ← NodeReader.new source
+  let mut checked : Std.HashSet Occurrence := {}
+  let mut seen : Std.HashSet String := {}
+  let mut spent := 0
+  let mut results := #[]
+  for (anchor,_) in anchors do
+    if (← IO.monoMsNow) ≥ deadline then break
+    if anchor.database != source.head.identity then continue
+    for consumer in Provenance.identities anchor.original do
+      if (← IO.monoMsNow) ≥ deadline then break
+      if checked.contains consumer then continue
+      checked := checked.insert consumer
+      let some consumerTime ← Provenance.checkedAt? source state consumer | continue
+      let found ← graph.lookup (.consumer consumer) 256 deadline (some (1024*1024))
+      if !found.complete then continue
+      for (identity,edge) in uniqueProducerEdges consumer found.checked do
+        if (← IO.monoMsNow) ≥ deadline then break
+        if seen.contains identity then continue
+        seen := seen.insert identity
+        let some producerTime ← Provenance.checkedAt? source state edge.producer | continue
+        if producerTime.origin.group != consumerTime.origin.group ||
+            producerTime.origin.finished != edge.producerFinish ||
+            consumerTime.origin.started != edge.consumerStart then continue
+        let id := producerTime.origin.owner
+        let some member ← source.get (key "member" id) | continue
+        let ordinal ← IO.ofExcept (payloadSize (some member))
+        if previousFrontier.any (ordinal < ·) then continue
+        let location ← reader.locateOutcome id
+        let size ← IO.ofExcept (payloadSize (← source.get (key "body" location.header.outcome)))
+        if spent+size > 16*1024*1024 then continue
+        spent := spent+size
+        let original ← reader.outcome location
+        let ownerKey := Persistence.selectionKey original.relation
+        if alreadyAdmitted.contains ownerKey then continue
+        let provenance ← reader.sources id
+        let owner : Owner := ⟨source.head.identity,original,provenance⟩
+        match same : owner.document with
+        | .error _ => continue
+        | .ok doc =>
+          let some fragment := ObservationContext.locate? source.head.identity doc edge | continue
+          results := results.push ⟨doc,⟨owner,consumer,identity,fragment,same⟩⟩
+  return results
+
 structure OutputRange where
   priority : Nat
   first : Nat

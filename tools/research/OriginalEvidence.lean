@@ -177,6 +177,7 @@ def displayedOriginals (workspace : System.FilePath) (database : String) (docs :
   let mut images : Std.HashMap File Image := {}
   let mut result : DisplayedOriginals := {}
   for item in bindings do
+    if (item.getObjVal? "file").isOk == false then continue
     let name ← IO.ofExcept (item.getObjValAs? String "name")
     let file ← IO.ofExcept (item.getObjValAs? File "file")
     let first ← IO.ofExcept (item.getObjValAs? Nat "referenceFirst")

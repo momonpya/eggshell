@@ -175,6 +175,117 @@ private def auditSourceStudy (root : FilePath) : IO Json := do
       ("fit",toJson arms),("missing",toJson missing)])
   return toJson results
 
+private def linkedProducerFixture (root workspace : FilePath) : IO Json := do
+  assert (!(← root.pathExists) && workspace.isAbsolute) "expected a new linked-producer trial"
+  IO.FS.createDirAll root
+  IO.FS.createDirAll (workspace / "fixtures")
+  IO.FS.writeFile (workspace / "fixtures/continuity.txt")
+    "DRAIN_EVIDENCE: the old queue must stay mapped until drain latch N73 is observed.\n"
+  let source ← PageMap.create (root / "work.egg")
+    (Persistence.valueToJson (.text "literal producer evidence")).compress
+  let jsonCall := fun name identifier (arguments response : Json) =>
+    ({name,useId := identifier,input := arguments.compress,response := response.compress} : Plugin.ToolEvent)
+  let checkResult := fun subject value =>
+    Json.mkObj [("review",toJson subject),("outcome",toJson value)]
+  let file ← runTool workspace "record-location" "rg" #["-n","--no-heading","DRAIN_EVIDENCE","fixtures"]
+    "rg -n --no-heading DRAIN_EVIDENCE fixtures"
+  let reviewFile : Plugin.ToolEvent := {
+    name := "shell", useId := "inspect-queue-transition"
+    input := (input "command" "inspect-queue-transition fixtures/continuity.txt:1").compress
+    response := (checkResult "queue continuity and safe handover review"
+      "The previous queue is retained through the validation window.").compress }
+  let receipt := "peak.Q718!registered"
+  let registered := jsonCall "mcp__catalog__registration" "catalog-record" Json.null (input "receipt" receipt)
+  let reviewReceipt := jsonCall "mcp__rollover__audit" "review-rollover" (input "registration" receipt)
+    (checkResult "midnight observability archive rollover audit" "The registered archive passed the rollover audit.")
+  let marker := "edge.V310!accepted"
+  let recorded := jsonCall "mcp__inventory__candidate" "observed-ref" Json.null (input "candidate" marker)
+  let verify := jsonCall "mcp__sandbox__isolation" "inspect-isolation" (input "inventory_entry" marker)
+    (checkResult "sandbox distinction and isolated build verification"
+      "The isolated environment matched the inventory entry.")
+  let cases := #[
+    ("recorded queue work", file, reviewFile, "DRAIN_EVIDENCE: the old queue",
+      "During the queue continuity and safe handover review, what was the original evidence about retaining the old queue?"),
+    ("recorded rollover work", registered, reviewReceipt, receipt,
+      "What original registration receipt was used in the midnight observability archive rollover audit?"),
+    ("recorded isolation work", recorded, verify, marker,
+      "Which observed inventory entry was checked in the sandbox distinction and isolated build verification?")]
+  let mut source := source
+  for (name,producer,consumer,_,_) in cases do
+    source ← publish source workspace name [producer,consumer]
+  let colliding := "same.REF!ambiguous"
+  let first := jsonCall "mcp__synthetic__one" "ambiguous-1" Json.null (input "first" colliding)
+  let second := jsonCall "mcp__synthetic__two" "ambiguous-2" Json.null (input "second" colliding)
+  let ambiguous := jsonCall "mcp__synthetic__use" "ambiguous-use" (input "ref" colliding) (input "result" "recorded")
+  source ← publish source workspace "ambiguous inputs" [first,second,ambiguous]
+  for i in [:18] do
+    let noise := jsonCall "mcp__daily__report" s!"other-report-{i}" (input "archive" s!"unrelated-{i}")
+      (checkResult "daily queue continuity, archive rollover and isolated build checks" s!"control entry {i}")
+    source ← publish source workspace s!"independent controls {i}" [noise]
+  let replay ← Journal.refresh source .database ((← IO.monoMsNow)+10000) 64
+  assert (replay.complete && replay.pending == 0)
+    ("observed consumption was not published: " ++ (toJson replay).compress)
+  let ready ← Recommend.prepare source
+  let reader ← NodeReader.new source
+  let readOwner := fun name (tool : Plugin.ToolEvent) => do
+    let value := (Plugin.compileOperationOutcomes (.text name) (.text "seed") tool).2
+    let some id ← findNode? source value | throw (IO.userError "missing recorded endpoint")
+    let original ← reader.outcome (← reader.locateOutcome id)
+    pure ({database := source.head.identity,original,provenance := []} : Transport.Owner)
+  let directory := root / "questions"
+  IO.FS.createDir directory
+  let mut topics := #[]
+  let mut prompts := #[]
+  let mut addressed := 0
+  for ((name,producer,consumer,literal,question),index) in cases.zipIdx do
+    let anchor ← readOwner name consumer
+    let owner ← readOwner name producer
+    let doc ← IO.ofExcept owner.document
+    let some raw := doc.source | throw (IO.userError "missing original output")
+    let [before,_] := raw.splitOn literal | throw (IO.userError "fixture literal is missing or ambiguous")
+    let first := before.length
+    let limit := first+literal.length
+    let occurrence : Occurrence := ⟨name,"seed",producer.useId⟩
+    let range := Range.original (ObservationContext.originalSubject doc.work raw) first limit
+    let witness : Read := {
+      occurrence,source := range,binding := ⟨source.head.identity,doc.owner,doc.work,first,limit⟩}
+    assert witness.valid "invalid fixture source interval"
+    let frozen ← IO.ofExcept (RequiredDelivery.freeze #[⟨literal,#[range]⟩] #[range])
+    let deadline := (← IO.monoMsNow)+8000
+    let linked ← Transport.linkedOriginals ready #[(anchor,0)] {} none deadline
+    assert (linked.any fun original => original.1.owner == doc.owner &&
+      original.2.fragment.occurrence == occurrence &&
+      original.2.fragment.binding.first ≤ first && limit ≤ original.2.fragment.binding.limit)
+      "no exact linked excerpt covered the frozen original"
+    addressed := addressed+linked.countP (fun original => original.2.fragment.address.isSome)
+    assert ((← Transport.linkedOriginals ready #[(anchor,0)] (Std.HashSet.ofArray #[doc.owner]) none deadline).isEmpty)
+      "an already admitted producer was offered again"
+    assert ((← Transport.linkedOriginals ready #[(anchor,0)] {} (some 10000) deadline).isEmpty)
+      "a previously accepted producer crossed the advisory frontier"
+    topics := topics.push (Json.mkObj [("topic",toJson (index+1)),("items",toJson frozen),
+      ("bindings",toJson #[Json.mkObj [("read",toJson witness)]])])
+    prompts := prompts.push (Sha256.hex question.toUTF8)
+    IO.FS.writeFile (directory / s!"{index+1}.txt") question
+  let rejected ← readOwner "ambiguous inputs" ambiguous
+  let some graph := ready.shared | throw (IO.userError "missing published consumption index")
+  let ambiguousOccurrence : Occurrence := ⟨"ambiguous inputs","seed",ambiguous.useId⟩
+  let ambiguousDeadline := (← IO.monoMsNow)+5000
+  let alternatives ← graph.lookup (.consumer ambiguousOccurrence) 256 ambiguousDeadline
+  let producers := alternatives.checked.foldl (fun (known : Std.HashSet Occurrence) fact =>
+    match fact.fact with
+    | .consumed edge => if edge.kind == .value then known.insert edge.producer else known
+    | _ => known) {}
+  assert (alternatives.complete && producers.size == 2) "the negative control has no two exact producers"
+  assert ((← Transport.linkedOriginals ready #[(rejected,0)] {} none ((← IO.monoMsNow)+5000)).isEmpty)
+    "competing original producers were treated as a unique dependency"
+  IO.FS.writeFile (root / "frozen.json") (Json.mkObj [
+    ("audit",Json.mkObj [("accepted",toJson true),("head",toJson source.head),("topics",toJson topics)]),
+    ("followupPromptSha256",toJson prompts)]).compress
+  assert ((← PageMap.pin source.directory).head == source.head) "linked lookup wrote to the original DB"
+  return Json.mkObj [("topics",toJson topics.size),("jsonAddresses",toJson addressed),
+    ("recordedConsumptions",toJson replay.consumed),("ambiguousSlotRejected",toJson true),
+    ("acceptedFrontierRespected",toJson true)]
+
 private def render (part : Part) : String :=
   let fragment : Plugin.DeliveryFragment := {
     first := part.binding.first, original := part.payload}
@@ -977,6 +1088,9 @@ private def contrastArchive (source : PageMap.Snapshot) (questions manifest : Fi
     ("comparableAxes",toJson catalogue.comparableAxes),("contrasts",toJson pairs.size),("cases",toJson results)]
 
 def main (args : List String) : IO Unit := do
+  if let ["linked-producer-fixture",root,workspace] := args then
+    IO.println (← linkedProducerFixture (.mk root) (.mk workspace)).compress
+    return
   if let ["capture-source-study",workspace,database,plan] := args then
     return ← captureSources (.mk workspace) (.mk database) (.mk plan)
   if let ["freeze-source-study",workspace,database,questions,output] := args then
