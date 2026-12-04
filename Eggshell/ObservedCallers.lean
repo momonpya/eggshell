@@ -5,10 +5,26 @@ public import Eggshell.ObservedReferences
 namespace Eggshell.Synapses.ObservedCallers
 open Lean DB CanonicalSource
 
+/-- Half-open character coordinates in the original Work/outcome search
+text. The file coordinate in a Region is a separate display address. -/
+structure SearchExtent where
+  first : Nat
+  limit : Nat
+  deriving BEq, Hashable, ToJson, FromJson
+
+def SearchExtent.overlaps (extent : SearchExtent) (slot : Nat) : Bool :=
+  extent.first < extent.limit && slot*384 < extent.limit && extent.first < slot*384+512
+
+theorem SearchExtent.checked_overlap (extent : SearchExtent) (slot : Nat)
+    (checked : extent.overlaps slot = true) :
+    extent.first < extent.limit ∧ slot*384 < extent.limit ∧ extent.first < slot*384+512 := by
+  simpa [SearchExtent.overlaps, Bool.and_eq_true, and_assoc] using checked
+
 structure Region where
   source : Range
   owner : String
   node : Nat
+  searchExtent : Option SearchExtent := none
   deriving BEq, Hashable, ToJson, FromJson
 
 def bucket (callee : String) : String := "observed-caller:" ++ Index.contentKey callee
@@ -19,7 +35,20 @@ def opensRegion (line : String) : Bool :=
 
 /-- Save original, bounded brace-delimited regions with at least two observed
 calls. A closing row can also start the alternative of an if/else. -/
-def prepareRun (node : Nat) (rows : Array ObservedFileRuns.Row) : Array (String × Region) := Id.run do
+def originalSearchExtent (workChars : Nat) (rows : Array ObservedFileRuns.Row) : Option SearchExtent := do
+  let first ← rows[0]?.bind (·.sources[0]?)
+  let .original original := first.subject | none
+  let mut lower := first.first
+  let mut upper := first.last
+  for row in rows do
+    let #[span] := row.sources | none
+    guard (span.valid && span.subject == .original original)
+    lower := min lower span.first
+    upper := max upper span.last
+  return ⟨workChars + lower,workChars + 1 + upper⟩
+
+def prepareRun (node : Nat) (rows : Array ObservedFileRuns.Row) (workChars : Nat := 0) :
+    Array (String × Region) := Id.run do
   let mut openings : List (Nat × Nat) := []
   let mut result := #[]
   for (row,position) in rows.zipIdx do
@@ -36,13 +65,14 @@ def prepareRun (node : Nat) (rows : Array ObservedFileRuns.Row) : Array (String 
           r.owner == first.owner && r.key.line == first.key.line+offset && r.sources.size == 1) do continue
       let names := (span.toList.flatMap (ObservedCalls.callNames ∘ (·.code))).eraseDups
       unless names.length ≥ 2 do continue
-      let region : Region := ⟨⟨.file first.key.file,first.key.line,row.key.line⟩,first.owner,node⟩
+      let region : Region := ⟨⟨.file first.key.file,first.key.line,row.key.line⟩,first.owner,node,
+        originalSearchExtent workChars span⟩
       result := result ++ (names.map fun name => (name,region)).toArray
     if opensRegion text then openings := (position,level) :: openings
   return result
 
-def prepare (node : Nat) (runs : Array (Array ObservedFileRuns.Row)) : Array (String × Region) :=
-  runs.flatMap (prepareRun node)
+def prepare (node workChars : Nat) (runs : Array (Array ObservedFileRuns.Row)) : Array (String × Region) :=
+  runs.flatMap (fun run => prepareRun node run workChars)
 
 def lookup (table : PageMap.Snapshot) (callee : String) (deadline : Nat) : IO (Array Region) :=
   ObservedReferences.postings table (bucket callee) deadline fun owner region =>

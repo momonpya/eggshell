@@ -7703,6 +7703,42 @@ inductive IndexedSemanticSource where
   | stored (document : Persistence.Store.SearchDocument)
   | staged (candidate : Matcher.Candidate) (windows : Array String) (terms : Std.HashSet String)
 
+/-- The provider's leading original window, addressed before federation
+merges equivalent Work owners. Its position is advisory. -/
+structure ScopedWindow where
+  publication : DB.PageMap.Head
+  work : Nat
+  ordinal : Nat
+  window : KeyedProtocol.Window
+
+def scopedWindowKey (head : DB.PageMap.Head) (owner : Nat) :=
+  (head.identity, head.revision, head.root.map (·.checksum), owner)
+
+structure ScopedWindowFocus where
+  rows : Std.HashMap (String × Nat × Option String × Nat) ScopedWindow := {}
+  digest : String := ""
+
+def scopedWindowFocus (sources : Array Persistence.Store.Snapshot)
+    (ranking : List (KeyedProtocol.ScopedChoice sources)) : IO ScopedWindowFocus := do
+  unless (← IO.getEnv "EGGSHELL_STUDY_OBSERVED_CALLERS") == some "focused" do return {}
+  let first := ranking.filterMap fun row => row.choice.windows.head?.map fun window =>
+    (row.source, row.choice.owner, row.choice.work, row.choice.ordinal, window)
+  let mut rows : Std.HashMap (String × Nat × Option String × Nat) ScopedWindow := {}
+  for (scope,owner,work,ordinal,window) in first do
+    let publication := sources[scope].head
+    rows := rows.insert (scopedWindowKey publication owner) ⟨publication,work,ordinal,window⟩
+  let stamp := toJson (sources.map (·.head), first.map fun (scope,owner,work,ordinal,window) =>
+    (scope.val,owner,work,ordinal,window))
+  return ⟨rows,Sha256.hex stamp.compress.toUTF8⟩
+
+def ScopedWindowFocus.includes (focus : ScopedWindowFocus) (snapshot : Persistence.Store.Snapshot)
+    (owner : Nat) (extent : Synapses.ObservedCallers.SearchExtent) : IO Bool := do
+  let some row := focus.rows[scopedWindowKey snapshot.head owner]? | return false
+  unless row.publication == snapshot.head && extent.overlaps row.window.position do return false
+  let _ ← WindowOwners.resolve snapshot
+    ⟨[(row.window.key, ⟨owner,row.work,row.ordinal,row.window.position⟩)],0,0,0,[]⟩
+  return true
+
 structure IndexedSemanticNominations where
   durable : List Nat := []
   staged : List Value := []
@@ -7716,6 +7752,7 @@ structure IndexedSemanticNominations where
   /-- Ordered original owner/window observations from focused graph ranking.
   These are observed before packet reuse, never inferred from an old packet. -/
   focused : List Nat := []
+  scopedWindows : ScopedWindowFocus := {}
 
 /-- Complete query postings nominate advisory owners without reading Outcome
 bodies or numerical windows. Nonmatching rows are omitted from scoring, while
@@ -7814,6 +7851,7 @@ def IndexedSemanticNominations.memoIdentity (nominations : IndexedSemanticNomina
     [nominations.durableWindows.length] ++ nominations.durableWindows.flatMap
       (fun (owner, windows) => [owner, windows.length] ++ windows) ++
     [nominations.durableRanking.length] ++ nominations.durableRanking ++
+    [nominations.scopedWindows.digest.length] ++ nominations.scopedWindows.digest.toList.map Char.toNat ++
     [nominations.focused.length] ++ nominations.focused
 
 theorem IndexedSemanticNominations.focused_identity_injective
@@ -7843,12 +7881,13 @@ def fenceAdvisoryReuse (frontiers : List AdvisoryFrontier) (question : String)
         frontiers.map (advisoryFrontierKey question)).eraseDups}
     else handoff)
 
-def IndexedSemanticNominations.fromProjection (result : OwnerProjection.Result Nat Value) :
+def IndexedSemanticNominations.fromProjection (result : OwnerProjection.Result Nat Value)
+    (scopedWindows : ScopedWindowFocus := {}) :
     IndexedSemanticNominations := {
   durable := result.durable, staged := result.staged
   durableWindows := result.durableWindows, stagedWindows := result.stagedWindows
   durableRanking := result.durableRanking, stagedRanking := result.stagedRanking
-  presentationOrder := result.presentationOrder, focused := result.focused }
+  presentationOrder := result.presentationOrder, focused := result.focused, scopedWindows }
 
 def IndexedSemanticNominations.toProjection (result : IndexedSemanticNominations) :
     OwnerProjection.Result Nat Value := {
@@ -7858,7 +7897,7 @@ def IndexedSemanticNominations.toProjection (result : IndexedSemanticNominations
   presentationOrder := result.presentationOrder, focused := result.focused }
 
 theorem IndexedSemanticNominations.projection_roundtrip (result : IndexedSemanticNominations) :
-    fromProjection (toProjection result) = result := by cases result; rfl
+    fromProjection (toProjection result) result.scopedWindows = result := by cases result; rfl
 
 theorem IndexedSemanticNominations.projection_preserved (result : OwnerProjection.Result Nat Value) :
     toProjection (fromProjection result) = result := by cases result; rfl
@@ -7930,7 +7969,7 @@ def indexedSemanticNominationsUsing (snapshot : Persistence.Store.Snapshot)
   let owner : IndexedSemanticSource → Sum Nat Value := fun source => match source with
     | .stored document => .inl document.owner
     | .staged candidate .. => .inr candidate.edge.relation
-  (some ∘ IndexedSemanticNominations.fromProjection) <$>
+  (fun result => some (IndexedSemanticNominations.fromProjection result)) <$>
     OwnerProjection.legacyIO {} indices.related indices.ranking
     (resolveSemanticOwner owner sourceTable "foreign staged semantic nomination")
     (resolveSemanticOwner owner sourceTable "foreign ranked semantic source")
@@ -8003,7 +8042,8 @@ def keyedSemanticNominations (snapshot : Persistence.Store.Snapshot)
     durableWindows := nominated.ranked.filterMap fun row =>
       let original := choice row
       if original.windows.isEmpty then none else some (original.owner,original.windows.map (·.position))
-    presentationOrder := nominated.ranked.map (fun row => .inl (choice row).owner) }
+    presentationOrder := nominated.ranked.map (fun row => .inl (choice row).owner)
+    scopedWindows := ← scopedWindowFocus #[snapshot] nominated.ranked }
   if staged.isEmpty then return some stored
   -- Unpublished text is a separate, already bounded local domain. No stored
   -- catalogue is reopened to combine it with the persistent nominations.
@@ -8423,7 +8463,8 @@ def withObservedReferences (source : IndexedContext) (base : Handoff)
 project. Prepared anchors come from admitted Work before wire fitting. -/
 def withObservedCallers (source : IndexedContext) (base : Handoff)
     (query : String) (delivered : List String) (chars bytes : Nat)
-    (anchorOwners : Option (Array (String × String)) := none) : IO Handoff := do
+    (anchorOwners : Option (Array (String × String)) := none)
+    (focus : Option ScopedWindowFocus := none) : IO Handoff := do
   let some packet := base.packet | return base
   if base.carriesControl then return base
   let shown := packet.sharedRows
@@ -8438,6 +8479,7 @@ def withObservedCallers (source : IndexedContext) (base : Handoff)
   let mut anchorReads := 0
   let mut declarationReads := 0
   let mut candidates := 0
+  let mut outOfFocus := 0
   for db in source.synaptic do
     let some operations := db.operations | continue
     let some canonical := db.canonical | continue
@@ -8478,12 +8520,28 @@ def withObservedCallers (source : IndexedContext) (base : Handoff)
     let state ← Synapses.Provenance.state db.source
     let mut present := Std.HashSet.ofArray (visible.map (·.key))
     let mut declared : Std.HashMap String Bool := {}
+    let mut focusedRanges : Std.HashMap Synapses.Range Bool := {}
     for (file,region) in ordered do
       if candidates ≥ 64 || groups.size ≥ 8 || (← IO.monoMsNow) ≥ deadline then break
       candidates := candidates+1
       if ordered.any (fun (other,_) => other.relative == file.relative && other != file) then continue
       if !(Array.range (region.source.last-region.source.first+1)).any
           (fun d => !present.contains ⟨file,region.source.first+d⟩) then continue
+      if let some focus := focus then
+        -- The same immutable file range can have several observation-local
+        -- window layouts. Score it once, in the original owner order, while
+        -- still allowing a different checked observation to supply the bytes.
+        let inFocus ← match focusedRanges[region.source]? with
+          | some cached => pure cached
+          | none => do
+            let accepted ← match region.searchExtent with
+              | some extent => focus.includes db.source region.node extent
+              | none => pure false
+            focusedRanges := focusedRanges.insert region.source accepted
+            pure accepted
+        unless inFocus do
+          outOfFocus := outOfFocus+1
+          continue
       let some (original,rows) ← checkedReferenceRows db.source canonical reader state frontier
         region.source region.owner region.node | continue
       let values := Synapses.ObservedCallers.supportingValues cues file rows
@@ -8509,6 +8567,7 @@ def withObservedCallers (source : IndexedContext) (base : Handoff)
   Receipt.observe source.receipt "observed-callers" (Json.mkObj [
     ("postingsRead",toJson reads),("regionsChecked",toJson candidates),
     ("anchorReads",toJson anchorReads),("declarationReads",toJson declarationReads),
+    ("outOfFocus",toJson outOfFocus),
     ("regions",toJson linked),("included",toJson next.isSome)])
   return next.getD base
 
@@ -10656,12 +10715,13 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     else pure rendered
   let callerMode ← IO.getEnv "EGGSHELL_STUDY_OBSERVED_CALLERS"
   let rendered ← if recommendation && evidence.isNone && !enforce &&
-      (callerMode == some "1" || callerMode == some "published") then
-    let anchorOwners := if callerMode == some "published" then some (synapticOwners.filterMap fun owner => do
+      (callerMode == some "1" || callerMode == some "published" || callerMode == some "focused") then
+    let anchorOwners := if callerMode != some "1" then some (synapticOwners.filterMap fun owner => do
       guard (!advisoryExcluded.contains owner.original.relation)
       return (owner.database,relationKey owner.original.relation)) else none
+    let focus := if callerMode == some "focused" then some semanticOwners.scopedWindows else none
     rendered.mapM fun prior => do
-      try withObservedCallers source prior referenceQuery delivered chars bytes anchorOwners
+      try withObservedCallers source prior referenceQuery delivered chars bytes anchorOwners focus
       catch error =>
         Receipt.observe source.receipt "observed-callers" (Json.mkObj [("error",toJson error.toString)])
         return prior
@@ -10878,7 +10938,7 @@ def federatedIndexedNominations
   let owner : FederatedSemanticSource sources → Sum Nat Value := fun source => match source with
     | .stored document _ => .inl document.owner
     | .staged candidate .. => .inr candidate.edge.relation
-  (some ∘ IndexedSemanticNominations.fromProjection) <$>
+  (fun result => some (IndexedSemanticNominations.fromProjection result)) <$>
     OwnerProjection.legacyIO {} nominated.related nominated.ranking
     (resolveSemanticOwner owner table "foreign federated semantic nomination")
     (resolveSemanticOwner owner table "foreign federated ranked semantic source")
@@ -10919,6 +10979,7 @@ def federatedKeyedObservation
     (documents : Std.HashMap Nat (Persistence.Store.Federated.Document sources))
     (load : Persistence.Store.Federated.Document sources → IO Persistence.Store.SearchDocument)
     (related ranked : List (KeyedProtocol.ScopedChoice sources)) : IO IndexedSemanticObservation := do
+  let scopedWindows ← scopedWindowFocus sources ranked
   let related ← federatedKeyedChoices catalogue documents related
   let ranked ← federatedKeyedChoices catalogue documents ranked
   let durable := related.map Prod.fst
@@ -10935,7 +10996,7 @@ def federatedKeyedObservation
       throw (IO.userError "federated window request lost its original owner")
     pure (federatedWindowPositions (← load original).windows row.windows)
   return {
-    nominations := {durable, durableRanking, presentationOrder := durableRanking.map .inl}
+    nominations := {durable, durableRanking, presentationOrder := durableRanking.map .inl, scopedWindows}
     deferred := some ⟨rows, check⟩}
 
 def federatedSemanticNominations

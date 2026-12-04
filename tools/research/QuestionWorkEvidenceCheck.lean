@@ -391,9 +391,19 @@ private def referenceIndexFixture (path : FilePath) : IO Json := do
   let newer := second.map fun row => {row with file := {row.file with fingerprint := changed.fingerprint}}
   assert ((ObservedCallers.mergeAnchors (first ++ newer)).isEmpty)
     "anchor fragments from different source images merged"
+  let output : Original := ⟨"captured work",file.fingerprint,768⟩
+  let some firstRow := run[0]? | throw (IO.userError "missing first sample row")
+  let some secondRow := run[1]? | throw (IO.userError "missing second sample row")
+  let original := #[{firstRow with sources := #[Range.original output 8 12]},
+    {secondRow with sources := #[Range.original output 522 530]}]
+  let some extent := ObservedCallers.originalSearchExtent 11 original |
+    throw (IO.userError "original caller span lost its character coordinates")
+  assert (extent.first == 20 && extent.limit == 542 && extent.overlaps 0 && extent.overlaps 1 &&
+    !extent.overlaps 2 && !(ObservedCallers.SearchExtent.mk 512 513).overlaps 0)
+    "caller span crossed a window boundary or forgot its Work prefix"
   return Json.mkObj [("literalExtraction",toJson true),("pinnedDeclaration",toJson true),
     ("competingFileImagesRejected",toJson true),("retractionKeepsPinnedView",toJson true),
-    ("callerRangeAndCorroboration",toJson true),("publishedAnchors",toJson true)]
+    ("callerRangeAndCorroboration",toJson true),("publishedAnchors",toJson true),("originalWindowExtent",toJson true)]
 
 private structure Case where
   label : String

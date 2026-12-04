@@ -153,7 +153,8 @@ def putOwner (w : PageMap.Writer) (id : Nat) (doc : Extraction.Document)
     storeRows w (bucket ++ ":" ++ owner) rows
     membership w bucket true
     buckets := buckets.push bucket
-  for (bucket,rows) in groups (ObservedCallers.prepare id runs) (ObservedCallers.bucket ·.1) do
+  for (bucket,rows) in groups (ObservedCallers.prepare id (doc.workText.getD "").length runs)
+      (ObservedCallers.bucket ·.1) do
     storeRows w (bucket ++ ":" ++ owner) (rows.map Prod.snd)
     membership w bucket true
     buckets := buckets.push bucket
