@@ -1,0 +1,4173 @@
+{
+  "protocol": {
+    "publication": "Frozen LLVM source publication and its three actual UserPromptSubmit receipts",
+    "roots": "Verified original spans in each actual hook body, with an original input span required at the forward end and an original consumer outcome span at the reverse end",
+    "traversal": "Occurrence-scoped forward and reverse directed walks and their intersection. Compare all checked consumption edges with exact structured value and path-plus-line edge kinds.",
+    "budget": {
+      "characters": 120000,
+      "bytes": 128000
+    },
+    "audit": "Separate coverage of source spans used as inputs, availability anywhere within matched outcomes, and checked rendered supplements. The frozen answer key enters the audit after the graph is selected.",
+    "liveHookCalls": 0,
+    "answerModelCalls": 0
+  },
+  "fixture": {
+    "backwardEdges": 2,
+    "bridgeEdges": 1,
+    "checkedEdges": 4,
+    "forwardEdges": 2,
+    "supplementBytes": 118,
+    "supplementVerified": true
+  },
+  "archive": {
+    "documents": 130,
+    "facts": 29370,
+    "indexMode": "warm",
+    "indexMs": 6,
+    "preparationMs": 7171,
+    "results": [
+      {
+        "arms": [
+          {
+            "allConsumerOutcomes": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [
+                "input-language-predicate"
+              ],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "allInputSpansCoverage": {
+              "delivered": 2,
+              "eligible": 4,
+              "initiallyUnavailable": [
+                "input-language-predicate"
+              ],
+              "missing": [
+                [
+                  "tracked-input-language"
+                ],
+                [
+                  "trailing-language-warning"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "checkedEdges": 10147,
+            "mode": "all",
+            "sweeps": [
+              {
+                "backward": {
+                  "distinctSpans": 83,
+                  "edges": 315,
+                  "packetSha256": "ff884372312efa25d13f6e14403facea924f15835aefe6910ad5a562b890505e",
+                  "printedBytes": 14459,
+                  "printedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  }
+                },
+                "backwardOutcomes": {
+                  "delivered": 4,
+                  "eligible": 4,
+                  "initiallyUnavailable": [
+                    "input-language-predicate"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridge": {
+                  "distinctSpans": 82,
+                  "edges": 298,
+                  "packetSha256": "5326f6aba9d61091b7df80ff44618c2fc9da2d5ae31556e05dce179e7c7ec35f",
+                  "printedBytes": 14345,
+                  "printedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  }
+                },
+                "bridgeOutcomes": {
+                  "delivered": 2,
+                  "eligible": 4,
+                  "initiallyUnavailable": [
+                    "input-language-predicate"
+                  ],
+                  "missing": [
+                    [
+                      "tracked-input-language"
+                    ],
+                    [
+                      "trailing-language-warning"
+                    ]
+                  ],
+                  "targetMet": false,
+                  "targetPercent": 98
+                },
+                "bridgeWithinRemainingBudget": {
+                  "distinctSpans": 82,
+                  "edges": 298,
+                  "packetSha256": "86556637d68b7f54e46256a8f2d37e7ee51ae3e1c3f17e666e99e287908a9d2a",
+                  "printedBytes": 2296,
+                  "printedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  }
+                },
+                "depth": 1,
+                "forward": {
+                  "distinctSpans": 396,
+                  "edges": 1011,
+                  "packetSha256": "0eea591df50798df3a98dbe00099c5a9ab2c635c22840d0d90aed8c45f2062e2",
+                  "printedBytes": 81098,
+                  "printedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  }
+                },
+                "forwardOutcomes": {
+                  "delivered": 2,
+                  "eligible": 4,
+                  "initiallyUnavailable": [
+                    "input-language-predicate"
+                  ],
+                  "missing": [
+                    [
+                      "tracked-input-language"
+                    ],
+                    [
+                      "trailing-language-warning"
+                    ]
+                  ],
+                  "targetMet": false,
+                  "targetPercent": 98
+                }
+              },
+              {
+                "backward": {
+                  "distinctSpans": 212,
+                  "edges": 479,
+                  "packetSha256": "e30454da21bc7de74bedc428ff9060d210cb0f5f024b515fa6f6b53237c68c87",
+                  "printedBytes": 35091,
+                  "printedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  }
+                },
+                "backwardOutcomes": {
+                  "delivered": 4,
+                  "eligible": 4,
+                  "initiallyUnavailable": [
+                    "input-language-predicate"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridge": {
+                  "distinctSpans": 82,
+                  "edges": 298,
+                  "packetSha256": "5326f6aba9d61091b7df80ff44618c2fc9da2d5ae31556e05dce179e7c7ec35f",
+                  "printedBytes": 14345,
+                  "printedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  }
+                },
+                "bridgeOutcomes": {
+                  "delivered": 2,
+                  "eligible": 4,
+                  "initiallyUnavailable": [
+                    "input-language-predicate"
+                  ],
+                  "missing": [
+                    [
+                      "tracked-input-language"
+                    ],
+                    [
+                      "trailing-language-warning"
+                    ]
+                  ],
+                  "targetMet": false,
+                  "targetPercent": 98
+                },
+                "bridgeWithinRemainingBudget": {
+                  "distinctSpans": 82,
+                  "edges": 298,
+                  "packetSha256": "86556637d68b7f54e46256a8f2d37e7ee51ae3e1c3f17e666e99e287908a9d2a",
+                  "printedBytes": 2296,
+                  "printedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  }
+                },
+                "depth": 2,
+                "forward": {
+                  "distinctSpans": 560,
+                  "edges": 1188,
+                  "packetSha256": "1946576817a1f0f2b65cde72f82cdbc22ea79e17e9f593d8e51a3240bbba11a0",
+                  "printedBytes": 116090,
+                  "printedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  }
+                },
+                "forwardOutcomes": {
+                  "delivered": 2,
+                  "eligible": 4,
+                  "initiallyUnavailable": [
+                    "input-language-predicate"
+                  ],
+                  "missing": [
+                    [
+                      "tracked-input-language"
+                    ],
+                    [
+                      "trailing-language-warning"
+                    ]
+                  ],
+                  "targetMet": false,
+                  "targetPercent": 98
+                }
+              },
+              {
+                "backward": {
+                  "distinctSpans": 214,
+                  "edges": 489,
+                  "packetSha256": "56d43b134fc8bd2268d3e2f49b2f20990e50ab73e945e5614fd3211a3cc0853c",
+                  "printedBytes": 35329,
+                  "printedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  }
+                },
+                "backwardOutcomes": {
+                  "delivered": 4,
+                  "eligible": 4,
+                  "initiallyUnavailable": [
+                    "input-language-predicate"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridge": {
+                  "distinctSpans": 82,
+                  "edges": 298,
+                  "packetSha256": "5326f6aba9d61091b7df80ff44618c2fc9da2d5ae31556e05dce179e7c7ec35f",
+                  "printedBytes": 14345,
+                  "printedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  }
+                },
+                "bridgeOutcomes": {
+                  "delivered": 2,
+                  "eligible": 4,
+                  "initiallyUnavailable": [
+                    "input-language-predicate"
+                  ],
+                  "missing": [
+                    [
+                      "tracked-input-language"
+                    ],
+                    [
+                      "trailing-language-warning"
+                    ]
+                  ],
+                  "targetMet": false,
+                  "targetPercent": 98
+                },
+                "bridgeWithinRemainingBudget": {
+                  "distinctSpans": 82,
+                  "edges": 298,
+                  "packetSha256": "86556637d68b7f54e46256a8f2d37e7ee51ae3e1c3f17e666e99e287908a9d2a",
+                  "printedBytes": 2296,
+                  "printedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  }
+                },
+                "depth": 4,
+                "forward": {
+                  "distinctSpans": 560,
+                  "edges": 1188,
+                  "packetSha256": "1946576817a1f0f2b65cde72f82cdbc22ea79e17e9f593d8e51a3240bbba11a0",
+                  "printedBytes": 116090,
+                  "printedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  }
+                },
+                "forwardOutcomes": {
+                  "delivered": 2,
+                  "eligible": 4,
+                  "initiallyUnavailable": [
+                    "input-language-predicate"
+                  ],
+                  "missing": [
+                    [
+                      "tracked-input-language"
+                    ],
+                    [
+                      "trailing-language-warning"
+                    ]
+                  ],
+                  "targetMet": false,
+                  "targetPercent": 98
+                }
+              },
+              {
+                "backward": {
+                  "distinctSpans": 214,
+                  "edges": 489,
+                  "packetSha256": "56d43b134fc8bd2268d3e2f49b2f20990e50ab73e945e5614fd3211a3cc0853c",
+                  "printedBytes": 35329,
+                  "printedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  }
+                },
+                "backwardOutcomes": {
+                  "delivered": 4,
+                  "eligible": 4,
+                  "initiallyUnavailable": [
+                    "input-language-predicate"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridge": {
+                  "distinctSpans": 82,
+                  "edges": 298,
+                  "packetSha256": "5326f6aba9d61091b7df80ff44618c2fc9da2d5ae31556e05dce179e7c7ec35f",
+                  "printedBytes": 14345,
+                  "printedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  }
+                },
+                "bridgeOutcomes": {
+                  "delivered": 2,
+                  "eligible": 4,
+                  "initiallyUnavailable": [
+                    "input-language-predicate"
+                  ],
+                  "missing": [
+                    [
+                      "tracked-input-language"
+                    ],
+                    [
+                      "trailing-language-warning"
+                    ]
+                  ],
+                  "targetMet": false,
+                  "targetPercent": 98
+                },
+                "bridgeWithinRemainingBudget": {
+                  "distinctSpans": 82,
+                  "edges": 298,
+                  "packetSha256": "86556637d68b7f54e46256a8f2d37e7ee51ae3e1c3f17e666e99e287908a9d2a",
+                  "printedBytes": 2296,
+                  "printedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  }
+                },
+                "depth": 20295,
+                "forward": {
+                  "distinctSpans": 560,
+                  "edges": 1188,
+                  "packetSha256": "1946576817a1f0f2b65cde72f82cdbc22ea79e17e9f593d8e51a3240bbba11a0",
+                  "printedBytes": 116090,
+                  "printedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  }
+                },
+                "forwardOutcomes": {
+                  "delivered": 2,
+                  "eligible": 4,
+                  "initiallyUnavailable": [
+                    "input-language-predicate"
+                  ],
+                  "missing": [
+                    [
+                      "tracked-input-language"
+                    ],
+                    [
+                      "trailing-language-warning"
+                    ]
+                  ],
+                  "targetMet": false,
+                  "targetPercent": 98
+                }
+              }
+            ],
+            "visibleInputConsumers": 8,
+            "visibleResultConsumers": 21
+          },
+          {
+            "allConsumerOutcomes": {
+              "delivered": 2,
+              "eligible": 4,
+              "initiallyUnavailable": [
+                "input-language-predicate"
+              ],
+              "missing": [
+                [
+                  "tracked-input-language"
+                ],
+                [
+                  "trailing-language-warning"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "allInputSpansCoverage": {
+              "delivered": 2,
+              "eligible": 4,
+              "initiallyUnavailable": [
+                "input-language-predicate"
+              ],
+              "missing": [
+                [
+                  "tracked-input-language"
+                ],
+                [
+                  "trailing-language-warning"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "checkedEdges": 0,
+            "mode": "specific",
+            "sweeps": [
+              {
+                "backward": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  }
+                },
+                "backwardOutcomes": {
+                  "delivered": 2,
+                  "eligible": 4,
+                  "initiallyUnavailable": [
+                    "input-language-predicate"
+                  ],
+                  "missing": [
+                    [
+                      "tracked-input-language"
+                    ],
+                    [
+                      "trailing-language-warning"
+                    ]
+                  ],
+                  "targetMet": false,
+                  "targetPercent": 98
+                },
+                "bridge": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  }
+                },
+                "bridgeOutcomes": {
+                  "delivered": 2,
+                  "eligible": 4,
+                  "initiallyUnavailable": [
+                    "input-language-predicate"
+                  ],
+                  "missing": [
+                    [
+                      "tracked-input-language"
+                    ],
+                    [
+                      "trailing-language-warning"
+                    ]
+                  ],
+                  "targetMet": false,
+                  "targetPercent": 98
+                },
+                "bridgeWithinRemainingBudget": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  }
+                },
+                "depth": 1,
+                "forward": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  }
+                },
+                "forwardOutcomes": {
+                  "delivered": 2,
+                  "eligible": 4,
+                  "initiallyUnavailable": [
+                    "input-language-predicate"
+                  ],
+                  "missing": [
+                    [
+                      "tracked-input-language"
+                    ],
+                    [
+                      "trailing-language-warning"
+                    ]
+                  ],
+                  "targetMet": false,
+                  "targetPercent": 98
+                }
+              },
+              {
+                "backward": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  }
+                },
+                "backwardOutcomes": {
+                  "delivered": 2,
+                  "eligible": 4,
+                  "initiallyUnavailable": [
+                    "input-language-predicate"
+                  ],
+                  "missing": [
+                    [
+                      "tracked-input-language"
+                    ],
+                    [
+                      "trailing-language-warning"
+                    ]
+                  ],
+                  "targetMet": false,
+                  "targetPercent": 98
+                },
+                "bridge": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  }
+                },
+                "bridgeOutcomes": {
+                  "delivered": 2,
+                  "eligible": 4,
+                  "initiallyUnavailable": [
+                    "input-language-predicate"
+                  ],
+                  "missing": [
+                    [
+                      "tracked-input-language"
+                    ],
+                    [
+                      "trailing-language-warning"
+                    ]
+                  ],
+                  "targetMet": false,
+                  "targetPercent": 98
+                },
+                "bridgeWithinRemainingBudget": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  }
+                },
+                "depth": 2,
+                "forward": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  }
+                },
+                "forwardOutcomes": {
+                  "delivered": 2,
+                  "eligible": 4,
+                  "initiallyUnavailable": [
+                    "input-language-predicate"
+                  ],
+                  "missing": [
+                    [
+                      "tracked-input-language"
+                    ],
+                    [
+                      "trailing-language-warning"
+                    ]
+                  ],
+                  "targetMet": false,
+                  "targetPercent": 98
+                }
+              },
+              {
+                "backward": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  }
+                },
+                "backwardOutcomes": {
+                  "delivered": 2,
+                  "eligible": 4,
+                  "initiallyUnavailable": [
+                    "input-language-predicate"
+                  ],
+                  "missing": [
+                    [
+                      "tracked-input-language"
+                    ],
+                    [
+                      "trailing-language-warning"
+                    ]
+                  ],
+                  "targetMet": false,
+                  "targetPercent": 98
+                },
+                "bridge": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  }
+                },
+                "bridgeOutcomes": {
+                  "delivered": 2,
+                  "eligible": 4,
+                  "initiallyUnavailable": [
+                    "input-language-predicate"
+                  ],
+                  "missing": [
+                    [
+                      "tracked-input-language"
+                    ],
+                    [
+                      "trailing-language-warning"
+                    ]
+                  ],
+                  "targetMet": false,
+                  "targetPercent": 98
+                },
+                "bridgeWithinRemainingBudget": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  }
+                },
+                "depth": 4,
+                "forward": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  }
+                },
+                "forwardOutcomes": {
+                  "delivered": 2,
+                  "eligible": 4,
+                  "initiallyUnavailable": [
+                    "input-language-predicate"
+                  ],
+                  "missing": [
+                    [
+                      "tracked-input-language"
+                    ],
+                    [
+                      "trailing-language-warning"
+                    ]
+                  ],
+                  "targetMet": false,
+                  "targetPercent": 98
+                }
+              },
+              {
+                "backward": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  }
+                },
+                "backwardOutcomes": {
+                  "delivered": 2,
+                  "eligible": 4,
+                  "initiallyUnavailable": [
+                    "input-language-predicate"
+                  ],
+                  "missing": [
+                    [
+                      "tracked-input-language"
+                    ],
+                    [
+                      "trailing-language-warning"
+                    ]
+                  ],
+                  "targetMet": false,
+                  "targetPercent": 98
+                },
+                "bridge": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  }
+                },
+                "bridgeOutcomes": {
+                  "delivered": 2,
+                  "eligible": 4,
+                  "initiallyUnavailable": [
+                    "input-language-predicate"
+                  ],
+                  "missing": [
+                    [
+                      "tracked-input-language"
+                    ],
+                    [
+                      "trailing-language-warning"
+                    ]
+                  ],
+                  "targetMet": false,
+                  "targetPercent": 98
+                },
+                "bridgeWithinRemainingBudget": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  }
+                },
+                "depth": 1,
+                "forward": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 2,
+                    "eligible": 4,
+                    "initiallyUnavailable": [
+                      "input-language-predicate"
+                    ],
+                    "missing": [
+                      [
+                        "tracked-input-language"
+                      ],
+                      [
+                        "trailing-language-warning"
+                      ]
+                    ],
+                    "targetMet": false,
+                    "targetPercent": 98
+                  }
+                },
+                "forwardOutcomes": {
+                  "delivered": 2,
+                  "eligible": 4,
+                  "initiallyUnavailable": [
+                    "input-language-predicate"
+                  ],
+                  "missing": [
+                    [
+                      "tracked-input-language"
+                    ],
+                    [
+                      "trailing-language-warning"
+                    ]
+                  ],
+                  "targetMet": false,
+                  "targetPercent": 98
+                }
+              }
+            ],
+            "visibleInputConsumers": 0,
+            "visibleResultConsumers": 0
+          }
+        ],
+        "baseline": {
+          "delivered": 2,
+          "eligible": 4,
+          "initiallyUnavailable": [
+            "input-language-predicate"
+          ],
+          "missing": [
+            [
+              "tracked-input-language"
+            ],
+            [
+              "trailing-language-warning"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "bodySha256": "98836f537e98c2814a6f18ab6303bb0dcae3540bd33ae173ca3196df516a704a",
+        "elapsedMs": 244,
+        "remainingBytes": 10405,
+        "remainingCharacters": 2405,
+        "topic": 1
+      },
+      {
+        "arms": [
+          {
+            "allConsumerOutcomes": {
+              "delivered": 6,
+              "eligible": 6,
+              "initiallyUnavailable": [
+                "dumpmachine-reports-toolchain-triple"
+              ],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "allInputSpansCoverage": {
+              "delivered": 6,
+              "eligible": 6,
+              "initiallyUnavailable": [
+                "dumpmachine-reports-toolchain-triple"
+              ],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "checkedEdges": 10147,
+            "mode": "all",
+            "sweeps": [
+              {
+                "backward": {
+                  "distinctSpans": 73,
+                  "edges": 379,
+                  "packetSha256": "0de706c4eb212b3404345213d4e03b44625074821a390c0b2446cbf104c638e9",
+                  "printedBytes": 12652,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "backwardOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "dumpmachine-reports-toolchain-triple"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridge": {
+                  "distinctSpans": 72,
+                  "edges": 360,
+                  "packetSha256": "2e27529d43d990d1155fb8c11f01958a8b5e12dd4285a8cd0333ae5ad9587518",
+                  "printedBytes": 12538,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "bridgeOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "dumpmachine-reports-toolchain-triple"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridgeWithinRemainingBudget": {
+                  "distinctSpans": 72,
+                  "edges": 360,
+                  "packetSha256": "f880e535b267d34f18a539c0a95995353e40efa3d447fad4b28de42990f794a5",
+                  "printedBytes": 2636,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "depth": 1,
+                "forward": {
+                  "distinctSpans": 389,
+                  "edges": 996,
+                  "packetSha256": "ede0cd1051010cbdcccf59c356edf4f81b9dd87b7782b45d6137270485f65bb9",
+                  "printedBytes": 79940,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "forwardOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "dumpmachine-reports-toolchain-triple"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                }
+              },
+              {
+                "backward": {
+                  "distinctSpans": 200,
+                  "edges": 543,
+                  "packetSha256": "e6f572f772675b18af8bb81defed9491454a4041dd8339d65945fab5cd89e71a",
+                  "printedBytes": 32981,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "backwardOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "dumpmachine-reports-toolchain-triple"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridge": {
+                  "distinctSpans": 72,
+                  "edges": 360,
+                  "packetSha256": "2e27529d43d990d1155fb8c11f01958a8b5e12dd4285a8cd0333ae5ad9587518",
+                  "printedBytes": 12538,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "bridgeOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "dumpmachine-reports-toolchain-triple"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridgeWithinRemainingBudget": {
+                  "distinctSpans": 72,
+                  "edges": 360,
+                  "packetSha256": "f880e535b267d34f18a539c0a95995353e40efa3d447fad4b28de42990f794a5",
+                  "printedBytes": 2636,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "depth": 2,
+                "forward": {
+                  "distinctSpans": 555,
+                  "edges": 1180,
+                  "packetSha256": "b04dc323b2a6fa5c44160ffc1e8d12c2d4c9bfa49bf6116fca58defc56ab8390",
+                  "printedBytes": 115307,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "forwardOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "dumpmachine-reports-toolchain-triple"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                }
+              },
+              {
+                "backward": {
+                  "distinctSpans": 202,
+                  "edges": 553,
+                  "packetSha256": "19a8535660b3afbb3108124f7a399db6e62b097d9dcc3245a44c960a002b8398",
+                  "printedBytes": 33219,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "backwardOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "dumpmachine-reports-toolchain-triple"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridge": {
+                  "distinctSpans": 72,
+                  "edges": 360,
+                  "packetSha256": "2e27529d43d990d1155fb8c11f01958a8b5e12dd4285a8cd0333ae5ad9587518",
+                  "printedBytes": 12538,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "bridgeOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "dumpmachine-reports-toolchain-triple"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridgeWithinRemainingBudget": {
+                  "distinctSpans": 72,
+                  "edges": 360,
+                  "packetSha256": "f880e535b267d34f18a539c0a95995353e40efa3d447fad4b28de42990f794a5",
+                  "printedBytes": 2636,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "depth": 4,
+                "forward": {
+                  "distinctSpans": 561,
+                  "edges": 1188,
+                  "packetSha256": "295132e9a8a4bd5d3554be95b3458af47833f1e0dd42ff6619c829d89e0a0f1c",
+                  "printedBytes": 116260,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "forwardOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "dumpmachine-reports-toolchain-triple"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                }
+              },
+              {
+                "backward": {
+                  "distinctSpans": 202,
+                  "edges": 553,
+                  "packetSha256": "19a8535660b3afbb3108124f7a399db6e62b097d9dcc3245a44c960a002b8398",
+                  "printedBytes": 33219,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "backwardOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "dumpmachine-reports-toolchain-triple"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridge": {
+                  "distinctSpans": 72,
+                  "edges": 360,
+                  "packetSha256": "2e27529d43d990d1155fb8c11f01958a8b5e12dd4285a8cd0333ae5ad9587518",
+                  "printedBytes": 12538,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "bridgeOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "dumpmachine-reports-toolchain-triple"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridgeWithinRemainingBudget": {
+                  "distinctSpans": 72,
+                  "edges": 360,
+                  "packetSha256": "f880e535b267d34f18a539c0a95995353e40efa3d447fad4b28de42990f794a5",
+                  "printedBytes": 2636,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "depth": 20295,
+                "forward": {
+                  "distinctSpans": 561,
+                  "edges": 1188,
+                  "packetSha256": "295132e9a8a4bd5d3554be95b3458af47833f1e0dd42ff6619c829d89e0a0f1c",
+                  "printedBytes": 116260,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "forwardOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "dumpmachine-reports-toolchain-triple"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                }
+              }
+            ],
+            "visibleInputConsumers": 7,
+            "visibleResultConsumers": 23
+          },
+          {
+            "allConsumerOutcomes": {
+              "delivered": 6,
+              "eligible": 6,
+              "initiallyUnavailable": [
+                "dumpmachine-reports-toolchain-triple"
+              ],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "allInputSpansCoverage": {
+              "delivered": 6,
+              "eligible": 6,
+              "initiallyUnavailable": [
+                "dumpmachine-reports-toolchain-triple"
+              ],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "checkedEdges": 0,
+            "mode": "specific",
+            "sweeps": [
+              {
+                "backward": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "backwardOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "dumpmachine-reports-toolchain-triple"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridge": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "bridgeOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "dumpmachine-reports-toolchain-triple"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridgeWithinRemainingBudget": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "depth": 1,
+                "forward": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "forwardOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "dumpmachine-reports-toolchain-triple"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                }
+              },
+              {
+                "backward": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "backwardOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "dumpmachine-reports-toolchain-triple"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridge": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "bridgeOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "dumpmachine-reports-toolchain-triple"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridgeWithinRemainingBudget": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "depth": 2,
+                "forward": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "forwardOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "dumpmachine-reports-toolchain-triple"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                }
+              },
+              {
+                "backward": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "backwardOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "dumpmachine-reports-toolchain-triple"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridge": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "bridgeOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "dumpmachine-reports-toolchain-triple"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridgeWithinRemainingBudget": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "depth": 4,
+                "forward": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "forwardOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "dumpmachine-reports-toolchain-triple"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                }
+              },
+              {
+                "backward": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "backwardOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "dumpmachine-reports-toolchain-triple"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridge": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "bridgeOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "dumpmachine-reports-toolchain-triple"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridgeWithinRemainingBudget": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "depth": 1,
+                "forward": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "dumpmachine-reports-toolchain-triple"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "forwardOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "dumpmachine-reports-toolchain-triple"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                }
+              }
+            ],
+            "visibleInputConsumers": 0,
+            "visibleResultConsumers": 0
+          }
+        ],
+        "baseline": {
+          "delivered": 6,
+          "eligible": 6,
+          "initiallyUnavailable": [
+            "dumpmachine-reports-toolchain-triple"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "e498f2a91942246681147f332606b9f490694f1135878546b86d537a7090031b",
+        "elapsedMs": 257,
+        "remainingBytes": 10693,
+        "remainingCharacters": 2693,
+        "topic": 2
+      },
+      {
+        "arms": [
+          {
+            "allConsumerOutcomes": {
+              "delivered": 6,
+              "eligible": 6,
+              "initiallyUnavailable": [
+                "syntax-only-no-output-action"
+              ],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "allInputSpansCoverage": {
+              "delivered": 6,
+              "eligible": 6,
+              "initiallyUnavailable": [
+                "syntax-only-no-output-action"
+              ],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "checkedEdges": 10147,
+            "mode": "all",
+            "sweeps": [
+              {
+                "backward": {
+                  "distinctSpans": 212,
+                  "edges": 525,
+                  "packetSha256": "32791273878e24cee72ec1e0251fd9b00d2377a44f649cb17e6f5f7545a27111",
+                  "printedBytes": 36110,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "backwardOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "syntax-only-no-output-action"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridge": {
+                  "distinctSpans": 72,
+                  "edges": 360,
+                  "packetSha256": "2e27529d43d990d1155fb8c11f01958a8b5e12dd4285a8cd0333ae5ad9587518",
+                  "printedBytes": 12538,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "bridgeOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "syntax-only-no-output-action"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridgeWithinRemainingBudget": {
+                  "distinctSpans": 72,
+                  "edges": 360,
+                  "packetSha256": "27c56e8130d5f911a178149cfaa16a22ce9acc3824d0acd535e2046f464b4c45",
+                  "printedBytes": 163,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "depth": 1,
+                "forward": {
+                  "distinctSpans": 600,
+                  "edges": 1429,
+                  "packetSha256": "39ae2f917b6ab1872b15fb4a2bfa75d8ab40cad5acbda37f09185a52dce4dccc",
+                  "printedBytes": 119944,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "forwardOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "syntax-only-no-output-action"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                }
+              },
+              {
+                "backward": {
+                  "distinctSpans": 1198,
+                  "edges": 3676,
+                  "packetSha256": "fa42e28318ff9b8d5346041b23f6ca959e2a29cd449baeb9be99680ac0beb031",
+                  "printedBytes": 119921,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "backwardOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "syntax-only-no-output-action"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridge": {
+                  "distinctSpans": 72,
+                  "edges": 360,
+                  "packetSha256": "2e27529d43d990d1155fb8c11f01958a8b5e12dd4285a8cd0333ae5ad9587518",
+                  "printedBytes": 12538,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "bridgeOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "syntax-only-no-output-action"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridgeWithinRemainingBudget": {
+                  "distinctSpans": 72,
+                  "edges": 360,
+                  "packetSha256": "27c56e8130d5f911a178149cfaa16a22ce9acc3824d0acd535e2046f464b4c45",
+                  "printedBytes": 163,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "depth": 2,
+                "forward": {
+                  "distinctSpans": 768,
+                  "edges": 1625,
+                  "packetSha256": "3b2c74bc901b8a549c9674ec49241e830338a899f90c91067cd89243839200f4",
+                  "printedBytes": 119998,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "forwardOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "syntax-only-no-output-action"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                }
+              },
+              {
+                "backward": {
+                  "distinctSpans": 1309,
+                  "edges": 5314,
+                  "packetSha256": "bc92513cb44d3f10a7dfc5c994d273454c75cce0a996b309e33856702b766508",
+                  "printedBytes": 119921,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "backwardOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "syntax-only-no-output-action"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridge": {
+                  "distinctSpans": 72,
+                  "edges": 360,
+                  "packetSha256": "2e27529d43d990d1155fb8c11f01958a8b5e12dd4285a8cd0333ae5ad9587518",
+                  "printedBytes": 12538,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "bridgeOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "syntax-only-no-output-action"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridgeWithinRemainingBudget": {
+                  "distinctSpans": 72,
+                  "edges": 360,
+                  "packetSha256": "27c56e8130d5f911a178149cfaa16a22ce9acc3824d0acd535e2046f464b4c45",
+                  "printedBytes": 163,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "depth": 4,
+                "forward": {
+                  "distinctSpans": 769,
+                  "edges": 1626,
+                  "packetSha256": "2a6dea43e7a14998e5830ab0e219123cbca14edd5d996ba5dc8f468a378b91ed",
+                  "printedBytes": 119957,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "forwardOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "syntax-only-no-output-action"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                }
+              },
+              {
+                "backward": {
+                  "distinctSpans": 1309,
+                  "edges": 5314,
+                  "packetSha256": "bc92513cb44d3f10a7dfc5c994d273454c75cce0a996b309e33856702b766508",
+                  "printedBytes": 119921,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "backwardOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "syntax-only-no-output-action"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridge": {
+                  "distinctSpans": 72,
+                  "edges": 360,
+                  "packetSha256": "2e27529d43d990d1155fb8c11f01958a8b5e12dd4285a8cd0333ae5ad9587518",
+                  "printedBytes": 12538,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "bridgeOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "syntax-only-no-output-action"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridgeWithinRemainingBudget": {
+                  "distinctSpans": 72,
+                  "edges": 360,
+                  "packetSha256": "27c56e8130d5f911a178149cfaa16a22ce9acc3824d0acd535e2046f464b4c45",
+                  "printedBytes": 163,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "depth": 20295,
+                "forward": {
+                  "distinctSpans": 769,
+                  "edges": 1626,
+                  "packetSha256": "2a6dea43e7a14998e5830ab0e219123cbca14edd5d996ba5dc8f468a378b91ed",
+                  "printedBytes": 119957,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "forwardOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "syntax-only-no-output-action"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                }
+              }
+            ],
+            "visibleInputConsumers": 9,
+            "visibleResultConsumers": 31
+          },
+          {
+            "allConsumerOutcomes": {
+              "delivered": 6,
+              "eligible": 6,
+              "initiallyUnavailable": [
+                "syntax-only-no-output-action"
+              ],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "allInputSpansCoverage": {
+              "delivered": 6,
+              "eligible": 6,
+              "initiallyUnavailable": [
+                "syntax-only-no-output-action"
+              ],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "checkedEdges": 0,
+            "mode": "specific",
+            "sweeps": [
+              {
+                "backward": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "backwardOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "syntax-only-no-output-action"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridge": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "bridgeOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "syntax-only-no-output-action"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridgeWithinRemainingBudget": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "depth": 1,
+                "forward": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "forwardOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "syntax-only-no-output-action"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                }
+              },
+              {
+                "backward": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "backwardOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "syntax-only-no-output-action"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridge": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "bridgeOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "syntax-only-no-output-action"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridgeWithinRemainingBudget": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "depth": 2,
+                "forward": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "forwardOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "syntax-only-no-output-action"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                }
+              },
+              {
+                "backward": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "backwardOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "syntax-only-no-output-action"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridge": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "bridgeOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "syntax-only-no-output-action"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridgeWithinRemainingBudget": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "depth": 4,
+                "forward": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "forwardOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "syntax-only-no-output-action"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                }
+              },
+              {
+                "backward": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "backwardOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "syntax-only-no-output-action"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridge": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "bridgeOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "syntax-only-no-output-action"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bridgeWithinRemainingBudget": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "depth": 1,
+                "forward": {
+                  "distinctSpans": 0,
+                  "edges": 0,
+                  "packetSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "printedBytes": 0,
+                  "printedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  },
+                  "unboundedCoverage": {
+                    "delivered": 6,
+                    "eligible": 6,
+                    "initiallyUnavailable": [
+                      "syntax-only-no-output-action"
+                    ],
+                    "missing": [],
+                    "targetMet": true,
+                    "targetPercent": 98
+                  }
+                },
+                "forwardOutcomes": {
+                  "delivered": 6,
+                  "eligible": 6,
+                  "initiallyUnavailable": [
+                    "syntax-only-no-output-action"
+                  ],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                }
+              }
+            ],
+            "visibleInputConsumers": 0,
+            "visibleResultConsumers": 0
+          }
+        ],
+        "baseline": {
+          "delivered": 6,
+          "eligible": 6,
+          "initiallyUnavailable": [
+            "syntax-only-no-output-action"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "7a0c0971be488fe336319d763fc5784445f70e0b2baf19aed9bd3d60afb5c34b",
+        "elapsedMs": 718,
+        "remainingBytes": 8272,
+        "remainingCharacters": 274,
+        "topic": 3
+      }
+    ],
+    "sourceRevision": 131,
+    "sourceRoot": "97dc4671c83f315aa0f14a58873340af9408dbdff3d6054295e6e0b8a8e53dac"
+  },
+  "privateIndexRebuildMs": 20535,
+  "replayPeakKiB": 187488,
+  "regression": {
+    "cases": 5,
+    "sameDatabase": true,
+    "duplicateAndInvalidWitnessTests": true
+  },
+  "fullAndFrozenBindingAuditsAgree": true,
+  "frozenSourceUnchanged": true,
+  "adopted": false,
+  "decision": "All producer input spans together leave both omissions in topic 1. The complete outcomes of consumers already represented in the actual body contain the missing evidence at one reverse step. The bridge supplements recover neither original."
+}

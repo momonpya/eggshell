@@ -98,7 +98,7 @@ def prepare (database : String) (docs : Array Document) (facts : Array Fact) :
 structure Part where
   binding : Binding
   payload : String
-  deriving BEq, Hashable
+  deriving BEq, ReflBEq, LawfulBEq, Hashable
 
 def Witness.conditionPart (witness : Witness database) : Part :=
   ⟨witness.condition.binding,witness.condition.payload⟩

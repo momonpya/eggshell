@@ -5,6 +5,7 @@ import Eggshell.SynapseLive
 import tools.research.OriginalEvidence
 import tools.research.QuestionWorkEvidence
 import tools.research.StructuredWorkContrasts
+import tools.research.ObservedWorkBridges
 
 namespace Eggshell.Research.QuestionWorkEvidenceCheck
 open Lean System DB Synapses Synapses.Extraction Persistence.Store
@@ -459,6 +460,167 @@ private def contrastScenario (root : FilePath) : IO Json := do
   return Json.mkObj [("fixturePublication",toJson repeated.head.revision),("cases",toJson results),
     ("abstentions",toJson negative.size),("conflictRejected",toJson true),("retainedIndependentContrast",toJson true)]
 
+private def bridgePacket (witnesses : Array (Witness database)) (shown : Presentation)
+    (docs : Array Document) (reads : Array Read) (targets : RequiredDelivery.Frozen) (baseline : Array Range)
+    (limit : Nat × Nat) : Json := Id.run do
+  let parts := ObservedWorkBridges.supplements witnesses shown
+  let possible := frames parts.toList
+  let available := (reads.filter (fun read => possible.coversBinding read.binding)).map (·.source)
+  let bundles := parts.toList.map ([·])
+  let packet := fitBundles bundles limit
+  let grounded := OriginalEvidence.groundedRanges packet docs reads
+  return Json.mkObj [("edges",toJson witnesses.size),("distinctSpans",toJson parts.size),
+    ("unboundedCoverage",toJson (RequiredDelivery.assess targets (baseline ++ available))),
+    ("printedCoverage",toJson (RequiredDelivery.assess targets (baseline ++ grounded))),
+    ("printedBytes",toJson packet.utf8ByteSize),("packetSha256",toJson (Sha256.hex packet.toUTF8))]
+
+private def resultBody (source : PageMap.Snapshot) (cell : FilePath) (topic : Nat) (prompt : String) :
+    IO (String × String) := do
+  let result ← IO.ofExcept (Json.parse (← IO.FS.readFile (cell / "result.json")))
+  let body ← IO.FS.readFile (cell / "body.txt")
+  let digest := Sha256.hex body.toUTF8
+  let root ← IO.ofExcept (result.getObjValAs? String "sourceRoot")
+  assert (result.getObjValD "topic" == toJson topic && result.getObjValD "promptSha256" == toJson prompt &&
+    result.getObjValD "bodySha256" == toJson digest && source.head.root.any (·.checksum == root))
+    "different hook source or inquiry"
+  let mut matched := 0
+  for receipt in ← (cell / "reader/receipts").readDir do
+    let request ← IO.ofExcept (Json.parse (← IO.FS.readFile (receipt.path / "request.json")))
+    if (request.getObjValD "data").getObjValD "event" != toJson "UserPromptSubmit" then continue
+    let publication ← IO.ofExcept (Json.parse (← IO.FS.readFile (receipt.path / "published.json")))
+    let data := publication.getObjValD "data"
+    let stdout ← IO.ofExcept (data.getObjValAs? String "output")
+    let response ← IO.ofExcept (Json.parse stdout)
+    assert (publication.getObjValD "receipt" == toJson receipt.fileName &&
+      data.getObjValD "sha256" == toJson (Sha256.hex stdout.toUTF8) &&
+      data.getObjValD "replyComplete" == toJson true &&
+      (response.getObjValD "hookSpecificOutput").getObjValD "additionalContext" == toJson body)
+      "hook stdout and source receipt differ"
+    matched := matched+1
+  assert (matched == 1) "expected a single UserPromptSubmit receipt"
+  return (body,digest)
+
+private def bridgeArchive (source : PageMap.Snapshot) (workspace manifest : FilePath)
+    (cells : List FilePath) : IO Json := do
+  let frozen ← IO.ofExcept (Json.parse (← IO.FS.readFile manifest))
+  let audit := frozen.getObjValD "audit"
+  assert (audit.getObjValD "head" == toJson source.head && audit.getObjValD "accepted" == toJson true)
+    "not a verified frozen publication"
+  let topics ← IO.ofExcept (audit.getObjValAs? (Array Json) "topics")
+  let expected ← IO.ofExcept (frozen.getObjValAs? (Array String) "followupPromptSha256")
+  assert (topics.size == cells.length) "expected one receipt directory for each frozen topic"
+  let started ← IO.monoMsNow
+  let rebuilt ← Build.refresh source .user
+  let refreshed ← IO.monoMsNow
+  let (docs,facts,all) ← archived source
+  let reads := docs.flatMap fun doc => (recordedRows source.head.identity doc).toOption.getD #[]
+  let exactFacts := facts.filter fun fact => match fact with
+    | .consumed w => w.kind == .value || w.kind == .pathLine
+    | _ => false
+  let arms : List (String × ObservedWorkBridges.Prepared source.head.identity) :=
+    [("all", ObservedWorkBridges.prepare all.witnesses),
+    ("specific", ObservedWorkBridges.prepare (prepare source.head.identity docs exactFacts))]
+  let preparedMs := (← IO.monoMsNow)-started
+  let mut results := #[]
+  for (topic,cell) in topics.toList.zip cells do
+    let label ← IO.ofExcept (topic.getObjValAs? Nat "topic")
+    let targets ← IO.ofExcept (topic.getObjValAs? RequiredDelivery.Frozen "items")
+    let bindings ← IO.ofExcept (topic.getObjValAs? (Array Json) "bindings")
+    let bound ← bindings.mapM fun binding => IO.ofExcept (binding.getObjValAs? Read "read")
+    let some prompt := expected[label-1]? | throw (IO.userError "missing frozen prompt")
+    let (body,digest) ← resultBody source cell label prompt
+    let proven := reads ++ bound
+    let shown := presented body docs proven
+    let supplemental ← OriginalEvidence.displayedOriginals workspace source.head.identity docs targets bindings body
+    let baseline := (OriginalEvidence.groundedRanges body docs proven) ++ supplemental.ranges
+    let limits := (120000,128000)
+    let free := (limits.1-body.length, limits.2-body.utf8ByteSize)
+    let began ← IO.monoMsNow
+    let origins := Std.HashSet.ofArray (bound.map (·.binding.owner))
+    let auditedDocs := docs.filter (origins.contains ∘ (·.owner))
+    let crossed := arms.map fun (name,graph) => Id.run do
+      let seeds := graph.seeds shown
+      let allInputs := frames (hashDistinct (graph.witnesses.map Witness.conditionPart).toList)
+      let reachable := (bound.filter (fun read : Read => allInputs.coversBinding read.binding)).map Read.source
+      let outcomes := fun (ws : Array (Witness source.head.identity)) =>
+        let owners := Std.HashSet.ofArray (ws.map (fun w : Witness source.head.identity =>
+          (w.edge.consumer,w.consumer.owner,w.consumer.work)))
+        let supported := bound.filter fun (read : Read) =>
+          owners.contains (read.occurrence,read.binding.owner,read.binding.work)
+        RequiredDelivery.assess targets (baseline ++ supported.map Read.source)
+      let depths := [1,2,4,2*graph.witnesses.size+1]
+      let sweeps := depths.map fun depth => Id.run do
+        let cut := graph.cut seeds depth
+        let score := fun ws => bridgePacket ws shown auditedDocs bound targets baseline limits
+        return Json.mkObj [("depth",toJson depth),("forward",score cut.forward),
+          ("backward",score cut.backward),("bridge",score cut.bridge),
+          ("forwardOutcomes",toJson (outcomes cut.forward)),("backwardOutcomes",toJson (outcomes cut.backward)),
+          ("bridgeOutcomes",toJson (outcomes cut.bridge)),
+          ("bridgeWithinRemainingBudget",bridgePacket cut.bridge shown auditedDocs bound targets baseline free)]
+      return Json.mkObj [("mode",toJson name),("checkedEdges",toJson graph.witnesses.size),
+        ("visibleInputConsumers",toJson seeds.visibleInputs.size),("visibleResultConsumers",toJson seeds.visibleResults.size),
+        ("allInputSpansCoverage",toJson (RequiredDelivery.assess targets (baseline ++ reachable))),
+        ("allConsumerOutcomes",toJson (outcomes graph.witnesses)),
+        ("sweeps",toJson sweeps)]
+    results := results.push (Json.mkObj [("topic",toJson label),("bodySha256",toJson digest),
+      ("baseline",toJson (RequiredDelivery.assess targets baseline)),("remainingBytes",toJson free.2),
+      ("remainingCharacters",toJson free.1),("elapsedMs",toJson ((← IO.monoMsNow)-began)),("arms",toJson crossed)])
+  assert ((← PageMap.pin source.directory).head == source.head) "source changed during readback"
+  return Json.mkObj [("sourceRoot",toJson (source.head.root.map (·.checksum))),
+    ("sourceRevision",toJson source.head.revision),("documents",toJson docs.size),
+    ("facts",toJson facts.size),("indexMode",toJson rebuilt.mode),
+    ("indexMs",toJson (refreshed-started)),("preparationMs",toJson (preparedMs-(refreshed-started))),
+    ("results",toJson results)]
+
+private def bridgeScenario (root : FilePath) : IO Json := do
+  assert (root.isAbsolute && !(← root.pathExists) &&
+    (← IO.getEnv "EGGSHELL_DATA_ROOT") == some (root / "private").toString) "expected a new fixture directory"
+  IO.FS.createDir root
+  let snapshot ← PageMap.create (root / "work.egg") (Persistence.valueToJson (.text "observed path fixture")).compress
+  let event := fun (name : String) (request response : List (String × String)) =>
+    ({name := "mcp__archive__resource",useId := name,
+      input := (Json.mkObj (request.map fun (k,v) => (k,toJson v))).compress,
+      response := (Json.mkObj (response.map fun (k,v) => (k,toJson v))).compress} : Plugin.ToolEvent)
+  let catalogueKey := "/inventory/readings/atlas-17"
+  let recordKey := "/inventory/originals/mesa-32"
+  let neighbourKey := "/inventory/datelogs/bay-58"
+  let auxiliaryKey := "/inventory/cases/plains-95"
+  let calls := [event "read-catalogue" [("input","observation names")] [("resource",catalogueKey)],
+    event "joined-measurement" [("resource",catalogueKey)] [("reading",recordKey),("nearby",neighbourKey)],
+    event "independent-origin" [("input","other cases")] [("resource",auxiliaryKey)],
+    event "neighbour" [("resource",neighbourKey)] [("direction","west")],
+    event "read-result" [("original",recordKey),("extra",auxiliaryKey)] [("status","observed")]]
+  let source ← publish snapshot root "fixed observation chain" calls
+  let replayed ← Journal.refresh source .database ((← IO.monoMsNow)+5000)
+  assert (replayed.complete && replayed.pending == 0) "fixture did not index the original calls"
+  let source ← PageMap.pin source.directory
+  let (docs,_,catalogue) ← archived source
+  let mut endpoint := #[]
+  for name in ["read-catalogue","read-result"] do
+    let some doc := docs.find? (fun d => d.occurrences.any (·.useId == name)) |
+      throw (IO.userError "missing native fixture endpoint")
+    let some raw := doc.source | throw (IO.userError "missing native fixture payload")
+    endpoint := endpoint.push (render ⟨⟨source.head.identity,doc.owner,doc.work,0,raw.length⟩,raw⟩)
+  let shown := presented (String.join endpoint.toList) docs #[]
+  let graph := ObservedWorkBridges.prepare catalogue.witnesses
+  let cut := graph.cut (graph.seeds shown) 1
+  let connects := fun (w : Witness source.head.identity) (a b : String) =>
+    w.edge.producer.useId == a && w.edge.consumer.useId == b
+  assert (cut.bridge.any (fun w => connects w "joined-measurement" "read-result") &&
+    !cut.bridge.any (fun w => connects w "independent-origin" "read-result" ||
+      connects w "joined-measurement" "neighbour") &&
+    cut.forward.any (fun w => connects w "joined-measurement" "neighbour") &&
+    cut.backward.any (fun w => connects w "independent-origin" "read-result"))
+    "the bridge must have both visible endpoints through the chosen occurrences"
+  let parts := ObservedWorkBridges.supplements cut.bridge shown
+  let packet := String.join (parts.toList.map render)
+  let actual := presented packet docs #[]
+  assert (parts.all (actual.coversBinding ∘ (·.binding)) && containsText packet recordKey)
+    "expected the original intermediate observation to be printed"
+  return Json.mkObj [("checkedEdges",toJson graph.witnesses.size),("bridgeEdges",toJson cut.bridge.size),
+    ("forwardEdges",toJson cut.forward.size),("backwardEdges",toJson cut.backward.size),
+    ("supplementVerified",toJson true),("supplementBytes",toJson packet.utf8ByteSize)]
+
 private def contrastArchive (source : PageMap.Snapshot) (questions manifest : FilePath) : IO Json := do
   let frozen ← IO.ofExcept (Json.parse (← IO.FS.readFile manifest))
   let audit := frozen.getObjValD "audit"
@@ -496,6 +658,12 @@ private def contrastArchive (source : PageMap.Snapshot) (questions manifest : Fi
     ("comparableAxes",toJson catalogue.comparableAxes),("contrasts",toJson pairs.size),("cases",toJson results)]
 
 def main (args : List String) : IO Unit := do
+  if let ["observed-work-bridges-fixture",path] := args then
+    IO.println (← bridgeScenario (.mk path)).compress
+    return
+  if let "observed-work-bridges" :: database :: workspace :: manifest :: cells := args then
+    IO.println (← bridgeArchive (← PageMap.pin (.mk database)) (.mk workspace) (.mk manifest) (cells.map .mk)).compress
+    return
   if let ["structured-contrasts",root] := args then
     IO.println (← contrastScenario (.mk root)).compress
     return
