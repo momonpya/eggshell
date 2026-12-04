@@ -36,6 +36,45 @@ private def Input.problem (input : Input) : Except String SharedCoverage.Problem
     return ⟨← indices input.costs.size closure,← indices input.weights.size covers⟩
   return ⟨input.costs,input.weights,offers,input.fixed,input.limit⟩
 
+private def Input.closedRecipes (input : Input) (original : SharedCoverage.Problem) :
+    Except String (Array (ClosedCoverage.Recipe original)) :=
+  input.recipes.mapM fun (parts,bonus) =>
+    return ⟨← indices original.offers.size parts,← indices original.weights.size bonus⟩
+
+private def Input.ranges (input : Input) (units : List Nat) : Except String (Array Range) := do
+  let mut result := #[]
+  for index in units do
+    let some coordinate := input.coordinates[index]? | throw "unknown source offer"
+    let some original := input.originals[coordinate.family]? | throw "unknown source family"
+    if let some original := original then
+      result := result ++ (coordinate.ranges.map fun (first,limit) => Range.original original first limit).toArray
+    else unless coordinate.ranges.isEmpty do
+      throw "original coordinates without an original"
+    for (file,line) in coordinate.rows do
+      let some file := input.files[file]? | throw "unknown file in retained offer"
+      result := result.push ⟨.file file,line,line⟩
+  unless result.all Range.valid do throw "invalid original range in captured offer"
+  return result
+
+/-- Replay the recorded selector and then measure the original spans of the
+retained recipes. Runtime materialization may add other spans, so this is
+the retained plan rather than a substitute for verification of stdout. -/
+def retainedFootprints (trace : Json) : Except String (Array Range × Array Range) := do
+  let input ← fromJson? (α := Input) trace
+  let original ← input.problem
+  let recipes ← input.closedRecipes original
+  let candidates := ClosedCoverage.compile original recipes
+  let selected ← indices candidates.offers.size input.selected
+  let some chosen := SharedCoverage.Deferred.VerifiedWinner.choose? candidates |
+    throw "captured problem has no feasible plan"
+  unless selected == chosen.selected &&
+      (hashDistinct (ClosedCoverage.expand original recipes selected)).map Fin.val == input.expanded do
+    throw "captured source plan does not match the exact selector"
+  let retained := input.retainedRecipes.getD selected.length
+  unless retained ≤ selected.length do throw "retained recipe count exceeds selection"
+  let used := hashDistinct (ClosedCoverage.expand original recipes (selected.take retained))
+  return (← input.ranges (List.range original.offers.size),← input.ranges (used.map Fin.val))
+
 private def Input.toKeys (input : Input) (witness : Array ObservedFileRuns.Row) :
     Except String (Array (Std.HashSet Key)) := do
   let mut originals : Std.HashMap Original (Array (Range × Key)) := {}
@@ -101,9 +140,7 @@ def run (trace : Json) (witness : Array ObservedFileRuns.Row) (cited : Array Key
   let input ← fromJson? (α := Input) trace
   let original ← input.problem
   unless input.coordinates.size == original.offers.size do throw "missing offer coordinates"
-  let recipes ← input.recipes.mapM fun (parts,bonus) =>
-    return (⟨← indices original.offers.size parts,← indices original.weights.size bonus⟩ :
-      ClosedCoverage.Recipe original)
+  let recipes ← input.closedRecipes original
   let p := ClosedCoverage.compile original recipes
   let selected ← indices p.offers.size input.selected
   let expanded := hashDistinct (ClosedCoverage.expand original recipes selected)
