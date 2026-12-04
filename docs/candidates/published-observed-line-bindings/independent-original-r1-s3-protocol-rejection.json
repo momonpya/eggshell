@@ -1,0 +1,122 @@
+{
+  "topic": 3,
+  "round": 1,
+  "repetition": 1,
+  "protocolSha256": "d2b19a8e400fb2a2ea67121a0f9ff4681b6d5b1a14aa42838a5be9f2abbc5870",
+  "commonHistory": {
+    "manifestSha256": "d3dc61e0381e8497c8ac6ac0b2139380df3516ba409dbc500404561e6edbff16",
+    "headSha256": "0a415fb898f1cbe9f1d15e596dbb3f060158d4e65d35a971e37f57535130434a",
+    "revision": 131
+  },
+  "delivery": {
+    "candidate": {
+      "delivered": 6,
+      "eligible": 6,
+      "initiallyUnavailable": [
+        "syntax-only-no-output-action"
+      ],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "developmentReference": {
+      "delivered": 6,
+      "eligible": 6,
+      "initiallyUnavailable": [
+        "syntax-only-no-output-action"
+      ],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    }
+  },
+  "arms": {
+    "candidate": {
+      "observedUsage": {
+        "cachedInputTokens": 1641216,
+        "inputTokens": 1774975,
+        "outputTokens": 15167,
+        "reasoningOutputTokens": 9255,
+        "totalTokens": 1790142
+      },
+      "usageEvents": 17,
+      "terminalStatus": "completed",
+      "finalUsageKnown": true,
+      "hookCount": 68,
+      "hookFailures": [
+        {
+          "elapsedMs": 424,
+          "event": "preToolUse",
+          "status": "blocked"
+        }
+      ],
+      "initialBodyMatched": true,
+      "protocolPassed": false,
+      "answerSha256": "9c043afe36a981c67f2e73bc723a2b7d6dd3c2d6f8e4cdb1ca8ffca299bfe01d",
+      "exchangeSha256": "8bfd5eb995b5c7f20a1676640f4562369ccc20460845fcb6feaeab563c974db9",
+      "independentReplayAgrees": true
+    },
+    "developmentReference": {
+      "observedUsage": {
+        "cachedInputTokens": 687744,
+        "inputTokens": 810919,
+        "outputTokens": 12049,
+        "reasoningOutputTokens": 6990,
+        "totalTokens": 822968
+      },
+      "usageEvents": 9,
+      "terminalStatus": "completed",
+      "finalUsageKnown": true,
+      "hookCount": 53,
+      "hookFailures": [],
+      "initialBodyMatched": true,
+      "protocolPassed": true,
+      "answerSha256": "2805d3ae9dd81f9938417ec78f53b2ebd11411e5f9422ecef7f7acbe232cf040",
+      "exchangeSha256": "ef7b23e02ae755413a2abaa0819e6b48033899515e005c2466f5a9a45018cfc2",
+      "independentReplayAgrees": true
+    },
+    "fresh": {
+      "started": false,
+      "reason": "registered runner stopped at the preceding candidate protocol rejection"
+    }
+  },
+  "observedCandidateIncreaseVsDevelopmentReferencePercent": 117.5,
+  "pairedCellComplete": false,
+  "qualityCompared": false,
+  "qualifiedForAdoption": false,
+  "nativeControlAudit": {
+    "callbackMs": 424,
+    "controllingBranches": 1,
+    "outputSha256": "a7ded3f2073e6ec1c1de701385d8b86ad54575f8d20785ee7bdf620fa7ef42f8",
+    "receipt": "d9c98a9aef7da43b8dd441353dbda82530f60a6d439237f6fe39f2c6f7635dcf",
+    "offlineLeanSourceSha256": "d43f3a8a1f14fa1b9c886162e93d25f2666ef3638e33c533b9a67c44301ffad0",
+    "acknowledgement": {
+      "offerAccepted": true,
+      "rpcCompleted": true
+    },
+    "workMatchComparisons": [
+      {
+        "kind": "literal",
+        "role": "completedOutcome"
+      }
+    ],
+    "negativeCasesRejected": [
+      "different turn",
+      "tampered stdout",
+      "advisory-only selection",
+      "30-second host callback",
+      "different host feedback"
+    ]
+  },
+  "finalStorage": {
+    "candidate": {
+      "revision": 164,
+      "state": "cold",
+      "missingCoverage": 16,
+      "queuedJournalFiles": 2,
+      "complete": false
+    },
+    "nextCommonCreated": false
+  },
+  "scope": "Raw registered protocol verdict retained. Offline native control verification does not amend the protocol or supply a fresh measurement. No additional model call was made after rejection."
+}
