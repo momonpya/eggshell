@@ -53,6 +53,34 @@ theorem only_exact (rows : List (Nat × Nat)) :
 def writeJson [ToJson α] (w : PageMap.Writer) (key : String) (value : α) :=
   w.put key (some (toJson value).compress.toUTF8)
 
+def chunked : ByteArray := ByteArray.mk #[0]
+
+def readPosting (read : String → IO (Option ByteArray)) (snapshot : IO PageMap.Snapshot)
+    (name : String) : IO (Option ByteArray) := do
+  let some raw ← read name | return none
+  if raw == chunked then return some (← readChunks (← snapshot) read name 0)
+  return some raw
+
+/-- A forward posting can name every term in an original observation. Small
+values stay in one row, while large values use the existing checked body
+extents. The marker and all chunk descriptors commit in the same page root. -/
+def writePosting (writer : PageMap.Writer) (name : String)
+    (next : Option ByteArray) : IO Unit := do
+  let prior ← writer.get name
+  let spilled := prior == some chunked
+  let oldBytes ← if spilled then IO.ofExcept (payloadSize (← writer.get (key name 0))) else pure 0
+  let oldChunks := (oldBytes+4095)/4096
+  let nextBytes := next.getD ByteArray.empty
+  let nextChunks := if nextBytes.size > 4096 then (nextBytes.size+4095)/4096 else 0
+  if nextChunks == 0 then
+    unless prior == next do writer.put name next
+    if spilled then writer.put (key name 0) none
+  else
+    putChunks writer name 0 nextBytes
+    unless spilled do writer.put name (some chunked)
+  for chunk in [nextChunks:oldChunks] do
+    writer.put (key (key name 0) chunk) none
+
 def handle? (read : String → IO (Option ByteArray)) (space : String) (file : File) :
     IO (Option Nat) := do
   let tag := Index.contentKey file
@@ -94,7 +122,7 @@ changed. Duplicate reads of the same coordinate are one canonical row. -/
 def setRow (writer : PageMap.Writer) (space : String) (file : Nat) (line : Nat)
     (code : Option String) : IO Unit := do
   let forward := key (key (space ++ ":row") file) line
-  let prior ← match ← writer.get forward with
+  let prior ← match ← readPosting writer.get writer.snapshot forward with
     | none => pure #[]
     | some raw => Index.decode (α := Array String) raw
   let next := (code.map suffixes).getD #[]
@@ -113,7 +141,7 @@ def setRow (writer : PageMap.Writer) (space : String) (file : Nat) (line : Nat)
     unless prior.contains tag do
       let record := space ++ ":term:" ++ tag
       writeJson writer record ((← loadCount writer.get record).add file line)
-  if next.isEmpty then writer.put forward none else writeJson writer forward next
+  writePosting writer forward (if next.isEmpty then none else some (toJson next).compress.toUTF8)
 
 /-- File-local postings retain ambiguous names. The exact spelling and option
 components have separate namespaces. The shared index stores their digests. -/
@@ -145,7 +173,7 @@ def updateRows (writer : PageMap.Writer) (space : String) (file : File)
     unless line > 0 do throw (IO.userError "invalid source name line")
     setRow writer space slot line code
     let forward := key (key (space ++ ":members") slot) line
-    let prior ← match ← writer.get forward with
+    let prior ← match ← readPosting writer.get writer.snapshot forward with
       | some raw => Index.decode (α := Array String) raw
       | none => pure #[]
     let mut next := #[]
@@ -162,7 +190,7 @@ def updateRows (writer : PageMap.Writer) (space : String) (file : File)
     for tag in edits do
       let k := key (postingKey space slot tag) (line/128)
       flips := flips.insert k (flips.getD k 0 ^^^ bit)
-    if next.isEmpty then writer.put forward none else writeJson writer forward next
+    writePosting writer forward (if next.isEmpty then none else some (toJson next).compress.toUTF8)
   for (k,flip) in flips do
     if flip == 0 then continue
     let mask := (← getNat writer.get k) ^^^ flip
@@ -202,10 +230,10 @@ def setOwner (writer : PageMap.Writer) (space owner : String) (text : Option Str
   let name := space ++ ":owner:" ++ owner
   let terms := (text.map observed).getD #[]
   let raw := if terms.isEmpty then none else some (toJson terms).compress.toUTF8
-  unless (← writer.get name) == raw do writer.put name raw
+  writePosting writer name raw
 
 def forOwner (reader : PageMap.Snapshot) (space owner : String) : IO (Array String) := do
-  let some raw ← reader.get (space ++ ":owner:" ++ owner) | return #[]
+  let some raw ← readPosting reader.get (pure reader) (space ++ ":owner:" ++ owner) | return #[]
   Index.decode raw
 
 abbrev ClaimTerms := Array ((Nat × Nat) × Array String)
@@ -233,10 +261,10 @@ def setClaims (writer : PageMap.Writer) (space owner : String) (text : Option St
   let k := space ++ ":claims:" ++ owner
   let claims := (text.map claimTerms).getD #[]
   let next := if claims.isEmpty then none else some (toJson claims).compress.toUTF8
-  unless (← writer.get k) == next do writer.put k next
+  writePosting writer k next
 
 def savedClaims (reader : PageMap.Snapshot) (space owner : String) : IO ClaimTerms := do
-  let some raw ← reader.get (space ++ ":claims:" ++ owner) | return #[]
+  let some raw ← readPosting reader.get (pure reader) (space ++ ":claims:" ++ owner) | return #[]
   Index.decode raw
 
 def resolve? (reader : PageMap.Snapshot) (space tag : String) : IO (Option Key) := do
