@@ -168,27 +168,10 @@ structure StoredRow where
   origins : Array Origin
   deriving BEq, ToJson, FromJson
 
-def originSpelling (origin : Origin) : String := (toJson origin).compress
-
-def orderOrigins (origins : Array Origin) : Array Origin :=
-  origins.qsort fun left right => originSpelling left < originSpelling right
-
-def orderOriginsPrepared (origins : Array Origin) : Array Origin :=
-  if origins.size < 3 then
-    origins.qsort fun left right => originSpelling left < originSpelling right
-  else
-    let names := PreparedIdentity.prepare originSpelling origins
-    origins.qsort fun left right =>
-      PreparedIdentity.get names left < PreparedIdentity.get names right
-
-@[csimp] theorem order_origins_prepared_exact : @orderOrigins = @orderOriginsPrepared := by
-  funext origins
-  by_cases small : origins.size < 3 <;>
-    simp [orderOrigins,orderOriginsPrepared,small,PreparedIdentity.get_exact]
-
 def Registry.unorderedRows (registry : Registry) : Array StoredRow :=
   (registry.atoms.toArray.map fun (key,atom) =>
-    {key,code := atom.code,origins := orderOrigins atom.origins.toArray})
+    {key,code := atom.code,origins := atom.origins.toArray.qsort fun a b =>
+      (toJson a).compress < (toJson b).compress})
 
 def keySpelling (key : Key) : String := (toJson key).compress
 def fileSpelling (file : File) : String := (toJson file).compress
