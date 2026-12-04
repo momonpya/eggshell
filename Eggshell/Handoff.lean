@@ -44,6 +44,7 @@ public import Eggshell.ObservedOptionState
 public import Eggshell.ObservedSpellingBridge
 public import Eggshell.SynapseBundles
 public import Eggshell.ObservedBlockOffers
+public import Eggshell.ObservedReadRefinement
 public import Eggshell.AnchoredCitations
 public import Eggshell.CanonicalSourceDelivery
 public import tools.RetrievalIndex
@@ -5501,6 +5502,7 @@ structure Family where
   synapticUnits : List (List (Nat × Nat)) := []
   provenance : List SourceEvidence.Record := []
   cached : Array Synapses.CanonicalSource.StoredRow := #[]
+  readRefinements : Array Research.ObservedReadRefinement.Offer := #[]
 
 def Family.outputCues (family : Family) : List (Nat × Nat × Nat) :=
   family.outputRanges.map fun range => (range.priority,range.first,range.limit)
@@ -5630,6 +5632,19 @@ def cachedBindings (owner : String) (rows : Array Synapses.CanonicalSource.Store
   hashDistinct (rows.toList.flatMap fun row => row.origins.toList.filterMap fun origin =>
     if origin.binding.owner == owner then some (origin.binding.first,origin.binding.limit) else none)
 
+/-- Prepared refinements are already complete original excerpts and do not
+need the formatting closure for a partially selected numerical window. -/
+def readRefinementUnit (owner : OutcomeEdge) (family : Nat)
+    (offer : Research.ObservedReadRefinement.Offer) : UnitPlan :=
+  let shared : Synapses.CanonicalSource.Delivery.Part := {rows := offer.rows}
+  let slice : TransportSlice := {
+    owner := some owner.relation,keys := shared.keys,text := "",shared := some shared,
+    members := [],visibleKeys := []}
+  {family,slice,ranges := cachedBindings (relationKey owner.relation) offer.rows}
+
+theorem readRefinementUnit_advisory (owner : OutcomeEdge) (family : Nat)
+    (offer : Research.ObservedReadRefinement.Offer) : (readRefinementUnit owner family offer).slice.members = [] := rfl
+
 def prepareCached (familyIndex : Nat) (family : Family) : List UnitPlan × List (Nat × Nat) := Id.run do
   let some source := Matcher.atomText? family.owner.outcome | return ([],[])
   let some work := Matcher.atomText? family.owner.work | return ([],[])
@@ -5656,6 +5671,11 @@ def prepareCached (familyIndex : Nat) (family : Family) : List UnitPlan × List 
       owner := some family.owner.relation,keys := shared.keys,text := "",shared := some shared
       members := [],visibleKeys := []}
     units := units ++ [{family := familyIndex,slice,ranges}]
+  for refinement in family.readRefinements do
+    let unit := readRefinementUnit family.owner familyIndex refinement
+    if seen.contains unit.ranges then continue
+    seen := seen.insert unit.ranges
+    units := units ++ [unit]
   return (units,focused ++ family.synapticRanges.map fun (_,a,b) => (a,b))
 
 theorem shared_source_unit_has_no_control (family : Nat)
@@ -5836,7 +5856,10 @@ def rankedCues (family : Family) : List RankedCue :=
     ((focus ++ references).filterMap fun (position,priority) =>
       (meaningContext? source (work.length+1) position priority).map fun context =>
         {priority,first := context.span.start,last := context.span.stop}) ++
-      (family.synapticRanges ++ family.outputCues).map (fun (priority,first,last) => {priority,first,last})
+      (family.synapticRanges ++ family.outputCues).map (fun (priority,first,last) => {priority,first,last}) ++
+      family.readRefinements.toList.flatMap (fun refinement =>
+        (cachedBindings (relationKey family.owner.relation) refinement.rows).map fun (first,last) =>
+          {priority := refinement.priority,first,last})
   | _,_ => []
 
 def coveringCue? (cues : List RankedCue) (first last : Nat) : Option RankedCue :=
@@ -6794,6 +6817,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     (observedContrast : Option (Value × Value) := none)
     (synapticBundles : Array Synapses.Bundles.Projected := #[])
     (canonicalRows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow) := {})
+    (readRefinementOffers : Std.HashMap String (Array Research.ObservedReadRefinement.Offer) := {})
     (auditSelection : Bool := false) (agreement := false)
     (scope : Option (Std.HashSet Synapses.File) := none)
     (shareOffers : Bool := false) (minimumContextFirst := false)
@@ -7007,7 +7031,8 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
               bundle.members.toList.flatMap fun member => member.choices.toList.filterMap fun bound =>
                 if bound.owner == originalKey then some bound.spans else none
             provenance := (contextRows.find? (·.1.relation == owner.relation)).map Prod.snd |>.getD []
-            cached := canonicalRows[originalKey]?.getD #[]} : SharedRangeAdapter.Family) else []
+            cached := canonicalRows[originalKey]?.getD #[],
+            readRefinements := readRefinementOffers[originalKey]?.getD #[]} : SharedRangeAdapter.Family) else []
     let locations := SharedRangeAdapter.RangeLocators.combine
       ((families.filter (·.cached.isEmpty)).flatMap SharedRangeAdapter.RangeLocators.prepare)
     let sharedDomain := (Synapses.CanonicalSource.Delivery.merge
@@ -9938,10 +9963,12 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       prepared.evidenceBasis.map fun basis => (prepared.source.head,basis,prepared.appendedOwners.size)))
   Receipt.observe source.receipt "canonical-source-input" (toJson (source.synaptic.map fun prepared =>
     (prepared.source.head.identity,prepared.canonical.map (fun ready => ready.metadata.rows),prepared.canonicalFailure)))
+  let refinementStudy := recommendation && !enforce && evidence.isNone &&
+    (← IO.getEnv "EGGSHELL_STUDY_NATIVE_REFINEMENT_OFFERS") == some "1"
   -- The focused provider is an independent observation. Include its exact
   -- durable owner/order/window reply before asking the memo to reuse a packet.
   -- An unchanged first nomination alone cannot certify an unchanged focus.
-  if synaptic.complete && hasPositions then
+  if synaptic.complete && hasPositions && !refinementStudy then
     let mut observed := semanticOwners
     if let some (_, rows) := indexedFocus then
       observed := {observed with
@@ -10023,6 +10050,37 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let minimumContextFirst := (← IO.getEnv "EGGSHELL_MINIMUM_CONTEXT_FIRST") == some "1"
   let fastControlProbe := (← IO.getEnv "EGGSHELL_SKIP_ADVISORY_CONTROL_PROBE") != some "0"
   let agreement := mode == some "1" || scope.any (fun files => !files.isEmpty)
+  let mut refinementOffers : Std.HashMap String (Array Research.ObservedReadRefinement.Offer) := {}
+  if refinementStudy then
+    let namedFiles := scope.filter (!·.isEmpty)
+    let mut priorities : Std.HashMap Synapses.File Nat := {}
+    for (relation,rank) in ((focusedRanking ++ evidenceRanking).eraseDups).zipIdx do
+      for row in canonicalRows.getD (relationKey relation) #[] do
+        if !priorities.contains row.key.file && namedFiles.all (·.contains row.key.file) then
+          priorities := priorities.insert row.key.file rank
+    let mut ready := 0
+    let mut checked := 0
+    for prepared in source.synaptic do
+      let some canonical := prepared.canonical | continue
+      let some index ← Research.ObservedReadRefinement.openAt? prepared.source canonical.metadata .database |
+        continue
+      ready := ready+1
+      for owner in synapticOwners do
+        if owner.database != prepared.source.head.identity || advisoryExcluded.contains owner.original.relation then continue
+        let key := relationKey owner.original.relation
+        let some rows := canonicalRows[key]? | continue
+        let pointers ← Research.ObservedReadRefinement.lookup index key
+        checked := checked+pointers.size
+        let accepted := pointers.filterMap fun pointer => do
+          let file ← pointer.range.file?
+          let rank ← priorities[file]?
+          Research.ObservedReadRefinement.offer? owner.database key rank pointer rows
+        if !accepted.isEmpty then refinementOffers := refinementOffers.insert key accepted
+    Receipt.observe source.receipt "read-refinement-offers" (Json.mkObj [
+      ("indexes",toJson ready),("fileScopes",toJson priorities.size),("checked",toJson checked),
+      ("namedFiles",toJson (namedFiles.map (·.size))),
+      ("owners",toJson refinementOffers.size),("offers",toJson (refinementOffers.fold (fun n _ offers => n+offers.size) 0)),
+      ("ranges",toJson (refinementOffers.toArray.flatMap fun (_,offers) => offers.map (·.range)))])
   let renderWith := fun controlOnly chars byteBudget =>
     renderAutomatic staged chars current delivered enforce stagedVisible discovery
     ⟨extraction, rfl⟩
@@ -10048,6 +10106,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (observedContrast := contrast)
     (synapticBundles := synapticBundles)
     (canonicalRows := canonicalRows)
+    (readRefinementOffers := refinementOffers)
     (auditSelection := auditSelection)
     (agreement := agreement)
     (scope := scope)

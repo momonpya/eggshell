@@ -191,7 +191,7 @@ lean_lib ForwardEvidenceSupport where
     `tools.research.RequiredDelivery, `tools.research.OriginalEvidence, `tools.research.ObservedReadAudit,
     `tools.research.ObservedSelectionScores, `tools.research.QuestionWorkEvidence,
     `tools.research.StructuredWorkContrasts, `tools.research.ObservedWorkBridges,
-    `tools.research.ObservedReadRefinement, `tools.research.RepeatedSourceRuns,
+    `tools.research.RepeatedSourceRuns,
     `tools.research.EdgeSourceIntersection, `tools.research.ConsumerResultPassages,
     `tools.research.RawPacketFit, `tools.research.ObservedControlEvidence,
     `tools.research.RegionSimilarity, `tools.research.WitnessedFileCover,

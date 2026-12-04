@@ -1,7 +1,10 @@
-import Eggshell.CanonicalSourceCache
+module
+public import Eggshell.CanonicalSourceCache
+
+@[expose] public section
 
 namespace Eggshell.Research.ObservedReadRefinement
-open Synapses Synapses.CanonicalSource
+open Lean DB Synapses Synapses.CanonicalSource
 
 /-- A contiguous source interval of one actual execution, with only that
 execution's original provenance retained in the rows. -/
@@ -14,10 +17,10 @@ structure Extent where
   valid : source.valid = true
   complete : rows.map (·.key.line) = (Array.range (source.last+1-source.first)).map (source.first+·)
 
-private abbrev Observation := StoredRow × Origin
+abbrev OccurrenceRow := StoredRow × Origin
 
-private def extent? (time : Provenance.Checked) (doc : Extraction.Document)
-    (run : Array Observation) : Option Extent := do
+def extent? (time : Provenance.Checked) (doc : Extraction.Document)
+    (run : Array OccurrenceRow) : Option Extent := do
   let first ← run[0]?
   let last ← run.back?
   let source : Range := ⟨first.1.key.file,first.1.key.line,last.1.key.line⟩
@@ -32,7 +35,7 @@ private def extent? (time : Provenance.Checked) (doc : Extraction.Document)
 new extent cannot jump a line hole, a raw output gap, or a file boundary. -/
 def extents (source : DB.PageMap.Snapshot) (registry : Registry) : IO (Array Extent) := do
   let byOccurrence := registry.unorderedRows.foldl
-    (fun (table : Std.HashMap Occurrence (Array Observation)) row =>
+    (fun (table : Std.HashMap Occurrence (Array OccurrenceRow)) row =>
       row.origins.foldl (fun found origin =>
         found.insert origin.occurrence ((found.getD origin.occurrence #[]).push (row,origin))) table) {}
   let reader ← Persistence.Store.NodeReader.new source
@@ -107,5 +110,87 @@ def catalogue (extents : Array Extent) : Array Refinement := Id.run do
       for prior in ordered.extract 0 i do
         if let some link := refine? prior narrower then output := output.push link
   return output
+
+/-- Only the source address and the exact execution identity cross the
+prepared boundary. Text and original bindings belong to the canonical rows. -/
+structure Pointer where
+  range : Range
+  occurrence : Occurrence
+  work : String
+  deriving FromJson, ToJson, DecidableEq, BEq, ReflBEq, LawfulBEq, Hashable
+
+def directory (source : PageMap.Snapshot) (storage : Sidecar.Storage) : IO System.FilePath := do
+  return (← Sidecar.locate source storage).directory / "read-refinements" /
+    (source.head.root.map (·.checksum)).getD "empty"
+
+def authority (source : PageMap.Snapshot) := "read-refinements:" ++ source.head.identity
+
+def implementationDigest := Sha256.hex (include_str "ObservedReadRefinement.lean").toUTF8
+
+def manifest (source : PageMap.Snapshot) (canonical : Cache.Manifest) : ByteArray :=
+  (toJson (source.head,canonical.payload,implementationDigest)).compress.toUTF8
+
+def openAt? (source : PageMap.Snapshot) (canonical : Cache.Manifest) (storage : Sidecar.Storage) :
+    IO (Option PageMap.Snapshot) := do
+  let some index ← PageMap.open? (← directory source storage) | return none
+  if index.head.authority == authority source && (← index.get "source") == some (manifest source canonical) then
+    return some index
+  return none
+
+/-- Archived chronology is handled at preparation. The point index stores
+one address per narrower observation, even with multiple earlier reads. -/
+def prepare (source : PageMap.Snapshot) (storage : Sidecar.Storage) : IO Json := do
+  let some pinned ← Cache.pinShared? source | throw (IO.userError "refinements require ready canonical rows")
+  if (← openAt? source pinned.metadata storage).isSome then return Json.mkObj [("ready",toJson true)]
+  let materialized ← pinned.materialize
+  let runs ← extents source materialized.registry
+  let links := catalogue runs
+  let grouped := links.foldl (fun (table : Std.HashMap String (Std.HashSet Pointer)) link =>
+    let owner := link.narrower.owner
+    let pointer : Pointer := ⟨link.narrower.source,link.narrower.time.origin.occurrence,link.narrower.work⟩
+    table.insert owner ((table.getD owner {}).insert pointer)) {}
+  let path ← directory source storage
+  let index ← match ← PageMap.open? path with
+    | some old => pure old
+    | none => PageMap.create path (authority source)
+  unless index.head.authority == authority source do throw (IO.userError "foreign refinement index")
+  let _ ← PageMap.withWriter index fun writer => do
+    for (owner,values) in grouped do
+      let ordered := values.toArray.qsort (fun a b => (toJson a).compress < (toJson b).compress)
+      Persistence.Store.putChunks writer ("owner:" ++ owner) 0 (toJson ordered).compress.toUTF8
+    writer.put "source" (some (manifest source pinned.metadata))
+  return Json.mkObj [("ready",toJson true),("groups",toJson grouped.size),("links",toJson links.size),
+    ("pointers",toJson (grouped.fold (fun count _ pointers => count+pointers.size) 0))]
+
+def lookup (index : PageMap.Snapshot) (owner : String) : IO (Array Pointer) := do
+  let tag := "owner:" ++ owner
+  let key := Persistence.Store.key tag 0
+  let some size ← index.get key | return #[]
+  unless (← IO.ofExcept (Persistence.Store.payloadSize (some size))) ≤ 1048576 do
+    return #[]
+  let bytes ← Persistence.Store.readChunks index (fun next => if next == key then pure (some size) else index.get next) tag 0
+  let some text := String.fromUTF8? bytes | throw (IO.userError "invalid refinement address encoding")
+  IO.ofExcept (Json.parse text >>= fromJson?)
+
+/-- At selection, a hydrated offer must have every original line and the
+stored occurrence must witness each one in the same project. -/
+structure Offer where
+  range : Range
+  priority : Nat
+  rows : Array StoredRow
+  complete : rows.map (·.key.line) = (Array.range (range.last+1-range.first)).map (range.first+·)
+
+def offer? (database owner : String) (priority : Nat) (pointer : Pointer) (rows : Array StoredRow) : Option Offer := do
+  guard (pointer.range.valid && pointer.occurrence.valid)
+  let rows := rows.filterMap fun row => do
+    guard (pointer.range.contains ⟨row.key.file,row.key.line,row.key.line⟩)
+    let origins := row.origins.filter fun origin => origin.occurrence == pointer.occurrence &&
+      origin.binding.database == database && origin.binding.owner == owner && origin.binding.work == pointer.work &&
+      origin.binding.valid
+    guard (!origins.isEmpty)
+    return {row with origins}
+  if complete : rows.map (·.key.line) = (Array.range (pointer.range.last+1-pointer.range.first)).map (pointer.range.first+·) then
+    some ⟨pointer.range,priority,rows,complete⟩
+  else none
 
 end Eggshell.Research.ObservedReadRefinement

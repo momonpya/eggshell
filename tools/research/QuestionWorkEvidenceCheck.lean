@@ -6,7 +6,7 @@ import tools.research.OriginalEvidence
 import tools.research.QuestionWorkEvidence
 import tools.research.StructuredWorkContrasts
 import tools.research.ObservedWorkBridges
-import tools.research.ObservedReadRefinement
+import Eggshell.ObservedReadRefinement
 import tools.research.ObservedSelectionScores
 
 namespace Eggshell.Research.QuestionWorkEvidenceCheck
@@ -637,8 +637,18 @@ private def refinementScenario (root : FilePath) : IO Json := do
     link.narrower.source.last == 4 && (ObservedReadRefinement.refine? link.narrower link.wider).isNone &&
     (link.narrower.rows.map (·.code)) == #["reset edge","verified restart"])
     "the observed sequence, exact file version or contiguous original bytes were lost"
+  let pointer : ObservedReadRefinement.Pointer :=
+    ⟨link.narrower.source,link.narrower.time.origin.occurrence,link.narrower.work⟩
+  let hydrate := ObservedReadRefinement.offer? source.head.identity link.narrower.owner 1
+  assert ((hydrate pointer link.narrower.rows).isSome &&
+    (hydrate pointer (link.narrower.rows.extract 1 2)).isNone &&
+    (hydrate {pointer with occurrence := link.wider.time.origin.occurrence} link.wider.rows).isNone &&
+    extents.all (fun extent => extent.time.origin.occurrence.useId != "changed" ||
+      (hydrate pointer extent.rows).isNone))
+    "a refinement offer accepted partial bytes or foreign provenance"
   return Json.mkObj [("extents",toJson extents.size),("links",toJson links.size),
-    ("originalRows",toJson link.narrower.rows.size),("otherSessionAndVersionRejected",toJson true)]
+    ("originalRows",toJson link.narrower.rows.size),("otherSessionAndVersionRejected",toJson true),
+    ("partialAndForeignRowsRejected",toJson true)]
 
 private def bridgeArchive (source : PageMap.Snapshot) (workspace manifest : FilePath)
     (cells : List FilePath) : IO Json := do
@@ -798,6 +808,11 @@ private def contrastArchive (source : PageMap.Snapshot) (questions manifest : Fi
     ("comparableAxes",toJson catalogue.comparableAxes),("contrasts",toJson pairs.size),("cases",toJson results)]
 
 def main (args : List String) : IO Unit := do
+  if let ["prepare-read-refinements",database] := args then
+    let source ← PageMap.pin (.mk database)
+    IO.println (← ObservedReadRefinement.prepare source .database).compress
+    assert ((← PageMap.pin source.directory).head == source.head) "refinement preparation wrote to source"
+    return
   if let ["observed-read-refinement-fixture",path] := args then
     IO.println (← refinementScenario (.mk path)).compress
     return
