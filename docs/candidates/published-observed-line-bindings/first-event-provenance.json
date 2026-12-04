@@ -1,0 +1,477 @@
+{
+  "baselineCommit": "498f6c81",
+  "candidateCommit": "b487df43",
+  "adopted": false,
+  "subject": "https://github.com/zephyrproject-rtos/zephyr/issues/116029",
+  "protocol": {
+    "source": "Projection of public GitHub connector results replayed through native PreToolUse and PostToolUse",
+    "seedObservations": 10,
+    "appendedObservations": 28,
+    "actualNewReadOnlyHooks": 24,
+    "answerModelCalls": 0,
+    "matchedData": true,
+    "preparedPublicationBeforeEachRead": true,
+    "snapshotPolicy": "Each runtime built from an empty DB with the same source events. The snapshot changes across runtimes for this capture test.",
+    "deliveryAudit": "Exact saved string spans validated at the original Work and native occurrence, with actual stdout and receipt hash checked.",
+    "prompts": [
+      "d38f7b20fc65e45f8cd5d3bcb3ffc077a9f9cac2d69428e0e1733ac3a44726e1",
+      "504684cd7142ca64b8557cbe028c19a3d5d96b89b99f8eb7a3c5a12370ab81de",
+      "fa41702fed58c0d9e567fdde19e53f32d35785a78ab43bc2e136319c16e19cba"
+    ]
+  },
+  "capture": {
+    "baseline": {
+      "payloads": 10,
+      "portableOrigins": 8,
+      "missingOrigins": [
+        {
+          "clockPair": false,
+          "finish": false,
+          "id": "issue-116029",
+          "original": true,
+          "portableOrigin": false,
+          "start": false
+        },
+        {
+          "clockPair": false,
+          "finish": true,
+          "id": "comment-5265711596",
+          "original": true,
+          "portableOrigin": false,
+          "start": false
+        }
+      ]
+    },
+    "candidate": {
+      "payloads": 10,
+      "portableOrigins": 10,
+      "missingOrigins": []
+    }
+  },
+  "seed": {
+    "baseline": {
+      "eligible": 9,
+      "delivered": 9,
+      "maxMs": 1276,
+      "allSemanticCompleted": true,
+      "cases": [
+        {
+          "bodySha256": "74853e4acb35a8113099600bd1b7f5b71ed60835c9d49445f37df796ea53fc07",
+          "bytes": 23735,
+          "delivered": [
+            "config-error",
+            "sdk",
+            "introduced-by"
+          ],
+          "elapsedMs": 1276,
+          "missing": [],
+          "semantic": "completed"
+        },
+        {
+          "bodySha256": "e1494dc53c27b96447b99569eb70aaf9c9a23b836ae4238e216064ac5e8d83d1",
+          "bytes": 24701,
+          "delivered": [
+            "later-failure",
+            "files",
+            "twister-toolchains"
+          ],
+          "elapsedMs": 288,
+          "missing": [],
+          "semantic": "completed"
+        },
+        {
+          "bodySha256": "752954613d4498caa2f0a5aaed60b7be10dc543d748241fc35367d0541a5aac5",
+          "bytes": 24588,
+          "delivered": [
+            "errors",
+            "platforms",
+            "limitation"
+          ],
+          "elapsedMs": 296,
+          "missing": [],
+          "semantic": "completed"
+        }
+      ]
+    },
+    "candidate": {
+      "eligible": 9,
+      "delivered": 9,
+      "maxMs": 1392,
+      "allSemanticCompleted": true,
+      "cases": [
+        {
+          "bodySha256": "c7424b52f3f432c1bc7926792634f67e94ec246562492cbff311beaa9fba6cc1",
+          "bytes": 23939,
+          "delivered": [
+            "config-error",
+            "sdk",
+            "introduced-by"
+          ],
+          "elapsedMs": 1392,
+          "missing": [],
+          "semantic": "completed"
+        },
+        {
+          "bodySha256": "8b11480adf03127aa5ea2d9e77ba68e496d6ed104830a71ebe104ee4dab4dada",
+          "bytes": 24905,
+          "delivered": [
+            "later-failure",
+            "files",
+            "twister-toolchains"
+          ],
+          "elapsedMs": 323,
+          "missing": [],
+          "semantic": "completed"
+        },
+        {
+          "bodySha256": "4c6b91cbfd97d523f07d687a127ed1dd26731e30527f58f567bc0d8f92b08205",
+          "bytes": 24792,
+          "delivered": [
+            "errors",
+            "platforms",
+            "limitation"
+          ],
+          "elapsedMs": 348,
+          "missing": [],
+          "semantic": "completed"
+        }
+      ]
+    }
+  },
+  "grown": {
+    "baseline": {
+      "eligible": 9,
+      "delivered": 0,
+      "maxMs": 1733,
+      "allSemanticCompleted": true,
+      "cases": [
+        {
+          "bodySha256": "14ee756922cbdd6b1da44a128e956fd89d145fc5c6b2add17afdd02fbd63e2e1",
+          "bytes": 101670,
+          "delivered": [],
+          "elapsedMs": 1733,
+          "missing": [
+            "config-error",
+            "sdk",
+            "introduced-by"
+          ],
+          "semantic": "completed"
+        },
+        {
+          "bodySha256": "b171be7183c01da0744d9b3115a75eb30f7653b9fd387621dd0c19dcd1de1b4c",
+          "bytes": 103931,
+          "delivered": [],
+          "elapsedMs": 561,
+          "missing": [
+            "later-failure",
+            "files",
+            "twister-toolchains"
+          ],
+          "semantic": "completed"
+        },
+        {
+          "bodySha256": "44330a5db20edae36d76b6bb673e3a936cc77df90099da76560f6981fc5afd96",
+          "bytes": 99002,
+          "delivered": [],
+          "elapsedMs": 686,
+          "missing": [
+            "errors",
+            "platforms",
+            "limitation"
+          ],
+          "semantic": "completed"
+        }
+      ]
+    },
+    "candidate": {
+      "eligible": 9,
+      "delivered": 3,
+      "maxMs": 1898,
+      "allSemanticCompleted": true,
+      "cases": [
+        {
+          "bodySha256": "0eca34cbb4de573e84116ac51f9a1d8fcf8b3ef402b048973617d11c4071f67a",
+          "bytes": 101495,
+          "delivered": [
+            "config-error",
+            "sdk",
+            "introduced-by"
+          ],
+          "elapsedMs": 1898,
+          "missing": [],
+          "semantic": "completed"
+        },
+        {
+          "bodySha256": "66e859fa84fc70c6b88fefba962ef0f5274a18d1bc52cf19d8116f3c06a7f293",
+          "bytes": 103932,
+          "delivered": [],
+          "elapsedMs": 579,
+          "missing": [
+            "later-failure",
+            "files",
+            "twister-toolchains"
+          ],
+          "semantic": "completed"
+        },
+        {
+          "bodySha256": "6cbe139de3f6e3894c29911122b77cb9c080eddf29e159804e62b32b34632746",
+          "bytes": 101008,
+          "delivered": [],
+          "elapsedMs": 738,
+          "missing": [
+            "errors",
+            "platforms",
+            "limitation"
+          ],
+          "semantic": "completed"
+        }
+      ]
+    },
+    "baselineWithoutProducerSupplement": {
+      "eligible": 9,
+      "delivered": 0,
+      "maxMs": 1761,
+      "allSemanticCompleted": true,
+      "cases": [
+        {
+          "bodySha256": "14ee756922cbdd6b1da44a128e956fd89d145fc5c6b2add17afdd02fbd63e2e1",
+          "bytes": 101670,
+          "delivered": [],
+          "elapsedMs": 1761,
+          "missing": [
+            "config-error",
+            "sdk",
+            "introduced-by"
+          ],
+          "semantic": "completed"
+        },
+        {
+          "bodySha256": "b171be7183c01da0744d9b3115a75eb30f7653b9fd387621dd0c19dcd1de1b4c",
+          "bytes": 103931,
+          "delivered": [],
+          "elapsedMs": 568,
+          "missing": [
+            "later-failure",
+            "files",
+            "twister-toolchains"
+          ],
+          "semantic": "completed"
+        },
+        {
+          "bodySha256": "44330a5db20edae36d76b6bb673e3a936cc77df90099da76560f6981fc5afd96",
+          "bytes": 99002,
+          "delivered": [],
+          "elapsedMs": 678,
+          "missing": [
+            "errors",
+            "platforms",
+            "limitation"
+          ],
+          "semantic": "completed"
+        }
+      ]
+    },
+    "candidateWithoutProducerSupplement": {
+      "eligible": 9,
+      "delivered": 3,
+      "maxMs": 1855,
+      "allSemanticCompleted": true,
+      "cases": [
+        {
+          "bodySha256": "0eca34cbb4de573e84116ac51f9a1d8fcf8b3ef402b048973617d11c4071f67a",
+          "bytes": 101495,
+          "delivered": [
+            "config-error",
+            "sdk",
+            "introduced-by"
+          ],
+          "elapsedMs": 1855,
+          "missing": [],
+          "semantic": "completed"
+        },
+        {
+          "bodySha256": "66e859fa84fc70c6b88fefba962ef0f5274a18d1bc52cf19d8116f3c06a7f293",
+          "bytes": 103932,
+          "delivered": [],
+          "elapsedMs": 557,
+          "missing": [
+            "later-failure",
+            "files",
+            "twister-toolchains"
+          ],
+          "semantic": "completed"
+        },
+        {
+          "bodySha256": "6cbe139de3f6e3894c29911122b77cb9c080eddf29e159804e62b32b34632746",
+          "bytes": 101008,
+          "delivered": [],
+          "elapsedMs": 728,
+          "missing": [
+            "errors",
+            "platforms",
+            "limitation"
+          ],
+          "semantic": "completed"
+        }
+      ]
+    },
+    "producerSupplementChangedBody": false,
+    "newCaptureCheckpoint": {
+      "identity": "6868ac788451c66c7ee654f5614905b9d11a9d8bac830e08605ca389749fc7c2",
+      "revision": 40,
+      "checksum": "687a80b1baca5920b98adfce179378201f21e0b2c0009e3efd2cbbf7e5f1482b"
+    },
+    "baselineCaptureCheckpoint": {
+      "identity": "e075f5e881fdeabfb310cbeb55ea4b976c03c6c0d8a950d8dda70f03aabe5767",
+      "revision": 40,
+      "checksum": "1794d2c9a2c514cc534e51d5dbaad1725c1cf55311238825634a1fd5d9cc95d5"
+    },
+    "selectionStages": [
+      {
+        "topic": 1,
+        "ranked": 40,
+        "semanticNominations": 8,
+        "selected": 8,
+        "shown": 18,
+        "checkedFacts": 36,
+        "producerUse": 0,
+        "items": [
+          {
+            "item": "config-error",
+            "owner": "v2970682982046775978",
+            "initialRank": 0,
+            "nominated": true,
+            "support": true,
+            "selected": true,
+            "shown": true,
+            "originalRangeOffered": true,
+            "graphRangeOffered": false
+          },
+          {
+            "item": "sdk",
+            "owner": "v2970682982046775978",
+            "initialRank": 0,
+            "nominated": true,
+            "support": true,
+            "selected": true,
+            "shown": true,
+            "originalRangeOffered": true,
+            "graphRangeOffered": false
+          },
+          {
+            "item": "introduced-by",
+            "owner": "v2970682982046775978",
+            "initialRank": 0,
+            "nominated": true,
+            "support": true,
+            "selected": true,
+            "shown": true,
+            "originalRangeOffered": true,
+            "graphRangeOffered": false
+          }
+        ]
+      },
+      {
+        "topic": 2,
+        "ranked": 40,
+        "semanticNominations": 8,
+        "selected": 8,
+        "shown": 22,
+        "checkedFacts": 0,
+        "producerUse": 0,
+        "items": [
+          {
+            "item": "later-failure",
+            "owner": "v12887287903610571960",
+            "initialRank": null,
+            "nominated": false,
+            "support": false,
+            "selected": false,
+            "shown": false,
+            "originalRangeOffered": false,
+            "graphRangeOffered": false
+          },
+          {
+            "item": "files",
+            "owner": "v12887287903610571960",
+            "initialRank": null,
+            "nominated": false,
+            "support": false,
+            "selected": false,
+            "shown": false,
+            "originalRangeOffered": false,
+            "graphRangeOffered": false
+          },
+          {
+            "item": "twister-toolchains",
+            "owner": "v8946238781045531360",
+            "initialRank": null,
+            "nominated": false,
+            "support": false,
+            "selected": false,
+            "shown": false,
+            "originalRangeOffered": false,
+            "graphRangeOffered": false
+          }
+        ]
+      },
+      {
+        "topic": 3,
+        "ranked": 40,
+        "semanticNominations": 8,
+        "selected": 8,
+        "shown": 17,
+        "checkedFacts": 36,
+        "producerUse": 0,
+        "items": [
+          {
+            "item": "errors",
+            "owner": "v11627793163725586674",
+            "initialRank": 4,
+            "nominated": true,
+            "support": true,
+            "selected": true,
+            "shown": false,
+            "originalRangeOffered": true,
+            "graphRangeOffered": false
+          },
+          {
+            "item": "platforms",
+            "owner": "v11627793163725586674",
+            "initialRank": 4,
+            "nominated": true,
+            "support": true,
+            "selected": true,
+            "shown": false,
+            "originalRangeOffered": true,
+            "graphRangeOffered": false
+          },
+          {
+            "item": "limitation",
+            "owner": "v11627793163725586674",
+            "initialRank": 4,
+            "nominated": true,
+            "support": true,
+            "selected": true,
+            "shown": false,
+            "originalRangeOffered": true,
+            "graphRangeOffered": false
+          }
+        ]
+      }
+    ]
+  },
+  "nativeChecks": {
+    "concurrentBootstrapProcesses": 4,
+    "events": 128,
+    "duplicateEvents": 128,
+    "missingReadOnlyDatabaseAndGuardUnchanged": true,
+    "existingSourceUnchanged": true,
+    "contractAudit": true
+  },
+  "limits": [
+    "A stale synaptic update and a busy indexer interrupted explicit warm commands during background publication. The original events were retained and warm completed after publication settled.",
+    "Restoring portable origins does not close the grown-history retrieval gap.",
+    "No matched answer-token or answer-quality comparison was made, and this is one public issue thread."
+  ]
+}
