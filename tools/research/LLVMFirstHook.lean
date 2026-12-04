@@ -14,12 +14,29 @@ private def require (b : Bool) (msg : String) : IO Unit := unless b do throw (IO
 
 private def readJson (p : FilePath) : IO Json := do IO.ofExcept (Json.parse (← IO.FS.readFile p))
 
+private abbrev PromptReceipts := Std.HashMap (String × String) (Array FilePath)
+
+private def promptReceipts (root : FilePath) : IO PromptReceipts := do
+  let mut found : PromptReceipts := {}
+  for entry in ← (root / "receipts").readDir do
+    let req := (← readJson (entry.path / "request.json")).getObjValD "data"
+    if req.getObjValD "event" != toJson "UserPromptSubmit" then continue
+    let session ← IO.ofExcept (req.getObjValAs? String "session")
+    let turn ← IO.ofExcept (req.getObjValAs? String "turn")
+    let key := (session,turn)
+    found := found.insert key ((found.getD key #[]).push entry.path)
+  return found
+
 private def checkedTrace (root : FilePath) (session : String) (reply : Json)
     (database : Option String := none) (turn : String := "first") (allowUnprepared := false)
-    (recordFailure := false) (keyedSources : List String := []) (stages : List String := []) : IO Json := do
+    (recordFailure := false) (keyedSources : List String := []) (stages : List String := [])
+    (receipts : Option PromptReceipts := none) : IO Json := do
+  let directories ← match receipts with
+    | some index => pure (index.getD (session,turn) #[])
+    | none => pure ((← (root / "receipts").readDir).map (·.path))
   let mut traces := #[]
-  for entry in ← (root / "receipts").readDir do
-    let readStage := fun (name : String) => do return (← readJson (entry.path / (name ++ ".json"))).getObjValD "data"
+  for directory in directories do
+    let readStage := fun (name : String) => do return (← readJson (directory / (name ++ ".json"))).getObjValD "data"
     let req ← readStage "request"
     if req.getObjValD "session" != toJson session || req.getObjValD "turn" != toJson turn ||
         req.getObjValD "event" != toJson "UserPromptSubmit" then continue
@@ -27,7 +44,7 @@ private def checkedTrace (root : FilePath) (session : String) (reply : Json)
     let raw ← IO.ofExcept (published.getObjValAs? String "output")
     require (published.getObjValD "sha256" == toJson (Sha256.hex raw.toUTF8) && (Json.parse raw).toOption == some reply)
       "published hook receipt differs from stdout"
-    if recordFailure && !(← (entry.path / "search.json").pathExists) then
+    if recordFailure && !(← (directory / "search.json").pathExists) then
       let failure ← readStage "failure"
       let _ ← IO.ofExcept (failure.getObjValAs? String "error")
       require (published.getObjValD "replyComplete" == toJson true)
@@ -50,23 +67,23 @@ private def checkedTrace (root : FilePath) (session : String) (reply : Json)
     else pure none
     let trace := (← readStage "search").getObjValD "trace"
     let trace := if let some verified := prepared then trace.setObjVal! "verifiedIndexes" (toJson verified) else trace
-    let window := entry.path / "window-evidence.json"
+    let window := directory / "window-evidence.json"
     let trace ← if ← window.pathExists then
       pure (trace.setObjVal! "sourcePublications" ((← readStage "window-evidence").getObjValD "publications"))
       else pure trace
-    let trace ← if ← (entry.path / "publication-readiness.json").pathExists then
+    let trace ← if ← (directory / "publication-readiness.json").pathExists then
       pure (trace.setObjVal! "publicationReadiness" (← readStage "publication-readiness"))
       else pure trace
     let trace ← if keyedSources.isEmpty then pure trace else do
       let readOptional := fun stage => do
-        if ← (entry.path / (stage ++ ".json")).pathExists then readStage stage else pure Json.null
+        if ← (directory / (stage ++ ".json")).pathExists then readStage stage else pure Json.null
       let views ← keyedSources.mapM fun source => do
         let view ← readOptional ("keyed-vector-view-" ++ source)
         let delta ← readOptional ("keyed-source-delta-" ++ source)
         return Json.mkObj [("database",toJson source),("readView",view),("publicationDelta",delta)]
       pure (trace.setObjVal! "keyedViews" (toJson views))
     let trace ← stages.foldlM (fun trace stage => do
-      if ← (entry.path / (stage ++ ".json")).pathExists then
+      if ← (directory / (stage ++ ".json")).pathExists then
         pure (trace.setObjVal! stage (← readStage stage))
       else pure trace) trace
     traces := traces.push trace
@@ -879,21 +896,32 @@ private def observeStream (snapshot : DB.PageMap.Snapshot) (target : Plugin.Inde
     (live : Option (IO.Ref StreamObservations) := none) : IO StreamObservations := do
   let mut previous := snapshot.head
   let mut writes : Std.HashMap Occurrence StreamWrite := {}
+  let mut cursor := 0
+  let mut unpublished : Std.HashMap Occurrence StreamPost := {}
+  let mut unindexed : Std.HashMap Occurrence StreamPost := {}
   repeat
     let current ← DB.PageMap.pin snapshot.directory
-    let submitted := (← posts.get).filter (·.database == snapshot.head.identity)
+    let submitted ← posts.get
+    for post in submitted.extract cursor submitted.size do
+      if post.database != snapshot.head.identity then continue
+      let occurrence := post.writer.occurrence
+      require (!writes.contains occurrence && !unpublished.contains occurrence) "duplicate traffic observation"
+      unpublished := unpublished.insert occurrence post
+    cursor := submitted.size
     if current.head != previous then
       let some change ← SourceDelta.read? current previous |
         throw (IO.userError "writer stream changed publication lineage")
       let reader ← Persistence.Store.NodeReader.new current
       for document in ← SourceDelta.documents current change.owners do
         let doc ← Build.document reader document.owner
-        for post in submitted do
-          let occurrence := post.writer.occurrence
-          if !writes.contains occurrence && post.writer.matches doc then
+        for occurrence in doc.occurrences do
+          let some post := unpublished[occurrence]? | continue
+          if post.writer.matches doc then
             writes := writes.insert occurrence ⟨← IO.monoMsNow,current.head.revision,none⟩
+            unpublished := unpublished.erase occurrence
+            unindexed := unindexed.insert occurrence post
       previous := current.head
-    if writes.toArray.any (fun (_,write) => write.ready.isNone) then
+    if !unindexed.isEmpty then
       let checkpoint ← Warm.checkpointPath target current
       if let some saved ← (try some <$> (Plugin.readBoundedJson checkpoint 65536 : IO Warm.Checkpoint)
           catch _ => pure none) then
@@ -902,18 +930,18 @@ private def observeStream (snapshot : DB.PageMap.Snapshot) (target : Plugin.Inde
           unless (← Warm.required target source) || (← Build.required source .database) do
             if let some operations ← ObservedOperationCache.openAt? source .database then
               let sampled ← IO.monoMsNow
-              for post in submitted do
-                let occurrence := post.writer.occurrence
-                if let some written := writes[occurrence]? then
-                  if written.ready.isNone && written.revision ≤ source.head.revision then
-                    let hits ← ObservedOperationCache.optionBlocks operations.index post.writer.file
-                      post.writer.optionParts 64 (sampled+1000)
-                    if hits.any coversTrafficLines then
-                      writes := writes.insert occurrence {written with ready := some (sampled,source.head.revision)}
+              for (occurrence,post) in unindexed.toArray do
+                let some written := writes[occurrence]? | throw (IO.userError "missing durable observation")
+                if written.revision ≤ source.head.revision then
+                  let hits ← ObservedOperationCache.optionBlocks operations.index post.writer.file
+                    post.writer.optionParts 64 (sampled+1000)
+                  if hits.any coversTrafficLines then
+                    writes := writes.insert occurrence {written with ready := some (sampled,source.head.revision)}
+                    unindexed := unindexed.erase occurrence
     for observer in live do
       observer.set writes
     if let some expiry ← drainBy.get then
-      if (submitted.all fun post => writes[post.writer.occurrence]?.any (·.ready.isSome)) ||
+      if (cursor == (← posts.get).size && unpublished.isEmpty && unindexed.isEmpty) ||
           (← IO.monoMsNow) ≥ expiry then return writes
     IO.sleep 250
   return writes
@@ -965,7 +993,6 @@ private structure StreamRead where
   compacted : Bool
   start : Nat
   elapsed : Nat
-  reply : Json
 
 private def retireStreamChat (privateDir : FilePath) (session : String) : IO Unit := do
   let safe ← IO.ofExcept (Plugin.safeSession session)
@@ -1016,9 +1043,9 @@ private def streamReader (root privateDir : FilePath) (process : IO.Process.Spaw
         s!"What does -{"-".intercalate (continuousParts number)} return in {continuousFile number}? Use the checked source."
       | none => questions[topic]!.2
     let began ← IO.monoMsNow
-    let (reply,elapsed) ← call "UserPromptSubmit" [("prompt",toJson prompt)]
+    let (_,elapsed) ← call "UserPromptSubmit" [("prompt",toJson prompt)]
     reads := reads.push ⟨cell,chat,turn,topic+1,observation,databases,continued && round>0,
-      resumed,compacted,began,elapsed,reply⟩
+      resumed,compacted,began,elapsed⟩
     if exerciseLifecycle && continued && round == 1 then
       discard <| call "Interrupt" []
       retireStreamChat privateDir chat
@@ -1033,11 +1060,12 @@ private def streamReadResult (privateDir workspace : FilePath) (documents : Arra
     (topics : Array Json) (initial current : DB.PageMap.Snapshot) (posts : Array StreamPost)
     (companion : Option (DB.PageMap.Snapshot × TrafficWriter))
     (timed : StreamObservations) (earlier : Array String) (sample : StreamRead)
-    (started : Nat) (captureViews : Bool) : IO Json := do
+    (started : Nat) (captureViews : Bool) (receipts : PromptReceipts) : IO (Json × String) := do
   let sources := if captureViews && sample.observation.isSome then sample.databases else []
-  let trace ← checkedTrace privateDir sample.session sample.reply none sample.turn
-    (recordFailure := true) (keyedSources := sources)
-  let body := context sample.reply
+  let reply ← readJson (sample.cell / "UserPromptSubmit.json")
+  let trace ← checkedTrace privateDir sample.session reply none sample.turn
+    (recordFailure := true) (keyedSources := sources) (receipts := some receipts)
+  let body := context reply
   let foreign := (sharedSpellings body).any (fun spelling =>
     spelling.origins.any (fun (database,_,_,_) => !sample.databases.contains database)) ||
     posts.any (fun post => !sample.databases.contains post.database &&
@@ -1082,7 +1110,7 @@ private def streamReadResult (privateDir workspace : FilePath) (documents : Arra
     else result.setObjVal! "keyedViews" (trace.getObjValD "keyedViews")
   IO.FS.writeFile (sample.cell / "body.txt") body
   IO.FS.writeFile (sample.cell / "result.json") result.compress
-  return result
+  return (result,body)
 
 private def misroutedStreamWrites (initial current : DB.PageMap.Snapshot) (posts : Array StreamPost) : IO Nat := do
   let some delta ← SourceDelta.read? current initial.head | throw (IO.userError "stream lost its original lineage")
@@ -1098,8 +1126,8 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
     (twoProjects := false) (exerciseLifecycle := false) (probeDurable := false) : IO Unit := do
   let some rounds := rounds.toNat? | throw (IO.userError "invalid round count")
   let some gap := gap.toNat? | throw (IO.userError "invalid round interval")
-  require (4 ≤ rounds && rounds ≤ 32 && rounds%2 == 0 && 4000 ≤ gap && gap ≤ 30000)
-    "expected four through thirty-two even rounds and a 4 to 30 second interval"
+  require (4 ≤ rounds && rounds%2 == 0 && 4000 ≤ gap && gap ≤ 30000 && rounds*gap ≤ 3600000)
+    "expected an even number of at least four rounds, a 4 to 30 second interval and at most one scheduled hour"
   require (!exerciseLifecycle || rounds ≥ 10) "lifecycle traffic must reach the post-compaction question"
   require (!probeDurable || !twoProjects) "durable probes use the shared source of all writers"
   let t ← IO.FS.realPath (.mk trial)
@@ -1197,15 +1225,16 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
       let current ← DB.PageMap.pin initial.directory
       let companionCurrent ← companion.mapM fun (source,seed) =>
         return (← DB.PageMap.pin source.directory,seed)
+      let receipts ← promptReceipts privateDir
       let mut results := #[]
       for result in readResults do
         let mut earlier := #[]
         for sample in ← IO.ofExcept result do
           if !sample.existing || sample.compacted then earlier := #[]
-          results := results.push
-            (← streamReadResult privateDir (.mk workspace) documents reads topics initial current submitted
-              companionCurrent timed earlier sample start probeDurable)
-          earlier := earlier.push (context sample.reply)
+          let (summary,body) ← streamReadResult privateDir (.mk workspace) documents reads topics initial current submitted
+            companionCurrent timed earlier sample start probeDurable receipts
+          results := results.push summary
+          earlier := earlier.push body
       let writes := submitted.map fun post =>
         let time := timed[post.writer.occurrence]?
         Json.mkObj [("database",toJson post.database),("use",toJson post.writer.tool.useId),
@@ -1349,6 +1378,7 @@ private def auditSharedCuts (trial run : FilePath) : IO Unit := do
   let companionBasis ← IO.ofExcept (report.getObjValAs? DB.PageMap.Head "companion")
   let reads ← IO.ofExcept (report.getObjValAs? (Array Json) "reads")
   let writes ← IO.ofExcept (report.getObjValAs? (Array Json) "writes")
+  let receipts ← promptReceipts (run / "reader")
   let mut audited := #[]
   for cell in ← run.readDir do
     unless cell.fileName.startsWith "read-" do continue
@@ -1374,7 +1404,7 @@ private def auditSharedCuts (trial run : FilePath) : IO Unit := do
     let body := context reply
     let session ← IO.ofExcept (saved.getObjValAs? String "session")
     let turn ← IO.ofExcept (saved.getObjValAs? String "turn")
-    let trace ← checkedTrace (run / "reader") session reply none turn
+    let trace ← checkedTrace (run / "reader") session reply none turn (receipts := some receipts)
     let roots ← IO.ofExcept (trace.getObjValAs? (Array String) "sourcePublications")
     require (saved.getObjValD "bodySha256" == toJson (Sha256.hex body.toUTF8) &&
       saved.getObjValD "sourcePublications" == toJson roots) "probe summary differs from the actual hook reply"

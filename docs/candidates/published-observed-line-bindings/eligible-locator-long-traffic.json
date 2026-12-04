@@ -1,0 +1,310 @@
+{
+  "runtimeCommit": "f14f5e87f28a974bb50a0351014b9222cf6ca5f4",
+  "workload": {
+    "runtimeSha256": "fa83e24d4e29f08ed0c637c5ca003222559bd036248175bfebcc3ce960ebc1d0",
+    "harnessSha256": "a2843779d962250e79cdcdc8b8912cc0c3ad707b94338afde7760c01f6454a21",
+    "rounds": 34,
+    "roundMs": 8000,
+    "writers": 6,
+    "readers": 4,
+    "intendedDurationSeconds": 272,
+    "oldHarnessMaximumRounds": 32,
+    "expectedPosts": 204,
+    "expectedReadHooks": 68,
+    "hosts": 1,
+    "realProjects": 1,
+    "syntheticProjects": 1,
+    "readWriteLifecycle": true,
+    "initialHeadSha256": "2afc9906c045433516371a4326b40e8ba69cc5998cc7042d17b9fd47ba91392a",
+    "fixtureSha256": "1f3a17944086d8a24a0867ac065a454ec767260db9b06a3a2600036e4b132bd9"
+  },
+  "guard": {
+    "limitKiB": 4358524,
+    "build": {
+      "peakKiB": 2338992,
+      "maxPressure": 1,
+      "reason": "",
+      "code": 0,
+      "signal": null
+    },
+    "run": {
+      "peakKiB": 3351552,
+      "maxPressure": 1,
+      "reason": "",
+      "code": 0,
+      "signal": null
+    }
+  },
+  "primaryStorage": {
+    "logicalPageBytesBefore": 209679691,
+    "logicalPageBytesAfter": 270824171,
+    "appendedPageBytes": 61144480,
+    "observations": 102
+  },
+  "audit": {
+    "trafficReportSha256": "393cfc3c16cf536d35131ba26d565de552868bbcd662f1f67f376745484dded1",
+    "exactCutAuditSha256": "527e50850838dfe0b8d6671fb6c1ac16119fbd9596c3ac73e4ee1edc2deb79e7",
+    "answerModelCalls": 0
+  },
+  "results": {
+    "runtimeSha256": "fa83e24d4e29f08ed0c637c5ca003222559bd036248175bfebcc3ce960ebc1d0",
+    "initialRevision": 145,
+    "initialRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+    "rounds": 34,
+    "roundMs": 8000,
+    "elapsedMs": 274520,
+    "hooks": {
+      "total": 68,
+      "within30s": 68,
+      "semanticCompleted": 68,
+      "durationsMs": {
+        "p50": 9473,
+        "p95": 12077,
+        "p99": 12817,
+        "max": 12817
+      },
+      "foreignVisible": 0,
+      "frozenBody": {
+        "delivered": 171,
+        "eligible": 171
+      },
+      "frozenInHistory": {
+        "delivered": 171,
+        "eligible": 171
+      },
+      "initial": {
+        "delivered": 19,
+        "eligible": 19
+      },
+      "resumed": {
+        "delivered": 12,
+        "eligible": 12
+      },
+      "compacted": {
+        "delivered": 14,
+        "eligible": 14
+      },
+      "misses": [],
+      "recent": {
+        "probes": 41,
+        "rows": 82,
+        "allPresent": true
+      },
+      "faults": []
+    },
+    "writes": {
+      "planned": 204,
+      "total": 204,
+      "durable": 204,
+      "ready": 204,
+      "durableToReadyMs": {
+        "p50": 1732,
+        "p95": 6315,
+        "p99": 7057,
+        "max": 7115
+      },
+      "awaitingIndex": {
+        "current": 0,
+        "peak": 5
+      },
+      "drainAfterLastDurableMs": 2918,
+      "misrouted": 0
+    },
+    "plannedWriteMinutes": [
+      {
+        "minute": 0,
+        "writes": 45,
+        "acknowledged": 45,
+        "indexed": 45,
+        "scheduleToDurableMs": {
+          "p50": 1372,
+          "p95": 1825,
+          "p99": 2039,
+          "max": 2039
+        },
+        "durableToIndexMs": {
+          "p50": 2343,
+          "p95": 5069,
+          "p99": 5957,
+          "max": 5957
+        }
+      },
+      {
+        "minute": 1,
+        "writes": 45,
+        "acknowledged": 45,
+        "indexed": 45,
+        "scheduleToDurableMs": {
+          "p50": 1468,
+          "p95": 1814,
+          "p99": 1852,
+          "max": 1852
+        },
+        "durableToIndexMs": {
+          "p50": 1160,
+          "p95": 5942,
+          "p99": 6315,
+          "max": 6315
+        }
+      },
+      {
+        "minute": 2,
+        "writes": 45,
+        "acknowledged": 45,
+        "indexed": 45,
+        "scheduleToDurableMs": {
+          "p50": 1468,
+          "p95": 1912,
+          "p99": 1937,
+          "max": 1937
+        },
+        "durableToIndexMs": {
+          "p50": 3155,
+          "p95": 6075,
+          "p99": 7102,
+          "max": 7102
+        }
+      },
+      {
+        "minute": 3,
+        "writes": 45,
+        "acknowledged": 45,
+        "indexed": 45,
+        "scheduleToDurableMs": {
+          "p50": 1522,
+          "p95": 1873,
+          "p99": 1924,
+          "max": 1924
+        },
+        "durableToIndexMs": {
+          "p50": 1437,
+          "p95": 6793,
+          "p99": 7115,
+          "max": 7115
+        }
+      },
+      {
+        "minute": 4,
+        "writes": 24,
+        "acknowledged": 24,
+        "indexed": 24,
+        "scheduleToDurableMs": {
+          "p50": 1549,
+          "p95": 1939,
+          "p99": 1949,
+          "max": 1949
+        },
+        "durableToIndexMs": {
+          "p50": 1732,
+          "p95": 6453,
+          "p99": 6780,
+          "max": 6780
+        }
+      }
+    ],
+    "queryMinutes": [
+      {
+        "minute": 0,
+        "hooks": 16,
+        "semanticCompleted": 16,
+        "durationsMs": {
+          "p50": 8315,
+          "p95": 11644,
+          "p99": 11644,
+          "max": 11644
+        },
+        "frozenBody": {
+          "delivered": 43,
+          "eligible": 43
+        }
+      },
+      {
+        "minute": 1,
+        "hooks": 16,
+        "semanticCompleted": 16,
+        "durationsMs": {
+          "p50": 10188,
+          "p95": 12817,
+          "p99": 12817,
+          "max": 12817
+        },
+        "frozenBody": {
+          "delivered": 40,
+          "eligible": 40
+        }
+      },
+      {
+        "minute": 2,
+        "hooks": 16,
+        "semanticCompleted": 16,
+        "durationsMs": {
+          "p50": 9620,
+          "p95": 12077,
+          "p99": 12077,
+          "max": 12077
+        },
+        "frozenBody": {
+          "delivered": 38,
+          "eligible": 38
+        }
+      },
+      {
+        "minute": 3,
+        "hooks": 12,
+        "semanticCompleted": 12,
+        "durationsMs": {
+          "p50": 9360,
+          "p95": 12065,
+          "p99": 12065,
+          "max": 12065
+        },
+        "frozenBody": {
+          "delivered": 31,
+          "eligible": 31
+        }
+      },
+      {
+        "minute": 4,
+        "hooks": 8,
+        "semanticCompleted": 8,
+        "durationsMs": {
+          "p50": 10328,
+          "p95": 12135,
+          "p99": 12135,
+          "max": 12135
+        },
+        "frozenBody": {
+          "delivered": 19,
+          "eligible": 19
+        }
+      }
+    ],
+    "minuteBacklog": [
+      {
+        "minute": 1,
+        "awaitingPublication": 2,
+        "awaitingIndex": 2
+      },
+      {
+        "minute": 2,
+        "awaitingPublication": 2,
+        "awaitingIndex": 1
+      },
+      {
+        "minute": 3,
+        "awaitingPublication": 2,
+        "awaitingIndex": 2
+      },
+      {
+        "minute": 4,
+        "awaitingPublication": 1,
+        "awaitingIndex": 2
+      }
+    ],
+    "observedNewOriginals": {
+      "durableBeforeRead": 41,
+      "indexedBeforeRead": 41
+    }
+  },
+  "disposition": "Same product binary on one Mac. Thirty-to-sixty-minute, multi-host, real-project and answering adoption gates remain open."
+}
