@@ -166,23 +166,6 @@ theorem Result.failed_not_admitted (result : Result) (failed : result.failure.is
     result.admitted = #[] := by
   cases found : result.failure <;> simp_all [admitted]
 
-/-- A completed inverse lookup supplies a positive witness even when a later
-lookup exhausts the walk. An incomplete walk cannot establish absence or a
-complete bundle. Unavailable or failed readers cannot supply this prefix. -/
-def Result.checkedPrefix (result : Result) : Array Offer :=
-  if result.available && result.failure.isNone then result.offers else #[]
-
-theorem Result.checkedPrefix_failed (result : Result) (failed : result.failure.isSome = true) :
-    result.checkedPrefix = #[] := by
-  cases found : result.failure <;> simp_all [checkedPrefix]
-
-theorem Result.checkedPrefix_from_walk (result : Result) (offer : Offer)
-    (present : offer ∈ result.checkedPrefix) : offer ∈ result.offers := by
-  unfold checkedPrefix at present
-  split at present
-  · exact present
-  · simp at present
-
 def Result.receipt (result : Result) : Json := Json.mkObj [
   ("available", toJson result.available), ("complete", toJson result.complete),
   -- An exception can occur after successful reads. Do not report those

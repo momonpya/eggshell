@@ -133,7 +133,6 @@ structure Observation where
 
 structure Plan where
   results : Array Recommend.Result := #[]
-  projectedOffers : Array Offer := #[]
   owners : Array LocatedOwner := #[]
   documents : Array Document := #[]
   rows : Array Read := #[]
@@ -142,25 +141,6 @@ structure Plan where
   observations : Array Observation := #[]
 
 def Plan.complete (plan : Plan) : Bool := plan.results.all (·.complete)
-
-/-- Each target needs one witness for provisional ranking. The walk visits
-roots in priority order, so its first positive witness retains that rank. -/
-def firstRanges (offers : Array Offer) : Array Offer := Id.run do
-  let mut seen : Std.HashSet Range := {}
-  let mut selected := #[]
-  for offer in offers do
-    if let .range range := offer.target then
-      if seen.contains range then continue
-      seen := seen.insert range
-    selected := selected.push offer
-  return selected
-
-def offersForProjection (result : Recommend.Result) (useCheckedPrefix : Bool) : Array Offer :=
-  if useCheckedPrefix && !result.complete then firstRanges result.checkedPrefix else result.admitted
-
-theorem complete_projection_preserves_offers (result : Recommend.Result) (mode : Bool)
-    (complete : result.complete = true) : offersForProjection result mode = result.admitted := by
-  simp [offersForProjection,complete]
 
 def Plan.ranges (plan : Plan) : List (Value × List (Nat × Nat × Nat)) :=
   plan.owners.toList.map fun owner =>
@@ -241,8 +221,7 @@ theorem outputBindings_exact (database : String) (doc : Document) (wanted : Arra
 /-- Stored original rows are the only source of transport coordinates.
 Neither a graph hint nor its priority may invent a range or an owner. -/
 def build (prepared : Array Recommend.Prepared) (answers : Array (String × Nat))
-    (owners : Array Owner) (query : String) (deadline : Nat) (limits : Limits := {})
-    (useCheckedPrefix := false) : IO Plan := do
+    (owners : Array Owner) (query : String) (deadline : Nat) (limits : Limits := {}) : IO Plan := do
   let mut plan : Plan := {}
   let assessedUnixMs ← ObservationAge.now
   for source in prepared do
@@ -253,8 +232,7 @@ def build (prepared : Array Recommend.Prepared) (answers : Array (String × Nat)
       (Provenance.identities owner.original).flatMap fun occurrence =>
         priorities.map fun priority => (occurrence,priority)
     plan := {plan with results := plan.results.push (← source.collect answers query deadline limits consumers)}
-  let offers := plan.results.flatMap (offersForProjection · useCheckedPrefix)
-  plan := {plan with projectedOffers := offers}
+  let offers := plan.results.flatMap (·.admitted)
   if offers.isEmpty then return plan
   let wanted := (offers.toList.filterMap (·.target.source?)).eraseDups.toArray
   for owner in owners do
@@ -295,7 +273,7 @@ def build (prepared : Array Recommend.Prepared) (answers : Array (String × Nat)
 
 def Plan.receiptWithPresentation (plan : Plan) (text : String) : Json × Extraction.Presentation :=
   let delivery := Extraction.presented text plan.documents plan.rows
-  let originals := (plan.projectedOffers.toList.filterMap fun offer => do
+  let originals := ((plan.results.flatMap (·.admitted)).toList.filterMap fun offer => do
     let source ← offer.target.source?
     let .original _ := source.subject | none
     some source).eraseDups.toArray
@@ -319,7 +297,7 @@ def Plan.receiptWithPresentation (plan : Plan) (text : String) : Json × Extract
         ("bodyDelivered",toJson (delivery.coversBinding located.fragment.binding)),
         ("addressDelivered",toJson (located.fragment.address.map (fun address =>
           delivery.coversAddress located.fragment.binding address.path)))])),
-    ("offers", toJson (plan.projectedOffers.map fun offer =>
+    ("offers", toJson (plan.results.flatMap fun result => result.admitted.map fun offer =>
       let delivered := match offer.target with
         | .range source => covered source delivery.ranges
         | .output _ => plan.owners.any fun owner => owner.outputs.any fun located =>

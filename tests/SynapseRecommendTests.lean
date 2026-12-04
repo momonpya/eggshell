@@ -71,12 +71,6 @@ private def scenario (root : System.FilePath) : IO Unit := do
   let bytes ← prepared.collect #[("answer", 7)] query ((← IO.monoMsNow)+3000) {bytes := 1}
   check (!limited.complete && limited.admitted.isEmpty && !bytes.complete && bytes.admitted.isEmpty && bytes.bytes == 0)
     "partial or byte-limited traversal changed the packet"
-  let prefixPlan ← Transport.build #[prepared] #[("answer", 7)] owners "" ((← IO.monoMsNow)+3000)
-    {requests := 1} true
-  check (!prefixPlan.complete && prefixPlan.results.all (·.admitted.isEmpty) &&
-    prefixPlan.projectedOffers.size == 1 &&
-    prefixPlan.owners.any (fun item => item.located.any (·.source == a.source)))
-    "checked source range was lost or promoted to a complete walk"
   let plan ← Transport.build #[prepared] #[("answer", 7)] owners query ((← IO.monoMsNow)+3000)
   check (plan.complete && plan.owners.all (fun original => !original.located.isEmpty))
     "recommendations were not projected onto all original owner rows"
@@ -111,7 +105,6 @@ private def scenario (root : System.FilePath) : IO Unit := do
     (failed.receipt.getObjVal? "requests").toOption == some Json.null)
     "broken optional evidence escaped as success, zero reads, or an exception"
   let noProjection ← Transport.build #[damaged] #[("answer", 0)] owners query ((← IO.monoMsNow)+3000)
-    (useCheckedPrefix := true)
   check (!noProjection.complete && noProjection.ranges.isEmpty && noProjection.rows.isEmpty)
     "failed optional evidence caused original-body hydration or transport"
   IO.println s!"Lean recommendation tests passed: offers={result.offers.size} requests={result.requests} bytes={result.bytes}; three relations, omitted feedback, original rows, private index pinning, bounds and no graph mutation"
