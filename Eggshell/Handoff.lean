@@ -8146,9 +8146,9 @@ def withObservedAdvisorySources (handoff : Handoff) (owners : Synapses.ObservedB
 /-- Append a verified advisory part only when the existing packet, its source
 status envelopes and the complete new part fit. Native control remains with
 the original extraction. A second reconciliation applies ordinary receipts. -/
-def addObservedBlockPart (handoff : Handoff) (packet : DeliveryPacket) (owners : Synapses.ObservedBlocks.Owners)
+def fitObservedBlockPart (handoff : Handoff) (packet : DeliveryPacket) (owners : Synapses.ObservedBlocks.Owners)
     (groups : Array (Array Synapses.CanonicalSource.StoredRow)) (delivered : List String)
-    (chars bytes : Nat) (format : OwnerStatusFormat := .full) : Option Handoff := do
+    (chars bytes : Nat) (format : OwnerStatusFormat := .full) : Option (BoundedDelivery chars bytes) := do
   guard (!groups.isEmpty && handoff.controlDeltaChars == 0)
   let rows ← (Synapses.CanonicalSource.Delivery.merge groups.flatten).toOption
   let original : Synapses.CanonicalSource.Delivery.Part := {rows}
@@ -8161,7 +8161,33 @@ def addObservedBlockPart (handoff : Handoff) (packet : DeliveryPacket) (owners :
   let next ← withObservedAdvisorySources {handoff with packet := some packet,text} owners
     (part.rows.toList.flatMap fun row => row.origins.toList.map fun o =>
       (o.binding.database,o.binding.owner))
-  return (← next.val.reconcileDelivery delivered chars bytes).handoff
+  next.val.reconcileDelivery delivered chars bytes
+
+def addObservedBlockPart (handoff : Handoff) (packet : DeliveryPacket) (owners : Synapses.ObservedBlocks.Owners)
+    (groups : Array (Array Synapses.CanonicalSource.StoredRow)) (delivered : List String)
+    (chars bytes : Nat) (format : OwnerStatusFormat := .full) : Option Handoff :=
+  (fitObservedBlockPart handoff packet owners groups delivered chars bytes format).map (·.handoff)
+
+/-- An explicit original can form the first advisory part when graph fitting
+produces no packet. Use the same admission, receipts and budgets as an append. -/
+def originalAdvisoryDelivery (owners : Synapses.ObservedBlocks.Owners)
+    (rows : Array Synapses.CanonicalSource.StoredRow) (delivered : List String) (chars bytes : Nat) :
+    Option {delivery : BoundedDelivery chars bytes // delivery.handoff.carriesControl = false} := do
+  let packet : DeliveryPacket := {header := "", footer := "", parts := []}
+  let base := {sourceRefresh [] with reason := "direct-original-advisory"}
+  let delivery ← fitObservedBlockPart base packet owners #[rows] delivered chars bytes
+  let handoff := {delivery.handoff with advisory := delivery.handoff.sourceUses.length}
+  if advisory : handoff.carriesControl = false then
+    return ⟨⟨handoff, delivery.charsFit, delivery.bytesFit⟩, advisory⟩
+  else none
+
+theorem original_advisory_no_control (owners : Synapses.ObservedBlocks.Owners)
+    (rows : Array Synapses.CanonicalSource.StoredRow) (delivered : List String) (chars bytes : Nat) :
+    (originalAdvisoryDelivery owners rows delivered chars bytes).any
+      (fun delivery => delivery.val.handoff.carriesControl) = false := by
+  cases originalAdvisoryDelivery owners rows delivered chars bytes with
+  | none => rfl
+  | some delivery => exact delivery.property
 
 def DeliveryPacket.observedFragments (packet : DeliveryPacket) : Array Synapses.ObservedBlocks.Fragment :=
   packet.parts.toArray.flatMap fun part => match part.context with
@@ -9328,7 +9354,12 @@ citation before spending the packet allowance on graph neighbors. -/
     let some ((baseChars,baseBytes),includeOriginal) := reserved <|>
       (budgetFor direct.rows).map (fun budget => (budget,false)) | return none
     let beforeRender ← IO.monoMsNow
-    let some base := render baseChars (some baseBytes) | return none
+    let some base := render baseChars (some baseBytes) |
+      let first := (originalAdvisoryDelivery owners original delivered chars bytes).map (·.val.handoff)
+      Receipt.observe source.receipt "direct-work-evidence" (Json.mkObj [
+        ("graphPacket",toJson false),("publishedOptionRows",toJson original.size),
+        ("publishedOptionIncluded",toJson first.isSome),("included",toJson first.isSome)])
+      return first
     let afterRender ← IO.monoMsNow
     if base.completed != 0 || base.blocksCurrent || base.controlDeltaChars != 0 then return none
     let some packet := base.packet | return none
@@ -9362,6 +9393,7 @@ citation before spending the packet allowance on graph neighbors. -/
     let part : Synapses.CanonicalSource.Delivery.Part := {rows}
     let afterFit ← IO.monoMsNow
     Receipt.observe source.receipt "direct-work-evidence" (Json.mkObj [
+      ("graphPacket",toJson true),
       ("timing",Json.mkObj [("controlProbeMs",toJson (afterControl-start)),
         ("supportMs",toJson (afterSupport-afterControl)),("termsMs",toJson (afterTerms-afterSupport)),
         ("reserveMs",toJson (beforeRender-afterTerms)),("renderMs",toJson (afterRender-beforeRender)),

@@ -1089,6 +1089,7 @@ run_meta do
     ``Eggshell.Plugin.source_block_requires_checked_dependencies,
     ``Eggshell.Plugin.source_notice_fits,
     ``Eggshell.Plugin.source_refresh_has_no_control,
+    ``Eggshell.Plugin.original_advisory_no_control,
     ``Eggshell.SourceObservation.unverified_emits_no_evidence,
     ``Eggshell.Plugin.unknown_source_refresh_is_silent,
     ``Eggshell.Plugin.repeated_source_refresh_is_silent,
