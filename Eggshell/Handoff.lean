@@ -7910,11 +7910,27 @@ structure ScopedWindowFocus where
   rankedOriginals : Array (Nat × ScopedWindow) := #[]
   digest : String := ""
 
+inductive RankedOriginalOrder where
+  | owner | depth | representative
+  deriving BEq
+
+def RankedOriginalOrder.selected : IO (Option RankedOriginalOrder) := do
+  return match ← IO.getEnv "EGGSHELL_STUDY_RANKED_ORIGINALS" with
+  | some "1" => some .owner
+  | some "depth" => some .depth
+  | some "representative" => some .representative
+  | _ => none
+
+def RankedOriginalOrder.key : RankedOriginalOrder → String
+  | .owner => "1"
+  | .depth => "depth"
+  | .representative => "representative"
+
 def scopedWindowFocus (sources : Array Persistence.Store.Snapshot)
     (ranking : List (KeyedProtocol.ScopedChoice sources))
     (related : List (KeyedProtocol.ScopedChoice sources)) : IO ScopedWindowFocus := do
   let callers := (← IO.getEnv "EGGSHELL_STUDY_OBSERVED_CALLERS") == some "focused"
-  let supplement := (← IO.getEnv "EGGSHELL_STUDY_RANKED_ORIGINALS") == some "1"
+  let supplement := (← RankedOriginalOrder.selected).isSome
   unless callers || supplement do return {}
   let first := if !callers then [] else ranking.filterMap fun row =>
     let windows := if row.choice.anchors.isEmpty then row.choice.windows.head?.toList else row.choice.anchors
@@ -8686,13 +8702,28 @@ def rankedOriginalRows (prepared : Synapses.Recommend.Prepared) (candidate : Nat
   let files := (Std.HashSet.ofArray (groups.flatten.map (·.key.file))).toArray
   return some (metadata.owner,⟨metadata.work,files,← reader.sources candidate⟩,groups)
 
+/-- Compare a single representative per observation with interleaving
+ranked windows. All blocks retain their checked original row geometry. -/
+def rankedOriginalOrder (order : RankedOriginalOrder)
+    (owners : Array (Array α)) : Array α :=
+  match order with
+  | .owner => owners.flatten
+  | .representative => owners.filterMap (·[0]?)
+  | .depth =>
+    (Array.range (owners.foldl (fun limit entries => max limit entries.size) 0)).flatMap fun depth =>
+      owners.filterMap (·[depth]?)
+
+theorem ranked_original_representatives_bounded (owners : Array (Array α)) :
+    (rankedOriginalOrder .representative owners).size ≤ owners.size := by
+  exact Array.size_filterMap_le
+
 def withRankedOriginals (source : IndexedContext) (base : Handoff) (focus : ScopedWindowFocus)
-    (query : String) (delivered : List String) (chars bytes : Nat) : IO Handoff := do
+    (order : RankedOriginalOrder) (query : String) (delivered : List String) (chars bytes : Nat) : IO Handoff := do
   let some packet := base.packet | return base
   if base.carriesControl || focus.rankedOriginals.isEmpty then return base
   let now ← IO.monoMsNow
   let deadline := Deadline.synaptic now (source.hookDeadline.getD (now+30000))
-  let excluded := Std.HashSet.ofList (base.sourceUses.map (·.owner))
+  let excluded := if order == .owner then Std.HashSet.ofList (base.sourceUses.map (·.owner)) else {}
   let known := Std.HashSet.ofArray (packet.sharedRows.map (·.key))
   let mut groups := #[]
   let mut owners : Synapses.ObservedBlocks.Owners := {}
@@ -8709,12 +8740,18 @@ def withRankedOriginals (source : IndexedContext) (base : Handoff) (focus : Scop
     let some lookup := found | rejected := rejected+1; continue
     let some (key,owner,rows) := lookup | continue
     owners := owners.insert (view.publication.identity,key) owner
-    groups := groups ++ rows.map (·.filter (!known.contains ·.key))
-  let next := (fitReferenceSubset base packet owners groups delivered (chars-sourceStatusReserve)
+    let novel := rows.map (·.filter (!known.contains ·.key))
+    let novel := if order == .owner then novel else novel.filterMap fun rows => do
+      let part : Synapses.CanonicalSource.Delivery.Part := {rows}
+      return (← part.remaining delivered).rows
+    groups := groups.push novel
+  let ordered := rankedOriginalOrder order groups
+  let next := (fitReferenceSubset base packet owners ordered delivered (chars-sourceStatusReserve)
     (bytes-sourceStatusByteReserve)).filter (! ·.carriesControl)
   Receipt.observe source.receipt "ranked-originals" (Json.mkObj [
+    ("order",toJson order.key),("blocks",toJson ordered.size),
     ("ranked",toJson focus.rankedOriginals.size),("checked",toJson checked),("rejected",toJson rejected),
-    ("owners",toJson owners.size),("rows",toJson groups.flatten.size),("included",toJson next.isSome)])
+    ("owners",toJson owners.size),("rows",toJson ordered.flatten.size),("included",toJson next.isSome)])
   return next.getD base
 
 /-- Follow exact names already visible in the checked advisory packet to a
@@ -11079,9 +11116,11 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
         Receipt.observe source.receipt "observed-callers" (Json.mkObj [("error",toJson error.toString)])
         return prior
     else pure rendered
-  let rendered ← if advisoryOnly && !semanticOwners.scopedWindows.rankedOriginals.isEmpty then
+  let order ← RankedOriginalOrder.selected
+  let rendered ← if let some order := order.filter (fun _ =>
+      advisoryOnly && !semanticOwners.scopedWindows.rankedOriginals.isEmpty) then
     rendered.mapM fun prior => do
-      try withRankedOriginals source prior semanticOwners.scopedWindows referenceQuery delivered chars bytes
+      try withRankedOriginals source prior semanticOwners.scopedWindows order referenceQuery delivered chars bytes
       catch error =>
         Receipt.observe source.receipt "ranked-originals" (Json.mkObj [("error",toJson error.toString)])
         return prior
@@ -11685,13 +11724,13 @@ def automaticHandoff (selection : Config.Selection) (current : String)
       let references := if referenceMode.any (["fields","fields-fit"].contains ·) then referenceMode.getD ""
         else toString (referenceMode == some "1")
       let callers ← IO.getEnv "EGGSHELL_STUDY_OBSERVED_CALLERS"
-      let rankedOriginals := (← IO.getEnv "EGGSHELL_STUDY_RANKED_ORIGINALS") == some "1"
+      let rankedOriginals ← RankedOriginalOrder.selected
       let sharedRefill := sharedRefillEnabled (← IO.getEnv "EGGSHELL_STUDY_SHARED_REFILL")
       pure (some (demandRequest engine selection current deliveredGraphs enforce evidenceText
         staged stagedVisible enableLocalUnion sourceContext.isSome meaningQuery ++
         "\nsynaptic-input=" ++ synapticIdentity ++ "\nlinked-producers=" ++ toString linked ++
         "\ncross-file-references=" ++ references ++ "\nobserved-callers=" ++ callers.getD "" ++
-        (if rankedOriginals then "\nranked-originals=1" else "") ++
+        ((rankedOriginals.map fun order => "\nranked-originals=" ++ order.key).getD "") ++
         (if sharedRefill then "\nshared-refill=1" else "")))
     catch _ => pure none
     else pure none

@@ -982,6 +982,7 @@ run_meta do
     ``Eggshell.Plugin.federated_window_position_checked,
     ``Eggshell.Plugin.demanded_window_projection_exact,
     ``Eggshell.Plugin.ranked_original_overlap_checked,
+    ``Eggshell.Plugin.ranked_original_representatives_bounded,
     ``Eggshell.Persistence.Store.Federated.Document.attached_original,
     ``Eggshell.Plugin.Worker.operation_search_certification_only,
     ``Eggshell.Plugin.control_delta_only_uses_checkpoints,
