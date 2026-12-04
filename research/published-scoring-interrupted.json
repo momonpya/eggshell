@@ -1,0 +1,660 @@
+{
+  "scope": "interrupted frozen LLVM probe of main and batched scoring",
+  "head_sha256": "d6e48543272c289b889630b10c560ee48a87d0f0d342a35489d2a40525bf0c16",
+  "stop_reason": "RSS or macOS pressure",
+  "resource_scope_included_build": true,
+  "records": [
+    {
+      "catalogue_bytes": 151815,
+      "catalogue_ms": 30,
+      "documents": 25,
+      "head_sha256": "d6e48543272c289b889630b10c560ee48a87d0f0d342a35489d2a40525bf0c16",
+      "prepare_ms": 63922,
+      "windows": 1729
+    },
+    {
+      "arm": "control",
+      "body_sha256": "e7713916afd55e7c72540e7c7b4067a83044d83b697957802585b6cc626466da",
+      "client": 0,
+      "complete": false,
+      "delivered": 0,
+      "documents": [
+        25,
+        25
+      ],
+      "elapsed_ms": 28814,
+      "eligible": 2,
+      "exchanges": [],
+      "malformed_trace_rows": 0,
+      "missing": [
+        "toolchain-cache-key",
+        "complete-hlsl-branch-scope"
+      ],
+      "ranking_sha256": "d3e5f580bd35d53aeb6eee6eece021b82736a7a2e37c6f63ab4999bb2cbfe7bc",
+      "repetition": 0,
+      "scope": "prepare",
+      "topic": 1,
+      "unavailable": [
+        "tracked-input-language",
+        "input-language-predicate",
+        "trailing-language-warning"
+      ]
+    },
+    {
+      "arm": "candidate",
+      "body_sha256": "e7713916afd55e7c72540e7c7b4067a83044d83b697957802585b6cc626466da",
+      "client": 0,
+      "complete": false,
+      "delivered": 0,
+      "documents": [
+        25,
+        25
+      ],
+      "elapsed_ms": 28804,
+      "eligible": 2,
+      "exchanges": [
+        16,
+        16
+      ],
+      "malformed_trace_rows": 0,
+      "missing": [
+        "toolchain-cache-key",
+        "complete-hlsl-branch-scope"
+      ],
+      "ranking_sha256": "d3e5f580bd35d53aeb6eee6eece021b82736a7a2e37c6f63ab4999bb2cbfe7bc",
+      "repetition": 0,
+      "scope": "prepare",
+      "topic": 1,
+      "unavailable": [
+        "tracked-input-language",
+        "input-language-predicate",
+        "trailing-language-warning"
+      ]
+    },
+    {
+      "arm": "control",
+      "body_sha256": "e7713916afd55e7c72540e7c7b4067a83044d83b697957802585b6cc626466da",
+      "client": 0,
+      "complete": false,
+      "delivered": 0,
+      "documents": [
+        25,
+        25
+      ],
+      "elapsed_ms": 28811,
+      "eligible": 5,
+      "exchanges": [],
+      "malformed_trace_rows": 0,
+      "missing": [
+        "toolchain-cache-key",
+        "complete-hlsl-branch-scope",
+        "mode-before-parse-and-config",
+        "clang-cl-pass-through-reparse",
+        "default-toolchain-selection"
+      ],
+      "ranking_sha256": "914d02d363032fc25229495e42951e498a59637ece3174a3364178e04aa4e63b",
+      "repetition": 0,
+      "scope": "prepare",
+      "topic": 2,
+      "unavailable": [
+        "tracked-input-language",
+        "dumpmachine-reports-toolchain-triple"
+      ]
+    },
+    {
+      "arm": "candidate",
+      "body_sha256": "e7713916afd55e7c72540e7c7b4067a83044d83b697957802585b6cc626466da",
+      "client": 0,
+      "complete": false,
+      "delivered": 0,
+      "documents": [
+        25,
+        25
+      ],
+      "elapsed_ms": 28809,
+      "eligible": 5,
+      "exchanges": [
+        16,
+        16
+      ],
+      "malformed_trace_rows": 0,
+      "missing": [
+        "toolchain-cache-key",
+        "complete-hlsl-branch-scope",
+        "mode-before-parse-and-config",
+        "clang-cl-pass-through-reparse",
+        "default-toolchain-selection"
+      ],
+      "ranking_sha256": "914d02d363032fc25229495e42951e498a59637ece3174a3364178e04aa4e63b",
+      "repetition": 0,
+      "scope": "prepare",
+      "topic": 2,
+      "unavailable": [
+        "tracked-input-language",
+        "dumpmachine-reports-toolchain-triple"
+      ]
+    },
+    {
+      "arm": "control",
+      "body_sha256": "e7713916afd55e7c72540e7c7b4067a83044d83b697957802585b6cc626466da",
+      "client": 0,
+      "complete": false,
+      "delivered": 0,
+      "documents": [
+        25,
+        25
+      ],
+      "elapsed_ms": 28814,
+      "eligible": 4,
+      "exchanges": [],
+      "malformed_trace_rows": 0,
+      "missing": [
+        "toolchain-cache-key",
+        "complete-hlsl-branch-scope",
+        "default-toolchain-selection",
+        "syntax-only-compile-cutoff"
+      ],
+      "ranking_sha256": "9ad0f82c9efec8d952f13cd08627d509492aa6ebecd44b558ff720feb72b2976",
+      "repetition": 0,
+      "scope": "prepare",
+      "topic": 3,
+      "unavailable": [
+        "trailing-language-warning",
+        "syntax-only-no-output-action",
+        "frontend-job-construction"
+      ]
+    },
+    {
+      "arm": "candidate",
+      "body_sha256": "e7713916afd55e7c72540e7c7b4067a83044d83b697957802585b6cc626466da",
+      "client": 0,
+      "complete": false,
+      "delivered": 0,
+      "documents": [
+        25,
+        25
+      ],
+      "elapsed_ms": 28809,
+      "eligible": 4,
+      "exchanges": [
+        16,
+        16
+      ],
+      "malformed_trace_rows": 0,
+      "missing": [
+        "toolchain-cache-key",
+        "complete-hlsl-branch-scope",
+        "default-toolchain-selection",
+        "syntax-only-compile-cutoff"
+      ],
+      "ranking_sha256": "9ad0f82c9efec8d952f13cd08627d509492aa6ebecd44b558ff720feb72b2976",
+      "repetition": 0,
+      "scope": "prepare",
+      "topic": 3,
+      "unavailable": [
+        "trailing-language-warning",
+        "syntax-only-no-output-action",
+        "frontend-job-construction"
+      ]
+    },
+    {
+      "arm": "control",
+      "body_sha256": "e7713916afd55e7c72540e7c7b4067a83044d83b697957802585b6cc626466da",
+      "client": 0,
+      "complete": false,
+      "delivered": 0,
+      "documents": [
+        25,
+        25
+      ],
+      "elapsed_ms": 28850,
+      "eligible": 2,
+      "exchanges": [],
+      "malformed_trace_rows": 0,
+      "missing": [
+        "toolchain-cache-key",
+        "complete-hlsl-branch-scope"
+      ],
+      "ranking_sha256": "d3e5f580bd35d53aeb6eee6eece021b82736a7a2e37c6f63ab4999bb2cbfe7bc",
+      "repetition": 1,
+      "scope": "paired",
+      "topic": 1,
+      "unavailable": [
+        "tracked-input-language",
+        "input-language-predicate",
+        "trailing-language-warning"
+      ]
+    },
+    {
+      "arm": "control",
+      "body_sha256": "e7713916afd55e7c72540e7c7b4067a83044d83b697957802585b6cc626466da",
+      "client": 1,
+      "complete": false,
+      "delivered": 0,
+      "documents": [
+        25,
+        25
+      ],
+      "elapsed_ms": 28842,
+      "eligible": 5,
+      "exchanges": [],
+      "malformed_trace_rows": 0,
+      "missing": [
+        "toolchain-cache-key",
+        "complete-hlsl-branch-scope",
+        "mode-before-parse-and-config",
+        "clang-cl-pass-through-reparse",
+        "default-toolchain-selection"
+      ],
+      "ranking_sha256": "914d02d363032fc25229495e42951e498a59637ece3174a3364178e04aa4e63b",
+      "repetition": 1,
+      "scope": "paired",
+      "topic": 2,
+      "unavailable": [
+        "tracked-input-language",
+        "dumpmachine-reports-toolchain-triple"
+      ]
+    },
+    {
+      "arm": "control",
+      "body_sha256": "e7713916afd55e7c72540e7c7b4067a83044d83b697957802585b6cc626466da",
+      "client": 2,
+      "complete": false,
+      "delivered": 0,
+      "documents": [
+        25,
+        25
+      ],
+      "elapsed_ms": 28842,
+      "eligible": 4,
+      "exchanges": [],
+      "malformed_trace_rows": 0,
+      "missing": [
+        "toolchain-cache-key",
+        "complete-hlsl-branch-scope",
+        "default-toolchain-selection",
+        "syntax-only-compile-cutoff"
+      ],
+      "ranking_sha256": "9ad0f82c9efec8d952f13cd08627d509492aa6ebecd44b558ff720feb72b2976",
+      "repetition": 1,
+      "scope": "paired",
+      "topic": 3,
+      "unavailable": [
+        "trailing-language-warning",
+        "syntax-only-no-output-action",
+        "frontend-job-construction"
+      ]
+    },
+    {
+      "arm": "control",
+      "body_sha256": "e7713916afd55e7c72540e7c7b4067a83044d83b697957802585b6cc626466da",
+      "client": 3,
+      "complete": false,
+      "delivered": 0,
+      "documents": [
+        25,
+        25
+      ],
+      "elapsed_ms": 28843,
+      "eligible": 2,
+      "exchanges": [],
+      "malformed_trace_rows": 0,
+      "missing": [
+        "toolchain-cache-key",
+        "complete-hlsl-branch-scope"
+      ],
+      "ranking_sha256": "d3e5f580bd35d53aeb6eee6eece021b82736a7a2e37c6f63ab4999bb2cbfe7bc",
+      "repetition": 1,
+      "scope": "paired",
+      "topic": 1,
+      "unavailable": [
+        "tracked-input-language",
+        "input-language-predicate",
+        "trailing-language-warning"
+      ]
+    },
+    {
+      "arm": "control",
+      "body_sha256": "e7713916afd55e7c72540e7c7b4067a83044d83b697957802585b6cc626466da",
+      "client": 4,
+      "complete": false,
+      "delivered": 0,
+      "documents": [
+        25,
+        25
+      ],
+      "elapsed_ms": 28858,
+      "eligible": 5,
+      "exchanges": [],
+      "malformed_trace_rows": 0,
+      "missing": [
+        "toolchain-cache-key",
+        "complete-hlsl-branch-scope",
+        "mode-before-parse-and-config",
+        "clang-cl-pass-through-reparse",
+        "default-toolchain-selection"
+      ],
+      "ranking_sha256": "914d02d363032fc25229495e42951e498a59637ece3174a3364178e04aa4e63b",
+      "repetition": 1,
+      "scope": "paired",
+      "topic": 2,
+      "unavailable": [
+        "tracked-input-language",
+        "dumpmachine-reports-toolchain-triple"
+      ]
+    },
+    {
+      "arm": "control",
+      "body_sha256": "e7713916afd55e7c72540e7c7b4067a83044d83b697957802585b6cc626466da",
+      "client": 5,
+      "complete": false,
+      "delivered": 0,
+      "documents": [
+        25,
+        25
+      ],
+      "elapsed_ms": 28848,
+      "eligible": 4,
+      "exchanges": [],
+      "malformed_trace_rows": 0,
+      "missing": [
+        "toolchain-cache-key",
+        "complete-hlsl-branch-scope",
+        "default-toolchain-selection",
+        "syntax-only-compile-cutoff"
+      ],
+      "ranking_sha256": "9ad0f82c9efec8d952f13cd08627d509492aa6ebecd44b558ff720feb72b2976",
+      "repetition": 1,
+      "scope": "paired",
+      "topic": 3,
+      "unavailable": [
+        "trailing-language-warning",
+        "syntax-only-no-output-action",
+        "frontend-job-construction"
+      ]
+    },
+    {
+      "arm": "control",
+      "body_sha256": "e7713916afd55e7c72540e7c7b4067a83044d83b697957802585b6cc626466da",
+      "client": 6,
+      "complete": false,
+      "delivered": 0,
+      "documents": [
+        25,
+        25
+      ],
+      "elapsed_ms": 28856,
+      "eligible": 2,
+      "exchanges": [],
+      "malformed_trace_rows": 0,
+      "missing": [
+        "toolchain-cache-key",
+        "complete-hlsl-branch-scope"
+      ],
+      "ranking_sha256": "d3e5f580bd35d53aeb6eee6eece021b82736a7a2e37c6f63ab4999bb2cbfe7bc",
+      "repetition": 1,
+      "scope": "paired",
+      "topic": 1,
+      "unavailable": [
+        "tracked-input-language",
+        "input-language-predicate",
+        "trailing-language-warning"
+      ]
+    },
+    {
+      "arm": "control",
+      "body_sha256": "e7713916afd55e7c72540e7c7b4067a83044d83b697957802585b6cc626466da",
+      "client": 7,
+      "complete": false,
+      "delivered": 0,
+      "documents": [
+        25,
+        25
+      ],
+      "elapsed_ms": 28843,
+      "eligible": 5,
+      "exchanges": [],
+      "malformed_trace_rows": 0,
+      "missing": [
+        "toolchain-cache-key",
+        "complete-hlsl-branch-scope",
+        "mode-before-parse-and-config",
+        "clang-cl-pass-through-reparse",
+        "default-toolchain-selection"
+      ],
+      "ranking_sha256": "914d02d363032fc25229495e42951e498a59637ece3174a3364178e04aa4e63b",
+      "repetition": 1,
+      "scope": "paired",
+      "topic": 2,
+      "unavailable": [
+        "tracked-input-language",
+        "dumpmachine-reports-toolchain-triple"
+      ]
+    },
+    {
+      "arm": "control",
+      "body_sha256": "e7713916afd55e7c72540e7c7b4067a83044d83b697957802585b6cc626466da",
+      "client": 8,
+      "complete": false,
+      "delivered": 0,
+      "documents": [
+        25,
+        25
+      ],
+      "elapsed_ms": 28832,
+      "eligible": 4,
+      "exchanges": [],
+      "malformed_trace_rows": 0,
+      "missing": [
+        "toolchain-cache-key",
+        "complete-hlsl-branch-scope",
+        "default-toolchain-selection",
+        "syntax-only-compile-cutoff"
+      ],
+      "ranking_sha256": "9ad0f82c9efec8d952f13cd08627d509492aa6ebecd44b558ff720feb72b2976",
+      "repetition": 1,
+      "scope": "paired",
+      "topic": 3,
+      "unavailable": [
+        "trailing-language-warning",
+        "syntax-only-no-output-action",
+        "frontend-job-construction"
+      ]
+    },
+    {
+      "arm": "control",
+      "body_sha256": "e7713916afd55e7c72540e7c7b4067a83044d83b697957802585b6cc626466da",
+      "client": 9,
+      "complete": false,
+      "delivered": 0,
+      "documents": [
+        25,
+        25
+      ],
+      "elapsed_ms": 28842,
+      "eligible": 2,
+      "exchanges": [],
+      "malformed_trace_rows": 0,
+      "missing": [
+        "toolchain-cache-key",
+        "complete-hlsl-branch-scope"
+      ],
+      "ranking_sha256": "d3e5f580bd35d53aeb6eee6eece021b82736a7a2e37c6f63ab4999bb2cbfe7bc",
+      "repetition": 1,
+      "scope": "paired",
+      "topic": 1,
+      "unavailable": [
+        "tracked-input-language",
+        "input-language-predicate",
+        "trailing-language-warning"
+      ]
+    },
+    {
+      "arm": "control",
+      "clients": 10,
+      "repetition": 1,
+      "wave_ms": 29049
+    },
+    {
+      "arm": "candidate",
+      "body_sha256": "e7713916afd55e7c72540e7c7b4067a83044d83b697957802585b6cc626466da",
+      "client": 0,
+      "complete": false,
+      "delivered": 0,
+      "documents": [
+        25,
+        25
+      ],
+      "elapsed_ms": 28857,
+      "eligible": 2,
+      "exchanges": [
+        16,
+        16
+      ],
+      "malformed_trace_rows": 0,
+      "missing": [
+        "toolchain-cache-key",
+        "complete-hlsl-branch-scope"
+      ],
+      "ranking_sha256": "d3e5f580bd35d53aeb6eee6eece021b82736a7a2e37c6f63ab4999bb2cbfe7bc",
+      "repetition": 1,
+      "scope": "paired",
+      "topic": 1,
+      "unavailable": [
+        "tracked-input-language",
+        "input-language-predicate",
+        "trailing-language-warning"
+      ]
+    },
+    {
+      "arm": "candidate",
+      "body_sha256": "e7713916afd55e7c72540e7c7b4067a83044d83b697957802585b6cc626466da",
+      "client": 1,
+      "complete": false,
+      "delivered": 0,
+      "documents": [
+        25,
+        25
+      ],
+      "elapsed_ms": 28859,
+      "eligible": 5,
+      "exchanges": [
+        16,
+        16
+      ],
+      "malformed_trace_rows": 0,
+      "missing": [
+        "toolchain-cache-key",
+        "complete-hlsl-branch-scope",
+        "mode-before-parse-and-config",
+        "clang-cl-pass-through-reparse",
+        "default-toolchain-selection"
+      ],
+      "ranking_sha256": "914d02d363032fc25229495e42951e498a59637ece3174a3364178e04aa4e63b",
+      "repetition": 1,
+      "scope": "paired",
+      "topic": 2,
+      "unavailable": [
+        "tracked-input-language",
+        "dumpmachine-reports-toolchain-triple"
+      ]
+    },
+    {
+      "arm": "candidate",
+      "body_sha256": "e7713916afd55e7c72540e7c7b4067a83044d83b697957802585b6cc626466da",
+      "client": 2,
+      "complete": false,
+      "delivered": 0,
+      "documents": [
+        25,
+        25
+      ],
+      "elapsed_ms": 28869,
+      "eligible": 4,
+      "exchanges": [
+        16,
+        16
+      ],
+      "malformed_trace_rows": 0,
+      "missing": [
+        "toolchain-cache-key",
+        "complete-hlsl-branch-scope",
+        "default-toolchain-selection",
+        "syntax-only-compile-cutoff"
+      ],
+      "ranking_sha256": "9ad0f82c9efec8d952f13cd08627d509492aa6ebecd44b558ff720feb72b2976",
+      "repetition": 1,
+      "scope": "paired",
+      "topic": 3,
+      "unavailable": [
+        "trailing-language-warning",
+        "syntax-only-no-output-action",
+        "frontend-job-construction"
+      ]
+    },
+    {
+      "arm": "candidate",
+      "body_sha256": "e7713916afd55e7c72540e7c7b4067a83044d83b697957802585b6cc626466da",
+      "client": 3,
+      "complete": false,
+      "delivered": 0,
+      "documents": [
+        25,
+        25
+      ],
+      "elapsed_ms": 28854,
+      "eligible": 2,
+      "exchanges": [
+        16,
+        16
+      ],
+      "malformed_trace_rows": 0,
+      "missing": [
+        "toolchain-cache-key",
+        "complete-hlsl-branch-scope"
+      ],
+      "ranking_sha256": "d3e5f580bd35d53aeb6eee6eece021b82736a7a2e37c6f63ab4999bb2cbfe7bc",
+      "repetition": 1,
+      "scope": "paired",
+      "topic": 1,
+      "unavailable": [
+        "tracked-input-language",
+        "input-language-predicate",
+        "trailing-language-warning"
+      ]
+    },
+    {
+      "arm": "candidate",
+      "body_sha256": "e7713916afd55e7c72540e7c7b4067a83044d83b697957802585b6cc626466da",
+      "client": 4,
+      "complete": false,
+      "delivered": 0,
+      "documents": [
+        25,
+        25
+      ],
+      "elapsed_ms": 28850,
+      "eligible": 5,
+      "exchanges": [
+        16,
+        16
+      ],
+      "malformed_trace_rows": 0,
+      "missing": [
+        "toolchain-cache-key",
+        "complete-hlsl-branch-scope",
+        "mode-before-parse-and-config",
+        "clang-cl-pass-through-reparse",
+        "default-toolchain-selection"
+      ],
+      "ranking_sha256": "914d02d363032fc25229495e42951e498a59637ece3174a3364178e04aa4e63b",
+      "repetition": 1,
+      "scope": "paired",
+      "topic": 2,
+      "unavailable": [
+        "tracked-input-language",
+        "dumpmachine-reports-toolchain-triple"
+      ]
+    }
+  ]
+}
