@@ -8342,6 +8342,72 @@ def DeliveryPacket.observedFragments (packet : DeliveryPacket) : Array Synapses.
 def DeliveryPacket.sharedRows (packet : DeliveryPacket) : Array Synapses.CanonicalSource.StoredRow :=
   packet.parts.toArray.flatMap fun part => (part.shared.map (·.rows)).getD #[]
 
+/-- Follow exact names already visible in the checked advisory packet to a
+unique saved declaration in another file of the same project. Only the
+original declaration rows are eligible for the bounded delivery packet. -/
+def withObservedReferences (source : IndexedContext) (base : Handoff)
+    (query : String) (delivered : List String) (chars bytes : Nat) : IO Handoff := do
+  let some packet := base.packet | return base
+  if base.carriesControl then return base
+  let visible := packet.sharedRows
+  if visible.isEmpty then return base
+  let started ← IO.monoMsNow
+  let deadline := Deadline.synaptic started (source.hookDeadline.getD (started+30000))
+  let accepted := Std.HashSet.ofList (base.sourceUses.map (·.owner))
+  let mut groups := #[]
+  let mut owners : Synapses.ObservedBlocks.Owners := {}
+  let mut probes := 0
+  let mut linked := #[]
+  for db in source.synaptic do
+    let some operations := db.operations | continue
+    let some canonical := db.canonical | continue
+    unless operations.manifest.pending == 0 do continue
+    let database := db.source.head.identity
+    let reader ← Persistence.Store.NodeReader.new db.source
+    let state ← Synapses.Provenance.state db.source
+    let frontier := acceptedAdvisoryFrontier query database delivered
+    let mut references : Std.HashMap Synapses.ObservedReferences.Name (Std.HashSet String) := {}
+    let mut order := #[]
+    let mut present : Std.HashSet Synapses.CanonicalSource.Key := {}
+    for row in visible do
+      unless row.origins.any (fun origin =>
+        origin.binding.database == database && accepted.contains origin.binding.owner) do continue
+      present := present.insert row.key
+      let names := (Synapses.ObservedReferences.valueUses row.code).map Synapses.ObservedReferences.Name.value ++
+        (ObservedCalls.callNames row.code).map Synapses.ObservedReferences.Name.callable
+      for name in names do
+        let files := references.getD name {}
+        if files.isEmpty then order := order.push name
+        references := references.insert name (files.insert row.key.file.relative)
+    for name in order do
+      if probes ≥ 512 || groups.size ≥ 32 || (← IO.monoMsNow) ≥ deadline then break
+      probes := probes+1
+      let some target ← Synapses.ObservedReferences.lookup operations.index name deadline | continue
+      let some file := target.source.file? | continue
+      unless (references.getD name {}).any (· != file.relative) do continue
+      let some member ← db.source.get (Persistence.Store.key "member" target.node) | continue
+      let ordinal ← IO.ofExcept (Persistence.Store.payloadSize (some member))
+      unless advisoryPositionAllowed frontier ordinal do continue
+      let registry ← canonical.registryFor #[target.source]
+      let some rows := Synapses.ObservedReferences.originalRows registry database target | continue
+      unless rows.any (!present.contains ·.key) do continue
+      let some first := rows[0]? | continue
+      let #[origin] := first.origins | continue
+      let some checked ← Synapses.Provenance.checkedAt? db.source state origin.occurrence | continue
+      unless checked.origin.owner == target.node &&
+          rows.all (fun row => row.origins.all (·.occurrence == origin.occurrence)) do continue
+      let provenance ← reader.sources target.node
+      owners := owners.insert (database,target.owner) ⟨origin.binding.work,#[file],provenance⟩
+      groups := groups.push rows
+      linked := linked.push target
+      for row in rows do present := present.insert row.key
+  let next := (addObservedBlockPart base packet owners groups delivered
+    (chars-sourceStatusReserve) (bytes-sourceStatusByteReserve) base.ownerStatusFormat).filter
+    (! ·.carriesControl)
+  Receipt.observe source.receipt "cross-file-references" (Json.mkObj [
+    ("probes",toJson probes),("targets",toJson linked),("included",toJson next.isSome)])
+  return next.getD base
+
 def withAnchoredCitations (source : IndexedContext) (base : Handoff)
     (originals : Array Synapses.Transport.Owner) (excluded : List Value) (answers delivered : List String)
     (chars bytes : Nat) (postings : Synapses.ObservedBlocks.AnswerPostings) : IO Handoff := do
@@ -10476,6 +10542,14 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
         Receipt.observe source.receipt "closed-visible-definitions" (Json.mkObj [("error",toJson error.toString)])
         return prior
     else pure rendered
+  let rendered ← if recommendation && evidence.isNone && !enforce &&
+      (← IO.getEnv "EGGSHELL_STUDY_CROSS_FILE_REFERENCES") == some "1" then
+    rendered.mapM fun prior => do
+      try withObservedReferences source prior referenceQuery delivered chars bytes
+      catch error =>
+        Receipt.observe source.receipt "cross-file-references" (Json.mkObj [("error",toJson error.toString)])
+        return prior
+    else pure rendered
   if let some audit := rendered.bind (·.sourceSelectionAudit) then
     Receipt.observe source.receipt "source-selection" audit
   let rendered := rendered.map fun handoff => {handoff with synapticComplete := synaptic.complete,sourceSelectionAudit := none}
@@ -11070,9 +11144,11 @@ def automaticHandoff (selection : Config.Selection) (current : String)
     try
       let engine ← FileSystem.readVersion (← FileSystem.openRead (← IO.appPath).toString)
       let linked := (← IO.getEnv "EGGSHELL_STUDY_PINNED_PRODUCERS") == some "1"
+      let references := (← IO.getEnv "EGGSHELL_STUDY_CROSS_FILE_REFERENCES") == some "1"
       pure (some (demandRequest engine selection current deliveredGraphs enforce evidenceText
         staged stagedVisible enableLocalUnion sourceContext.isSome meaningQuery ++
-        "\nsynaptic-input=" ++ synapticIdentity ++ "\nlinked-producers=" ++ toString linked))
+        "\nsynaptic-input=" ++ synapticIdentity ++ "\nlinked-producers=" ++ toString linked ++
+        "\ncross-file-references=" ++ toString references))
     catch _ => pure none
     else pure none
   let lookup := fun (nominations : Option (List Nat)) => do

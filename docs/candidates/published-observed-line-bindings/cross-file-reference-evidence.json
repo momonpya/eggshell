@@ -1,0 +1,866 @@
+{
+  "adopted": false,
+  "baseCommit": "a8362dfee09e07ddfa65c3543a3e943d5d6e937e",
+  "runtimeSha256": "97e21d6edf25bf2781f39d3e627a0551a0aaba3d54065fd116fa4a5df886eac1",
+  "protocol": {
+    "publicSource": "xv6-aarch64",
+    "sourceCommit": "9ec33c510d1d14d5423ed711a1a7e1b744b94bfa",
+    "preparedSource": {
+      "authority": "[\"atom\",[115,111,117,114,99,101,32,100,101,108,105,118,101,114,121,32,115,116,117,100,121]]",
+      "bytes": 3993628,
+      "identity": "c9b2bac13f009324b2711b52f93ba46dc4589af7e3c69c99789c79bd8026c53b",
+      "revision": 6,
+      "root": {
+        "bytes": 1315,
+        "checksum": "a6bcb2ed9acbdcd223b56268c279d14fc07fbe8fd523a646fff58e50d8bb5551",
+        "first": "body:0",
+        "height": 2,
+        "last": "workSurfaces:98:0",
+        "offset": 3992313,
+        "rows": 39472
+      }
+    },
+    "capture": "The existing 28-read plan and 12 frozen originals were used without changes",
+    "variant": "EGGSHELL_STUDY_CROSS_FILE_REFERENCES",
+    "hooks": "read-only first hooks with two opposite arm orders",
+    "answerModelCalls": 0,
+    "sameFrozenInputsAndSourcePagesVerified": true
+  },
+  "preparation": {
+    "elapsedMs": 257,
+    "mode": "built",
+    "ownersExamined": 28,
+    "pendingOwners": 0
+  },
+  "nativeChecks": {
+    "competingFileImagesRejected": true,
+    "literalExtraction": true,
+    "pinnedDeclaration": true
+  },
+  "baselineDelivered": 10,
+  "candidateDelivered": 11,
+  "eligible": 12,
+  "priorFailedAttempt": "A chunk ending in :0 matched the initial header check and caused the route to reject its own posting. The corrected index reader checks the complete owner component.",
+  "limits": [
+    "The new lookup uses names from all selected source rows and can include declarations unrelated to the question.",
+    "The exact declaration does not certify semantic name resolution or completion of a Work.",
+    "This is one reviewed source workload. Answer quality, matched inclusive tokens and wider deployment are unmeasured."
+  ],
+  "topics": [
+    {
+      "topic": 1,
+      "promptSha256": "8bcc8f4f43b80ce755aa2f55c2612283c7a86999245a498b9e8609391563a82c",
+      "first": {
+        "off": {
+          "elapsedMs": 2093,
+          "bytes": 52828,
+          "bodySha256": "2f10cf0dfbca2dfc23d1a0c25f995c5ac195d2da5248c9b999f8d01b64f6b421",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "answerModelCalls": 0
+        },
+        "on": {
+          "elapsedMs": 2085,
+          "bytes": 53803,
+          "bodySha256": "c40d1ed1c81046abaab92a03b132bc29eea11a5c7f10eb0e51cd2213ab9219b2",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "answerModelCalls": 0
+        }
+      },
+      "reverse": {
+        "on": {
+          "elapsedMs": 2127,
+          "bytes": 53803,
+          "bodySha256": "c40d1ed1c81046abaab92a03b132bc29eea11a5c7f10eb0e51cd2213ab9219b2",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "answerModelCalls": 0
+        },
+        "off": {
+          "elapsedMs": 2116,
+          "bytes": 52828,
+          "bodySha256": "2f10cf0dfbca2dfc23d1a0c25f995c5ac195d2da5248c9b999f8d01b64f6b421",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "answerModelCalls": 0
+        }
+      },
+      "resultReproduced": true,
+      "additionalBodyBytes": 975,
+      "referenceReceipt": {
+        "included": true,
+        "probes": 355,
+        "targets": [
+          {
+            "name": {
+              "value": {
+                "spelling": "NPROC"
+              }
+            },
+            "node": 68,
+            "owner": "v17587775937794054313",
+            "source": {
+              "first": 1,
+              "last": 1,
+              "subject": {
+                "file": {
+                  "file": {
+                    "bytes": 751,
+                    "fingerprint": "acb640840098975fe14c0db8ae8247b7181bdf2afe58eebaaed1a2488424a6ee",
+                    "relative": "kernel/param.h"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": {
+              "value": {
+                "spelling": "NOFILE"
+              }
+            },
+            "node": 68,
+            "owner": "v17587775937794054313",
+            "source": {
+              "first": 3,
+              "last": 3,
+              "subject": {
+                "file": {
+                  "file": {
+                    "bytes": 751,
+                    "fingerprint": "acb640840098975fe14c0db8ae8247b7181bdf2afe58eebaaed1a2488424a6ee",
+                    "relative": "kernel/param.h"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": {
+              "value": {
+                "spelling": "ROOTDEV"
+              }
+            },
+            "node": 68,
+            "owner": "v17587775937794054313",
+            "source": {
+              "first": 7,
+              "last": 7,
+              "subject": {
+                "file": {
+                  "file": {
+                    "bytes": 751,
+                    "fingerprint": "acb640840098975fe14c0db8ae8247b7181bdf2afe58eebaaed1a2488424a6ee",
+                    "relative": "kernel/param.h"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": {
+              "value": {
+                "spelling": "NINODE"
+              }
+            },
+            "node": 68,
+            "owner": "v17587775937794054313",
+            "source": {
+              "first": 5,
+              "last": 5,
+              "subject": {
+                "file": {
+                  "file": {
+                    "bytes": 751,
+                    "fingerprint": "acb640840098975fe14c0db8ae8247b7181bdf2afe58eebaaed1a2488424a6ee",
+                    "relative": "kernel/param.h"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": {
+              "value": {
+                "spelling": "NBUF"
+              }
+            },
+            "node": 68,
+            "owner": "v17587775937794054313",
+            "source": {
+              "first": 11,
+              "last": 11,
+              "subject": {
+                "file": {
+                  "file": {
+                    "bytes": 751,
+                    "fingerprint": "acb640840098975fe14c0db8ae8247b7181bdf2afe58eebaaed1a2488424a6ee",
+                    "relative": "kernel/param.h"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": {
+              "value": {
+                "spelling": "LOGSIZE"
+              }
+            },
+            "node": 68,
+            "owner": "v17587775937794054313",
+            "source": {
+              "first": 10,
+              "last": 10,
+              "subject": {
+                "file": {
+                  "file": {
+                    "bytes": 751,
+                    "fingerprint": "acb640840098975fe14c0db8ae8247b7181bdf2afe58eebaaed1a2488424a6ee",
+                    "relative": "kernel/param.h"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": {
+              "value": {
+                "spelling": "MAXOPBLOCKS"
+              }
+            },
+            "node": 68,
+            "owner": "v17587775937794054313",
+            "source": {
+              "first": 9,
+              "last": 9,
+              "subject": {
+                "file": {
+                  "file": {
+                    "bytes": 751,
+                    "fingerprint": "acb640840098975fe14c0db8ae8247b7181bdf2afe58eebaaed1a2488424a6ee",
+                    "relative": "kernel/param.h"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "remainingMissAudit": []
+    },
+    {
+      "topic": 2,
+      "promptSha256": "68b9326ede9474c90e8e382ff6522ea628c242b658d050ee65dd00c7cce0dd86",
+      "first": {
+        "off": {
+          "elapsedMs": 2084,
+          "bytes": 51878,
+          "bodySha256": "503e85d4d4599bc2e830ac6d0bf770b65a81bc91db715d2dd7e63df0ff1c1509",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "answerModelCalls": 0
+        },
+        "on": {
+          "elapsedMs": 2080,
+          "bytes": 52853,
+          "bodySha256": "9766c4ae2eb3e44c3977cf5a9cdb3e2e68fbd6463fc01b84f8c53b2b7571c68b",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "answerModelCalls": 0
+        }
+      },
+      "reverse": {
+        "on": {
+          "elapsedMs": 2080,
+          "bytes": 52853,
+          "bodySha256": "9766c4ae2eb3e44c3977cf5a9cdb3e2e68fbd6463fc01b84f8c53b2b7571c68b",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "answerModelCalls": 0
+        },
+        "off": {
+          "elapsedMs": 2079,
+          "bytes": 51878,
+          "bodySha256": "503e85d4d4599bc2e830ac6d0bf770b65a81bc91db715d2dd7e63df0ff1c1509",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "answerModelCalls": 0
+        }
+      },
+      "resultReproduced": true,
+      "additionalBodyBytes": 975,
+      "referenceReceipt": {
+        "included": true,
+        "probes": 326,
+        "targets": [
+          {
+            "name": {
+              "value": {
+                "spelling": "NPROC"
+              }
+            },
+            "node": 68,
+            "owner": "v17587775937794054313",
+            "source": {
+              "first": 1,
+              "last": 1,
+              "subject": {
+                "file": {
+                  "file": {
+                    "bytes": 751,
+                    "fingerprint": "acb640840098975fe14c0db8ae8247b7181bdf2afe58eebaaed1a2488424a6ee",
+                    "relative": "kernel/param.h"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": {
+              "value": {
+                "spelling": "NOFILE"
+              }
+            },
+            "node": 68,
+            "owner": "v17587775937794054313",
+            "source": {
+              "first": 3,
+              "last": 3,
+              "subject": {
+                "file": {
+                  "file": {
+                    "bytes": 751,
+                    "fingerprint": "acb640840098975fe14c0db8ae8247b7181bdf2afe58eebaaed1a2488424a6ee",
+                    "relative": "kernel/param.h"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": {
+              "value": {
+                "spelling": "ROOTDEV"
+              }
+            },
+            "node": 68,
+            "owner": "v17587775937794054313",
+            "source": {
+              "first": 7,
+              "last": 7,
+              "subject": {
+                "file": {
+                  "file": {
+                    "bytes": 751,
+                    "fingerprint": "acb640840098975fe14c0db8ae8247b7181bdf2afe58eebaaed1a2488424a6ee",
+                    "relative": "kernel/param.h"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": {
+              "value": {
+                "spelling": "NINODE"
+              }
+            },
+            "node": 68,
+            "owner": "v17587775937794054313",
+            "source": {
+              "first": 5,
+              "last": 5,
+              "subject": {
+                "file": {
+                  "file": {
+                    "bytes": 751,
+                    "fingerprint": "acb640840098975fe14c0db8ae8247b7181bdf2afe58eebaaed1a2488424a6ee",
+                    "relative": "kernel/param.h"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": {
+              "value": {
+                "spelling": "NBUF"
+              }
+            },
+            "node": 68,
+            "owner": "v17587775937794054313",
+            "source": {
+              "first": 11,
+              "last": 11,
+              "subject": {
+                "file": {
+                  "file": {
+                    "bytes": 751,
+                    "fingerprint": "acb640840098975fe14c0db8ae8247b7181bdf2afe58eebaaed1a2488424a6ee",
+                    "relative": "kernel/param.h"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": {
+              "value": {
+                "spelling": "LOGSIZE"
+              }
+            },
+            "node": 68,
+            "owner": "v17587775937794054313",
+            "source": {
+              "first": 10,
+              "last": 10,
+              "subject": {
+                "file": {
+                  "file": {
+                    "bytes": 751,
+                    "fingerprint": "acb640840098975fe14c0db8ae8247b7181bdf2afe58eebaaed1a2488424a6ee",
+                    "relative": "kernel/param.h"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": {
+              "value": {
+                "spelling": "MAXOPBLOCKS"
+              }
+            },
+            "node": 68,
+            "owner": "v17587775937794054313",
+            "source": {
+              "first": 9,
+              "last": 9,
+              "subject": {
+                "file": {
+                  "file": {
+                    "bytes": 751,
+                    "fingerprint": "acb640840098975fe14c0db8ae8247b7181bdf2afe58eebaaed1a2488424a6ee",
+                    "relative": "kernel/param.h"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "remainingMissAudit": []
+    },
+    {
+      "topic": 3,
+      "promptSha256": "79b0ad75228c7cece6adf4645d5ed633858341c8864dbb452b38e49bad94f3b9",
+      "first": {
+        "off": {
+          "elapsedMs": 2326,
+          "bytes": 43646,
+          "bodySha256": "bb55eb1e089c274a617a82265ffb7f8f804e20248e7377d1c494bf570f082b9c",
+          "coverage": {
+            "delivered": 2,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "inode write chunk budget and transaction boundaries"
+              ],
+              [
+                "transaction and log capacity constants"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "answerModelCalls": 0
+        },
+        "on": {
+          "elapsedMs": 1975,
+          "bytes": 44674,
+          "bodySha256": "6a9157d034401cbc26282cb7ab4adaca9257f228fe4e2b039cf9496c27abc95b",
+          "coverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "inode write chunk budget and transaction boundaries"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "answerModelCalls": 0
+        }
+      },
+      "reverse": {
+        "on": {
+          "elapsedMs": 1959,
+          "bytes": 44674,
+          "bodySha256": "6a9157d034401cbc26282cb7ab4adaca9257f228fe4e2b039cf9496c27abc95b",
+          "coverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "inode write chunk budget and transaction boundaries"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "answerModelCalls": 0
+        },
+        "off": {
+          "elapsedMs": 1940,
+          "bytes": 43646,
+          "bodySha256": "bb55eb1e089c274a617a82265ffb7f8f804e20248e7377d1c494bf570f082b9c",
+          "coverage": {
+            "delivered": 2,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "inode write chunk budget and transaction boundaries"
+              ],
+              [
+                "transaction and log capacity constants"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "answerModelCalls": 0
+        }
+      },
+      "resultReproduced": true,
+      "additionalBodyBytes": 1028,
+      "referenceReceipt": {
+        "included": true,
+        "probes": 280,
+        "targets": [
+          {
+            "name": {
+              "value": {
+                "spelling": "NCPU"
+              }
+            },
+            "node": 68,
+            "owner": "v17587775937794054313",
+            "source": {
+              "first": 2,
+              "last": 2,
+              "subject": {
+                "file": {
+                  "file": {
+                    "bytes": 751,
+                    "fingerprint": "acb640840098975fe14c0db8ae8247b7181bdf2afe58eebaaed1a2488424a6ee",
+                    "relative": "kernel/param.h"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": {
+              "value": {
+                "spelling": "NPROC"
+              }
+            },
+            "node": 68,
+            "owner": "v17587775937794054313",
+            "source": {
+              "first": 1,
+              "last": 1,
+              "subject": {
+                "file": {
+                  "file": {
+                    "bytes": 751,
+                    "fingerprint": "acb640840098975fe14c0db8ae8247b7181bdf2afe58eebaaed1a2488424a6ee",
+                    "relative": "kernel/param.h"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": {
+              "value": {
+                "spelling": "NOFILE"
+              }
+            },
+            "node": 68,
+            "owner": "v17587775937794054313",
+            "source": {
+              "first": 3,
+              "last": 3,
+              "subject": {
+                "file": {
+                  "file": {
+                    "bytes": 751,
+                    "fingerprint": "acb640840098975fe14c0db8ae8247b7181bdf2afe58eebaaed1a2488424a6ee",
+                    "relative": "kernel/param.h"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": {
+              "value": {
+                "spelling": "ROOTDEV"
+              }
+            },
+            "node": 68,
+            "owner": "v17587775937794054313",
+            "source": {
+              "first": 7,
+              "last": 7,
+              "subject": {
+                "file": {
+                  "file": {
+                    "bytes": 751,
+                    "fingerprint": "acb640840098975fe14c0db8ae8247b7181bdf2afe58eebaaed1a2488424a6ee",
+                    "relative": "kernel/param.h"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": {
+              "value": {
+                "spelling": "NINODE"
+              }
+            },
+            "node": 68,
+            "owner": "v17587775937794054313",
+            "source": {
+              "first": 5,
+              "last": 5,
+              "subject": {
+                "file": {
+                  "file": {
+                    "bytes": 751,
+                    "fingerprint": "acb640840098975fe14c0db8ae8247b7181bdf2afe58eebaaed1a2488424a6ee",
+                    "relative": "kernel/param.h"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": {
+              "value": {
+                "spelling": "NBUF"
+              }
+            },
+            "node": 68,
+            "owner": "v17587775937794054313",
+            "source": {
+              "first": 11,
+              "last": 11,
+              "subject": {
+                "file": {
+                  "file": {
+                    "bytes": 751,
+                    "fingerprint": "acb640840098975fe14c0db8ae8247b7181bdf2afe58eebaaed1a2488424a6ee",
+                    "relative": "kernel/param.h"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": {
+              "value": {
+                "spelling": "LOGSIZE"
+              }
+            },
+            "node": 68,
+            "owner": "v17587775937794054313",
+            "source": {
+              "first": 10,
+              "last": 10,
+              "subject": {
+                "file": {
+                  "file": {
+                    "bytes": 751,
+                    "fingerprint": "acb640840098975fe14c0db8ae8247b7181bdf2afe58eebaaed1a2488424a6ee",
+                    "relative": "kernel/param.h"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": {
+              "value": {
+                "spelling": "MAXOPBLOCKS"
+              }
+            },
+            "node": 68,
+            "owner": "v17587775937794054313",
+            "source": {
+              "first": 9,
+              "last": 9,
+              "subject": {
+                "file": {
+                  "file": {
+                    "bytes": 751,
+                    "fingerprint": "acb640840098975fe14c0db8ae8247b7181bdf2afe58eebaaed1a2488424a6ee",
+                    "relative": "kernel/param.h"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "remainingMissAudit": [
+        {
+          "canonicalRows": 19,
+          "fileInFit": false,
+          "names": [
+            "inode write chunk budget and transaction boundaries"
+          ],
+          "ownerCount": 2,
+          "ownerStages": [
+            {
+              "hookNominated": false,
+              "owner": "v13202761058266393329",
+              "provenanceResolved": true,
+              "providerReplayNominated": false,
+              "providerReplayRank": 20,
+              "transportable": false
+            },
+            {
+              "hookNominated": false,
+              "owner": "v17316553430309514488",
+              "provenanceResolved": true,
+              "providerReplayNominated": false,
+              "providerReplayRank": 16,
+              "transportable": false
+            }
+          ],
+          "publishedCoveringRefinements": [
+            [
+              "v13202761058266393329",
+              {
+                "occurrence": {
+                  "session": "file syscall trace",
+                  "turn": "seed",
+                  "useId": "read-1"
+                },
+                "range": {
+                  "first": 135,
+                  "last": 181,
+                  "subject": {
+                    "file": {
+                      "file": {
+                        "bytes": 3611,
+                        "fingerprint": "b51700ea41465b6161e93b4c8067581cffc3cab904f1f765a8bbd34ff92ef075",
+                        "relative": "kernel/file.c"
+                      }
+                    }
+                  }
+                },
+                "work": "v16285002875904993193"
+              }
+            ]
+          ],
+          "refinementWorkInFit": false
+        }
+      ]
+    }
+  ]
+}

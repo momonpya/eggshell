@@ -327,6 +327,37 @@ private def render (part : Part) : String :=
     first := part.binding.first, original := part.payload}
   "\nWORK GRAPH " ++ part.binding.owner ++ "\n  GROUNDED OUTCOME\n" ++ fragment.render true ++ "\n  TRACE\n"
 
+private def referenceIndexFixture (path : FilePath) : IO Json := do
+  assert (ObservedReferences.namedValue? "#define LIMIT_VALUE 24" == some "LIMIT_VALUE" &&
+    ObservedReferences.namedValue? "const retryLimit: u32 = 4;" == some "retryLimit" &&
+    (ObservedReferences.namedValue? "#define COMPUTE(x) (x)").isNone &&
+    ObservedReferences.valueUses "trace(\"LIMIT_VALUE\") // LIMIT_VALUE" == ["trace"])
+    "a quoted value or function-like directive changed reference extraction"
+  let file : File := ⟨"config.h",String.ofList (List.replicate 64 'a'),32⟩
+  let source : Range := ⟨.file file,1,1⟩
+  let original : ObservedReferences.Target := ⟨.value "LIMIT_VALUE",source,"original",1⟩
+  let duplicate := {original with owner := "duplicate",node := 2}
+  let changed := {file with fingerprint := String.ofList (List.replicate 64 'b')}
+  let conflict := {original with source := ⟨.file changed,1,1⟩,owner := "conflict",node := 3}
+  let index ← PageMap.create path "observed-reference-fixture"
+  let post := fun w (target : ObservedReferences.Target) => do
+    let term := ObservedReferences.bucket target.name
+    ObservedOperationCache.storeRows w (term ++ ":" ++ target.owner) #[target]
+    ObservedOperationCache.membership w term true
+  let _ ← PageMap.withWriter index fun w => do
+    post w original
+    post w duplicate
+  let pinned ← PageMap.pin path
+  let _ ← PageMap.withWriter pinned fun w => post w conflict
+  let current ← PageMap.pin path
+  let deadline := (← IO.monoMsNow)+5000
+  assert ((← ObservedReferences.lookup pinned original.name deadline) == some original)
+    "duplicate observations or the later publication changed the pinned declaration"
+  assert ((← ObservedReferences.lookup current original.name deadline).isNone)
+    "two different immutable files were treated as one declaration"
+  return Json.mkObj [("literalExtraction",toJson true),("pinnedDeclaration",toJson true),
+    ("competingFileImagesRejected",toJson true)]
+
 private structure Case where
   label : String
   question : String
@@ -1124,6 +1155,9 @@ private def contrastArchive (source : PageMap.Snapshot) (questions manifest : Fi
     ("comparableAxes",toJson catalogue.comparableAxes),("contrasts",toJson pairs.size),("cases",toJson results)]
 
 def main (args : List String) : IO Unit := do
+  if let ["reference-index-fixture",path] := args then
+    IO.println (← referenceIndexFixture (.mk path)).compress
+    return
   if let ["linked-producer-fixture",root,workspace] := args then
     IO.println (← linkedProducerFixture (.mk root) (.mk workspace)).compress
     return
