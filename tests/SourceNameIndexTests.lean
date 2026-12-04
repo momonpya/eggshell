@@ -1,6 +1,7 @@
 import Eggshell.ObservedBlockOffers
+import Lean.Data.Json
 
-open Eggshell Eggshell.DB Eggshell.Synapses Eggshell.Synapses.CanonicalSource
+open Lean Eggshell Eggshell.DB Eggshell.Synapses Eggshell.Synapses.CanonicalSource
 
 private def check (ok : Bool) (message : String) : IO Unit :=
   unless ok do throw (IO.userError message)
@@ -56,6 +57,31 @@ def main (args : List String) : IO Unit := do
     Names.setClaims writer "group-a" "answer" none
   check ((← lines replaced a dryRun 1) == some #[256] && (← Names.savedClaims replaced "group-a" "answer").isEmpty)
     "deleted membership or claim survived replacement"
+  let wideOptions := String.intercalate "\n" ((List.range 195).map fun n => s!"--fixture-choice-{n}")
+  let wideClaims := String.intercalate "\n\n" ((List.range 195).map fun n => s!"Read `wide_symbol_{n}`.")
+  let wideRow := String.intercalate " " ((List.range 195).map fun n => s!"row_identifier_{n}")
+  let expectedOptions := Names.observed wideOptions
+  let expectedClaims := Names.claimTerms wideClaims
+  for bytes in [(toJson expectedOptions).compress.utf8ByteSize, (toJson expectedClaims).compress.utf8ByteSize] do
+    check (bytes > 8192) "wide fixture must exceed a B-tree leaf"
+  let wide ← edit replaced fun writer => do
+    Names.setOwner writer "group-a" "wide-work" (some wideOptions)
+    Names.setClaims writer "group-a" "wide-answer" (some wideClaims)
+    Names.updateRows writer "group-a" a #[(51,some wideRow)]
+  let lateSymbol := Index.contentKey (Names.SourceTerm.symbol "row_identifier_194")
+  check ((← Names.forOwner wide "group-a" "wide-work") == expectedOptions &&
+    (← Names.savedClaims wide "group-a" "wide-answer") == expectedClaims &&
+    (← lines wide a lateSymbol 1) == some #[51]) "a wide posting lost original term membership"
+  let narrowed ← edit wide fun writer => do
+    Names.setOwner writer "group-a" "wide-work" (some "--verbose")
+    Names.setClaims writer "group-a" "wide-answer" none
+    Names.updateRows writer "group-a" a #[(51,some "return 0;")]
+  check ((← Names.forOwner narrowed "group-a" "wide-work") == #[Index.contentKey ["verbose"]] &&
+    (← Names.savedClaims narrowed "group-a" "wide-answer").isEmpty &&
+    (← lines narrowed a lateSymbol 1) == some #[] &&
+    (← Names.forOwner wide "group-a" "wide-work") == expectedOptions &&
+    (← Names.savedClaims wide "group-a" "wide-answer") == expectedClaims &&
+    (← lines wide a lateSymbol 1) == some #[51]) "replacing a wide posting damaged another publication"
   let row := fun (file : File) (n : Nat) =>
     (⟨⟨file,n⟩,"code",#[⟨⟨"session","turn","use"⟩,⟨"db","owner","work",0,4⟩⟩]⟩ : StoredRow)
   let old := {a with fingerprint := Sha256.hex "earlier source A".toUTF8}
