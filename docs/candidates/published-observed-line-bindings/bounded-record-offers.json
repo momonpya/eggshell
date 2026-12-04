@@ -1,0 +1,397 @@
+{
+  "workingBase": "6c5bddc04abf0d58404189b208f7f37e0113ed3a",
+  "implementationDiffSha256": "0c2528762027bd6f2a9aaa0c41f6e0de1c32061266b3cedcd552be4a3fc20adf",
+  "runtimeSha256": "5a35e6c08b425966919dde75280e38b6fab1a681834491ef51e230dc4f617dac",
+  "hookHarnessSha256": "9daa8150671f0ab8dea7a0bfb8c323348a4ae47d50d2f7501e8fa18a054d3aed",
+  "llvm": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+  "benchmarkEnvSha256": "b7d646249ab596d1c4f1963acdd0a6d172009edc35f00d3dab2bd743c0bf7b87",
+  "sourceAuditSha256": "e092991084817dab5115fa1d0824114ec5c48517a35ef531df92f653dd3e69ec",
+  "headFileSha256": "745e379edd7aef1b62d913a41c64ee6ac23c53ea61b9d74783be8f4d73e93283",
+  "modelCalls": 0,
+  "handoffChars": 120000,
+  "armOrderByRepeat": [
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      0
+    ]
+  ],
+  "topicOrder": [
+    1,
+    2,
+    3
+  ],
+  "experimentSwitch": "EGGSHELL_STUDY_RECORD_OFFERS",
+  "treatment": "Add original bounded record offers, touched by already collected vector and dependency hints, to the main shared coverage solver before final packet selection.",
+  "doctor": {
+    "state": "warm",
+    "focusIndex": true,
+    "graphIndex": true,
+    "sourceRowIndex": true,
+    "operationPendingOwners": 0
+  },
+  "build": {
+    "peakKiB": 3470048,
+    "maxPressure": 1,
+    "reason": "",
+    "code": 0,
+    "signal": null
+  },
+  "control": [
+    {
+      "topic": 1,
+      "rep": "1",
+      "elapsedMs": 9342,
+      "bytes": 119855,
+      "handoffChars": 120000,
+      "bodySha256": "b8cc85d66b0257f3ba3cf99caed705763a25fe3e1c8022815230ac0559a86432",
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "runtimeSha256": "5a35e6c08b425966919dde75280e38b6fab1a681834491ef51e230dc4f617dac",
+      "sourceRoot": "9fd7311e333b943ba7019ae3ba3b11da45014954c90035ccb334a237449cbd7f",
+      "semantic": "completed",
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "coverage": {
+        "delivered": 3,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [
+          [
+            "complete-hlsl-branch-scope"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "answerModelCalls": 0,
+      "storageInspectionOnly": true
+    },
+    {
+      "topic": 2,
+      "rep": "1",
+      "elapsedMs": 8992,
+      "bytes": 119189,
+      "handoffChars": 120000,
+      "bodySha256": "9970603ac8df65b87e83bded0020a83d6ddf5f01a0b95d9da0800a46428e14af",
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "runtimeSha256": "5a35e6c08b425966919dde75280e38b6fab1a681834491ef51e230dc4f617dac",
+      "sourceRoot": "9fd7311e333b943ba7019ae3ba3b11da45014954c90035ccb334a237449cbd7f",
+      "semantic": "completed",
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "coverage": {
+        "delivered": 7,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "answerModelCalls": 0,
+      "storageInspectionOnly": true
+    },
+    {
+      "topic": 3,
+      "rep": "1",
+      "elapsedMs": 9929,
+      "bytes": 119751,
+      "handoffChars": 120000,
+      "bodySha256": "b0e7d09bf04787de61b4e7ab7b9c3c25ddceda30242b8d96ca122e2fe9e603d3",
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "runtimeSha256": "5a35e6c08b425966919dde75280e38b6fab1a681834491ef51e230dc4f617dac",
+      "sourceRoot": "9fd7311e333b943ba7019ae3ba3b11da45014954c90035ccb334a237449cbd7f",
+      "semantic": "completed",
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "coverage": {
+        "delivered": 5,
+        "eligible": 5,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action",
+          "frontend-job-construction"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "answerModelCalls": 0,
+      "storageInspectionOnly": true
+    },
+    {
+      "topic": 1,
+      "rep": "3",
+      "elapsedMs": 8655,
+      "bytes": 119855,
+      "handoffChars": 120000,
+      "bodySha256": "b8cc85d66b0257f3ba3cf99caed705763a25fe3e1c8022815230ac0559a86432",
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "runtimeSha256": "5a35e6c08b425966919dde75280e38b6fab1a681834491ef51e230dc4f617dac",
+      "sourceRoot": "9fd7311e333b943ba7019ae3ba3b11da45014954c90035ccb334a237449cbd7f",
+      "semantic": "completed",
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "coverage": {
+        "delivered": 3,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [
+          [
+            "complete-hlsl-branch-scope"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "answerModelCalls": 0,
+      "storageInspectionOnly": true
+    },
+    {
+      "topic": 2,
+      "rep": "3",
+      "elapsedMs": 8837,
+      "bytes": 119189,
+      "handoffChars": 120000,
+      "bodySha256": "9970603ac8df65b87e83bded0020a83d6ddf5f01a0b95d9da0800a46428e14af",
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "runtimeSha256": "5a35e6c08b425966919dde75280e38b6fab1a681834491ef51e230dc4f617dac",
+      "sourceRoot": "9fd7311e333b943ba7019ae3ba3b11da45014954c90035ccb334a237449cbd7f",
+      "semantic": "completed",
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "coverage": {
+        "delivered": 7,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "answerModelCalls": 0,
+      "storageInspectionOnly": true
+    },
+    {
+      "topic": 3,
+      "rep": "3",
+      "elapsedMs": 10090,
+      "bytes": 119751,
+      "handoffChars": 120000,
+      "bodySha256": "b0e7d09bf04787de61b4e7ab7b9c3c25ddceda30242b8d96ca122e2fe9e603d3",
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "runtimeSha256": "5a35e6c08b425966919dde75280e38b6fab1a681834491ef51e230dc4f617dac",
+      "sourceRoot": "9fd7311e333b943ba7019ae3ba3b11da45014954c90035ccb334a237449cbd7f",
+      "semantic": "completed",
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "coverage": {
+        "delivered": 5,
+        "eligible": 5,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action",
+          "frontend-job-construction"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "answerModelCalls": 0,
+      "storageInspectionOnly": true
+    }
+  ],
+  "candidate": [
+    {
+      "topic": 1,
+      "rep": "2",
+      "elapsedMs": 9041,
+      "bytes": 119202,
+      "handoffChars": 120000,
+      "bodySha256": "7214471482c9da91525ec5652d059161e2e903287cd5b97c20d3c12ecb8fea49",
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "runtimeSha256": "5a35e6c08b425966919dde75280e38b6fab1a681834491ef51e230dc4f617dac",
+      "sourceRoot": "9fd7311e333b943ba7019ae3ba3b11da45014954c90035ccb334a237449cbd7f",
+      "semantic": "completed",
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "coverage": {
+        "delivered": 4,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "answerModelCalls": 0,
+      "storageInspectionOnly": true
+    },
+    {
+      "topic": 2,
+      "rep": "2",
+      "elapsedMs": 9002,
+      "bytes": 119210,
+      "handoffChars": 120000,
+      "bodySha256": "325983a4695d4eec1797bf2026fc79acf7122c786df8c5eaa9079c3505758e56",
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "runtimeSha256": "5a35e6c08b425966919dde75280e38b6fab1a681834491ef51e230dc4f617dac",
+      "sourceRoot": "9fd7311e333b943ba7019ae3ba3b11da45014954c90035ccb334a237449cbd7f",
+      "semantic": "completed",
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "coverage": {
+        "delivered": 7,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "answerModelCalls": 0,
+      "storageInspectionOnly": true
+    },
+    {
+      "topic": 3,
+      "rep": "2",
+      "elapsedMs": 10110,
+      "bytes": 119724,
+      "handoffChars": 120000,
+      "bodySha256": "b6669d8571ed33412d81e2ed894ce28eb7cca98534aaf8a45fc1cf9a22cfa9ac",
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "runtimeSha256": "5a35e6c08b425966919dde75280e38b6fab1a681834491ef51e230dc4f617dac",
+      "sourceRoot": "9fd7311e333b943ba7019ae3ba3b11da45014954c90035ccb334a237449cbd7f",
+      "semantic": "completed",
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "coverage": {
+        "delivered": 5,
+        "eligible": 5,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action",
+          "frontend-job-construction"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "answerModelCalls": 0,
+      "storageInspectionOnly": true
+    },
+    {
+      "topic": 1,
+      "rep": "4",
+      "elapsedMs": 8966,
+      "bytes": 119202,
+      "handoffChars": 120000,
+      "bodySha256": "7214471482c9da91525ec5652d059161e2e903287cd5b97c20d3c12ecb8fea49",
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "runtimeSha256": "5a35e6c08b425966919dde75280e38b6fab1a681834491ef51e230dc4f617dac",
+      "sourceRoot": "9fd7311e333b943ba7019ae3ba3b11da45014954c90035ccb334a237449cbd7f",
+      "semantic": "completed",
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "coverage": {
+        "delivered": 4,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "answerModelCalls": 0,
+      "storageInspectionOnly": true
+    },
+    {
+      "topic": 2,
+      "rep": "4",
+      "elapsedMs": 8995,
+      "bytes": 119210,
+      "handoffChars": 120000,
+      "bodySha256": "325983a4695d4eec1797bf2026fc79acf7122c786df8c5eaa9079c3505758e56",
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "runtimeSha256": "5a35e6c08b425966919dde75280e38b6fab1a681834491ef51e230dc4f617dac",
+      "sourceRoot": "9fd7311e333b943ba7019ae3ba3b11da45014954c90035ccb334a237449cbd7f",
+      "semantic": "completed",
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "coverage": {
+        "delivered": 7,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "answerModelCalls": 0,
+      "storageInspectionOnly": true
+    },
+    {
+      "topic": 3,
+      "rep": "4",
+      "elapsedMs": 10056,
+      "bytes": 119724,
+      "handoffChars": 120000,
+      "bodySha256": "b6669d8571ed33412d81e2ed894ce28eb7cca98534aaf8a45fc1cf9a22cfa9ac",
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "runtimeSha256": "5a35e6c08b425966919dde75280e38b6fab1a681834491ef51e230dc4f617dac",
+      "sourceRoot": "9fd7311e333b943ba7019ae3ba3b11da45014954c90035ccb334a237449cbd7f",
+      "semantic": "completed",
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "coverage": {
+        "delivered": 5,
+        "eligible": 5,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action",
+          "frontend-job-construction"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "answerModelCalls": 0,
+      "storageInspectionOnly": true
+    }
+  ],
+  "controlTotals": {
+    "eligible": 32,
+    "delivered": 30,
+    "latencyMaxMs": 10090,
+    "bytes": 717590,
+    "semanticCompleted": 6,
+    "withinDeadline": 6,
+    "calls": 0
+  },
+  "candidateTotals": {
+    "eligible": 32,
+    "delivered": 32,
+    "latencyMaxMs": 10110,
+    "bytes": 716272,
+    "semanticCompleted": 6,
+    "withinDeadline": 6,
+    "calls": 0
+  },
+  "adopted": false,
+  "scope": "Same warmed LLVM publication and runtime, two repeats of first-hook delivery with no answering model. The earlier seed did not pass independent host output admission.",
+  "warmGuard": {
+    "peakKiB": 63712,
+    "maxPressure": 1,
+    "reason": "",
+    "code": 0,
+    "signal": null
+  },
+  "doctorGuard": {
+    "peakKiB": 66352,
+    "maxPressure": 1,
+    "reason": "",
+    "code": 0,
+    "signal": null
+  }
+}

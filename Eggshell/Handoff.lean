@@ -5563,6 +5563,7 @@ structure Family where
   provenance : List SourceEvidence.Record := []
   cached : Array Synapses.CanonicalSource.StoredRow := #[]
   readRefinements : Array Research.ObservedReadRefinement.Offer := #[]
+  recordOffers : Bool := false
 
 def Family.outputCues (family : Family) : List (Nat × Nat × Nat) :=
   family.outputRanges.map fun range => (range.priority,range.first,range.limit)
@@ -5705,6 +5706,22 @@ def readRefinementUnit (owner : OutcomeEdge) (family : Nat)
 theorem readRefinementUnit_advisory (owner : OutcomeEdge) (family : Nat)
     (offer : Research.ObservedReadRefinement.Offer) : (readRefinementUnit owner family offer).slice.members = [] := rfl
 
+def cachedSourceUnit (family : Nat) (owner : OutcomeEdge)
+    (rows : Array Synapses.CanonicalSource.StoredRow) (ranges : List (Nat × Nat)) : UnitPlan :=
+  let shared : Synapses.CanonicalSource.Delivery.Part := {rows}
+  {family,ranges,slice := {
+    owner := some owner.relation,keys := shared.keys,text := "",shared := some shared,
+    members := [],visibleKeys := []}}
+
+theorem cached_source_unit_advisory (family : Nat) (owner : OutcomeEdge)
+    (rows : Array Synapses.CanonicalSource.StoredRow) (ranges : List (Nat × Nat)) :
+    (cachedSourceUnit family owner rows ranges).slice.members = [] ∧
+      (cachedSourceUnit family owner rows ranges).slice.visibleKeys = [] := by
+  exact ⟨rfl,rfl⟩
+
+def recordOffersEnabled : IO Bool := do
+  return (← IO.getEnv "EGGSHELL_STUDY_RECORD_OFFERS") == some "1"
+
 def prepareCached (familyIndex : Nat) (family : Family) : List UnitPlan × List (Nat × Nat) := Id.run do
   let some source := Matcher.atomText? family.owner.outcome | return ([],[])
   let some work := Matcher.atomText? family.owner.work | return ([],[])
@@ -5715,28 +5732,38 @@ def prepareCached (familyIndex : Nat) (family : Family) : List UnitPlan × List 
   let groups := focused.map (fun span => [span]) ++ family.referenceRanges.map Prod.snd ++
     family.synapticRanges.map (fun (_,a,b) => [(a,b)]) ++ family.synapticUnits
   let mut seen : Std.HashSet (List (Nat × Nat)) := {}
-  let mut units := []
+  let mut hinted : Std.HashSet Nat := {}
+  let mut units := #[]
   for spans in groups do
     let requested := (List.finRange family.cached.size).filter fun index =>
       let row := family.cached[index]
       row.origins.any fun origin => origin.binding.owner == owner && spans.any fun (a,b) =>
         a < origin.binding.limit && origin.binding.first < b
+    if family.recordOffers then
+      hinted := requested.foldl (fun found index => found.insert index.val) hinted
     let rows := Synapses.CanonicalSource.Records.close family.cached records requested
     if rows.isEmpty then continue
     let ranges := cachedBindings owner rows
     if seen.contains ranges then continue
     seen := seen.insert ranges
-    let shared : Synapses.CanonicalSource.Delivery.Part := {rows}
-    let slice : TransportSlice := {
-      owner := some family.owner.relation,keys := shared.keys,text := "",shared := some shared
-      members := [],visibleKeys := []}
-    units := units ++ [{family := familyIndex,slice,ranges}]
+    units := units.push (cachedSourceUnit familyIndex family.owner rows ranges)
   for refinement in family.readRefinements do
     let unit := readRefinementUnit family.owner familyIndex refinement
     if seen.contains unit.ranges then continue
     seen := seen.insert unit.ranges
-    units := units ++ [unit]
-  return (units,focused ++ family.synapticRanges.map fun (_,a,b) => (a,b))
+    units := units.push unit
+  -- Let each complete original record touched by an existing hint compete
+  -- along with the larger closure that contains it. The existing scorer
+  -- prices its exact rows and derives its value from the same hints.
+  if family.recordOffers then
+    for record in records do
+      unless record.indices.any (hinted.contains ∘ Fin.val) do continue
+      let rows := Synapses.CanonicalSource.Records.close family.cached [] record.payload
+      let ranges := cachedBindings owner rows
+      if seen.contains ranges then continue
+      seen := seen.insert ranges
+      units := units.push (cachedSourceUnit familyIndex family.owner rows ranges)
+  return (units.toList,focused ++ family.synapticRanges.map fun (_,a,b) => (a,b))
 
 theorem shared_source_unit_has_no_control (family : Nat)
     (part : Synapses.CanonicalSource.Delivery.Part) :
@@ -7010,7 +7037,8 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     (scope : Option (Std.HashSet Synapses.File) := none)
     (shareOffers : Bool := false) (minimumContextFirst := false)
     (controlOnly : Bool := false) (captureFit := false) (settleFitOverhead := false)
-    (refillNominations := false) (canonicalRowCues := false) (sharedRefill := false) : Option Handoff :=
+    (refillNominations := false) (canonicalRowCues := false) (sharedRefill := false)
+    (recordOffers := false) : Option Handoff :=
   let extraction := prepared.val
   let attach := fun selected : Selected => {
     selected with
@@ -7222,7 +7250,8 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
                 if bound.owner == originalKey then some bound.spans else none
             provenance := (contextRows.find? (·.1.relation == owner.relation)).map Prod.snd |>.getD []
             cached := canonicalRows[originalKey]?.getD #[],
-            readRefinements := readRefinementOffers[originalKey]?.getD #[]} : SharedRangeAdapter.Family) else []
+            readRefinements := readRefinementOffers[originalKey]?.getD #[],
+            recordOffers} : SharedRangeAdapter.Family) else []
     let locations := SharedRangeAdapter.RangeLocators.combine
       ((families.filter (·.cached.isEmpty)).flatMap SharedRangeAdapter.RangeLocators.prepare)
     let sharedDomain := (Synapses.CanonicalSource.Delivery.merge
@@ -10781,6 +10810,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (← IO.getEnv "EGGSHELL_STUDY_CANONICAL_ROW_CUES") == some "1"
   let sharedRefill := recommendation && !enforce && evidence.isNone &&
     sharedRefillEnabled (← IO.getEnv "EGGSHELL_STUDY_SHARED_REFILL")
+  let recordOffers ← SharedRangeAdapter.recordOffersEnabled
   let renderWith := fun controlOnly chars byteBudget =>
     renderAutomatic staged chars current delivered enforce stagedVisible discovery
     ⟨extraction, rfl⟩
@@ -10818,6 +10848,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (refillNominations := refillNominations)
     (canonicalRowCues := canonicalRowCues)
     (sharedRefill := sharedRefill)
+    (recordOffers := recordOffers)
   let render := renderWith false
   let answers := (synapticRoots nominationRanking nominatedOwners).map fun (owner,_) => relationKey owner
   let advisoryOnly := recommendation && evidence.isNone && !enforce &&
@@ -11726,12 +11757,14 @@ def automaticHandoff (selection : Config.Selection) (current : String)
       let callers ← IO.getEnv "EGGSHELL_STUDY_OBSERVED_CALLERS"
       let rankedOriginals ← RankedOriginalOrder.selected
       let sharedRefill := sharedRefillEnabled (← IO.getEnv "EGGSHELL_STUDY_SHARED_REFILL")
+      let recordOffers ← SharedRangeAdapter.recordOffersEnabled
       pure (some (demandRequest engine selection current deliveredGraphs enforce evidenceText
         staged stagedVisible enableLocalUnion sourceContext.isSome meaningQuery ++
         "\nsynaptic-input=" ++ synapticIdentity ++ "\nlinked-producers=" ++ toString linked ++
         "\ncross-file-references=" ++ references ++ "\nobserved-callers=" ++ callers.getD "" ++
         ((rankedOriginals.map fun order => "\nranked-originals=" ++ order.key).getD "") ++
-        (if sharedRefill then "\nshared-refill=1" else "")))
+        (if sharedRefill then "\nshared-refill=1" else "") ++
+        (if recordOffers then "\nrecord-offers=1" else "")))
     catch _ => pure none
     else pure none
   let lookup := fun (nominations : Option (List Nat)) => do
