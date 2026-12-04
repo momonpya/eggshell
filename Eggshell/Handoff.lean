@@ -8594,11 +8594,33 @@ def checkedReferenceRows (snapshot : DB.PageMap.Snapshot) (cache : Synapses.Cano
       rows.all (fun row => row.origins.all (·.occurrence == origin.occurrence)) do return none
   return some (⟨origin.binding.work,#[file],← reader.sources node⟩,rows)
 
+/-- Price the small supplemental block against the existing packet, then
+check the complete rendered delivery once. An oversized reference does
+not prevent a later reference from fitting. -/
+def fitReferenceSubset (base : Handoff) (packet : DeliveryPacket)
+    (owners : Synapses.ObservedBlocks.Owners) (groups : Array (Array Synapses.CanonicalSource.StoredRow))
+    (delivered : List String) (chars bytes : Nat) : Option Handoff := do
+  guard (!groups.isEmpty)
+  let packet := {packet with joinShared := true, continueRows := true, groupReads := true}
+  let text := packet.render
+  let format := OwnerStatusFormat.table
+  let baseOwners := base.sourceUses.map (·.owner)
+  let blocks := groups.filterMap fun rows => do
+    let part : Synapses.CanonicalSource.Delivery.Part := {rows}
+    return (← part.remaining delivered).rows
+  let kept := Synapses.ObservedBlocks.fitOriginalBlocks blocks fun cost prior rows =>
+    let part : Synapses.CanonicalSource.Delivery.Part := {rows := (prior.push rows).flatten}
+    let reserve := ownerStatusReserve (baseOwners ++ part.owners) format
+    text.length+1+cost.1+reserve.1 ≤ chars && text.utf8ByteSize+1+cost.2+reserve.2 ≤ bytes
+  addObservedBlockPart {base with packet := some packet,text,ownerStatusFormat := format}
+    packet owners kept delivered chars bytes format
+
 /-- Follow exact names already visible in the checked advisory packet to a
 unique saved declaration in another file of the same project. Only the
 original declaration rows are eligible for the bounded delivery packet. -/
 def withObservedReferences (source : IndexedContext) (base : Handoff)
-    (query : String) (delivered : List String) (chars bytes : Nat) (labelledFields := false) : IO Handoff := do
+    (query : String) (delivered : List String) (chars bytes : Nat) (labelledFields := false)
+    (referencePriority : Option (List Value) := none) : IO Handoff := do
   let some packet := base.packet | return base
   if base.carriesControl then return base
   let visible := packet.sharedRows
@@ -8606,6 +8628,9 @@ def withObservedReferences (source : IndexedContext) (base : Handoff)
   let started ← IO.monoMsNow
   let deadline := Deadline.synaptic started (source.hookDeadline.getD (started+30000))
   let accepted := Std.HashSet.ofList (base.sourceUses.map (·.owner))
+  let ranks := Std.HashMap.ofList ((hashDistinct (referencePriority.getD [])).zipIdx.map fun (owner,rank) =>
+    (relationKey owner,rank))
+  let unranked := ranks.size
   let mut groups := #[]
   let mut owners : Synapses.ObservedBlocks.Owners := {}
   let mut probes := 0
@@ -8619,6 +8644,7 @@ def withObservedReferences (source : IndexedContext) (base : Handoff)
     let state ← Synapses.Provenance.state db.source
     let frontier := acceptedAdvisoryFrontier query database delivered
     let mut references : Std.HashMap Synapses.ObservedReferences.Name (Std.HashSet String) := {}
+    let mut priorities : Std.HashMap Synapses.ObservedReferences.Name Nat := {}
     let mut order := #[]
     let mut present : Std.HashSet Synapses.CanonicalSource.Key := {}
     for row in visible do
@@ -8627,13 +8653,25 @@ def withObservedReferences (source : IndexedContext) (base : Handoff)
       present := present.insert row.key
       let names := Synapses.ObservedReferences.observedUses row.code labelledFields ++
         (ObservedCalls.callNames row.code).map Synapses.ObservedReferences.Name.callable
+      let rank := if referencePriority.isSome then row.origins.foldl (fun rank origin =>
+        if origin.binding.database == database && accepted.contains origin.binding.owner then
+          min rank (ranks.getD origin.binding.owner unranked)
+        else rank) unranked else unranked
       for name in names do
         let files := references.getD name {}
         if files.isEmpty then order := order.push name
         references := references.insert name (files.insert row.key.file.relative)
+        if referencePriority.isSome && rank < priorities.getD name unranked then
+          priorities := priorities.insert name rank
     let ordered := if labelledFields then
       let field := fun | Synapses.ObservedReferences.Name.labelledField _ => true | _ => false
-      order.filter field ++ order.filter (!field ·)
+      let fields := order.filter field
+      let fields := if referencePriority.isNone then fields else
+        (fields.zipIdx.qsort fun (a,i) (b,j) =>
+          let ra := priorities.getD a unranked
+          let rb := priorities.getD b unranked
+          ra < rb || (ra == rb && i < j)).map Prod.fst
+      fields ++ order.filter (!field ·)
       else order
     for name in ordered do
       if probes ≥ 512 || groups.size ≥ 32 || (← IO.monoMsNow) ≥ deadline then break
@@ -8650,9 +8688,11 @@ def withObservedReferences (source : IndexedContext) (base : Handoff)
       groups := groups.push rows
       linked := linked.push target
       for row in rows do present := present.insert row.key
-  let next := (addObservedBlockPart base packet owners groups delivered
-    (chars-sourceStatusReserve) (bytes-sourceStatusByteReserve) base.ownerStatusFormat).filter
-    (! ·.carriesControl)
+  let chars := chars-sourceStatusReserve
+  let bytes := bytes-sourceStatusByteReserve
+  let result := if referencePriority.isSome then fitReferenceSubset base packet owners groups delivered chars bytes
+    else addObservedBlockPart base packet owners groups delivered chars bytes base.ownerStatusFormat
+  let next := result.filter (! ·.carriesControl)
   Receipt.observe source.receipt "cross-file-references" (Json.mkObj [
     ("probes",toJson probes),("targets",toJson linked),("included",toJson next.isSome)])
   return next.getD base
@@ -10914,9 +10954,12 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     else pure rendered
   let references ← IO.getEnv "EGGSHELL_STUDY_CROSS_FILE_REFERENCES"
   let rendered ← if recommendation && evidence.isNone && !enforce &&
-      references.any (["1","fields"].contains ·) then
+      references.any (["1","fields","fields-fit"].contains ·) then
     rendered.mapM fun prior => do
-      try withObservedReferences source prior referenceQuery delivered chars bytes (references == some "fields")
+      let fit := references == some "fields-fit"
+      try
+        withObservedReferences source prior referenceQuery delivered chars bytes
+          (references == some "fields" || fit) (if fit then some evidenceRanking else none)
       catch error =>
         Receipt.observe source.receipt "cross-file-references" (Json.mkObj [("error",toJson error.toString)])
         return prior
@@ -11530,7 +11573,8 @@ def automaticHandoff (selection : Config.Selection) (current : String)
       let engine ← FileSystem.readVersion (← FileSystem.openRead (← IO.appPath).toString)
       let linked := (← IO.getEnv "EGGSHELL_STUDY_PINNED_PRODUCERS") == some "1"
       let referenceMode ← IO.getEnv "EGGSHELL_STUDY_CROSS_FILE_REFERENCES"
-      let references := if referenceMode == some "fields" then "fields" else toString (referenceMode == some "1")
+      let references := if referenceMode.any (["fields","fields-fit"].contains ·) then referenceMode.getD ""
+        else toString (referenceMode == some "1")
       let callers ← IO.getEnv "EGGSHELL_STUDY_OBSERVED_CALLERS"
       let sharedRefill := sharedRefillEnabled (← IO.getEnv "EGGSHELL_STUDY_SHARED_REFILL")
       pure (some (demandRequest engine selection current deliveredGraphs enforce evidenceText

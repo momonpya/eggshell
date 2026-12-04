@@ -446,9 +446,11 @@ def producerBlocks (sources : Array Recommend.Prepared) (originals : Array Trans
     let right := b.consumers*a.chars
     left > right || (left == right && a.order < b.order)}
 
-/-- Price each new file, read and line exactly once, using the renderer's
-cost functions. Commit the additions only if the entire block fits. -/
-def fitProducerBlocks (blocks : Array UsedBlock) (chars bytes : Nat) : Array (Array StoredRow) := Id.run do
+/-- Price each new file, read and line once. The caller can include
+other delivery envelopes in the acceptance check for each whole block. -/
+def fitOriginalBlocks (blocks : Array (Array StoredRow))
+    (fits : Nat × Nat → Array (Array StoredRow) → Array StoredRow → Bool) :
+    Array (Array StoredRow) := Id.run do
   let frame := Packet.wrapper ++ Packet.footer
   let mut spent := (frame.length,frame.utf8ByteSize)
   let mut files : Std.HashSet File := {}
@@ -456,7 +458,7 @@ def fitProducerBlocks (blocks : Array UsedBlock) (chars bytes : Nat) : Array (Ar
   let mut seen : Std.HashSet Key := {}
   let mut accepted := #[]
   for block in blocks do
-    let rows := block.rows.filter fun row => !seen.contains row.key
+    let rows := block.filter fun row => !seen.contains row.key
     if rows.isEmpty then continue
     let mut next := spent
     let mut newFiles := files
@@ -475,13 +477,16 @@ def fitProducerBlocks (blocks : Array UsedBlock) (chars bytes : Nat) : Array (Ar
           let cost := Packet.readCost read
           next := (next.1+cost.1,next.2+cost.2)
           newReads := newReads.insert (file,read)
-    if next.1 ≤ chars && next.2 ≤ bytes then
+    if fits next accepted rows then
       spent := next
       files := newFiles
       reads := newReads
       seen := rows.foldl (fun keys row => keys.insert row.key) seen
       accepted := accepted.push rows
   return accepted
+
+def fitProducerBlocks (blocks : Array UsedBlock) (chars bytes : Nat) : Array (Array StoredRow) :=
+  fitOriginalBlocks (blocks.map (·.rows)) (fun cost _ _ => cost.1 ≤ chars && cost.2 ≤ bytes)
 
 /-- All emitted rows must resolve on this pinned publication and have an
 origin among the eligible Work owners in the same DB and file lineage. -/

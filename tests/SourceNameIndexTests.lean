@@ -81,4 +81,11 @@ def main (args : List String) : IO Unit := do
   check ((fit (text.length-1) text.utf8ByteSize).size == 1 &&
       (fit text.length (text.utf8ByteSize-1)).size == 1)
     "a partial source block was admitted at the byte or character boundary"
+  let large := {row a 9 with code := String.ofList (List.replicate 2048 'x')}
+  let small : Delivery.Part := {rows := #[unicode]}
+  let smallText := small.render
+  let independent := ObservedBlocks.fitOriginalBlocks #[#[large,row a 10],#[unicode],#[unicode]]
+    (fun cost _ _ => cost.1 ≤ smallText.length && cost.2 ≤ smallText.utf8ByteSize)
+  check (independent == #[#[unicode]])
+    "an oversized original block prevented fitting a later complete block"
   IO.println "Source name postings passed duplicate, ambiguity, replacement, deletion and snapshot checks."
