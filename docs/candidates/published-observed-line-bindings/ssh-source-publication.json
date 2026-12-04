@@ -1,0 +1,46 @@
+{
+  "transport": {
+    "localOnly": true,
+    "requestedCommandReplaced": true,
+    "wrongIdentityRejected": true,
+    "client": "OpenSSH_10.5p1, LibreSSL 3.3.6"
+  },
+  "sourcePublication": {
+    "localLoopback": true,
+    "dataHostPublisher": true,
+    "independentSshKeys": 2,
+    "wrongProjectRejected": true,
+    "administrationRejected": true,
+    "sourceAckDiscarded": true,
+    "duplicateWriteAfterRetry": false,
+    "duplicateWriteAfterPublisherRestart": false,
+    "projects": [
+      {
+        "name": "ALPHA",
+        "revision": 2,
+        "exactOriginals": 2,
+        "headSha256": "d518609df2bd3469bc8175bbe2d636be1d3e474d891d0e6c84cf43643af50a30"
+      },
+      {
+        "name": "BETA",
+        "revision": 1,
+        "exactOriginals": 1,
+        "headSha256": "34fb002a8f746cbc55798756b52420db2a14485b2d15d98fa950b0fa4c7aa845"
+      }
+    ]
+  },
+  "guard": {
+    "peakKiB": 150608,
+    "maxPressure": 1,
+    "reason": "",
+    "code": 0,
+    "signal": null
+  },
+  "runtimeSha256": "cd73370075267f2f60e30906221f9a2490505c24f09daddb34bf9d1f849dd1b6",
+  "fixtureSha256": "45b0fe391cf57bc39866c69c32ba5c7f734615edfdc1545bfcd506a8832d95fb",
+  "admission": "two separate authorized OpenSSH client keys, a pinned host key, restrict/forced command, separate project capability per client",
+  "lossInjection": "a dedicated authorized fixture connection discarded the response at the relay; source head advanced before retry",
+  "postRestart": "data host reregistered both projects and clients used new capabilities",
+  "answeringModelCalls": 0,
+  "boundary": "one Mac and one OS owner; source publication over actual authenticated SSH on loopback. No remotely authenticated ordinary hook query, separate host, SMB/NFS, or throughput claim."
+}
