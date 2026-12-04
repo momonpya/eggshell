@@ -1,0 +1,309 @@
+{
+  "adopted": false,
+  "runtimeCommit": "f3f1116c3ba79a0a8944ee837c1bfe88fbac6d9e",
+  "runtimeSha256": "6fc78fe7128fdbf9cee46d90fd13d0e401067acf9879bf5b6f6a8465c462e2cc",
+  "protocol": {
+    "fixture": "question_work_evidence_check linked-producer-fixture",
+    "scope": "One synthetic project, three pre-frozen original ranges, four treatments, one fresh read-only hook per question per treatment.",
+    "cases": [
+      "Plain-text file result consumed as path and line",
+      "Structured MCP registration used by an audit",
+      "Structured MCP inventory used by a verification"
+    ],
+    "order": "Within each question: neither, caller only, producer only, both.",
+    "switches": [
+      "EGGSHELL_STUDY_OBSERVED_CALLERS",
+      "EGGSHELL_STUDY_PINNED_PRODUCERS"
+    ],
+    "frozenInputsStillMatch": true,
+    "answerModelCalls": 0,
+    "sourceHead": {
+      "authority": "[\"atom\",[108,105,116,101,114,97,108,32,112,114,111,100,117,99,101,114,32,101,118,105,100,101,110,99,101]]",
+      "bytes": 1632769,
+      "identity": "6c7c54fc639d05011d0324106692b0376772952bacf7304308e2ca770c5c5c73",
+      "revision": 22,
+      "root": {
+        "bytes": 2357,
+        "checksum": "ce14fd0beb660113490d4dd779c8ac4f5aecf9c0562fb5ef0b023289fed55153",
+        "first": "body:0",
+        "height": 1,
+        "last": "workSurfaces:97:0",
+        "offset": 1630412,
+        "rows": 3655
+      }
+    },
+    "promptSha256": [
+      "07794c3d8bf9776aae250024f94a75a45b0978ceb9906fe86842bb23bcb07c9b",
+      "af3467aec87bf413faf37cab589f113529b6eae3c73f4d77deb3f8688b7e014d",
+      "9dc6949322bae478fdb97dc1f09bf6f9e217a8a747d11c27a0eed25bafa5324e"
+    ],
+    "warm": {
+      "state": "warm",
+      "focusIndex": true,
+      "graphIndex": true,
+      "sourceRowIndex": true,
+      "operationPendingOwners": 0
+    }
+  },
+  "native": {
+    "acceptedFrontierRespected": true,
+    "ambiguousSlotRejected": true,
+    "jsonAddresses": 3,
+    "recordedConsumptions": 6,
+    "topics": 3
+  },
+  "treatments": [
+    {
+      "sourceCaller": false,
+      "observedProducer": false,
+      "delivered": 2,
+      "hooks": [
+        {
+          "topic": 1,
+          "elapsedMs": 1363,
+          "bytes": 9459,
+          "bodySha256": "b1fa5dda1b331fc272cae332404cc4a75b89e03ace5d4713eebc5a874ac63c38",
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "coverage": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 2,
+          "elapsedMs": 1442,
+          "bytes": 9088,
+          "bodySha256": "195f97384c90df9351b0399c4ef536e826affcdbd23b19af5c3bbd5edeed1117",
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "coverage": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 3,
+          "elapsedMs": 1417,
+          "bytes": 9100,
+          "bodySha256": "c2de000e63c42c7c0059c58f1aa8123ee8ad8ad65a83ea706fec6670a74cbc8e",
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "coverage": {
+            "delivered": 0,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "edge.V310!accepted"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          }
+        }
+      ]
+    },
+    {
+      "sourceCaller": true,
+      "observedProducer": false,
+      "delivered": 2,
+      "hooks": [
+        {
+          "topic": 1,
+          "elapsedMs": 1379,
+          "bytes": 9459,
+          "bodySha256": "b1fa5dda1b331fc272cae332404cc4a75b89e03ace5d4713eebc5a874ac63c38",
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "coverage": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 2,
+          "elapsedMs": 1399,
+          "bytes": 9088,
+          "bodySha256": "195f97384c90df9351b0399c4ef536e826affcdbd23b19af5c3bbd5edeed1117",
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "coverage": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 3,
+          "elapsedMs": 1397,
+          "bytes": 9100,
+          "bodySha256": "c2de000e63c42c7c0059c58f1aa8123ee8ad8ad65a83ea706fec6670a74cbc8e",
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "coverage": {
+            "delivered": 0,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "edge.V310!accepted"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          }
+        }
+      ]
+    },
+    {
+      "sourceCaller": false,
+      "observedProducer": true,
+      "delivered": 3,
+      "hooks": [
+        {
+          "topic": 1,
+          "elapsedMs": 1347,
+          "bytes": 9459,
+          "bodySha256": "b1fa5dda1b331fc272cae332404cc4a75b89e03ace5d4713eebc5a874ac63c38",
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "coverage": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 2,
+          "elapsedMs": 1436,
+          "bytes": 9088,
+          "bodySha256": "195f97384c90df9351b0399c4ef536e826affcdbd23b19af5c3bbd5edeed1117",
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "coverage": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 3,
+          "elapsedMs": 1374,
+          "bytes": 9236,
+          "bodySha256": "3a7996215b9132d1c154146f4af3b94ea22c0369ebf216a3ac14bf516e3466a4",
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "coverage": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        }
+      ]
+    },
+    {
+      "sourceCaller": true,
+      "observedProducer": true,
+      "delivered": 3,
+      "hooks": [
+        {
+          "topic": 1,
+          "elapsedMs": 1414,
+          "bytes": 9459,
+          "bodySha256": "b1fa5dda1b331fc272cae332404cc4a75b89e03ace5d4713eebc5a874ac63c38",
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "coverage": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 2,
+          "elapsedMs": 1450,
+          "bytes": 9088,
+          "bodySha256": "195f97384c90df9351b0399c4ef536e826affcdbd23b19af5c3bbd5edeed1117",
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "coverage": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 3,
+          "elapsedMs": 1374,
+          "bytes": 9236,
+          "bodySha256": "3a7996215b9132d1c154146f4af3b94ea22c0369ebf216a3ac14bf516e3466a4",
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "coverage": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        }
+      ]
+    }
+  ],
+  "recoveredOriginal": {
+    "database": "6c7c54fc639d05011d0324106692b0376772952bacf7304308e2ca770c5c5c73",
+    "first": 1,
+    "limit": 33,
+    "owner": "v14655857341707000925",
+    "work": "v388353179071062618"
+  },
+  "limits": [
+    "The file result and registration were already present in the baseline packet.",
+    "The native fixture checks exact original spans for all three cases and rejects a competing producer for one input slot.",
+    "This is a format transfer check on a synthetic history; it does not cover a live MCP server, longer dependency chains, bare prose without observations, answer tokens, or concurrent load."
+  ]
+}
