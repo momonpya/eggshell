@@ -1,0 +1,372 @@
+{
+  "method": "Use verified consumed edges to pair a literal historical condition with a native result. Match clauses with lexical postings and reward each clause once. Render original bytes and their owner. The pair is advisory.",
+  "limits": [
+    "Isolated selector, no real hook integration",
+    "No semantic clause score or model used",
+    "Consumer results use the whole saved output",
+    "Test data contain a real local source read and MCP-shaped fixture events, not a live MCP server",
+    "No team workload or token comparison"
+  ],
+  "fixedSnapshot": {
+    "revision": 131,
+    "root": "97dc4671c83f315aa0f14a58873340af9408dbdff3d6054295e6e0b8a8e53dac",
+    "verifiedFrozenManifestSha256": "6ad222dd4ce17de129bd35b96798d45f17938ec8c4844ef5b219e1f04602ec06",
+    "untouched": true
+  },
+  "nativeChecks": {
+    "synapseExtraction": true,
+    "synapseJournal": true,
+    "exactSpanRendering": true,
+    "duplicateAndInvalidWitnesses": true,
+    "rejectsPartialPairAtLowBudget": true
+  },
+  "sameDatabaseFixture": {
+    "answersCalled": 0,
+    "cases": [
+      {
+        "bodySha256": "26e4ea402a7ed126ae667a056b6f51fd92823d94b2c5a4162b718c8c4fb952d3",
+        "bytes": 294,
+        "case": "source-restart",
+        "clauses": 1,
+        "elapsedMs": 1,
+        "parts": 2
+      },
+      {
+        "bodySha256": "ab6c4c980e6e322e35e9392a12d7f5058d228523a32be7662b789607f9ed06c3",
+        "bytes": 289,
+        "case": "source-power",
+        "clauses": 1,
+        "elapsedMs": 0,
+        "parts": 2
+      },
+      {
+        "bodySha256": "706078b5d26c176d9e0918fd30d0212734741641b5b34328d82d2eb5e6fa4ed3",
+        "bytes": 244,
+        "case": "log-sampling",
+        "clauses": 1,
+        "elapsedMs": 0,
+        "parts": 2
+      },
+      {
+        "bodySha256": "3d3ed14ea9f99b947ba7ca530919bce698dc8e5b4ab399142462a05dd1ad3863",
+        "bytes": 241,
+        "case": "log-drain",
+        "clauses": 1,
+        "elapsedMs": 0,
+        "parts": 2
+      },
+      {
+        "bodySha256": "07c3631149f02ddb586d606cba1702bc1a9e76eedf1e1c16d1c605f59be4537c",
+        "bytes": 535,
+        "case": "mixed",
+        "clauses": 2,
+        "elapsedMs": 0,
+        "parts": 4
+      }
+    ],
+    "duplicateAndInvalidWitnessTests": true,
+    "head": {
+      "bytes": 45751,
+      "identity": "251309d2efa940c9fbaa7a6245c6272949033892509f364d21aae11582e899da",
+      "revision": 2,
+      "root": {
+        "bytes": 524,
+        "checksum": "d057bfeede325b438e14cf351cc87385d6cc357c466ae846b4b2e3afcc0e788d",
+        "first": "body:0",
+        "height": 1,
+        "last": "workSurfaces:6:0",
+        "offset": 45227,
+        "rows": 852
+      }
+    },
+    "sameDatabase": true,
+    "witnessPairs": 4
+  },
+  "llvmBeforeAttachedLocationFix": {
+    "answerCalls": 0,
+    "cases": [
+      {
+        "bodySha256": "ff05b3d6aceebad988af83d556a9247c5fea089b453c04485305e910fee61f37",
+        "bytes": 63846,
+        "clauseCount": 6,
+        "coveredAdvisoryClauses": 2,
+        "elapsedMs": 0,
+        "independentCoverage": {
+          "delivered": 0,
+          "eligible": 4,
+          "initiallyUnavailable": [
+            "input-language-predicate"
+          ],
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "tracked-input-language"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "trailing-language-warning"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "topic": 1,
+        "withWitness": 2
+      },
+      {
+        "bodySha256": "ff05b3d6aceebad988af83d556a9247c5fea089b453c04485305e910fee61f37",
+        "bytes": 63846,
+        "clauseCount": 5,
+        "coveredAdvisoryClauses": 2,
+        "elapsedMs": 0,
+        "independentCoverage": {
+          "delivered": 0,
+          "eligible": 6,
+          "initiallyUnavailable": [
+            "dumpmachine-reports-toolchain-triple"
+          ],
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "tracked-input-language"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "mode-before-parse-and-config"
+            ],
+            [
+              "clang-cl-pass-through-reparse"
+            ],
+            [
+              "default-toolchain-selection"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "topic": 2,
+        "withWitness": 2
+      },
+      {
+        "bodySha256": "ff05b3d6aceebad988af83d556a9247c5fea089b453c04485305e910fee61f37",
+        "bytes": 63846,
+        "clauseCount": 5,
+        "coveredAdvisoryClauses": 2,
+        "elapsedMs": 0,
+        "independentCoverage": {
+          "delivered": 0,
+          "eligible": 6,
+          "initiallyUnavailable": [
+            "syntax-only-no-output-action"
+          ],
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "default-toolchain-selection"
+            ],
+            [
+              "syntax-only-compile-cutoff"
+            ],
+            [
+              "trailing-language-warning"
+            ],
+            [
+              "frontend-job-construction"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "topic": 3,
+        "withWitness": 2
+      }
+    ],
+    "facts": 27340,
+    "nativeHooks": 0,
+    "preparationMs": 6488,
+    "sourceRevision": 131,
+    "sourceRoot": {
+      "bytes": 2254,
+      "checksum": "97dc4671c83f315aa0f14a58873340af9408dbdff3d6054295e6e0b8a8e53dac",
+      "first": "all:0",
+      "height": 4,
+      "last": "workSurfaces:97:0",
+      "offset": 253403805,
+      "rows": 262137
+    },
+    "witnessPairs": 8146
+  },
+  "llvmAfterRebuildingPrivateDerivedIndex": {
+    "answerCalls": 0,
+    "cases": [
+      {
+        "bodySha256": "9ede9a6733d02d8a51030d242174884cb11efe9b0c112dc26397b1c5479416d8",
+        "bytes": 36999,
+        "clauseCount": 6,
+        "coveredAdvisoryClauses": 1,
+        "elapsedMs": 0,
+        "frozenBindingsInPairedSpans": {
+          "eligible": 4,
+          "reachable": 4,
+          "withoutPairedSpan": []
+        },
+        "independentCoverage": {
+          "delivered": 0,
+          "eligible": 4,
+          "initiallyUnavailable": [
+            "input-language-predicate"
+          ],
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "tracked-input-language"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "trailing-language-warning"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "topic": 1,
+        "withWitness": 1
+      },
+      {
+        "bodySha256": "9ede9a6733d02d8a51030d242174884cb11efe9b0c112dc26397b1c5479416d8",
+        "bytes": 36999,
+        "clauseCount": 5,
+        "coveredAdvisoryClauses": 1,
+        "elapsedMs": 0,
+        "frozenBindingsInPairedSpans": {
+          "eligible": 6,
+          "reachable": 6,
+          "withoutPairedSpan": []
+        },
+        "independentCoverage": {
+          "delivered": 0,
+          "eligible": 6,
+          "initiallyUnavailable": [
+            "dumpmachine-reports-toolchain-triple"
+          ],
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "tracked-input-language"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "mode-before-parse-and-config"
+            ],
+            [
+              "clang-cl-pass-through-reparse"
+            ],
+            [
+              "default-toolchain-selection"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "topic": 2,
+        "withWitness": 1
+      },
+      {
+        "bodySha256": "b70a54b887d8a01a50167c6727184e2014a8453069f992e8be5ce4a57ccf4b34",
+        "bytes": 43911,
+        "clauseCount": 5,
+        "coveredAdvisoryClauses": 2,
+        "elapsedMs": 0,
+        "frozenBindingsInPairedSpans": {
+          "eligible": 6,
+          "reachable": 6,
+          "withoutPairedSpan": []
+        },
+        "independentCoverage": {
+          "delivered": 0,
+          "eligible": 6,
+          "initiallyUnavailable": [
+            "syntax-only-no-output-action"
+          ],
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "default-toolchain-selection"
+            ],
+            [
+              "syntax-only-compile-cutoff"
+            ],
+            [
+              "trailing-language-warning"
+            ],
+            [
+              "frontend-job-construction"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "topic": 3,
+        "withWitness": 2
+      }
+    ],
+    "facts": 29370,
+    "nativeHooks": 0,
+    "preparationMs": 7074,
+    "sourceRevision": 131,
+    "sourceRoot": {
+      "bytes": 2254,
+      "checksum": "97dc4671c83f315aa0f14a58873340af9408dbdff3d6054295e6e0b8a8e53dac",
+      "first": "all:0",
+      "height": 4,
+      "last": "workSurfaces:97:0",
+      "offset": 253403805,
+      "rows": 262137
+    },
+    "witnessPairs": 10147
+  },
+  "privateIndexRebuild": {
+    "elapsedMs": 38827,
+    "result": {
+      "ambiguousNativeUses": 12364,
+      "complete": true,
+      "consumed": 13113,
+      "pending": 0,
+      "turns": 3,
+      "unknown": 80,
+      "usage": 1
+    },
+    "debt": false,
+    "unchanged": true
+  },
+  "observation": "Every frozen original evidence unit is reachable from paired spans after rebuilding. The lexical clause selector returned none. Reachability does not count as delivery.",
+  "answerModelCalls": 0,
+  "liveHookRuns": 0,
+  "adopted": false
+}
