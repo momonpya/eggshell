@@ -26,8 +26,6 @@ run_meta do
       ``Eggshell.Synapses.Index.shared_rejects_usage,
       ``Eggshell.Synapses.Index.CheckedFact.encoded_exact,
       ``Eggshell.Synapses.Index.FactImage.bind_exact,
-      ``Eggshell.Synapses.Index.FactCache.keep_existing,
-      ``Eggshell.LexicalReads.View.value_exact,
       ``Eggshell.Synapses.Index.PostingAddress.bound_to_checked_fact,
       ``Eggshell.Synapses.Extraction.decodeOutput_exact,
       ``Eggshell.Synapses.Extraction.recordedRowsUsing_exact,

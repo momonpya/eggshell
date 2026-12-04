@@ -3,7 +3,6 @@ module
 public import Eggshell.GraphStore
 public import Eggshell.SourceDelta
 public import Eggshell.SynapseProvenance
-public import Eggshell.LexicalReads
 
 @[expose] public section
 
@@ -484,9 +483,10 @@ theorem FactImage.bind_exact (image : FactImage reader) (key : Key) (stored : St
   simp [FactImage.bind?,CheckedFact.check?,CheckedFact.checkDigest?,image.valid,
     image.identityExact]
 
-def Reader.decodeFact (reader : Reader) (posting : String)
-    (payload : Option ByteArray) (overBudget : Nat → Bool) : IO (Option (FactImage reader)) := do
-  let some bytes := payload | throw (IO.userError "dangling synaptic posting")
+def Reader.loadFact (reader : Reader) (posting : String)
+    (overBudget : Nat → Bool) : IO (Option (FactImage reader)) := do
+  let some bytes ← reader.index.get ("fact:" ++ posting) |
+    throw (IO.userError "dangling synaptic posting")
   if overBudget bytes.size then return none
   let decoded ← decodeCanonical (α := Fact) bytes
   if accepted : reader.manifest.scope.accepts decoded.val = true then
@@ -496,10 +496,6 @@ def Reader.decodeFact (reader : Reader) (posting : String)
           return some ⟨decoded.val,bytes.size,by rw [decoded.property],posting,
             (eq_of_beq same).symm.trans decoded.same_digest,valid,accepted,original⟩
   throw (IO.userError "synaptic posting does not bind its original fact")
-
-def Reader.loadFact (reader : Reader) (posting : String)
-    (overBudget : Nat → Bool) : IO (Option (FactImage reader)) := do
-  reader.decodeFact posting (← reader.index.get ("fact:" ++ posting)) overBudget
 
 def factCacheEntries : Nat := 256
 def factCacheBytes : Nat := 512*1024
@@ -521,20 +517,6 @@ def FactCache.keep (cache : FactCache reader) (entry : FactImage reader) : FactC
       by simpa [Std.HashMap.size_insert,room.2.2] using Nat.succ_le_of_lt room.1,room.2.1⟩
   else cache
 
-theorem FactCache.keep_existing (cache : FactCache reader) (entry : FactImage reader)
-    (key : String) (previous : FactImage reader) (found : cache.entries[key]? = some previous) :
-    (cache.keep entry).entries[key]? = some previous := by
-  unfold keep
-  split
-  · rename_i room
-    have distinct : entry.identity ≠ key := by
-      intro same
-      apply room.2.2
-      rw [same]
-      exact Std.HashMap.mem_iff_isSome_getElem?.mpr (by simp [found])
-    simp [Std.HashMap.getElem?_insert, distinct, found]
-  · exact found
-
 structure Lookup (key : Key) where
   checked : Array (CheckedFact key)
   complete : Bool
@@ -542,7 +524,6 @@ structure Lookup (key : Key) where
   index : PageMap.Head
   payloadBytes : Nat := 0
   memoHits : Nat := 0
-  gathered : Nat := 0
 
 def Lookup.facts (lookup : Lookup key) : Array Fact := lookup.checked.map (·.fact)
 
@@ -554,11 +535,8 @@ theorem Lookup.returned_bound (lookup : Lookup key) (fact : Fact)
   subst fact
   exact ⟨checked.valid, checked.bound⟩
 
-/-- Gathering a bounded prefix of the missing raw rows shares checked pages
-from the same pinned index. Checks and read observations stay in posting order. -/
 def Reader.lookupCached (reader : Reader) (key : Key) (limit deadline : Nat)
-    (cache : FactCache reader) (byteLimit : Option Nat := none) (remember := true)
-    (gather := false) : IO (Lookup key × FactCache reader) := do
+    (cache : FactCache reader) (byteLimit : Option Nat := none) (remember := true) : IO (Lookup key × FactCache reader) := do
   let stem := "lookup:" ++ contentKey key
   let keyPrefix := stem ++ ":"
   let scanned ← match reader.index.head.root with
@@ -569,31 +547,15 @@ def Reader.lookupCached (reader : Reader) (key : Key) (limit deadline : Nat)
   let mut complete := scanned.complete
   let mut payloadBytes := 0
   let mut memoHits := 0
-  let mut batch : Option LexicalReads.Batch := none
-  let mut gatheredUntil := 0
-  let mut gathered := 0
-  for position in [:scanned.postings.size] do
+  for posting in scanned.postings do
     if (← IO.monoMsNow) ≥ deadline then
       complete := false
       break
-    let posting := scanned.postings[position]!
     let overBudget := fun size => byteLimit.any (payloadBytes+size > ·)
     let cached := retained.entries[posting]?
-    if gather && cached.isNone && position ≥ gatheredUntil then
-      gatheredUntil := min (position+128) scanned.postings.size
-      let missing := (scanned.postings.extract position gatheredUntil).filter
-        fun id => !retained.entries.contains id
-      batch ← if missing.size ≤ 1 then pure none
-        else some <$> LexicalReads.load reader.index (missing.toList.map ("fact:" ++ ·))
-      if batch.isSome then gathered := gathered+missing.size
-      if (← IO.monoMsNow) ≥ deadline then
-        complete := false
-        break
     let image ← match cached with
       | some entry => pure (if overBudget entry.bytes then none else some entry)
-      | none => match batch with
-        | some rows => reader.decodeFact posting (← rows.read ("fact:" ++ posting)) overBudget
-        | none => reader.loadFact posting overBudget
+      | none => reader.loadFact posting overBudget
     let some image := image |
       complete := false
       break
@@ -603,7 +565,7 @@ def Reader.lookupCached (reader : Reader) (key : Key) (limit deadline : Nat)
     else if remember then retained := retained.keep image
     facts := facts.push checked
     payloadBytes := payloadBytes+image.bytes
-  return (⟨facts, complete, scanned.pages, reader.index.head, payloadBytes, memoHits, gathered⟩,retained)
+  return (⟨facts, complete, scanned.pages, reader.index.head, payloadBytes, memoHits⟩,retained)
 
 def Reader.lookup (reader : Reader) (key : Key) (limit deadline : Nat)
     (byteLimit : Option Nat := none) : IO (Lookup key) := do
