@@ -55,5 +55,55 @@
         "usage": 0
       }
     }
-  }
+  },
+  "developmentReference": {
+    "preflight": {
+      "answerModelCalls": 0,
+      "bodySha256": "15c00e41345b435084b6eec10321a648d72895d683a8f2668340e65c6c04be9f",
+      "bytes": 119582,
+      "coverage": {
+        "delivered": 6,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 13140,
+      "handoffChars": 120000,
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "rep": "1",
+      "runtimeSha256": "866cabf9300f23246adce20f57e27cc76f38992d0ca982cb5b75c46eefc7c11e",
+      "semantic": "completed",
+      "sourceRoot": "97dc4671c83f315aa0f14a58873340af9408dbdff3d6054295e6e0b8a8e53dac",
+      "topic": 3,
+      "warmRequests": 0,
+      "withinDeadline": true
+    },
+    "preparation": {
+      "elapsedMs": 270810,
+      "scope": "full-source",
+      "planReason": "no-usable-history",
+      "requested": 4779,
+      "batches": 150
+    },
+    "journal": {
+      "elapsedMs": 14,
+      "unchanged": true,
+      "debt": false,
+      "result": {
+        "ambiguousNativeUses": 0,
+        "complete": true,
+        "consumed": 0,
+        "pending": 0,
+        "turns": 0,
+        "unknown": 0,
+        "usage": 0
+      }
+    }
+  },
+  "protocolSha256": "d2b19a8e400fb2a2ea67121a0f9ff4681b6d5b1a14aa42838a5be9f2abbc5870",
+  "matchedInputHeads": true
 }
