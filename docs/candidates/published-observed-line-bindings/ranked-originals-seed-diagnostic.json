@@ -1,0 +1,452 @@
+{
+  "protocolSha256": "7f025db2be517ba1490f4e283b081612c2393405ea17ece441f46bdb1de85005",
+  "relatedCommit": "6fb7d01d2faf0449278e7421b82872453ca096bb",
+  "sourceCommit": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+  "model": "gpt-5.6-luna",
+  "effort": "xhigh",
+  "runtimeSha256": "58e947339005572725636a939195e70e28efef5e15d2593b58fe256f8087cfb1",
+  "seed": {
+    "evidenceSha256": "e092991084817dab5115fa1d0824114ec5c48517a35ef531df92f653dd3e69ec",
+    "exchangeSha256": "4c1cb06eaa880665cdd30828eed8eb59479d14be83b0734dec60feaf437a0496",
+    "usageSha256": "2cef9062543ae682ff3d0322a089e4e447cd24c171db0d5ae58dc567d01f384d",
+    "headFileSha256": "745e379edd7aef1b62d913a41c64ee6ac23c53ea61b9d74783be8f4d73e93283",
+    "usage": {
+      "total": {
+        "cachedInputTokens": 3032576,
+        "inputTokens": 3315117,
+        "outputTokens": 22291,
+        "reasoningOutputTokens": 8463,
+        "totalTokens": 3337408
+      },
+      "observedInclusiveTokens": 3337408,
+      "usageEvents": 29,
+      "finalUsageKnown": true,
+      "terminalStatus": "completed",
+      "hookCount": 185,
+      "hookFailures": [],
+      "pendingHooks": [],
+      "protocolPassed": true
+    },
+    "termination": {
+      "generationCode": 0,
+      "shutdownCode": 0
+    },
+    "guard": {
+      "peakKiB": 2850080,
+      "maxPressure": 1,
+      "reason": "",
+      "code": 0,
+      "signal": null
+    },
+    "audit": {
+      "starts": 90,
+      "finishes": 90,
+      "terminalCommands": 88,
+      "terminalOutputsExact": 84,
+      "terminalStreamedSuffixes": 1,
+      "terminalNullWithEmptyCapture": 0,
+      "terminalVisibleExcerpts": [
+        {
+          "capturedSha256": "1d15e99bb082f9b189693ee19f5ac84362367c48c21edd1705c90e193bc11afc",
+          "omittedTerminalBytes": 1374,
+          "terminalSha256": "af48c39fcda86066286d094fb3908620275420c1e2d2c9b25990d1048cb8bc21",
+          "useId": "exec-c985afe4-9ee4-4fad-b05c-dd2f0aadb2c0"
+        },
+        {
+          "capturedSha256": "5fe0303fc6138329ad7d58dc1ba27c770f4f838f7dd146806b170c122415d350",
+          "omittedTerminalBytes": 32582,
+          "terminalSha256": "495fe02d6318e06494d9844b494a5aad6203c045857ee4654936301759a08bb1",
+          "useId": "exec-a2f8222b-4631-48e6-bbc3-d247efc7461b"
+        }
+      ],
+      "storedWorkAndOutputExact": 90,
+      "originalAnswerAndPromptExact": true,
+      "terminalOriginalsVerified": false,
+      "contentVerified": false,
+      "accepted": false,
+      "issues": [
+        "terminal transcript cannot establish empty output for exec-43204412-3b2b-4d3c-b50d-ca5fa1ab397e"
+      ]
+    },
+    "terminalGap": {
+      "explanation": "One source-identification command ran successfully. App Server reported no aggregate bytes or output deltas. The hook journal and persisted original agreed on its 886 bytes.",
+      "sourceInspectionOnly": true
+    },
+    "warmComplete": {
+      "state": "warm",
+      "focusIndex": true,
+      "graphIndex": true,
+      "sourceRowIndex": true,
+      "operationPendingOwners": 0
+    },
+    "warmPlan": "verified-source-history"
+  },
+  "storedPublicationDiagnostics": {
+    "control": [
+      {
+        "topic": 1,
+        "elapsedMs": 8498,
+        "bytes": 119855,
+        "bodySha256": "b8cc85d66b0257f3ba3cf99caed705763a25fe3e1c8022815230ac0559a86432",
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "sourceRoot": "9fd7311e333b943ba7019ae3ba3b11da45014954c90035ccb334a237449cbd7f",
+        "semantic": "completed",
+        "warmRequests": 0,
+        "coverage": {
+          "delivered": 3,
+          "eligible": 4,
+          "initiallyUnavailable": [
+            "input-language-predicate"
+          ],
+          "missing": [
+            [
+              "complete-hlsl-branch-scope"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "withinDeadline": true,
+        "answerModelCalls": 0,
+        "storageInspectionOnly": true
+      },
+      {
+        "topic": 2,
+        "elapsedMs": 8711,
+        "bytes": 119189,
+        "bodySha256": "9970603ac8df65b87e83bded0020a83d6ddf5f01a0b95d9da0800a46428e14af",
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "sourceRoot": "9fd7311e333b943ba7019ae3ba3b11da45014954c90035ccb334a237449cbd7f",
+        "semantic": "completed",
+        "warmRequests": 0,
+        "coverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "withinDeadline": true,
+        "answerModelCalls": 0,
+        "storageInspectionOnly": true
+      },
+      {
+        "topic": 3,
+        "elapsedMs": 9780,
+        "bytes": 119751,
+        "bodySha256": "b0e7d09bf04787de61b4e7ab7b9c3c25ddceda30242b8d96ca122e2fe9e603d3",
+        "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "sourceRoot": "9fd7311e333b943ba7019ae3ba3b11da45014954c90035ccb334a237449cbd7f",
+        "semantic": "completed",
+        "warmRequests": 0,
+        "coverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [
+            "syntax-only-no-output-action",
+            "frontend-job-construction"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "withinDeadline": true,
+        "answerModelCalls": 0,
+        "storageInspectionOnly": true
+      }
+    ],
+    "candidate": [
+      {
+        "topic": 1,
+        "elapsedMs": 8673,
+        "bytes": 119855,
+        "bodySha256": "b8cc85d66b0257f3ba3cf99caed705763a25fe3e1c8022815230ac0559a86432",
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "sourceRoot": "9fd7311e333b943ba7019ae3ba3b11da45014954c90035ccb334a237449cbd7f",
+        "semantic": "completed",
+        "warmRequests": 0,
+        "coverage": {
+          "delivered": 3,
+          "eligible": 4,
+          "initiallyUnavailable": [
+            "input-language-predicate"
+          ],
+          "missing": [
+            [
+              "complete-hlsl-branch-scope"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "withinDeadline": true,
+        "answerModelCalls": 0,
+        "storageInspectionOnly": true
+      },
+      {
+        "topic": 2,
+        "elapsedMs": 8840,
+        "bytes": 119769,
+        "bodySha256": "e823f7b11f9caeaa6dd77de4058ed954c60a6e7a1df7eec57a8b9bacd675eacf",
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "sourceRoot": "9fd7311e333b943ba7019ae3ba3b11da45014954c90035ccb334a237449cbd7f",
+        "semantic": "completed",
+        "warmRequests": 0,
+        "coverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "withinDeadline": true,
+        "answerModelCalls": 0,
+        "storageInspectionOnly": true
+      },
+      {
+        "topic": 3,
+        "elapsedMs": 9863,
+        "bytes": 119751,
+        "bodySha256": "b0e7d09bf04787de61b4e7ab7b9c3c25ddceda30242b8d96ca122e2fe9e603d3",
+        "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "sourceRoot": "9fd7311e333b943ba7019ae3ba3b11da45014954c90035ccb334a237449cbd7f",
+        "semantic": "completed",
+        "warmRequests": 0,
+        "coverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [
+            "syntax-only-no-output-action",
+            "frontend-job-construction"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "withinDeadline": true,
+        "answerModelCalls": 0,
+        "storageInspectionOnly": true
+      }
+    ],
+    "answerModelCalls": 0,
+    "independentTerminalAdmission": false,
+    "explanatoryScope": "One delivery probe per topic and arm, after a complete warm on the same stored publication. The seed is rejected for the prospective answer experiment."
+  },
+  "topic1Assembly": {
+    "receipt": {
+      "blocks": 317,
+      "checked": 32,
+      "included": false,
+      "order": "depth",
+      "owners": 26,
+      "ranked": 32,
+      "rejected": 0,
+      "rows": 2951
+    },
+    "coverageByStage": {
+      "initial": {
+        "originalChars": 483374,
+        "owners": 91,
+        "slots": 1194,
+        "units": [
+          {
+            "complete": true,
+            "completeFileRows": 6,
+            "names": [
+              "toolchain-cache-key"
+            ],
+            "touched": true
+          },
+          {
+            "complete": true,
+            "completeFileRows": 8,
+            "names": [
+              "tracked-input-language"
+            ],
+            "touched": true
+          },
+          {
+            "complete": true,
+            "completeFileRows": 9,
+            "names": [
+              "complete-hlsl-branch-scope"
+            ],
+            "touched": true
+          },
+          {
+            "complete": true,
+            "completeFileRows": 5,
+            "names": [
+              "trailing-language-warning"
+            ],
+            "touched": true
+          }
+        ]
+      },
+      "numericalFocus": {
+        "originalChars": 482915,
+        "owners": 91,
+        "slots": 1194,
+        "units": [
+          {
+            "complete": true,
+            "completeFileRows": 6,
+            "names": [
+              "toolchain-cache-key"
+            ],
+            "touched": true
+          },
+          {
+            "complete": true,
+            "completeFileRows": 8,
+            "names": [
+              "tracked-input-language"
+            ],
+            "touched": true
+          },
+          {
+            "complete": true,
+            "completeFileRows": 9,
+            "names": [
+              "complete-hlsl-branch-scope"
+            ],
+            "touched": true
+          },
+          {
+            "complete": true,
+            "completeFileRows": 5,
+            "names": [
+              "trailing-language-warning"
+            ],
+            "touched": true
+          }
+        ]
+      },
+      "refinedFocus": {
+        "originalChars": 484280,
+        "owners": 91,
+        "slots": 1194,
+        "units": [
+          {
+            "complete": true,
+            "completeFileRows": 6,
+            "names": [
+              "toolchain-cache-key"
+            ],
+            "touched": true
+          },
+          {
+            "complete": true,
+            "completeFileRows": 8,
+            "names": [
+              "tracked-input-language"
+            ],
+            "touched": true
+          },
+          {
+            "complete": true,
+            "completeFileRows": 9,
+            "names": [
+              "complete-hlsl-branch-scope"
+            ],
+            "touched": true
+          },
+          {
+            "complete": true,
+            "completeFileRows": 5,
+            "names": [
+              "trailing-language-warning"
+            ],
+            "touched": true
+          }
+        ]
+      },
+      "renderer": {
+        "originalChars": 570548,
+        "owners": 91,
+        "slots": 1424,
+        "units": [
+          {
+            "complete": true,
+            "completeFileRows": 6,
+            "names": [
+              "toolchain-cache-key"
+            ],
+            "touched": true
+          },
+          {
+            "complete": true,
+            "completeFileRows": 8,
+            "names": [
+              "tracked-input-language"
+            ],
+            "touched": true
+          },
+          {
+            "complete": true,
+            "completeFileRows": 9,
+            "names": [
+              "complete-hlsl-branch-scope"
+            ],
+            "touched": true
+          },
+          {
+            "complete": true,
+            "completeFileRows": 5,
+            "names": [
+              "trailing-language-warning"
+            ],
+            "touched": true
+          }
+        ]
+      }
+    },
+    "synapticWalkComplete": false,
+    "fitWithAuditTargets": {
+      "units": 4,
+      "spans": {
+        "bodySha256": "e113c0b92533a375847c605e02ac7db3bef3ce661e33183b39a4780698d4094a",
+        "bytes": 1992,
+        "chars": 1992,
+        "coverage": [
+          {
+            "result": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [
+                "input-language-predicate"
+              ],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "topic": 1
+          }
+        ]
+      },
+      "whole": {
+        "bodySha256": "c5008f0dc0818887b4b94d3122a816bb02337e97e1130956479261b2db71d3f3",
+        "bytes": 24539,
+        "chars": 24539,
+        "coverage": [
+          {
+            "result": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [
+                "input-language-predicate"
+              ],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "topic": 1
+          }
+        ]
+      }
+    },
+    "diagnosticUsesKnownTargets": true
+  }
+}
