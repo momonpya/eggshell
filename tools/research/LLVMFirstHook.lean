@@ -966,11 +966,36 @@ private def continuousFile (number : Nat) : String := s!"Continuous{number}.cpp"
 
 private def continuousParts (number : Nat) : List String := ["continuous","publication",toString number]
 
+private structure StreamPace where
+  rounds : Nat
+  gapMs : Nat
+  burstRounds : Nat := 0
+  burstGapMs : Nat := 0
+  deriving ToJson
+
+private def StreamPace.offset (pace : StreamPace) (round : Nat) : Nat :=
+  if pace.burstRounds == 0 then round*pace.gapMs else
+  let opening := min round pace.burstRounds
+  let middle := min (round-opening) (pace.rounds-2*pace.burstRounds)
+  let closing := round-opening-middle
+  (opening+closing)*pace.burstGapMs+middle*pace.gapMs
+
+private def StreamPace.lifecycleRound (pace : StreamPace) (readRound : Nat) : Nat :=
+  let closing := (pace.rounds-pace.burstRounds)/2
+  if pace.burstRounds > 0 && closing ≤ readRound then readRound-closing else readRound
+
+#guard (⟨12,8000,0,0⟩ : StreamPace).offset 12 == 96000
+#guard (⟨84,30000,16,8000⟩ : StreamPace).offset 16 == 128000
+#guard (⟨84,30000,16,8000⟩ : StreamPace).offset 68 == 1688000
+#guard (⟨84,30000,16,8000⟩ : StreamPace).offset 84 == 1816000
+
 private def streamWriter (root : FilePath) (process : IO.Process.SpawnArgs) (session : String)
-    (database : String) (lane rounds gap start : Nat)
+    (database : String) (lane : Nat) (pace : StreamPace) (start : Nat)
     (posts : IO.Ref (Array StreamPost)) : IO Unit := do
-  for round in [:rounds] do
-    let planned := start+gap*round+gap*lane/6
+  for round in [:pace.rounds] do
+    let offset := pace.offset round
+    let gap := pace.offset (round+1)-offset
+    let planned := start+offset+gap*lane/6
     waitForSlot planned
     let number := 6*round+lane+1
     let cell := root / s!"observation-{number}"
@@ -1004,22 +1029,23 @@ private def retireStreamChat (privateDir : FilePath) (session : String) : IO Uni
 
 private def streamReader (root privateDir : FilePath) (process : IO.Process.SpawnArgs) (workspace : String)
     (questions : Array (Json × String)) (databases : List String)
-    (seed : Option TrafficWriter) (lane rounds gap start : Nat)
+    (seed : Option TrafficWriter) (lane : Nat) (pace : StreamPace) (start : Nat)
     (exerciseLifecycle : Bool) (posts : IO.Ref (Array StreamPost))
     (live : Option (IO.Ref StreamObservations)) : IO (Array StreamRead) := do
   let continued := lane < 2
   let session := s!"continuous-reader-{lane}"
   let mut reads := #[]
   let mut lastProbe := 0
-  for round in [:rounds/2] do
-    waitForSlot (start+(2*round)*gap)
+  for round in [:pace.rounds/2] do
+    waitForSlot (start+pace.offset (2*round))
     let cell := root / s!"read-{lane}-{round}"
     IO.FS.createDir cell
     let chat := if continued then session else s!"{session}-{round}"
     let turn := s!"turn-{round}"
     let call := fun event fields => nativeHook process workspace chat cell event fields turn
-    let resumed := exerciseLifecycle && continued && round == 2
-    let compacted := exerciseLifecycle && continued && round == 4
+    let lifecycleRound := pace.lifecycleRound round
+    let resumed := exerciseLifecycle && continued && lifecycleRound == 2
+    let compacted := exerciseLifecycle && continued && lifecycleRound == 4
     if !continued || round == 0 then discard <| call "SessionStart" []
     if resumed then discard <| call "SessionStart" [("source",toJson "resume")]
     if compacted then discard <| call "PostCompact" []
@@ -1027,8 +1053,8 @@ private def streamReader (root privateDir : FilePath) (process : IO.Process.Spaw
     let prior := 6*(2*round-2)
     let observation ← if let some observer := live then
         if lane == 3 && round > 0 then
-          let remaining := rounds/2-(round+1)
-          some <$> awaitStreamWrite posts observer (max (12*round) (lastProbe+1)) (6*rounds-remaining)
+          let remaining := pace.rounds/2-(round+1)
+          some <$> awaitStreamWrite posts observer (max (12*round) (lastProbe+1)) (6*pace.rounds-remaining)
         else pure none
       else if seed.isSome then
         pure (if lane == 3 then some (if round == 0 then 0 else prior+4)
@@ -1046,12 +1072,12 @@ private def streamReader (root privateDir : FilePath) (process : IO.Process.Spaw
     let (_,elapsed) ← call "UserPromptSubmit" [("prompt",toJson prompt)]
     reads := reads.push ⟨cell,chat,turn,topic+1,observation,databases,continued && round>0,
       resumed,compacted,began,elapsed⟩
-    if exerciseLifecycle && continued && round == 1 then
+    if exerciseLifecycle && continued && lifecycleRound == 1 then
       discard <| call "Interrupt" []
       retireStreamChat privateDir chat
     else
       discard <| call "Stop" []
-    if !continued || round+1 == rounds/2 then
+    if !continued || round+1 == pace.rounds/2 then
       discard <| call "SessionEnd" []
       retireStreamChat privateDir chat
   return reads
@@ -1123,10 +1149,19 @@ private def misroutedStreamWrites (initial current : DB.PageMap.Snapshot) (posts
   pure count
 
 private def continuous (trial workspace manifest prefixPath digest rounds gap output : String)
-    (twoProjects := false) (exerciseLifecycle := false) (probeDurable := false) : IO Unit := do
+    (twoProjects := false) (exerciseLifecycle := false) (probeDurable := false)
+    (bursts : Option (String × String) := none) : IO Unit := do
   let some rounds := rounds.toNat? | throw (IO.userError "invalid round count")
   let some gap := gap.toNat? | throw (IO.userError "invalid round interval")
-  require (4 ≤ rounds && rounds%2 == 0 && 4000 ≤ gap && gap ≤ 30000 && rounds*gap ≤ 3600000)
+  let pace : StreamPace ← match bursts with
+    | none => pure ⟨rounds,gap,0,0⟩
+    | some (count,interval) => do
+      let some count := count.toNat? | throw (IO.userError "invalid burst round count")
+      let some interval := interval.toNat? | throw (IO.userError "invalid burst interval")
+      require (10 ≤ count && count%2 == 0 && 2*count < rounds && 4000 ≤ interval && interval < gap)
+        "expected two even bursts of at least ten rounds and a faster interval"
+      pure ⟨rounds,gap,count,interval⟩
+  require (4 ≤ rounds && rounds%2 == 0 && 4000 ≤ gap && gap ≤ 30000 && pace.offset rounds ≤ 3600000)
     "expected an even number of at least four rounds, a 4 to 30 second interval and at most one scheduled hour"
   require (!exerciseLifecycle || rounds ≥ 10) "lifecycle traffic must reach the post-compaction question"
   require (!probeDurable || !twoProjects) "durable probes use the shared source of all writers"
@@ -1205,9 +1240,9 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
             else (process,[primaryId])
           | _,_ => (process,[primaryId])
         IO.asTask (streamReader root privateDir client workspace questions databases
-          (companion.map Prod.snd) lane rounds gap start exerciseLifecycle posts live) .dedicated
+          (companion.map Prod.snd) lane pace start exerciseLifecycle posts live) .dedicated
       let writeTasks ← writers.zipIdx.mapM fun ((cell,client,session,database),lane) =>
-        IO.asTask (streamWriter cell client session database lane rounds gap start posts) .dedicated
+        IO.asTask (streamWriter cell client session database lane pace start posts) .dedicated
       let writeResults ← writeTasks.mapM fun task => do return ← IO.wait task
       for (cell,client,session,_) in writers do
         discard <| nativeHook client cell.toString session cell "SessionEnd" []
@@ -1253,6 +1288,7 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
         ("primary",toJson initial.head),("companion",toJson (companion.map (·.1.head))),
         ("misroutedWrites",toJson (misrouted+otherMisrouted)),
         ("rounds",toJson rounds),("roundMs",toJson gap),("elapsedMs",toJson (ended-start)),
+        ("schedule",toJson pace),("plannedDurationMs",toJson (pace.offset rounds)),
         ("expectedPosts",toJson (6*rounds)),("writes",toJson writes),("reads",toJson results)]
       IO.FS.writeFile (root / "result.json") report.compress
       IO.println report.compress
@@ -1619,6 +1655,10 @@ def main (args : List String) : IO Unit := do
   if let ["stored-continuous-durable-probes",trial,workspace,manifest,installation,digest,rounds,gap,output] := args then
     require (!interrupted && paraphrases.isNone) "durable probes require frozen original prompts"
     return ← continuous trial workspace manifest installation digest rounds gap output (probeDurable := true)
+  if let ["stored-phased-projects",trial,workspace,manifest,installation,digest,rounds,gap,burstRounds,burstGap,output] := args then
+    require (!interrupted && paraphrases.isNone) "phased projects require frozen original prompts"
+    return ← continuous trial workspace manifest installation digest rounds gap output true true
+      (bursts := some (burstRounds,burstGap))
   if let ["audit-durable-probe-cuts",trial,output] := args then
     return ← auditDurableCuts (.mk trial) (.mk output)
   if let ["audit-shared-probe-cuts",trial,output] := args then
