@@ -1,0 +1,59 @@
+{
+  "topic": 3,
+  "round": 1,
+  "repetition": 1,
+  "answerModelCalls": 0,
+  "commonHistory": {
+    "manifestSha256": "d3dc61e0381e8497c8ac6ac0b2139380df3516ba409dbc500404561e6edbff16",
+    "headSha256": "0a415fb898f1cbe9f1d15e596dbb3f060158d4e65d35a971e37f57535130434a",
+    "revision": 131
+  },
+  "candidate": {
+    "preflight": {
+      "answerModelCalls": 0,
+      "bodySha256": "7a0c0971be488fe336319d763fc5784445f70e0b2baf19aed9bd3d60afb5c34b",
+      "bytes": 119728,
+      "coverage": {
+        "delivered": 6,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 14238,
+      "handoffChars": 120000,
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "rep": "1",
+      "runtimeSha256": "cd73370075267f2f60e30906221f9a2490505c24f09daddb34bf9d1f849dd1b6",
+      "semantic": "completed",
+      "sourceRoot": "97dc4671c83f315aa0f14a58873340af9408dbdff3d6054295e6e0b8a8e53dac",
+      "topic": 3,
+      "warmRequests": 0,
+      "withinDeadline": true
+    },
+    "preparation": {
+      "elapsedMs": 278578,
+      "scope": "full-source",
+      "planReason": "no-usable-history",
+      "requested": 4779,
+      "batches": 150
+    },
+    "journal": {
+      "elapsedMs": 15,
+      "unchanged": true,
+      "debt": false,
+      "result": {
+        "ambiguousNativeUses": 0,
+        "complete": true,
+        "consumed": 0,
+        "pending": 0,
+        "turns": 0,
+        "unknown": 0,
+        "usage": 0
+      }
+    }
+  }
+}
