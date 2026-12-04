@@ -73,6 +73,8 @@ def contentKey [ToJson α] (value : α) : String :=
 
 def name (occurrence : Occurrence) : String := originPrefix ++ contentKey occurrence
 
+def ordinalKey (ordinal : Nat) : String := key "memo:synaptic-ordinal" ordinal
+
 def originRow (occurrence : Occurrence) (encoded : ByteArray) : PageMap.Row :=
   (name occurrence, some encoded)
 
@@ -135,6 +137,35 @@ def records (source : PageMap.Snapshot) : IO (Array Stored) := do
   unless previous == (← state source) do throw (IO.userError "provenance records disagree with their published root")
   return values
 
+/-- Read the exact suffix of an already checked provenance chain. The
+ordinal row is a locator and each located record must extend the chain. -/
+def appended? (source : PageMap.Snapshot) (before after : State) :
+    IO (Option (Std.HashSet Nat)) := do
+  unless before.count ≤ after.count && after.count-before.count ≤ 4096 do return none
+  let mut previous := before
+  let mut owners : Std.HashSet Nat := {}
+  for ordinal in [before.count:after.count] do
+    let some location ← source.get (ordinalKey ordinal) | return none
+    let some address := String.fromUTF8? location | return none
+    unless address.startsWith originPrefix do return none
+    let some encoded ← source.get address | return none
+    let stored ← decode (α := Stored) encoded
+    unless name stored.origin.occurrence == address && stored.origin.valid &&
+        stored.ordinal == previous.count && stored.previous == previous.digest do return none
+    owners := owners.insert stored.origin.owner
+    previous := ⟨previous.count+1,contentKey stored⟩
+  return if previous == after then some owners else none
+
+def checkedAt? (source : PageMap.Snapshot) (atRoot : State) (occurrence : Occurrence) :
+    IO (Option Checked) := do
+  let some encoded ← source.get (name occurrence) | return none
+  let record ← decode (α := Stored) encoded
+  unless record.origin.occurrence == occurrence && record.ordinal < atRoot.count do
+    throw (IO.userError "invalid provenance for a saved source row")
+  let some checked := record.origin.check? |
+    throw (IO.userError "invalid provenance interval for a saved source row")
+  return some checked
+
 def checkedDocument (reader : NodeReader source) (origin : Origin) : IO Document := do
   unless origin.valid do throw (IO.userError "invalid native provenance interval")
   let doc ← document reader origin.owner
@@ -190,6 +221,7 @@ def appendRows (writer : PageMap.Writer) (origins : Array Origin) : IO Bool := d
       let value : Stored := ⟨current.count,current.digest,origin⟩
       let row := originRow origin.occurrence (← bytes value)
       writer.put row.1 row.2
+      writer.put (ordinalKey current.count) (some key.toUTF8)
       current := ⟨current.count+1,contentKey value⟩
   if current == initial then return false
   let row := stateRow (← bytes current)

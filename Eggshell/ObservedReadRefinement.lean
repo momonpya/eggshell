@@ -1,5 +1,5 @@
 module
-public import Eggshell.CanonicalSourceCache
+public import Eggshell.CanonicalSourceRows
 
 @[expose] public section
 
@@ -31,25 +31,25 @@ def extent? (time : Provenance.Checked) (doc : Extraction.Document)
     else none
   else none
 
-/-- Project the already checked canonical rows onto actual occurrences. A
-new extent cannot jump a line hole, a raw output gap, or a file boundary. -/
-def extents (source : DB.PageMap.Snapshot) (registry : Registry) : IO (Array Extent) := do
-  let byOccurrence := registry.unorderedRows.foldl
+/-- Project checked canonical rows onto original occurrences by point lookup.
+This only reads intervals whose file rows belong to the publication plan. -/
+def readExtents (source : PageMap.Snapshot) (atRoot : Provenance.State)
+    (rows : Array StoredRow) : IO (Array Extent) := do
+  let byOccurrence := rows.foldl
     (fun (table : Std.HashMap Occurrence (Array OccurrenceRow)) row =>
       row.origins.foldl (fun found origin =>
         found.insert origin.occurrence ((found.getD origin.occurrence #[]).push (row,origin))) table) {}
   let reader ← Persistence.Store.NodeReader.new source
   let mut documents : Std.HashMap Nat Extraction.Document := {}
   let mut output := #[]
-  for saved in ← Provenance.records source do
-    let some time := saved.origin.check? | continue
-    let some rows := byOccurrence[saved.origin.occurrence]? | continue
-    if (← source.get (Persistence.Store.key "member" saved.origin.owner)).isNone then continue
-    let doc ← match documents[saved.origin.owner]? with
+  for (occurrence,rows) in byOccurrence do
+    let some time ← Provenance.checkedAt? source atRoot occurrence | continue
+    if (← source.get (Persistence.Store.key "member" time.origin.owner)).isNone then continue
+    let doc ← match documents[time.origin.owner]? with
       | some old => pure old
-      | none => Provenance.checkedDocument reader saved.origin
-    documents := documents.insert saved.origin.owner doc
-    unless doc.occurrences.contains saved.origin.occurrence && rows.all (fun (_,origin) =>
+      | none => Provenance.checkedDocument reader time.origin
+    documents := documents.insert time.origin.owner doc
+    unless doc.occurrences.contains occurrence && rows.all (fun (_,origin) =>
       origin.binding.database == source.head.identity && origin.binding.owner == doc.owner &&
         origin.binding.work == doc.work && origin.binding.valid) do
       throw (IO.userError "source extent has foreign native provenance")
@@ -64,6 +64,9 @@ def extents (source : DB.PageMap.Snapshot) (registry : Registry) : IO (Array Ext
       run := run.push item
     if let some extent := extent? time doc run then output := output.push extent
   return output
+
+def extents (source : PageMap.Snapshot) (registry : Registry) : IO (Array Extent) := do
+  readExtents source (← Provenance.state source) registry.unorderedRows
 
 /-- A later observation of a strict subrange carries a narrower advisory
 cue. This records a property of the trace, without claiming causal use. -/
@@ -94,17 +97,18 @@ theorem Refinement.same_subject (link : Refinement) : link.wider.source.subject 
   simp only [Range.contains, Bool.and_eq_true, beq_iff_eq] at checked
   exact checked.1.1
 
-/-- Group by file fingerprint and native clock/turn before checking possible
-refinements. This is an archival constructor, performed outside the hook. -/
-def catalogue (extents : Array Extent) : Array Refinement := Id.run do
+def orderedGroups (extents : Array Extent) : Array (Array Extent) :=
   let groups := extents.foldl (fun (table : Std.HashMap (String × Subject) (Array Extent)) span =>
     let key := (span.time.origin.group,span.source.subject)
     table.insert key ((table.getD key #[]).push span)) {}
+  groups.toArray.map fun (_,spans) => spans.qsort (fun a b =>
+    a.time.origin.started < b.time.origin.started ||
+    (a.time.origin.started == b.time.origin.started && a.source.first < b.source.first))
+
+/-- The archival oracle retains all witness pairs for independent audits. -/
+def catalogue (extents : Array Extent) : Array Refinement := Id.run do
   let mut output := #[]
-  for (_,spans) in groups do
-    let ordered := spans.qsort (fun a b =>
-      a.time.origin.started < b.time.origin.started ||
-      (a.time.origin.started == b.time.origin.started && a.source.first < b.source.first))
+  for ordered in orderedGroups extents do
     for i in [:ordered.size] do
       let some narrower := ordered[i]? | continue
       for prior in ordered.extract 0 i do
@@ -119,58 +123,82 @@ structure Pointer where
   work : String
   deriving FromJson, ToJson, DecidableEq, BEq, ReflBEq, LawfulBEq, Hashable
 
-def directory (source : PageMap.Snapshot) (storage : Sidecar.Storage) : IO System.FilePath := do
-  return (← Sidecar.locate source storage).directory / "read-refinements" /
-    (source.head.root.map (·.checksum)).getD "empty"
+def fileStem (space : String) (file : File) :=
+  space ++ ":read-refinement:" ++ Index.contentKey file
 
-def authority (source : PageMap.Snapshot) := "read-refinements:" ++ source.head.identity
+def postingKey (space : String) (file : File) (owner : String) :=
+  fileStem space file ++ ":" ++ Index.contentKey owner
 
-def implementationDigest := Sha256.hex (include_str "ObservedReadRefinement.lean").toUTF8
+def bodyTag (space name : String) := space ++ ":refinement-body:" ++ Index.contentKey name
 
-def manifest (source : PageMap.Snapshot) (canonical : Cache.Manifest) : ByteArray :=
-  (toJson (source.head,canonical.payload,implementationDigest)).compress.toUTF8
+def postings (space : String) (extents : Array Extent) :
+    Std.HashMap String (Std.HashSet Pointer) := Id.run do
+  let mut output : Std.HashMap String (Std.HashSet Pointer) := {}
+  for ordered in orderedGroups extents do
+    for i in [:ordered.size] do
+      let some span := ordered[i]? | continue
+      let some file := span.source.file? | continue
+      let witnessed : Bool := Id.run do
+        for j in [:i] do
+          if ordered[j]?.any (fun prior => (refine? prior span).isSome) then return true
+        return false
+      unless witnessed do continue
+      let name := postingKey space file span.owner
+      output := output.insert name ((output.getD name {}).insert
+        ⟨span.source,span.time.origin.occurrence,span.work⟩)
+  return output
 
-def openAt? (source : PageMap.Snapshot) (canonical : Cache.Manifest) (storage : Sidecar.Storage) :
-    IO (Option PageMap.Snapshot) := do
-  let some index ← PageMap.open? (← directory source storage) | return none
-  if index.head.authority == authority source && (← index.get "source") == some (manifest source canonical) then
-    return some index
-  return none
+def writePosting (writer : PageMap.Writer) (space name : String)
+    (previous : Option (Blocks.Reader × ByteArray)) (pointers : Std.HashSet Pointer) : IO Unit := do
+  let tag := bodyTag space name
+  let bytes := if pointers.isEmpty then ByteArray.empty else
+    let tokens := pointers.toArray.map fun pointer => (toJson pointer).compress
+    ("[" ++ String.intercalate "," (tokens.qsort (· < ·)).toList ++ "]").toUTF8
+  let checksum := (Sha256.hex bytes).toUTF8
+  let mut previousChunks := 0
+  if let some (prior,digest) := previous then
+    let size ← IO.ofExcept (Persistence.Store.payloadSize (← prior.snapshot.get (Persistence.Store.key tag 0)))
+    if checksum == digest && (← Persistence.Store.chunksEqual prior.snapshot prior.snapshot.get tag 0 bytes) then
+      return
+    previousChunks := (size+4095)/4096
+  if bytes.isEmpty then
+    writer.put name none
+    writer.put (Persistence.Store.key tag 0) none
+  else
+    Persistence.Store.putChunks writer tag 0 bytes
+    writer.put name (some checksum)
+  for chunk in [(bytes.size+4095)/4096:previousChunks] do
+    writer.put (Persistence.Store.key (Persistence.Store.key tag 0) chunk) none
 
-/-- Archived chronology is handled at preparation. The point index stores
-one address per narrower observation, even with multiple earlier reads. -/
-def prepare (source : PageMap.Snapshot) (storage : Sidecar.Storage) : IO Json := do
-  let some pinned ← Cache.pinShared? source | throw (IO.userError "refinements require ready canonical rows")
-  if (← openAt? source pinned.metadata storage).isSome then return Json.mkObj [("ready",toJson true)]
-  let materialized ← pinned.materialize
-  let runs ← extents source materialized.registry
-  let links := catalogue runs
-  let grouped := links.foldl (fun (table : Std.HashMap String (Std.HashSet Pointer)) link =>
-    let owner := link.narrower.owner
-    let pointer : Pointer := ⟨link.narrower.source,link.narrower.time.origin.occurrence,link.narrower.work⟩
-    table.insert owner ((table.getD owner {}).insert pointer)) {}
-  let path ← directory source storage
-  let index ← match ← PageMap.open? path with
-    | some old => pure old
-    | none => PageMap.create path (authority source)
-  unless index.head.authority == authority source do throw (IO.userError "foreign refinement index")
-  let _ ← PageMap.withWriter index fun writer => do
-    for (owner,values) in grouped do
-      let ordered := values.toArray.qsort (fun a b => (toJson a).compress < (toJson b).compress)
-      Persistence.Store.putChunks writer ("owner:" ++ owner) 0 (toJson ordered).compress.toUTF8
-    writer.put "source" (some (manifest source pinned.metadata))
-  return Json.mkObj [("ready",toJson true),("groups",toJson grouped.size),("links",toJson links.size),
-    ("pointers",toJson (grouped.fold (fun count _ pointers => count+pointers.size) 0))]
+/-- Install only replacement postings for affected file fingerprints.
+The original source rows and pointers share one immutable block root. -/
+def stage (writer : PageMap.Writer) (space : String) (extents : Array Extent)
+    (delta : Option (Blocks.Reader × Std.HashSet File)) : IO Unit := do
+  let mut next := postings space extents
+  if let some (prior,files) := delta then
+    for file in files do
+      for (name,digest) in ← Rows.headers prior (fileStem space file) do
+        writePosting writer space name (some (prior,digest)) (next.getD name {})
+        next := next.erase name
+  for (name,pointers) in next do
+    writePosting writer space name none pointers
 
-def lookup (index : PageMap.Snapshot) (owner : String) : IO (Array Pointer) := do
-  let tag := "owner:" ++ owner
+def lookup (reader : Blocks.Reader) (file : File) (owner : String) : IO (Array Pointer) := do
+  let name := postingKey reader.space file owner
+  let some digest ← reader.snapshot.get name | return #[]
+  let tag := bodyTag reader.space name
   let key := Persistence.Store.key tag 0
-  let some size ← index.get key | return #[]
+  let some size ← reader.snapshot.get key | throw (IO.userError "missing read refinement body")
   unless (← IO.ofExcept (Persistence.Store.payloadSize (some size))) ≤ 1048576 do
     return #[]
-  let bytes ← Persistence.Store.readChunks index (fun next => if next == key then pure (some size) else index.get next) tag 0
+  let bytes ← Persistence.Store.readChunks reader.snapshot
+    (fun next => if next == key then pure (some size) else reader.snapshot.get next) tag 0
+  unless (Sha256.hex bytes).toUTF8 == digest do throw (IO.userError "read refinement digest mismatch")
   let some text := String.fromUTF8? bytes | throw (IO.userError "invalid refinement address encoding")
-  IO.ofExcept (Json.parse text >>= fromJson?)
+  let pointers ← IO.ofExcept (Json.parse text >>= fromJson? (α := Array Pointer))
+  unless pointers.all (fun pointer => pointer.range.file? == some file) do
+    throw (IO.userError "read refinement posting has another file fingerprint")
+  return pointers
 
 /-- At selection, a hydrated offer must have every original line and the
 stored occurrence must witness each one in the same project. -/

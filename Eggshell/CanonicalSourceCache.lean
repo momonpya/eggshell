@@ -3,10 +3,11 @@ public import Eggshell.CanonicalSourceRows
 public import Eggshell.SourceNameIndex
 public import Eggshell.PreparedRoot
 public import Eggshell.ObservedOperationCache
+public import Eggshell.ObservedReadRefinement
 @[expose] public section
 
 namespace Eggshell.Synapses.CanonicalSource.Cache
-open Lean DB _root_.Eggshell.Synapses.Extraction
+open Lean DB _root_.Eggshell.Synapses.Extraction _root_.Eggshell.Research
 
 def implementation : String := Blake3.hex (Blake3.digest "eggshell.canonical-source".toUTF8 [
   (include_str "CanonicalSource.lean").toUTF8,(include_str "CanonicalSourceCache.lean").toUTF8,
@@ -15,6 +16,7 @@ def implementation : String := Blake3.hex (Blake3.digest "eggshell.canonical-sou
   (include_str "AlternativeEntries.lean").toUTF8,
   (include_str "SynapseSource.lean").toUTF8,(include_str "SynapseProvenance.lean").toUTF8,
   (include_str "SynapseBuild.lean").toUTF8,(include_str "SourceNameIndex.lean").toUTF8,
+  (include_str "ObservedReadRefinement.lean").toUTF8,
   ObservedOperationCache.implementation.toUTF8,
   (include_str "../tools/QueryLiterals.lean").toUTF8,(include_str "../tools/IdentifierParts.lean").toUTF8])
 
@@ -37,6 +39,7 @@ structure Manifest where
   blocks : Blocks.Root
   operations : Option OperationBasis := none
   witnesses : Nat := 0
+  refinementBasis : Option Provenance.State := none
   deriving BEq, ToJson, FromJson
 
 def witnessCount (registry : Registry) : Nat :=
@@ -169,10 +172,12 @@ def open? (source : PageMap.Snapshot) (storage : Sidecar.Storage) : IO (Option R
 the payload and each original binding through open?. -/
 def ready (source : PageMap.Snapshot) : IO Bool := do
   let desired := (← ObservedOperationCache.shared? source).map operationBasis
+  let basis ← Provenance.state source
   for storage in [.database,.user] do
     try
       if let some pinned ← pin? source storage then
-        if desired.all (fun basis => pinned.metadata.operations == some basis) then return true
+        if pinned.metadata.refinementBasis == some basis &&
+            desired.all (fun operations => pinned.metadata.operations == some operations) then return true
     catch _ => pure ()
   return false
 
@@ -237,21 +242,22 @@ def checkedManifest? (source : PageMap.Snapshot) (path : System.FilePath) :
 
 def saveManifest (source : PageMap.Snapshot) (path : System.FilePath)
     (rows witnesses : Nat) (statistics : Statistics) (blocks : Blocks.Root)
-    (operations : Option OperationBasis) : IO Manifest := do
+    (operations : Option OperationBasis) (refinementBasis : Provenance.State) : IO Manifest := do
   let metadata : Manifest := ⟨source.head,implementation,rootDigest blocks,rows,statistics,blocks,
-    operations,witnesses⟩
+    operations,witnesses,some refinementBasis⟩
   FileSystem.atomicExistingBytes (path / "manifest.json") (toJson metadata).compress.toUTF8
   return metadata
 
 def publishUpdate? (source : PageMap.Snapshot) (storage : Sidecar.Storage)
     (prior : Pinned) (plan : RebasePlan) (update : FileUpdate)
-    (operations : Option OperationBasis) : IO (Option Manifest) := do
+    (operations : Option OperationBasis) (refinementBasis : Provenance.State) : IO (Option Manifest) := do
   let rows := update.registry.store
   let total := prior.metadata.rows-update.previousRows+rows.size
   unless update.previousWitnesses ≤ prior.metadata.witnesses do
     throw (IO.userError "canonical source witness count underflow")
   let witnesses := prior.metadata.witnesses-update.previousWitnesses+witnessCount update.registry
   unless total ≤ witnesses do throw (IO.userError "canonical source row lacks an original witness")
+  let refinements ← ObservedReadRefinement.readExtents source refinementBasis rows
   Sidecar.withIndexClaim (Sidecar.Owner.ofSnapshot source) (fun sidecar => do
     PreparedRoot.requireSource source
     let path ← Sidecar.childDirectory sidecar.directory "canonical-source"
@@ -260,26 +266,31 @@ def publishUpdate? (source : PageMap.Snapshot) (storage : Sidecar.Storage)
     let some blocks ← Blocks.publishDelta? (path / "blocks") prior.metadata.blocks rows update.files
       (fun writer => do
         Rows.stage writer prior.blocks.space rows (some (prior.blocks,update.files))
-        Names.stage writer prior.blocks.space source update.registry (some prior.metadata.source))
+        Names.stage writer prior.blocks.space source update.registry (some prior.metadata.source)
+        ObservedReadRefinement.stage writer prior.blocks.space refinements (some (prior.blocks,update.files)))
       | return none
-    return some (← saveManifest source path total witnesses plan.statistics blocks operations)) storage
+    return some (← saveManifest source path total witnesses plan.statistics blocks operations refinementBasis)) storage
 
 def publishFull (source : PageMap.Snapshot) (storage : Sidecar.Storage)
-    (registry : Registry) (statistics : Statistics) (operations : Option OperationBasis := none)
+    (registry : Registry) (statistics : Statistics) (refinementBasis : Provenance.State)
+    (operations : Option OperationBasis := none)
     (expected : Option Manifest := none) : IO Manifest := do
   let rows := registry.store
+  let refinements ← ObservedReadRefinement.readExtents source refinementBasis rows
   Sidecar.withIndexClaim (Sidecar.Owner.ofSnapshot source) (fun sidecar => do
     PreparedRoot.requireSource source
     let path ← Sidecar.childDirectory sidecar.directory "canonical-source"
     let current ← checkedManifest? source path
     if let some written := current then
-      if operations.all (fun basis => written.operations == some basis) &&
+      if written.refinementBasis == some refinementBasis &&
+          operations.all (fun basis => written.operations == some basis) &&
           (← pinAt? source path written).isSome then return written
     unless current == expected do throw (IO.userError "canonical source manifest changed during preparation")
     let blocks ← Blocks.publish (path / "blocks") source.head.identity rows none fun writer space _ => do
       Rows.stage writer space rows none
       Names.stage writer space source registry none
-    saveManifest source path rows.size (witnessCount registry) statistics blocks operations) storage
+      ObservedReadRefinement.stage writer space refinements none
+    saveManifest source path rows.size (witnessCount registry) statistics blocks operations refinementBasis) storage
 
 /-- Operation rows have already matched the captured text to a fingerprinted
 dependency. Retain that same DB, Work, file and occurrence in the shared view. -/
@@ -328,8 +339,10 @@ def refresh (source : PageMap.Snapshot) (storage : Sidecar.Storage) : IO Result 
   let started ← IO.monoMsNow
   let operations ← ObservedOperationCache.shared? source
   let desired := operations.map operationBasis
+  let refinementBasis ← Provenance.state source
   if let some pin ← try pin? source storage catch _ => pure none then
-    if desired.all (fun basis => pin.metadata.operations == some basis) then
+    if pin.metadata.refinementBasis == some refinementBasis &&
+        desired.all (fun basis => pin.metadata.operations == some basis) then
       return {mode := "warm",metadata := pin.metadata,elapsedMs := (← IO.monoMsNow)-started}
   let path ← directory source storage
   let expected ← checkedManifest? source path
@@ -339,19 +352,24 @@ def refresh (source : PageMap.Snapshot) (storage : Sidecar.Storage) : IO Result 
       let some history ← PageMap.HistoryReader.make? source metadata.source | pure none
       try pinAt? history.snapshot path metadata catch _ => pure none
   if let some prior := prior then
-    if let some affected ← operationChanges source prior.metadata.operations operations then
+    let affected ← do
+      let some atRoot := prior.metadata.refinementBasis | pure none
+      let some timing ← Provenance.appended? source atRoot refinementBasis | pure none
+      let some changed ← operationChanges source prior.metadata.operations operations | pure none
+      pure (some (timing.fold (fun ids id => ids.insert id) changed))
+    if let some affected := affected then
       if let some plan ← planRebase source prior.metadata.source prior.metadata.statistics affected
           (incorporateOperations source operations) then
         if let some update ← prior.prepareFiles plan then
           let basis := desired <|> prior.metadata.operations
-          if let some metadata ← publishUpdate? source storage prior plan update basis then
+          if let some metadata ← publishUpdate? source storage prior plan update basis refinementBasis then
             let elapsedMs := (← IO.monoMsNow)-started
             return {
               mode := "publication-delta", metadata, elapsedMs
               changedOwners := plan.owners, hydrated := plan.hydrated
               changedFiles := update.files.size, priorRows := update.previousRows }
   let (registry,statistics) ← build source (incorporateOperations source operations)
-  let metadata ← publishFull source storage registry statistics desired expected
+  let metadata ← publishFull source storage registry statistics refinementBasis desired expected
   return {mode := "rebuilt",metadata, elapsedMs := (← IO.monoMsNow)-started}
 
 end Eggshell.Synapses.CanonicalSource.Cache

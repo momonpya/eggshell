@@ -1,0 +1,160 @@
+{
+  "adopted": false,
+  "protocol": {
+    "previousCandidate": "d328b0cf100305572036a649f8702f92c40fca66",
+    "sourceCommit": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+    "sourceRevision": 131,
+    "sourceRoot": "97dc4671c83f315aa0f14a58873340af9408dbdff3d6054295e6e0b8a8e53dac",
+    "sourceDigestsVerified": true,
+    "deadlineSeconds": 30,
+    "answerModelCalls": 0
+  },
+  "publication": {
+    "atomicWithCanonicalRows": true,
+    "exactProvenanceBasis": true,
+    "key": "file fingerprint and original owner",
+    "fixture": {
+      "extents": 4,
+      "latePublicationChangedFiles": 1,
+      "latePublicationChangedOwners": 1,
+      "links": 1,
+      "matchesFullRebuild": true,
+      "oldRootStayedEmpty": true,
+      "originalRows": 2,
+      "otherSessionAndVersionRejected": true,
+      "partialAndForeignRowsRejected": true,
+      "retirementRemovedOnlyNewRoot": true
+    }
+  },
+  "warm": {
+    "elapsedMs": 64258,
+    "canonical": {
+      "mode": "rebuilt",
+      "elapsedMs": 6739,
+      "rows": 12311,
+      "refinementBasis": {
+        "count": 127,
+        "digest": "d5a4cb36ccc4838c96a8c85019fb12fca81097bcf971d16595c036bc2e826c10"
+      }
+    },
+    "numericalWindows": 4779,
+    "numericalMissing": 0,
+    "pendingOperationOwners": 0
+  },
+  "hooks": [
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "827ad4aaa19572b2a35cefd99b32b408ae4b3827438e28635ccec3703fc30d27",
+      "bytes": 117236,
+      "coverage": {
+        "delivered": 4,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 12902,
+      "handoffChars": 120000,
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "rep": "90",
+      "runtimeSha256": "8d85aebac997f74c3c8128a0fac952082f78d1c095e43b21954758a8f27fb684",
+      "semantic": "completed",
+      "sourceRoot": "97dc4671c83f315aa0f14a58873340af9408dbdff3d6054295e6e0b8a8e53dac",
+      "topic": 1,
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "matchesPreviousCandidateBody": true,
+      "offerDiagnostics": {
+        "checked": 42,
+        "fileScopes": 49,
+        "indexes": 1,
+        "namedFiles": null,
+        "offers": 42,
+        "owners": 25
+      }
+    },
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "166efc7443c16a4bc05bfab1af1dfc3592b9dde8b7355695927cb88ea2d7a74c",
+      "bytes": 116633,
+      "coverage": {
+        "delivered": 6,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "dumpmachine-reports-toolchain-triple"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 12343,
+      "handoffChars": 120000,
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "rep": "90",
+      "runtimeSha256": "8d85aebac997f74c3c8128a0fac952082f78d1c095e43b21954758a8f27fb684",
+      "semantic": "completed",
+      "sourceRoot": "97dc4671c83f315aa0f14a58873340af9408dbdff3d6054295e6e0b8a8e53dac",
+      "topic": 2,
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "matchesPreviousCandidateBody": true,
+      "offerDiagnostics": {
+        "checked": 20,
+        "fileScopes": 1,
+        "indexes": 1,
+        "namedFiles": 1,
+        "offers": 20,
+        "owners": 14
+      }
+    },
+    {
+      "answerModelCalls": 0,
+      "bodySha256": "6b0d38781052833622db897046b03d1e7149a6df04e3db927bdde342c5fcc2fb",
+      "bytes": 119700,
+      "coverage": {
+        "delivered": 6,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "elapsedMs": 14472,
+      "handoffChars": 120000,
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "rep": "90",
+      "runtimeSha256": "8d85aebac997f74c3c8128a0fac952082f78d1c095e43b21954758a8f27fb684",
+      "semantic": "completed",
+      "sourceRoot": "97dc4671c83f315aa0f14a58873340af9408dbdff3d6054295e6e0b8a8e53dac",
+      "topic": 3,
+      "warmRequests": 0,
+      "withinDeadline": true,
+      "matchesPreviousCandidateBody": true,
+      "offerDiagnostics": {
+        "checked": 20,
+        "fileScopes": 1,
+        "indexes": 1,
+        "namedFiles": 1,
+        "offers": 20,
+        "owners": 14
+      }
+    }
+  ],
+  "summary": {
+    "eligible": 16,
+    "delivered": 16,
+    "allBodiesEqual": true,
+    "maxObservedHookMs": 14472,
+    "maxGuardedRssKiB": 1552224
+  },
+  "limits": [
+    "One fixed LLVM publication and three hook-only queries with a small synthetic publication-delta fixture.",
+    "Incremental preparation still visits the original rows for each affected exact file fingerprint.",
+    "No matched total tokens, answer quality, held-out projects, or team workload from this candidate."
+  ]
+}

@@ -28,12 +28,14 @@ private def runTool (root : FilePath) (name command : String) (args : Array Stri
     response := (Json.mkObj [("output",toJson executed.stdout),("exit_code",toJson (0 : Nat))]).compress}
 
 private def publish (snapshot : PageMap.Snapshot) (root : FilePath) (session : String)
-    (tools : List Plugin.ToolEvent) : IO PageMap.Snapshot := do
+    (tools : List Plugin.ToolEvent) (offset : Nat := 0) (timed : Bool := true) : IO PageMap.Snapshot := do
   let turn := "seed"
   let inquiry := Sha256.hex session.toUTF8
   let domain := Sha256.hex (session ++ ":clock").toUTF8
   let knowledge ← Journal.knowledge snapshot [] false
-  for (tool,index) in tools.zipIdx do
+  for (tool,localIndex) in tools.zipIdx do
+    unless timed do continue
+    let index := offset+localIndex
     let occurrence : Occurrence := ⟨session,turn,tool.useId⟩
     let start : Journal.Entry := ⟨⟨domain,2*index+1⟩,
       .start occurrence (Plugin.canonicalToolWork tool) inquiry knowledge,none⟩
@@ -48,11 +50,15 @@ private def publish (snapshot : PageMap.Snapshot) (root : FilePath) (session : S
   let planned ← Plugin.NativePublication.plan pending snapshot.directory
   let _ ← PageMap.withWriter snapshot fun writer => do
     let intern : Intern := ⟨writer,← IO.mkRef {}⟩
-    let ids ← tools.mapM fun tool =>
-      intern.root (Plugin.compileOperationOutcomes (.text session) (.text turn) tool).2
-    let receipts ← (Plugin.operationSourceReceipts pending).mapM intern.root
-    discard <| Plugin.NativePublication.stage planned intern
-    writeChange writer ⟨ids ++ receipts,[],false⟩
+    let roots := tools.map (fun tool => (Plugin.compileOperationOutcomes (.text session) (.text turn) tool).2) ++
+      Plugin.operationSourceReceipts pending
+    let mut added := []
+    for root in roots do
+      let id ← intern.value root
+      if (← writer.get (key "member" id)).isNone then added := id :: added
+      discard <| intern.root root
+    let provenanceChanged ← Plugin.NativePublication.stage planned intern
+    if !added.isEmpty || provenanceChanged then writeChange writer ⟨added.reverse,[],false⟩
   return ← PageMap.pin snapshot.directory
 
 private def render (part : Part) : String :=
@@ -626,8 +632,18 @@ private def refinementScenario (root : FilePath) : IO Json := do
   let otherTurn ← savedRead "elsewhere" 2 2
   IO.FS.writeFile (root / "events.txt") "arrival\ntrigger\nchanged edge\nverified restart\nidle\nfinal sample\n"
   let changed ← savedRead "changed" 3 3
-  let source ← publish source root "ordered investigation" [first,second,changed]
+  let source ← publish source root "ordered investigation" [first,changed] 2
   let source ← publish source root "independent investigation" [otherTurn]
+  let before ← publish source root "ordered investigation" [second] 4 false
+  let initial ← CanonicalSource.Cache.refresh before .database
+  let some old ← CanonicalSource.Cache.pin? before .database |
+    throw (IO.userError "initial canonical root missing")
+  let source ← publish before root "ordered investigation" [second] 4
+  assert (← SourceDelta.sameSources source before.head) "late interval unexpectedly changed the original graph"
+  assert (!(← CanonicalSource.Cache.ready source)) "an unpublished refinement root was reported ready"
+  let advanced ← CanonicalSource.Cache.refresh source .database
+  let some prepared ← CanonicalSource.Cache.pin? source .database |
+    throw (IO.userError "incremental canonical root missing")
   let (registry,_) ← CanonicalSource.build source
   let extents ← ObservedReadRefinement.extents source registry
   let links := ObservedReadRefinement.catalogue extents
@@ -639,6 +655,17 @@ private def refinementScenario (root : FilePath) : IO Json := do
     "the observed sequence, exact file version or contiguous original bytes were lost"
   let pointer : ObservedReadRefinement.Pointer :=
     ⟨link.narrower.source,link.narrower.time.origin.occurrence,link.narrower.work⟩
+  let some file := pointer.range.file? | throw (IO.userError "fixture refinement has no source file")
+  let read := fun (cache : CanonicalSource.Cache.Pinned) =>
+    ObservedReadRefinement.lookup cache.blocks file link.narrower.owner
+  assert (initial.mode == "rebuilt" && advanced.mode == "publication-delta" &&
+    advanced.changedOwners == 1 && advanced.changedFiles == 1 &&
+    (← read old).isEmpty && (← read prepared) == #[pointer])
+    "late provenance did not publish exactly one changed file while retaining the old reader"
+  discard <| CanonicalSource.Cache.refresh source .user
+  let some rebuilt ← CanonicalSource.Cache.pin? source .user |
+    throw (IO.userError "independently rebuilt canonical root missing")
+  assert ((← read rebuilt) == (← read prepared)) "incremental refinement differs from full preparation"
   let hydrate := ObservedReadRefinement.offer? source.head.identity link.narrower.owner 1
   assert ((hydrate pointer link.narrower.rows).isSome &&
     (hydrate pointer (link.narrower.rows.extract 1 2)).isNone &&
@@ -646,9 +673,22 @@ private def refinementScenario (root : FilePath) : IO Json := do
     extents.all (fun extent => extent.time.origin.occurrence.useId != "changed" ||
       (hydrate pointer extent.rows).isNone))
     "a refinement offer accepted partial bytes or foreign provenance"
+  let removedOwner := link.wider.time.origin.owner
+  let _ ← PageMap.withWriter source fun writer => do
+    removeRoot writer removedOwner
+    writeChange writer ⟨[],[removedOwner],false⟩
+  let retired ← PageMap.pin source.directory
+  let afterRetirement ← CanonicalSource.Cache.refresh retired .database
+  let some active ← CanonicalSource.Cache.pin? retired .database |
+    throw (IO.userError "canonical root after retirement missing")
+  assert (afterRetirement.mode == "publication-delta" && afterRetirement.changedFiles == 1 &&
+    (← read active).isEmpty && (← read prepared) == #[pointer])
+    "retirement left an unsupported refinement in the new root or changed a pinned reader"
   return Json.mkObj [("extents",toJson extents.size),("links",toJson links.size),
     ("originalRows",toJson link.narrower.rows.size),("otherSessionAndVersionRejected",toJson true),
-    ("partialAndForeignRowsRejected",toJson true)]
+    ("partialAndForeignRowsRejected",toJson true),("latePublicationChangedOwners",toJson advanced.changedOwners),
+    ("latePublicationChangedFiles",toJson advanced.changedFiles),("matchesFullRebuild",toJson true),
+    ("oldRootStayedEmpty",toJson true),("retirementRemovedOnlyNewRoot",toJson true)]
 
 private def bridgeArchive (source : PageMap.Snapshot) (workspace manifest : FilePath)
     (cells : List FilePath) : IO Json := do
@@ -808,11 +848,6 @@ private def contrastArchive (source : PageMap.Snapshot) (questions manifest : Fi
     ("comparableAxes",toJson catalogue.comparableAxes),("contrasts",toJson pairs.size),("cases",toJson results)]
 
 def main (args : List String) : IO Unit := do
-  if let ["prepare-read-refinements",database] := args then
-    let source ← PageMap.pin (.mk database)
-    IO.println (← ObservedReadRefinement.prepare source .database).compress
-    assert ((← PageMap.pin source.directory).head == source.head) "refinement preparation wrote to source"
-    return
   if let ["observed-read-refinement-fixture",path] := args then
     IO.println (← refinementScenario (.mk path)).compress
     return

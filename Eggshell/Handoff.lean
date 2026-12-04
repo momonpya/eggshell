@@ -10062,19 +10062,22 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     let mut checked := 0
     for prepared in source.synaptic do
       let some canonical := prepared.canonical | continue
-      let some index ← Research.ObservedReadRefinement.openAt? prepared.source canonical.metadata .database |
+      unless canonical.metadata.refinementBasis == some (← Synapses.Provenance.state prepared.source) do
         continue
       ready := ready+1
       for owner in synapticOwners do
         if owner.database != prepared.source.head.identity || advisoryExcluded.contains owner.original.relation then continue
         let key := relationKey owner.original.relation
         let some rows := canonicalRows[key]? | continue
-        let pointers ← Research.ObservedReadRefinement.lookup index key
-        checked := checked+pointers.size
-        let accepted := pointers.filterMap fun pointer => do
-          let file ← pointer.range.file?
-          let rank ← priorities[file]?
-          Research.ObservedReadRefinement.offer? owner.database key rank pointer rows
+        let files := rows.foldl (fun (known : Std.HashSet Synapses.File) row =>
+          if priorities.contains row.key.file then known.insert row.key.file else known) {}
+        let mut accepted := #[]
+        for file in files do
+          let some rank := priorities[file]? | continue
+          let pointers ← Research.ObservedReadRefinement.lookup canonical.blocks file key
+          checked := checked+pointers.size
+          accepted := accepted ++ pointers.filterMap fun pointer =>
+            Research.ObservedReadRefinement.offer? owner.database key rank pointer rows
         if !accepted.isEmpty then refinementOffers := refinementOffers.insert key accepted
     Receipt.observe source.receipt "read-refinement-offers" (Json.mkObj [
       ("indexes",toJson ready),("fileScopes",toJson priorities.size),("checked",toJson checked),
