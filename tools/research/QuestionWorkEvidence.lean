@@ -107,7 +107,7 @@ def Witness.resultPart (witness : Witness database) : Part :=
   ⟨⟨database,witness.consumer.owner,witness.consumer.work,0,witness.result.raw.length⟩,
     witness.result.raw⟩
 
-private def clauses (query : String) : Array String :=
+def clauses (query : String) : Array String :=
   (hashDistinct ((query.splitToList (fun c => "?!;\n！？；。".contains c)).map
     (·.trimAscii.toString))).filter (!·.isEmpty) |>.toArray
 

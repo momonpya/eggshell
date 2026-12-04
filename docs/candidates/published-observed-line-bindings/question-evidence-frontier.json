@@ -1,0 +1,560 @@
+{
+  "study": "Run the built-in keyed MiniLM/lexical provider against one fixed LLVM snapshot. Validate eight ranked owners per query and resolve their original numeric windows. Compare question-wide retrieval, lexical clause splitting with the same provider, then one consumption hop with two allocation orders.",
+  "schema": {
+    "advisoryOnly": true,
+    "productionHookInvocations": 0,
+    "answerModelCalls": 0,
+    "adopted": false
+  },
+  "limit": {
+    "characters": 120000,
+    "bytes": 128000
+  },
+  "providerSha256": "d54aa05c7094277bbfe0106f1c20d58e52f80169497924dc7ee41f8dd8be5d2d",
+  "frozenManifestSha256": "6ad222dd4ce17de129bd35b96798d45f17938ec8c4844ef5b219e1f04602ec06",
+  "sourceHeadAndPagesUnchanged": true,
+  "originalVerification": "OriginalEvidence.groundedRanges verifies each rendered packet against frozen bindings and original owners.",
+  "armsRepeatedByteIdentical": {
+    "firstThree": 3,
+    "interleaved": 2
+  },
+  "fittingWitnessUsesExpectedBindings": true,
+  "finding": "The basic and augmented selectors retained 1/4, 1/6, 1/6 frozen originals. One-hop candidates exposed only one necessary item on each of topics 1 and 2. For topic 3, complete candidates provided all six originals within 53,646 bytes when chosen using the frozen answer key. Equal byte ceilings and alternating the input streams did not fix selection.",
+  "localSelectorAndProvider": {
+    "answerCalls": 0,
+    "preparationMs": 6674,
+    "results": [
+      {
+        "arms": [
+          {
+            "arm": "whole",
+            "bodySha256": "f3993b6f58e67dd5984f247debff4d3deffd0bfa51178a3b53e564c4d83df7aa",
+            "bundles": 41,
+            "bytes": 38833,
+            "coverage": {
+              "delivered": 1,
+              "eligible": 4,
+              "initiallyUnavailable": [
+                "input-language-predicate"
+              ],
+              "missing": [
+                [
+                  "tracked-input-language"
+                ],
+                [
+                  "complete-hlsl-branch-scope"
+                ],
+                [
+                  "trailing-language-warning"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "fitMs": 0
+          },
+          {
+            "arm": "clauses",
+            "bodySha256": "742d61f193702995606cc32ad0a64e505338f2f367c283cdf033b6dd7dfe65ef",
+            "bundles": 252,
+            "bytes": 119964,
+            "coverage": {
+              "delivered": 1,
+              "eligible": 4,
+              "initiallyUnavailable": [
+                "input-language-predicate"
+              ],
+              "missing": [
+                [
+                  "tracked-input-language"
+                ],
+                [
+                  "complete-hlsl-branch-scope"
+                ],
+                [
+                  "trailing-language-warning"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "fitMs": 0
+          },
+          {
+            "arm": "clauses-and-edges",
+            "bodySha256": "742d61f193702995606cc32ad0a64e505338f2f367c283cdf033b6dd7dfe65ef",
+            "bundles": 1660,
+            "bytes": 119964,
+            "coverage": {
+              "delivered": 1,
+              "eligible": 4,
+              "initiallyUnavailable": [
+                "input-language-predicate"
+              ],
+              "missing": [
+                [
+                  "tracked-input-language"
+                ],
+                [
+                  "complete-hlsl-branch-scope"
+                ],
+                [
+                  "trailing-language-warning"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "fitMs": 0
+          },
+          {
+            "arm": "interleaved",
+            "bodySha256": "1716719093a2c1bc37aea8aa2155db4ac76b158b3b1641787d6fcd8a8412e4a8",
+            "bundles": 1660,
+            "bytes": 120000,
+            "coverage": {
+              "delivered": 1,
+              "eligible": 4,
+              "initiallyUnavailable": [
+                "input-language-predicate"
+              ],
+              "missing": [
+                [
+                  "tracked-input-language"
+                ],
+                [
+                  "complete-hlsl-branch-scope"
+                ],
+                [
+                  "trailing-language-warning"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "fitMs": 0
+          }
+        ],
+        "clauseMs": 3081,
+        "clauseQueries": 6,
+        "expansionMs": 0,
+        "fittingWitness": {
+          "bytes": 980,
+          "coverage": {
+            "delivered": 1,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [
+              [
+                "tracked-input-language"
+              ],
+              [
+                "complete-hlsl-branch-scope"
+              ],
+              [
+                "trailing-language-warning"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "sha256": "8f8a85d17d944c8e26b375be4bd39d5cf96ed60b5950ac1630cd130fee45ded1"
+        },
+        "individuallyAffordableBundles": 1408,
+        "reachableBeforeFit": 1,
+        "reachableWithinIndividuallyAffordableBundles": 1,
+        "synapseBundles": 1408,
+        "topic": 1,
+        "wholeMs": 1845
+      },
+      {
+        "arms": [
+          {
+            "arm": "whole",
+            "bodySha256": "5e6e59b0eaad75028760499a5461c091f6e6897ca8d7f9915d832e9d364fc73a",
+            "bundles": 45,
+            "bytes": 38390,
+            "coverage": {
+              "delivered": 1,
+              "eligible": 6,
+              "initiallyUnavailable": [
+                "dumpmachine-reports-toolchain-triple"
+              ],
+              "missing": [
+                [
+                  "toolchain-cache-key"
+                ],
+                [
+                  "tracked-input-language"
+                ],
+                [
+                  "complete-hlsl-branch-scope"
+                ],
+                [
+                  "mode-before-parse-and-config"
+                ],
+                [
+                  "clang-cl-pass-through-reparse"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "fitMs": 0
+          },
+          {
+            "arm": "clauses",
+            "bodySha256": "a9dcc009a8fe94c81fe86711e94534efba867ee2a253969060609e8869178a96",
+            "bundles": 231,
+            "bytes": 119929,
+            "coverage": {
+              "delivered": 1,
+              "eligible": 6,
+              "initiallyUnavailable": [
+                "dumpmachine-reports-toolchain-triple"
+              ],
+              "missing": [
+                [
+                  "toolchain-cache-key"
+                ],
+                [
+                  "tracked-input-language"
+                ],
+                [
+                  "complete-hlsl-branch-scope"
+                ],
+                [
+                  "mode-before-parse-and-config"
+                ],
+                [
+                  "clang-cl-pass-through-reparse"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "fitMs": 0
+          },
+          {
+            "arm": "clauses-and-edges",
+            "bodySha256": "a9dcc009a8fe94c81fe86711e94534efba867ee2a253969060609e8869178a96",
+            "bundles": 3468,
+            "bytes": 119929,
+            "coverage": {
+              "delivered": 1,
+              "eligible": 6,
+              "initiallyUnavailable": [
+                "dumpmachine-reports-toolchain-triple"
+              ],
+              "missing": [
+                [
+                  "toolchain-cache-key"
+                ],
+                [
+                  "tracked-input-language"
+                ],
+                [
+                  "complete-hlsl-branch-scope"
+                ],
+                [
+                  "mode-before-parse-and-config"
+                ],
+                [
+                  "clang-cl-pass-through-reparse"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "fitMs": 0
+          },
+          {
+            "arm": "interleaved",
+            "bodySha256": "1e75465381310b5325bf49c50eee2aff925b84506d0a66cb7b0395d73eee1dd8",
+            "bundles": 3468,
+            "bytes": 119999,
+            "coverage": {
+              "delivered": 1,
+              "eligible": 6,
+              "initiallyUnavailable": [
+                "dumpmachine-reports-toolchain-triple"
+              ],
+              "missing": [
+                [
+                  "toolchain-cache-key"
+                ],
+                [
+                  "tracked-input-language"
+                ],
+                [
+                  "complete-hlsl-branch-scope"
+                ],
+                [
+                  "mode-before-parse-and-config"
+                ],
+                [
+                  "clang-cl-pass-through-reparse"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "fitMs": 0
+          }
+        ],
+        "clauseMs": 2466,
+        "clauseQueries": 5,
+        "expansionMs": 0,
+        "fittingWitness": {
+          "bytes": 594,
+          "coverage": {
+            "delivered": 1,
+            "eligible": 6,
+            "initiallyUnavailable": [
+              "dumpmachine-reports-toolchain-triple"
+            ],
+            "missing": [
+              [
+                "toolchain-cache-key"
+              ],
+              [
+                "tracked-input-language"
+              ],
+              [
+                "complete-hlsl-branch-scope"
+              ],
+              [
+                "mode-before-parse-and-config"
+              ],
+              [
+                "clang-cl-pass-through-reparse"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "sha256": "3d7253d07d4633a49a7663d6f1bb880620d88bd784bcc0d755dd78bfa8c287db"
+        },
+        "individuallyAffordableBundles": 3237,
+        "reachableBeforeFit": 1,
+        "reachableWithinIndividuallyAffordableBundles": 1,
+        "synapseBundles": 3237,
+        "topic": 2,
+        "wholeMs": 565
+      },
+      {
+        "arms": [
+          {
+            "arm": "whole",
+            "bodySha256": "150c3d376ae8cbb5547681a5ed36609e50c6c9bb573e0fa656933a156700ee70",
+            "bundles": 46,
+            "bytes": 38975,
+            "coverage": {
+              "delivered": 1,
+              "eligible": 6,
+              "initiallyUnavailable": [
+                "syntax-only-no-output-action"
+              ],
+              "missing": [
+                [
+                  "toolchain-cache-key"
+                ],
+                [
+                  "complete-hlsl-branch-scope"
+                ],
+                [
+                  "syntax-only-compile-cutoff"
+                ],
+                [
+                  "trailing-language-warning"
+                ],
+                [
+                  "frontend-job-construction"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "fitMs": 0
+          },
+          {
+            "arm": "clauses",
+            "bodySha256": "6ab99f2bf6e27fba00e5f8017ac6495c259530bd496eebddc43e98ca5ab2e4a3",
+            "bundles": 224,
+            "bytes": 119624,
+            "coverage": {
+              "delivered": 1,
+              "eligible": 6,
+              "initiallyUnavailable": [
+                "syntax-only-no-output-action"
+              ],
+              "missing": [
+                [
+                  "toolchain-cache-key"
+                ],
+                [
+                  "complete-hlsl-branch-scope"
+                ],
+                [
+                  "syntax-only-compile-cutoff"
+                ],
+                [
+                  "trailing-language-warning"
+                ],
+                [
+                  "frontend-job-construction"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "fitMs": 0
+          },
+          {
+            "arm": "clauses-and-edges",
+            "bodySha256": "cf1db63cc8957a7170faa8b050948778dcddd20e940fbaf62e4bf8d9243efa86",
+            "bundles": 3347,
+            "bytes": 120002,
+            "coverage": {
+              "delivered": 1,
+              "eligible": 6,
+              "initiallyUnavailable": [
+                "syntax-only-no-output-action"
+              ],
+              "missing": [
+                [
+                  "toolchain-cache-key"
+                ],
+                [
+                  "complete-hlsl-branch-scope"
+                ],
+                [
+                  "syntax-only-compile-cutoff"
+                ],
+                [
+                  "trailing-language-warning"
+                ],
+                [
+                  "frontend-job-construction"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "fitMs": 0
+          },
+          {
+            "arm": "interleaved",
+            "bodySha256": "6da1a144708a7500a9d9d264e485d1ef378407b244673d5d0e24d032669d5cab",
+            "bundles": 3347,
+            "bytes": 119947,
+            "coverage": {
+              "delivered": 1,
+              "eligible": 6,
+              "initiallyUnavailable": [
+                "syntax-only-no-output-action"
+              ],
+              "missing": [
+                [
+                  "toolchain-cache-key"
+                ],
+                [
+                  "complete-hlsl-branch-scope"
+                ],
+                [
+                  "syntax-only-compile-cutoff"
+                ],
+                [
+                  "trailing-language-warning"
+                ],
+                [
+                  "frontend-job-construction"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "fitMs": 0
+          }
+        ],
+        "clauseMs": 2527,
+        "clauseQueries": 5,
+        "expansionMs": 0,
+        "fittingWitness": {
+          "bytes": 53646,
+          "coverage": {
+            "delivered": 6,
+            "eligible": 6,
+            "initiallyUnavailable": [
+              "syntax-only-no-output-action"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "sha256": "cb79c17f450274e030ff96ee0f56daae03a073a424d1f8363a6e49a3fdee0fa3"
+        },
+        "individuallyAffordableBundles": 3123,
+        "reachableBeforeFit": 6,
+        "reachableWithinIndividuallyAffordableBundles": 6,
+        "synapseBundles": 3123,
+        "topic": 3,
+        "wholeMs": 608
+      }
+    ],
+    "revision": 131,
+    "root": "97dc4671c83f315aa0f14a58873340af9408dbdff3d6054295e6e0b8a8e53dac"
+  },
+  "previousNumericalTimings": [
+    {
+      "preparationMs": 6895,
+      "results": [
+        {
+          "topic": 1,
+          "wholeMs": 5058,
+          "clauseMs": 3234
+        },
+        {
+          "topic": 2,
+          "wholeMs": 652,
+          "clauseMs": 2569
+        },
+        {
+          "topic": 3,
+          "wholeMs": 702,
+          "clauseMs": 2623
+        }
+      ]
+    },
+    {
+      "preparationMs": 6896,
+      "results": [
+        {
+          "topic": 1,
+          "wholeMs": 1862,
+          "clauseMs": 3099
+        },
+        {
+          "topic": 2,
+          "wholeMs": 611,
+          "clauseMs": 2492
+        },
+        {
+          "topic": 3,
+          "wholeMs": 611,
+          "clauseMs": 2525
+        }
+      ]
+    }
+  ],
+  "finalWorkloadGuard": {
+    "peakKiB": 492320,
+    "maxPressure": 1,
+    "reason": "",
+    "code": 0,
+    "signal": null
+  },
+  "existingFiveCaseRegressionPassed": true
+}

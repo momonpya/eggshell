@@ -1,4 +1,5 @@
 import Eggshell.Handoff
+import Eggshell.KeyedSearchClient
 import Eggshell.NativePublication
 import Eggshell.SynapseLive
 import tools.research.OriginalEvidence
@@ -118,6 +119,182 @@ private def pairedSpans (catalogue : Catalogue database) : Presentation :=
     #[(condition.owner,condition.first,condition.limit),(witness.consumer.owner,0,signature.chars)]
   {bindings}
 
+private def numericWindows (source : PageMap.Snapshot) (entries : Std.HashMap Nat Document)
+    (choice : KeyedProtocol.Choice) : List Part := Id.run do
+  let some doc := entries[choice.owner]? | return []
+  let some raw := doc.source | return []
+  if !doc.native then return []
+  return (Plugin.meaningContextGroups raw ((doc.workText.getD "").length+1)
+      (choice.windows.map (·.position))).map fun context =>
+      let first := context.span.start
+      let limit := context.span.stop
+      ⟨⟨source.head.identity,doc.owner,doc.work,first,limit⟩,
+        (raw.drop first |>.take (limit-first)).toString⟩
+
+private def frames (parts : List Part) : Presentation :=
+  {bindings := parts.toArray.map fun part => (part.binding.owner,part.binding.first,part.binding.limit)}
+
+private def alternate : List α → List α → List α
+  | [],right => right
+  | left,[] => left
+  | first :: left,second :: right => first :: second :: alternate left right
+
+private def fitBundles (bundles : List (List Part)) (limit : Nat × Nat) : String := Id.run do
+  let mut used : Std.HashSet Part := {}
+  let mut fronts := #[]
+  let mut chars := 0
+  let mut bytes := 0
+  for group in bundles do
+    let novel := (hashDistinct group).filter (!used.contains ·)
+    let body := String.join (novel.map render)
+    let nextChars := chars+body.length
+    let nextBytes := bytes+body.utf8ByteSize
+    if nextChars ≤ limit.1 && nextBytes ≤ limit.2 then
+      used := novel.foldl (·.insert ·) used
+      fronts := fronts.push body
+      chars := nextChars
+      bytes := nextBytes
+  return String.join fronts.toList
+
+/-- The audit may choose from the same complete candidate bundles using a
+frozen answer key. The requested ranges never enter a retrieval or fit arm. -/
+private def fittingWitness (targets : RequiredDelivery.Frozen) (reads : Array Read)
+    (bundles : List (List Part)) (limit : Nat × Nat) : String := Id.run do
+  let indexed := bundles.map fun parts =>
+    let text := String.join ((hashDistinct parts).map render)
+    (text.length,text.utf8ByteSize,parts)
+  let ranked := indexed.mergeSort fun (chars,bytes,_) (otherChars,otherBytes,_) =>
+    chars < otherChars || (chars == otherChars && bytes ≤ otherBytes)
+  let mut selected := []
+  for unit in targets.units do
+    let bindings := (reads.filter fun read => unit.alternatives.contains read.source).map (·.binding)
+    if bindings.any ((frames selected.flatten).coversBinding ·) then continue
+    let some (_,_,parts) := ranked.find? (fun (_,_,parts) => bindings.any ((frames parts).coversBinding ·)) |
+      continue
+    selected := selected ++ [parts]
+  return fitBundles selected limit
+
+private def witnessNeighbors (catalogue : Catalogue database) : Std.HashMap String (Array Nat) := Id.run do
+  let mut directory := {}
+  for (witness,index) in catalogue.witnesses.zipIdx do
+    for owner in [witness.producer.owner,witness.consumer.owner] do
+      directory := directory.insert owner ((directory.getD owner #[]).push index)
+  return directory
+
+/-- Expand by an actual source span used by another native Work, or by the
+recorded premise of a Work already retrieved. There are no fresh executions. -/
+private def expand (catalogue : Catalogue database) (neighbors : Std.HashMap String (Array Nat))
+    (direct : List Part) : List (List Part) := Id.run do
+  let shown := frames direct
+  let owners := hashDistinct (direct.map (·.binding.owner))
+  let roots := Std.HashSet.ofList owners
+  let mut emitted : Std.HashSet (Binding × Original) := {}
+  let mut groups := #[]
+  for owner in owners do
+    for index in neighbors.getD owner #[] do
+      let some witness := catalogue.witnesses[index]? | continue
+      let some signature := catalogue.signatures[index]? | continue
+      let premise := witness.conditionPart
+      let usedHere := owner == witness.producer.owner && shown.coversBinding premise.binding
+      let resultHere := owner == witness.consumer.owner && roots.contains witness.consumer.owner
+      if !usedHere && !resultHere then continue
+      let edge := (premise.binding,signature)
+      if emitted.contains edge then continue
+      emitted := emitted.insert edge
+      if usedHere && !roots.contains witness.consumer.owner then
+        groups := groups.push [premise,witness.resultPart]
+      else
+        groups := groups.push [premise]
+  return groups.toList
+
+private def queryOwners (running : SemanticMatcher.Running) (source : PageMap.Snapshot)
+    (query : String) : IO (List KeyedProtocol.Choice) := do
+  let request : KeyedProtocol.Request := {query,sources := #[KeyedProtocol.Scope.ofSnapshot source]}
+  running.child.stdin.putStrLn (toJson request).compress
+  running.child.stdin.flush
+  let result ← IO.ofExcept (Json.parse (← SemanticMatcher.readLine running))
+  if let .ok error := result.getObjValAs? String "error" then throw (IO.userError error)
+  let response ← IO.ofExcept (fromJson? (α := KeyedProtocol.Response) result)
+  let checked ← IO.ofExcept (KeyedProtocol.check #[source] response)
+  let nominations := {checked with related := checked.ranked.take 8}
+  KeyedProtocol.validateRelated #[source] nominations
+  return nominations.related.map (·.choice)
+
+private def frontier (provider : FilePath) (source : PageMap.Snapshot)
+    (questions manifest out : FilePath) : IO Json := do
+  let frozen ← IO.ofExcept (Json.parse (← IO.FS.readFile manifest))
+  let audit := frozen.getObjValD "audit"
+  assert (audit.getObjValD "head" == toJson source.head && audit.getObjValD "accepted" == toJson true)
+    "not the frozen source"
+  let topics ← IO.ofExcept (audit.getObjValAs? (Array Json) "topics")
+  let expected ← IO.ofExcept (frozen.getObjValAs? (Array String) "followupPromptSha256")
+  let start ← IO.monoMsNow
+  let (documents,_,catalogue) ← archived source
+  let entries ← Build.entries source
+  assert (entries.size == documents.size) "incomplete original owner directory"
+  let owners := Std.HashMap.ofList (entries.toList.zip documents.toList |>.map fun (e,doc) => (e.id,doc))
+  let neighbors := witnessNeighbors catalogue
+  let preparationMs := (← IO.monoMsNow)-start
+  IO.FS.createDir out
+  SemanticMatcher.withProvider [provider.toString,"keyed-search-provider","--mode","hybrid"] fun running => do
+    let mut results := #[]
+    for topic in topics do
+      let label ← IO.ofExcept (topic.getObjValAs? Nat "topic")
+      let targets ← IO.ofExcept (topic.getObjValAs? RequiredDelivery.Frozen "items")
+      let bindings ← IO.ofExcept (topic.getObjValAs? (Array Json) "bindings")
+      let reads ← bindings.mapM fun binding => IO.ofExcept (binding.getObjValAs? Read "read")
+      let question ← IO.FS.readFile (questions / s!"{label}.txt")
+      assert (expected[label-1]? == some (Sha256.hex question.toUTF8)) "foreign question"
+      let began ← IO.monoMsNow
+      let whole ← queryOwners running source question
+      let wholeMs := (← IO.monoMsNow)-began
+      let queries := clauses question
+      let localStarted ← IO.monoMsNow
+      let localRanks ← queries.toList.mapM (queryOwners running source)
+      let localMs := (← IO.monoMsNow)-localStarted
+      let wholeParts := whole.flatMap (numericWindows source owners)
+      let clauseParts := hashDistinct (wholeParts ++ localRanks.flatMap (·.flatMap (numericWindows source owners)))
+      let advanced ← IO.monoMsNow
+      let connected := expand catalogue neighbors clauseParts
+      let expandedMs := (← IO.monoMsNow)-advanced
+      let direct := clauseParts.map ([·])
+      let limit := (120000,128000)
+      let arms := [("whole",wholeParts.map ([·])),("clauses",direct),
+        ("clauses-and-edges",direct ++ connected),("interleaved",alternate direct connected)]
+      let runs ← arms.mapM fun (name,bundles) => do
+        let begin ← IO.monoMsNow
+        let body := fitBundles bundles limit
+        let fitMs := (← IO.monoMsNow)-begin
+        let coverage := RequiredDelivery.assess targets (OriginalEvidence.groundedRanges body documents reads)
+        IO.FS.writeFile (out / s!"{label}-{name}.txt") body
+        return Json.mkObj [("arm",toJson name),("bundles",toJson bundles.length),
+          ("bytes",toJson body.utf8ByteSize),("fitMs",toJson fitMs),
+          ("bodySha256",toJson (Sha256.hex body.toUTF8)),("coverage",toJson coverage)]
+      let possible := frames (clauseParts ++ connected.flatten)
+      let spanAudit := RequiredDelivery.assess targets
+        ((reads.filter (fun read => possible.coversBinding read.binding)).map (·.source))
+      let individuallyFits := connected.filter fun bundle =>
+        let rendered := String.join ((hashDistinct bundle).map render)
+        rendered.length ≤ limit.1 && rendered.utf8ByteSize ≤ limit.2
+      let affordable := frames (clauseParts ++ individuallyFits.flatten)
+      let fitAudit := RequiredDelivery.assess targets
+        ((reads.filter (fun read => affordable.coversBinding read.binding)).map (·.source))
+      let witnessBody := fittingWitness targets reads (direct ++ individuallyFits) limit
+      let fitting := RequiredDelivery.assess targets (OriginalEvidence.groundedRanges witnessBody documents reads)
+      let result := Json.mkObj [("topic",toJson label),("wholeMs",toJson wholeMs),
+        ("clauseQueries",toJson queries.size),("clauseMs",toJson localMs),
+        ("expansionMs",toJson expandedMs),("synapseBundles",toJson connected.length),
+        ("reachableBeforeFit",toJson spanAudit.delivered),("individuallyAffordableBundles",toJson individuallyFits.length),
+        ("reachableWithinIndividuallyAffordableBundles",toJson fitAudit.delivered),
+        ("fittingWitness",Json.mkObj [("bytes",toJson witnessBody.utf8ByteSize),
+          ("sha256",toJson (Sha256.hex witnessBody.toUTF8)),("coverage",toJson fitting)]),
+        ("arms",toJson runs)]
+      IO.eprintln s!"topic {label}: {result.compress}"
+      results := results.push result
+    assert ((← PageMap.pin source.directory).head == source.head) "source changed"
+    return Json.mkObj [("revision",toJson source.head.revision),("root",toJson (source.head.root.map (·.checksum))),
+      ("preparationMs",toJson preparationMs),("answerCalls",toJson (0 : Nat)),("results",toJson results)]
+
 private def qualify (source : PageMap.Snapshot) (questions manifest out : FilePath) : IO Json := do
   let frozen ← IO.ofExcept (Json.parse (← IO.FS.readFile manifest))
   let audit := frozen.getObjValD "audit"
@@ -201,6 +378,10 @@ private def scenario (root : FilePath) : IO Json := do
     ("duplicateAndInvalidWitnessTests",toJson true)]
 
 def main (args : List String) : IO Unit := do
+  if let ["frontier",provider,database,questions,manifest,out] := args then
+    let source ← PageMap.pin (.mk database)
+    IO.println (← frontier (.mk provider) source (.mk questions) (.mk manifest) (.mk out)).compress
+    return
   if let ["inspect",database] := args then
     let snapshot ← PageMap.pin (.mk database)
     let (_,facts,catalogue) ← archived snapshot
