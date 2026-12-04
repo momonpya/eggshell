@@ -2321,6 +2321,19 @@ def focusedEvidenceWindows (question : String) (windows : List String)
   SearchRank.select windows.length semantic.length []
     (SearchRank.fused [semantic, SearchRank.lexical question windows])
 
+def focusedPreparedWindows (question : String) (windows : List (List String))
+    (semantic : List Nat) : List Nat :=
+  SearchRank.select windows.length semantic.length []
+    (SearchRank.fused [semantic, SearchRank.lexicalTerms question windows])
+
+theorem focused_prepared_windows_exact (question : String) (windows : List String)
+    (semantic : List Nat) :
+    focusedPreparedWindows question
+      ((windows.map SearchRank.terms).map (·.filter (SearchRank.rawTerms question).contains))
+      semantic = focusedEvidenceWindows question windows semantic := by
+  simp only [focusedPreparedWindows, focusedEvidenceWindows, List.length_map,
+    SearchRank.lexical_terms_projected, SearchRank.lexical_terms_original]
+
 theorem focused_evidence_window_is_original (question : String) (windows : List String)
     (semantic : List Nat) (index : Nat)
     (present : index ∈ focusedEvidenceWindows question windows semantic) : index < windows.length :=
@@ -2419,20 +2432,30 @@ lexical weights over this pool. A staged owner absent from that observation
 requires the independent provider instead of an invented numerical rank. -/
 def refocusObservedNeighborhood (question : String)
     (support : List (SourceSupport roots all unions))
-    (meaning : List Value) (positions : List (Value × List Nat)) :
+    (meaning : List Value) (positions : List (Value × List Nat))
+    (prepared : Std.HashMap Value RetrievalResearch.Index.FocusTerms := {}) :
     Option (FocusedNeighborhood support) := do
   if !(support.all fun item => positions.any (·.1 == item.owner.relation)) then none else do
     let ordinal := fun relation => support.findIdx? (·.owner.relation == relation)
     let numerical := meaning.filterMap ordinal
-    let lexical := SearchRank.lexical question (support.map fun item => Persistence.Store.searchText item.owner)
+    let lexical := if prepared.isEmpty then
+        SearchRank.lexical question (support.map fun item => Persistence.Store.searchText item.owner)
+      else
+        SearchRank.lexicalTerms question (support.map fun item =>
+          match prepared[item.owner.relation]? with
+          | some cached => cached.owner
+          | none => SearchRank.terms (Persistence.Store.searchText item.owner))
     let ranking := SearchRank.select support.length support.length [] (SearchRank.fused [numerical, lexical])
     let rows := ranking.filterMap fun index => match original : support[index]? with
       | none => none
       | some item =>
           let windows := (positions.find? (·.1 == item.owner.relation)).map Prod.snd |>.getD []
+          let focused := match prepared[item.owner.relation]? with
+            | some cached => focusedPreparedWindows question cached.windows windows
+            | none => focusedEvidenceWindows question (evidenceSearchWindows item.owner) windows
           some ((⟨item, List.mem_of_getElem? original⟩ :
             {item : SourceSupport roots all unions // item ∈ support}),
-            focusedEvidenceWindows question (evidenceSearchWindows item.owner) windows)
+            focused)
     pure ⟨rows⟩
 
 /-- Newly located positions refine an original nomination rather than
@@ -8357,6 +8380,8 @@ structure IndexedContext where
   hydration cap. A complete checked order is not a claim of irrelevance. -/
   focusSupport : Option (List Value → List String → String →
     IO (Option (List Nat × List (Nat × List Nat)))) := none
+  focusTerms : String → Array Nat → IO (Std.HashMap Nat RetrievalResearch.Index.FocusTerms) :=
+    fun _ _ => pure {}
 
 /-- Arbitrary saved hints leave every pass of the actual discovery interpreter
 and its final view unchanged. The IO observer is shared by both executions;
@@ -10483,9 +10508,34 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       rankedOwners := rankedOwners.insert id relation
   let semanticOwners ← semanticObservation.forOwners rankedOwners.contains
   let focusDomain := focusSourceDomain entries sourceAll persistent provenance support
-  let observedNeighborhood := indexedFocus.bind fun (ranking, windows) =>
+  let focusLexical ← IO.getEnv "EGGSHELL_STUDY_FOCUS_LEXICAL"
+  let preparedTerms ← if indexedFocus.isSome &&
+      (focusLexical == some "1" || focusLexical == some "verify") then do
+    let start ← IO.monoMsNow
+    let prepared ← try source.focusTerms focusQuestion (rankedOwners.toArray.map Prod.fst)
+      catch error =>
+        Receipt.observe source.receipt "prepared-focus-lexical-error" (toJson error.toString)
+        pure {}
+    Receipt.observe source.receipt "prepared-focus-lexical" (Json.mkObj [
+      ("requested", toJson rankedOwners.size), ("owners", toJson prepared.size),
+      ("windows", toJson (prepared.fold (fun n _ terms => n + terms.windows.length) 0)),
+      ("elapsedMs", toJson ((← IO.monoMsNow) - start))])
+    pure (prepared.fold (fun rows id terms => match rankedOwners[id]? with
+      | some relation => rows.insert relation terms
+      | none => rows) ({} : Std.HashMap Value RetrievalResearch.Index.FocusTerms))
+  else pure {}
+  let observeFocus := fun prepared => indexedFocus.bind fun (ranking, windows) =>
     refocusObservedNeighborhood focusQuestion focusDomain (ranking.filterMap (rankedOwners[·]?))
-      (windows.filterMap fun (id, positions) => (rankedOwners[id]?).map (·, positions))
+      (windows.filterMap fun (id, positions) => (rankedOwners[id]?).map (·, positions)) prepared
+  let observedNeighborhood := observeFocus preparedTerms
+  let observedNeighborhood ← if focusLexical == some "verify" then do
+    let reference := observeFocus {}
+    let rows := fun (focus : Option (FocusedNeighborhood focusDomain)) =>
+      focus.map fun result => result.rows.map (fun row => (row.1.val.owner.relation, row.2))
+    let agrees := rows observedNeighborhood == rows reference
+    Receipt.observe source.receipt "prepared-focus-lexical-equivalence" (toJson agrees)
+    pure (if agrees then observedNeighborhood else reference)
+  else pure observedNeighborhood
   if let some neighborhood := observedNeighborhood then
     focusedRanking := neighborhood.ranking
     focusedWindows := neighborhood.windows
@@ -11254,6 +11304,8 @@ def indexedDiscovery (selection : Config.Selection)
             throw (IO.userError "missing original source-focus directory")
           pure original)
       focusIndexedEvidence command question (requests.map Prod.fst) receipt focusSupervisor
+    focusTerms := fun question ids =>
+      RetrievalResearch.Index.focusTermsFor snapshot question (ids.map fun id => (id,id))
     population
     semanticPopulation := ← Persistence.Store.getNat snapshot.get "semanticPopulation"
     live := fun value => (·.isSome) <$> reader.liveRoot? value
@@ -11525,6 +11577,18 @@ def federatedDiscovery (selection : Config.Selection)
         else focusReads.modify (·.insert document.owner)
         pure {focus with owner := document.owner, work := document.work}
       focusIndexedEvidence command question requests receipt focusSupervisor
+    focusTerms := fun question ids => do
+      let grouped := ids.foldl (fun (groups : Std.HashMap Nat (Array (Nat × Nat))) id =>
+        match documents[id]? with
+        | some document =>
+          let index := document.node.source.val
+          groups.insert index ((groups[index]?.getD #[]).push (id,document.node.id))
+        | none => groups) {}
+      let mut found := {}
+      for index in List.finRange sources.size do
+        let terms ← RetrievalResearch.Index.focusTermsFor sources[index] question (grouped[index]?.getD #[])
+        found := terms.fold (fun rows id row => rows.insert id row) found
+      return found
     supportOwners := some fun works excluded allowance ranking families => do
       let mut remaining := allowance
       let mut found := []
@@ -11758,13 +11822,15 @@ def automaticHandoff (selection : Config.Selection) (current : String)
       let rankedOriginals ← RankedOriginalOrder.selected
       let sharedRefill := sharedRefillEnabled (← IO.getEnv "EGGSHELL_STUDY_SHARED_REFILL")
       let recordOffers ← SharedRangeAdapter.recordOffersEnabled
+      let focusLexical ← IO.getEnv "EGGSHELL_STUDY_FOCUS_LEXICAL"
       pure (some (demandRequest engine selection current deliveredGraphs enforce evidenceText
         staged stagedVisible enableLocalUnion sourceContext.isSome meaningQuery ++
         "\nsynaptic-input=" ++ synapticIdentity ++ "\nlinked-producers=" ++ toString linked ++
         "\ncross-file-references=" ++ references ++ "\nobserved-callers=" ++ callers.getD "" ++
         ((rankedOriginals.map fun order => "\nranked-originals=" ++ order.key).getD "") ++
         (if sharedRefill then "\nshared-refill=1" else "") ++
-        (if recordOffers then "\nrecord-offers=1" else "")))
+        (if recordOffers then "\nrecord-offers=1" else "") ++
+        (focusLexical.map (fun mode => "\nfocus-lexical=" ++ mode)).getD ""))
     catch _ => pure none
     else pure none
   let lookup := fun (nominations : Option (List Nat)) => do

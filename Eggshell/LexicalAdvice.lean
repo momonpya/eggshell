@@ -28,7 +28,9 @@ theorem rank_prepared_exact (query : String) (rows : List α) (contains : α →
     (frequency : String → Nat) (anchors : Bool) (population : Nat) :
     rankPrepared query rows contains frequency anchors population =
       SearchRank.rankRows query rows contains frequency anchors population := by
-  simp only [rankPrepared,SearchRank.rankRows,RetrievalResearch.rankRows,List.foldl_map]
+  simp only [rankPrepared, SearchRank.rankRows, RetrievalResearch.rankRows,
+    RetrievalResearch.rankRowsForTerms, RetrievalResearch.addTerm, List.foldl_map]
+  rfl
 
 structure Posting where
   rows : List (Nat × Nat)

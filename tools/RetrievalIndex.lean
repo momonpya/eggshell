@@ -5,6 +5,7 @@ public import Eggshell.DB.Sidecar
 public import Eggshell.Receipt
 public import Eggshell.PreparedRoot
 public import tools.RetrievalGrams
+public import tools.FocusWindows
 
 @[expose] public section
 
@@ -17,7 +18,8 @@ def contract : String := Sha256.hex (
   (include_str "RetrievalCategories.lean").toUTF8 ++
   (include_str "../Eggshell/SearchUnicode.lean").toUTF8 ++
   (include_str "../Eggshell/SearchRank.lean").toUTF8 ++
-  (include_str "RetrievalIndex.lean").toUTF8 ++ PreparedRoot.implementation.toUTF8)
+  (include_str "RetrievalIndex.lean").toUTF8 ++ Plugin.focusWindowContract.toUTF8 ++
+  PreparedRoot.implementation.toUTF8)
 
 /-- Source roots are append ordinals; candidate deletion changes population.
 Both remain stable across derived query/matcher memo publications. -/
@@ -87,6 +89,52 @@ def Reader.posting (reader : Reader source) (unit : String) : IO (List Nat × Na
       throw (IO.userError "lexical posting names a different live source owner")
   pure (rows.map Prod.snd, count)
 
+structure FocusTerms where
+  owner : List String
+  windows : List (List String)
+
+def focusTermCodec : DB.Wire.Codec (List (List Nat)) :=
+  DB.Wire.list (DB.Wire.list DB.Wire.natural)
+
+theorem focus_term_codec_exact (windows : List (List Nat)) (tail : List UInt8) :
+    focusTermCodec.decode (focusTermCodec.encode windows ++ tail) = .ok (windows,tail) :=
+  focusTermCodec.roundtrip windows tail
+
+def Reader.queryTerms (reader : Reader source) (question : String) :
+    IO (Std.HashMap Nat String) := do
+  let mut found := {}
+  for term in SearchRank.terms question do
+    if let some original ← findTerm? reader.index reader.index.get term then
+      found := found.insert original.id original.spelling
+  return found
+
+def Reader.focusTerms? (reader : Reader source) (query : Std.HashMap Nat String)
+    (owner : Nat) : IO (Option FocusTerms) := do
+  let some indexed ← reader.index.get (key "owner" owner) | return none
+  unless (← source.get (key "member" owner)) == some indexed &&
+      (← getNat source.get (key "candidate" owner)) == 1 do return none
+  let ownerBytes ← readChunks reader.index reader.index.get "ownerTerms" owner
+  let (ownerTerms, ownerTail) ← IO.ofExcept ((DB.Wire.list DB.Wire.natural).decode ownerBytes.data.toList)
+  let windowBytes ← readChunks reader.index reader.index.get "focusTerms" owner
+  let (windows, windowTail) ← IO.ofExcept (focusTermCodec.decode windowBytes.data.toList)
+  unless ownerTail.isEmpty && windowTail.isEmpty && !windows.isEmpty do return none
+  let project := fun terms => hashDistinct (terms.filterMap (fun id => query[id]?))
+  return some ⟨project ownerTerms,windows.map project⟩
+
+/-- One pinned dictionary lookup per query term and project. The projected
+rows contain only query terms, so document frequencies can still be counted
+over the current admitted Work neighborhood. -/
+def focusTermsFor (source : Snapshot) (question : String) (owners : Array (Nat × Nat)) :
+    IO (Std.HashMap Nat FocusTerms) := do
+  if owners.isEmpty then return {}
+  let some reader ← open? source | return {}
+  let query ← reader.queryTerms question
+  let mut found := {}
+  for (id,owner) in owners do
+    if let some terms ← try reader.focusTerms? query owner catch _ => pure none then
+      found := found.insert id terms
+  return found
+
 def ready (source : Snapshot) (storage : DB.Sidecar.Storage := .user) : IO Bool := do
   if (← getNat source.get "candidates") == 0 then return true
   pure (← openFor? source storage).isSome
@@ -154,11 +202,24 @@ def add (writer : DB.PageMap.Writer) (source : Snapshot) (document : SearchDocum
     let reader ← NodeReader.new source
     let owner ← reader.outcome (← reader.locateOutcome document.owner)
     let intern : Intern := ⟨writer, ← IO.mkRef {}⟩
-    let mut result : Array Nat := #[]
-    for (unit, index) in (tokens (searchText owner)).zipIdx do
-      result := result.push (← intern.term unit)
-      if index % 256 == 255 then writer.flush
-    pure result.toList
+    let remembered ← IO.mkRef ({} : Std.HashMap String Nat)
+    let termId := fun unit => do
+      let known ← remembered.get
+      if let some id := known[unit]? then return id
+      let id ← intern.term unit
+      remembered.set (known.insert unit id)
+      if known.size % 256 == 255 then writer.flush
+      return id
+    let text := searchText owner
+    let windows := SearchRank.windows text
+    unless windows.map windowKey == document.windows do
+      throw (IO.userError "lexical focus windows differ from their original positions")
+    let workChars := ((text? owner.work).getD "").length
+    let terms ← (tokens text).mapM termId
+    let focus ← windows.zipIdx.mapM fun (window, index) =>
+      (SearchRank.terms (Plugin.evidenceWindowText workChars index window)).mapM termId
+    putChunks writer "focusTerms" document.owner (focusTermCodec.encode focus).toByteArray
+    pure terms
   for (term, index) in terms.zipIdx do
     putNat writer (key "frequency" term) ((← getNat writer.get (key "frequency" term)) + 1)
     putNat writer (key (key "posting" term) ordinal) document.owner

@@ -56,7 +56,8 @@ theorem rankRows_map (query : String) (rows : List α) (project : α → β)
     (contains : β → String → Bool) (frequency : String → Nat) (anchors : Bool) :
     rankRows query (rows.map project) contains frequency anchors =
       rankRows query rows (fun row term => contains (project row) term) frequency anchors := by
-  simp only [rankRows, RetrievalResearch.rankRows, List.length_map, List.zipIdx_map, List.filterMap_map]
+  simp only [rankRows, RetrievalResearch.rankRows, RetrievalResearch.rankRowsForTerms,
+    List.length_map, List.zipIdx_map, List.filterMap_map]
   rfl
 
 /-- The oracle preserves query-term order, floating-point operations and the
@@ -138,6 +139,33 @@ def lexical (query : String) (candidates : List String) (anchors := false) : Lis
 theorem lexical_exact (query : String) (candidates : List String) (anchors : Bool) :
     lexical query candidates anchors = referenceLexical query candidates anchors :=
   Corpus.rank_exact _ query anchors
+
+def lexicalTerms (query : String) (documents : List (List String)) (anchors := false) : List Nat :=
+  let frequencies := Frequency.full documents
+  rankDocuments query documents (fun term => frequencies.getD term 0) anchors
+
+theorem lexical_terms_original (query : String) (candidates : List String) (anchors : Bool) :
+    lexicalTerms query (candidates.map terms) anchors = lexical query candidates anchors := by
+  rw [lexical_exact]
+  have equal : (fun term => (Frequency.full (candidates.map terms)).getD term 0) =
+      fun term => ((candidates.map terms).filter (·.contains term)).length := by
+    funext term
+    rw [Frequency.full_exact, document_count_exact]
+  simp only [lexicalTerms, referenceLexical, equal]
+
+theorem lexical_terms_projected (query : String) (documents : List (List String)) (anchors : Bool) :
+    lexicalTerms query (documents.map (·.filter (rawTerms query).contains)) anchors =
+      lexicalTerms query documents anchors := by
+  simp only [lexicalTerms, rankDocuments, rankRows_map]
+  apply RetrievalResearch.rank_rows_query_terms
+  · intro row term requested
+    simp [rawTerms, requested]
+  · intro term requested
+    simp only [Frequency.full_exact, Frequency.count, List.map_map]
+    congr 1
+    congr 1
+    funext row
+    exact List.count_filter (by simpa [rawTerms] using requested)
 
 def fused (rankings : List (List Nat)) : List Nat :=
   let ids := rankings.flatten.eraseDups

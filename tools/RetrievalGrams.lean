@@ -99,19 +99,81 @@ def tokens (text : String) : List String :=
   let parsed := terms text
   parsed.primary.map ("P" ++ ·) ++ parsed.auxiliary.map ("A" ++ ·)
 
-def rankRows (query : String) (rows : List α) (contains : α → String → Bool)
-    (frequency : String → Nat) (anchors : Bool) (population : Nat := rows.length) : List Nat :=
-  let wanted := (tokens query).filter fun term => !anchors || anchor term
+def addTerm (primary : Bool) (frequency population : Nat)
+    (scores : Float × Float) : Float × Float :=
+  let value := log1p (population.toFloat / frequency.toFloat)
+  if primary then (scores.1 + value, scores.2)
+  else (scores.1, scores.2 + value)
+
+def rankRowsForTerms (wanted : List String) (rows : List α) (contains : α → String → Bool)
+    (frequency : String → Nat) (population : Nat) : List Nat :=
   let scored := rows.zipIdx.filterMap fun (row, index) =>
-    let scores := wanted.foldl (fun (scores : Float × Float) term =>
-      if contains row term then
-        let value := log1p (population.toFloat / (frequency term).toFloat)
-        if term.startsWith "P" then (scores.1 + value, scores.2)
-        else (scores.1, scores.2 + value)
+    let scores := wanted.foldl (fun scores term =>
+      if contains row term then addTerm (term.startsWith "P") (frequency term) population scores
       else scores) (0.0, 0.0)
     if scores.1 > 0 || scores.2 > 0 then some (scores.1, scores.2, index) else none
   ((scored.mergeSort fun a b => a.1 > b.1 ||
     (a.1 == b.1 && (a.2.1 > b.2.1 || (a.2.1 == b.2.1 && a.2.2 ≤ b.2.2)))).map (·.2.2))
+
+def rankRows (query : String) (rows : List α) (contains : α → String → Bool)
+    (frequency : String → Nat) (anchors : Bool) (population : Nat := rows.length) : List Nat :=
+  rankRowsForTerms ((tokens query).filter fun term => !anchors || anchor term)
+    rows contains frequency population
+
+private theorem foldl_agrees (wanted : List String) (left right : α → String → α)
+    (equal : ∀ term ∈ wanted, ∀ state, left state term = right state term) (state : α) :
+    wanted.foldl left state = wanted.foldl right state := by
+  induction wanted generalizing state with
+  | nil => rfl
+  | cons term rest ih =>
+    simp only [List.foldl_cons]
+    rw [equal term (List.mem_cons_self ..)]
+    exact ih (fun item present => equal item (List.mem_cons_of_mem _ present)) _
+
+theorem score_terms_agree (wanted : List String) (left right : String → Bool)
+    (leftFrequency rightFrequency : String → Nat) (population : Nat)
+    (hits : ∀ term ∈ wanted, left term = right term)
+    (frequency : ∀ term ∈ wanted, leftFrequency term = rightFrequency term)
+    (scores : Float × Float) :
+    wanted.foldl (fun acc term =>
+      if left term then addTerm (term.startsWith "P") (leftFrequency term) population acc
+      else acc) scores =
+    wanted.foldl (fun acc term =>
+      if right term then addTerm (term.startsWith "P") (rightFrequency term) population acc
+      else acc) scores := by
+  apply foldl_agrees
+  intro term present state
+  simp only [hits term present, frequency term present]
+
+theorem rank_rows_for_terms_agree (wanted : List String) (rows : List α)
+    (left right : α → String → Bool) (leftFrequency rightFrequency : String → Nat)
+    (population : Nat)
+    (hits : ∀ row term, term ∈ wanted → left row term = right row term)
+    (frequency : ∀ term ∈ wanted, leftFrequency term = rightFrequency term) :
+    rankRowsForTerms wanted rows left leftFrequency population =
+      rankRowsForTerms wanted rows right rightFrequency population := by
+  have same (row : α) :
+      wanted.foldl (fun acc term =>
+        if left row term then addTerm (term.startsWith "P") (leftFrequency term) population acc
+        else acc) (0.0, 0.0) =
+      wanted.foldl (fun acc term =>
+        if right row term then addTerm (term.startsWith "P") (rightFrequency term) population acc
+        else acc) (0.0, 0.0) :=
+    score_terms_agree _ _ _ _ _ _ (hits row) frequency _
+  simp only [rankRowsForTerms, same]
+
+/-- The original term order, Float accumulation and ordinal tie-break all
+survive replacing a document by its projection onto the query terms. -/
+theorem rank_rows_query_terms (query : String) (rows : List α)
+    (left right : α → String → Bool) (leftFrequency rightFrequency : String → Nat)
+    (anchors : Bool) (population : Nat)
+    (hits : ∀ row term, term ∈ tokens query → left row term = right row term)
+    (frequency : ∀ term ∈ tokens query, leftFrequency term = rightFrequency term) :
+    rankRows query rows left leftFrequency anchors population =
+      rankRows query rows right rightFrequency anchors population :=
+  rank_rows_for_terms_agree _ _ _ _ _ _ _
+    (fun row term present => hits row term (List.mem_filter.mp present).1)
+    (fun term present => frequency term (List.mem_filter.mp present).1)
 
 /-- Primary matches dominate; single-character evidence only breaks a tie.
 For a single-character question the primary score is zero for every row.
