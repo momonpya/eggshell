@@ -1,0 +1,478 @@
+{
+  "parentCommit": "4caecf0e",
+  "candidateCommit": "b647f123",
+  "runtimeSha256": "909a9b2a0ce7f212b6621ddd2ee6681209b972106c1150f12cb63c293c365bf0",
+  "adopted": false,
+  "publicSource": "https://github.com/zephyrproject-rtos/zephyr/issues/116029",
+  "protocol": {
+    "variant": "EGGSHELL_STUDY_REFILL_NOMINATIONS",
+    "control": "0",
+    "candidate": "1",
+    "samePinnedPublication": true,
+    "sameExecutableAndQuestions": true,
+    "sourceHeadAndPagesUnchanged": true,
+    "sourceObservations": 38,
+    "revision": 40,
+    "sourceRoot": "80cb86f61b332297a996f4f645f60ca11cb61997ef87677864ededcfa34dfa62",
+    "promptSha256s": [
+      "d38f7b20fc65e45f8cd5d3bcb3ffc077a9f9cac2d69428e0e1733ac3a44726e1",
+      "504684cd7142ca64b8557cbe028c19a3d5d96b89b99f8eb7a3c5a12370ab81de",
+      "fa41702fed58c0d9e567fdde19e53f32d35785a78ab43bc2e136319c16e19cba"
+    ],
+    "actualHookRunsInFinalPair": 6,
+    "actualHookBodiesMatchedFirstReplay": true,
+    "answerModelCalls": 0
+  },
+  "pairedFullRequests": {
+    "control": {
+      "required": 9,
+      "delivered": 3,
+      "bytes": 306433,
+      "maxMs": 2132,
+      "allSemanticCompleted": true,
+      "cases": [
+        {
+          "bodySha256": "f12fbead20b591e07cea84901a42f799e3cab03576970f897ab703f70eb8f0af",
+          "bytes": 101495,
+          "delivered": [
+            "config-error",
+            "sdk",
+            "introduced-by"
+          ],
+          "elapsedMs": 2132,
+          "missing": [],
+          "semantic": "completed"
+        },
+        {
+          "bodySha256": "16635202f68cd1a9f5a7b20fc60fc4acde1ecf16e6f509d23475321ca685c623",
+          "bytes": 103930,
+          "delivered": [],
+          "elapsedMs": 572,
+          "missing": [
+            "later-failure",
+            "files",
+            "twister-toolchains"
+          ],
+          "semantic": "completed"
+        },
+        {
+          "bodySha256": "b7e1d36d5696a28a6b1cbd4464b56949b05055cd2652899de9c837cf6cf9b766",
+          "bytes": 101008,
+          "delivered": [],
+          "elapsedMs": 728,
+          "missing": [
+            "errors",
+            "platforms",
+            "limitation"
+          ],
+          "semantic": "completed"
+        }
+      ]
+    },
+    "candidate": {
+      "required": 9,
+      "delivered": 6,
+      "bytes": 337419,
+      "maxMs": 1866,
+      "allSemanticCompleted": true,
+      "cases": [
+        {
+          "bodySha256": "8b9dc2cb3e33d473dabb8091e98343df47c189d86f6cdad708b4301ec2042af9",
+          "bytes": 114484,
+          "delivered": [
+            "config-error",
+            "sdk",
+            "introduced-by"
+          ],
+          "elapsedMs": 1866,
+          "missing": [],
+          "semantic": "completed"
+        },
+        {
+          "bodySha256": "b264abc7dcc8409092244f5648fb234e52ad0c4b86652623adec439066792389",
+          "bytes": 111521,
+          "delivered": [],
+          "elapsedMs": 587,
+          "missing": [
+            "later-failure",
+            "files",
+            "twister-toolchains"
+          ],
+          "semantic": "completed"
+        },
+        {
+          "bodySha256": "fd069b49b3e049c205f65a14876c25835090c490508253523d718417078138cb",
+          "bytes": 111414,
+          "delivered": [
+            "errors",
+            "platforms",
+            "limitation"
+          ],
+          "elapsedMs": 755,
+          "missing": [],
+          "semantic": "completed"
+        }
+      ]
+    },
+    "wireBytesAdded": 30986
+  },
+  "repricingOnly": {
+    "required": 9,
+    "delivered": 3,
+    "bytes": 314991,
+    "maxMs": 1807,
+    "allSemanticCompleted": true,
+    "cases": [
+      {
+        "bodySha256": "c2824ffeb66c6036a1a7671f3fbbeed11d533032a2463132a7e0da21bab557de",
+        "bytes": 106334,
+        "delivered": [
+          "config-error",
+          "sdk",
+          "introduced-by"
+        ],
+        "elapsedMs": 1807,
+        "missing": [],
+        "semantic": "completed"
+      },
+      {
+        "bodySha256": "16635202f68cd1a9f5a7b20fc60fc4acde1ecf16e6f509d23475321ca685c623",
+        "bytes": 103930,
+        "delivered": [],
+        "elapsedMs": 574,
+        "missing": [
+          "later-failure",
+          "files",
+          "twister-toolchains"
+        ],
+        "semantic": "completed"
+      },
+      {
+        "bodySha256": "dfee70ad62f4bcf65771130d0d405f545513d880f7162885adc8f8f3df43ecf1",
+        "bytes": 104727,
+        "delivered": [],
+        "elapsedMs": 745,
+        "missing": [
+          "errors",
+          "platforms",
+          "limitation"
+        ],
+        "semantic": "completed"
+      }
+    ]
+  },
+  "diagnosedFit": [
+    {
+      "profile": "0",
+      "topic": 3,
+      "fixed": [
+        14509,
+        14511
+      ],
+      "wired": [
+        104128,
+        104140
+      ],
+      "planned": 119968,
+      "targets": [
+        {
+          "name": "errors",
+          "family": [
+            4
+          ],
+          "choices": [
+            {
+              "index": 35,
+              "chosen": false,
+              "bytes": 1675,
+              "marginalBytes": 1675,
+              "credited": 1,
+              "marginalCues": 1
+            }
+          ]
+        },
+        {
+          "name": "platforms",
+          "family": [
+            4
+          ],
+          "choices": [
+            {
+              "index": 35,
+              "chosen": false,
+              "bytes": 1675,
+              "marginalBytes": 1675,
+              "credited": 1,
+              "marginalCues": 1
+            }
+          ]
+        },
+        {
+          "name": "limitation",
+          "family": [
+            4
+          ],
+          "choices": [
+            {
+              "index": 35,
+              "chosen": false,
+              "bytes": 1675,
+              "marginalBytes": 1675,
+              "credited": 1,
+              "marginalCues": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "profile": "1",
+      "topic": 3,
+      "fixed": [
+        8706,
+        8708
+      ],
+      "wired": [
+        108429,
+        108441
+      ],
+      "planned": 119902,
+      "targets": [
+        {
+          "name": "errors",
+          "family": [
+            4
+          ],
+          "choices": [
+            {
+              "index": 35,
+              "chosen": false,
+              "bytes": 1675,
+              "marginalBytes": 1675,
+              "credited": 1,
+              "marginalCues": 1
+            }
+          ]
+        },
+        {
+          "name": "platforms",
+          "family": [
+            4
+          ],
+          "choices": [
+            {
+              "index": 35,
+              "chosen": false,
+              "bytes": 1675,
+              "marginalBytes": 1675,
+              "credited": 1,
+              "marginalCues": 1
+            }
+          ]
+        },
+        {
+          "name": "limitation",
+          "family": [
+            4
+          ],
+          "choices": [
+            {
+              "index": 35,
+              "chosen": false,
+              "bytes": 1675,
+              "marginalBytes": 1675,
+              "credited": 1,
+              "marginalCues": 1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "admittedOriginalsAppended": [
+    {
+      "topic": 1,
+      "renderedCost": [
+        118141,
+        118155
+      ],
+      "refilled": [
+        13,
+        14,
+        37,
+        101
+      ]
+    },
+    {
+      "topic": 2,
+      "renderedCost": [
+        115143,
+        115227
+      ],
+      "refilled": [
+        63,
+        106
+      ]
+    },
+    {
+      "topic": 3,
+      "renderedCost": [
+        114860,
+        114880
+      ],
+      "refilled": [
+        13,
+        14,
+        35
+      ]
+    }
+  ],
+  "remainingSearchGap": {
+    "fullRequestRanks": [
+      {
+        "topic": 2,
+        "scoredOwners": 40,
+        "nominated": 8,
+        "relevant": [
+          {
+            "id": "comment-5278390692",
+            "node": 50,
+            "rank": 19,
+            "nominated": false
+          },
+          {
+            "id": "comment-5276958835",
+            "node": 32,
+            "rank": 23,
+            "nominated": false
+          }
+        ]
+      },
+      {
+        "topic": 3,
+        "scoredOwners": 40,
+        "nominated": 8,
+        "relevant": [
+          {
+            "id": "comment-5314420740",
+            "node": 62,
+            "rank": 5,
+            "nominated": true
+          }
+        ]
+      }
+    ],
+    "literalQuestionSplitRanks": [
+      {
+        "part": 1,
+        "error": null,
+        "owners": [
+          {
+            "id": "comment-5278390692",
+            "fullRank": 19,
+            "partialRank": 3,
+            "nominated": true
+          },
+          {
+            "id": "comment-5276958835",
+            "fullRank": 23,
+            "partialRank": 30,
+            "nominated": false
+          }
+        ]
+      },
+      {
+        "part": 2,
+        "error": null,
+        "owners": [
+          {
+            "id": "comment-5278390692",
+            "fullRank": 19,
+            "partialRank": 25,
+            "nominated": false
+          },
+          {
+            "id": "comment-5276958835",
+            "fullRank": 23,
+            "partialRank": 6,
+            "nominated": true
+          }
+        ]
+      }
+    ],
+    "splitQuestionActualHooks": {
+      "control": {
+        "required": 3,
+        "delivered": 1,
+        "bytes": 202922,
+        "maxMs": 2188,
+        "allSemanticCompleted": true,
+        "cases": [
+          {
+            "bodySha256": "a92143b946e9038955ebe0e577224c0d37b901ff3fcb6abdb5aeb3d83ea0aaf4",
+            "bytes": 100305,
+            "delivered": [],
+            "elapsedMs": 2188,
+            "missing": [
+              "later-failure",
+              "files"
+            ],
+            "semantic": "completed"
+          },
+          {
+            "bodySha256": "35facdc1f3964164392104c4a9d100d11ef3d187d44ad71a35b1bf2e6ef7d47b",
+            "bytes": 102617,
+            "delivered": [
+              "twister-toolchains"
+            ],
+            "elapsedMs": 850,
+            "missing": [],
+            "semantic": "completed"
+          }
+        ]
+      },
+      "candidate": {
+        "required": 3,
+        "delivered": 3,
+        "bytes": 224313,
+        "maxMs": 2246,
+        "allSemanticCompleted": true,
+        "cases": [
+          {
+            "bodySha256": "05dc5a5be23003d1bca477bbedd8c141f35cbde1d2939d4d21c8b678239bdd43",
+            "bytes": 114202,
+            "delivered": [
+              "later-failure",
+              "files"
+            ],
+            "elapsedMs": 2246,
+            "missing": [],
+            "semantic": "completed"
+          },
+          {
+            "bodySha256": "2fc34757f820a67e4ec8dfe92bd75ff9637746578521c5d7a9ae54eeeab3b06e",
+            "bytes": 110111,
+            "delivered": [
+              "twister-toolchains"
+            ],
+            "elapsedMs": 839,
+            "missing": [],
+            "semantic": "completed"
+          }
+        ]
+      }
+    },
+    "note": "Each clause was sent in a separate fresh chat. Neither the direct rank probe nor these separate deliveries establishes a single combined response."
+  },
+  "checks": {
+    "nativeMcpDeliveryTests": true,
+    "realCharAndUtf8CeilingsChecked": true,
+    "offeredOriginalMustBeAdvisory": true,
+    "contractAudit": true
+  },
+  "limits": [
+    "The refill adds bytes in all three full-question cases. In cases one and two it adds no prospectively frozen original.",
+    "Topic two still fails when asked as a single request. The separate clause diagnostic changes the request.",
+    "No answer-model/token, answer-quality or sustained team experiment was performed."
+  ]
+}
