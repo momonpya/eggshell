@@ -39,10 +39,20 @@ def reset (files : Plugin.SessionFiles) : IO Unit := do
 def uncertain (files : Plugin.SessionFiles) (state : Plugin.ThreadState) : IO Bool := do
   return !state.offers.isEmpty || (← (confidencePath files).pathExists)
 
+def observationSource (write : Option String) (path : String) : IO (Option DB.PageMap.Snapshot) :=
+  if write = some path then some <$> Persistence.openWritableSnapshot (.mk path)
+  else DB.PageMap.open? (.mk path)
+
+theorem read_only_observation_source (write : Option String) (path : String)
+    (readOnly : write ≠ some path) :
+    observationSource write path = DB.PageMap.open? (.mk path) := by
+  simp [observationSource, readOnly]
+
 def observe (pending : Plugin.PendingTurn) (make : DB.PageMap.Snapshot → IO Journal.Entry) : IO Unit := do
   for path in (pending.write.toList ++ pending.read).eraseDups do
     try
-      let some source ← DB.PageMap.open? (.mk path) | continue
+      -- The first PreToolUse can precede publication of any tool output.
+      let some source ← observationSource pending.write path | continue
       let _ ← Journal.append source (← make source)
       Journal.register source (pending.write == some path)
     catch error =>

@@ -15,11 +15,13 @@ private def event (worker index : Nat) : Entry :=
       "{\"command\":\"printf symbol\"}" "{\"output\":\"symbol\"}" none, none⟩
 
 private def worker (root : System.FilePath) (number : Nat) : IO Unit := do
-  let source ← DB.PageMap.pin (root / "source.egg")
   let deadline := (← IO.monoMsNow)+10000
   while !(← (root / "start").pathExists) do
     check ((← IO.monoMsNow) < deadline) "parallel fixture barrier expired"
     IO.sleep 1
+  let path := (root / "source.egg").toString
+  let some source ← Live.observationSource (some path) path |
+    throw (IO.userError "writable observation did not open its source")
   for index in [:events] do
     let first := event number index
     check (← Journal.append source first) "new concurrent event was not inserted"
@@ -32,9 +34,16 @@ private def scenario (root : System.FilePath) (existing : Bool) : IO Unit := do
   check ((← IO.getEnv "EGGSHELL_DATA_ROOT") == some (root / "private").toString)
     "isolated fixture private root required"
   IO.FS.createDirAll root
-  let source ← DB.PageMap.create (root / "source.egg") "concurrent-event-source"
-  let _ ← DB.Sidecar.prepare (DB.Sidecar.Owner.ofSnapshot source) .user
-  if existing then let _ ← Journal.prepare source; pure ()
+  let path := root / "source.egg"
+  let oldHead ← if existing then do
+    let source ← DB.PageMap.create path "concurrent-event-source"
+    let _ ← Journal.prepare source
+    pure (some source.head)
+  else pure none
+  let absent := root / "read-only.egg"
+  let readOnly ← Live.observationSource (some path.toString) absent.toString
+  check (readOnly.isNone && !(← absent.pathExists) && !(← (Persistence.lockPath absent).pathExists))
+    "an absent read-only database or writer guard was created"
   let executable ← IO.appPath
   let children ← IO.mkRef (#[] : Array (IO.Process.Child {stdin := .null,stdout := .piped,stderr := .piped}))
   try
@@ -51,6 +60,7 @@ private def scenario (root : System.FilePath) (existing : Bool) : IO Unit := do
       let error ← child.stderr.readToEnd
       if code != 0 then failures := failures.push s!"exit {code}: {error}"
     check failures.isEmpty ("concurrent journal lost native events: " ++ "; ".intercalate failures.toList)
+    let source ← DB.PageMap.pin path
     let some journal ← Journal.open? source | throw (IO.userError "parallel journal missing")
     let all ← turnEntries journal ⟨"parallel","turn"⟩
     check (all.size == workers*events) "parallel event count or turn postings lost data"
@@ -69,9 +79,11 @@ private def scenario (root : System.FilePath) (existing : Bool) : IO Unit := do
     try let _ ← Journal.append source conflicting; pure ()
     catch _ => rejected := true
     check rejected "conflicting native output replaced the first event"
-    check ((← DB.PageMap.pin source.directory).head == source.head) "private journaling changed source authority"
+    check (oldHead.all (· == source.head) && (← DB.PageMap.pin path).head == source.head)
+      "private journaling changed source authority"
     IO.println ((Json.mkObj [("workers",toJson workers),("events",toJson all.size),
       ("identicalRetries",toJson (workers*events)),("backgroundCheckpoints",toJson (workers*events)),
+      ("createdConcurrently",toJson (!existing)),("missingReadOnlyUnchanged",toJson true),
       ("firstObservationPreserved",toJson true),("conflictingOutputRejected",toJson rejected),
       ("sourceUnchanged",toJson true),("answeringModelCalls",toJson (0 : Nat))]).compress)
   finally

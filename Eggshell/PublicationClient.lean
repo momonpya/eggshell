@@ -96,9 +96,7 @@ def preparationCommand (pending : PendingTurn) : IO (List String) := do
 
 def run (pending : PendingTurn) (target : System.FilePath) (checkpoint : Bool) : IO NativePublication.Published := do
   let target ← PageMap.absolute target
-  let source ← match ← PageMap.open? target with
-    | some source => pure source
-    | none => Persistence.withLock target (Persistence.ensureSnapshot target)
+  let source ← Persistence.openWritableSnapshot target
   let request ← NativePublication.prepare pending target checkpoint
   -- Register trusted local configuration before handing the durable commit to
   -- the publisher, so recovery does not depend on the writer getting its ACK.

@@ -113,6 +113,14 @@ def withLockUntil (path : System.FilePath) (deadline : Nat) (action : IO α) : I
 def withLock (path : System.FilePath) (action : IO α) : IO α :=
   withLockWithin path 1000 action
 
+/-- Pin an existing database directly. Recheck a missing database under the
+bootstrap guard before publishing its first head. -/
+def openWritableSnapshot (path : System.FilePath) : IO Store.Snapshot := do
+  let path ← DB.PageMap.absolute path
+  match ← DB.PageMap.open? path with
+  | some snapshot => pure snapshot
+  | none => withLock path (ensureSnapshot path)
+
 def create (path : System.FilePath) : IO Graph :=
   withLock path do
     if (← FileSystem.symlinkMetadata? path).isSome then
