@@ -27,6 +27,56 @@ theorem Lineage.revision_le (chain : Lineage first last) : first.revision ≤ la
     simp only [linked, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at link
     omega
 
+theorem Lineage.trans (earlier : Lineage first middle) (later : Lineage middle last) :
+    Lineage first last := by
+  induction later with
+  | same => exact earlier
+  | step _ link ih => exact .step ih link
+
+private structure Ancestor (target : PageMap.Head) where
+  head : PageMap.Head
+  lineage : Lineage head target
+
+/-- All historical requests in one replay share the verified prefix of the
+same publication chain. The reader owns its cache and cannot admit a head
+from a different source or one that merely has the requested revision. -/
+structure Ancestry (source : PageMap.Snapshot) where
+  private mk ::
+  private oldest : IO.Ref (Ancestor source.head)
+  private seen : IO.Ref (Std.HashMap Nat (Ancestor source.head))
+
+@[no_expose] def Ancestry.new (source : PageMap.Snapshot) : IO (Ancestry source) := do
+  let latest : Ancestor source.head := ⟨source.head, .same _⟩
+  return ⟨← IO.mkRef latest, ← IO.mkRef (({} : Std.HashMap Nat (Ancestor source.head)).insert
+    source.head.revision latest)⟩
+
+def Ancestry.allowance : Nat := 4096
+
+private def Ancestry.find? (chain : Ancestry source) (basis : PageMap.Head) :
+    IO (Option (PLift (Lineage basis source.head))) := do
+  unless basis.identity == source.head.identity && basis.authority == source.head.authority &&
+      basis.revision ≤ source.head.revision && source.head.revision-basis.revision ≤ allowance do return none
+  if let some saved := (← chain.seen.get)[basis.revision]? then
+    if exact : saved.head = basis then return some ⟨exact ▸ saved.lineage⟩
+    else return none
+  let mut current ← chain.oldest.get
+  while basis.revision < current.head.revision do
+    let some pinned ← PageMap.HistoryReader.make? source current.head | return none
+    let publication ← readPublication pinned.snapshot current.head.revision
+    let parent := publication.parent
+    if step : linked parent current.head = true then
+      current := ⟨parent, (Lineage.step (.same parent) step).trans current.lineage⟩
+    else return none
+    chain.oldest.set current
+    chain.seen.modify (·.insert parent.revision current)
+  if exact : current.head = basis then return some ⟨exact ▸ current.lineage⟩
+  return none
+
+@[no_expose] def Ancestry.at? (chain : Ancestry source) (basis : PageMap.Head) :
+    IO (Option (PageMap.HistoryReader source basis)) := do
+  let some _ ← chain.find? basis | return none
+  PageMap.HistoryReader.make? source basis
+
 structure Delta (first last : PageMap.Head) where
   owners : List Nat
   records : Nat

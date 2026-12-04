@@ -207,6 +207,22 @@ private def scenario (root : System.FilePath) : IO Unit := do
   let _ ← publish derived "live" "turn" (tool "future-publication" "printf NEEDED_SYMBOL" "done")
   let pinned ← replay derived #[a, outA, futureStart, futureFinish] ((← IO.monoMsNow)+3000)
   check (pinned.consumed.isEmpty) "later head with the same DB identity bypassed pinned owner membership"
+  let latest ← DB.PageMap.pin derived.directory
+  let history ← SourceDelta.Ancestry.new latest
+  let some old ← Journal.originalAt? latest originalHead (some history) |
+    throw (IO.userError "batch replay lost its historical source cut")
+  let some intermediate ← Journal.originalAt? latest derived.head (some history) |
+    throw (IO.userError "batch replay lost an already verified intermediate cut")
+  check (old.head == originalHead && intermediate.head == derived.head)
+    "historical replay substituted a different publication"
+  let reads ← latest.reads.get
+  check ((← Journal.originalAt? latest originalHead (some history)).isSome)
+    "repeated lookup lost its original publication"
+  let forged := {originalHead with bytes := originalHead.bytes+1}
+  check ((← Journal.originalAt? latest forged (some history)).isNone &&
+    (← Journal.originalAt? latest archive.head (some history)).isNone)
+    "an unverified source cut acquired historical authority"
+  check ((← latest.reads.get) == reads) "verified historical cuts were read from disk again"
   IO.println s!"native journal checks passed: missing={missing.size} partial={gaps.size} consumption={consumed.consumed}; immutable retries, deferred publication, exact JSON coordinates, ACK knowledge, uncertainty, repeat and temporal isolation"
 
 def main (args : List String) : IO Unit := do

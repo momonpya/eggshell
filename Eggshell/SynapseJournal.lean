@@ -240,11 +240,18 @@ def knowledge (source : PageMap.Snapshot) (known : List String) (uncertain : Boo
     return (← PageMap.open? (.mk path)).map (·.head)
   return ⟨source.head, indexed, known, uncertain, archive, archived⟩
 
-def originalAt? (source : PageMap.Snapshot) (head : PageMap.Head) : IO (Option PageMap.Snapshot) := do
-  if (← Build.changes source head).isNone then return none
-  return some {source with head}
+def originalAt? (source : PageMap.Snapshot) (head : PageMap.Head)
+    (history : Option (SourceDelta.Ancestry source) := none) : IO (Option PageMap.Snapshot) := do
+  if source.head.revision-head.revision > SourceDelta.Ancestry.allowance then
+    if (← Build.changes source head).isNone then return none
+    return (← PageMap.HistoryReader.make? source head).map (·.snapshot)
+  let history ← match history with
+    | some previous => pure previous
+    | none => SourceDelta.Ancestry.new source
+  return (← history.at? head).map (·.snapshot)
 
-def indexAt? (source : PageMap.Snapshot) (known : Knowledge) : IO (Option Index.Reader) := do
+def indexAt? (source : PageMap.Snapshot) (known : Knowledge)
+    (history : Option (SourceDelta.Ancestry source) := none) : IO (Option Index.Reader) := do
   let some saved := known.indexed | return none
   let some current ← PageMap.open? (← Index.directory source saved.storage .shared) | return none
   unless current.head.identity == saved.head.identity && current.head.authority == saved.head.authority &&
@@ -253,14 +260,15 @@ def indexAt? (source : PageMap.Snapshot) (known : Knowledge) : IO (Option Index.
   let some manifest ← Index.manifest? index | return none
   unless manifest.implementation == saved.producer && saved.producer == Index.implementation &&
       manifest.scope == .shared && manifest.source.identity == source.head.identity do return none
-  let some original ← originalAt? source known.source | return none
+  let some original ← originalAt? source known.source history | return none
   unless ← Index.sameSources original manifest.source do return none
   return some ⟨index, manifest⟩
 
 /-- Neither locating prior reads nor rehydrating receipt output can make
 uncertain or unpinned knowledge suitable for a usage event. -/
-def usageIndex? (source : PageMap.Snapshot) (known : Knowledge) : IO (Option Index.Reader) :=
-  if known.canCheckUsage then indexAt? source known else pure none
+def usageIndex? (source : PageMap.Snapshot) (known : Knowledge)
+    (history : Option (SourceDelta.Ancestry source) := none) : IO (Option Index.Reader) :=
+  if known.canCheckUsage then indexAt? source known history else pure none
 
 theorem usage_index_ineligible (source : PageMap.Snapshot) (known : Knowledge)
     (ineligible : known.canCheckUsage = false) :
@@ -307,10 +315,11 @@ theorem OwnerAcknowledgement.prepare_exact (keys : List String) (doc : Document)
       acknowledged keys doc row := by
   cases source : doc.source <;> simp [acknowledged, source]
 
-def presentation (source : PageMap.Snapshot) (known : Knowledge) : IO Presentation := do
+def presentation (source : PageMap.Snapshot) (known : Knowledge)
+    (history : Option (SourceDelta.Ancestry source) := none) : IO Presentation := do
   let owners := ownerKeys known.acknowledged
   if owners.isEmpty then return {}
-  let some original ← originalAt? source known.source | return {}
+  let some original ← originalAt? source known.source history | return {}
   let archive ← known.archive.bindM fun path => do
     let some head := known.archived | return none
     let some current ← PageMap.open? (.mk path) | return none
@@ -354,7 +363,7 @@ def nativeCandidates (facts : Array Fact) : Array (Consumption × Range) := Id.r
   return candidates
 
 def nativeFeedback (source : PageMap.Snapshot) (starts : Starts) (facts : Array Fact)
-    (graph : Graph) (deadline : Nat) : IO NativeFeedback := do
+    (graph : Graph) (deadline : Nat) (history : Option (SourceDelta.Ancestry source) := none) : IO NativeFeedback := do
   let candidates := nativeCandidates facts
   let mut witnesses : Std.HashMap WitnessAt (Std.HashSet (Occurrence × Option Range)) := {}
   for fact in facts do
@@ -373,7 +382,7 @@ def nativeFeedback (source : PageMap.Snapshot) (starts : Starts) (facts : Array 
   for (producer,uses) in groups do
     if (← IO.monoMsNow) ≥ deadline then throw (IO.userError "native usage deadline")
     let some (query,known,_) := starts[producer]? | result := {result with unknown := result.unknown+1}; continue
-    let some indexed ← usageIndex? source known |
+    let some indexed ← usageIndex? source known history |
       result := {result with unknown := result.unknown+1}; continue
     let subjects := uses.foldl (fun subjects (_,range) => subjects.insert range.subject) ({} : Std.HashSet Subject)
     let mut stored := #[]
@@ -383,7 +392,7 @@ def nativeFeedback (source : PageMap.Snapshot) (starts : Starts) (facts : Array 
       stored := stored ++ found.facts.filterMap (fun fact => match fact with
         | .read read => if read.occurrence != producer then some read.source else none
         | _ => none)
-    let shown ← presentation source known
+    let shown ← presentation source known history
     for (edge,requested) in uses do
       -- Without a pre-existing original there was no missed memory to label.
       unless covered requested stored do continue
@@ -435,7 +444,8 @@ def locateObserved (shared : Trace) (observed : Option (Trace × OutputLocations
 
 /-- All original body/row work happens in the background. A finish without
 an exact published native owner remains pending instead of inventing evidence. -/
-def replay (source : PageMap.Snapshot) (values : Array Entry) (deadline : Nat) : IO Replay := do
+def replay (source : PageMap.Snapshot) (values : Array Entry) (deadline : Nat)
+    (history : Option (SourceDelta.Ancestry source) := none) : IO Replay := do
   let mut result : Replay := {}
   let mut trace : Trace := {}
   let mut domain := ""
@@ -448,7 +458,7 @@ def replay (source : PageMap.Snapshot) (values : Array Entry) (deadline : Nat) :
     if domain != value.clock.domain then
       let projected ← IO.ofExcept (trace.locate locations)
       let privateTrace ← IO.ofExcept (locateObserved projected observed)
-      let feedback ← nativeFeedback source starts privateTrace.graph.snapshot usage deadline
+      let feedback ← nativeFeedback source starts privateTrace.graph.snapshot usage deadline history
       usage := feedback.graph
       result := {result with consumed := result.consumed ++ projected.graph.snapshot}
       result := {result with
@@ -524,7 +534,7 @@ def replay (source : PageMap.Snapshot) (values : Array Entry) (deadline : Nat) :
       let reads := located.filter (·.read.source.file?.isSome)
       if !reads.isEmpty then
         if let some (query, known, _) := starts[occurrence]? then
-          let some storedIndex ← usageIndex? source known |
+          let some storedIndex ← usageIndex? source known history |
             result := {result with unknown := result.unknown+1}; continue
           let mut stored := #[]
           let files := reads.foldl (fun files read => files.insert read.read.source.subject) ({} : Std.HashSet Subject)
@@ -534,18 +544,18 @@ def replay (source : PageMap.Snapshot) (values : Array Entry) (deadline : Nat) :
             stored := stored ++ found.facts.filterMap (fun fact => match fact with
               | .read read => if read.occurrence != occurrence then some read.source else none
               | _ => none)
-          let shown ← presentation source known
+          let shown ← presentation source known history
           let feedback : Feedback := ({graph := usage, delivered := shown} : Feedback).start occurrence
           let feedback ← IO.ofExcept (feedback.completedRead occurrence query (reads.map (·.read.source)) stored)
           usage := feedback.graph
     | .answer occurrence query text known =>
       if known.uncertain then result := {result with unknown := result.unknown+1}; continue
-      let shown ← presentation source known
+      let shown ← presentation source known history
       let feedback ← IO.ofExcept (({graph := usage, delivered := shown} : Feedback).answer occurrence query text)
       usage := feedback.graph
   let projected ← IO.ofExcept (trace.locate locations)
   let privateTrace ← IO.ofExcept (locateObserved projected observed)
-  let feedback ← nativeFeedback source starts privateTrace.graph.snapshot usage deadline
+  let feedback ← nativeFeedback source starts privateTrace.graph.snapshot usage deadline history
   return {result with
     consumed := result.consumed ++ projected.graph.snapshot, usage := feedback.graph.snapshot
     unknown := result.unknown+feedback.unknown,ambiguousNativeUses := result.ambiguousNativeUses+feedback.ambiguous}
@@ -629,6 +639,7 @@ def refresh (source : PageMap.Snapshot) (storage : Sidecar.Storage) (deadline : 
     unless row.1 == "turn:" ++ turn.name do throw (IO.userError "foreign event turn directory")
     return turns.push turn) #[]
   let mut result : Result := {}
+  let history ← SourceDelta.Ancestry.new source
   for turn in turns do
     let checkpoint : Checkpoint := ⟨source.head, reader.index.head.identity, ← getNat journal.get ("latest:" ++ turn.name), implementation⟩
     let turnKey := "processed:" ++ lane storage ++ ":" ++ turn.name
@@ -637,7 +648,7 @@ def refresh (source : PageMap.Snapshot) (storage : Sidecar.Storage) (deadline : 
     if result.turns ≥ limit || (← IO.monoMsNow) ≥ deadline then
       result := {result with complete := false}
       break
-    let replayed ← replay source (← turnEntries journal turn) deadline
+    let replayed ← replay source (← turnEntries journal turn) deadline (some history)
     if storage == .database then Provenance.requirePublished source replayed.origins
     publish source storage replayed deadline
     if replayed.pending == 0 then mark source turnKey checkpoint
