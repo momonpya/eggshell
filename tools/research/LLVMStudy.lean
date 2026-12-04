@@ -16,6 +16,41 @@ private def command (cmd : String) (args : Array String) (cwd : FilePath) : IO S
   check (r.exitCode == 0) s!"{cmd} failed: {r.stderr}"
   return r.stdout
 
+/-- Pin exported source trees as well as Git checkouts. Include directories
+so that a change visible to directory listings also invalidates the trial. -/
+private partial def sourceEntries (root : FilePath) (relative : String := "") :
+    IO (Array (String × Option String)) := do
+  let mut result := #[]
+  for entry in ← (root / relative).readDir do
+    let name := if relative.isEmpty then entry.fileName else relative ++ "/" ++ entry.fileName
+    check (entry.fileName != ".git") "export the source without repository metadata"
+    match (← entry.path.symlinkMetadata).type with
+    | .dir =>
+      result := result.push (name,none)
+      result := result ++ (← sourceEntries root name)
+    | .file => result := result.push (name,some (← ArtifactHash.hex entry.path))
+    | _ => throw (IO.userError "exported source must contain only regular files and directories")
+  return result.qsort (fun a b => a.1 < b.1)
+
+private def sealSource (root source : FilePath) : IO Unit := do
+  let stamp := root / "source-tree.json"
+  check (!((root.toString ++ "/").startsWith (source.toString ++ "/")))
+    "put the trial directory outside the source tree"
+  check (!(← stamp.pathExists)) "source already sealed"
+  IO.FS.writeFile stamp ((toJson (← sourceEntries source)).compress ++ "\n")
+
+private def sourceIdentity (root source : FilePath) : IO (Option String) := do
+  let stamp := root / "source-tree.json"
+  if ← stamp.pathExists then
+    let text ← IO.FS.readFile stamp
+    let expected ← IO.ofExcept (Json.parse text >>= fromJson? (α := Array (String × Option String)))
+    check ((← sourceEntries source) == expected) "exported source differs from the sealed tree"
+    return some (Sha256.hex text.toUTF8)
+  let gitHead ← command "git" #["rev-parse","HEAD"] source
+  check (gitHead.trimAscii.toString == llvm && (← command "git" #["status","--porcelain"] source).isEmpty)
+    "LLVM checkout differs from the clean pinned source"
+  return none
+
 private def install (root : FilePath) : IO Unit := do
   let prefixDir := root / "prefix"
   let layout := Install.Layout.at prefixDir
@@ -30,9 +65,6 @@ private def install (root : FilePath) : IO Unit := do
 
 private def settings (root source : FilePath) (output : String) : IO StudyTransport.Settings := do
   let some cli ← IO.getEnv "EGGSHELL_STUDY_CLI" | throw (IO.userError "set EGGSHELL_STUDY_CLI")
-  let gitHead ← command "git" #["rev-parse","HEAD"] source
-  check (gitHead.trimAscii.toString == llvm && (← command "git" #["status","--porcelain"] source).isEmpty)
-    "LLVM checkout differs from the clean pinned source"
   return {
     command := #[cli,"--strict-config","-c","features.remote_plugin=false","app-server","--listen","stdio://"]
     cwd := source.toString, output := (root / output).toString, timeoutMs := 900000
@@ -71,6 +103,7 @@ private def hooks (root : FilePath) (reply : Json) (trusted : Bool) : IO String 
   return config
 
 private def trust (root source : FilePath) : IO Unit := do
+  let _ ← sourceIdentity root source
   let inspect ← settings root source "discovery"
   StudyTransport.probe inspect
   let j ← IO.ofExcept (Json.parse (← IO.FS.readFile (root / "discovery/hooks.json")))
@@ -87,6 +120,7 @@ private structure Followup where
   runtimeSha256 : String
   head : DB.PageMap.Head
   bodySha256 : String
+  sourceTreeSha256 : Option String := none
   deriving FromJson, ToJson
 
 private def answerReport (root : FilePath) (scope : StudyAccounting.Scope) (state : StudyAccounting.State)
@@ -100,6 +134,8 @@ private def answerReport (root : FilePath) (scope : StudyAccounting.Scope) (stat
   StudyControlEvidence.report scope state runtime (root / "private")
 
 private def admit (root source : FilePath) (generate : Bool) (follow : Option Followup := none) : IO Unit := do
+  let identity ← sourceIdentity root source
+  check (identity == (follow.bind (·.sourceTreeSha256))) "trial names a different source tree"
   let setup ← settings root source (follow.map (·.output) |>.getD (if generate then "seed-run" else "admission"))
   let prompt ← IO.FS.readFile (root / "questions" / s!"{follow.map (·.topic) |>.getD 0}.txt")
   let db := root / "work.egg"
@@ -182,6 +218,8 @@ private def admit (root source : FilePath) (generate : Bool) (follow : Option Fo
           env := setup.environment.filter (fun v => v.1 != "CODEX_THREAD_ID") ++ #[("CODEX_THREAD_ID",some threadId)] }
         check (keep.exitCode == 0) s!"preserve trial publication: {keep.stderr}"
     discard <| StudyTransport.request client (.run .unsubscribe) (Json.mkObj [("threadId",toJson threadId)])
+  if identity.isSome then
+    check ((← sourceIdentity root source) == identity) "exported source changed during the trial"
 
 def main (args : List String) : IO Unit := do
   if let "inspect-native-control" :: arguments := args then
@@ -199,15 +237,18 @@ def main (args : List String) : IO Unit := do
     let report ← answerReport root scope state cell (state.packets.any (·.event == "userPromptSubmit"))
     let report := if cell.fresh then report else StudyAccounting.enforceInclusiveLimit state inclusiveTokenLimit report
     return ← IO.println report.compress
-  if let ["answer",trial,llvmSource,cellPath] := args then
+  if let ["answer",trial,sourcePath,cellPath] := args then
     let cell ← IO.ofExcept (Json.parse (← IO.FS.readFile (.mk cellPath)) >>= fromJson? (α := Followup))
-    return ← admit (← IO.FS.realPath (.mk trial)) (← IO.FS.realPath (.mk llvmSource)) true (some cell)
-  let [mode,trial,llvmSource] := args | throw (IO.userError "llvm_study plugin|trust|admit|seed TRIAL LLVM")
+    return ← admit (← IO.FS.realPath (.mk trial)) (← IO.FS.realPath (.mk sourcePath)) true (some cell)
+  let [mode,trial,sourcePath] := args |
+    throw (IO.userError "llvm_study plugin|trust|admit|seed|seal-source|check-source TRIAL SOURCE")
   let root ← IO.FS.realPath (.mk trial)
-  let source ← IO.FS.realPath (.mk llvmSource)
+  let source ← IO.FS.realPath (.mk sourcePath)
   match mode with
   | "plugin" => install root
   | "trust" => trust root source
   | "admit" => admit root source false
   | "seed" => admit root source true
+  | "seal-source" => sealSource root source
+  | "check-source" => IO.println (toJson (← sourceIdentity root source)).compress
   | _ => throw (IO.userError "unknown operation")
