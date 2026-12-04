@@ -8419,14 +8419,15 @@ def withObservedReferences (source : IndexedContext) (base : Handoff)
     ("probes",toJson probes),("targets",toJson linked),("included",toJson next.isSome)])
   return next.getD base
 
-/-- A reverse reference offers a caller region only when its saved original
-has two distinct observed calls and a previously delivered value reference. -/
+/-- A reverse reference corroborates a caller region inside one pinned
+project. Prepared anchors come from admitted Work before wire fitting. -/
 def withObservedCallers (source : IndexedContext) (base : Handoff)
-    (query : String) (delivered : List String) (chars bytes : Nat) : IO Handoff := do
+    (query : String) (delivered : List String) (chars bytes : Nat)
+    (anchorOwners : Option (Array (String × String)) := none) : IO Handoff := do
   let some packet := base.packet | return base
   if base.carriesControl then return base
   let shown := packet.sharedRows
-  if shown.isEmpty then return base
+  if shown.isEmpty && anchorOwners.isNone then return base
   let started ← IO.monoMsNow
   let deadline := Deadline.synaptic started (source.hookDeadline.getD (started+30000))
   let admitted := Std.HashSet.ofList (base.sourceUses.map (·.owner))
@@ -8434,6 +8435,8 @@ def withObservedCallers (source : IndexedContext) (base : Handoff)
   let mut owners : Synapses.ObservedBlocks.Owners := {}
   let mut linked := #[]
   let mut reads := 0
+  let mut anchorReads := 0
+  let mut declarationReads := 0
   let mut candidates := 0
   for db in source.synaptic do
     let some operations := db.operations | continue
@@ -8442,7 +8445,17 @@ def withObservedCallers (source : IndexedContext) (base : Handoff)
     let database := db.source.head.identity
     let visible := shown.filter (fun row => row.origins.any (fun origin =>
       origin.binding.database == database && admitted.contains origin.binding.owner))
-    let cues := Synapses.ObservedCallers.cues visible
+    let cues ← if let some anchorOwners := anchorOwners then do
+      let mut anchors := #[]
+      let mut readOwners : Std.HashSet String := {}
+      for (project,owner) in anchorOwners do
+        if anchorReads ≥ 64 || (← IO.monoMsNow) ≥ deadline then break
+        if project != database || readOwners.contains owner then continue
+        readOwners := readOwners.insert owner
+        anchorReads := anchorReads+1
+        anchors := anchors ++ (← Synapses.ObservedOperationCache.callerAnchors operations.index owner)
+      pure (Synapses.ObservedCallers.mergeAnchors anchors)
+    else pure (Synapses.ObservedCallers.cues visible)
     if cues.isEmpty then continue
     let names := (Std.HashSet.ofArray (cues.flatMap (·.callees.toArray))).toArray.qsortOrd
     let mut postings : Std.HashMap Synapses.ObservedCallers.Region (Std.HashSet String) := {}
@@ -8464,6 +8477,7 @@ def withObservedCallers (source : IndexedContext) (base : Handoff)
     let reader ← Persistence.Store.NodeReader.new db.source
     let state ← Synapses.Provenance.state db.source
     let mut present := Std.HashSet.ofArray (visible.map (·.key))
+    let mut declared : Std.HashMap String Bool := {}
     for (file,region) in ordered do
       if candidates ≥ 64 || groups.size ≥ 8 || (← IO.monoMsNow) ≥ deadline then break
       candidates := candidates+1
@@ -8472,7 +8486,19 @@ def withObservedCallers (source : IndexedContext) (base : Handoff)
           (fun d => !present.contains ⟨file,region.source.first+d⟩) then continue
       let some (original,rows) ← checkedReferenceRows db.source canonical reader state frontier
         region.source region.owner region.node | continue
-      unless Synapses.ObservedCallers.supported cues file rows do continue
+      let values := Synapses.ObservedCallers.supportingValues cues file rows
+      if values.isEmpty then continue
+      if anchorOwners.isSome then
+        let mut witnessed := false
+        for value in values.toArray.qsortOrd do
+          if (declared[value]?).isNone && declarationReads < 128 && (← IO.monoMsNow) < deadline then
+            declarationReads := declarationReads+1
+            let target ← Synapses.ObservedReferences.lookup operations.index (.value value) deadline
+            declared := declared.insert value target.isSome
+          if declared.getD value false then
+            witnessed := true
+            break
+        unless witnessed do continue
       owners := owners.insert (database,region.owner) original
       groups := groups.push rows
       linked := linked.push region
@@ -8482,6 +8508,7 @@ def withObservedCallers (source : IndexedContext) (base : Handoff)
     (! ·.carriesControl)
   Receipt.observe source.receipt "observed-callers" (Json.mkObj [
     ("postingsRead",toJson reads),("regionsChecked",toJson candidates),
+    ("anchorReads",toJson anchorReads),("declarationReads",toJson declarationReads),
     ("regions",toJson linked),("included",toJson next.isSome)])
   return next.getD base
 
@@ -10627,10 +10654,14 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
         Receipt.observe source.receipt "cross-file-references" (Json.mkObj [("error",toJson error.toString)])
         return prior
     else pure rendered
+  let callerMode ← IO.getEnv "EGGSHELL_STUDY_OBSERVED_CALLERS"
   let rendered ← if recommendation && evidence.isNone && !enforce &&
-      (← IO.getEnv "EGGSHELL_STUDY_OBSERVED_CALLERS") == some "1" then
+      (callerMode == some "1" || callerMode == some "published") then
+    let anchorOwners := if callerMode == some "published" then some (synapticOwners.filterMap fun owner => do
+      guard (!advisoryExcluded.contains owner.original.relation)
+      return (owner.database,relationKey owner.original.relation)) else none
     rendered.mapM fun prior => do
-      try withObservedCallers source prior referenceQuery delivered chars bytes
+      try withObservedCallers source prior referenceQuery delivered chars bytes anchorOwners
       catch error =>
         Receipt.observe source.receipt "observed-callers" (Json.mkObj [("error",toJson error.toString)])
         return prior
@@ -11230,11 +11261,11 @@ def automaticHandoff (selection : Config.Selection) (current : String)
       let engine ← FileSystem.readVersion (← FileSystem.openRead (← IO.appPath).toString)
       let linked := (← IO.getEnv "EGGSHELL_STUDY_PINNED_PRODUCERS") == some "1"
       let references := (← IO.getEnv "EGGSHELL_STUDY_CROSS_FILE_REFERENCES") == some "1"
-      let callers := (← IO.getEnv "EGGSHELL_STUDY_OBSERVED_CALLERS") == some "1"
+      let callers ← IO.getEnv "EGGSHELL_STUDY_OBSERVED_CALLERS"
       pure (some (demandRequest engine selection current deliveredGraphs enforce evidenceText
         staged stagedVisible enableLocalUnion sourceContext.isSome meaningQuery ++
         "\nsynaptic-input=" ++ synapticIdentity ++ "\nlinked-producers=" ++ toString linked ++
-        "\ncross-file-references=" ++ toString references ++ "\nobserved-callers=" ++ toString callers))
+        "\ncross-file-references=" ++ toString references ++ "\nobserved-callers=" ++ callers.getD ""))
     catch _ => pure none
     else pure none
   let lookup := fun (nominations : Option (List Nat)) => do

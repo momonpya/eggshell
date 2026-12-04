@@ -1,0 +1,421 @@
+{
+  "adopted": false,
+  "baseCommit": "d6159920ace9fa249138b116299756bb610eca0f",
+  "runtimeSha256": "f175d5b5a68dbff9585749469065b409a4a34fa0f6196f9280f1d0fb81bb9efa",
+  "protocol": {
+    "nativeOnly": true,
+    "variant": "EGGSHELL_STUDY_OBSERVED_CALLERS",
+    "control": "1",
+    "candidate": "published",
+    "publicationMatched": true,
+    "checkedSourceInputsUnchanged": true,
+    "answerModelCalls": 0,
+    "scope": "Nine matched writable first-hook probes on three pinned xv6 histories, one source tree and runtime."
+  },
+  "nativeChecks": {
+    "callerRangeAndCorroboration": true,
+    "competingFileImagesRejected": true,
+    "literalExtraction": true,
+    "pinnedDeclaration": true,
+    "publishedAnchors": true,
+    "retractionKeepsPinnedView": true,
+    "contractAudit": true
+  },
+  "summary": {
+    "eligible": 36,
+    "controlDelivered": 35,
+    "candidateDelivered": 36,
+    "candidateMaxMs": 2354,
+    "changedBodies": 5
+  },
+  "comparisons": [
+    {
+      "checkpoint": "seed",
+      "revision": 6,
+      "topic": 1,
+      "eligible": 4,
+      "controlDelivered": 4,
+      "candidateDelivered": 4,
+      "controlMs": 2265,
+      "candidateMs": 2304,
+      "controlBytes": 53803,
+      "candidateBytes": 55215,
+      "sameBody": false,
+      "controlBodySha256": "746cf9c5e18b5be7c53990e98b61212a61f96f361d670d5ffd4301c4e540d8fc",
+      "candidateBodySha256": "0daa0611cd43e67a654d8e5ca0c3a58c9cb4bf6d9ab2cd3e048332e5e0936667",
+      "controlCompleted": true,
+      "candidateCompleted": true,
+      "withinDeadline": true,
+      "candidateLookups": {
+        "anchorReads": 8,
+        "declarationReads": 16,
+        "included": true,
+        "postingsRead": 17,
+        "regions": [
+          {
+            "node": 82,
+            "owner": "v17316553430309514488",
+            "source": {
+              "first": 148,
+              "last": 176,
+              "subject": {
+                "file": {
+                  "file": {
+                    "bytes": 3611,
+                    "fingerprint": "b51700ea41465b6161e93b4c8067581cffc3cab904f1f765a8bbd34ff92ef075",
+                    "relative": "kernel/file.c"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "regionsChecked": 9
+      }
+    },
+    {
+      "checkpoint": "seed",
+      "revision": 6,
+      "topic": 2,
+      "eligible": 4,
+      "controlDelivered": 4,
+      "candidateDelivered": 4,
+      "controlMs": 2261,
+      "candidateMs": 2354,
+      "controlBytes": 52853,
+      "candidateBytes": 54265,
+      "sameBody": false,
+      "controlBodySha256": "22140f943e1ecb40a05be49b7bfda16f8fb52f3569bf5bf73a52fee7df3a01f8",
+      "candidateBodySha256": "5c3e5e582eebe3d494488a3715cb92edeb9e5e6ec599657b0aea4a3faa738e33",
+      "controlCompleted": true,
+      "candidateCompleted": true,
+      "withinDeadline": true,
+      "candidateLookups": {
+        "anchorReads": 8,
+        "declarationReads": 16,
+        "included": true,
+        "postingsRead": 17,
+        "regions": [
+          {
+            "node": 82,
+            "owner": "v17316553430309514488",
+            "source": {
+              "first": 148,
+              "last": 176,
+              "subject": {
+                "file": {
+                  "file": {
+                    "bytes": 3611,
+                    "fingerprint": "b51700ea41465b6161e93b4c8067581cffc3cab904f1f765a8bbd34ff92ef075",
+                    "relative": "kernel/file.c"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "regionsChecked": 9
+      }
+    },
+    {
+      "checkpoint": "seed",
+      "revision": 6,
+      "topic": 3,
+      "eligible": 4,
+      "controlDelivered": 4,
+      "candidateDelivered": 4,
+      "controlMs": 2132,
+      "candidateMs": 2190,
+      "controlBytes": 46086,
+      "candidateBytes": 46086,
+      "sameBody": true,
+      "controlBodySha256": "b362e1b24bc21e05f5c477dc7db2a9f2ca06f554409d02acf1bae3623ade206f",
+      "candidateBodySha256": "b362e1b24bc21e05f5c477dc7db2a9f2ca06f554409d02acf1bae3623ade206f",
+      "controlCompleted": true,
+      "candidateCompleted": true,
+      "withinDeadline": true,
+      "candidateLookups": {
+        "anchorReads": 8,
+        "declarationReads": 23,
+        "included": true,
+        "postingsRead": 12,
+        "regions": [
+          {
+            "node": 82,
+            "owner": "v17316553430309514488",
+            "source": {
+              "first": 148,
+              "last": 176,
+              "subject": {
+                "file": {
+                  "file": {
+                    "bytes": 3611,
+                    "fingerprint": "b51700ea41465b6161e93b4c8067581cffc3cab904f1f765a8bbd34ff92ef075",
+                    "relative": "kernel/file.c"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "regionsChecked": 11
+      }
+    },
+    {
+      "checkpoint": "grown",
+      "revision": 8,
+      "topic": 1,
+      "eligible": 4,
+      "controlDelivered": 4,
+      "candidateDelivered": 4,
+      "controlMs": 2122,
+      "candidateMs": 2143,
+      "controlBytes": 48463,
+      "candidateBytes": 49875,
+      "sameBody": false,
+      "controlBodySha256": "181d74d756f480c724c8506af0b5b5139816e907cbda9a70ae3417ff7b21f048",
+      "candidateBodySha256": "35e76605fcdc70c3334b794f582cd667631a96a9b786936dc7f126ee700aacdc",
+      "controlCompleted": true,
+      "candidateCompleted": true,
+      "withinDeadline": true,
+      "candidateLookups": {
+        "anchorReads": 8,
+        "declarationReads": 16,
+        "included": true,
+        "postingsRead": 15,
+        "regions": [
+          {
+            "node": 82,
+            "owner": "v17316553430309514488",
+            "source": {
+              "first": 148,
+              "last": 176,
+              "subject": {
+                "file": {
+                  "file": {
+                    "bytes": 3611,
+                    "fingerprint": "b51700ea41465b6161e93b4c8067581cffc3cab904f1f765a8bbd34ff92ef075",
+                    "relative": "kernel/file.c"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "regionsChecked": 9
+      }
+    },
+    {
+      "checkpoint": "grown",
+      "revision": 8,
+      "topic": 2,
+      "eligible": 4,
+      "controlDelivered": 4,
+      "candidateDelivered": 4,
+      "controlMs": 2056,
+      "candidateMs": 2090,
+      "controlBytes": 46884,
+      "candidateBytes": 48296,
+      "sameBody": false,
+      "controlBodySha256": "3ec8f9d54bc1728398bb11a5a91af32827d4f3a2720e3e7eb6e39db7db26c16f",
+      "candidateBodySha256": "8ee748bccc8c5774cdcf78e51608f27e9106b31e849af7746d5a5730beb8fa5e",
+      "controlCompleted": true,
+      "candidateCompleted": true,
+      "withinDeadline": true,
+      "candidateLookups": {
+        "anchorReads": 8,
+        "declarationReads": 16,
+        "included": true,
+        "postingsRead": 15,
+        "regions": [
+          {
+            "node": 82,
+            "owner": "v17316553430309514488",
+            "source": {
+              "first": 148,
+              "last": 176,
+              "subject": {
+                "file": {
+                  "file": {
+                    "bytes": 3611,
+                    "fingerprint": "b51700ea41465b6161e93b4c8067581cffc3cab904f1f765a8bbd34ff92ef075",
+                    "relative": "kernel/file.c"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "regionsChecked": 9
+      }
+    },
+    {
+      "checkpoint": "grown",
+      "revision": 8,
+      "topic": 3,
+      "eligible": 4,
+      "controlDelivered": 3,
+      "candidateDelivered": 4,
+      "controlMs": 2051,
+      "candidateMs": 2144,
+      "controlBytes": 46189,
+      "candidateBytes": 47601,
+      "sameBody": false,
+      "controlBodySha256": "0af20a96ac762aa8eecb5f5768501b22518eaa84790dd9a7a9fa5d89862b56fd",
+      "candidateBodySha256": "5b5e28ff2e1fb032260a8419b696e9638f52a9dcb9591f3b4b9c68a80147684e",
+      "controlCompleted": true,
+      "candidateCompleted": true,
+      "withinDeadline": true,
+      "candidateLookups": {
+        "anchorReads": 8,
+        "declarationReads": 16,
+        "included": true,
+        "postingsRead": 10,
+        "regions": [
+          {
+            "node": 82,
+            "owner": "v17316553430309514488",
+            "source": {
+              "first": 148,
+              "last": 176,
+              "subject": {
+                "file": {
+                  "file": {
+                    "bytes": 3611,
+                    "fingerprint": "b51700ea41465b6161e93b4c8067581cffc3cab904f1f765a8bbd34ff92ef075",
+                    "relative": "kernel/file.c"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "regionsChecked": 9
+      }
+    },
+    {
+      "checkpoint": "reread",
+      "revision": 12,
+      "topic": 1,
+      "eligible": 4,
+      "controlDelivered": 4,
+      "candidateDelivered": 4,
+      "controlMs": 2067,
+      "candidateMs": 2047,
+      "controlBytes": 47658,
+      "candidateBytes": 47658,
+      "sameBody": true,
+      "controlBodySha256": "1b97a5bd7dcdf639f21204033dcf4f464d97cea99478b940f6d7ed3facde4392",
+      "candidateBodySha256": "1b97a5bd7dcdf639f21204033dcf4f464d97cea99478b940f6d7ed3facde4392",
+      "controlCompleted": true,
+      "candidateCompleted": true,
+      "withinDeadline": true,
+      "candidateLookups": {
+        "anchorReads": 11,
+        "declarationReads": 10,
+        "included": false,
+        "postingsRead": 15,
+        "regions": [],
+        "regionsChecked": 11
+      }
+    },
+    {
+      "checkpoint": "reread",
+      "revision": 12,
+      "topic": 2,
+      "eligible": 4,
+      "controlDelivered": 4,
+      "candidateDelivered": 4,
+      "controlMs": 2018,
+      "candidateMs": 2036,
+      "controlBytes": 49961,
+      "candidateBytes": 49961,
+      "sameBody": true,
+      "controlBodySha256": "8de9a9acc15c8ab09ee347fe210d43b84cf8d274bbd4cef6ac14e0832e6e51c6",
+      "candidateBodySha256": "8de9a9acc15c8ab09ee347fe210d43b84cf8d274bbd4cef6ac14e0832e6e51c6",
+      "controlCompleted": true,
+      "candidateCompleted": true,
+      "withinDeadline": true,
+      "candidateLookups": {
+        "anchorReads": 11,
+        "declarationReads": 10,
+        "included": false,
+        "postingsRead": 15,
+        "regions": [],
+        "regionsChecked": 11
+      }
+    },
+    {
+      "checkpoint": "reread",
+      "revision": 12,
+      "topic": 3,
+      "eligible": 4,
+      "controlDelivered": 4,
+      "candidateDelivered": 4,
+      "controlMs": 2018,
+      "candidateMs": 2083,
+      "controlBytes": 43375,
+      "candidateBytes": 43375,
+      "sameBody": true,
+      "controlBodySha256": "e2ac9af6696e689c26d0fbdcdfec8d4323eb0afd0f96ac753b8324d822eef132",
+      "candidateBodySha256": "e2ac9af6696e689c26d0fbdcdfec8d4323eb0afd0f96ac753b8324d822eef132",
+      "controlCompleted": true,
+      "candidateCompleted": true,
+      "withinDeadline": true,
+      "candidateLookups": {
+        "anchorReads": 10,
+        "declarationReads": 10,
+        "included": false,
+        "postingsRead": 10,
+        "regions": [],
+        "regionsChecked": 11
+      }
+    }
+  ],
+  "precisionDiagnostic": {
+    "corroboratedTopics": [
+      {
+        "firstOverlappingWindowRank": 4,
+        "firstWindow": 3,
+        "ownerRank": 11,
+        "topic": 1
+      },
+      {
+        "firstOverlappingWindowRank": 6,
+        "firstWindow": 3,
+        "ownerRank": 13,
+        "topic": 2
+      },
+      {
+        "firstOverlappingWindowRank": 1,
+        "firstWindow": 13,
+        "ownerRank": 18,
+        "topic": 3
+      }
+    ],
+    "overlappingWindows": [
+      12,
+      13,
+      14,
+      15
+    ],
+    "range": {
+      "first": 148,
+      "last": 176,
+      "subject": {
+        "file": {
+          "file": {
+            "bytes": 3611,
+            "fingerprint": "b51700ea41465b6161e93b4c8067581cffc3cab904f1f765a8bbd34ff92ef075",
+            "relative": "kernel/file.c"
+          }
+        }
+      }
+    }
+  },
+  "limits": [
+    "The missing observed source range is recovered on the grown history. The same supplemental region is also present in some already-complete questions.",
+    "Window ranks are diagnostic on the same three questions and do not establish a general selection threshold.",
+    "Native probes do not establish an answer-token effect, answer quality or team-load readiness."
+  ]
+}

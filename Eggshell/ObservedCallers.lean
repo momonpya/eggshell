@@ -66,21 +66,49 @@ def callableAt (row : StoredRow) (next : Option StoredRow) : Option String := do
   guard ((ObservedCalls.callNames row.code).contains name)
   return name
 
-/-- A candidate can combine only declaration and value evidence already
-delivered from this project. Keep the anchor sources separate by file image. -/
-def cues (visible : Array StoredRow) : Array Cues := Id.run do
-  let printed := Std.HashMap.ofArray (visible.map fun row => (row.key,row))
-  let declarations := Std.HashSet.ofArray (visible.filterMap (ObservedReferences.namedValue? ∘ (·.code)))
+def collectCues (rows : Array StoredRow) (valueAllowed : String → Bool) : Array Cues := Id.run do
+  let byLine := Std.HashMap.ofArray (rows.map fun row => (row.key,row))
   let mut byFile : Std.HashMap File (Std.HashSet String × Std.HashSet String) := {}
-  for row in visible do
+  for row in rows do
     let (callees,values) := byFile.getD row.key.file ({},{})
     let nextKey : Key := ⟨row.key.file,row.key.line+1⟩
-    let next := printed[nextKey]?
+    let next := byLine[nextKey]?
     let callees := (callableAt row next).elim callees (callees.insert ·)
-    let used := (ObservedReferences.valueUses row.code).filter declarations.contains
+    let used := (ObservedReferences.valueUses row.code).filter valueAllowed
     byFile := byFile.insert row.key.file (callees,used.foldl (·.insert ·) values)
-  return byFile.toArray.filterMap fun (file,callees,values) =>
-    if callees.size ≥ 2 && !values.isEmpty then some ⟨file,callees,values⟩ else none
+  return byFile.toArray.map fun (file,callees,values) => ⟨file,callees,values⟩
+
+def Cues.eligible (cue : Cues) : Bool := cue.callees.size ≥ 2 && !cue.values.isEmpty
+
+def cues (visible : Array StoredRow) : Array Cues :=
+  let declarations := Std.HashSet.ofArray (visible.filterMap (ObservedReferences.namedValue? ∘ (·.code)))
+  (collectCues visible declarations.contains).filter Cues.eligible
+
+/-- Contributions from one original observation. Apply query admission
+before combining contributions, preserving each distinct file image. -/
+structure Anchor where
+  file : File
+  callees : Array String
+  values : Array String
+  deriving ToJson, FromJson
+
+def anchorKey (owner : String) : String := "caller-anchors:" ++ owner
+
+def prepareAnchors (runs : Array (Array ObservedFileRuns.Row)) : Array Anchor :=
+  let rows := runs.flatten.map fun row => ({key := row.key,code := row.code,origins := #[]} : StoredRow)
+  (collectCues rows (fun _ => true)).filterMap fun cue =>
+    if cue.callees.isEmpty && cue.values.isEmpty then none
+    else some ⟨cue.file,cue.callees.toArray.qsortOrd,cue.values.toArray.qsortOrd⟩
+
+def mergeAnchors (anchors : Array Anchor) : Array Cues := Id.run do
+  let mut merged : Std.HashMap File Cues := {}
+  for anchor in anchors do
+    let prior := merged.getD anchor.file ⟨anchor.file,{},{}⟩
+    merged := merged.insert anchor.file {
+      prior with
+      callees := anchor.callees.foldl (·.insert ·) prior.callees
+      values := anchor.values.foldl (·.insert ·) prior.values }
+  return merged.toArray.map Prod.snd |>.filter Cues.eligible
 
 def corroborated (cue : Cues) (file : File) (calls values : Std.HashSet String) : Bool :=
   cue.file.relative != file.relative && 2 ≤ (calls.filter cue.callees.contains).size &&
@@ -92,9 +120,15 @@ theorem corroborated_has_independent_anchors (cue : Cues) (file : File)
   simp only [corroborated, Bool.and_eq_true, decide_eq_true_eq] at accepted
   exact ⟨accepted.1.2,accepted.2⟩
 
-def supported (anchors : Array Cues) (file : File) (rows : Array StoredRow) : Bool :=
+def supportingValues (anchors : Array Cues) (file : File) (rows : Array StoredRow) : Std.HashSet String :=
   let calls := Std.HashSet.ofArray (rows.flatMap (fun row => (ObservedCalls.callNames row.code).toArray))
   let values := Std.HashSet.ofArray (rows.flatMap (fun row => (ObservedReferences.valueUses row.code).toArray))
-  anchors.any (fun cue => corroborated cue file calls values)
+  anchors.foldl (fun found cue =>
+    if corroborated cue file calls values then
+      values.fold (fun found value => if cue.values.contains value then found.insert value else found) found
+    else found) {}
+
+def supported (anchors : Array Cues) (file : File) (rows : Array StoredRow) : Bool :=
+  !(supportingValues anchors file rows).isEmpty
 
 end Eggshell.Synapses.ObservedCallers

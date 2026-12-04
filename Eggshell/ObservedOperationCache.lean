@@ -99,6 +99,7 @@ def membership (w : PageMap.Writer) (bucket : String) (add : Bool) : IO Unit := 
 def eraseOwner (w : PageMap.Writer) (id : Nat) : IO Unit := do
   for previous in ← getRows (α := OwnerKeys) w "owner" id do
     w.put (key (ObservedLineIndex.ownerKey previous.owner) 0) none
+    w.put (key (ObservedCallers.anchorKey previous.owner) 0) none
     for bucket in previous.optionBuckets do
       w.put (bucket ++ ":" ++ previous.owner) none
       w.put (key ("options:" ++ bucket ++ ":" ++ previous.owner) 0) none
@@ -156,8 +157,21 @@ def putOwner (w : PageMap.Writer) (id : Nat) (doc : Extraction.Document)
     storeRows w (bucket ++ ":" ++ owner) (rows.map Prod.snd)
     membership w bucket true
     buckets := buckets.push bucket
+  let anchors := ObservedCallers.prepareAnchors runs
+  let payload := (toJson anchors).compress.toUTF8
+  unless anchors.isEmpty || payload.size > 65536 do
+    putChunks w (ObservedCallers.anchorKey owner) 0 payload
   storeRows w "owner" #[OwnerKeys.mk owner buckets files (postings.toArray.map Prod.fst)
     doc.work doc.files doc.occurrences] id
+
+def callerAnchors (table : PageMap.Snapshot) (owner : String) : IO (Array ObservedCallers.Anchor) := do
+  let tag := ObservedCallers.anchorKey owner
+  let some header ← table.get (key tag 0) | return #[]
+  unless (← IO.ofExcept (payloadSize (some header))) ≤ 65536 do
+    throw (IO.userError "caller anchor payload bound")
+  let anchors ← decode (α := Array ObservedCallers.Anchor) (← readChunks table table.get tag 0)
+  unless anchors.all (·.file.valid) do throw (IO.userError "invalid caller anchor image")
+  return anchors
 
 /-- One posting per original owner. Updating an owner cannot rewrite the
 other owners' occurrences of the same option. Reject oversize lookups before

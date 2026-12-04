@@ -379,9 +379,21 @@ private def referenceIndexFixture (path : FilePath) : IO Json := do
   assert (ObservedCallers.supported #[cues] file visible &&
     !ObservedCallers.supported #[{cues with callees := Std.HashSet.ofList ["save_record"]}] file visible)
     "a single call substituted for independent saved caller evidence"
+  let observed := #[
+    "void save_record() {","  use(LIMIT_VALUE);","}","void commit_record() {","}"]
+  let owned := observed.zipIdx.map fun (line,index) =>
+    (⟨⟨anchor,index+1⟩,"published",#[source],line⟩ : ObservedFileRuns.Row)
+  let first := ObservedCallers.prepareAnchors #[owned.extract 0 3]
+  let second := ObservedCallers.prepareAnchors #[owned.extract 3 owned.size]
+  assert ((ObservedCallers.mergeAnchors first).isEmpty &&
+    ObservedCallers.supported (ObservedCallers.mergeAnchors (first ++ second)) file visible)
+    "published observations did not corroborate a caller independently of the rendered rows"
+  let newer := second.map fun row => {row with file := {row.file with fingerprint := changed.fingerprint}}
+  assert ((ObservedCallers.mergeAnchors (first ++ newer)).isEmpty)
+    "anchor fragments from different source images merged"
   return Json.mkObj [("literalExtraction",toJson true),("pinnedDeclaration",toJson true),
     ("competingFileImagesRejected",toJson true),("retractionKeepsPinnedView",toJson true),
-    ("callerRangeAndCorroboration",toJson true)]
+    ("callerRangeAndCorroboration",toJson true),("publishedAnchors",toJson true)]
 
 private structure Case where
   label : String
