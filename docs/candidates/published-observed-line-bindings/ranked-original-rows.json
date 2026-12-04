@@ -1,0 +1,1013 @@
+{
+  "candidateCommit": "a8b11e25f5e8d30964a740baea14939f5f61dfcd",
+  "adopted": false,
+  "answeringModelCalls": 0,
+  "runtimeSha256": "169134a4420415c98966be63fc04867ac2f68b518b5a35c86a9ac8ba65f77f8c",
+  "harnessSha256": "33e0de1db296a0e51034b7331083c9335d1e500b07740e40bb79b73621cce79c",
+  "auditorSha256": "a70f0405a4a8ab0c10bf4bb06f5781be7f497b126f5b2bf7f8b288ff524a981e",
+  "comparison": {
+    "flag": "EGGSHELL_STUDY_RANKED_ORIGINALS 0 vs 1",
+    "budgetChars": 120000,
+    "topK": 8,
+    "capRankedOwners": 32,
+    "limits": "Read at most the checked 16 ranked windows per owner with bounded owner and line payloads. Existing synaptic deadline and source status envelopes also apply.",
+    "orderPerTopic": [
+      "control 1",
+      "candidate 1",
+      "candidate 2",
+      "control 2"
+    ]
+  },
+  "redis": {
+    "capturePlan": "redis-encoding-evidence-plan.json",
+    "sourceCommit": "c9d29f6a918c335bc1778d9f68e521c1bbb36a0f",
+    "frozenSha256": "f6d6d1ff3cdaa2f894b95ffb9d84c91e9cc0be0358ef27dfed936202cd6be2ae",
+    "root": "8441d74a144b50932bf259a67fbeedff6a820a24fe94e6a715990bdcf64f1b01",
+    "trials": [
+      {
+        "topic": 1,
+        "arm": "control",
+        "repetition": 1,
+        "promptSha256": "2f208ff982d629dce1e8a1eb8aca9e4c63642170a83b44362921c11098fb3cc2",
+        "sourceRoot": "8441d74a144b50932bf259a67fbeedff6a820a24fe94e6a715990bdcf64f1b01",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "first": {
+          "ms": 1847,
+          "bytes": 46733,
+          "sha256": "97bff1ec95abd42ebaf025f79dcbb867649f7cae6a58372fabaf998a44a136d9",
+          "required": 8,
+          "delivered": 4,
+          "missing": [
+            [
+              "non-integer packed-list capacity test"
+            ],
+            [
+              "hash-table branch for an oversized non-integer insertion"
+            ],
+            [
+              "set encoding defaults"
+            ],
+            [
+              "SADD dispatch and reply count"
+            ]
+          ]
+        },
+        "compact": {
+          "ms": 722,
+          "bytes": 47446,
+          "sha256": "03f04c0d5040721571d74fbffad4708076aad826001ed93415dc2c5a60eb4cd3",
+          "required": 8,
+          "delivered": 4,
+          "missing": [
+            [
+              "non-integer packed-list capacity test"
+            ],
+            [
+              "hash-table branch for an oversized non-integer insertion"
+            ],
+            [
+              "set encoding defaults"
+            ],
+            [
+              "SADD dispatch and reply count"
+            ]
+          ],
+          "semantic": "completed"
+        }
+      },
+      {
+        "topic": 1,
+        "arm": "ranked-originals",
+        "repetition": 1,
+        "promptSha256": "2f208ff982d629dce1e8a1eb8aca9e4c63642170a83b44362921c11098fb3cc2",
+        "sourceRoot": "8441d74a144b50932bf259a67fbeedff6a820a24fe94e6a715990bdcf64f1b01",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "first": {
+          "ms": 2218,
+          "bytes": 112482,
+          "sha256": "f66a7b230571cf013445a08e54d465fa9aeb0871c34ada65e266d75262471112",
+          "required": 8,
+          "delivered": 7,
+          "missing": [
+            [
+              "set encoding defaults"
+            ]
+          ]
+        },
+        "compact": {
+          "ms": 1179,
+          "bytes": 113195,
+          "sha256": "a6672788b4061590a1c7136acae766104fb7342fe346bc631e9c3f188507a528",
+          "required": 8,
+          "delivered": 7,
+          "missing": [
+            [
+              "set encoding defaults"
+            ]
+          ],
+          "semantic": "completed"
+        }
+      },
+      {
+        "topic": 1,
+        "arm": "control",
+        "repetition": 2,
+        "promptSha256": "2f208ff982d629dce1e8a1eb8aca9e4c63642170a83b44362921c11098fb3cc2",
+        "sourceRoot": "8441d74a144b50932bf259a67fbeedff6a820a24fe94e6a715990bdcf64f1b01",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "first": {
+          "ms": 1853,
+          "bytes": 46733,
+          "sha256": "97bff1ec95abd42ebaf025f79dcbb867649f7cae6a58372fabaf998a44a136d9",
+          "required": 8,
+          "delivered": 4,
+          "missing": [
+            [
+              "non-integer packed-list capacity test"
+            ],
+            [
+              "hash-table branch for an oversized non-integer insertion"
+            ],
+            [
+              "set encoding defaults"
+            ],
+            [
+              "SADD dispatch and reply count"
+            ]
+          ]
+        },
+        "compact": {
+          "ms": 773,
+          "bytes": 47446,
+          "sha256": "03f04c0d5040721571d74fbffad4708076aad826001ed93415dc2c5a60eb4cd3",
+          "required": 8,
+          "delivered": 4,
+          "missing": [
+            [
+              "non-integer packed-list capacity test"
+            ],
+            [
+              "hash-table branch for an oversized non-integer insertion"
+            ],
+            [
+              "set encoding defaults"
+            ],
+            [
+              "SADD dispatch and reply count"
+            ]
+          ],
+          "semantic": "completed"
+        }
+      },
+      {
+        "topic": 1,
+        "arm": "ranked-originals",
+        "repetition": 2,
+        "promptSha256": "2f208ff982d629dce1e8a1eb8aca9e4c63642170a83b44362921c11098fb3cc2",
+        "sourceRoot": "8441d74a144b50932bf259a67fbeedff6a820a24fe94e6a715990bdcf64f1b01",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "first": {
+          "ms": 2225,
+          "bytes": 112482,
+          "sha256": "f66a7b230571cf013445a08e54d465fa9aeb0871c34ada65e266d75262471112",
+          "required": 8,
+          "delivered": 7,
+          "missing": [
+            [
+              "set encoding defaults"
+            ]
+          ]
+        },
+        "compact": {
+          "ms": 1098,
+          "bytes": 113195,
+          "sha256": "a6672788b4061590a1c7136acae766104fb7342fe346bc631e9c3f188507a528",
+          "required": 8,
+          "delivered": 7,
+          "missing": [
+            [
+              "set encoding defaults"
+            ]
+          ],
+          "semantic": "completed"
+        }
+      },
+      {
+        "topic": 2,
+        "arm": "control",
+        "repetition": 1,
+        "promptSha256": "af97497fe568030302cf60fc0a27380af064857d7349a06cac87c7bf3da66827",
+        "sourceRoot": "8441d74a144b50932bf259a67fbeedff6a820a24fe94e6a715990bdcf64f1b01",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "first": {
+          "ms": 1930,
+          "bytes": 46470,
+          "sha256": "d103aea77de8dba25fb2c719a8e89291b5a489da388b9bf011b7b7afdced3d93",
+          "required": 8,
+          "delivered": 7,
+          "missing": [
+            [
+              "positive byte growth crosses the sparse limit"
+            ]
+          ]
+        },
+        "compact": {
+          "ms": 728,
+          "bytes": 47025,
+          "sha256": "0b08deb9a1409679b69e21f05a01bec901f6da8741303c8cb1d64f36b4970147",
+          "required": 8,
+          "delivered": 7,
+          "missing": [
+            [
+              "positive byte growth crosses the sparse limit"
+            ]
+          ],
+          "semantic": "completed"
+        }
+      },
+      {
+        "topic": 2,
+        "arm": "ranked-originals",
+        "repetition": 1,
+        "promptSha256": "af97497fe568030302cf60fc0a27380af064857d7349a06cac87c7bf3da66827",
+        "sourceRoot": "8441d74a144b50932bf259a67fbeedff6a820a24fe94e6a715990bdcf64f1b01",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "first": {
+          "ms": 2212,
+          "bytes": 109332,
+          "sha256": "7dc96c0b982fb0ca9d9ab30cd56c8d3e79199c895c0952eef836c9935657bef6",
+          "required": 8,
+          "delivered": 8,
+          "missing": []
+        },
+        "compact": {
+          "ms": 1086,
+          "bytes": 109887,
+          "sha256": "99e004ab714728bac10c1d89a485c208a1be00aa1ed13b2259a9890b09f2c242",
+          "required": 8,
+          "delivered": 8,
+          "missing": [],
+          "semantic": "completed"
+        }
+      },
+      {
+        "topic": 2,
+        "arm": "control",
+        "repetition": 2,
+        "promptSha256": "af97497fe568030302cf60fc0a27380af064857d7349a06cac87c7bf3da66827",
+        "sourceRoot": "8441d74a144b50932bf259a67fbeedff6a820a24fe94e6a715990bdcf64f1b01",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "first": {
+          "ms": 1865,
+          "bytes": 46470,
+          "sha256": "d103aea77de8dba25fb2c719a8e89291b5a489da388b9bf011b7b7afdced3d93",
+          "required": 8,
+          "delivered": 7,
+          "missing": [
+            [
+              "positive byte growth crosses the sparse limit"
+            ]
+          ]
+        },
+        "compact": {
+          "ms": 723,
+          "bytes": 47025,
+          "sha256": "0b08deb9a1409679b69e21f05a01bec901f6da8741303c8cb1d64f36b4970147",
+          "required": 8,
+          "delivered": 7,
+          "missing": [
+            [
+              "positive byte growth crosses the sparse limit"
+            ]
+          ],
+          "semantic": "completed"
+        }
+      },
+      {
+        "topic": 2,
+        "arm": "ranked-originals",
+        "repetition": 2,
+        "promptSha256": "af97497fe568030302cf60fc0a27380af064857d7349a06cac87c7bf3da66827",
+        "sourceRoot": "8441d74a144b50932bf259a67fbeedff6a820a24fe94e6a715990bdcf64f1b01",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "first": {
+          "ms": 2324,
+          "bytes": 109332,
+          "sha256": "7dc96c0b982fb0ca9d9ab30cd56c8d3e79199c895c0952eef836c9935657bef6",
+          "required": 8,
+          "delivered": 8,
+          "missing": []
+        },
+        "compact": {
+          "ms": 1083,
+          "bytes": 109887,
+          "sha256": "99e004ab714728bac10c1d89a485c208a1be00aa1ed13b2259a9890b09f2c242",
+          "required": 8,
+          "delivered": 8,
+          "missing": [],
+          "semantic": "completed"
+        }
+      },
+      {
+        "topic": 3,
+        "arm": "control",
+        "repetition": 1,
+        "promptSha256": "84a60bc3778e57b04342e484c5ae76c392b71e8f6a22d7704e4d49ceb908e6ce",
+        "sourceRoot": "8441d74a144b50932bf259a67fbeedff6a820a24fe94e6a715990bdcf64f1b01",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "first": {
+          "ms": 1816,
+          "bytes": 36676,
+          "sha256": "68e7b2d9a64a726db33a11fcedb817a79d4f0ee06f9b1138bd14b20e702cbf39",
+          "required": 8,
+          "delivered": 6,
+          "missing": [
+            [
+              "bulk size-hint conversion"
+            ],
+            [
+              "count update flags and score replies"
+            ]
+          ]
+        },
+        "compact": {
+          "ms": 694,
+          "bytes": 37699,
+          "sha256": "e4abf3766922d5fc4224543196c4d841a8877c7faa4b11ef1b118c9155dae6e8",
+          "required": 8,
+          "delivered": 6,
+          "missing": [
+            [
+              "bulk size-hint conversion"
+            ],
+            [
+              "count update flags and score replies"
+            ]
+          ],
+          "semantic": "completed"
+        }
+      },
+      {
+        "topic": 3,
+        "arm": "ranked-originals",
+        "repetition": 1,
+        "promptSha256": "84a60bc3778e57b04342e484c5ae76c392b71e8f6a22d7704e4d49ceb908e6ce",
+        "sourceRoot": "8441d74a144b50932bf259a67fbeedff6a820a24fe94e6a715990bdcf64f1b01",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "first": {
+          "ms": 2152,
+          "bytes": 105302,
+          "sha256": "ea8da9db43fd09e56efe8cce968b5571dc3ac44f4a8014a70902fcb4bbf2a1d5",
+          "required": 8,
+          "delivered": 8,
+          "missing": []
+        },
+        "compact": {
+          "ms": 1032,
+          "bytes": 106325,
+          "sha256": "c311b067ca8231cc32726ac89f74b65fb69bd5cf418d43ce8222a1b82c62496d",
+          "required": 8,
+          "delivered": 8,
+          "missing": [],
+          "semantic": "completed"
+        }
+      },
+      {
+        "topic": 3,
+        "arm": "control",
+        "repetition": 2,
+        "promptSha256": "84a60bc3778e57b04342e484c5ae76c392b71e8f6a22d7704e4d49ceb908e6ce",
+        "sourceRoot": "8441d74a144b50932bf259a67fbeedff6a820a24fe94e6a715990bdcf64f1b01",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "first": {
+          "ms": 1805,
+          "bytes": 36676,
+          "sha256": "68e7b2d9a64a726db33a11fcedb817a79d4f0ee06f9b1138bd14b20e702cbf39",
+          "required": 8,
+          "delivered": 6,
+          "missing": [
+            [
+              "bulk size-hint conversion"
+            ],
+            [
+              "count update flags and score replies"
+            ]
+          ]
+        },
+        "compact": {
+          "ms": 669,
+          "bytes": 37699,
+          "sha256": "e4abf3766922d5fc4224543196c4d841a8877c7faa4b11ef1b118c9155dae6e8",
+          "required": 8,
+          "delivered": 6,
+          "missing": [
+            [
+              "bulk size-hint conversion"
+            ],
+            [
+              "count update flags and score replies"
+            ]
+          ],
+          "semantic": "completed"
+        }
+      },
+      {
+        "topic": 3,
+        "arm": "ranked-originals",
+        "repetition": 2,
+        "promptSha256": "84a60bc3778e57b04342e484c5ae76c392b71e8f6a22d7704e4d49ceb908e6ce",
+        "sourceRoot": "8441d74a144b50932bf259a67fbeedff6a820a24fe94e6a715990bdcf64f1b01",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "first": {
+          "ms": 2163,
+          "bytes": 105302,
+          "sha256": "ea8da9db43fd09e56efe8cce968b5571dc3ac44f4a8014a70902fcb4bbf2a1d5",
+          "required": 8,
+          "delivered": 8,
+          "missing": []
+        },
+        "compact": {
+          "ms": 1033,
+          "bytes": 106325,
+          "sha256": "c311b067ca8231cc32726ac89f74b65fb69bd5cf418d43ce8222a1b82c62496d",
+          "required": 8,
+          "delivered": 8,
+          "missing": [],
+          "semantic": "completed"
+        }
+      }
+    ],
+    "totals": [
+      {
+        "arm": "control",
+        "repetition": 1,
+        "firstDelivered": 17,
+        "continuedDelivered": 17,
+        "firstBytes": 129879,
+        "continuedBytes": 132170,
+        "maxFirstMs": 1930,
+        "maxContinuedMs": 728
+      },
+      {
+        "arm": "control",
+        "repetition": 2,
+        "firstDelivered": 17,
+        "continuedDelivered": 17,
+        "firstBytes": 129879,
+        "continuedBytes": 132170,
+        "maxFirstMs": 1865,
+        "maxContinuedMs": 773
+      },
+      {
+        "arm": "ranked-originals",
+        "repetition": 1,
+        "firstDelivered": 23,
+        "continuedDelivered": 23,
+        "firstBytes": 327116,
+        "continuedBytes": 329407,
+        "maxFirstMs": 2218,
+        "maxContinuedMs": 1179
+      },
+      {
+        "arm": "ranked-originals",
+        "repetition": 2,
+        "firstDelivered": 23,
+        "continuedDelivered": 23,
+        "firstBytes": 327116,
+        "continuedBytes": 329407,
+        "maxFirstMs": 2324,
+        "maxContinuedMs": 1098
+      }
+    ],
+    "paired": [
+      {
+        "topic": 1,
+        "repetition": 1,
+        "firstRecovered": [
+          [
+            "non-integer packed-list capacity test"
+          ],
+          [
+            "hash-table branch for an oversized non-integer insertion"
+          ],
+          [
+            "SADD dispatch and reply count"
+          ]
+        ],
+        "firstLost": [],
+        "compactRecovered": [
+          [
+            "non-integer packed-list capacity test"
+          ],
+          [
+            "hash-table branch for an oversized non-integer insertion"
+          ],
+          [
+            "SADD dispatch and reply count"
+          ]
+        ],
+        "compactLost": []
+      },
+      {
+        "topic": 1,
+        "repetition": 2,
+        "firstRecovered": [
+          [
+            "non-integer packed-list capacity test"
+          ],
+          [
+            "hash-table branch for an oversized non-integer insertion"
+          ],
+          [
+            "SADD dispatch and reply count"
+          ]
+        ],
+        "firstLost": [],
+        "compactRecovered": [
+          [
+            "non-integer packed-list capacity test"
+          ],
+          [
+            "hash-table branch for an oversized non-integer insertion"
+          ],
+          [
+            "SADD dispatch and reply count"
+          ]
+        ],
+        "compactLost": []
+      },
+      {
+        "topic": 2,
+        "repetition": 1,
+        "firstRecovered": [
+          [
+            "positive byte growth crosses the sparse limit"
+          ]
+        ],
+        "firstLost": [],
+        "compactRecovered": [
+          [
+            "positive byte growth crosses the sparse limit"
+          ]
+        ],
+        "compactLost": []
+      },
+      {
+        "topic": 2,
+        "repetition": 2,
+        "firstRecovered": [
+          [
+            "positive byte growth crosses the sparse limit"
+          ]
+        ],
+        "firstLost": [],
+        "compactRecovered": [
+          [
+            "positive byte growth crosses the sparse limit"
+          ]
+        ],
+        "compactLost": []
+      },
+      {
+        "topic": 3,
+        "repetition": 1,
+        "firstRecovered": [
+          [
+            "bulk size-hint conversion"
+          ],
+          [
+            "count update flags and score replies"
+          ]
+        ],
+        "firstLost": [],
+        "compactRecovered": [
+          [
+            "bulk size-hint conversion"
+          ],
+          [
+            "count update flags and score replies"
+          ]
+        ],
+        "compactLost": []
+      },
+      {
+        "topic": 3,
+        "repetition": 2,
+        "firstRecovered": [
+          [
+            "bulk size-hint conversion"
+          ],
+          [
+            "count update flags and score replies"
+          ]
+        ],
+        "firstLost": [],
+        "compactRecovered": [
+          [
+            "bulk size-hint conversion"
+          ],
+          [
+            "count update flags and score replies"
+          ]
+        ],
+        "compactLost": []
+      }
+    ],
+    "remaining": {
+      "topic": 1,
+      "file": "src/config.c",
+      "required": [
+        3216,
+        3217,
+        3218
+      ],
+      "controlDeliveredLines": [
+        3216,
+        3217,
+        3219,
+        3223,
+        3224
+      ],
+      "candidateDeliveredLines": [
+        3216,
+        3217,
+        3219,
+        3223,
+        3224
+      ]
+    }
+  },
+  "xv6": {
+    "donorManifestSha256": "cd0aa2d184cc0163f7394288db717650969a7cf7aa6ec5bf8e6ff02d0650d2a0",
+    "donorPublicationSha256": "08a753453d1e355687ed03e0544e34007f6065528807f19132dd8b0d2aee3b47",
+    "root": "acc091b2eb5284215ead69ae55bb6f8c7fcc9c161b17d7e637574ccf1408d69e",
+    "trials": [
+      {
+        "topic": 1,
+        "arm": "control",
+        "repetition": 1,
+        "promptSha256": "5ec95e8584090cf08b3970d59c2ad030093c568bc4d788916032174276a0129e",
+        "sourceRoot": "acc091b2eb5284215ead69ae55bb6f8c7fcc9c161b17d7e637574ccf1408d69e",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "first": {
+          "ms": 2009,
+          "bytes": 45334,
+          "sha256": "943f648b80c98ac40cd275b877bc5a9a23a15c82f371e29d4ca2bdcdc11609b8",
+          "required": 8,
+          "delivered": 8,
+          "missing": []
+        },
+        "compact": {
+          "ms": 837,
+          "bytes": 45505,
+          "sha256": "36abcbc79f51ae86c146a1b0bed38bd2792c96b7aedea796cd695145fb2da824",
+          "required": 8,
+          "delivered": 8,
+          "missing": [],
+          "semantic": "completed"
+        }
+      },
+      {
+        "topic": 1,
+        "arm": "ranked-originals",
+        "repetition": 1,
+        "promptSha256": "5ec95e8584090cf08b3970d59c2ad030093c568bc4d788916032174276a0129e",
+        "sourceRoot": "acc091b2eb5284215ead69ae55bb6f8c7fcc9c161b17d7e637574ccf1408d69e",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "first": {
+          "ms": 2477,
+          "bytes": 94301,
+          "sha256": "e94b8b0fd77192d941311e4eef74f2bf75f2c2131503573e5768bdbf3562119b",
+          "required": 8,
+          "delivered": 8,
+          "missing": []
+        },
+        "compact": {
+          "ms": 1330,
+          "bytes": 94472,
+          "sha256": "4ded97642102595ae4b57038d72afd4b93020c871cf62f4ffe747a81b7eba509",
+          "required": 8,
+          "delivered": 8,
+          "missing": [],
+          "semantic": "completed"
+        }
+      },
+      {
+        "topic": 1,
+        "arm": "control",
+        "repetition": 2,
+        "promptSha256": "5ec95e8584090cf08b3970d59c2ad030093c568bc4d788916032174276a0129e",
+        "sourceRoot": "acc091b2eb5284215ead69ae55bb6f8c7fcc9c161b17d7e637574ccf1408d69e",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "first": {
+          "ms": 1982,
+          "bytes": 45334,
+          "sha256": "943f648b80c98ac40cd275b877bc5a9a23a15c82f371e29d4ca2bdcdc11609b8",
+          "required": 8,
+          "delivered": 8,
+          "missing": []
+        },
+        "compact": {
+          "ms": 833,
+          "bytes": 45505,
+          "sha256": "36abcbc79f51ae86c146a1b0bed38bd2792c96b7aedea796cd695145fb2da824",
+          "required": 8,
+          "delivered": 8,
+          "missing": [],
+          "semantic": "completed"
+        }
+      },
+      {
+        "topic": 1,
+        "arm": "ranked-originals",
+        "repetition": 2,
+        "promptSha256": "5ec95e8584090cf08b3970d59c2ad030093c568bc4d788916032174276a0129e",
+        "sourceRoot": "acc091b2eb5284215ead69ae55bb6f8c7fcc9c161b17d7e637574ccf1408d69e",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "first": {
+          "ms": 2481,
+          "bytes": 94301,
+          "sha256": "e94b8b0fd77192d941311e4eef74f2bf75f2c2131503573e5768bdbf3562119b",
+          "required": 8,
+          "delivered": 8,
+          "missing": []
+        },
+        "compact": {
+          "ms": 1333,
+          "bytes": 94472,
+          "sha256": "4ded97642102595ae4b57038d72afd4b93020c871cf62f4ffe747a81b7eba509",
+          "required": 8,
+          "delivered": 8,
+          "missing": [],
+          "semantic": "completed"
+        }
+      }
+    ],
+    "totals": [
+      {
+        "arm": "control",
+        "repetition": 1,
+        "firstDelivered": 8,
+        "continuedDelivered": 8,
+        "firstBytes": 45334,
+        "continuedBytes": 45505,
+        "maxFirstMs": 2009,
+        "maxContinuedMs": 837
+      },
+      {
+        "arm": "control",
+        "repetition": 2,
+        "firstDelivered": 8,
+        "continuedDelivered": 8,
+        "firstBytes": 45334,
+        "continuedBytes": 45505,
+        "maxFirstMs": 1982,
+        "maxContinuedMs": 833
+      },
+      {
+        "arm": "ranked-originals",
+        "repetition": 1,
+        "firstDelivered": 8,
+        "continuedDelivered": 8,
+        "firstBytes": 94301,
+        "continuedBytes": 94472,
+        "maxFirstMs": 2477,
+        "maxContinuedMs": 1330
+      },
+      {
+        "arm": "ranked-originals",
+        "repetition": 2,
+        "firstDelivered": 8,
+        "continuedDelivered": 8,
+        "firstBytes": 94301,
+        "continuedBytes": 94472,
+        "maxFirstMs": 2481,
+        "maxContinuedMs": 1333
+      }
+    ],
+    "paired": [
+      {
+        "topic": 1,
+        "repetition": 1,
+        "firstRecovered": [],
+        "firstLost": [],
+        "compactRecovered": [],
+        "compactLost": []
+      },
+      {
+        "topic": 1,
+        "repetition": 2,
+        "firstRecovered": [],
+        "firstLost": [],
+        "compactRecovered": [],
+        "compactLost": []
+      }
+    ]
+  },
+  "rankedOriginalReceipts": [
+    {
+      "checked": 20,
+      "included": true,
+      "owners": 19,
+      "ranked": 20,
+      "rejected": 0,
+      "rows": 2399,
+      "source": "trial",
+      "session": "inspect-probe-1-11",
+      "event": "SessionStart"
+    },
+    {
+      "checked": 20,
+      "included": true,
+      "owners": 19,
+      "ranked": 20,
+      "rejected": 0,
+      "rows": 2399,
+      "source": "trial",
+      "session": "inspect-probe-1-11",
+      "event": "UserPromptSubmit"
+    },
+    {
+      "checked": 20,
+      "included": true,
+      "owners": 19,
+      "ranked": 20,
+      "rejected": 0,
+      "rows": 2399,
+      "source": "trial",
+      "session": "inspect-probe-1-12",
+      "event": "SessionStart"
+    },
+    {
+      "checked": 20,
+      "included": true,
+      "owners": 19,
+      "ranked": 20,
+      "rejected": 0,
+      "rows": 2399,
+      "source": "trial",
+      "session": "inspect-probe-1-12",
+      "event": "UserPromptSubmit"
+    },
+    {
+      "checked": 20,
+      "included": true,
+      "owners": 18,
+      "ranked": 20,
+      "rejected": 0,
+      "rows": 2188,
+      "source": "trial",
+      "session": "inspect-probe-2-11",
+      "event": "SessionStart"
+    },
+    {
+      "checked": 20,
+      "included": true,
+      "owners": 18,
+      "ranked": 20,
+      "rejected": 0,
+      "rows": 2188,
+      "source": "trial",
+      "session": "inspect-probe-2-11",
+      "event": "UserPromptSubmit"
+    },
+    {
+      "checked": 20,
+      "included": true,
+      "owners": 18,
+      "ranked": 20,
+      "rejected": 0,
+      "rows": 2188,
+      "source": "trial",
+      "session": "inspect-probe-2-12",
+      "event": "SessionStart"
+    },
+    {
+      "checked": 20,
+      "included": true,
+      "owners": 18,
+      "ranked": 20,
+      "rejected": 0,
+      "rows": 2188,
+      "source": "trial",
+      "session": "inspect-probe-2-12",
+      "event": "UserPromptSubmit"
+    },
+    {
+      "checked": 20,
+      "included": true,
+      "owners": 18,
+      "ranked": 20,
+      "rejected": 0,
+      "rows": 2395,
+      "source": "trial",
+      "session": "inspect-probe-3-11",
+      "event": "SessionStart"
+    },
+    {
+      "checked": 20,
+      "included": true,
+      "owners": 18,
+      "ranked": 20,
+      "rejected": 0,
+      "rows": 2395,
+      "source": "trial",
+      "session": "inspect-probe-3-11",
+      "event": "UserPromptSubmit"
+    },
+    {
+      "checked": 20,
+      "included": true,
+      "owners": 18,
+      "ranked": 20,
+      "rejected": 0,
+      "rows": 2395,
+      "source": "trial",
+      "session": "inspect-probe-3-12",
+      "event": "SessionStart"
+    },
+    {
+      "checked": 20,
+      "included": true,
+      "owners": 18,
+      "ranked": 20,
+      "rejected": 0,
+      "rows": 2395,
+      "source": "trial",
+      "session": "inspect-probe-3-12",
+      "event": "UserPromptSubmit"
+    },
+    {
+      "checked": 22,
+      "included": true,
+      "owners": 20,
+      "ranked": 22,
+      "rejected": 0,
+      "rows": 2639,
+      "source": "xv6",
+      "session": "inspect-probe-1-11",
+      "event": "SessionStart"
+    },
+    {
+      "checked": 22,
+      "included": true,
+      "owners": 20,
+      "ranked": 22,
+      "rejected": 0,
+      "rows": 2639,
+      "source": "xv6",
+      "session": "inspect-probe-1-11",
+      "event": "UserPromptSubmit"
+    },
+    {
+      "checked": 22,
+      "included": true,
+      "owners": 20,
+      "ranked": 22,
+      "rejected": 0,
+      "rows": 2639,
+      "source": "xv6",
+      "session": "inspect-probe-1-12",
+      "event": "SessionStart"
+    },
+    {
+      "checked": 22,
+      "included": true,
+      "owners": 20,
+      "ranked": 22,
+      "rejected": 0,
+      "rows": 2639,
+      "source": "xv6",
+      "session": "inspect-probe-1-12",
+      "event": "UserPromptSubmit"
+    }
+  ],
+  "verification": {
+    "build": true,
+    "contractAudit": true,
+    "federationFixture": {
+      "allPassed": true,
+      "rawOutcomes": 256,
+      "originalHeadsUnchanged": true
+    },
+    "buildPeakRssKiB": 3474240,
+    "experimentPeakRssKiB": 1635664
+  },
+  "scope": "One local request at a time. Per-project prepared snapshots. Real new chats and context reset without generated answers. Redis used for development; one frozen xv6 prompt provides only a narrow transfer check. No proof of token savings, answer quality, non-file delivery, sustained load or the goal's 98 percent target."
+}
