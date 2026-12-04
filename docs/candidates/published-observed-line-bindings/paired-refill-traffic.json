@@ -1,0 +1,652 @@
+{
+  "adopted": false,
+  "answeringModelCalls": 0,
+  "implementationParent": "816b10495ea60389897c529bdcce728faebc8324",
+  "runtimeDiffSha256": "fac265c6fa94d6d76c4d52c39756f9aaf49ff83446cf1227adeb75aa02801807",
+  "nativeRuntimeSha256": "105438e0cb3637d46cf7f5a2aada74d84db36e77f7c1d5645a330239bf5c1ece",
+  "nativeHarnessSha256": "e8549d09e5bafdcddbaa843a3ffe3de6b693358b19c79c675f0b98146a900309",
+  "sourceCommit": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+  "initialRevision": 145,
+  "initialRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+  "manifestSha256": "1f3a17944086d8a24a0867ac065a454ec767260db9b06a3a2600036e4b132bd9",
+  "methodology": "Actual reply is the baseline. The same admitted candidates and in-flight claims are used to render the alternative in the original hook. The harness verifies both body digests, validates the frame budget, grounds needed original spans separately, and leaves later chat history on the actual baseline.",
+  "limits": [
+    "The candidate is a checked alternative, not a separately emitted reply. It is evaluated only for frozen questions on completed semantic searches.",
+    "One tested host and workload, one real history and one synthetic companion. No model-token, quality, or 80-person operational qualification."
+  ],
+  "workload": {
+    "writers": 6,
+    "readers": 4,
+    "projects": 2,
+    "realProjects": 1,
+    "rounds": 12,
+    "roundMs": 8000,
+    "durationMs": 99346,
+    "peakRssKiB": 3719984
+  },
+  "verifiedInitialPreparation": {
+    "state": "warm",
+    "operationPendingOwners": 0,
+    "revision": 145
+  },
+  "writes": {
+    "expected": 72,
+    "submitted": 72,
+    "durable": 72,
+    "indexed": 72,
+    "misrouted": 0
+  },
+  "actualDelivery": {
+    "hooks": 24,
+    "within30s": 24,
+    "semanticComplete": 24,
+    "maxHookMs": 14522,
+    "foreignVisible": 0,
+    "history": {
+      "current": {
+        "actual": 64,
+        "eligible": 64
+      },
+      "visible": {
+        "actual": 64,
+        "eligible": 64
+      }
+    },
+    "recent": {
+      "actual": 28,
+      "eligible": 28
+    },
+    "total": {
+      "actual": 92,
+      "eligible": 92
+    }
+  },
+  "exactPairs": {
+    "auditable": 10,
+    "frozenQuestions": 10,
+    "withAlternative": 7,
+    "baseline": {
+      "current": {
+        "actual": 64,
+        "eligible": 64
+      },
+      "visible": {
+        "actual": 64,
+        "eligible": 64
+      }
+    },
+    "counterfactual": {
+      "current": {
+        "actual": 64,
+        "eligible": 64
+      },
+      "visible": {
+        "actual": 64,
+        "eligible": 64
+      }
+    },
+    "extraBodyBytes": 13921,
+    "improved": 0,
+    "worsened": 0,
+    "rows": [
+      {
+        "session": "continuous-reader-0",
+        "turn": "turn-0",
+        "topic": 1,
+        "sourcePublications": [
+          "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70"
+        ],
+        "elapsedMs": 11212,
+        "resumedAfterInterrupt": false,
+        "compacted": false,
+        "bodySha256": "226e26d288b523c73bbe04ddd9539a6e41466bee4b2231782e7fedadf967a4aa",
+        "baseline": {
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "visibleCoverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        "alternative": {
+          "accepted": [],
+          "baseBodyBytes": 105162,
+          "bodyBytes": null,
+          "bodySha256": null,
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "visibleCoverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        }
+      },
+      {
+        "session": "continuous-reader-0",
+        "turn": "turn-1",
+        "topic": 2,
+        "sourcePublications": [
+          "e6d31689977563ed595709fdfec303ce14eee9ea114095311ac0819937ebd724"
+        ],
+        "elapsedMs": 12110,
+        "resumedAfterInterrupt": false,
+        "compacted": false,
+        "bodySha256": "5ad537497cac2d684b5485e95cf84e7b7033decbee62c2e5d6ff6b70f51284b7",
+        "baseline": {
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "visibleCoverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        "alternative": {
+          "accepted": [
+            1,
+            2
+          ],
+          "baseBodyBytes": 116633,
+          "bodyBytes": 119676,
+          "bodySha256": "c8afd5e2d1287cbab9ec0f791a1cda33690027fa500c2b7194d89194fc894cf7",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "visibleCoverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        }
+      },
+      {
+        "session": "continuous-reader-0",
+        "turn": "turn-2",
+        "topic": 3,
+        "sourcePublications": [
+          "61964e01c7469b5eb1e2d0966166624538d94a4e1e4c69b4188f83b6958970c1"
+        ],
+        "elapsedMs": 13797,
+        "resumedAfterInterrupt": true,
+        "compacted": false,
+        "bodySha256": "456d33025ec97f7c315c486a577669e386aca08e066ec68d5d3d90aaf519cb2f",
+        "baseline": {
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "visibleCoverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        "alternative": {
+          "accepted": [
+            1,
+            2
+          ],
+          "baseBodyBytes": 116009,
+          "bodyBytes": 117147,
+          "bodySha256": "e57a7ee5b6d14f4a33c6d3945050658205bf486f845b8231a632cc07919cffb9",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "visibleCoverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        }
+      },
+      {
+        "session": "continuous-reader-0",
+        "turn": "turn-3",
+        "topic": 1,
+        "sourcePublications": [
+          "55e11f701966671ba327e7722db1d825629280fdbd889d2c9a87bab11e7cf0df"
+        ],
+        "elapsedMs": 13242,
+        "resumedAfterInterrupt": false,
+        "compacted": false,
+        "bodySha256": "c38d98d34d611d45584e94bcb64b64a7298816ffdeeb35e2da602f87b6eaac64",
+        "baseline": {
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "visibleCoverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        "alternative": {
+          "accepted": [],
+          "baseBodyBytes": 103803,
+          "bodyBytes": null,
+          "bodySha256": null,
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "visibleCoverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        }
+      },
+      {
+        "session": "continuous-reader-0",
+        "turn": "turn-4",
+        "topic": 2,
+        "sourcePublications": [
+          "53f7ab528dcca81d66ab7e7bc02314e3e3e2e3a14b051ae8a6641ad9a1179452"
+        ],
+        "elapsedMs": 12668,
+        "resumedAfterInterrupt": false,
+        "compacted": true,
+        "bodySha256": "346b41ff237d61d9a8e9f3becabd086a1795d2ac92fb5ee507ab2b5c41c43829",
+        "baseline": {
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "visibleCoverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        "alternative": {
+          "accepted": [
+            1
+          ],
+          "baseBodyBytes": 116790,
+          "bodyBytes": 119015,
+          "bodySha256": "8c09ca64f00760b9b80d9c282f7d0ad3f115eee6e365f92133f1d8e1ef0e69b6",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "visibleCoverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        }
+      },
+      {
+        "session": "continuous-reader-0",
+        "turn": "turn-5",
+        "topic": 3,
+        "sourcePublications": [
+          "8666a4a07d41ee0fcc4387b9a83b27a9293aaaab445b249d3e81f2b6e603aa49"
+        ],
+        "elapsedMs": 14522,
+        "resumedAfterInterrupt": false,
+        "compacted": false,
+        "bodySha256": "456d33025ec97f7c315c486a577669e386aca08e066ec68d5d3d90aaf519cb2f",
+        "baseline": {
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "visibleCoverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        "alternative": {
+          "accepted": [
+            1,
+            2
+          ],
+          "baseBodyBytes": 116009,
+          "bodyBytes": 117147,
+          "bodySha256": "e57a7ee5b6d14f4a33c6d3945050658205bf486f845b8231a632cc07919cffb9",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "visibleCoverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        }
+      },
+      {
+        "session": "continuous-reader-1",
+        "turn": "turn-0",
+        "topic": 2,
+        "sourcePublications": [
+          "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+          "298d2a6380ef944383a60341f59cd5255956041adc48ed12211fb0d9736bf03e"
+        ],
+        "elapsedMs": 12105,
+        "resumedAfterInterrupt": false,
+        "compacted": false,
+        "bodySha256": "7b35113a67188c904e4f871ea845cfcb404ed46279caadd1e6ba051797f93347",
+        "baseline": {
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "visibleCoverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        "alternative": {
+          "accepted": [
+            1,
+            2
+          ],
+          "baseBodyBytes": 116666,
+          "bodyBytes": 119826,
+          "bodySha256": "6a9a505efabfa2a0af9c7b0e1cc2725f766139f0c7d925653fbd7381d526cfdd",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "visibleCoverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        }
+      },
+      {
+        "session": "continuous-reader-1",
+        "turn": "turn-2",
+        "topic": 1,
+        "sourcePublications": [
+          "61964e01c7469b5eb1e2d0966166624538d94a4e1e4c69b4188f83b6958970c1",
+          "8b5744d660e4fe3c3160b6c7f5c9dc723d6b70d6a2beef0166c0e76833293f8c"
+        ],
+        "elapsedMs": 11480,
+        "resumedAfterInterrupt": true,
+        "compacted": false,
+        "bodySha256": "03abf41189a11fcc6ba263a25e247e8202dbefaf2b500b7f033bf42af1f12bd8",
+        "baseline": {
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "visibleCoverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        "alternative": {
+          "accepted": [],
+          "baseBodyBytes": 104461,
+          "bodyBytes": null,
+          "bodySha256": null,
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "visibleCoverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        }
+      },
+      {
+        "session": "continuous-reader-1",
+        "turn": "turn-4",
+        "topic": 3,
+        "sourcePublications": [
+          "53f7ab528dcca81d66ab7e7bc02314e3e3e2e3a14b051ae8a6641ad9a1179452",
+          "5323e5b6205d590aaf901b5975ee174fd5edcd18ae05259ac97315f90e15afdd"
+        ],
+        "elapsedMs": 13813,
+        "resumedAfterInterrupt": false,
+        "compacted": true,
+        "bodySha256": "d33b57309ac5971a9bd287ca8c9bf900f6d85b9218b23e3c63f37bdcd8edb8da",
+        "baseline": {
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "visibleCoverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        "alternative": {
+          "accepted": [
+            1,
+            2
+          ],
+          "baseBodyBytes": 115877,
+          "bodyBytes": 117956,
+          "bodySha256": "000deeb4234b0f07822ceb0054cf043e5d59a20712ae7f7af16ef63d3cd8308a",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "visibleCoverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        }
+      },
+      {
+        "session": "continuous-reader-2-0",
+        "turn": "turn-0",
+        "topic": 3,
+        "sourcePublications": [
+          "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70"
+        ],
+        "elapsedMs": 13218,
+        "resumedAfterInterrupt": false,
+        "compacted": false,
+        "bodySha256": "456d33025ec97f7c315c486a577669e386aca08e066ec68d5d3d90aaf519cb2f",
+        "baseline": {
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "visibleCoverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        "alternative": {
+          "accepted": [
+            1,
+            2
+          ],
+          "baseBodyBytes": 116009,
+          "bodyBytes": 117147,
+          "bodySha256": "e57a7ee5b6d14f4a33c6d3945050658205bf486f845b8231a632cc07919cffb9",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "visibleCoverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        }
+      }
+    ]
+  },
+  "recentOriginalAudit": {
+    "mode": "exact-source-cuts",
+    "auditorSha256": "c0782f93a65bfa36e1864a694d38c9c0721e97431a721e28fa79e172a4f70184",
+    "preparedVectorAuditCompleted": false,
+    "limitation": "The keyed numerical-view trace was not enabled. The strict prepared-cut audit stopped, and the source-only audit separately verified source presence and exact delivered rows."
+  },
+  "settings": {
+    "refillMode": "shadow",
+    "observedCallers": "published",
+    "perTurnEvidence": true,
+    "independentNativeInput": true,
+    "packetChars": 120000,
+    "storage": "local verified publication lineage",
+    "localNumericalModel": "MiniLM"
+  }
+}

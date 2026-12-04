@@ -677,28 +677,34 @@ def deliverForWork (input : Json) (pending : PendingTurn) (work : String)
       pure (first, trace)
   let compactAdvisory := !enforce && (optionalString input "hook_event_name") == some "UserPromptSubmit" &&
     (← IO.getEnv "EGGSHELL_STUDY_COMPACT_FINAL_ADVISORY") == some "1"
-  let (handoff, disposition) ← withHookSession input session fun files => do
-    let some state ← readState? files | return (none, "missing-state")
-    let some current ← readPendingBase? files | return (none, "missing-turn")
+  let shadowRefill := (← IO.getEnv "EGGSHELL_STUDY_SHARED_REFILL") == some "shadow"
+  let captureRefill := shadowRefill && !enforce &&
+    (optionalString input "hook_event_name") == some "UserPromptSubmit"
+  let (handoff, disposition, shadow) ← withHookSession input session fun files => do
+    let some state ← readState? files | return (none, "missing-state", none)
+    let some current ← readPendingBase? files | return (none, "missing-turn", none)
     let now ← IO.monoMsNow
-    if !state.enabled then return (none, "disabled")
-    if current.closed || current.finalMessage.isSome then return (none, "closed-turn")
+    if !state.enabled then return (none, "disabled", none)
+    if current.closed || current.finalMessage.isSome then return (none, "closed-turn", none)
     match Worker.SearchDelivery.ofReply stamp current.turnId state.epoch now
         pending.handoffChars result with
-    | .obsolete => return (none, "obsolete")
-    | .empty _ => return (some (emptySearchResult trace), "empty")
-    | .incomplete _ _ => return (some {pendingSearch with search := some trace}, "incomplete")
+    | .obsolete => return (none, "obsolete", none)
+    | .empty _ => return (some (emptySearchResult trace), "empty", none)
+    | .incomplete _ _ => return (some {pendingSearch with search := some trace}, "incomplete", none)
     | .found _ handoff _ _ => do
         -- Linearize only publication, never the search or semantic matcher.
         -- Concurrent offers subtract the same original ranges under this short lock.
         let claims := state.deliveryClaims current.turnId now
         let some reconciled := handoff.reconcileDelivery claims pending.handoffChars Config.nativeHandoffBytes |
-          return (none, "reconciled-empty")
+          return (none, "reconciled-empty", none)
         let handoff := if compactAdvisory then FinalAdvisoryLayout.apply reconciled.handoff else reconciled.handoff
-        let handoff := if !handoff.checkedSharedRefill.isEmpty && now+50 < deadline then
+        let base := {handoff with sharedRefill := #[], checkedSharedRefill := #[]}
+        let (handoff,shadow) := if !handoff.checkedSharedRefill.isEmpty &&
+            (!shadowRefill || captureRefill) && now+50 < deadline then
           let (filled,ranks) := handoff.applySharedRefill claims pending.handoffChars Config.nativeHandoffBytes
-          {filled with reason := filled.reason ++ s!" shared-refill={ranks}"}
-          else {handoff with sharedRefill := #[], checkedSharedRefill := #[]}
+          if shadowRefill then (base, if ranks.isEmpty then none else some (filled.text,ranks))
+          else ({filled with reason := filled.reason ++ s!" shared-refill={ranks}"},none)
+          else (base,none)
         let handoff := {handoff with search := some trace}
         let checkpoints := handoff.sourceCheckpoints.map (·.key)
         let id := (optionalString input "_eggshell_receipt").getD "direct"
@@ -712,7 +718,15 @@ def deliverForWork (input : Json) (pending : PendingTurn) (work : String)
           (addDeliveredGraphs state checkpoints) with
           offers := offer :: (state.offers.filter fun (offer : DeliveryOffer) =>
             offer.id != id && offer.stamp.accepts current.turnId state.epoch now).take 15 }
-        pure (some handoff, "offered")
+        pure (some handoff, "offered", shadow)
+  if captureRefill then
+    let base := (handoff.map (·.text)).getD ""
+    Receipt.observe (optionalString input "_eggshell_receipt") "shared-refill-shadow" (Json.mkObj [
+      ("baseSha256", toJson (Sha256.hex base.toUTF8)),
+      ("alternative", toJson (shadow.map Prod.fst)),
+      ("alternativeSha256", toJson (shadow.map (fun (body,_) => Sha256.hex body.toUTF8))),
+      ("accepted", toJson ((shadow.map Prod.snd).getD [])),
+      ("chars", toJson pending.handoffChars), ("bytes", toJson Config.nativeHandoffBytes)])
   Receipt.observe (optionalString input "_eggshell_receipt") "search" (Json.mkObj [
     ("turn", toJson pending.turnId), ("epoch", toJson initial.epoch),
     ("deadlineMs", toJson deadline), ("initialSearch", toJson (!initial.searchStarted)),

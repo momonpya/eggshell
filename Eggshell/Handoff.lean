@@ -4264,6 +4264,10 @@ def Handoff.reconcileDelivery (handoff : Handoff) (delivered : List String)
       controlDeltaChars := if delta.isEmpty then 0 else delta.length + (if body.isEmpty then 0 else 2)},
       frame.charsFit, frame.bytesFit⟩
 
+/-- The paired receipt study computes the same candidates as the enabled path. -/
+def sharedRefillEnabled (setting : Option String) : Bool :=
+  setting == some "1" || setting == some "shadow"
+
 /-- Try at most two already checked alternatives against the actual delivered
 packet. Every accepted addition shares one original-source frame. -/
 def Handoff.applySharedRefill (handoff : Handoff) (delivered : List String) (chars bytes : Nat) :
@@ -10593,7 +10597,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let canonicalRowCues := recommendation && !enforce && evidence.isNone &&
     (← IO.getEnv "EGGSHELL_STUDY_CANONICAL_ROW_CUES") == some "1"
   let sharedRefill := recommendation && !enforce && evidence.isNone &&
-    (← IO.getEnv "EGGSHELL_STUDY_SHARED_REFILL") == some "1"
+    sharedRefillEnabled (← IO.getEnv "EGGSHELL_STUDY_SHARED_REFILL")
   let renderWith := fun controlOnly chars byteBudget =>
     renderAutomatic staged chars current delivered enforce stagedVisible discovery
     ⟨extraction, rfl⟩
@@ -11522,7 +11526,7 @@ def automaticHandoff (selection : Config.Selection) (current : String)
       let linked := (← IO.getEnv "EGGSHELL_STUDY_PINNED_PRODUCERS") == some "1"
       let references := (← IO.getEnv "EGGSHELL_STUDY_CROSS_FILE_REFERENCES") == some "1"
       let callers ← IO.getEnv "EGGSHELL_STUDY_OBSERVED_CALLERS"
-      let sharedRefill := (← IO.getEnv "EGGSHELL_STUDY_SHARED_REFILL") == some "1"
+      let sharedRefill := sharedRefillEnabled (← IO.getEnv "EGGSHELL_STUDY_SHARED_REFILL")
       pure (some (demandRequest engine selection current deliveredGraphs enforce evidenceText
         staged stagedVisible enableLocalUnion sourceContext.isSome meaningQuery ++
         "\nsynaptic-input=" ++ synapticIdentity ++ "\nlinked-producers=" ++ toString linked ++

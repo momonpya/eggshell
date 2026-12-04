@@ -1117,11 +1117,12 @@ private def streamReadResult (privateDir workspace : FilePath) (documents : Arra
     (topics : Array Json) (initial current : DB.PageMap.Snapshot) (posts : Array StreamPost)
     (companion : Option (DB.PageMap.Snapshot × TrafficWriter))
     (timed : StreamObservations) (earlier : Array String) (sample : StreamRead)
-    (started : Nat) (captureViews : Bool) (receipts : PromptReceipts) : IO (Json × String) := do
+    (started : Nat) (captureViews compareRefill : Bool) (receipts : PromptReceipts) : IO (Json × String) := do
   let sources := if captureViews && sample.observation.isSome then sample.databases else []
   let reply ← readJson (sample.cell / "UserPromptSubmit.json")
   let trace ← checkedTrace privateDir sample.session reply none sample.turn
     (recordFailure := true) (keyedSources := sources) (receipts := some receipts)
+    (stages := if compareRefill && sample.observation.isNone then ["shared-refill-shadow"] else [])
   let body := context reply
   let foreign := (sharedSpellings body).any (fun spelling =>
     spelling.origins.any (fun (database,_,_,_) => !sample.databases.contains database)) ||
@@ -1165,6 +1166,30 @@ private def streamReadResult (privateDir workspace : FilePath) (documents : Arra
     ("earlierOnly",earlierOnly)]
   let result := if sources.isEmpty then result
     else result.setObjVal! "keyedViews" (trace.getObjValD "keyedViews")
+  let result ← if compareRefill && sample.observation.isNone &&
+      trace.getObjValD "semantic" == toJson "completed" then do
+    let shadow := trace.getObjValD "shared-refill-shadow"
+    let chars ← IO.ofExcept (shadow.getObjValAs? Nat "chars")
+    let bytes ← IO.ofExcept (shadow.getObjValAs? Nat "bytes")
+    let accepted ← IO.ofExcept (shadow.getObjValAs? (List Nat) "accepted")
+    let alternative ← IO.ofExcept (shadow.getObjValAs? (Option String) "alternative")
+    let digest ← IO.ofExcept (shadow.getObjValAs? (Option String) "alternativeSha256")
+    require (shadow.getObjValD "baseSha256" == toJson (Sha256.hex body.toUTF8) &&
+      digest == alternative.map (fun text => Sha256.hex text.toUTF8) &&
+      (alternative.isSome == !accepted.isEmpty)) "shadow receipt does not match the published baseline"
+    let (counterfactual,visible) ← if let some text := alternative then do
+      require (text.length ≤ chars && text.utf8ByteSize ≤ bytes && bytes == Eggshell.Config.nativeHandoffBytes)
+        "shadow body exceeds the native frame budget"
+      let #[topic] := topics.filter (fun item => item.getObjValD "topic" == toJson sample.topic) |
+        throw (IO.userError "missing or ambiguous shadow question")
+      let (candidate,visible,_) ← streamCoverage workspace initial topic documents reads earlier text
+      pure (candidate,visible)
+    else pure (coverage,visibleCoverage)
+    pure (result.setObjVal! "shadowRefill" (Json.mkObj [
+      ("coverage",counterfactual),("visibleCoverage",visible),("accepted",toJson accepted),
+      ("bodySha256",toJson digest),("bodyBytes",toJson (alternative.map (·.utf8ByteSize))),
+      ("baseBodyBytes",toJson body.utf8ByteSize)]))
+  else pure result
   IO.FS.writeFile (sample.cell / "body.txt") body
   IO.FS.writeFile (sample.cell / "result.json") result.compress
   return (result,body)
@@ -1216,6 +1241,7 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
   require ((← ArtifactHash.hex exe) == digest) "different native runtime"
   let some command ← MiniLM.command installation | throw (IO.userError "missing numerical provider")
   let target : Plugin.IndexTarget := ⟨DB.Sidecar.Owner.ofSnapshot initial,command,.database⟩
+  let compareRefill := (← IO.getEnv "EGGSHELL_STUDY_SHARED_REFILL") == some "shadow"
   let root := FilePath.mk output
   IO.FS.createDir root
   let privateDir := root / "reader"
@@ -1300,7 +1326,7 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
         for sample in ← IO.ofExcept result do
           if !sample.existing || sample.compacted then earlier := #[]
           let (summary,body) ← streamReadResult privateDir (.mk workspace) documents reads topics initial current submitted
-            companionCurrent timed earlier sample start probeDurable receipts
+            companionCurrent timed earlier sample start probeDurable compareRefill receipts
           results := results.push summary
           earlier := earlier.push body
       let writes := submitted.map fun post =>
@@ -1438,8 +1464,9 @@ private def receiptCut (latest : DB.PageMap.Snapshot) (basis : DB.PageMap.Head)
   return cut
 
 /-- Count recent observations at the exact authorized source cuts in stdout's
-receipt, including probes where the other project advanced concurrently. -/
-private def auditSharedCuts (trial run : FilePath) : IO Unit := do
+receipt, including probes where the other project advanced concurrently.
+Source-only audits can also verify runs without the optional vector-view trace. -/
+private def auditSharedCuts (trial run : FilePath) (checkPrepared := true) : IO Unit := do
   let report ← readJson (run / "result.json")
   let primary ← DB.PageMap.pin (trial / "work.egg")
   let companion ← DB.PageMap.pin (run / "companion" / "work.egg")
@@ -1490,7 +1517,8 @@ private def auditSharedCuts (trial run : FilePath) : IO Unit := do
     let claimed ← IO.ofExcept ((saved.getObjValD "coverage").getObjValAs? Nat "verifiedRows")
     require (seen.getD 0 == claimed) "final database and exact receipt cut give different original coverage"
     let views := (saved.getObjValAs? (Array Json) "keyedViews").toOption.getD #[]
-    let prepared ← if let #[view] := views.filter (fun view => view.getObjValD "database" == toJson db) then do
+    let prepared ← if !checkPrepared then pure none
+      else if let #[view] := views.filter (fun view => view.getObjValD "database" == toJson db) then do
         let delta := view.getObjValD "publicationDelta"
         let .ok basis := delta.getObjValAs? DB.PageMap.Head "preparedSource" | pure none
         let source ← IO.ofExcept (delta.getObjValAs? DB.PageMap.Head "source")
@@ -1844,6 +1872,8 @@ def main (args : List String) : IO Unit := do
     return ← auditDurableCuts (.mk trial) (.mk output)
   if let ["audit-shared-probe-cuts",trial,output] := args then
     return ← auditSharedCuts (.mk trial) (.mk output)
+  if let ["audit-shared-source-cuts",trial,output] := args then
+    return ← auditSharedCuts (.mk trial) (.mk output) (checkPrepared := false)
   if let ["audit-retained-project-traffic",basis,trial,workspace,rounds] := args then
     return ← auditRetainedProjectTraffic basis trial workspace rounds
   if let ["audit-recent-packet-loads",output] := args then
