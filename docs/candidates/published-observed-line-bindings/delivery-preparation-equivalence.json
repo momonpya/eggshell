@@ -1,0 +1,2069 @@
+{
+  "scope": "One warmed LLVM DB on one Mac, three frozen questions, 10 simultaneous fresh-chat hooks, two repetitions. Both arms use bounded original record offers. No answering models, publication advancement or runtime adoption.",
+  "order": [
+    [
+      "baseline",
+      "candidate"
+    ],
+    [
+      "candidate",
+      "baseline"
+    ]
+  ],
+  "baseline": {
+    "setup": {
+      "arm": "baseline",
+      "base": "86beec150cce47ae2678153c14832a8ad9937721",
+      "implementationDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "runtimeSha256": "10a5b5c89a16d5a67c3a51bcef02044ccc2275d7f3348e33fcc58605d2f6f960",
+      "llvm": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+      "settingsSha256": "b7d646249ab596d1c4f1963acdd0a6d172009edc35f00d3dab2bd743c0bf7b87",
+      "originalProtocolSha256": "7f025db2be517ba1490f4e283b081612c2393405ea17ece441f46bdb1de85005",
+      "headFileSha256": "745e379edd7aef1b62d913a41c64ee6ac23c53ea61b9d74783be8f4d73e93283",
+      "hookHarnessSha256": "2d922b02ee4b14c50bfbc516c3e333df63729450b662a07e5898f1233882d35d",
+      "modelCalls": 0,
+      "handoffChars": 120000,
+      "recordOffers": true
+    },
+    "buildGuard": {
+      "peakKiB": 3281408,
+      "maxPressure": 1,
+      "reason": "",
+      "code": 0,
+      "signal": null
+    },
+    "first": {
+      "clients": 10,
+      "sourceRoot": "9fd7311e333b943ba7019ae3ba3b11da45014954c90035ccb334a237449cbd7f",
+      "waveMs": 16521,
+      "primedModel": true,
+      "runtimeSha256": "10a5b5c89a16d5a67c3a51bcef02044ccc2275d7f3348e33fcc58605d2f6f960",
+      "storageInspectionOnly": true,
+      "results": [
+        {
+          "client": 0,
+          "topic": 1,
+          "elapsedMs": 14862,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 119293,
+          "bodySha256": "753149690953571353a97172a4cb9ae7848c3355e11280fc7127f6b346465bac",
+          "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 1,
+          "topic": 2,
+          "elapsedMs": 15193,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 118978,
+          "bodySha256": "692df4430f06571df61689496693bc7733ac08aa55b6738dfaf50effc085cc1b",
+          "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 2,
+          "topic": 3,
+          "elapsedMs": 15955,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 119734,
+          "bodySha256": "5be4f2cf1353d5266d278e737a48c26ff5061e15009d62b78f2bdea78f9c009a",
+          "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [
+              "syntax-only-no-output-action",
+              "frontend-job-construction"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 3,
+          "topic": 1,
+          "elapsedMs": 15244,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 119293,
+          "bodySha256": "753149690953571353a97172a4cb9ae7848c3355e11280fc7127f6b346465bac",
+          "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 4,
+          "topic": 2,
+          "elapsedMs": 15307,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 118978,
+          "bodySha256": "692df4430f06571df61689496693bc7733ac08aa55b6738dfaf50effc085cc1b",
+          "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 5,
+          "topic": 3,
+          "elapsedMs": 16520,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 119734,
+          "bodySha256": "5be4f2cf1353d5266d278e737a48c26ff5061e15009d62b78f2bdea78f9c009a",
+          "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [
+              "syntax-only-no-output-action",
+              "frontend-job-construction"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 6,
+          "topic": 1,
+          "elapsedMs": 14855,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 119293,
+          "bodySha256": "753149690953571353a97172a4cb9ae7848c3355e11280fc7127f6b346465bac",
+          "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 7,
+          "topic": 2,
+          "elapsedMs": 15439,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 118978,
+          "bodySha256": "692df4430f06571df61689496693bc7733ac08aa55b6738dfaf50effc085cc1b",
+          "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 8,
+          "topic": 3,
+          "elapsedMs": 15584,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 119734,
+          "bodySha256": "5be4f2cf1353d5266d278e737a48c26ff5061e15009d62b78f2bdea78f9c009a",
+          "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [
+              "syntax-only-no-output-action",
+              "frontend-job-construction"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 9,
+          "topic": 1,
+          "elapsedMs": 12895,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 119202,
+          "bodySha256": "7214471482c9da91525ec5652d059161e2e903287cd5b97c20d3c12ecb8fea49",
+          "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        }
+      ],
+      "receiptTiming": [
+        {
+          "session": "llvm-client-0",
+          "semanticReadyMs": 2870,
+          "nominationObservedMs": 2866,
+          "sourceRowsReadyMs": 8682,
+          "assemblyObservedMs": 14158,
+          "publicationObservedMs": 14354,
+          "afterSemanticMs": 11484,
+          "afterRowsMs": 5672,
+          "bodyWireSha256": "d36287ce8b7837416cfa64ffbc918fd94121713617a0ff8abe02805ca539ad98",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-1",
+          "semanticReadyMs": 3301,
+          "nominationObservedMs": 3297,
+          "sourceRowsReadyMs": 9146,
+          "assemblyObservedMs": 14475,
+          "publicationObservedMs": 14754,
+          "afterSemanticMs": 11453,
+          "afterRowsMs": 5608,
+          "bodyWireSha256": "ba7df493734b4b8a7aeed584f144e18da204fe4beac27e2503c4f4b203d9fe53",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-2",
+          "semanticReadyMs": 3353,
+          "nominationObservedMs": 3350,
+          "sourceRowsReadyMs": 8955,
+          "assemblyObservedMs": 15370,
+          "publicationObservedMs": 15521,
+          "afterSemanticMs": 12168,
+          "afterRowsMs": 6566,
+          "bodyWireSha256": "3a38b92a7613d7996b8f243b0f347e69dfd6b9ec7d3bd3ebada209260087a454",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-3",
+          "semanticReadyMs": 3840,
+          "nominationObservedMs": 3837,
+          "sourceRowsReadyMs": 8854,
+          "assemblyObservedMs": 14543,
+          "publicationObservedMs": 14760,
+          "afterSemanticMs": 10920,
+          "afterRowsMs": 5906,
+          "bodyWireSha256": "d36287ce8b7837416cfa64ffbc918fd94121713617a0ff8abe02805ca539ad98",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-4",
+          "semanticReadyMs": 3710,
+          "nominationObservedMs": 3706,
+          "sourceRowsReadyMs": 9351,
+          "assemblyObservedMs": 14563,
+          "publicationObservedMs": 14858,
+          "afterSemanticMs": 11148,
+          "afterRowsMs": 5507,
+          "bodyWireSha256": "ba7df493734b4b8a7aeed584f144e18da204fe4beac27e2503c4f4b203d9fe53",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-5",
+          "semanticReadyMs": 3488,
+          "nominationObservedMs": 3485,
+          "sourceRowsReadyMs": 9335,
+          "assemblyObservedMs": 16029,
+          "publicationObservedMs": 16174,
+          "afterSemanticMs": 12686,
+          "afterRowsMs": 6839,
+          "bodyWireSha256": "3a38b92a7613d7996b8f243b0f347e69dfd6b9ec7d3bd3ebada209260087a454",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-6",
+          "semanticReadyMs": 3220,
+          "nominationObservedMs": 3217,
+          "sourceRowsReadyMs": 8614,
+          "assemblyObservedMs": 14158,
+          "publicationObservedMs": 14406,
+          "afterSemanticMs": 11186,
+          "afterRowsMs": 5792,
+          "bodyWireSha256": "d36287ce8b7837416cfa64ffbc918fd94121713617a0ff8abe02805ca539ad98",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-7",
+          "semanticReadyMs": 3525,
+          "nominationObservedMs": 3522,
+          "sourceRowsReadyMs": 9220,
+          "assemblyObservedMs": 14712,
+          "publicationObservedMs": 14991,
+          "afterSemanticMs": 11466,
+          "afterRowsMs": 5771,
+          "bodyWireSha256": "ba7df493734b4b8a7aeed584f144e18da204fe4beac27e2503c4f4b203d9fe53",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-8",
+          "semanticReadyMs": 2722,
+          "nominationObservedMs": 2716,
+          "sourceRowsReadyMs": 8086,
+          "assemblyObservedMs": 14965,
+          "publicationObservedMs": 15140,
+          "afterSemanticMs": 12418,
+          "afterRowsMs": 7054,
+          "bodyWireSha256": "3a38b92a7613d7996b8f243b0f347e69dfd6b9ec7d3bd3ebada209260087a454",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-9",
+          "semanticReadyMs": 2771,
+          "nominationObservedMs": 2768,
+          "sourceRowsReadyMs": 7098,
+          "assemblyObservedMs": 12233,
+          "publicationObservedMs": 12426,
+          "afterSemanticMs": 9655,
+          "afterRowsMs": 5328,
+          "bodyWireSha256": "a143d42daf60eb341d9905b3ef8cbc965096d52f7e500fa7c45482d8c6686da0",
+          "replyComplete": true
+        }
+      ],
+      "guard": {
+        "peakKiB": 3968032,
+        "maxPressure": 1,
+        "reason": "",
+        "code": 0,
+        "signal": null
+      }
+    },
+    "second": {
+      "clients": 10,
+      "sourceRoot": "9fd7311e333b943ba7019ae3ba3b11da45014954c90035ccb334a237449cbd7f",
+      "waveMs": 16852,
+      "primedModel": true,
+      "runtimeSha256": "10a5b5c89a16d5a67c3a51bcef02044ccc2275d7f3348e33fcc58605d2f6f960",
+      "storageInspectionOnly": true,
+      "results": [
+        {
+          "client": 0,
+          "topic": 1,
+          "elapsedMs": 13548,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 119202,
+          "bodySha256": "7214471482c9da91525ec5652d059161e2e903287cd5b97c20d3c12ecb8fea49",
+          "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 1,
+          "topic": 2,
+          "elapsedMs": 15076,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 118978,
+          "bodySha256": "692df4430f06571df61689496693bc7733ac08aa55b6738dfaf50effc085cc1b",
+          "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 2,
+          "topic": 3,
+          "elapsedMs": 16851,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 119734,
+          "bodySha256": "5be4f2cf1353d5266d278e737a48c26ff5061e15009d62b78f2bdea78f9c009a",
+          "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [
+              "syntax-only-no-output-action",
+              "frontend-job-construction"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 3,
+          "topic": 1,
+          "elapsedMs": 14421,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 119293,
+          "bodySha256": "753149690953571353a97172a4cb9ae7848c3355e11280fc7127f6b346465bac",
+          "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 4,
+          "topic": 2,
+          "elapsedMs": 14952,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 118978,
+          "bodySha256": "692df4430f06571df61689496693bc7733ac08aa55b6738dfaf50effc085cc1b",
+          "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 5,
+          "topic": 3,
+          "elapsedMs": 16513,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 119734,
+          "bodySha256": "5be4f2cf1353d5266d278e737a48c26ff5061e15009d62b78f2bdea78f9c009a",
+          "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [
+              "syntax-only-no-output-action",
+              "frontend-job-construction"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 6,
+          "topic": 1,
+          "elapsedMs": 14549,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 119293,
+          "bodySha256": "753149690953571353a97172a4cb9ae7848c3355e11280fc7127f6b346465bac",
+          "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 7,
+          "topic": 2,
+          "elapsedMs": 15093,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 118978,
+          "bodySha256": "692df4430f06571df61689496693bc7733ac08aa55b6738dfaf50effc085cc1b",
+          "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 8,
+          "topic": 3,
+          "elapsedMs": 16406,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 119734,
+          "bodySha256": "5be4f2cf1353d5266d278e737a48c26ff5061e15009d62b78f2bdea78f9c009a",
+          "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [
+              "syntax-only-no-output-action",
+              "frontend-job-construction"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 9,
+          "topic": 1,
+          "elapsedMs": 15283,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 119293,
+          "bodySha256": "753149690953571353a97172a4cb9ae7848c3355e11280fc7127f6b346465bac",
+          "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        }
+      ],
+      "receiptTiming": [
+        {
+          "session": "llvm-client-0",
+          "semanticReadyMs": 3199,
+          "nominationObservedMs": 3196,
+          "sourceRowsReadyMs": 7640,
+          "assemblyObservedMs": 12881,
+          "publicationObservedMs": 13121,
+          "afterSemanticMs": 9922,
+          "afterRowsMs": 5481,
+          "bodyWireSha256": "a143d42daf60eb341d9905b3ef8cbc965096d52f7e500fa7c45482d8c6686da0",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-1",
+          "semanticReadyMs": 3134,
+          "nominationObservedMs": 3131,
+          "sourceRowsReadyMs": 9225,
+          "assemblyObservedMs": 14353,
+          "publicationObservedMs": 14628,
+          "afterSemanticMs": 11494,
+          "afterRowsMs": 5403,
+          "bodyWireSha256": "ba7df493734b4b8a7aeed584f144e18da204fe4beac27e2503c4f4b203d9fe53",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-2",
+          "semanticReadyMs": 3999,
+          "nominationObservedMs": 3996,
+          "sourceRowsReadyMs": 9725,
+          "assemblyObservedMs": 16309,
+          "publicationObservedMs": 16452,
+          "afterSemanticMs": 12453,
+          "afterRowsMs": 6727,
+          "bodyWireSha256": "3a38b92a7613d7996b8f243b0f347e69dfd6b9ec7d3bd3ebada209260087a454",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-3",
+          "semanticReadyMs": 3093,
+          "nominationObservedMs": 3090,
+          "sourceRowsReadyMs": 8158,
+          "assemblyObservedMs": 13790,
+          "publicationObservedMs": 14020,
+          "afterSemanticMs": 10927,
+          "afterRowsMs": 5862,
+          "bodyWireSha256": "d36287ce8b7837416cfa64ffbc918fd94121713617a0ff8abe02805ca539ad98",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-4",
+          "semanticReadyMs": 3699,
+          "nominationObservedMs": 3696,
+          "sourceRowsReadyMs": 8952,
+          "assemblyObservedMs": 14275,
+          "publicationObservedMs": 14561,
+          "afterSemanticMs": 10862,
+          "afterRowsMs": 5609,
+          "bodyWireSha256": "ba7df493734b4b8a7aeed584f144e18da204fe4beac27e2503c4f4b203d9fe53",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-5",
+          "semanticReadyMs": 3958,
+          "nominationObservedMs": 3955,
+          "sourceRowsReadyMs": 9586,
+          "assemblyObservedMs": 15985,
+          "publicationObservedMs": 16131,
+          "afterSemanticMs": 12173,
+          "afterRowsMs": 6545,
+          "bodyWireSha256": "3a38b92a7613d7996b8f243b0f347e69dfd6b9ec7d3bd3ebada209260087a454",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-6",
+          "semanticReadyMs": 3077,
+          "nominationObservedMs": 3074,
+          "sourceRowsReadyMs": 8317,
+          "assemblyObservedMs": 13918,
+          "publicationObservedMs": 14154,
+          "afterSemanticMs": 11077,
+          "afterRowsMs": 5837,
+          "bodyWireSha256": "d36287ce8b7837416cfa64ffbc918fd94121713617a0ff8abe02805ca539ad98",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-7",
+          "semanticReadyMs": 3261,
+          "nominationObservedMs": 3258,
+          "sourceRowsReadyMs": 9138,
+          "assemblyObservedMs": 14384,
+          "publicationObservedMs": 14646,
+          "afterSemanticMs": 11385,
+          "afterRowsMs": 5508,
+          "bodyWireSha256": "ba7df493734b4b8a7aeed584f144e18da204fe4beac27e2503c4f4b203d9fe53",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-8",
+          "semanticReadyMs": 2907,
+          "nominationObservedMs": 2901,
+          "sourceRowsReadyMs": 9537,
+          "assemblyObservedMs": 15815,
+          "publicationObservedMs": 15977,
+          "afterSemanticMs": 13070,
+          "afterRowsMs": 6440,
+          "bodyWireSha256": "3a38b92a7613d7996b8f243b0f347e69dfd6b9ec7d3bd3ebada209260087a454",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-9",
+          "semanticReadyMs": 3574,
+          "nominationObservedMs": 3571,
+          "sourceRowsReadyMs": 9219,
+          "assemblyObservedMs": 14711,
+          "publicationObservedMs": 14866,
+          "afterSemanticMs": 11292,
+          "afterRowsMs": 5647,
+          "bodyWireSha256": "d36287ce8b7837416cfa64ffbc918fd94121713617a0ff8abe02805ca539ad98",
+          "replyComplete": true
+        }
+      ],
+      "guard": {
+        "peakKiB": 3963472,
+        "maxPressure": 1,
+        "reason": "",
+        "code": 0,
+        "signal": null
+      }
+    }
+  },
+  "candidate": {
+    "setup": {
+      "arm": "candidate",
+      "base": "86beec150cce47ae2678153c14832a8ad9937721",
+      "implementationDiffSha256": "a77a2a9823a382af7c27fe1a2b75aa90ea2c797fb73019a3fbfb7b311d46ef85",
+      "runtimeSha256": "e8f48ba7fe9f2cad0d1821cdbb112bc0974b93cad5ad2d855727eb16def38f2f",
+      "llvm": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+      "settingsSha256": "b7d646249ab596d1c4f1963acdd0a6d172009edc35f00d3dab2bd743c0bf7b87",
+      "originalProtocolSha256": "7f025db2be517ba1490f4e283b081612c2393405ea17ece441f46bdb1de85005",
+      "headFileSha256": "745e379edd7aef1b62d913a41c64ee6ac23c53ea61b9d74783be8f4d73e93283",
+      "hookHarnessSha256": "b1a2dcd9d8f604e3a3ba20dacd958fcd8e7082485e45b33bd7bdb400c3130841",
+      "modelCalls": 0,
+      "handoffChars": 120000,
+      "recordOffers": true
+    },
+    "buildGuard": {
+      "peakKiB": 3662416,
+      "maxPressure": 1,
+      "reason": "",
+      "code": 0,
+      "signal": null
+    },
+    "first": {
+      "clients": 10,
+      "sourceRoot": "9fd7311e333b943ba7019ae3ba3b11da45014954c90035ccb334a237449cbd7f",
+      "waveMs": 16472,
+      "primedModel": true,
+      "runtimeSha256": "e8f48ba7fe9f2cad0d1821cdbb112bc0974b93cad5ad2d855727eb16def38f2f",
+      "storageInspectionOnly": true,
+      "results": [
+        {
+          "client": 0,
+          "topic": 1,
+          "elapsedMs": 14450,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 119298,
+          "bodySha256": "bdd198c8ce60b34a2fe885a0c28f2cb08e052fe0b1b94a75af7cb636e66b2d63",
+          "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 1,
+          "topic": 2,
+          "elapsedMs": 14784,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 119001,
+          "bodySha256": "893fcdb8e72d88eb46b97d7251f47848e94347134ca95cd51e4606de99e8db09",
+          "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 2,
+          "topic": 3,
+          "elapsedMs": 16471,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 119689,
+          "bodySha256": "1e320e08a6a36ccb90a972c98763e4b745d560d412b4229484be7155684dc018",
+          "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [
+              "syntax-only-no-output-action",
+              "frontend-job-construction"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 3,
+          "topic": 1,
+          "elapsedMs": 15205,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 119298,
+          "bodySha256": "bdd198c8ce60b34a2fe885a0c28f2cb08e052fe0b1b94a75af7cb636e66b2d63",
+          "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 4,
+          "topic": 2,
+          "elapsedMs": 15354,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 119001,
+          "bodySha256": "893fcdb8e72d88eb46b97d7251f47848e94347134ca95cd51e4606de99e8db09",
+          "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 5,
+          "topic": 3,
+          "elapsedMs": 16340,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 119689,
+          "bodySha256": "1e320e08a6a36ccb90a972c98763e4b745d560d412b4229484be7155684dc018",
+          "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [
+              "syntax-only-no-output-action",
+              "frontend-job-construction"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 6,
+          "topic": 1,
+          "elapsedMs": 15250,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 119298,
+          "bodySha256": "bdd198c8ce60b34a2fe885a0c28f2cb08e052fe0b1b94a75af7cb636e66b2d63",
+          "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 7,
+          "topic": 2,
+          "elapsedMs": 15238,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 119001,
+          "bodySha256": "893fcdb8e72d88eb46b97d7251f47848e94347134ca95cd51e4606de99e8db09",
+          "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 8,
+          "topic": 3,
+          "elapsedMs": 15716,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 119689,
+          "bodySha256": "1e320e08a6a36ccb90a972c98763e4b745d560d412b4229484be7155684dc018",
+          "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [
+              "syntax-only-no-output-action",
+              "frontend-job-construction"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 9,
+          "topic": 1,
+          "elapsedMs": 15108,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 119298,
+          "bodySha256": "bdd198c8ce60b34a2fe885a0c28f2cb08e052fe0b1b94a75af7cb636e66b2d63",
+          "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        }
+      ],
+      "receiptTiming": [
+        {
+          "session": "llvm-client-0",
+          "semanticReadyMs": 2943,
+          "nominationObservedMs": 2939,
+          "sourceRowsReadyMs": 8135,
+          "assemblyObservedMs": 13613,
+          "publicationObservedMs": 13904,
+          "afterSemanticMs": 10961,
+          "afterRowsMs": 5769,
+          "bodyWireSha256": "d28a0ec1137b337649ed091502cb685209f11b7354df0e7ca47c9a40b9e5beb8",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-1",
+          "semanticReadyMs": 3630,
+          "nominationObservedMs": 3627,
+          "sourceRowsReadyMs": 8763,
+          "assemblyObservedMs": 14028,
+          "publicationObservedMs": 14363,
+          "afterSemanticMs": 10733,
+          "afterRowsMs": 5600,
+          "bodyWireSha256": "aaaa6bb58dad8238e21a6cc156246c9e88bcbdc4a22a0f1dcde0a3dab4849b97",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-2",
+          "semanticReadyMs": 2868,
+          "nominationObservedMs": 2863,
+          "sourceRowsReadyMs": 9155,
+          "assemblyObservedMs": 15879,
+          "publicationObservedMs": 16016,
+          "afterSemanticMs": 13148,
+          "afterRowsMs": 6861,
+          "bodyWireSha256": "fad838c7094111954ef6dc1f6456536bfdf223e13b850dd177c2b6b48d09ac0f",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-3",
+          "semanticReadyMs": 4011,
+          "nominationObservedMs": 4007,
+          "sourceRowsReadyMs": 8846,
+          "assemblyObservedMs": 14492,
+          "publicationObservedMs": 14738,
+          "afterSemanticMs": 10727,
+          "afterRowsMs": 5892,
+          "bodyWireSha256": "d28a0ec1137b337649ed091502cb685209f11b7354df0e7ca47c9a40b9e5beb8",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-4",
+          "semanticReadyMs": 3156,
+          "nominationObservedMs": 3153,
+          "sourceRowsReadyMs": 9143,
+          "assemblyObservedMs": 14512,
+          "publicationObservedMs": 14802,
+          "afterSemanticMs": 11646,
+          "afterRowsMs": 5659,
+          "bodyWireSha256": "aaaa6bb58dad8238e21a6cc156246c9e88bcbdc4a22a0f1dcde0a3dab4849b97",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-5",
+          "semanticReadyMs": 3433,
+          "nominationObservedMs": 3430,
+          "sourceRowsReadyMs": 9285,
+          "assemblyObservedMs": 15796,
+          "publicationObservedMs": 15946,
+          "afterSemanticMs": 12513,
+          "afterRowsMs": 6661,
+          "bodyWireSha256": "fad838c7094111954ef6dc1f6456536bfdf223e13b850dd177c2b6b48d09ac0f",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-6",
+          "semanticReadyMs": 3553,
+          "nominationObservedMs": 3550,
+          "sourceRowsReadyMs": 8766,
+          "assemblyObservedMs": 14454,
+          "publicationObservedMs": 14742,
+          "afterSemanticMs": 11189,
+          "afterRowsMs": 5976,
+          "bodyWireSha256": "d28a0ec1137b337649ed091502cb685209f11b7354df0e7ca47c9a40b9e5beb8",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-7",
+          "semanticReadyMs": 3555,
+          "nominationObservedMs": 3552,
+          "sourceRowsReadyMs": 9194,
+          "assemblyObservedMs": 14426,
+          "publicationObservedMs": 14780,
+          "afterSemanticMs": 11225,
+          "afterRowsMs": 5586,
+          "bodyWireSha256": "aaaa6bb58dad8238e21a6cc156246c9e88bcbdc4a22a0f1dcde0a3dab4849b97",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-8",
+          "semanticReadyMs": 3414,
+          "nominationObservedMs": 3410,
+          "sourceRowsReadyMs": 8440,
+          "assemblyObservedMs": 15110,
+          "publicationObservedMs": 15264,
+          "afterSemanticMs": 11850,
+          "afterRowsMs": 6824,
+          "bodyWireSha256": "fad838c7094111954ef6dc1f6456536bfdf223e13b850dd177c2b6b48d09ac0f",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-9",
+          "semanticReadyMs": 3562,
+          "nominationObservedMs": 3559,
+          "sourceRowsReadyMs": 8793,
+          "assemblyObservedMs": 14361,
+          "publicationObservedMs": 14626,
+          "afterSemanticMs": 11064,
+          "afterRowsMs": 5833,
+          "bodyWireSha256": "d28a0ec1137b337649ed091502cb685209f11b7354df0e7ca47c9a40b9e5beb8",
+          "replyComplete": true
+        }
+      ],
+      "guard": {
+        "peakKiB": 4013040,
+        "maxPressure": 1,
+        "reason": "",
+        "code": 0,
+        "signal": null
+      }
+    },
+    "second": {
+      "clients": 10,
+      "sourceRoot": "9fd7311e333b943ba7019ae3ba3b11da45014954c90035ccb334a237449cbd7f",
+      "waveMs": 16075,
+      "primedModel": true,
+      "runtimeSha256": "e8f48ba7fe9f2cad0d1821cdbb112bc0974b93cad5ad2d855727eb16def38f2f",
+      "storageInspectionOnly": true,
+      "results": [
+        {
+          "client": 0,
+          "topic": 1,
+          "elapsedMs": 14649,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 119298,
+          "bodySha256": "bdd198c8ce60b34a2fe885a0c28f2cb08e052fe0b1b94a75af7cb636e66b2d63",
+          "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 1,
+          "topic": 2,
+          "elapsedMs": 14744,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 119001,
+          "bodySha256": "893fcdb8e72d88eb46b97d7251f47848e94347134ca95cd51e4606de99e8db09",
+          "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 2,
+          "topic": 3,
+          "elapsedMs": 15725,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 119689,
+          "bodySha256": "1e320e08a6a36ccb90a972c98763e4b745d560d412b4229484be7155684dc018",
+          "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [
+              "syntax-only-no-output-action",
+              "frontend-job-construction"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 3,
+          "topic": 1,
+          "elapsedMs": 14028,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 119298,
+          "bodySha256": "bdd198c8ce60b34a2fe885a0c28f2cb08e052fe0b1b94a75af7cb636e66b2d63",
+          "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 4,
+          "topic": 2,
+          "elapsedMs": 14906,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 119001,
+          "bodySha256": "893fcdb8e72d88eb46b97d7251f47848e94347134ca95cd51e4606de99e8db09",
+          "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 5,
+          "topic": 3,
+          "elapsedMs": 16074,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 119689,
+          "bodySha256": "1e320e08a6a36ccb90a972c98763e4b745d560d412b4229484be7155684dc018",
+          "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [
+              "syntax-only-no-output-action",
+              "frontend-job-construction"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 6,
+          "topic": 1,
+          "elapsedMs": 14689,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 119298,
+          "bodySha256": "bdd198c8ce60b34a2fe885a0c28f2cb08e052fe0b1b94a75af7cb636e66b2d63",
+          "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 7,
+          "topic": 2,
+          "elapsedMs": 13942,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 119001,
+          "bodySha256": "893fcdb8e72d88eb46b97d7251f47848e94347134ca95cd51e4606de99e8db09",
+          "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 8,
+          "topic": 3,
+          "elapsedMs": 16031,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 119689,
+          "bodySha256": "1e320e08a6a36ccb90a972c98763e4b745d560d412b4229484be7155684dc018",
+          "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [
+              "syntax-only-no-output-action",
+              "frontend-job-construction"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        },
+        {
+          "client": 9,
+          "topic": 1,
+          "elapsedMs": 14667,
+          "semantic": "completed",
+          "warmRequests": 0,
+          "bytes": 119298,
+          "bodySha256": "bdd198c8ce60b34a2fe885a0c28f2cb08e052fe0b1b94a75af7cb636e66b2d63",
+          "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "withinDeadline": true,
+          "error": null
+        }
+      ],
+      "receiptTiming": [
+        {
+          "session": "llvm-client-0",
+          "semanticReadyMs": 3915,
+          "nominationObservedMs": 3911,
+          "sourceRowsReadyMs": 8597,
+          "assemblyObservedMs": 13969,
+          "publicationObservedMs": 14178,
+          "afterSemanticMs": 10263,
+          "afterRowsMs": 5581,
+          "bodyWireSha256": "d28a0ec1137b337649ed091502cb685209f11b7354df0e7ca47c9a40b9e5beb8",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-1",
+          "semanticReadyMs": 2895,
+          "nominationObservedMs": 2892,
+          "sourceRowsReadyMs": 8968,
+          "assemblyObservedMs": 14028,
+          "publicationObservedMs": 14327,
+          "afterSemanticMs": 11432,
+          "afterRowsMs": 5359,
+          "bodyWireSha256": "aaaa6bb58dad8238e21a6cc156246c9e88bcbdc4a22a0f1dcde0a3dab4849b97",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-2",
+          "semanticReadyMs": 2603,
+          "nominationObservedMs": 2600,
+          "sourceRowsReadyMs": 8588,
+          "assemblyObservedMs": 14989,
+          "publicationObservedMs": 15148,
+          "afterSemanticMs": 12545,
+          "afterRowsMs": 6560,
+          "bodyWireSha256": "fad838c7094111954ef6dc1f6456536bfdf223e13b850dd177c2b6b48d09ac0f",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-3",
+          "semanticReadyMs": 2691,
+          "nominationObservedMs": 2688,
+          "sourceRowsReadyMs": 7651,
+          "assemblyObservedMs": 13349,
+          "publicationObservedMs": 13585,
+          "afterSemanticMs": 10894,
+          "afterRowsMs": 5934,
+          "bodyWireSha256": "d28a0ec1137b337649ed091502cb685209f11b7354df0e7ca47c9a40b9e5beb8",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-4",
+          "semanticReadyMs": 3239,
+          "nominationObservedMs": 3235,
+          "sourceRowsReadyMs": 8879,
+          "assemblyObservedMs": 14145,
+          "publicationObservedMs": 14434,
+          "afterSemanticMs": 11195,
+          "afterRowsMs": 5555,
+          "bodyWireSha256": "aaaa6bb58dad8238e21a6cc156246c9e88bcbdc4a22a0f1dcde0a3dab4849b97",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-5",
+          "semanticReadyMs": 3931,
+          "nominationObservedMs": 3928,
+          "sourceRowsReadyMs": 8995,
+          "assemblyObservedMs": 15532,
+          "publicationObservedMs": 15678,
+          "afterSemanticMs": 11747,
+          "afterRowsMs": 6683,
+          "bodyWireSha256": "fad838c7094111954ef6dc1f6456536bfdf223e13b850dd177c2b6b48d09ac0f",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-6",
+          "semanticReadyMs": 3126,
+          "nominationObservedMs": 3123,
+          "sourceRowsReadyMs": 8536,
+          "assemblyObservedMs": 13982,
+          "publicationObservedMs": 14187,
+          "afterSemanticMs": 11061,
+          "afterRowsMs": 5651,
+          "bodyWireSha256": "d28a0ec1137b337649ed091502cb685209f11b7354df0e7ca47c9a40b9e5beb8",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-7",
+          "semanticReadyMs": 2694,
+          "nominationObservedMs": 2691,
+          "sourceRowsReadyMs": 7988,
+          "assemblyObservedMs": 13146,
+          "publicationObservedMs": 13470,
+          "afterSemanticMs": 10776,
+          "afterRowsMs": 5482,
+          "bodyWireSha256": "aaaa6bb58dad8238e21a6cc156246c9e88bcbdc4a22a0f1dcde0a3dab4849b97",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-8",
+          "semanticReadyMs": 3221,
+          "nominationObservedMs": 3217,
+          "sourceRowsReadyMs": 8958,
+          "assemblyObservedMs": 15486,
+          "publicationObservedMs": 15628,
+          "afterSemanticMs": 12407,
+          "afterRowsMs": 6670,
+          "bodyWireSha256": "fad838c7094111954ef6dc1f6456536bfdf223e13b850dd177c2b6b48d09ac0f",
+          "replyComplete": true
+        },
+        {
+          "session": "llvm-client-9",
+          "semanticReadyMs": 3417,
+          "nominationObservedMs": 3414,
+          "sourceRowsReadyMs": 8504,
+          "assemblyObservedMs": 13924,
+          "publicationObservedMs": 14141,
+          "afterSemanticMs": 10724,
+          "afterRowsMs": 5637,
+          "bodyWireSha256": "d28a0ec1137b337649ed091502cb685209f11b7354df0e7ca47c9a40b9e5beb8",
+          "replyComplete": true
+        }
+      ],
+      "guard": {
+        "peakKiB": 4014048,
+        "maxPressure": 1,
+        "reason": "",
+        "code": 0,
+        "signal": null
+      }
+    }
+  },
+  "matchedBodies": [
+    false,
+    false
+  ],
+  "totals": {
+    "baseline1": {
+      "eligible": 52,
+      "delivered": 52,
+      "maxMs": 16520,
+      "medianMs": 15275.5,
+      "errors": 0,
+      "semanticCompleted": 10
+    },
+    "baseline2": {
+      "eligible": 52,
+      "delivered": 52,
+      "maxMs": 16851,
+      "medianMs": 15084.5,
+      "errors": 0,
+      "semanticCompleted": 10
+    },
+    "candidate1": {
+      "eligible": 52,
+      "delivered": 52,
+      "maxMs": 16471,
+      "medianMs": 15244,
+      "errors": 0,
+      "semanticCompleted": 10
+    },
+    "candidate2": {
+      "eligible": 52,
+      "delivered": 52,
+      "maxMs": 16074,
+      "medianMs": 14716.5,
+      "errors": 0,
+      "semanticCompleted": 10
+    }
+  },
+  "candidateCommit": "b9d20897bbb4ddbb0a6c1ba4a0c018026cba2b1e",
+  "adopted": false,
+  "checks": {
+    "leanBuild": true,
+    "contractAudit": true,
+    "behavioralBodyMatch": false,
+    "answeringModelCalls": 0
+  },
+  "sampling": {
+    "scope": "Two 2-second samples of active native workers in a separate 3-client baseline run. Inclusive stack samples are not elapsed-time fractions.",
+    "afterNomination": {
+      "indexedDiscoveryUsing": 850,
+      "refocusObservedNeighborhood": 332,
+      "lexicalOwnerRetokenization": 248,
+      "perWindowLexicalRetokenization": 56
+    },
+    "afterSourceRows": {
+      "renderAutomaticFit": 648,
+      "prepareOffers": 253,
+      "constructCoverageProblem": 168
+    }
+  },
+  "supplementalDiagnostics": {
+    "standard": {
+      "control": [
+        {
+          "topic": 1,
+          "bodySha256": "7214471482c9da91525ec5652d059161e2e903287cd5b97c20d3c12ecb8fea49",
+          "bytes": 119202,
+          "elapsedMs": 8761,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 2,
+          "bodySha256": "325983a4695d4eec1797bf2026fc79acf7122c786df8c5eaa9079c3505758e56",
+          "bytes": 119210,
+          "elapsedMs": 8762,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 3,
+          "bodySha256": "b6669d8571ed33412d81e2ed894ce28eb7cca98534aaf8a45fc1cf9a22cfa9ac",
+          "bytes": 119724,
+          "elapsedMs": 9809,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [
+              "syntax-only-no-output-action",
+              "frontend-job-construction"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        }
+      ],
+      "candidate": [
+        {
+          "topic": 1,
+          "bodySha256": "8dede6b2ad227c4bd26983f095f0846d2dfd880662b47696d7cb20741ef4e9ae",
+          "bytes": 119221,
+          "elapsedMs": 9025,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 2,
+          "bodySha256": "7033878c3949221deba6eba84084fa74f7d6f0d08e50ea7c5e239331ace4b48d",
+          "bytes": 119201,
+          "elapsedMs": 9044,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 3,
+          "bodySha256": "ae49eb6296b22f05b65f92e0b8dc499310570d8d2fe000bc2b775b6a5f88d175",
+          "bytes": 119697,
+          "elapsedMs": 10030,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [
+              "syntax-only-no-output-action",
+              "frontend-job-construction"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        }
+      ],
+      "scoredFitMatchesAllThree": true
+    },
+    "boundedSynapticRequests": {
+      "ceiling": 256,
+      "control": [
+        {
+          "topic": 1,
+          "bodySha256": "7214471482c9da91525ec5652d059161e2e903287cd5b97c20d3c12ecb8fea49",
+          "bytes": 119202,
+          "elapsedMs": 8027,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 2,
+          "bodySha256": "325983a4695d4eec1797bf2026fc79acf7122c786df8c5eaa9079c3505758e56",
+          "bytes": 119210,
+          "elapsedMs": 8296,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 3,
+          "bodySha256": "b6669d8571ed33412d81e2ed894ce28eb7cca98534aaf8a45fc1cf9a22cfa9ac",
+          "bytes": 119724,
+          "elapsedMs": 9210,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [
+              "syntax-only-no-output-action",
+              "frontend-job-construction"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        }
+      ],
+      "candidate": [
+        {
+          "topic": 1,
+          "bodySha256": "8dede6b2ad227c4bd26983f095f0846d2dfd880662b47696d7cb20741ef4e9ae",
+          "bytes": 119221,
+          "elapsedMs": 8240,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 2,
+          "bodySha256": "7033878c3949221deba6eba84084fa74f7d6f0d08e50ea7c5e239331ace4b48d",
+          "bytes": 119201,
+          "elapsedMs": 8388,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 3,
+          "bodySha256": "ae49eb6296b22f05b65f92e0b8dc499310570d8d2fe000bc2b775b6a5f88d175",
+          "bytes": 119697,
+          "elapsedMs": 9111,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [
+              "syntax-only-no-output-action",
+              "frontend-job-construction"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        }
+      ]
+    },
+    "withoutSelectedLocationEvidence": {
+      "control": [
+        {
+          "topic": 1,
+          "bodySha256": "4998951bf331797ad4e47966f0c0a1a21c86a7f145da861878b79df4cac12264",
+          "bytes": 115001,
+          "elapsedMs": 8139,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 2,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [
+              [
+                "tracked-input-language"
+              ],
+              [
+                "trailing-language-warning"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 2,
+          "bodySha256": "5c9d04039b094c3d709e3fe909c2c56a5a8f2c2cf645511c281f24486e4323e1",
+          "bytes": 116989,
+          "elapsedMs": 8285,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 6,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "tracked-input-language"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 3,
+          "bodySha256": "12a8c99480880f78e73da7f8112dd1fbeedc8fb4ca62e7aede6683eaf024b6a5",
+          "bytes": 114058,
+          "elapsedMs": 9284,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [
+              "syntax-only-no-output-action",
+              "frontend-job-construction"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        }
+      ],
+      "candidate": [
+        {
+          "topic": 1,
+          "bodySha256": "2dc9a8d572031f3857e4350225c4824d1e404c5f2d662f90d0fa307b98f20fef",
+          "bytes": 115020,
+          "elapsedMs": 8206,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 2,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [
+              [
+                "tracked-input-language"
+              ],
+              [
+                "trailing-language-warning"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 2,
+          "bodySha256": "cef7fe722f521a9b22f3aa61fe64b3b983f3f3199cc989278a4c26cb70d9cd31",
+          "bytes": 116980,
+          "elapsedMs": 8303,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 6,
+            "eligible": 7,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "tracked-input-language"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 3,
+          "bodySha256": "7839fa9bd1d378f68075dfe3d6cba8aeb4720e0810a989181fc91c8958a6b51c",
+          "bytes": 114031,
+          "elapsedMs": 9172,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 5,
+            "eligible": 5,
+            "initiallyUnavailable": [
+              "syntax-only-no-output-action",
+              "frontend-job-construction"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        }
+      ]
+    },
+    "recommendationPrefixes": [
+      {
+        "mode": "fit",
+        "arm": "baseline",
+        "session": "llvm-client-2",
+        "requestCeiling": 1024,
+        "prefix": [
+          {
+            "complete": false,
+            "indexRoot": "6d0faf24227146dcc6dee58712eec26707830a2addc61d60cce4edc4d404fd56",
+            "offers": 2833
+          }
+        ],
+        "indexedPrefixSha256": "8f11d340add0f0b18f1bbfae40f334e1d5265f107def69637cb184c77374e517",
+        "scoredFitSha256": "e924bfe6aa16b0f787ee31548009839a91c54bf727c6d02431b3306afc6cc4c6"
+      },
+      {
+        "mode": "fit",
+        "arm": "baseline",
+        "session": "llvm-client-1",
+        "requestCeiling": 1024,
+        "prefix": [
+          {
+            "complete": false,
+            "indexRoot": "6d0faf24227146dcc6dee58712eec26707830a2addc61d60cce4edc4d404fd56",
+            "offers": 2833
+          }
+        ],
+        "indexedPrefixSha256": "8f11d340add0f0b18f1bbfae40f334e1d5265f107def69637cb184c77374e517",
+        "scoredFitSha256": "bdb79ce1c540ee5bda6d0556b6cb5e09ee0bb6ded095efa9aae7d6da22dea957"
+      },
+      {
+        "mode": "fit",
+        "arm": "baseline",
+        "session": "llvm-client-0",
+        "requestCeiling": 1024,
+        "prefix": [
+          {
+            "complete": false,
+            "indexRoot": "6d0faf24227146dcc6dee58712eec26707830a2addc61d60cce4edc4d404fd56",
+            "offers": 2780
+          }
+        ],
+        "indexedPrefixSha256": "ee74ceaaf9dd3a5af5cb6c50899f625d1d5357a76902872f5158ac102a6ba799",
+        "scoredFitSha256": "0b60920ae8dd95f8e28678af3fc4acff89eba8ae490058d959896d49a9644c13"
+      },
+      {
+        "mode": "fit",
+        "arm": "candidate",
+        "session": "llvm-client-2",
+        "requestCeiling": 1024,
+        "prefix": [
+          {
+            "complete": false,
+            "indexRoot": "6d0faf24227146dcc6dee58712eec26707830a2addc61d60cce4edc4d404fd56",
+            "offers": 2256
+          }
+        ],
+        "indexedPrefixSha256": "4e34fd9574d89019933bc667ff1fc5b7677add481b72e7e00f2381d5f8a19ed1",
+        "scoredFitSha256": "e924bfe6aa16b0f787ee31548009839a91c54bf727c6d02431b3306afc6cc4c6"
+      },
+      {
+        "mode": "fit",
+        "arm": "candidate",
+        "session": "llvm-client-1",
+        "requestCeiling": 1024,
+        "prefix": [
+          {
+            "complete": false,
+            "indexRoot": "6d0faf24227146dcc6dee58712eec26707830a2addc61d60cce4edc4d404fd56",
+            "offers": 2256
+          }
+        ],
+        "indexedPrefixSha256": "4e34fd9574d89019933bc667ff1fc5b7677add481b72e7e00f2381d5f8a19ed1",
+        "scoredFitSha256": "bdb79ce1c540ee5bda6d0556b6cb5e09ee0bb6ded095efa9aae7d6da22dea957"
+      },
+      {
+        "mode": "fit",
+        "arm": "candidate",
+        "session": "llvm-client-0",
+        "requestCeiling": 1024,
+        "prefix": [
+          {
+            "complete": false,
+            "indexRoot": "6d0faf24227146dcc6dee58712eec26707830a2addc61d60cce4edc4d404fd56",
+            "offers": 2171
+          }
+        ],
+        "indexedPrefixSha256": "6a039b08a158f4b065a960f48bac3f7433321f0fdce0677276269c5fa39f931d",
+        "scoredFitSha256": "0b60920ae8dd95f8e28678af3fc4acff89eba8ae490058d959896d49a9644c13"
+      },
+      {
+        "mode": "bounded",
+        "arm": "baseline",
+        "session": "llvm-client-0",
+        "requestCeiling": 256,
+        "prefix": [
+          {
+            "complete": false,
+            "indexRoot": "6d0faf24227146dcc6dee58712eec26707830a2addc61d60cce4edc4d404fd56",
+            "offers": 2583
+          }
+        ],
+        "indexedPrefixSha256": "59981c73e8c10c3ab991fae05158325ed1689b99c64dcb856d4d345a401cc7fb",
+        "scoredFitSha256": null
+      },
+      {
+        "mode": "bounded",
+        "arm": "baseline",
+        "session": "llvm-client-2",
+        "requestCeiling": 256,
+        "prefix": [
+          {
+            "complete": false,
+            "indexRoot": "6d0faf24227146dcc6dee58712eec26707830a2addc61d60cce4edc4d404fd56",
+            "offers": 2780
+          }
+        ],
+        "indexedPrefixSha256": "ee74ceaaf9dd3a5af5cb6c50899f625d1d5357a76902872f5158ac102a6ba799",
+        "scoredFitSha256": null
+      },
+      {
+        "mode": "bounded",
+        "arm": "baseline",
+        "session": "llvm-client-1",
+        "requestCeiling": 256,
+        "prefix": [
+          {
+            "complete": false,
+            "indexRoot": "6d0faf24227146dcc6dee58712eec26707830a2addc61d60cce4edc4d404fd56",
+            "offers": 2780
+          }
+        ],
+        "indexedPrefixSha256": "ee74ceaaf9dd3a5af5cb6c50899f625d1d5357a76902872f5158ac102a6ba799",
+        "scoredFitSha256": null
+      },
+      {
+        "mode": "bounded",
+        "arm": "candidate",
+        "session": "llvm-client-2",
+        "requestCeiling": 256,
+        "prefix": [
+          {
+            "complete": false,
+            "indexRoot": "6d0faf24227146dcc6dee58712eec26707830a2addc61d60cce4edc4d404fd56",
+            "offers": 2833
+          }
+        ],
+        "indexedPrefixSha256": "8f11d340add0f0b18f1bbfae40f334e1d5265f107def69637cb184c77374e517",
+        "scoredFitSha256": null
+      },
+      {
+        "mode": "bounded",
+        "arm": "candidate",
+        "session": "llvm-client-0",
+        "requestCeiling": 256,
+        "prefix": [
+          {
+            "complete": false,
+            "indexRoot": "6d0faf24227146dcc6dee58712eec26707830a2addc61d60cce4edc4d404fd56",
+            "offers": 2968
+          }
+        ],
+        "indexedPrefixSha256": "0058feb8462324bb34f97d0b363930b702c5d0187f724199b75d92d119aaf82d",
+        "scoredFitSha256": null
+      },
+      {
+        "mode": "bounded",
+        "arm": "candidate",
+        "session": "llvm-client-1",
+        "requestCeiling": 256,
+        "prefix": [
+          {
+            "complete": false,
+            "indexRoot": "6d0faf24227146dcc6dee58712eec26707830a2addc61d60cce4edc4d404fd56",
+            "offers": 2833
+          }
+        ],
+        "indexedPrefixSha256": "8f11d340add0f0b18f1bbfae40f334e1d5265f107def69637cb184c77374e517",
+        "scoredFitSha256": null
+      }
+    ]
+  }
+}
