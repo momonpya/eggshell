@@ -1,0 +1,196 @@
+{
+  "comparison": {
+    "repetition": 1,
+    "round": 1,
+    "topic": 2,
+    "measuredCells": 2,
+    "scheduledCells": 12,
+    "fullyQualifiedCells": 0
+  },
+  "protocolSha256": "d2b19a8e400fb2a2ea67121a0f9ff4681b6d5b1a14aa42838a5be9f2abbc5870",
+  "environment": {
+    "llvm": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+    "model": "gpt-5.6-luna",
+    "effort": "xhigh",
+    "cli": "0.145.0",
+    "historicalSeedAcquisitionTokens": 3006842
+  },
+  "commonHistory": {
+    "manifestSha256": "08b59bbeabdd0366bf6e62fe918ae8a22fa39a4af93e975c6df570ee22cf4ef4",
+    "headSha256": "931ba610167f2488f0ffec892f6fd7907bbe92b086a700202f8a78aecf572414",
+    "revision": 109
+  },
+  "arms": [
+    {
+      "arm": "candidate",
+      "blindLabel": 3,
+      "exchangeSha256": "34c1c6239115bfee7bf1e52a9a5c3eeb27a9050316c42fccfc3b3bde7ce70e2f",
+      "observedUsage": {
+        "cachedInputTokens": 740992,
+        "inputTokens": 844450,
+        "outputTokens": 10729,
+        "reasoningOutputTokens": 6793,
+        "totalTokens": 855179
+      },
+      "knownFinalUsage": true,
+      "answerSha256": "065f947ea73655ba2e68ce03a4afc7fea7b01e6771126362dbdf7355646e0e93",
+      "input": {
+        "revision": 109,
+        "runtimeSha256": "cd73370075267f2f60e30906221f9a2490505c24f09daddb34bf9d1f849dd1b6",
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b"
+      },
+      "initialHook": {
+        "bytes": 119734,
+        "elapsedMs": 11168,
+        "event": "userPromptSubmit",
+        "sha256": "557a251089356e15890103a856c5dc7935f34b5fae8c7728078762732a58b12e",
+        "status": "completed"
+      },
+      "initialBodyMatched": true,
+      "hookCount": 45,
+      "hookFailures": [],
+      "run": {
+        "role": "candidate",
+        "returnCode": 0,
+        "cleanupCode": 0,
+        "elapsedSec": 231
+      }
+    },
+    {
+      "arm": "fresh",
+      "blindLabel": 2,
+      "exchangeSha256": "d9826bfcd9bf70b6f41122a4b82ab69d87687ddb3dc7a4a30046dc0548148132",
+      "observedUsage": {
+        "cachedInputTokens": 4649472,
+        "inputTokens": 4905978,
+        "outputTokens": 19543,
+        "reasoningOutputTokens": 7462,
+        "totalTokens": 4925521
+      },
+      "knownFinalUsage": true,
+      "answerSha256": "e102a4e9aa7eb81d3a5554f46b4e4e96fbf352bf830443401b181ecba2c53421",
+      "input": {
+        "revision": 109,
+        "runtimeSha256": "cd73370075267f2f60e30906221f9a2490505c24f09daddb34bf9d1f849dd1b6",
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b"
+      },
+      "initialHook": null,
+      "initialBodyMatched": true,
+      "hookCount": 0,
+      "hookFailures": [],
+      "run": {
+        "role": "fresh",
+        "returnCode": 0,
+        "cleanupCode": 0,
+        "elapsedSec": 398
+      }
+    },
+    {
+      "arm": "developmentReference",
+      "blindLabel": 1,
+      "exchangeSha256": "70f981ea1c2e3d2d08a20ce2af760909a83268c61d19054b70f291fe647ffa9c",
+      "observedUsage": {
+        "cachedInputTokens": 1926272,
+        "inputTokens": 2098708,
+        "outputTokens": 17041,
+        "reasoningOutputTokens": 9520,
+        "totalTokens": 2115749
+      },
+      "knownFinalUsage": true,
+      "answerSha256": "2d961c281e1a24bd3c2a961d458f027e88b45dcc2de5bfd55338dc8270a3c30b",
+      "input": {
+        "revision": 109,
+        "runtimeSha256": "866cabf9300f23246adce20f57e27cc76f38992d0ca982cb5b75c46eefc7c11e",
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b"
+      },
+      "initialHook": {
+        "bytes": 119418,
+        "elapsedMs": 10096,
+        "event": "userPromptSubmit",
+        "sha256": "567bed33effe259c5659b1db5eca21ce41ec909f893b3040e553e4b876e40a3a",
+        "status": "completed"
+      },
+      "initialBodyMatched": true,
+      "hookCount": 83,
+      "hookFailures": [],
+      "run": {
+        "role": "developmentReference",
+        "returnCode": 0,
+        "cleanupCode": 0,
+        "elapsedSec": 369
+      }
+    }
+  ],
+  "deliveredOriginals": {
+    "candidate": {
+      "delivered": 6,
+      "eligible": 6,
+      "initiallyUnavailable": [
+        "dumpmachine-reports-toolchain-triple"
+      ],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "developmentReference": {
+      "delivered": 5,
+      "eligible": 6,
+      "initiallyUnavailable": [
+        "dumpmachine-reports-toolchain-triple"
+      ],
+      "missing": [
+        [
+          "tracked-input-language"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    }
+  },
+  "savingsVsFreshPercent": 82.63779608289154,
+  "savingsVsDevelopmentReferencePercent": 59.580318837442434,
+  "quality": {
+    "reviewCommit": "463bb953eacd51d11da98155b8280c6ea0445632",
+    "mappingCommitmentSha256": "176fad54812322f40b0505a7fd27cf759988580f983b758e9e0fcab37bbd475b",
+    "openedMapping": "3f951c6139c90ccfd900e9603d594394 developmentReference\n84b24276e20f276ca71637fd3ff27c6a fresh\nfb3a9bdec9cd46325d0aacafd02f6d86 candidate\n",
+    "assessment": "Both memory answers trace the downstream interface and propose a partial regression test. The candidate gives less migration and rollout detail in this cell."
+  },
+  "finalStorage": {
+    "candidate": {
+      "queuedBefore": 0,
+      "queuedAfter": 0,
+      "headRevision": 131,
+      "afterWarm": {
+        "state": "warm",
+        "missing": 0,
+        "invalid": 0,
+        "operationPendingOwners": 0
+      },
+      "sourceAudit": {
+        "accepted": true,
+        "terminalCommands": 21,
+        "finishes": 21,
+        "answerEvents": 1,
+        "terminalOriginalsVerified": true,
+        "contentVerified": true,
+        "issues": []
+      },
+      "sourceAuditSha256": "2151167232b88c614c2011392f6336c786f97bcdf166105e250e5e441992d6e4",
+      "nextCommonHistoryManifestSha256": "d3dc61e0381e8497c8ac6ac0b2139380df3516ba409dbc500404561e6edbff16",
+      "nextCommonSourceHeadSha256": "0a415fb898f1cbe9f1d15e596dbb3f060158d4e65d35a971e37f57535130434a"
+    },
+    "developmentReference": {
+      "queuedBefore": 2,
+      "queuedAfter": 0,
+      "headRevision": 150,
+      "afterWarm": {
+        "state": "cold",
+        "missing": 52,
+        "lexicalIndex": false,
+        "focusIndex": false
+      },
+      "warmError": "one indexed row exceeds page budget; chunk its payload"
+    }
+  },
+  "adoption": "not qualified; one favorable measured token result, blind quality mixed, post-answer reference preparation failed, and the other cells remain open"
+}
