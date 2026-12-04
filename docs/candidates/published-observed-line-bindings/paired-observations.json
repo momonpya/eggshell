@@ -1,0 +1,211 @@
+{
+  "scope": "Controlled non-LLVM fixture. Real log reads and simulated MCP responses enter the regular Pre/Post/Stop hooks. No live MCP server or answering model. Four frozen inquiries, then identical inquiries after 12 unrelated observations. One run. Each inquiry used a new read-only chat and its batch shared one prepared snapshot.",
+  "runtimeSourceCommit": "147e61f62d3b4538a72928ce2deef466ef216cb9",
+  "runtimeSha256": "7f16fb8d0e762530d58454f95490857e4b939456ef6efa389fde1307c9ea0f90",
+  "baseEnvironmentSha256": "b7d646249ab596d1c4f1963acdd0a6d172009edc35f00d3dab2bd743c0bf7b87",
+  "experimentEnvironment": {
+    "EGGSHELL_STUDY_FOCUS_LEXICAL": "delta",
+    "EGGSHELL_STUDY_RECORD_OFFERS": "0",
+    "EGGSHELL_STUDY_RANKED_ORIGINALS": "0"
+  },
+  "leanHarnessSha256": "0f4aad5a48d170fff6ead28ceb8c15697976842f1024e29a7f8d4d346e9219a1",
+  "originalFixtures": {
+    "required": 4,
+    "unrelated": 12
+  },
+  "base": {
+    "revision": 8,
+    "root": "e23ca51df7dcf831d5c2eedf748b5cd5423e82c4e3c99b2e5495c4c32b1de0c1",
+    "ready": "warm",
+    "warmContentions": 1
+  },
+  "grown": {
+    "revision": 23,
+    "root": "f66ed2eeb87b415fe3871630b85f1a66e88ab4a214842369dfdcf25877544ce7",
+    "ready": "warm",
+    "warmContentions": 1
+  },
+  "results": [
+    {
+      "warmRequests": 0,
+      "unrelatedDelivered": 0,
+      "synapticComplete": true,
+      "synapticBundlesDelivered": 1,
+      "synapticBundles": 1,
+      "stage": "base",
+      "snapshotRoot": "e23ca51df7dcf831d5c2eedf748b5cd5423e82c4e3c99b2e5495c4c32b1de0c1",
+      "semantic": "completed",
+      "requiredDelivered": true,
+      "question": "active",
+      "otherConditionDelivered": true,
+      "elapsedMs": 440,
+      "completeWithinDeadline": true,
+      "bodyBytes": 9223,
+      "bodySha256": "7591538dcc2f38b2f9174781019cfd58d497402d5cf5a8c6939c129ed4f8cca1"
+    },
+    {
+      "warmRequests": 0,
+      "unrelatedDelivered": 0,
+      "synapticComplete": true,
+      "synapticBundlesDelivered": 2,
+      "synapticBundles": 2,
+      "stage": "base",
+      "snapshotRoot": "e23ca51df7dcf831d5c2eedf748b5cd5423e82c4e3c99b2e5495c4c32b1de0c1",
+      "semantic": "completed",
+      "requiredDelivered": true,
+      "question": "standby",
+      "otherConditionDelivered": true,
+      "elapsedMs": 389,
+      "completeWithinDeadline": true,
+      "bodyBytes": 9339,
+      "bodySha256": "8d41d00b577c977b59b17c1434f004a7ab2fe1382e80118927c6dfbc51a216b0"
+    },
+    {
+      "warmRequests": 0,
+      "unrelatedDelivered": 0,
+      "synapticComplete": true,
+      "synapticBundlesDelivered": 2,
+      "synapticBundles": 2,
+      "stage": "base",
+      "snapshotRoot": "e23ca51df7dcf831d5c2eedf748b5cd5423e82c4e3c99b2e5495c4c32b1de0c1",
+      "semantic": "completed",
+      "requiredDelivered": true,
+      "question": "original",
+      "otherConditionDelivered": true,
+      "elapsedMs": 391,
+      "completeWithinDeadline": true,
+      "bodyBytes": 9511,
+      "bodySha256": "191053bc1348ad74e8102275a870387b63834d552907e1febf8367b536111634"
+    },
+    {
+      "warmRequests": 0,
+      "unrelatedDelivered": 0,
+      "synapticComplete": true,
+      "synapticBundlesDelivered": 2,
+      "synapticBundles": 2,
+      "stage": "base",
+      "snapshotRoot": "e23ca51df7dcf831d5c2eedf748b5cd5423e82c4e3c99b2e5495c4c32b1de0c1",
+      "semantic": "completed",
+      "requiredDelivered": true,
+      "question": "amended",
+      "otherConditionDelivered": true,
+      "elapsedMs": 388,
+      "completeWithinDeadline": true,
+      "bodyBytes": 9504,
+      "bodySha256": "2729a473af5d82a80c9f724a1c3912bfc84c378ac0ed629db488107b9c82ae5b"
+    },
+    {
+      "warmRequests": 0,
+      "unrelatedDelivered": 12,
+      "synapticComplete": true,
+      "synapticBundlesDelivered": 1,
+      "synapticBundles": 1,
+      "stage": "grown",
+      "snapshotRoot": "f66ed2eeb87b415fe3871630b85f1a66e88ab4a214842369dfdcf25877544ce7",
+      "semantic": "completed",
+      "requiredDelivered": true,
+      "question": "active",
+      "otherConditionDelivered": true,
+      "elapsedMs": 410,
+      "completeWithinDeadline": true,
+      "bodyBytes": 16827,
+      "bodySha256": "81da0d4b3bd974208b0b45a949538f7a34dc33ac50e2adfa16f9afc31b1d9b25"
+    },
+    {
+      "warmRequests": 0,
+      "unrelatedDelivered": 12,
+      "synapticComplete": true,
+      "synapticBundlesDelivered": 2,
+      "synapticBundles": 2,
+      "stage": "grown",
+      "snapshotRoot": "f66ed2eeb87b415fe3871630b85f1a66e88ab4a214842369dfdcf25877544ce7",
+      "semantic": "completed",
+      "requiredDelivered": true,
+      "question": "standby",
+      "otherConditionDelivered": true,
+      "elapsedMs": 402,
+      "completeWithinDeadline": true,
+      "bodyBytes": 16944,
+      "bodySha256": "853cdb77b6aa9713c98d862819310b0bb9f4b094681aadedb285c9fc858ba12e"
+    },
+    {
+      "warmRequests": 0,
+      "unrelatedDelivered": 12,
+      "synapticComplete": true,
+      "synapticBundlesDelivered": 2,
+      "synapticBundles": 2,
+      "stage": "grown",
+      "snapshotRoot": "f66ed2eeb87b415fe3871630b85f1a66e88ab4a214842369dfdcf25877544ce7",
+      "semantic": "completed",
+      "requiredDelivered": true,
+      "question": "original",
+      "otherConditionDelivered": true,
+      "elapsedMs": 400,
+      "completeWithinDeadline": true,
+      "bodyBytes": 17415,
+      "bodySha256": "2a84b2ce5901ff0af699cb389b457ced3b9b9805ff4177978a9ac2ee2872e9f6"
+    },
+    {
+      "warmRequests": 0,
+      "unrelatedDelivered": 12,
+      "synapticComplete": true,
+      "synapticBundlesDelivered": 2,
+      "synapticBundles": 2,
+      "stage": "grown",
+      "snapshotRoot": "f66ed2eeb87b415fe3871630b85f1a66e88ab4a214842369dfdcf25877544ce7",
+      "semantic": "completed",
+      "requiredDelivered": true,
+      "question": "amended",
+      "otherConditionDelivered": true,
+      "elapsedMs": 397,
+      "completeWithinDeadline": true,
+      "bodyBytes": 17129,
+      "bodySha256": "c93d78ff972ae6b953cf1c12660a65cd59d98774885038e5735e87e492b1e712"
+    }
+  ],
+  "stockroomPresentation": [
+    {
+      "topic": "active",
+      "stockroomAsSupport": 12,
+      "stockroomAsPrior": 0,
+      "shownFamilies": 21,
+      "budget": 120000
+    },
+    {
+      "topic": "standby",
+      "stockroomAsSupport": 12,
+      "stockroomAsPrior": 0,
+      "shownFamilies": 21,
+      "budget": 120000
+    },
+    {
+      "topic": "original",
+      "stockroomAsSupport": 10,
+      "stockroomAsPrior": 2,
+      "shownFamilies": 21,
+      "budget": 120000
+    },
+    {
+      "topic": "amended",
+      "stockroomAsSupport": 12,
+      "stockroomAsPrior": 0,
+      "shownFamilies": 21,
+      "budget": 120000
+    }
+  ],
+  "memoryGuard": {
+    "peakKiB": 3663712,
+    "maxPressure": 1,
+    "reason": "",
+    "code": 0,
+    "signal": null
+  },
+  "answeringModelCalls": 0,
+  "productionAdoption": false,
+  "discardedPreparationAttempts": [
+    "explicit warm reported indexer busy",
+    "incorrect reader profile made the head advance",
+    "explicit warm reported synaptic maintenance index advanced before publication"
+  ],
+  "interpretation": "All required records were delivered but the opposite condition was delivered in every inquiry. Every unrelated original was delivered to every grown query, mostly through the surrounding support lane. An exact path inside a past work graph should continue to support recognition; occurrence-level advisory delivery requires separate evidence of relevance to the current request."
+}
