@@ -1,0 +1,557 @@
+{
+  "adopted": false,
+  "answerModelCalls": 0,
+  "implementationBase": "da103d335beba4f08fb71399a974e7593da8bae0",
+  "runtimeSha256": "4bc4772849b95c9a5401ee7be00f65d03674f288da36f4a85f9990331e522cae",
+  "runtimeBeforeImplementation": "d4082a7f755f45d51221311c316a0e7f633389ab2611771cbb166f0381a767a7",
+  "sourceCommit": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+  "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+  "sourceRevision": 145,
+  "questionSha256s": [
+    "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+    "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+    "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147"
+  ],
+  "fixedStage": {
+    "handoffChars": 120000,
+    "synapticRequestLimit": 256,
+    "newChats": 3,
+    "turnsPerChat": 2,
+    "preparationMs": 193297,
+    "fullChecks": "same file and line can discharge a cue across distinct admitted reads; moved lines and changed file fingerprints cannot",
+    "preChangeControl": {
+      "peakRssKiB": 2295008,
+      "maxHookMs": 9881,
+      "rounds": [
+        {
+          "delivered": 19,
+          "eligible": 19,
+          "round": 0,
+          "cases": [
+            {
+              "topic": 1,
+              "elapsedMs": 8066,
+              "semantic": "completed",
+              "bodySha256": "2cca734f751971bb1a4f673444f6ed4ddcfc5f6f9af01b492e6b150ec58109ee",
+              "bodyBytes": 117331,
+              "coverage": {
+                "delivered": 5,
+                "eligible": 5,
+                "initiallyUnavailable": [],
+                "missing": [],
+                "targetMet": true,
+                "targetPercent": 98
+              }
+            },
+            {
+              "topic": 2,
+              "elapsedMs": 9188,
+              "semantic": "completed",
+              "bodySha256": "415f729c6c6ef9bcbc0e5b62b1eb6b80ece4093e9478c508159067d85060851b",
+              "bodyBytes": 122415,
+              "coverage": {
+                "delivered": 7,
+                "eligible": 7,
+                "initiallyUnavailable": [],
+                "missing": [],
+                "targetMet": true,
+                "targetPercent": 98
+              }
+            },
+            {
+              "topic": 3,
+              "elapsedMs": 9881,
+              "semantic": "completed",
+              "bodySha256": "44ef2d49f07169b6fb24cc077bdded2330f63fbe73b84d3cece341fdcb29c965",
+              "bodyBytes": 121365,
+              "coverage": {
+                "delivered": 7,
+                "eligible": 7,
+                "initiallyUnavailable": [],
+                "missing": [],
+                "targetMet": true,
+                "targetPercent": 98
+              }
+            }
+          ]
+        },
+        {
+          "delivered": 19,
+          "eligible": 19,
+          "round": 1,
+          "cases": [
+            {
+              "topic": 1,
+              "elapsedMs": 7045,
+              "semantic": "completed",
+              "bodySha256": "2cca734f751971bb1a4f673444f6ed4ddcfc5f6f9af01b492e6b150ec58109ee",
+              "bodyBytes": 117331,
+              "coverage": {
+                "delivered": 5,
+                "eligible": 5,
+                "initiallyUnavailable": [],
+                "missing": [],
+                "targetMet": true,
+                "targetPercent": 98
+              }
+            },
+            {
+              "topic": 2,
+              "elapsedMs": 7885,
+              "semantic": "completed",
+              "bodySha256": "415f729c6c6ef9bcbc0e5b62b1eb6b80ece4093e9478c508159067d85060851b",
+              "bodyBytes": 122415,
+              "coverage": {
+                "delivered": 7,
+                "eligible": 7,
+                "initiallyUnavailable": [],
+                "missing": [],
+                "targetMet": true,
+                "targetPercent": 98
+              }
+            },
+            {
+              "topic": 3,
+              "elapsedMs": 8771,
+              "semantic": "completed",
+              "bodySha256": "44ef2d49f07169b6fb24cc077bdded2330f63fbe73b84d3cece341fdcb29c965",
+              "bodyBytes": 121365,
+              "coverage": {
+                "delivered": 7,
+                "eligible": 7,
+                "initiallyUnavailable": [],
+                "missing": [],
+                "targetMet": true,
+                "targetPercent": 98
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "control": {
+      "peakRssKiB": 2291296,
+      "maxHookMs": 9948,
+      "rounds": [
+        {
+          "delivered": 19,
+          "eligible": 19,
+          "round": 0,
+          "cases": [
+            {
+              "topic": 1,
+              "elapsedMs": 8170,
+              "semantic": "completed",
+              "bodySha256": "2cca734f751971bb1a4f673444f6ed4ddcfc5f6f9af01b492e6b150ec58109ee",
+              "bodyBytes": 117331,
+              "coverage": {
+                "delivered": 5,
+                "eligible": 5,
+                "initiallyUnavailable": [],
+                "missing": [],
+                "targetMet": true,
+                "targetPercent": 98
+              }
+            },
+            {
+              "topic": 2,
+              "elapsedMs": 9140,
+              "semantic": "completed",
+              "bodySha256": "415f729c6c6ef9bcbc0e5b62b1eb6b80ece4093e9478c508159067d85060851b",
+              "bodyBytes": 122415,
+              "coverage": {
+                "delivered": 7,
+                "eligible": 7,
+                "initiallyUnavailable": [],
+                "missing": [],
+                "targetMet": true,
+                "targetPercent": 98
+              }
+            },
+            {
+              "topic": 3,
+              "elapsedMs": 9948,
+              "semantic": "completed",
+              "bodySha256": "44ef2d49f07169b6fb24cc077bdded2330f63fbe73b84d3cece341fdcb29c965",
+              "bodyBytes": 121365,
+              "coverage": {
+                "delivered": 7,
+                "eligible": 7,
+                "initiallyUnavailable": [],
+                "missing": [],
+                "targetMet": true,
+                "targetPercent": 98
+              }
+            }
+          ]
+        },
+        {
+          "delivered": 19,
+          "eligible": 19,
+          "round": 1,
+          "cases": [
+            {
+              "topic": 1,
+              "elapsedMs": 6568,
+              "semantic": "completed",
+              "bodySha256": "2cca734f751971bb1a4f673444f6ed4ddcfc5f6f9af01b492e6b150ec58109ee",
+              "bodyBytes": 117331,
+              "coverage": {
+                "delivered": 5,
+                "eligible": 5,
+                "initiallyUnavailable": [],
+                "missing": [],
+                "targetMet": true,
+                "targetPercent": 98
+              }
+            },
+            {
+              "topic": 2,
+              "elapsedMs": 7536,
+              "semantic": "completed",
+              "bodySha256": "415f729c6c6ef9bcbc0e5b62b1eb6b80ece4093e9478c508159067d85060851b",
+              "bodyBytes": 122415,
+              "coverage": {
+                "delivered": 7,
+                "eligible": 7,
+                "initiallyUnavailable": [],
+                "missing": [],
+                "targetMet": true,
+                "targetPercent": 98
+              }
+            },
+            {
+              "topic": 3,
+              "elapsedMs": 8126,
+              "semantic": "completed",
+              "bodySha256": "44ef2d49f07169b6fb24cc077bdded2330f63fbe73b84d3cece341fdcb29c965",
+              "bodyBytes": 121365,
+              "coverage": {
+                "delivered": 7,
+                "eligible": 7,
+                "initiallyUnavailable": [],
+                "missing": [],
+                "targetMet": true,
+                "targetPercent": 98
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "candidate": {
+      "peakRssKiB": 2303936,
+      "maxHookMs": 9350,
+      "rounds": [
+        {
+          "delivered": 19,
+          "eligible": 19,
+          "round": 0,
+          "cases": [
+            {
+              "topic": 1,
+              "elapsedMs": 7740,
+              "semantic": "completed",
+              "bodySha256": "2cca734f751971bb1a4f673444f6ed4ddcfc5f6f9af01b492e6b150ec58109ee",
+              "bodyBytes": 117331,
+              "coverage": {
+                "delivered": 5,
+                "eligible": 5,
+                "initiallyUnavailable": [],
+                "missing": [],
+                "targetMet": true,
+                "targetPercent": 98
+              }
+            },
+            {
+              "topic": 2,
+              "elapsedMs": 8455,
+              "semantic": "completed",
+              "bodySha256": "4b71d3fcca727e246670bbcabab97fb9b3183bdaefc0fcc3b7ce3b6d3c275a1d",
+              "bodyBytes": 122371,
+              "coverage": {
+                "delivered": 7,
+                "eligible": 7,
+                "initiallyUnavailable": [],
+                "missing": [],
+                "targetMet": true,
+                "targetPercent": 98
+              }
+            },
+            {
+              "topic": 3,
+              "elapsedMs": 9350,
+              "semantic": "completed",
+              "bodySha256": "44ef2d49f07169b6fb24cc077bdded2330f63fbe73b84d3cece341fdcb29c965",
+              "bodyBytes": 121365,
+              "coverage": {
+                "delivered": 7,
+                "eligible": 7,
+                "initiallyUnavailable": [],
+                "missing": [],
+                "targetMet": true,
+                "targetPercent": 98
+              }
+            }
+          ]
+        },
+        {
+          "delivered": 19,
+          "eligible": 19,
+          "round": 1,
+          "cases": [
+            {
+              "topic": 1,
+              "elapsedMs": 6715,
+              "semantic": "completed",
+              "bodySha256": "2cca734f751971bb1a4f673444f6ed4ddcfc5f6f9af01b492e6b150ec58109ee",
+              "bodyBytes": 117331,
+              "coverage": {
+                "delivered": 5,
+                "eligible": 5,
+                "initiallyUnavailable": [],
+                "missing": [],
+                "targetMet": true,
+                "targetPercent": 98
+              }
+            },
+            {
+              "topic": 2,
+              "elapsedMs": 7454,
+              "semantic": "completed",
+              "bodySha256": "4b71d3fcca727e246670bbcabab97fb9b3183bdaefc0fcc3b7ce3b6d3c275a1d",
+              "bodyBytes": 122371,
+              "coverage": {
+                "delivered": 7,
+                "eligible": 7,
+                "initiallyUnavailable": [],
+                "missing": [],
+                "targetMet": true,
+                "targetPercent": 98
+              }
+            },
+            {
+              "topic": 3,
+              "elapsedMs": 8271,
+              "semantic": "completed",
+              "bodySha256": "44ef2d49f07169b6fb24cc077bdded2330f63fbe73b84d3cece341fdcb29c965",
+              "bodyBytes": 121365,
+              "coverage": {
+                "delivered": 7,
+                "eligible": 7,
+                "initiallyUnavailable": [],
+                "missing": [],
+                "targetMet": true,
+                "targetPercent": 98
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "bodyEquality": [
+      {
+        "topic": 1,
+        "round": 0,
+        "identical": true
+      },
+      {
+        "topic": 2,
+        "round": 0,
+        "identical": false
+      },
+      {
+        "topic": 3,
+        "round": 0,
+        "identical": true
+      },
+      {
+        "topic": 2,
+        "round": 1,
+        "identical": false
+      },
+      {
+        "topic": 3,
+        "round": 1,
+        "identical": true
+      },
+      {
+        "topic": 1,
+        "round": 1,
+        "identical": true
+      }
+    ],
+    "synapticComplete": {
+      "control": 0,
+      "candidate": 0
+    }
+  },
+  "limits": [
+    "Fixed saved source and the frozen LLVM evidence checks.",
+    "Model-token, answer-quality and operational adoption remain unverified."
+  ],
+  "mixedTraffic": {
+    "writers": 6,
+    "readers": 4,
+    "realProjects": 1,
+    "syntheticProjects": 1,
+    "durationMs": 97939,
+    "plannedRounds": 12,
+    "roundIntervalMs": 8000,
+    "sourceWrites": 72,
+    "durable": 72,
+    "prepared": 72,
+    "misroutedWrites": 0,
+    "peakRssKiB": 3784704,
+    "hooks": 24,
+    "semanticCompleted": 24,
+    "within30s": 24,
+    "maxHookMs": 16564,
+    "foreignVisible": 0,
+    "newChats": {
+      "eligible": 19,
+      "actual": 19,
+      "visible": 19
+    },
+    "continued": {
+      "eligible": 45,
+      "actual": 43,
+      "visible": 44
+    },
+    "afterResume": {
+      "eligible": 12,
+      "actual": 12,
+      "visible": 12
+    },
+    "afterCompaction": {
+      "eligible": 14,
+      "actual": 13,
+      "visible": 13
+    },
+    "recent": {
+      "eligible": 28,
+      "actual": 28,
+      "queries": 14,
+      "absentFromPrepared": 24
+    },
+    "allRequired": {
+      "eligible": 92,
+      "actual": 90,
+      "visible": 91
+    },
+    "missing": [
+      {
+        "session": "continuous-reader-0",
+        "turn": "turn-1",
+        "topic": 2,
+        "elapsedMs": 11157,
+        "coverage": {
+          "delivered": 6,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "dumpmachine-reports-toolchain-triple"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "compacted": false,
+        "bodySha256": "12ed0d7b3d2e088ad1ece5e696161ff35a082e5ceac491d54ea79767ede6c325",
+        "sourcePublications": [
+          "24b6706faa6504616e4af698ffec32324d5830eecac5ed47737c436f4d805bc0"
+        ]
+      },
+      {
+        "session": "continuous-reader-0",
+        "turn": "turn-4",
+        "topic": 2,
+        "elapsedMs": 12165,
+        "coverage": {
+          "delivered": 6,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "dumpmachine-reports-toolchain-triple"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "visibleCoverage": {
+          "delivered": 6,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "dumpmachine-reports-toolchain-triple"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "compacted": true,
+        "bodySha256": "12ed0d7b3d2e088ad1ece5e696161ff35a082e5ceac491d54ea79767ede6c325",
+        "sourcePublications": [
+          "3e2a3374565834e65e13dfbdf9d177581ae6264b57058af975634ebf3d0fe666"
+        ]
+      }
+    ],
+    "priorRun": "durable-project-cuts.json",
+    "comparisonLimit": "Same initial publication, schedule and harness protocol as the prior workload run. Actual publication and hook timings and live-probe choices can differ.",
+    "offeredFootprint": [
+      {
+        "session": "continuous-reader-0",
+        "turn": "turn-1",
+        "required": {
+          "file": {
+            "bytes": 303314,
+            "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+            "relative": "clang/lib/Driver/Driver.cpp"
+          },
+          "first": 2570,
+          "last": 2573
+        },
+        "graphComplete": false,
+        "coveringOfferedRanges": [
+          {
+            "first": 2566,
+            "last": 2700
+          }
+        ]
+      },
+      {
+        "session": "continuous-reader-0",
+        "turn": "turn-4",
+        "required": {
+          "file": {
+            "bytes": 303314,
+            "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+            "relative": "clang/lib/Driver/Driver.cpp"
+          },
+          "first": 2570,
+          "last": 2573
+        },
+        "graphComplete": false,
+        "coveringOfferedRanges": [
+          {
+            "first": 2566,
+            "last": 2700
+          }
+        ]
+      }
+    ],
+    "interpretation": "Delivery losses matched the prior run. The immutable file and four missed lines were covered by the recorded union of offered ranges in both misses. The trace does not prove that all four lines occupied one affordable candidate."
+  },
+  "pinnedSourceInputsUnchanged": true
+}

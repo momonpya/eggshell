@@ -46,6 +46,22 @@ def main : IO Unit := do
   unless benefits == [0,0,2] do throw (IO.userError s!"incorrect scope benefits: {benefits}")
   IO.println "Only a complete same-file scope earned its entry evidence."
 
+  let revised := {file with fingerprint := Sha256.hex "changed contents".toUTF8}
+  let firstRead := row file 1 "first"
+  let alternatives := #[row file 1 "second",row revised 1 "second",row file 2 "second"]
+  let sharedFamilies := [{family with cached := #[firstRead]}, {family with cached := alternatives}]
+  let firstOffer : SharedRangeAdapter.UnitPlan := ⟨0,{slice with shared := some {rows := #[firstRead]}},[(1,2)]⟩
+  let offers := firstOffer :: alternatives.toList.map (fun item =>
+    (⟨1,{slice with shared := some {rows := #[item]}},[(12,13)]⟩ : SharedRangeAdapter.UnitPlan))
+  let cue : SharedRangeAdapter.CuePiece :=
+    {family := 0,first := 1,last := 2,weight := 11,sourceKey := some firstRead.key}
+  let some p := SharedRangeAdapter.problem sharedFamilies offers [cue] (0,0) (120000,480000) true |
+    throw (IO.userError "missing shared cue fixture")
+  let scores := (List.finRange p.offers.size).map (fun i => SharedCoverage.benefit p [i])
+  unless scores == [11,11,0,0] && SharedCoverage.benefit p ((List.finRange p.offers.size).take 2) == 11 do
+    throw (IO.userError s!"shared cue follows the wrong source: {scores}")
+  IO.println "Two admitted reads of one immutable row satisfy the same cue once."
+
   let owners : ObservedBlocks.Owners :=
     ({} : ObservedBlocks.Owners).insert ("project","R") ⟨"work",#[file],[]⟩
   let witness := SelectedLocationEvidence.admittedWitness? owners

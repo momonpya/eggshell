@@ -6039,10 +6039,20 @@ theorem indexedOfferCues_exact (pieces : List (CuePiece × Nat)) :
   funext row
   simp [Bool.and_comm]
 
+def canonicalOfferCueIds (cues : Std.HashMap Synapses.CanonicalSource.Key Nat)
+    (rows : Array Synapses.CanonicalSource.StoredRow) : List Nat :=
+  rows.toList.filterMap fun row => cues[row.key]?
+
+theorem canonicalOfferCueIds_witness (cues : Std.HashMap Synapses.CanonicalSource.Key Nat)
+    (rows : Array Synapses.CanonicalSource.StoredRow) (cue : Nat) :
+    cue ∈ canonicalOfferCueIds cues rows ↔
+      ∃ row ∈ rows.toList, cues[row.key]? = some cue := by
+  simp [canonicalOfferCueIds, List.mem_filterMap]
+
 def problemWithOfferCues (families : List Family) (units : List UnitPlan)
     (baseOffers : UnitPlan → List (CuePiece × Nat))
     (indexedPieces : List (CuePiece × Nat)) (directory : Array Nat × Array (Nat × Nat))
-    (fixed ceiling : Nat × Nat) : Option SharedCoverage.Problem := do
+    (fixed ceiling : Nat × Nat) (canonicalRowCues : Bool) : Option SharedCoverage.Problem := do
   let frames : List (Nat × Nat) := families.map fun family => match family.template.context with
     | none => (0,0)
     | some context =>
@@ -6097,11 +6107,22 @@ def problemWithOfferCues (families : List Family) (units : List UnitPlan)
 
   let weights := directory.2.flatMap fun (base,total) => #[base,total-base]
   let scopes := (families.map (·.entryScopes)).toArray
+  -- Canonical rows share a cue across admitted reads of the same immutable
+  -- file and line. Owner-local ranges still price context and graph bonuses.
+  let mut rowCues : Std.HashMap Synapses.CanonicalSource.Key Nat := {}
+  if canonicalRowCues then
+    for (piece,id) in indexedPieces do
+      if piece.baseWeight == 0 then continue
+      let some key := piece.sourceKey | continue
+      let cue ← directory.1[id]?
+      rowCues := rowCues.insert key cue
   let offers ← units.zipIdx.mapM fun (unit,index) => do
     let closure ← (closures[index]?.getD []).mapM fun id =>
       if h : id < costs.size then some (⟨id,h⟩ : Fin costs.size) else none
-    let covers ← (baseOffers unit).mapM fun (_,id) => do
-      let cue ← directory.1[id]?
+    let baseIds ← match canonicalRowCues, unit.slice.shared with
+      | true, some part => pure (canonicalOfferCueIds rowCues part.rows)
+      | _, _ => (baseOffers unit).mapM fun (_,id) => directory.1[id]?
+    let covers ← baseIds.mapM fun cue =>
       if h : cue*2 < weights.size then some (⟨cue*2,h⟩ : Fin weights.size) else none
     let mut credited := covers
     if let some part := unit.slice.shared then
@@ -6124,22 +6145,22 @@ def problemWithOfferCues (families : List Family) (units : List UnitPlan)
 
 def problemUsingCues (families : List Family) (units : List UnitPlan)
     (entries : List (CuePiece × Nat)) (directory : Array Nat × Array (Nat × Nat))
-    (fixed ceiling : Nat × Nat) : Option SharedCoverage.Problem :=
-  problemWithOfferCues families units (offerCues entries) entries directory fixed ceiling
+    (fixed ceiling : Nat × Nat) (canonicalRowCues := false) : Option SharedCoverage.Problem :=
+  problemWithOfferCues families units (offerCues entries) entries directory fixed ceiling canonicalRowCues
 
 def problemUsingIndexedCues (families : List Family) (units : List UnitPlan)
     (entries : List (CuePiece × Nat)) (directory : Array Nat × Array (Nat × Nat))
-    (fixed ceiling : Nat × Nat) : Option SharedCoverage.Problem :=
+    (fixed ceiling : Nat × Nat) (canonicalRowCues := false) : Option SharedCoverage.Problem :=
   let table := baseCueTable entries
-  problemWithOfferCues families units (indexedOfferCues table) entries directory fixed ceiling
+  problemWithOfferCues families units (indexedOfferCues table) entries directory fixed ceiling canonicalRowCues
 
-@[csimp] theorem problem_using_indexed_cues_compiled : problemUsingCues = problemUsingIndexedCues := by
-  funext families units entries directory fixed ceiling
+@[csimp] theorem problem_using_indexed_cues_compiled : @problemUsingCues = @problemUsingIndexedCues := by
+  funext families units entries directory fixed ceiling canonicalRowCues
   simp only [problemUsingCues,problemUsingIndexedCues,indexedOfferCues_exact]
 
 def problem (families : List Family) (units : List UnitPlan) (pieces : List CuePiece)
-    (fixed ceiling : Nat × Nat) : Option SharedCoverage.Problem :=
-  problemUsingCues families units pieces.zipIdx (cueDirectory pieces) fixed ceiling
+    (fixed ceiling : Nat × Nat) (canonicalRowCues := false) : Option SharedCoverage.Problem :=
+  problemUsingCues families units pieces.zipIdx (cueDirectory pieces) fixed ceiling canonicalRowCues
 
 def memberCovered (keys : Array String) (units : Array UnitPlan)
     (indices : List (Fin units.size)) (member : Synapses.Bundles.Member) : Bool :=
@@ -6551,7 +6572,8 @@ def fit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
     (bundles : Array Synapses.Bundles.Projected := #[])
     (planningCost : Option (List TransportSlice → Nat × Nat) := none) (agreement := false)
     (scope : Option (Std.HashSet Synapses.File) := none)
-    (offers : PreparedOffers families := PreparedOffers.make families) (capture := false) (trim := false) :
+    (offers : PreparedOffers families := PreparedOffers.make families) (capture := false) (trim := false)
+    (canonicalRowCues := false) :
     Option (FittedPacket ceiling cost mandatory) := do
   let families := families.map Family.contextualOutputs
   let templates := families.map (·.template) ++ mandatory
@@ -6570,7 +6592,7 @@ def fit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
     let scale := (List.range depth).foldl (fun value rank => Nat.lcm value (61+rank)) 1
     let pieces := cuePieces scale families units
     let pieces := if agreement then corroborate families pieces scope else pieces
-    let p ← problem families units pieces fixed ceiling
+    let p ← problem families units pieces fixed ceiling canonicalRowCues
     let keys := (families.map fun family => relationKey family.owner.relation).toArray
     let mut candidates : Std.HashMap Synapses.Range (List (Fin units.toArray.size)) := {}
     for projected in bundles do
@@ -6590,7 +6612,8 @@ def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat
     (bundles : Array Synapses.Bundles.Projected := #[])
     (planningCost : Option (List TransportSlice → Nat × Nat) := none) (agreement := false)
     (scope : Option (Std.HashSet Synapses.File) := none)
-    (offers : PreparedOffers families := PreparedOffers.make families) (capture := false) (trim := false) :
+    (offers : PreparedOffers families := PreparedOffers.make families) (capture := false) (trim := false)
+    (canonicalRowCues := false) :
     Option (FittedPacket ceiling cost mandatory) := do
   let families := families.map Family.contextualOutputs
   let templates := families.map (·.template) ++ mandatory
@@ -6612,7 +6635,7 @@ def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat
     let pieces := if agreement then corroborate families pieces scope else pieces
     let directory := cueDirectory pieces
     let entries := pieces.zipIdx
-    let p ← problemUsingCues families units entries directory fixed ceiling
+    let p ← problemUsingCues families units entries directory fixed ceiling canonicalRowCues
     let keys := (families.map fun family => relationKey family.owner.relation).toArray
     let mut candidates : Std.HashMap Synapses.Range (List (Fin unitArray.size)) := {}
     for projected in bundles do
@@ -6630,7 +6653,7 @@ def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat
     finishChoice ceiling cost families unitArray p candidates bundles mandatory recipes chosen.selected capture trim
 
 @[csimp] theorem fit_hoisted_compiled : @fit = @fitHoisted := by
-  funext ceiling cost families mandatory bundles planningCost agreement scope offers capture trim
+  funext ceiling cost families mandatory bundles planningCost agreement scope offers capture trim canonicalRowCues
   simp only [fit,fitHoisted,← SharedCoverage.Deferred.VerifiedWinner.choose_exact]
   rfl
 
@@ -6890,7 +6913,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     (scope : Option (Std.HashSet Synapses.File) := none)
     (shareOffers : Bool := false) (minimumContextFirst := false)
     (controlOnly : Bool := false) (captureFit := false) (settleFitOverhead := false)
-    (refillNominations := false) : Option Handoff :=
+    (refillNominations := false) (canonicalRowCues := false) : Option Handoff :=
   let extraction := prepared.val
   let attach := fun selected : Selected => {
     selected with
@@ -7172,7 +7195,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     let offers := SharedRangeAdapter.PreparedOffers.make families
     let fitWith := fun estimate trim =>
       SharedRangeAdapter.fit (budget,byteBudget.getD (budget*4)) (packetCostWith true) families
-        mandatory synapticBundles (some estimate) agreement scope offers captureFit trim
+        mandatory synapticBundles (some estimate) agreement scope offers captureFit trim canonicalRowCues
     let priorFit := if meaningSelected && !enforce && contrastSlices.isNone then fitWith packetCost false else none
     let coverageFit := priorFit.map fun prior =>
       if !settleFitOverhead then prior else
@@ -10473,6 +10496,8 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       ("followed",toJson followed),("forwardTargets",toJson forwardTargets.size),
       ("owners",toJson refinementOffers.size),("offers",toJson (refinementOffers.fold (fun n _ offers => n+offers.size) 0)),
       ("ranges",toJson (refinementOffers.toArray.flatMap fun (_,offers) => offers.map (·.range)))])
+  let canonicalRowCues := recommendation && !enforce && evidence.isNone &&
+    (← IO.getEnv "EGGSHELL_STUDY_CANONICAL_ROW_CUES") == some "1"
   let renderWith := fun controlOnly chars byteBudget =>
     renderAutomatic staged chars current delivered enforce stagedVisible discovery
     ⟨extraction, rfl⟩
@@ -10508,6 +10533,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (captureFit := captureFit)
     (settleFitOverhead := settleFitOverhead)
     (refillNominations := refillNominations)
+    (canonicalRowCues := canonicalRowCues)
   let render := renderWith false
   let answers := (synapticRoots nominationRanking nominatedOwners).map fun (owner,_) => relationKey owner
   let advisoryOnly := recommendation && evidence.isNone && !enforce &&
