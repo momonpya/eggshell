@@ -36,7 +36,8 @@ private def focusedRanges (docs : Array Extraction.Document) (hints : List (Stri
   return ranges
 
 private def evidenceStages (frozen : RequiredDelivery.Frozen) (docs : Array Extraction.Document)
-    (bindings : Array Read) (window sourceSelection : Json) (blockReplay : Bool) :
+    (bindings : Array Read) (window sourceSelection : Json) (blockReplay outcomeReplay : Bool)
+    (published : Std.HashSet Original) (includePublished : Bool) :
     Except String (Json × Option (Array Range)) := do
   let stages := ["initial","numericalFocus","refinedFocus","renderer"]
   let projected ← stages.mapM fun stage => do
@@ -58,7 +59,12 @@ private def evidenceStages (frozen : RequiredDelivery.Frozen) (docs : Array Extr
     let (offers,retained) ← ObservedSelectionScores.retainedFootprints scoredFit
     let base := [("fitOffers",toJson (RequiredDelivery.assess frozen offers)),
       ("retainedPlan",toJson (RequiredDelivery.assess frozen retained))]
-    if blockReplay then do
+    if outcomeReplay then do
+      let (ranges,stats) ← ObservedSelectionScores.outcomeRoundPlan scoredFit (if includePublished then published else {})
+      let reasons ← ObservedSelectionScores.outcomeAnchorAudit scoredFit frozen published
+      pure (base ++ [("outcomeRoundPlan",toJson (RequiredDelivery.assess frozen ranges)),
+        ("outcomeRoundStats",stats),("outcomeAnchorAudit",reasons)],some ranges)
+    else if blockReplay then do
       let (reweighted,stats) ← ObservedSelectionScores.blockBalancedPlan scoredFit
       let (ranges,fitting) ← ObservedSelectionScores.frozenFitWitness scoredFit frozen
       pure (base ++ [("blockBalancedPlan",toJson (RequiredDelivery.assess frozen reweighted)),
@@ -136,15 +142,26 @@ def main (args : List String) : IO Unit := do
         offered := toJson (RequiredDelivery.assess frozen ranges)
   unless receiptChecked do throw (IO.userError "missing actual hook publication receipt")
   let bindings ← IO.ofExcept (topic.getObjValAs? (Array Json) "bindings")
+  let outcomeReplay := (← IO.getEnv "EGGSHELL_STUDY_ROUND_OUTCOMES") == some "1"
   let (documents,reads) ← OriginalEvidence.loadEvidence source
   let bound ← bindings.mapM fun item => IO.ofExcept (item.getObjValAs? Read "read")
-  let shown := OriginalEvidence.groundedRanges body documents (reads ++ bound)
+  let originals := reads ++ bound
+  let proven := Synapses.Extraction.presented body documents originals
+  let shown := proven.ranges ++ (originals.filter (fun read => proven.coversBinding read.binding)).map (·.source)
+  let published := if outcomeReplay then
+    let owners := Std.HashSet.ofArray (proven.bindings.map fun (owner,_,_) => owner)
+    Std.HashSet.ofArray (documents.filterMap fun doc => do
+      guard (doc.native && owners.contains doc.owner && !proven.uncertainOwners.contains doc.owner)
+      let raw ← doc.source
+      return ObservationContext.originalSubject doc.work raw)
+    else {}
   let displayed ← OriginalEvidence.displayedOriginals (.mk workspace) source.head.identity documents frozen bindings body
   let strict := RequiredDelivery.assess frozen shown
   let verified := RequiredDelivery.assess frozen (shown ++ displayed.ranges)
   let (traced,witness) ← if growing.isNone && sourceSelection != Json.null then
     IO.ofExcept (evidenceStages frozen documents bound windowEvidence sourceSelection
-      ((← IO.getEnv "EGGSHELL_STUDY_BALANCE_SOURCE_BLOCKS") == some "1"))
+      ((← IO.getEnv "EGGSHELL_STUDY_BALANCE_SOURCE_BLOCKS") == some "1")
+      outcomeReplay published ((← IO.getEnv "EGGSHELL_STUDY_ROUND_VISIBLE_OUTCOMES") == some "1"))
     else pure (Json.null,none)
   let payload ← match witness with
     | none => pure Json.null
@@ -153,5 +170,5 @@ def main (args : List String) : IO Unit := do
     ("sourceRoot",result.getObjValD "sourceRoot"),("strict",toJson strict),("withDisplayedOriginals",toJson verified),
     ("offeredUnion",offered),
     ("stages",traced),
-    ("frozenWitnessPayload",payload),
+    ((if outcomeReplay then "outcomeRoundSourcePayload" else "frozenWitnessPayload"),payload),
     ("bindings",toJson displayed.bindings)]).compress

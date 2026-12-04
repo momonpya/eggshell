@@ -138,8 +138,164 @@ def blockBalancedPlan (trace : Json) : Except String (Array Range × Json) := do
     ("retainedOffers",toJson chosen.selected.length),("plannedCost",toJson (SharedCoverage.cost problem chosen.selected)),
     ("fixed",toJson problem.fixed),("limit",toJson problem.limit)])
 
+private def Input.outcomeClasses (input : Input) : Array Nat := Id.run do
+  let mut classes : Std.HashMap Original Nat := {}
+  let mut result := #[]
+  for (original,index) in input.originals.zipIdx do
+    match original with
+    | none => result := result.push index
+    | some original =>
+      let canonical := classes.getD original index
+      classes := classes.insert original canonical
+      result := result.push canonical
+  return result
+
+private def bestInOutcome {p : SharedCoverage.Problem} (prior : SharedCoverage.Selection p)
+    (options : List (Fin p.offers.size)) : Option (SharedCoverage.Proposal prior) :=
+  let evaluated := SharedCoverage.evaluation prior
+  options.foldl (fun found index =>
+    match SharedCoverage.proposalCached? prior evaluated index,found with
+    | none,_ => found
+    | some next,none => some next
+    | some next,some incumbent => if SharedCoverage.better next incumbent then some next else found) none
+
+private def Input.outcomeGroups (input : Input) (p : SharedCoverage.Problem)
+    (recipes : Array (ClosedCoverage.Recipe p)) : Except String (Array (List Nat)) := do
+  let classes := input.outcomeClasses
+  recipes.mapM fun recipe => do
+    let outcomes ← recipe.parts.mapM fun part => do
+      let some coordinate := input.coordinates[part.val]? | throw "offer lacks an original coordinate"
+      let some outcome := classes[coordinate.family]? | throw "invalid offer outcome"
+      return outcome
+    return hashDistinct outcomes
+
+private def Input.publishedOutcomes (input : Input) (published : Std.HashSet Original) : Array Nat :=
+  let classes := input.outcomeClasses
+  (input.originals.zipIdx).filterMap fun (original,index) => do
+    let original ← original
+    if published.contains original then classes[index]? else none
+
+private def firstOutcomes (p : SharedCoverage.Problem) (ownership : Array (List Nat))
+    (recorded : List (Fin p.offers.size)) : Except String (SharedCoverage.Selection p × Array Nat) := do
+  let some initial := SharedCoverage.empty? p | throw "captured overhead exceeds the ceiling"
+  let mut current := initial
+  let mut admitted : Std.HashSet Nat := {}
+  let mut order := #[]
+  for index in recorded do
+    let some owned := ownership[index.val]? | throw "invalid captured recipe"
+    let fresh := owned.filter (!admitted.contains ·)
+    unless fresh.isEmpty do
+      let some extended := SharedCoverage.extend? current index | throw "captured anchors do not fit"
+      current := extended
+      admitted := fresh.foldl (·.insert ·) admitted
+      order := order ++ fresh.toArray
+  return (current,order)
+
+/-- Keep the first retained complete offer for each outcome. Within the
+already selected outcomes, let each class choose one additional complete
+offer per pass. Prices, ranks and the original recipes are shared with the
+captured selector. The frozen answers have no input to this function. -/
+def outcomeRoundPlan (trace : Json) (published : Std.HashSet Original := {}) :
+    Except String (Array Range × Json) := do
+  let input ← fromJson? (α := Input) trace
+  let prior ← input.problem
+  let recipes ← input.closedRecipes prior
+  let problem := ClosedCoverage.compile prior recipes
+  let recorded ← indices problem.offers.size (input.selected.take (input.retainedRecipes.getD input.selected.length))
+  let ownership ← input.outcomeGroups prior recipes
+  let mut buckets : Std.HashMap Nat (List (Fin problem.offers.size)) := {}
+  for index in List.finRange problem.offers.size do
+    let some [outcome] := ownership[index.val]? | continue
+    buckets := buckets.insert outcome (index :: buckets.getD outcome [])
+  let (initial,order) ← firstOutcomes problem ownership recorded
+  let mut current := initial
+  let anchors := current.selected
+  let newlyVisible := (input.publishedOutcomes published).filter (!order.contains ·)
+  let scheduled := hashDistinct (newlyVisible ++ order).toList
+  let active := (scheduled.filter buckets.contains).map (fun outcome => (buckets.getD outcome []).reverse)
+  let mut rounds := 0
+  for _ in [:problem.offers.size] do
+    let before := current.selected.length
+    for options in active do
+      if let some pick := bestInOutcome current options then current := pick.result
+    if before == current.selected.length then break
+    rounds := rounds+1
+  let selectedByRounds := current.selected.length
+  -- A complete connecting recipe can still use any remaining budget.
+  for index in recorded do
+    if let some next := SharedCoverage.extend? current index then current := next
+  unless anchors.all current.selected.contains do throw "an original outcome anchor was displaced"
+  let all := hashDistinct (ClosedCoverage.expand prior recipes current.selected)
+  let rows ← input.ranges (all.map Fin.val)
+  return (rows,Json.mkObj [("outcomes",toJson order.size),("anchors",toJson anchors.length),
+    ("additionalPublishedOutcomes",toJson (hashDistinct newlyVisible.toList).length),
+    ("rounds",toJson rounds),("selectedByRounds",toJson selectedByRounds),
+    ("selected",toJson (current.selected.map Fin.val)),
+    ("keptBaselineRecipes",toJson (recorded.countP current.selected.contains)),
+    ("baselineRecipes",toJson recorded.length),("plannedCost",toJson (SharedCoverage.cost problem current.selected)),
+    ("fixed",toJson problem.fixed),("limit",toJson problem.limit)])
+
 private def completeUnit (unit : RequiredDelivery.EvidenceUnit) (ranges : Array Range) : Bool :=
   unit.alternatives.any (covered · ranges)
+
+/-- Compare absent originals against the position of their best offer in the
+original rank/cost ordering, at the fixed anchor prefix. This uses frozen
+items after selection and cannot influence an offer or an anchor. -/
+def outcomeAnchorAudit (trace : Json) (targets : RequiredDelivery.Frozen)
+    (published : Std.HashSet Original) : Except String Json := do
+  let input ← fromJson? (α := Input) trace
+  let prior ← input.problem
+  let recipes ← input.closedRecipes prior
+  let problem := ClosedCoverage.compile prior recipes
+  let recorded ← indices problem.offers.size (input.selected.take (input.retainedRecipes.getD input.selected.length))
+  let recordedRanges ← input.ranges ((ClosedCoverage.expand prior recipes recorded).map Fin.val)
+  let ownership ← input.outcomeGroups prior recipes
+  let (anchorPlan,order) ← firstOutcomes problem ownership recorded
+  let publishedOutcomes := input.publishedOutcomes published
+  let inPublished := Std.HashSet.ofArray publishedOutcomes
+  let relevantOutcomes := hashDistinct (order ++ publishedOutcomes).toList
+  let anchors ← input.ranges ((ClosedCoverage.expand prior recipes anchorPlan.selected).map Fin.val)
+  let entries := (List.finRange problem.offers.size).toArray
+  let proposed ← entries.mapM fun index =>
+    input.ranges ((ClosedCoverage.recipeAt prior recipes index).parts.map Fin.val)
+  let evaluated := SharedCoverage.evaluation anchorPlan
+  let mut ranks : Std.HashMap Nat (Array (Fin problem.offers.size × SharedCoverage.Proposal anchorPlan)) := {}
+  for index in entries do
+    let some [outcome] := ownership[index.val]? | continue
+    if !order.contains outcome && !inPublished.contains outcome then continue
+    let some proposal := SharedCoverage.proposalCached? anchorPlan evaluated index | continue
+    ranks := ranks.insert outcome ((ranks.getD outcome #[]).push (index,proposal))
+  let mut result := #[]
+  for unit in targets.units do
+    if completeUnit unit recordedRanges then continue
+    let completions := entries.filter fun index =>
+      completeUnit unit (anchors ++ proposed[index.val]!)
+    let candidates := Std.HashSet.ofArray completions
+    let admitted := completions.filter fun index =>
+      (ownership[index.val]?.getD []).any order.contains
+    let single := admitted.filter fun index => (ownership[index.val]?.getD []).length == 1
+    let affordable := single.filter fun index => (SharedCoverage.extendCached? anchorPlan evaluated index).isSome
+    let onWire := completions.filter fun index => (ownership[index.val]?.getD []).any inPublished.contains
+    let mut observed := #[]
+    for outcome in relevantOutcomes do
+      let options := ranks.getD outcome #[]
+      let chosen := options.foldl (fun found option =>
+        if !candidates.contains option.1 then found else
+        match found with
+        | none => some option
+        | some incumbent => if SharedCoverage.better option.2 incumbent.2 then some option else found) none
+      let some (index,choice) := chosen | continue
+      let before := options.countP (fun (other,proposal) => SharedCoverage.better proposal choice ||
+        (!SharedCoverage.better choice proposal && other.val < index.val))
+      observed := observed.push (Json.mkObj [("outcome",toJson outcome),("rank",toJson (before+1)),
+        ("anchoredByPlan",toJson (order.contains outcome)),("displayedInActualHook",toJson (inPublished.contains outcome)),
+        ("feasiblePositiveOffers",toJson options.size),("newCost",toJson (SharedCoverage.cost problem choice.result.selected))])
+    result := result.push (Json.mkObj [("items",toJson unit.names),("allCompletingOffers",toJson completions.size),
+      ("withAnchoredOutcome",toJson admitted.size),("singleAnchoredOutcome",toJson single.size),
+      ("withPublishedOutcome",toJson onWire.size),
+      ("affordableInAnchoredOutcome",toJson affordable.size),
+      ("feasibleOfferRanks",toJson observed)])
+  return toJson result
 
 /-- Find a feasible plan with the frozen answers as an audit witness. Each
 offer retains all original members and is charged by the unchanged model.

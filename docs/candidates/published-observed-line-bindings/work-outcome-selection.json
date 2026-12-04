@@ -1,0 +1,249 @@
+{
+  "protocol": {
+    "snapshot": 131,
+    "sourceRoot": "97dc4671c83f315aa0f14a58873340af9408dbdff3d6054295e6e0b8a8e53dac",
+    "inputs": "Three actual initial hook receipts with the same frozen original evidence",
+    "control": "Captured optimizer plan, verified with the unchanged Lean selector",
+    "rounds": "Keep the first complete recipe per exact Work and outcome. Give each admitted outcome one original marginal-value-per-marginal-cost choice per round.",
+    "publishedRounds": "Add exact Work/output identities verified in the actual original payload as additional first-priority rounds.",
+    "measurement": "Only captured recipes and caps, followed by rendering and verifying the selected shared file rows. Live actual payload is reported separately.",
+    "answersCalled": 0,
+    "liveHooksCalled": 0
+  },
+  "results": [
+    {
+      "topic": 1,
+      "eligible": 4,
+      "actualHook": 2,
+      "actualHookSha256": "98836f537e98c2814a6f18ab6303bb0dcae3540bd33ae173ca3196df516a704a",
+      "capturedPlan": 2,
+      "rounds": {
+        "completedInPlan": 2,
+        "completedInCheckedFilePayload": 2,
+        "checkedFilePayloadSha256": "844304ea4639237366ed3b15db0e1222980a0410ff3e62a4980d5c2bb3f560db",
+        "checkedFilePayloadBytes": 73543,
+        "stats": {
+          "additionalPublishedOutcomes": 0,
+          "anchors": 13,
+          "baselineRecipes": 114,
+          "fixed": [
+            52360,
+            52360
+          ],
+          "keptBaselineRecipes": 86,
+          "limit": [
+            120000,
+            128000
+          ],
+          "outcomes": 13,
+          "plannedCost": [
+            119998,
+            119998
+          ],
+          "rounds": 7,
+          "selectedByRounds": 98
+        }
+      },
+      "publishedRounds": {
+        "completedInPlan": 1,
+        "completedInCheckedFilePayload": 1,
+        "checkedFilePayloadSha256": "2efe1ea387d049d8d763dc786fdfa8a9a36d97203569ed70b1a8c7ef563c438f",
+        "checkedFilePayloadBytes": 72077,
+        "stats": {
+          "additionalPublishedOutcomes": 15,
+          "anchors": 13,
+          "baselineRecipes": 114,
+          "fixed": [
+            52360,
+            52360
+          ],
+          "keptBaselineRecipes": 44,
+          "limit": [
+            120000,
+            128000
+          ],
+          "outcomes": 13,
+          "plannedCost": [
+            119980,
+            119980
+          ],
+          "rounds": 3,
+          "selectedByRounds": 79
+        }
+      }
+    },
+    {
+      "topic": 2,
+      "eligible": 6,
+      "actualHook": 6,
+      "actualHookSha256": "e498f2a91942246681147f332606b9f490694f1135878546b86d537a7090031b",
+      "capturedPlan": 6,
+      "rounds": {
+        "completedInPlan": 5,
+        "completedInCheckedFilePayload": 5,
+        "checkedFilePayloadSha256": "5b11de7fe57164a0ccb8020fc515307bf837d76b3553cc0989ca75ff778878a1",
+        "checkedFilePayloadBytes": 72128,
+        "stats": {
+          "additionalPublishedOutcomes": 0,
+          "anchors": 16,
+          "baselineRecipes": 105,
+          "fixed": [
+            52319,
+            52319
+          ],
+          "keptBaselineRecipes": 85,
+          "limit": [
+            120000,
+            128000
+          ],
+          "outcomes": 16,
+          "plannedCost": [
+            119983,
+            119983
+          ],
+          "rounds": 6,
+          "selectedByRounds": 104
+        }
+      },
+      "publishedRounds": {
+        "completedInPlan": 3,
+        "completedInCheckedFilePayload": 3,
+        "checkedFilePayloadSha256": "6d7802827ac2e78b959ed4851caba32c2756a1c7c633908cc19c07fa1bcbd005",
+        "checkedFilePayloadBytes": 70972,
+        "stats": {
+          "additionalPublishedOutcomes": 14,
+          "anchors": 16,
+          "baselineRecipes": 105,
+          "fixed": [
+            52319,
+            52319
+          ],
+          "keptBaselineRecipes": 58,
+          "limit": [
+            120000,
+            128000
+          ],
+          "outcomes": 16,
+          "plannedCost": [
+            119984,
+            119984
+          ],
+          "rounds": 4,
+          "selectedByRounds": 83
+        }
+      }
+    },
+    {
+      "topic": 3,
+      "eligible": 6,
+      "actualHook": 6,
+      "actualHookSha256": "7a0c0971be488fe336319d763fc5784445f70e0b2baf19aed9bd3d60afb5c34b",
+      "capturedPlan": 0,
+      "rounds": {
+        "completedInPlan": 0,
+        "completedInCheckedFilePayload": 0,
+        "checkedFilePayloadSha256": "d43dc21f976b25b06874182b6889ac237ebd2ba48f76253583e84b66f32a5a67",
+        "checkedFilePayloadBytes": 4876,
+        "stats": {
+          "additionalPublishedOutcomes": 0,
+          "anchors": 1,
+          "baselineRecipes": 5,
+          "fixed": [
+            52947,
+            52949
+          ],
+          "keptBaselineRecipes": 5,
+          "limit": [
+            56902,
+            64902
+          ],
+          "outcomes": 1,
+          "plannedCost": [
+            56831,
+            56833
+          ],
+          "rounds": 4,
+          "selectedByRounds": 5
+        }
+      },
+      "publishedRounds": {
+        "completedInPlan": 0,
+        "completedInCheckedFilePayload": 0,
+        "checkedFilePayloadSha256": "b0eab4f4d074db5193749a420365e37927cb64f26da040d61412f081eed1d625",
+        "checkedFilePayloadBytes": 5811,
+        "stats": {
+          "additionalPublishedOutcomes": 35,
+          "anchors": 1,
+          "baselineRecipes": 5,
+          "fixed": [
+            52947,
+            52949
+          ],
+          "keptBaselineRecipes": 1,
+          "limit": [
+            56902,
+            64902
+          ],
+          "outcomes": 1,
+          "plannedCost": [
+            56608,
+            56610
+          ],
+          "rounds": 1,
+          "selectedByRounds": 2
+        }
+      }
+    }
+  ],
+  "topic1MissingRanges": [
+    {
+      "affordableInAnchoredOutcome": 0,
+      "allCompletingOffers": 8,
+      "feasibleOfferRanks": [
+        {
+          "anchoredByPlan": false,
+          "displayedInActualHook": true,
+          "feasiblePositiveOffers": 23,
+          "newCost": [
+            80216,
+            80216
+          ],
+          "outcome": 28,
+          "rank": 10
+        }
+      ],
+      "items": [
+        "tracked-input-language"
+      ],
+      "singleAnchoredOutcome": 0,
+      "withAnchoredOutcome": 0,
+      "withPublishedOutcome": 2
+    },
+    {
+      "affordableInAnchoredOutcome": 0,
+      "allCompletingOffers": 7,
+      "feasibleOfferRanks": [
+        {
+          "anchoredByPlan": false,
+          "displayedInActualHook": true,
+          "feasiblePositiveOffers": 23,
+          "newCost": [
+            79921,
+            79921
+          ],
+          "outcome": 28,
+          "rank": 11
+        }
+      ],
+      "items": [
+        "trailing-language-warning"
+      ],
+      "singleAnchoredOutcome": 0,
+      "withAnchoredOutcome": 0,
+      "withPublishedOutcome": 2
+    }
+  ],
+  "originalDigestUnchanged": true,
+  "repeatedResultsMatch": true,
+  "adopted": false
+}
