@@ -438,8 +438,247 @@
     "contractAudit": true
   },
   "limits": [
-    "Two small frozen repositories and one warmed single-repository read wave.",
-    "Only requests with two or three explicit question boundaries enter multiple lanes.",
+    "Two small frozen source corpora, a single-repository read wave, and 50 seconds of mixed traffic with one synthetic companion project.",
+    "Only requests with two or three explicit question boundaries enter multiple lanes. Replacing question marks with periods removed one required original in the paired check.",
     "Answer quality, inclusive total tokens, and sustained 80-person mixed read/write load remain unverified."
-  ]
+  ],
+  "punctuationCheck": {
+    "protocol": "paired native read waves, same frozen DB/required originals and runtime; only question marks replaced with periods",
+    "sourceRoot": "acc091b2eb5284215ead69ae55bb6f8c7fcc9c161b17d7e637574ccf1408d69e",
+    "clientsPerWave": 3,
+    "unchanged": {
+      "waveMs": 1344,
+      "delivered": 24,
+      "eligible": 24,
+      "cases": [
+        {
+          "topic": 1,
+          "promptSha256": "5ec95e8584090cf08b3970d59c2ad030093c568bc4d788916032174276a0129e",
+          "bodySha256": "a63ecc0518956c7f950ff98cc0ae997dfc8c130c0724223c7d9d8456c71323bd",
+          "elapsedMs": 1341,
+          "bytes": 54518,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 8,
+            "eligible": 8,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 2,
+          "promptSha256": "ecebb263e350d20f67f839a845222f18e8f999ff410cab8d4fc9eb90af7fd39e",
+          "bodySha256": "e7ac9fbe8d4e01bc0eafd4bea08310d7b5ea2770ee96c0733515fabd498726dd",
+          "elapsedMs": 1342,
+          "bytes": 53669,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 8,
+            "eligible": 8,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 3,
+          "promptSha256": "083db3959658ba831e3e543dec31552784746a9ac6a9d3d561ba7e8d0c6e5b71",
+          "bodySha256": "219d390dd91434dfa743207a13c840fc681856fe7ce3b07bfd7fab0025f52ea3",
+          "elapsedMs": 1344,
+          "bytes": 55813,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 8,
+            "eligible": 8,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        }
+      ],
+      "multiDemandReceipts": 3
+    },
+    "periods": {
+      "waveMs": 1132,
+      "delivered": 23,
+      "eligible": 24,
+      "cases": [
+        {
+          "topic": 1,
+          "promptSha256": "56a2265c35d4419c5c6c9b759eb5e659ba8f75a09636ec5f0fb7a989af0866bf",
+          "bodySha256": "7a4dadc4297830d5d65f741503ea72565344299b506333af0cdcfa0eb2762a60",
+          "elapsedMs": 1010,
+          "bytes": 46635,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 8,
+            "eligible": 8,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 2,
+          "promptSha256": "e99bbd1a2668dbd11200bd259beeaae1be7bad30d479924443bab4e1ada6a8ef",
+          "bodySha256": "8a3d180d3d87f6cca8634e785b7b6e6b73797a68f4bd39154af7fb151e61b0d1",
+          "elapsedMs": 861,
+          "bytes": 36783,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 8,
+            "eligible": 8,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        {
+          "topic": 3,
+          "promptSha256": "e6b032039dd26a654c06a16bc5f687313cd5ec6102833eeba0a2fa859000b0bf",
+          "bodySha256": "6c12622b704aa3020bf9c15d063f925423ce15588c8d6a7ef627b2fc4699bf6e",
+          "elapsedMs": 1132,
+          "bytes": 54664,
+          "semantic": "completed",
+          "coverage": {
+            "delivered": 7,
+            "eligible": 8,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "inode write chunk budget and transaction boundaries"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          }
+        }
+      ],
+      "multiDemandReceipts": 0
+    },
+    "answerModelCalls": 0
+  },
+  "trafficCheck": {
+    "protocol": "one xv6 publication and one independent synthetic project, 6 writers and 4 readers, native hook lifecycle including interrupt/resume and compaction",
+    "initialRoot": "acc091b2eb5284215ead69ae55bb6f8c7fcc9c161b17d7e637574ccf1408d69e",
+    "rounds": 12,
+    "intervalMs": 4000,
+    "elapsedMs": 50000,
+    "scheduledMs": 48000,
+    "peakRssKiB": 3079424,
+    "read": {
+      "counts": 24,
+      "semanticCompleted": 24,
+      "hooksWithinThirtySeconds": 24,
+      "foreignProjectVisible": 0,
+      "nativeHook": {
+        "p50Ms": 1495,
+        "p95Ms": 2134,
+        "maxMs": 2141
+      },
+      "frozenQuestions": {
+        "requests": 10,
+        "delivered": 80,
+        "eligible": 80,
+        "alsoInEarlierOnly": 0,
+        "nativeHook": {
+          "p50Ms": 1799,
+          "p95Ms": 2112,
+          "maxMs": 2112
+        }
+      },
+      "byQuestion": [
+        {
+          "topic": 1,
+          "requests": 3,
+          "delivered": 24,
+          "eligible": 24,
+          "alsoInEarlierOnly": 0,
+          "nativeHook": {
+            "p50Ms": 1968,
+            "p95Ms": 1971,
+            "maxMs": 1971
+          }
+        },
+        {
+          "topic": 2,
+          "requests": 3,
+          "delivered": 24,
+          "eligible": 24,
+          "alsoInEarlierOnly": 0,
+          "nativeHook": {
+            "p50Ms": 1641,
+            "p95Ms": 1982,
+            "maxMs": 1982
+          }
+        },
+        {
+          "topic": 3,
+          "requests": 4,
+          "delivered": 32,
+          "eligible": 32,
+          "alsoInEarlierOnly": 0,
+          "nativeHook": {
+            "p50Ms": 1799,
+            "p95Ms": 2112,
+            "maxMs": 2112
+          }
+        }
+      ],
+      "updates": {
+        "requests": 14,
+        "readyAtStart": 14,
+        "verifiedRowsWhenReady": 28,
+        "companionBootstrapRequests": 1
+      },
+      "resumedQuestionHooks": 2,
+      "compactedQuestionHooks": 2
+    },
+    "write": {
+      "expected": 72,
+      "primary": {
+        "submitted": 36,
+        "durable": 36,
+        "ready": 36,
+        "postToDurable": {
+          "p50Ms": 994,
+          "p95Ms": 1374,
+          "maxMs": 1408
+        },
+        "durableToReady": {
+          "p50Ms": 1275,
+          "p95Ms": 2279,
+          "maxMs": 2279
+        }
+      },
+      "companion": {
+        "submitted": 36,
+        "durable": 36,
+        "ready": 36,
+        "postToDurable": {
+          "p50Ms": 785,
+          "p95Ms": 1017,
+          "maxMs": 1018
+        },
+        "durableToReady": {
+          "p50Ms": 872,
+          "p95Ms": 1691,
+          "maxMs": 1786
+        }
+      },
+      "misrouted": 0
+    },
+    "excludedRuns": [
+      "A stale research harness failed its companion readiness check. The rebuilt harness read the companion.",
+      "A read-only fixture copy lacked its writer file. Its primary had 0 durable writes. It is excluded from the mixed-writer result. The harness now rejects this setup before traffic."
+    ],
+    "answerModelCalls": 0,
+    "harnessPreflight": "Verified a read-only fixture is rejected before hooks or publication"
+  }
 }

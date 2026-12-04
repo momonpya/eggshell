@@ -12,6 +12,11 @@ open OriginalEvidence (loadEvidence)
 
 private def require (b : Bool) (msg : String) : IO Unit := unless b do throw (IO.userError msg)
 
+private def requireWriterFile (snapshot : DB.PageMap.Snapshot) : IO Unit := do
+  let path := snapshot.directory / "writer"
+  require (← FileSystem.regularMetadata? path).isSome
+    s!"write traffic requires a writable project copy with its writer file: {snapshot.directory}"
+
 private def readJson (p : FilePath) : IO Json := do IO.ofExcept (Json.parse (← IO.FS.readFile p))
 
 private abbrev PromptReceipts := Std.HashMap (String × String) (Array FilePath)
@@ -550,6 +555,7 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
   let t ← IO.FS.realPath (.mk trial)
   let db := t / "work.egg"
   let snapshot ← DB.PageMap.pin db
+  if writerCount > 0 then requireWriterFile snapshot
   let frozen ← readJson (.mk manifest)
   let audit ← if stored then storedAudit frozen else frozenAudit frozen interrupted
   if interrupted || stored then
@@ -1193,6 +1199,7 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
   require (!probeDurable || !twoProjects) "durable probes use the shared source of all writers"
   let t ← IO.FS.realPath (.mk trial)
   let initial ← DB.PageMap.pin (t / "work.egg")
+  requireWriterFile initial
   let frozen ← readJson (.mk manifest)
   let audit ← storedAudit frozen
   require (audit.getObjValD "head" == toJson initial.head) "different frozen publication"
