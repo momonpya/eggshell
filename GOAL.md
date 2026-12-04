@@ -20,7 +20,9 @@ LLVMの回答は12組中1組（1周目・題材1・反復1）を測定した。�
 
 題材1・2の回答を保存した共通履歴のrevision 131で、題材3の候補と固定対照は、同じ質問で保存済み必要原文6/6件を実フック本文に配送した。候補14.238秒、固定対照13.140秒で、両版の意味検索と索引準備は完了し、日誌の準備残りは0。保存元に無かった `syntax-only-no-output-action` は今回の分母に入れていない。回答前の検査であり、総トークンと回答品質の比較は別に行う。[題材3の事前配送と固定履歴](https://github.com/momonpya/eggshell/blob/71f598c1/docs/candidates/published-observed-line-bindings/independent-original-r1-s3-preflight.json)
 
-題材3の実回答は固定対照822,968、候補1,790,142総トークンで、候補は対照比117.5%増だった。両回答の最終使用量と初回配送本文を独立再生で照合した。候補は認定済みWorkによりPreToolUseを424 msで止めた。従来の計測器がこの`blocked`を一律に失敗と判定したため、事前登録した実行はfreshの前に停止した。Leanの事後検査で、同一チャット・ターンの認定、期限内の実出力、配送ACK、Codexが受け取った同一内容を照合した。候補の保存後には出版日誌が2件と索引不足が16件残った。元の判定を保持し、比較完了数は2/12のまま、候補採用と後続用snapshotの凍結は見送った。[題材3の実測、停止と認定の照合](https://github.com/momonpya/eggshell/blob/14127fb3/docs/candidates/published-observed-line-bindings/independent-original-r1-s3-protocol-rejection.json)
+題材3の実回答は候補1,790,142、固定対照822,968、fresh 5,201,862総トークン。候補はfresh比65.6%減、固定対照比117.5%増だった。初回配送は候補・固定対照とも6/6件。従来の計測器は認定済みWorkによるPreToolUseの停止を失敗扱いし、当初の実行はfreshの前で止まった。Leanの照合では同じチャット・ターンの認定、424 msの実出力、配送ACK、Codexが受け取った本文が一致した。この認定を実行時と再生時の計測に組み込み、ACK欠落、異なる応答、期限超過など6件を拒否した。
+
+freshは同じ質問・ソース・モデル・推論設定・元の計測器を使って別途測り、履歴フックは0件だった。旧上限による停止要求より前に、回答とターンが完了していた。freshにはトークン上限を適用しないよう計測器を修正し、既存ログの最終使用量を再生で照合した。題材3の候補には出版待ちの日誌2件と索引不足16件が残る。総トークンと品質を照合した比較は2/12組で、採用条件を満たしたものは0組。候補採用と後続履歴の凍結は見送った。[題材3の実測とfreshの完了順序](https://github.com/momonpya/eggshell/blob/4f5248c8/docs/candidates/published-observed-line-bindings/independent-original-r1-s3-protocol-rejection.json)
 
 ### ローカル判断器で消費の辺を再採点した結果（2026-12-01）
 
