@@ -1,0 +1,174 @@
+{
+  "model": "gpt-5.6-luna",
+  "effort": "xhigh",
+  "runtimeSourceCommit": "147e61f62d3b4538a72928ce2deef466ef216cb9",
+  "runtimeSha256": "7f16fb8d0e762530d58454f95490857e4b939456ef6efa389fde1307c9ea0f90",
+  "answeringHarnessSha256": "a2731c774621f0ce41c748b23c284669e85b31a781736cf318b29b1bda6cbf8f",
+  "referencesSha256": "737b894736cb00828f3973bd481a734ac38bac41ef468f562c92afaa3c983b2f",
+  "controlScope": "Prepared shared DB; lexical focus delta mode and ranked-original tail disabled in both memory arms. Only EGGSHELL_STUDY_RECORD_OFFERS changes.",
+  "accounting": "Sum observed input and output, including cached input and failed attempts. Reasoning tokens are already included in output. Keep unknown final usage explicit and do not declare a failed cell matched.",
+  "scope": "First topic, first round, first repetition. Same pinned LLVM tree, question, model and answering harness. Both memory arms opened copies of one published seed with ready indexes. Fresh had no memory and no artificial token limit.",
+  "cell": {
+    "repetition": 1,
+    "stage": 1,
+    "topic": 1,
+    "round": 1,
+    "order": [
+      "candidate",
+      "fresh",
+      "control"
+    ]
+  },
+  "plannedCells": 12,
+  "cellsWithCompleteUsage": 1,
+  "sourceCommit": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+  "snapshotRoot": "a47cb1c5ae537b8e82dd35d67d1c430a1e23353e726fdf59fffc64f499e9094f",
+  "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+  "seedInclusiveTokens": 2963412,
+  "seedIncludedInComparison": false,
+  "candidate": {
+    "total": {
+      "cachedInputTokens": 1098368,
+      "inputTokens": 1218688,
+      "outputTokens": 11934,
+      "reasoningOutputTokens": 7579,
+      "totalTokens": 1230622
+    },
+    "finalUsageKnown": true,
+    "terminalStatus": "completed",
+    "protocolPassed": true,
+    "initialBodyMatched": true,
+    "hookCount": 29,
+    "hookFailures": [],
+    "packets": [
+      {
+        "bytes": 117316,
+        "elapsedMs": 6448,
+        "event": "userPromptSubmit",
+        "sha256": "8d7ffa672262e46ab4270614a1c0e13397b639467bb5a18502cd9f97cde55147",
+        "status": "completed"
+      }
+    ],
+    "answerSha256": "a5de02861cb47206e8830c815ad914897ab240d567f7086e04e4ef892f75cd77",
+    "firstModelInputTokens": 44745,
+    "completedCommands": 13,
+    "preflight": {
+      "elapsedMs": 6817,
+      "bytes": 117316,
+      "bodySha256": "8d7ffa672262e46ab4270614a1c0e13397b639467bb5a18502cd9f97cde55147",
+      "coverage": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [
+          "tracked-input-language",
+          "input-language-predicate",
+          "trailing-language-warning"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "semantic": "completed",
+      "withinDeadline": true
+    },
+    "publicationAudit": {
+      "accepted": true,
+      "terminalCommands": 13,
+      "storedWorkAndOutputExact": 13,
+      "terminalOutputsExact": 7,
+      "terminalStreamedSuffixes": 4,
+      "terminalVisibleExcerpts": 2,
+      "originalAnswerAndPromptExact": true,
+      "terminalIssues": []
+    }
+  },
+  "fresh": {
+    "total": {
+      "cachedInputTokens": 2464000,
+      "inputTokens": 2648681,
+      "outputTokens": 15835,
+      "reasoningOutputTokens": 8609,
+      "totalTokens": 2664516
+    },
+    "finalUsageKnown": true,
+    "terminalStatus": "completed",
+    "protocolPassed": true,
+    "initialBodyMatched": true,
+    "hookCount": 0,
+    "hookFailures": [],
+    "packets": [],
+    "answerSha256": "7eaa0e785bebc4524ab9498b119e9752be6cbf7e60641f23e82456e55c896c1b",
+    "firstModelInputTokens": 13004,
+    "completedCommands": 48,
+    "preflight": null,
+    "publicationAudit": null
+  },
+  "control": {
+    "total": {
+      "cachedInputTokens": 729856,
+      "inputTokens": 864731,
+      "outputTokens": 9160,
+      "reasoningOutputTokens": 6162,
+      "totalTokens": 873891
+    },
+    "finalUsageKnown": true,
+    "terminalStatus": "completed",
+    "protocolPassed": true,
+    "initialBodyMatched": true,
+    "hookCount": 21,
+    "hookFailures": [],
+    "packets": [
+      {
+        "bytes": 117557,
+        "elapsedMs": 7111,
+        "event": "userPromptSubmit",
+        "sha256": "e8206c8083e0d0f55541af6438f524ff1d15fbed343cafe75517110e0572da62",
+        "status": "completed"
+      }
+    ],
+    "answerSha256": "07fb5e411eee023ad451f02474e02bb248a08e2d24995c6261297d26498a33c2",
+    "firstModelInputTokens": 44951,
+    "completedCommands": 9,
+    "preflight": {
+      "elapsedMs": 6632,
+      "bytes": 117557,
+      "bodySha256": "e8206c8083e0d0f55541af6438f524ff1d15fbed343cafe75517110e0572da62",
+      "coverage": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [
+          "tracked-input-language",
+          "input-language-predicate",
+          "trailing-language-warning"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "semantic": "completed",
+      "withinDeadline": true
+    },
+    "publicationAudit": {
+      "accepted": false,
+      "terminalCommands": 9,
+      "storedWorkAndOutputExact": 9,
+      "terminalOutputsExact": 4,
+      "terminalStreamedSuffixes": 1,
+      "terminalVisibleExcerpts": 1,
+      "originalAnswerAndPromptExact": true,
+      "terminalIssues": [
+        "terminal transcript cannot establish empty output",
+        "terminal transcript cannot establish empty output",
+        "terminal transcript disagrees with captured output"
+      ]
+    }
+  },
+  "candidateVsFreshPercentSaved": 53.81442633483905,
+  "controlVsFreshPercentSaved": 67.20263642627779,
+  "candidateVsControlPercentIncrease": 40.82099483802899,
+  "qualityAssessed": false,
+  "allowedToAdvanceCommonHistory": false,
+  "adopted": false,
+  "auditNote": "The measured audit used a separate input with the canonical nullable source-tree field and a cloned, byte-checked head. The sealed trial inputs and receipts were preserved.",
+  "interpretation": "Both arms delivered two eligible originals. Three independently defined originals for the question were absent from this seed. In this one cell the candidate used more total tokens than its same-runtime control. The cause of the difference remains unverified. The failed control output audit blocks advancing the study history."
+}
