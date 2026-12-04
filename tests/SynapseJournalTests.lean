@@ -86,13 +86,34 @@ private def scenario (root : System.FilePath) : IO Unit := do
   let repeated ← refresh source .database ((← IO.monoMsNow)+3000)
   let source ← DB.PageMap.pin source.directory
   check (repeated.turns == 0 && (← usages source "missing").size == 1) "replay inflated feedback"
+  let mut extended := source
+  for revision in [:12] do
+    let (next, _) ← publish extended "other-session" s!"other-turn-{revision}" (tool "unrelated")
+    let reused ← refresh next .database ((← IO.monoMsNow)+3000)
+    check (reused.complete && reused.turns == 0 && reused.reused == 1 &&
+      (← usages next "missing") == missing) "unrelated publication replayed or relabelled a completed turn"
+    extended := next
+  let source := extended
+  let certificate := SourceEvidence.receipt (.text "live") (.text "turn") (.text "missing")
+    missingOwner.relation {
+      workspace := "/fixture", complete := true,
+      files := [⟨"another-source.cpp", some ⟨40, String.ofList (List.replicate 64 'd')⟩⟩] }
+  let _ ← DB.PageMap.withWriter source fun writer => do
+    let intern : Intern := ⟨writer, ← IO.mkRef {}⟩
+    let id ← intern.root certificate
+    writeChange writer ⟨[id], [], false⟩
+  let source ← DB.PageMap.pin source.directory
+  let refreshed ← refresh source .database ((← IO.monoMsNow)+3000)
+  check (refreshed.turns == 1 && refreshed.reused == 0 && (← usages source "missing") == missing)
+    "a source receipt changed without checking the dependent turn"
   let shown := ["h:" ++ Persistence.selectionKey seed.relation]
   let answer : Entry := ⟨⟨domain, 300⟩, .answer (occurrence "answer") query
     "[source.cpp:11](src/source.cpp:11)" (← knowledge source shown false), none⟩
   let _ ← append source answer
-  let _ ← refresh source .database ((← IO.monoMsNow)+3000)
+  let answered ← refresh source .database ((← IO.monoMsNow)+3000)
   let source ← DB.PageMap.pin source.directory
-  check ((← usages source "answer").any (·.kind == .deliveredThenCited)) "acknowledged source citation was not recorded"
+  check (answered.turns == 1 && (← usages source "answer").any (·.kind == .deliveredThenCited))
+    "new journal input failed to replay its acknowledged source citation"
   let _ ← append source (← startEvent source "known" 400 shown)
   let _ ← append source (finishEvent "known" 500)
   let (source, _) ← publish source "live" "turn" (tool "known")
@@ -143,6 +164,13 @@ private def scenario (root : System.FilePath) : IO Unit := do
   let source ← DB.PageMap.pin source.directory
   let some shared ← Index.open? source .database .shared | throw (IO.userError "missing repeat index")
   check (again.turns == 0 && shared.index.head == beforeHead) "replay rewrote identical synaptic facts"
+  let _ ← Index.publishDelta source .database .shared (some shared.manifest.source) {removed := found.facts}
+  check (← Journal.required source) "retired consumption did not invalidate the ready checkpoint"
+  let restored ← refresh source .database ((← IO.monoMsNow)+3000)
+  let some shared ← Index.open? source .database .shared | throw (IO.userError "missing restored facts")
+  let restoredFacts ← shared.lookup (.consumer (occurrence "consume")) 1000 ((← IO.monoMsNow)+3000)
+  check (restored.turns == 1 && restoredFacts.facts == found.facts)
+    "an unchanged source head hid modified consumption"
   -- Arrival order is not chronology; different manager-clock domains never mix.
   let a ← startEvent source "parallel-A" 1200 [] false "search"
   let b ← startEvent source "parallel-B" 1201 [] false "printf NEEDED_SYMBOL"

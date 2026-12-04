@@ -27,7 +27,8 @@ private def worker (root : System.FilePath) (number : Nat) : IO Unit := do
     check (← Journal.append source first) "new concurrent event was not inserted"
     check (!(← Journal.append source {first with clock := {first.clock with nanos := first.clock.nanos+1000}}))
       "identical concurrent retry replaced its first observation"
-    Journal.mark source s!"worker-checkpoint:{number}" ⟨source.head,digest,index+1,Journal.implementation⟩
+    Journal.mark source s!"worker-checkpoint:{number}" {
+      source := source.head, index := digest, count := index+1, implementation := Journal.implementation }
 
 private def scenario (root : System.FilePath) (existing : Bool) : IO Unit := do
   check (root.isAbsolute && !(← root.pathExists)) "new absolute fixture directory required"

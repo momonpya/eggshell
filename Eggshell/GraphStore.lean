@@ -627,8 +627,8 @@ theorem source_header_bound (header : SourceHeader owner index) : header.fields.
 def sourceRange (owner : Nat) : PageMap.KeyRange :=
   ⟨key "sourceReceipt" owner ++ ":", key "sourceReceipt" owner ++ ";"⟩
 
-def NodeReader.sources (reader : NodeReader snapshot) (owner : Nat) :
-    IO (List SourceEvidence.Record) := do
+def foldSourceReceipts (snapshot : Snapshot) (owner : Nat)
+    (visit : α → Nat → Nat → IO α) (initial : α) : IO α := do
   let _ ← readOutcomeHeader snapshot owner
   snapshot.foldRange (sourceRange owner) (fun records (name, value) => do
     let some encoded := value | return records
@@ -641,6 +641,11 @@ def NodeReader.sources (reader : NodeReader snapshot) (owner : Nat) :
     let root ← IO.ofExcept (payloadSize (← snapshot.get (key "root" ordinal)))
     unless ordinal < (← getNat snapshot.get "roots") && root == index do
       throw (IO.userError "source receipt is not a live root")
+    visit records index ordinal) initial
+
+def NodeReader.sources (reader : NodeReader snapshot) (owner : Nat) :
+    IO (List SourceEvidence.Record) :=
+  foldSourceReceipts snapshot owner (fun records index _ => do
     let some header := sourceHeader? owner index (← readFrame snapshot snapshot.get index) |
       throw (IO.userError "source receipt frame has another owner or authority")
     unless (← reader.read header.fields.marker) == .text SourceEvidence.receiptMarker &&

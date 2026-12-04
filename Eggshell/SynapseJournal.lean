@@ -560,11 +560,34 @@ def replay (source : PageMap.Snapshot) (values : Array Entry) (deadline : Nat)
     consumed := result.consumed ++ projected.graph.snapshot, usage := feedback.graph.snapshot
     unknown := result.unknown+feedback.unknown,ambiguousNativeUses := result.ambiguousNativeUses+feedback.ambiguous}
 
+structure OriginalInput where
+  id : Nat
+  owner : String
+  receipts : Array (Nat × Nat)
+  deriving BEq, ToJson, FromJson
+
+/-- These are the mutable inputs to a local original's body projection. The
+node frames and payloads of the owner and receipts are immutable in the
+source incarnation. Verify the exact live owner and receipt membership. -/
+def originalInput? (source : PageMap.Snapshot) (id : Nat) (owner : String) :
+    IO (Option OriginalInput) := do
+  unless (← Build.ownerId? source owner) == some id do return none
+  let receipts ← foldSourceReceipts source id (fun rows receipt ordinal => pure (rows.push (receipt, ordinal))) #[]
+  return some ⟨id, owner, receipts⟩
+
+structure TurnInput where
+  originals : Array OriginalInput
+  consumptionRevision : Nat
+  usageIndex : Option String
+  deriving BEq, ToJson, FromJson
+
 structure Checkpoint where
   source : PageMap.Head
   index : String
   count : Nat
   implementation : String
+  input : Option TurnInput := none
+  indexRevision : Option Nat := none
   deriving BEq, ToJson, FromJson
 
 def lane (storage : Sidecar.Storage) : String := if storage == .database then "database" else "user"
@@ -572,11 +595,59 @@ def lane (storage : Sidecar.Storage) : String := if storage == .database then "d
 def checkpoint? (journal : PageMap.Snapshot) (name : String) : IO (Option Checkpoint) := do
   (← journal.get name).mapM (Index.decode (α := Checkpoint))
 
+def Checkpoint.sameEvents (previous : Checkpoint) (index : String) (count : Nat) : Bool :=
+  previous.index == index && previous.count == count &&
+    previous.implementation == Eggshell.Synapses.Journal.implementation
+
+theorem Checkpoint.reusedEventCount (previous : Checkpoint) (index : String) (count : Nat)
+    (same : previous.sameEvents index count = true) : previous.count = count := by
+  simp only [Checkpoint.sameEvents, Bool.and_eq_true, beq_iff_eq] at same
+  exact same.1.2
+
 def Checkpoint.sameInput (previous : Checkpoint) (source : PageMap.Snapshot)
     (index : String) (count : Nat) (limit : Nat := 16) : IO Bool := do
-  unless previous.index == index && previous.count == count &&
-      previous.implementation == Eggshell.Synapses.Journal.implementation do return false
+  unless previous.sameEvents index count do return false
   Index.sameSources source previous.source limit
+
+def Checkpoint.localInputAgrees (previous : Checkpoint) (source : PageMap.Snapshot)
+    (history : SourceDelta.Ancestry source) (reader : Index.Reader) (turn : Turn)
+    (usageIndex : Option String) (count : Nat) : IO Bool := do
+  unless previous.sameEvents reader.index.head.identity count do return false
+  let some input := previous.input | return false
+  let revision ← getNat reader.index.get (Index.consumptionRevisionKey turn.session turn.turn)
+  unless revision == input.consumptionRevision &&
+      input.usageIndex.all (some · == usageIndex) do return false
+  unless (← history.at? previous.source).isSome do return false
+  input.originals.allM fun expected =>
+    return (← originalInput? source expected.id expected.owner) == some expected
+
+/-- Only a wholly local replay is eligible. Every finish must have resolved
+to a live local owner. A pinned historical source and any captured index
+remain immutable across later appends in the verified incarnations. -/
+def localOriginals? (source : PageMap.Snapshot) (history : SourceDelta.Ancestry source)
+    (storage : Sidecar.Storage) (index : PageMap.Head) (events : Array Entry) (result : Replay) :
+    IO (Option (Array OriginalInput)) := do
+  let finishes := events.countP fun entry => entry.payload.kind == "finish"
+  unless result.pending == 0 && result.origins.size == finishes && finishes ≤ 64 do return none
+  for event in events do
+    let observed := match event.payload with
+      | .start _ _ _ known | .answer _ _ _ known => some known
+      | .finish .. => none
+    let some known := observed | continue
+    unless (← history.at? known.source).isSome do return none
+    if let some archive := known.archive then
+      unless (System.FilePath.mk archive).normalize == source.directory.normalize &&
+          known.archived == some known.source do return none
+    if let some saved := known.indexed then
+      if saved.producer == Index.implementation then
+        unless saved.storage == storage && saved.head.identity == index.identity &&
+            saved.head.authority == index.authority && saved.head.bytes ≤ index.bytes do return none
+  let mut originals := #[]
+  for id in (result.origins.toList.map (·.owner)).eraseDups do
+    let owner := "v" ++ toString (← nodeHash source id)
+    let some original ← originalInput? source id owner | return none
+    originals := originals.push original
+  return some originals
 
 def mark (source : PageMap.Snapshot) (name : String) (checkpoint : Checkpoint) : IO Unit := do
   let bytes ← Index.checkedBytes checkpoint
@@ -589,10 +660,12 @@ def required (source : PageMap.Snapshot) (storage : Sidecar.Storage := .database
   let some journal ← open? source | return false
   let some reader ← Index.open? source storage .shared | return true
   let some previous ← checkpoint? journal ("checkpoint:" ++ lane storage) | return true
+  unless previous.indexRevision == some reader.index.head.revision do return true
   return !(← previous.sameInput source reader.index.head.identity (← getNat journal.get "count"))
 
 structure Result where
   turns : Nat := 0
+  reused : Nat := 0
   consumed : Nat := 0
   usage : Nat := 0
   pending : Nat := 0
@@ -601,7 +674,13 @@ structure Result where
   ambiguousNativeUses : Nat := 0
   deriving ToJson, FromJson
 
-def publish (source : PageMap.Snapshot) (storage : Sidecar.Storage) (result : Replay) (deadline : Nat) : IO Unit := do
+structure Published where
+  shared : PageMap.Head
+  consumptionRevision : Nat
+  usageIndex : Option String
+
+def publish (source : PageMap.Snapshot) (storage : Sidecar.Storage) (turn : Turn)
+    (result : Replay) (deadline : Nat) : IO Published := do
   let some shared ← Index.open? source storage .shared | throw (IO.userError "synaptic source index is not warm")
   let mut old := #[]
   for consumer in result.consumers.toList.eraseDups do
@@ -610,14 +689,19 @@ def publish (source : PageMap.Snapshot) (storage : Sidecar.Storage) (result : Re
     old := old ++ found.facts
   let previous := old.foldl (fun set fact => set.insert fact) ({} : Std.HashSet Fact)
   let wanted := result.consumed.foldl (fun set fact => set.insert fact) ({} : Std.HashSet Fact)
-  let _ ← Index.publishDelta source storage .shared (some shared.manifest.source) {
+  let revision ← IO.mkRef 0
+  let turnStamp := Index.consumptionRevisionKey turn.session turn.turn
+  let written ← Index.publishDelta source storage .shared (some shared.manifest.source) {
     removed := old.filter (!wanted.contains ·), added := result.consumed.filter (!previous.contains ·) }
-  if result.usage.isEmpty then return
-  if let some usageReader ← Index.open? source .user .usage then
-    let _ ← Index.publishDelta source .user .usage (some usageReader.manifest.source) {added := result.usage}
-  else
-    let cache ← Index.prepare source .user .usage
-    let _ ← Index.replace source .user .usage ((← Index.allFacts cache) ++ result.usage)
+    (fun writer => do revision.set (← getNat writer.get turnStamp))
+  let usage ← if result.usage.isEmpty then pure none else do
+    let head ← if let some usageReader ← Index.open? source .user .usage then
+      Index.publishDelta source .user .usage (some usageReader.manifest.source) {added := result.usage}
+    else
+      let cache ← Index.prepare source .user .usage
+      Index.replace source .user .usage ((← Index.allFacts cache) ++ result.usage)
+    pure (some head.identity)
+  return ⟨written, ← revision.get, usage⟩
 
 /-- Background replay is bounded by turns and a deadline. Publication is
 idempotent; checkpoint failure leaves the same immutable events replayable. -/
@@ -627,12 +711,15 @@ def refresh (source : PageMap.Snapshot) (storage : Sidecar.Storage) (deadline : 
   let some journal ← open? source | return {}
   let some reader ← Index.open? source storage .shared | throw (IO.userError "synaptic source index is not warm")
   let count ← getNat journal.get "count"
-  let expected : Checkpoint := ⟨source.head, reader.index.head.identity, count, implementation⟩
+  let expected : Checkpoint := {
+    source := source.head, index := reader.index.head.identity, count, implementation
+    indexRevision := some reader.index.head.revision }
   let checkpointKey := "checkpoint:" ++ lane storage
   if let some previous ← checkpoint? journal checkpointKey then
-    if ← previous.sameInput source expected.index count (source.head.revision-previous.source.revision+1) then
-      if previous != expected then mark source checkpointKey expected
-      return {}
+    if previous.indexRevision == expected.indexRevision then
+      if ← previous.sameInput source expected.index count (source.head.revision-previous.source.revision+1) then
+        if previous != expected then mark source checkpointKey expected
+        return {}
   let turns ← journal.foldRange ⟨"turn:", "turn;"⟩ (fun turns row => do
     let some bytes := row.2 | return turns
     let turn ← Index.decode (α := Turn) bytes
@@ -640,24 +727,41 @@ def refresh (source : PageMap.Snapshot) (storage : Sidecar.Storage) (deadline : 
     return turns.push turn) #[]
   let mut result : Result := {}
   let history ← SourceDelta.Ancestry.new source
+  let mut usageIndex := (← Index.open? source .user .usage).map (·.index.head.identity)
+  let mut shared := reader.index.head
   for turn in turns do
-    let checkpoint : Checkpoint := ⟨source.head, reader.index.head.identity, ← getNat journal.get ("latest:" ++ turn.name), implementation⟩
+    let count ← getNat journal.get ("latest:" ++ turn.name)
+    let checkpoint := {expected with count}
     let turnKey := "processed:" ++ lane storage ++ ":" ++ turn.name
     if let some previous ← checkpoint? journal turnKey then
-      if ← previous.sameInput source checkpoint.index checkpoint.count (source.head.revision-previous.source.revision+1) then continue
+      if previous.input.isNone || previous.indexRevision == expected.indexRevision then
+        if ← previous.sameInput source checkpoint.index count (source.head.revision-previous.source.revision+1) then continue
+      if ← previous.localInputAgrees source history reader turn usageIndex count then
+        result := {result with reused := result.reused+1}
+        continue
     if result.turns ≥ limit || (← IO.monoMsNow) ≥ deadline then
       result := {result with complete := false}
       break
-    let replayed ← replay source (← turnEntries journal turn) deadline (some history)
+    let events ← turnEntries journal turn
+    let replayed ← replay source events deadline (some history)
     if storage == .database then Provenance.requirePublished source replayed.origins
-    publish source storage replayed deadline
-    if replayed.pending == 0 then mark source turnKey checkpoint
+    let published ← publish source storage turn replayed deadline
+    shared := published.shared
+    usageIndex := published.usageIndex <|> usageIndex
+    if replayed.pending == 0 then
+      let input ← if published.shared.identity != checkpoint.index then pure none else do
+        let originals ← localOriginals? source history storage published.shared events replayed
+        pure (originals.map fun originals => ⟨originals,published.consumptionRevision,published.usageIndex⟩)
+      let checked := {checkpoint with input, indexRevision := some shared.revision}
+      let bounded := (toJson checked).compress.utf8ByteSize ≤ Index.payloadLimit
+      mark source turnKey (if bounded then checked else {checked with input := none})
     else result := {result with complete := false}
     result := {result with
       turns := result.turns+1, consumed := result.consumed+replayed.consumed.size
       usage := result.usage+replayed.usage.size, pending := result.pending+replayed.pending, unknown := result.unknown+replayed.unknown,
       ambiguousNativeUses := result.ambiguousNativeUses+replayed.ambiguousNativeUses}
-  if result.complete then mark source checkpointKey expected
+  if result.complete then
+    mark source checkpointKey {expected with indexRevision := some shared.revision}
   return result
 
 /-- Native maintenance has no executable or numerical-provider configuration. -/

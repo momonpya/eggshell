@@ -236,6 +236,16 @@ def putImmutable (writer : PageMap.Writer) (name : String) (bytes : ByteArray) :
   writer.put name (some bytes)
   return true
 
+def consumptionRevisionKey (session turn : String) : String :=
+  "consumer-turn:" ++ contentKey (session, turn)
+
+/-- The fact and its inverse postings change in the same transaction as the
+turn's stamp, including portable rebuilds that remove native replay facts. -/
+def recordConsumptionChange (writer : PageMap.Writer) (fact : Fact) : IO Unit := do
+  if let .consumed edge := fact then
+    let name := consumptionRevisionKey edge.consumer.session edge.consumer.turn
+    Persistence.Store.putNat writer name (writer.base.head.revision+1)
+
 def insert (writer : PageMap.Writer) (database : String) (scope : Scope) (fact : Fact) : IO Bool := do
   unless scope.accepts fact && belongs database fact && fact.valid do
     throw (IO.userError "invalid fact or wrong synaptic privacy/DB scope")
@@ -246,6 +256,7 @@ def insert (writer : PageMap.Writer) (database : String) (scope : Scope) (fact :
   let inserted ← putImmutable writer ("fact:" ++ identity) bytes
   for key in addresses fact do
     writer.put (postingPrefix key ++ identity) (some postingMarker)
+  if inserted then recordConsumptionChange writer fact
   return inserted
 
 def erase (writer : PageMap.Writer) (fact : Fact) : IO Bool := do
@@ -257,6 +268,7 @@ def erase (writer : PageMap.Writer) (fact : Fact) : IO Bool := do
     throw (IO.userError "retired synaptic object differs from its content address")
   writer.put name none
   for key in addresses fact do writer.put (postingPrefix key ++ identity) none
+  recordConsumptionChange writer fact
   -- Retiring a recommendation does not permit relabelling an observed event.
   -- The small immutable witness remains until its owning DB cache is retired.
   return true
