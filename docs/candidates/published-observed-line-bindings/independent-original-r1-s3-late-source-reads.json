@@ -1,0 +1,297 @@
+{
+  "afterUsageUpdates": 9,
+  "answerModelCalls": 0,
+  "candidateBodySha256": "7a0c0971be488fe336319d763fc5784445f70e0b2baf19aed9bd3d60afb5c34b",
+  "candidateFinalCitedLateRows": {
+    "archived": 3,
+    "candidateCheckedSynapticPrefix": 2,
+    "candidateDelivered": 2,
+    "candidateSourceSelectionOffered": 3,
+    "distinctSourceRows": 5,
+    "referenceDelivered": 2
+  },
+  "candidateSynapticTraversal": {
+    "admittedOffers": 0,
+    "checkedOffers": 1270,
+    "checkedRangeOffers": 1270,
+    "complete": false
+  },
+  "candidateUsageUpdates": 17,
+  "citedRows": [
+    {
+      "archived": false,
+      "delivered": false,
+      "line": 128,
+      "offered": false,
+      "path": "clang/lib/Driver/Driver.cpp"
+    },
+    {
+      "archived": true,
+      "delivered": true,
+      "line": 7182,
+      "offered": true,
+      "path": "clang/lib/Driver/Driver.cpp"
+    },
+    {
+      "archived": true,
+      "delivered": true,
+      "line": 7244,
+      "offered": true,
+      "path": "clang/lib/Driver/Driver.cpp"
+    },
+    {
+      "archived": true,
+      "delivered": false,
+      "line": 1449,
+      "offered": true,
+      "path": "clang/lib/Driver/ToolChain.cpp"
+    },
+    {
+      "archived": false,
+      "delivered": false,
+      "line": 430,
+      "offered": false,
+      "path": "clang/lib/Driver/Types.cpp"
+    }
+  ],
+  "commands": [
+    {
+      "coverage": {
+        "archived": 45,
+        "candidateCheckedSynapticPrefix": 0,
+        "candidateDelivered": 0,
+        "candidateSourceSelectionOffered": 45,
+        "distinctSourceRows": 45,
+        "referenceDelivered": 0
+      },
+      "paths": [
+        "clang/lib/Driver/ToolChain.cpp"
+      ],
+      "unresolvedOutputRows": 0
+    },
+    {
+      "coverage": {
+        "archived": 0,
+        "candidateCheckedSynapticPrefix": 0,
+        "candidateDelivered": 0,
+        "candidateSourceSelectionOffered": 0,
+        "distinctSourceRows": 34,
+        "referenceDelivered": 0
+      },
+      "paths": [
+        "clang/lib/Driver/ToolChains/Darwin.cpp"
+      ],
+      "unresolvedOutputRows": 0
+    },
+    {
+      "coverage": {
+        "archived": 29,
+        "candidateCheckedSynapticPrefix": 0,
+        "candidateDelivered": 0,
+        "candidateSourceSelectionOffered": 29,
+        "distinctSourceRows": 29,
+        "referenceDelivered": 0
+      },
+      "paths": [
+        "clang/lib/Driver/ToolChains/Linux.cpp"
+      ],
+      "unresolvedOutputRows": 0
+    },
+    {
+      "coverage": {
+        "archived": 26,
+        "candidateCheckedSynapticPrefix": 0,
+        "candidateDelivered": 0,
+        "candidateSourceSelectionOffered": 23,
+        "distinctSourceRows": 26,
+        "referenceDelivered": 0
+      },
+      "paths": [
+        "clang/lib/Driver/ToolChain.cpp"
+      ],
+      "unresolvedOutputRows": 0
+    },
+    {
+      "coverage": {
+        "archived": 55,
+        "candidateCheckedSynapticPrefix": 0,
+        "candidateDelivered": 0,
+        "candidateSourceSelectionOffered": 51,
+        "distinctSourceRows": 55,
+        "referenceDelivered": 0
+      },
+      "paths": [
+        "clang/lib/Driver/ToolChain.cpp"
+      ],
+      "unresolvedOutputRows": 0
+    },
+    {
+      "coverage": {
+        "archived": 7,
+        "candidateCheckedSynapticPrefix": 0,
+        "candidateDelivered": 2,
+        "candidateSourceSelectionOffered": 7,
+        "distinctSourceRows": 13,
+        "referenceDelivered": 0
+      },
+      "paths": [
+        "clang/include/clang/Driver/Driver.h",
+        "clang/include/clang/Driver/Types.h",
+        "clang/lib/Driver/Driver.cpp",
+        "clang/lib/Driver/Types.cpp"
+      ],
+      "unresolvedOutputRows": 0
+    },
+    {
+      "coverage": {
+        "archived": 0,
+        "candidateCheckedSynapticPrefix": 0,
+        "candidateDelivered": 0,
+        "candidateSourceSelectionOffered": 0,
+        "distinctSourceRows": 38,
+        "referenceDelivered": 0
+      },
+      "paths": [
+        "clang/include/clang/Driver/Types.h",
+        "clang/lib/Driver/Types.cpp"
+      ],
+      "unresolvedOutputRows": 0
+    },
+    {
+      "coverage": {
+        "archived": 3,
+        "candidateCheckedSynapticPrefix": 3,
+        "candidateDelivered": 3,
+        "candidateSourceSelectionOffered": 3,
+        "distinctSourceRows": 4,
+        "referenceDelivered": 3
+      },
+      "paths": [
+        "clang/lib/Driver/Driver.cpp"
+      ],
+      "unresolvedOutputRows": 0
+    },
+    {
+      "coverage": {
+        "archived": 18,
+        "candidateCheckedSynapticPrefix": 18,
+        "candidateDelivered": 18,
+        "candidateSourceSelectionOffered": 18,
+        "distinctSourceRows": 43,
+        "referenceDelivered": 18
+      },
+      "paths": [
+        "clang/lib/Driver/Driver.cpp"
+      ],
+      "unresolvedOutputRows": 0
+    }
+  ],
+  "files": [
+    {
+      "coverage": {
+        "archived": 1,
+        "candidateCheckedSynapticPrefix": 0,
+        "candidateDelivered": 0,
+        "candidateSourceSelectionOffered": 1,
+        "distinctSourceRows": 1,
+        "referenceDelivered": 0
+      },
+      "path": "clang/include/clang/Driver/Driver.h"
+    },
+    {
+      "coverage": {
+        "archived": 0,
+        "candidateCheckedSynapticPrefix": 0,
+        "candidateDelivered": 0,
+        "candidateSourceSelectionOffered": 0,
+        "distinctSourceRows": 14,
+        "referenceDelivered": 0
+      },
+      "path": "clang/include/clang/Driver/Types.h"
+    },
+    {
+      "coverage": {
+        "archived": 26,
+        "candidateCheckedSynapticPrefix": 20,
+        "candidateDelivered": 22,
+        "candidateSourceSelectionOffered": 26,
+        "distinctSourceRows": 51,
+        "referenceDelivered": 20
+      },
+      "path": "clang/lib/Driver/Driver.cpp"
+    },
+    {
+      "coverage": {
+        "archived": 84,
+        "candidateCheckedSynapticPrefix": 0,
+        "candidateDelivered": 0,
+        "candidateSourceSelectionOffered": 80,
+        "distinctSourceRows": 84,
+        "referenceDelivered": 0
+      },
+      "path": "clang/lib/Driver/ToolChain.cpp"
+    },
+    {
+      "coverage": {
+        "archived": 0,
+        "candidateCheckedSynapticPrefix": 0,
+        "candidateDelivered": 0,
+        "candidateSourceSelectionOffered": 0,
+        "distinctSourceRows": 34,
+        "referenceDelivered": 0
+      },
+      "path": "clang/lib/Driver/ToolChains/Darwin.cpp"
+    },
+    {
+      "coverage": {
+        "archived": 29,
+        "candidateCheckedSynapticPrefix": 0,
+        "candidateDelivered": 0,
+        "candidateSourceSelectionOffered": 29,
+        "distinctSourceRows": 29,
+        "referenceDelivered": 0
+      },
+      "path": "clang/lib/Driver/ToolChains/Linux.cpp"
+    },
+    {
+      "coverage": {
+        "archived": 0,
+        "candidateCheckedSynapticPrefix": 0,
+        "candidateDelivered": 0,
+        "candidateSourceSelectionOffered": 0,
+        "distinctSourceRows": 24,
+        "referenceDelivered": 0
+      },
+      "path": "clang/lib/Driver/Types.cpp"
+    }
+  ],
+  "referenceBodySha256": "15c00e41345b435084b6eec10321a648d72895d683a8f2668340e65c6c04be9f",
+  "referenceUsageUpdates": 9,
+  "sourceRevision": 131,
+  "sourceRoot": "97dc4671c83f315aa0f14a58873340af9408dbdff3d6054295e6e0b8a8e53dac",
+  "total": {
+    "archived": 140,
+    "candidateCheckedSynapticPrefix": 20,
+    "candidateDelivered": 22,
+    "candidateSourceSelectionOffered": 136,
+    "distinctSourceRows": 237,
+    "referenceDelivered": 20
+  },
+  "llvmCommit": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+  "round": 1,
+  "topic": 3,
+  "repetition": 1,
+  "diagnosticsOnly": true,
+  "adopted": false,
+  "initialPublicationHashesUnchanged": true,
+  "repeatedReportByteIdentical": true,
+  "differentPublicationRejected": true,
+  "invalidUsageCutoffRejected": true,
+  "maximumAggregateProcessRSSKiB": 70704,
+  "scope": [
+    "Retrospective diagnostic over distinct, nonblank source rows observed in candidate command completions after usage update nine and before the final answer. These rows are not a prespecified set of necessary evidence.",
+    "Path and line hints are checked against exact immutable checkout bytes. Archived and delivered rows use the same file fingerprints, pinned native observations and observed hook bodies. The first-hook receipts are bound to the thread, turn, published stdout and source root.",
+    "The source selection footprint and checked synaptic prefix are separate. ToolChain.cpp lines were present in the former footprint, and none intersected the latter. Admitting that checked prefix alone cannot deliver these omitted rows.",
+    "Final citations are an observed subset, not a measure of necessary context or a basis for attributing the token difference. No answer model was called."
+  ]
+}

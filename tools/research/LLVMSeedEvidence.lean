@@ -10,6 +10,7 @@ import tools.research.RawPacketFit
 import tools.research.WitnessedFileCover
 import tools.research.InvestigationTransitions
 import tools.research.OriginalEvidence
+import tools.research.ObservedReadAudit
 import tools.research.StudyAccounting
 
 open Lean System Eggshell Eggshell.Synapses Eggshell.Synapses.Extraction Eggshell.Research
@@ -486,6 +487,10 @@ private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := f
   result.set (presented body docs reads)
 
 def main (args : List String) : IO Unit := do
+  if let ["observed-reads",database,workspace,candidate,reference,after] := args then
+    let some cutoff := after.toNat? | throw (IO.userError "invalid usage update cutoff")
+    IO.println (← ObservedReadAudit.run (.mk database) (.mk workspace) (.mk candidate) (.mk reference) cutoff).compress
+    return
   if let ["freeze-publication",trial,workspace,references,manifest] := args then
     let database := FilePath.mk trial / "work.egg"
     let snapshot ← DB.PageMap.pin database

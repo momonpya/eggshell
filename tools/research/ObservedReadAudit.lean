@@ -1,0 +1,273 @@
+import tools.research.OriginalEvidence
+import tools.research.StudyAccounting
+import Eggshell.ObservedFileRuns
+
+namespace Eggshell.Research.ObservedReadAudit
+open Lean System Synapses Synapses.Extraction
+open Synapses.CanonicalSource (Key)
+
+private def require (condition : Bool) (failure : String) : IO Unit := do
+  unless condition do throw (IO.userError failure)
+
+/-- A displayed coordinate is only a hint. It will be joined to the exact
+line in the immutable file before scoring presence or delivery. -/
+private def coordinate (text : String) : Option (Option String × Nat × String) := do
+  guard (!outputElision text)
+  if let some (number,code) := numbered text then return (none,number,code)
+  match text.splitOn ":" with
+  | number :: code@(_ :: _) =>
+    if let some n := number.toNat? then return (none,n,":".intercalate code)
+    if let next :: code@(_ :: _) := code then
+      if let some n := next.toNat? then
+        if safeRelative number then return (some number,n,":".intercalate code)
+  | _ => pure ()
+  let number :: code@(_ :: _) := text.splitOn "-" | none
+  return (none,← number.toNat?, "-".intercalate code)
+
+#guard coordinate "dir/a.c:23:\tstd::string x" == some (some "dir/a.c",23,"\tstd::string x")
+#guard coordinate "23-  x--; // context: foo" == some (none,23,"  x--; // context: foo")
+#guard (coordinate "23:head…3 tokens truncated…tail").isNone
+
+private def json (file : FilePath) : IO Json := do
+  IO.ofExcept (Json.parse (← IO.FS.readFile file))
+
+private structure Command where
+  output : String
+  paths : Array String
+
+private structure Answer where
+  body : String
+  final : String
+  scope : StudyAccounting.Scope
+  commands : Array Command
+  usageUpdates : Nat
+
+private def auditAnswer (source : DB.PageMap.Snapshot) (dir : FilePath) (cutoff : Option Nat) : IO Answer := do
+  let cell ← json (dir / "cell.json")
+  let receipt ← json (dir / "usage.json")
+  let scope ← IO.ofExcept (receipt.getObjValAs? StudyAccounting.Scope "scope")
+  let exchange := dir / "exchange.jsonl"
+  let state ← StudyAccounting.replay scope exchange
+  let body ← IO.FS.readFile (dir / "packet-0.txt")
+  let digest := Sha256.hex body.toUTF8
+  let #[packet] := state.packets.filter (·.event == "userPromptSubmit") |
+    throw (IO.userError "expected exactly one actual answering packet")
+  require (cell.getObjValD "head" == toJson source.head && cell.getObjValD "bodySha256" == toJson digest &&
+    digest == scope.expectedBodySha256 && digest == packet.sha256 && state.terminal == some "completed" &&
+    state.lastUsage.any (fun count => toJson count.counters == receipt.getObjValD "total"))
+    "answer is not bound to the frozen DB, initial packet and terminal usage"
+  let some final := state.answer | throw (IO.userError "missing final answer")
+  require (receipt.getObjValD "answerSha256" == toJson (Sha256.hex final.toUTF8)) "final answer differs"
+  let some after := cutoff | return ⟨body,final,scope,#[],state.usageEvents⟩
+  require (after ≤ state.usageEvents) "usage cutoff exceeds the recorded updates"
+  let stream ← IO.FS.Handle.mk exchange .read
+  let mut updates := 0
+  let mut commands := #[]
+  repeat
+    let line ← stream.getLine
+    if line.isEmpty then break
+    let record ← IO.ofExcept (Json.parse line)
+    let message := record.getObjValD "message"
+    let params := message.getObjValD "params"
+    if record.getObjValD "direction" != toJson "server" ||
+      params.getObjValD "threadId" != toJson scope.threadId ||
+      params.getObjValD "turnId" != toJson scope.turnId then continue
+    let event := message.getObjValD "method"
+    if event == toJson "thread/tokenUsage/updated" then updates := updates+1
+    if event != toJson "item/completed" || updates < after then continue
+    let item := params.getObjValD "item"
+    if item.getObjValD "type" != toJson "commandExecution" then continue
+    let output ← IO.ofExcept (item.getObjValAs? (Option String) "aggregatedOutput")
+    let actions ← IO.ofExcept (item.getObjValAs? (Array Json) "commandActions")
+    let paths := actions.filterMap fun a => (a.getObjValAs? String "path").toOption
+    commands := commands.push ⟨output.getD "",paths⟩
+  require (state.usageEvents == updates) "usage update count changed"
+  return ⟨body,final,scope,commands,updates⟩
+
+private structure Selection where
+  offered : Array Range
+  checkedSynaptic : Array Range
+  summary : Json
+
+private def selection (source : DB.PageMap.Snapshot) (dir : FilePath) (answer : Answer) : IO Selection := do
+  let some trial := dir.parent | throw (IO.userError "expected answer trial directory")
+  let mut receipts := #[]
+  for entry in ← (trial / "private/receipts").readDir do
+    let path := entry.path / "request.json"
+    if !(← path.pathExists) then continue
+    let raw ← json path
+    let req := raw.getObjValD "data"
+    if req.getObjValD "event" == toJson "UserPromptSubmit" &&
+        req.getObjValD "session" == toJson answer.scope.threadId &&
+        req.getObjValD "turn" == toJson answer.scope.turnId then
+      receipts := receipts.push (entry.fileName,entry.path)
+  let #[(receipt,directory)] := receipts | throw (IO.userError "expected one native first-hook receipt")
+  let load := fun name => do
+    let raw ← json (directory / (name ++ ".json"))
+    require (raw.getObjValD "receipt" == toJson receipt) "foreign first-hook trace"
+    return raw.getObjValD "data"
+  let pub ← load "published"
+  let output ← IO.ofExcept (pub.getObjValAs? String "output")
+  let reply ← IO.ofExcept (Json.parse output)
+  let windows ← load "window-evidence"
+  require (pub.getObjValD "replyComplete" == toJson true &&
+    pub.getObjValD "sha256" == toJson (Sha256.hex output.toUTF8) &&
+    (reply.getObjValD "hookSpecificOutput").getObjValD "additionalContext" == toJson answer.body &&
+    windows.getObjValD "publications" == toJson #[source.head.root.map (·.checksum)])
+    "native receipt belongs to another publication or packet"
+  let offered ← IO.ofExcept ((← load "source-selection").getObjValAs? (Array Range) "offeredRanges")
+  let checked ← load "synaptic-checked-prefix"
+  let inputs ← IO.ofExcept (checked.getObjValAs? (Array Json) "inputs")
+  let offers := inputs.flatMap (fun input =>
+    (input.getObjValAs? (Array Json) "checkedOffers").toOption.getD #[])
+  let checkedSynaptic := offers.filterMap fun offer =>
+    (((offer.getObjValD "target").getObjValD "range").getObjValAs? Range "source").toOption
+  let admitted ← load "synaptic-delivery"
+  let finalOffers ← IO.ofExcept (admitted.getObjValAs? (Array Json) "offers")
+  require (offered.all Range.valid && checkedSynaptic.all Range.valid) "invalid source footprint"
+  return ⟨offered,checkedSynaptic,Json.mkObj [
+    ("complete",admitted.getObjValD "complete"),("checkedOffers",toJson offers.size),
+    ("checkedRangeOffers",toJson checkedSynaptic.size),("admittedOffers",toJson finalOffers.size)]⟩
+
+private def relative (workspace raw : String) : Option String := do
+  let path := ((raw.dropPrefix? (workspace ++ "/")).map (·.toString)).getD raw
+  guard (safeRelative path)
+  return path
+
+private def lines (workspace : FilePath) (path : String) : IO (File × ObservedFileRuns.Lines) := do
+  require (safeRelative path) "invalid output path"
+  let resolved ← IO.FS.realPath (workspace / path)
+  require (resolved.toString.startsWith (workspace.toString ++ "/")) "output path left the frozen source workspace"
+  let bytes ← FileSystem.boundedBytes resolved (16*1024*1024)
+  let file : File := ⟨path,ObservedSourceImage.fingerprint bytes,bytes.size⟩
+  let some image := ObservedSourceImage.image? file bytes | throw (IO.userError "not UTF-8 source")
+  return (file,.ofImage image)
+
+private def distinct [BEq α] [Hashable α] (values : Array α) : Array α :=
+  (Std.HashSet.ofArray values).toArray
+
+private def outputRows (workspace : FilePath) (commands : Array Command) :
+    IO (Array (Array Key × Nat) × Std.HashMap File ObservedFileRuns.Lines) := do
+  let known := distinct (commands.flatMap (·.paths) |>.filterMap (relative workspace.toString))
+  let mut images : Std.HashMap String (File × ObservedFileRuns.Lines) := {}
+  let mut results := #[]
+  for command in commands do
+    let defaults := distinct (command.paths.filterMap fun raw => do
+      let path ← relative workspace.toString raw
+      if path.contains '/' then return path
+      let #[full] := known.filter (·.endsWith ("/" ++ path)) | none
+      return full)
+    let mut rows := #[]
+    let mut unmatched := 0
+    for line in (command.output.splitOn "\n") do
+      if line.isEmpty || line == "--" then continue
+      let some (path,number,code) := coordinate line | unmatched := unmatched+1; continue
+      let mut matchingFiles := #[]
+      for candidate in (path.map (#[·])).getD defaults do
+        let image ← match images[candidate]? with
+          | some image => pure image
+          | none => do
+            let image ← lines workspace candidate
+            images := images.insert candidate image
+            pure image
+        if 0 < number && image.2.text[number-1]? == some code then matchingFiles := matchingFiles.push image.1
+      if let #[file] := matchingFiles then
+        if !code.trimAscii.isEmpty then rows := rows.push (⟨file,number⟩ : Key)
+      else unmatched := unmatched+1
+    results := results.push (rows,unmatched)
+  return (results,images.fold (fun result _ (file,code) => result.insert file code) {})
+
+/-- In addition to anchored file runs, check saved path/line output directly
+against a dependency with the same content fingerprint. An echoed path or
+line number alone cannot create a witness. -/
+private def positioned (doc : Document) (images : Std.HashMap File ObservedFileRuns.Lines) :
+    Array ObservedFileRuns.Row := Id.run do
+  if !doc.native then return #[]
+  let some original := ObservationContext.prepare? doc | return #[]
+  let mut found := #[]
+  for line in original.lines do
+    let some (path,n,code) := coordinate line.text | continue
+    if n == 0 || code.trimAscii.isEmpty then continue
+    let #[file] := doc.files.filter (fun f => path.all (· == f.relative) &&
+      (images[f]?.bind (fun image => image.text[n-1]?)) == some code) | continue
+    if path.isNone && doc.files.size != 1 then continue
+    let some a := original.view.offsets[line.first]? | continue
+    let some b := original.view.offsets[line.limit]? | continue
+    if a < b && b ≤ original.identity.chars then
+      found := found.push ⟨⟨file,n⟩,doc.owner,#[Range.original original.identity a b],code⟩
+  return found
+
+private def delivery (database : String) (documents : Array Document) (rows : Array ObservedFileRuns.Row)
+    (body : String) : Std.HashSet Key := Id.run do
+  let shown := presented body documents #[]
+  let mut shared : Std.HashMap (File × Nat × String) (Std.HashSet (String × String × String × Occurrence)) := {}
+  for s in sharedSpellings body do
+    let key := (s.file,s.number,s.code)
+    shared := shared.insert key (s.origins.foldl Std.HashSet.insert (shared.getD key {}))
+  let docs := Std.HashMap.ofList (documents.toList.map (fun d => (d.owner,d)))
+  let mut seen : Std.HashSet Key := {}
+  for row in rows do
+    let some doc := docs[row.owner]? | continue
+    let original := row.sources.any (fun r =>
+      shown.coversBinding ⟨database,doc.owner,doc.work,r.first-1,r.last⟩)
+    let origins := shared.getD (row.key.file,row.key.line,row.code) {}
+    if original || doc.occurrences.any (fun occurrence =>
+        origins.contains (database,doc.owner,doc.work,occurrence)) then
+      seen := seen.insert row.key
+  return seen
+
+def run (database workspace candidateDir referenceDir : FilePath) (after : Nat) : IO Json := do
+  let source ← DB.PageMap.pin database
+  let candidate ← auditAnswer source candidateDir (some after)
+  let reference ← auditAnswer source referenceDir none
+  let selection ← selection source candidateDir candidate
+  let workspace ← IO.FS.realPath workspace
+  let (commands,images) ← outputRows workspace candidate.commands
+  let (docs,_) ← OriginalEvidence.loadEvidence source
+  let targeted := docs.filter (fun d =>
+    d.native && d.occurrences.any Occurrence.valid && d.files.any images.contains)
+  let wanted := Std.HashSet.ofArray (commands.flatMap (·.1))
+  let (runs,_) ← ObservedFileRuns.collect source.head.identity targeted none workspace
+  let stored := (runs.flatten ++ targeted.flatMap (positioned · images)).filter fun row =>
+    wanted.contains row.key &&
+      (images[row.key.file]?.bind (fun image => image.text[row.key.line-1]?)) == some row.code
+  let archived := Std.HashSet.ofArray (stored.map (·.key))
+  let offeredKeys := fun (sources : Array Range) =>
+    let covered := compactRanges sources
+    Std.HashSet.ofArray (stored.filterMap fun row =>
+      if covered.any (fun range => range.contains ⟨.file row.key.file,row.key.line,row.key.line⟩ ||
+          row.sources.any range.contains) then some row.key else none)
+  let offered := offeredKeys selection.offered
+  let checkedSynaptic := offeredKeys selection.checkedSynaptic
+  let candidateShown := delivery source.head.identity docs stored candidate.body
+  let referenceShown := delivery source.head.identity docs stored reference.body
+  let cited := paragraphCitations candidate.final (images.toArray.map (·.1))
+  let inFinalCitations := fun (key : Key) => cited.any (·.contains ⟨.file key.file,key.line,key.line⟩)
+  let citedRows := (wanted.toArray.filter inFinalCitations).qsort fun a b =>
+    a.file.relative < b.file.relative || (a.file.relative == b.file.relative && a.line < b.line)
+  let counts := fun (keys : Array Key) => Json.mkObj [
+    ("distinctSourceRows",toJson keys.size),
+    ("archived",toJson (keys.filter archived.contains).size),
+    ("candidateSourceSelectionOffered",toJson (keys.filter offered.contains).size),
+    ("candidateCheckedSynapticPrefix",toJson (keys.filter checkedSynaptic.contains).size),
+    ("candidateDelivered",toJson (keys.filter candidateShown.contains).size),
+    ("referenceDelivered",toJson (keys.filter referenceShown.contains).size)]
+  let report := commands.map fun (keys,unmatched) => Json.mkObj [
+    ("coverage",counts (distinct keys)),("unresolvedOutputRows",toJson unmatched),
+    ("paths",toJson ((distinct (keys.map (fun key : Key => key.file.relative))).qsort (· < ·)))]
+  let files : Array String := (distinct (wanted.toArray.map (fun key => key.file.relative))).qsort (· < ·)
+  return Json.mkObj [("sourceRevision",toJson source.head.revision),
+    ("sourceRoot",toJson (source.head.root.map (·.checksum))),("afterUsageUpdates",toJson after),
+    ("candidateUsageUpdates",toJson candidate.usageUpdates),("referenceUsageUpdates",toJson reference.usageUpdates),
+    ("candidateBodySha256",toJson (Sha256.hex candidate.body.toUTF8)),
+    ("referenceBodySha256",toJson (Sha256.hex reference.body.toUTF8)),("total",counts wanted.toArray),
+    ("candidateSynapticTraversal",selection.summary),
+    ("candidateFinalCitedLateRows",counts citedRows),
+    ("citedRows",toJson (citedRows.map fun key => Json.mkObj [
+      ("path",toJson key.file.relative),("line",toJson key.line),("archived",toJson (archived.contains key)),
+      ("offered",toJson (offered.contains key)),("delivered",toJson (candidateShown.contains key))])),
+    ("files",toJson (files.map (fun file => Json.mkObj [("path",toJson file),
+      ("coverage",counts (wanted.toArray.filter (·.file.relative == file)))]))),
+    ("commands",toJson report),("answerModelCalls",toJson (0 : Nat))]
+
+end Eggshell.Research.ObservedReadAudit
