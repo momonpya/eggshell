@@ -211,6 +211,101 @@ private def auditSourceStudy (root : FilePath) : IO Json := do
   assert ((← PageMap.pin source.directory).head == source.head) "the source study audit changed the frozen publication"
   return toJson results
 
+/-- Reachable native occurrences in either orientation of the frozen
+consumption graph. Keep directions separate so chronology is visible. -/
+private def consumptionReach (byOccurrence : Std.HashMap Occurrence (Array Occurrence))
+    (roots : Array Occurrence) : Std.HashSet Occurrence := Id.run do
+  let mut seen := Std.HashSet.ofArray roots
+  let mut queue := seen.toArray
+  let mut next := 0
+  while next < queue.size do
+    let occurrence := queue[next]!
+    next := next+1
+    for neighbor in byOccurrence.getD occurrence #[] do
+      if !seen.contains neighbor then
+        seen := seen.insert neighbor
+        queue := queue.push neighbor
+  return seen
+
+/-- Inspect a small prepared publication and the exact first-hook receipts.
+Global graph coverage, occurrence reach and offered ranges are independent
+signals. Only the stored-context auditor establishes actual delivery. -/
+private def auditPublishedLinks (database manifest : FilePath) (cells : List FilePath) : IO Json := do
+  let read := fun (path : FilePath) => do IO.ofExcept (Json.parse (← IO.FS.readFile path))
+  let source ← PageMap.pin database
+  let frozen := (← read manifest).getObjValD "storedOriginals"
+  assert (frozen.getObjValD "head" == toJson source.head) "different frozen publication"
+  let some graph ← Index.openShared? source | throw (IO.userError "shared graph is unprepared")
+  assert (graph.manifest.source == source.head && graph.manifest.facts ≤ 32768)
+    "expected the exact prepared small publication"
+  let facts ← Index.allFacts graph.index
+  assert (facts.size == graph.manifest.facts) "fact count differs from the manifest"
+  let (documents,reads) ← OriginalEvidence.loadEvidence source
+  let roots := documents.foldl (fun found doc =>
+    found.insert doc.owner ((found.getD doc.owner #[]) ++ doc.occurrences)) ({} : Std.HashMap String (Array Occurrence))
+  let mut incoming : Std.HashMap Occurrence (Array Occurrence) := {}
+  let mut outgoing : Std.HashMap Occurrence (Array Occurrence) := {}
+  let mut rangeFacts := #[]
+  let mut counts : Std.HashMap String Nat := {}
+  for fact in facts do
+    let (label,ranges) ← match fact with
+      | .consumed edge => do
+        incoming := incoming.insert edge.consumer ((incoming.getD edge.consumer #[]).push edge.producer)
+        outgoing := outgoing.insert edge.producer ((outgoing.getD edge.producer #[]).push edge.consumer)
+        pure ("consumed",edge.rows)
+      | .supports support => pure ("supports",#[support.source])
+      | .coquoted _ source => pure ("coquoted",#[source])
+      | .read _ => pure ("read",#[])
+      | .used _ => throw (IO.userError "private feedback in the shared graph")
+    counts := counts.insert label (counts.getD label 0+1)
+    rangeFacts := rangeFacts ++ ranges
+  let topics ← IO.ofExcept (frozen.getObjValAs? (Array Json) "topics")
+  let mut results := #[]
+  for cell in cells do
+    let result ← read (cell / "result.json")
+    assert (result.getObjValD "sourceRoot" == toJson (source.head.root.map (·.checksum)))
+      "delivery is from another publication"
+    let topic ← IO.ofExcept (result.getObjValAs? Nat "topic")
+    let #[entry] := topics.filter (fun row => row.getObjValD "topic" == toJson topic)
+      | throw (IO.userError "missing or ambiguous frozen topic")
+    let required ← IO.ofExcept (entry.getObjValAs? RequiredDelivery.Frozen "items")
+    let coverage ← IO.ofExcept (result.getObjValAs? RequiredDelivery.Result "coverage")
+    let mut first := #[]
+    for receipt in ← (cell / "reader" / "receipts").readDir do
+      let request ← read (receipt.path / "request.json")
+      if (request.getObjValD "data").getObjValD "event" == toJson "UserPromptSubmit" then
+        first := first.push receipt.path
+    let #[receipt] := first | throw (IO.userError "expected exactly one first-hook receipt")
+    let selection := (← read (receipt / "source-selection.json")).getObjValD "data"
+    let nominees ← IO.ofExcept (selection.getObjValAs? (Array String) "nominated")
+    let starts := nominees.flatMap (fun owner => roots.getD owner #[])
+    let nominated := Std.HashSet.ofArray starts
+    let backward := consumptionReach incoming starts
+    let forward := consumptionReach outgoing starts
+    let checked := (← read (receipt / "synaptic-checked-prefix.json")).getObjValD "data"
+    let #[walk] ← IO.ofExcept (checked.getObjValAs? (Array Json) "inputs")
+      | throw (IO.userError "expected exactly one checked graph")
+    assert (walk.getObjValD "index" == toJson graph.index.head) "hook used a different synaptic index"
+    let offers ← IO.ofExcept (walk.getObjValAs? (Array Json) "checkedOffers")
+    let offered := offers.filterMap fun offer => (offer.getObjValAs? Range "source").toOption
+    let remaining := required.units.filterMap fun unit => do
+      guard (coverage.missing.contains unit.names)
+      let originals := reads.filter fun row => unit.alternatives.any (·.contains row.source)
+      let coversFrom := fun (reachable : Std.HashSet Occurrence) =>
+        unit.alternatives.any (fun target =>
+          covered target ((originals.filter fun row => reachable.contains row.occurrence).map (·.source)))
+      return Json.mkObj [("names",toJson unit.names),("savedRows",toJson originals.size),
+        ("nominatedOccurrence",toJson (coversFrom nominated)),
+        ("reverseConsumption",toJson (coversFrom backward)),("forwardConsumption",toJson (coversFrom forward)),
+        ("globalSourceFact",toJson (unit.alternatives.any (covered · rangeFacts))),
+        ("checkedHookOffer",toJson (unit.alternatives.any (covered · offered)))]
+    results := results.push (Json.mkObj [("topic",toJson topic),("nominated",toJson nominees.size),
+      ("nativeRoots",toJson starts.size),("reverseReach",toJson backward.size),("forwardReach",toJson forward.size),
+      ("synapticComplete",walk.getObjValD "complete"),("checkedOffers",toJson offers.size),("undelivered",toJson remaining)])
+  assert ((← PageMap.pin database).head == source.head) "publication changed during the graph audit"
+  return Json.mkObj [("source",toJson source.head),("synapticIndex",toJson graph.index.head),
+    ("factCounts",toJson (counts.toArray.qsort fun a b => a.1 < b.1)),("cases",toJson results)]
+
 private def linkedProducerFixture (root workspace : FilePath) : IO Json := do
   assert (!(← root.pathExists) && workspace.isAbsolute) "expected a new linked-producer trial"
   IO.FS.createDirAll root
@@ -1236,6 +1331,9 @@ def main (args : List String) : IO Unit := do
     return ← freezeSources (.mk workspace) (.mk database) (.mk questions) (.mk output)
   if let ["audit-source-study",root] := args then
     IO.println (← auditSourceStudy (.mk root)).compress
+    return
+  if let "audit-published-links" :: database :: manifest :: cells := args then
+    IO.println (← auditPublishedLinks (.mk database) (.mk manifest) (cells.map .mk)).compress
     return
   if let ["observed-read-refinement-fixture",path] := args then
     IO.println (← refinementScenario (.mk path)).compress
