@@ -776,10 +776,23 @@ private def refinementScenario (root : FilePath) : IO Json := do
     advanced.changedOwners == 1 && advanced.changedFiles == 1 &&
     (← read old).isEmpty && (← read prepared) == #[pointer])
     "late provenance did not publish exactly one changed file while retaining the old reader"
+  let forward := fun (cache : CanonicalSource.Cache.Pinned) =>
+    ObservedReadRefinement.successors cache.blocks file link.wider.owner
+  let #[route] ← forward prepared | throw (IO.userError "original predecessor has no exact successor")
+  let onlyAnchor ← prepared.registryForOwners (Std.HashSet.ofArray #[link.wider.owner])
+  let follow := ObservedReadRefinement.following? source.head.identity link.wider.owner 1
+  let some followed := follow route onlyAnchor |
+    throw (IO.userError "admitted anchor did not bind the successor's original rows")
+  assert ((← forward old).isEmpty && route.pointer == pointer && route.target == link.narrower.owner &&
+    followed.rows == link.narrower.rows &&
+    followed.coordinates == ObservedReadRefinement.coordinates (link.wider.rows.extract 2 4) &&
+    (follow {route with anchor := pointer.occurrence} onlyAnchor).isNone)
+    "the successor reused the wrong observation or its offsets changed the selector coordinates"
   discard <| CanonicalSource.Cache.refresh source .user
   let some rebuilt ← CanonicalSource.Cache.pin? source .user |
     throw (IO.userError "independently rebuilt canonical root missing")
-  assert ((← read rebuilt) == (← read prepared)) "incremental refinement differs from full preparation"
+  assert ((← read rebuilt) == (← read prepared) && (← forward rebuilt) == #[route])
+    "incremental refinement differs from full preparation"
   let hydrate := ObservedReadRefinement.offer? source.head.identity link.narrower.owner 1
   assert ((hydrate pointer link.narrower.rows).isSome &&
     (hydrate pointer (link.narrower.rows.extract 1 2)).isNone &&
@@ -796,12 +809,14 @@ private def refinementScenario (root : FilePath) : IO Json := do
   let some active ← CanonicalSource.Cache.pin? retired .database |
     throw (IO.userError "canonical root after retirement missing")
   assert (afterRetirement.mode == "publication-delta" && afterRetirement.changedFiles == 1 &&
-    (← read active).isEmpty && (← read prepared) == #[pointer])
+    (← read active).isEmpty && (← read prepared) == #[pointer] &&
+    (← forward active).isEmpty && (← forward prepared) == #[route])
     "retirement left an unsupported refinement in the new root or changed a pinned reader"
   return Json.mkObj [("extents",toJson extents.size),("links",toJson links.size),
     ("originalRows",toJson link.narrower.rows.size),("otherSessionAndVersionRejected",toJson true),
     ("partialAndForeignRowsRejected",toJson true),("latePublicationChangedOwners",toJson advanced.changedOwners),
     ("latePublicationChangedFiles",toJson advanced.changedFiles),("matchesFullRebuild",toJson true),
+    ("followedFromAnchorOnly",toJson true),
     ("oldRootStayedEmpty",toJson true),("retirementRemovedOnlyNewRoot",toJson true)]
 
 private def bridgeArchive (source : PageMap.Snapshot) (workspace manifest : FilePath)

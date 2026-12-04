@@ -5640,7 +5640,7 @@ def readRefinementUnit (owner : OutcomeEdge) (family : Nat)
   let slice : TransportSlice := {
     owner := some owner.relation,keys := shared.keys,text := "",shared := some shared,
     members := [],visibleKeys := []}
-  {family,slice,ranges := cachedBindings (relationKey owner.relation) offer.rows}
+  {family,slice,ranges := hashDistinct offer.coordinates.toList}
 
 theorem readRefinementUnit_advisory (owner : OutcomeEdge) (family : Nat)
     (offer : Research.ObservedReadRefinement.Offer) : (readRefinementUnit owner family offer).slice.members = [] := rfl
@@ -5858,7 +5858,7 @@ def rankedCues (family : Family) : List RankedCue :=
         {priority,first := context.span.start,last := context.span.stop}) ++
       (family.synapticRanges ++ family.outputCues).map (fun (priority,first,last) => {priority,first,last}) ++
       family.readRefinements.toList.flatMap (fun refinement =>
-        (cachedBindings (relationKey family.owner.relation) refinement.rows).map fun (first,last) =>
+        (hashDistinct refinement.coordinates.toList).map fun (first,last) =>
           {priority := refinement.priority,first,last})
   | _,_ => []
 
@@ -9896,7 +9896,12 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let requested := Thunk.mk fun _ => Synapses.ObservedBlocks.requestedFiles
     (Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded) (meaningQuery.getD current)
   let scope := if mode == some "requested" then some requested.get else none
+  let refinementStudy := recommendation && !enforce && evidence.isNone &&
+    (← IO.getEnv "EGGSHELL_STUDY_NATIVE_REFINEMENT_OFFERS") == some "1"
+  let followRefinements := refinementStudy &&
+    (← IO.getEnv "EGGSHELL_STUDY_FORWARD_READ_REFINEMENTS") == some "1"
   let mut canonicalRows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow) := {}
+  let mut refinementRegistries : Std.HashMap String Synapses.CanonicalSource.Registry := {}
   let mut recentOptions : Std.HashMap (String × String) (Array Synapses.ObservedLineIndex.OptionBlock) := {}
   let independentSourceRows := source.synaptic.any (·.operations.isSome)
   let mut observedLineCount := 0
@@ -9909,6 +9914,8 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
           if db == prepared.source.head.identity then found.insert owner else found)
           ({} : Std.HashSet String)
         let registry ← ready.registryForOwners requested
+        if followRefinements then
+          refinementRegistries := refinementRegistries.insert prepared.source.head.identity registry
         let rows := Synapses.CanonicalSource.Delivery.byOwner registry allowed
         for (owner,part) in rows do
           match Synapses.CanonicalSource.Delivery.merge (canonicalRows[owner]?.getD #[] ++ part) with
@@ -9963,8 +9970,6 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       prepared.evidenceBasis.map fun basis => (prepared.source.head,basis,prepared.appendedOwners.size)))
   Receipt.observe source.receipt "canonical-source-input" (toJson (source.synaptic.map fun prepared =>
     (prepared.source.head.identity,prepared.canonical.map (fun ready => ready.metadata.rows),prepared.canonicalFailure)))
-  let refinementStudy := recommendation && !enforce && evidence.isNone &&
-    (← IO.getEnv "EGGSHELL_STUDY_NATIVE_REFINEMENT_OFFERS") == some "1"
   -- The focused provider is an independent observation. Include its exact
   -- durable owner/order/window reply before asking the memo to reuse a packet.
   -- An unchanged first nomination alone cannot certify an unchanged focus.
@@ -10060,10 +10065,16 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
           priorities := priorities.insert row.key.file rank
     let mut ready := 0
     let mut checked := 0
+    let mut followed := 0
+    let mut forwardTargets : Std.HashSet (String × String) := {}
+    let start ← IO.monoMsNow
+    let stop := Deadline.synaptic start (source.hookDeadline.getD (start+30*1000))
     for prepared in source.synaptic do
       let some canonical := prepared.canonical | continue
       unless canonical.metadata.refinementBasis == some (← Synapses.Provenance.state prepared.source) do
         continue
+      let registry := refinementRegistries[prepared.source.head.identity]?
+      let acceptedFrontier := acceptedAdvisoryFrontier referenceQuery prepared.source.head.identity delivered
       ready := ready+1
       for owner in synapticOwners do
         if owner.database != prepared.source.head.identity || advisoryExcluded.contains owner.original.relation then continue
@@ -10078,10 +10089,25 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
           checked := checked+pointers.size
           accepted := accepted ++ pointers.filterMap fun pointer =>
             Research.ObservedReadRefinement.offer? owner.database key rank pointer rows
+          if let some registry := registry then
+            if (← IO.monoMsNow) < stop then
+              for route in ← Research.ObservedReadRefinement.successors canonical.blocks file key do
+                if (← IO.monoMsNow) ≥ stop then break
+                if allowed.contains (owner.database,route.target) then continue
+                let some member ← prepared.source.get (Persistence.Store.key "member" route.targetId) |
+                  continue
+                let ordinal ← IO.ofExcept (Persistence.Store.payloadSize (some member))
+                unless advisoryPositionAllowed acceptedFrontier ordinal do continue
+                let some offer := Research.ObservedReadRefinement.following? owner.database key rank route registry |
+                  continue
+                accepted := accepted.push offer
+                followed := followed+1
+                forwardTargets := forwardTargets.insert (owner.database,route.target)
         if !accepted.isEmpty then refinementOffers := refinementOffers.insert key accepted
     Receipt.observe source.receipt "read-refinement-offers" (Json.mkObj [
       ("indexes",toJson ready),("fileScopes",toJson priorities.size),("checked",toJson checked),
       ("namedFiles",toJson (namedFiles.map (·.size))),
+      ("followed",toJson followed),("forwardTargets",toJson forwardTargets.size),
       ("owners",toJson refinementOffers.size),("offers",toJson (refinementOffers.fold (fun n _ offers => n+offers.size) 0)),
       ("ranges",toJson (refinementOffers.toArray.flatMap fun (_,offers) => offers.map (·.range)))])
   let renderWith := fun controlOnly chars byteBudget =>
