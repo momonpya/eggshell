@@ -702,10 +702,10 @@ def main (args : List String) : IO Unit := do
     return ← fileIndexCoverage (.mk trial) (.mk report)
   if let ["interrupted-prefix",trial,workspace,references] := args then
     return ← interruptedPrefix (.mk trial) workspace references
-  let inspectOnly := args.head? == some "inspect-seed"
-  let measured := args.head? == some "answer-publication"
+  let inspectOnly := args.head? == some "inspect-seed" || args.head? == some "inspect-answer"
+  let measured := args.head? == some "answer-publication" || args.head? == some "inspect-answer"
   let [trial,workspace,references,out] := (if inspectOnly || measured then args.drop 1 else args) |
-    throw (IO.userError "llvm_seed_evidence [answer-publication|inspect-seed] TRIAL LLVM REFERENCES NEW-REPORT")
+    throw (IO.userError "llvm_seed_evidence [answer-publication|inspect-seed|inspect-answer] TRIAL LLVM REFERENCES NEW-REPORT")
   let root := FilePath.mk trial
   let run := root / (if measured then "answer" else "seed-run")
   require (!(← (FilePath.mk out).pathExists)) "result already exists"
