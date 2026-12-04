@@ -1,5 +1,6 @@
 import tools.research.OriginalEvidence
 import tools.research.StudyAccounting
+import tools.research.ObservedSelectionScores
 import Eggshell.ObservedFileRuns
 
 namespace Eggshell.Research.ObservedReadAudit
@@ -89,6 +90,7 @@ private structure Selection where
   checkedSynaptic : Array Range
   summary : Json
   reservation : Json
+  scoredFit : Json
 
 private def selection (source : DB.PageMap.Snapshot) (receiptRoot : FilePath)
     (session turn body : String) : IO Selection := do
@@ -115,7 +117,8 @@ private def selection (source : DB.PageMap.Snapshot) (receiptRoot : FilePath)
     (reply.getObjValD "hookSpecificOutput").getObjValD "additionalContext" == toJson body &&
     windows.getObjValD "publications" == toJson #[source.head.root.map (·.checksum)])
     "native receipt belongs to another publication or packet"
-  let offered ← IO.ofExcept ((← load "source-selection").getObjValAs? (Array Range) "offeredRanges")
+  let selector ← load "source-selection"
+  let offered ← IO.ofExcept (selector.getObjValAs? (Array Range) "offeredRanges")
   let checked ← load "synaptic-checked-prefix"
   let inputs ← IO.ofExcept (checked.getObjValAs? (Array Json) "inputs")
   let offers := inputs.flatMap (fun input =>
@@ -131,7 +134,8 @@ private def selection (source : DB.PageMap.Snapshot) (receiptRoot : FilePath)
     ("complete",admitted.getObjValD "complete"),("checkedOffers",toJson offers.size),
     ("checkedRangeOffers",toJson checkedSynaptic.size),("admittedOffers",toJson finalOffers.size)],
     Json.mkObj [("reservedChars",direct.getObjValD "reservedChars"),("directRows",direct.getObjValD "directRows"),
-      ("includedRows",direct.getObjValD "rows"),("included",direct.getObjValD "included")]⟩
+      ("includedRows",direct.getObjValD "rows"),("included",direct.getObjValD "included")],
+    selector.getObjValD "scoredFit"⟩
 
 private def originalReceipt (source : DB.PageMap.Snapshot) (dir : FilePath) (answer : Answer) : IO Selection := do
   let some trial := dir.parent | throw (IO.userError "expected answer trial directory")
@@ -272,6 +276,8 @@ private def probeDelivery (source : DB.PageMap.Snapshot) (cell : FilePath)
     Json.mkObj [("path",toJson path),("archivedInBoth",toJson rows.size),
       ("offered",toJson (rows.filter offered.contains).size),
       ("delivered",toJson (rows.filter found.contains).size)]
+  let scored ← if trace.scoredFit == Json.null then pure Json.null else
+    IO.ofExcept (ObservedSelectionScores.run trace.scoredFit stored cited)
   return Json.mkObj [("result",result),("revision",toJson source.head.revision),
     ("synapticTraversal",trace.summary),("directEvidence",trace.reservation),("archivedLateRows",toJson archived.size),
     ("deliveredLateRows",toJson found.size),("archivedAcrossAllProbes",toJson common.size),
@@ -279,7 +285,8 @@ private def probeDelivery (source : DB.PageMap.Snapshot) (cell : FilePath)
     ("deliveredFromCommonRows",toJson (common.toArray.filter found.contains).size),
     ("commonRowsByFile",toJson byFile),("citedArchivedRows",toJson cited.size),
     ("citedDeliveredRows",toJson (cited.filter found.contains).size),
-    ("citedCommonRows",toJson commonCited.size),("citedCommonDeliveredRows",toJson (commonCited.filter found.contains).size)]
+    ("citedCommonRows",toJson commonCited.size),("citedCommonDeliveredRows",toJson (commonCited.filter found.contains).size),
+    ("scoredFit",scored)]
 
 def run (database workspace candidateDir referenceDir : FilePath) (after : Nat)
     (probes : Array (FilePath × FilePath) := #[]) : IO Json := do

@@ -6386,6 +6386,70 @@ theorem PreparedOffers.fitter_units (offers : PreparedOffers families) :
   rw [offers.exact]
   simp only [prepareOffers,List.flatMap_map]
 
+structure FittedPacket (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
+    (mandatory : List TransportSlice) where
+  val : List TransportSlice
+  property : (cost val).1 ≤ ceiling.1 ∧ (cost val).2 ≤ ceiling.2 ∧ ∃ suffix, val = mandatory ++ suffix
+  audit : Option (Thunk Json) := none
+
+/-- Private diagnostics keep the actual optimizer inputs and coordinates.
+The payload bytes stay in the pinned original observations. -/
+def fitAudit (families : List Family) (units : Array UnitPlan) (p : SharedCoverage.Problem)
+    (recipes : Array (ClosedCoverage.Recipe p)) (selection : List (Fin (ClosedCoverage.compile p recipes).offers.size))
+    (expanded : List Nat) (renderedCost : Nat × Nat) (retained : Nat) : Json := Id.run do
+  let mut fileIds : Std.HashMap Synapses.File Nat := {}
+  let mut files := #[]
+  let mut coordinates := #[]
+  for unit in units do
+    let mut rows := #[]
+    if let some part := unit.slice.shared then
+      for row in part.rows do
+        let file := row.key.file
+        let id ← match fileIds[file]? with
+          | some id => pure id
+          | none =>
+            let id := files.size
+            files := files.push file
+            fileIds := fileIds.insert file id
+            pure id
+        rows := rows.push (id,row.key.line)
+    let ranges := unit.slice.context.map (fragmentRanges ∘ (·.fragments)) |>.getD unit.ranges
+    coordinates := coordinates.push (Json.mkObj [("family",toJson unit.family),
+      ("ranges",toJson (if unit.slice.shared.isSome then [] else ranges)),("rows",toJson rows)])
+  let original := families.toArray.map fun f =>
+    (Matcher.atomText? f.owner.outcome).map (Synapses.ObservationContext.originalSubject (relationKey f.owner.work))
+  return Json.mkObj [("fixed",toJson p.fixed),("limit",toJson p.limit),("costs",toJson p.costs),
+    ("renderedCost",toJson renderedCost),("retainedRecipes",toJson retained),
+    ("weights",toJson p.weights),
+    ("offers",toJson (p.offers.map fun offer => (offer.closure.map Fin.val,offer.covers.map Fin.val))),
+    ("recipes",toJson (recipes.map fun recipe => (recipe.parts.map Fin.val,recipe.bonus.map Fin.val))),
+    ("selected",toJson (selection.map Fin.val)),("expanded",toJson expanded),
+    ("originals",toJson original),("files",toJson files),("coordinates",toJson coordinates)]
+
+/-- A revised estimate is only a proposal. Check the real rendered packet
+and, if needed, retain a smaller prefix of whole recipes. -/
+def finishChoice (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
+    (families : List Family) (units : Array UnitPlan) (p : SharedCoverage.Problem)
+    (candidates : Std.HashMap Synapses.Range (List (Fin units.size)))
+    (bundles : Array Synapses.Bundles.Projected) (mandatory : List TransportSlice)
+    (recipes : Array (ClosedCoverage.Recipe p))
+    (selected : List (Fin (ClosedCoverage.compile p recipes).offers.size)) (capture trim : Bool) :
+    Option (FittedPacket ceiling cost mandatory) := Id.run do
+  let mut count := selected.length
+  repeat
+    let expanded := (ClosedCoverage.expand p recipes (selected.take count)).map (·.val) |>.eraseDups
+    if let some slices := materialize units expanded then
+      let slices := finishFitted ceiling cost families units p candidates bundles expanded mandatory slices
+      let result := mandatory ++ slices
+      let renderedCost := cost result
+      if h : renderedCost.1 ≤ ceiling.1 ∧ renderedCost.2 ≤ ceiling.2 then
+        return some ⟨result,⟨h.1,h.2,⟨slices,rfl⟩⟩,if capture then some ⟨fun _ =>
+          let all := (ClosedCoverage.expand p recipes selected).map (·.val) |>.eraseDups
+          fitAudit families units p recipes selected all renderedCost count⟩ else none⟩
+    if !trim || count ≤ 1 then return none
+    count := count/2
+  return none
+
 /-- The serialized graph frame and all source-status rows are reserved once.
 Source ranges and their owner frames compete globally. Intrinsic control is
 carried unchanged outside this selector. The real final packet is checked.
@@ -6396,10 +6460,8 @@ def fit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
     (bundles : Array Synapses.Bundles.Projected := #[])
     (planningCost : Option (List TransportSlice → Nat × Nat) := none) (agreement := false)
     (scope : Option (Std.HashSet Synapses.File) := none)
-    (offers : PreparedOffers families := PreparedOffers.make families) : Option
-      {slices : List TransportSlice //
-        (cost slices).1 ≤ ceiling.1 ∧ (cost slices).2 ≤ ceiling.2 ∧
-        ∃ suffix, slices = mandatory ++ suffix} := do
+    (offers : PreparedOffers families := PreparedOffers.make families) (capture := false) (trim := false) :
+    Option (FittedPacket ceiling cost mandatory) := do
   let families := families.map Family.contextualOutputs
   let templates := families.map (·.template) ++ mandatory
   let allCost := (planningCost.getD cost) templates
@@ -6430,23 +6492,15 @@ def fit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
       (bundlePlan? keys units.toArray p candidates projected).bind (bundleRecipe? keys units.toArray pieces p))
     let compiled := ClosedCoverage.compile p recipes
     let chosen ← SharedCoverage.choose? compiled
-    let expanded := (ClosedCoverage.expand p recipes chosen.selected).map (·.val) |>.eraseDups
-    let selected ← materialize units.toArray expanded
-    let selected := finishFitted ceiling cost families units.toArray p candidates bundles expanded mandatory selected
-    let result := mandatory ++ selected
-    if fits : (cost result).1 ≤ ceiling.1 ∧ (cost result).2 ≤ ceiling.2 then
-      some ⟨result,fits.1,fits.2,⟨selected,rfl⟩⟩
-    else none
+    finishChoice ceiling cost families units.toArray p candidates bundles mandatory recipes chosen.selected capture trim
 
 def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
     (families : List Family) (mandatory : List TransportSlice := [])
     (bundles : Array Synapses.Bundles.Projected := #[])
     (planningCost : Option (List TransportSlice → Nat × Nat) := none) (agreement := false)
     (scope : Option (Std.HashSet Synapses.File) := none)
-    (offers : PreparedOffers families := PreparedOffers.make families) : Option
-      {slices : List TransportSlice //
-        (cost slices).1 ≤ ceiling.1 ∧ (cost slices).2 ≤ ceiling.2 ∧
-        ∃ suffix, slices = mandatory ++ suffix} := do
+    (offers : PreparedOffers families := PreparedOffers.make families) (capture := false) (trim := false) :
+    Option (FittedPacket ceiling cost mandatory) := do
   let families := families.map Family.contextualOutputs
   let templates := families.map (·.template) ++ mandatory
   let allCost := (planningCost.getD cost) templates
@@ -6482,16 +6536,10 @@ def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat
       (bundlePlan? keys unitArray p candidates projected).bind makeRecipe)
     let compiled := ClosedCoverage.compile p recipes
     let chosen ← SharedCoverage.Deferred.VerifiedWinner.choose? compiled
-    let expanded := (ClosedCoverage.expand p recipes chosen.selected).map (·.val) |>.eraseDups
-    let selected ← materialize unitArray expanded
-    let selected := finishFitted ceiling cost families unitArray p candidates bundles expanded mandatory selected
-    let result := mandatory ++ selected
-    if fits : (cost result).1 ≤ ceiling.1 ∧ (cost result).2 ≤ ceiling.2 then
-      some ⟨result,fits.1,fits.2,⟨selected,rfl⟩⟩
-    else none
+    finishChoice ceiling cost families unitArray p candidates bundles mandatory recipes chosen.selected capture trim
 
 @[csimp] theorem fit_hoisted_compiled : @fit = @fitHoisted := by
-  funext ceiling cost families mandatory bundles planningCost agreement scope offers
+  funext ceiling cost families mandatory bundles planningCost agreement scope offers capture trim
   simp only [fit,fitHoisted,← SharedCoverage.Deferred.VerifiedWinner.choose_exact]
   rfl
 
@@ -6749,7 +6797,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     (auditSelection : Bool := false) (agreement := false)
     (scope : Option (Std.HashSet Synapses.File) := none)
     (shareOffers : Bool := false) (minimumContextFirst := false)
-    (controlOnly : Bool := false) : Option Handoff :=
+    (controlOnly : Bool := false) (captureFit := false) (settleFitOverhead := false) : Option Handoff :=
   let extraction := prepared.val
   let attach := fun selected : Selected => {
     selected with
@@ -7027,10 +7075,22 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
       observedContrastSlices observedContrast staged surrounding transportable packetCost budget (byteBudget.getD (budget*4))
       else none
     let offers := SharedRangeAdapter.PreparedOffers.make families
+    let fitWith := fun estimate trim =>
+      SharedRangeAdapter.fit (budget,byteBudget.getD (budget*4)) (packetCostWith true) families
+        mandatory synapticBundles (some estimate) agreement scope offers captureFit trim
+    let priorFit := if meaningSelected && !enforce && contrastSlices.isNone then fitWith packetCost false else none
+    let coverageFit := priorFit.map fun prior =>
+      if !settleFitOverhead then prior else
+        let (actualChars,actualBytes) := packetCostWith true prior.val
+        let dataSize := fun (slices : List TransportSlice) => slices.foldl (fun (chars,bytes) slice =>
+          (chars+slice.text.length+1,bytes+slice.text.utf8ByteSize+1)) (0,0)
+        let (dataChars,dataBytes) := dataSize prior.val
+        let estimate := fun inputs =>
+          let (chars,bytes) := dataSize inputs
+          (chars+(actualChars-dataChars),bytes+(actualBytes-dataBytes))
+        (fitWith estimate true).getD prior
     let fittedSlices := if meaningSelected && !enforce then
-      (contrastSlices.orElse fun _ =>
-        (SharedRangeAdapter.fit (budget,byteBudget.getD (budget*4)) (packetCostWith true) families
-          mandatory synapticBundles (some packetCost) agreement scope offers).map Subtype.val).getD []
+      (contrastSlices <|> coverageFit.map (·.val)).getD []
       else if meaningSelected then
       -- Fund the current original-data contexts and the selected interpretation.
       -- Other source-graph owners still compete within the same packet; native
@@ -7195,7 +7255,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
         (controlDeltaSelection staged stagedVisible transportable newlyCovered)
       let records := (sourceTable (visible ++ newlyCovered) ++ visibleSupport.flatMap (·.provenance)).eraseDups
       let result : Handoff := {
-        sourceSelectionAudit := if !auditSelection then none else some <| Json.mkObj [
+        sourceSelectionAudit := if !auditSelection then none else some <| Json.mkObj ([
           ("budget",toJson budget),
           ("nominated",toJson (nominated.map relationKey)),
           ("excluded",toJson (advisoryExcluded.map relationKey)),
@@ -7210,7 +7270,8 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
           ("contrast",toJson contrastSlices.isSome),
           ("agreement",toJson agreement),
           ("addressedFiles",toJson (scope.map fun files => files.toArray.map (·.relative))),
-          ("shown",toJson (visible.map ownerKey ++ visibleSupport.map fun x => relationKey x.owner.relation))]
+          ("shown",toJson (visible.map ownerKey ++ visibleSupport.map fun x => relationKey x.owner.relation))] ++
+          ((coverageFit.bind (·.audit)).toList.map (fun trace => ("scoredFit",trace.get))))
         text := if fullText = "" then deltaText else if deltaText = "" then fullText
           else fullText ++ "\n\n" ++ deltaText
         reason := s!"selected={selectedAll.length} visible={visible.length} " ++
@@ -9945,6 +10006,10 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     else pure pair
     else pure none
   let auditSelection := (← IO.getEnv "EGGSHELL_WINDOW_EVIDENCE_AUDIT") == some "1"
+  let captureFit := auditSelection && !enforce && evidence.isNone &&
+    (← IO.getEnv "EGGSHELL_STUDY_SCORE_AUDIT") == some "1"
+  let settleFitOverhead := recommendation && !enforce && evidence.isNone &&
+    (← IO.getEnv "EGGSHELL_STUDY_SETTLE_FIT_OVERHEAD") == some "1"
   let shareOffers := auditSelection && (← IO.getEnv "EGGSHELL_SHARE_FIT_OFFERS") == some "1"
   let minimumContextFirst := (← IO.getEnv "EGGSHELL_MINIMUM_CONTEXT_FIRST") == some "1"
   let fastControlProbe := (← IO.getEnv "EGGSHELL_SKIP_ADVISORY_CONTROL_PROBE") != some "0"
@@ -9980,6 +10045,8 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (shareOffers := shareOffers)
     (minimumContextFirst := minimumContextFirst)
     (controlOnly := controlOnly)
+    (captureFit := captureFit)
+    (settleFitOverhead := settleFitOverhead)
   let render := renderWith false
   let answers := (synapticRoots nominationRanking nominatedOwners).map fun (owner,_) => relationKey owner
   let advisoryOnly := recommendation && evidence.isNone && !enforce &&

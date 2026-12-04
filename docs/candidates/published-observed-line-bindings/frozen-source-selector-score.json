@@ -1,0 +1,926 @@
+{
+  "topic": 3,
+  "revision": 131,
+  "sourceRoot": "97dc4671c83f315aa0f14a58873340af9408dbdff3d6054295e6e0b8a8e53dac",
+  "llvmCommit": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+  "answerModelCalls": 0,
+  "retainedForAdoption": false,
+  "frozenInputUnchanged": true,
+  "tracingOnlyHook": {
+    "answerModelCalls": 0,
+    "bodySha256": "7a0c0971be488fe336319d763fc5784445f70e0b2baf19aed9bd3d60afb5c34b",
+    "bytes": 119728,
+    "coverage": {
+      "delivered": 6,
+      "eligible": 6,
+      "initiallyUnavailable": [
+        "syntax-only-no-output-action"
+      ],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "elapsedMs": 15671,
+    "handoffChars": 120000,
+    "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+    "rep": "1",
+    "runtimeSha256": "6d6da83c54489709b19e29a54e08f7bf63b5c79b94574f2eba1628baa920c737",
+    "semantic": "completed",
+    "sourceRoot": "97dc4671c83f315aa0f14a58873340af9408dbdff3d6054295e6e0b8a8e53dac",
+    "topic": 3,
+    "warmRequests": 0,
+    "withinDeadline": true
+  },
+  "repricingWithoutPrefixReduction": {
+    "answerModelCalls": 0,
+    "bodySha256": "7a0c0971be488fe336319d763fc5784445f70e0b2baf19aed9bd3d60afb5c34b",
+    "bytes": 119728,
+    "coverage": {
+      "delivered": 6,
+      "eligible": 6,
+      "initiallyUnavailable": [
+        "syntax-only-no-output-action"
+      ],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "elapsedMs": 14878,
+    "handoffChars": 120000,
+    "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+    "rep": "2",
+    "runtimeSha256": "fb6530b157cb58d960c86511ab8168c637178a44613b5f92675e123b670da07c",
+    "semantic": "completed",
+    "sourceRoot": "97dc4671c83f315aa0f14a58873340af9408dbdff3d6054295e6e0b8a8e53dac",
+    "topic": 3,
+    "warmRequests": 0,
+    "withinDeadline": true
+  },
+  "baselineAndRepriced": [
+    {
+      "condition": "conservative",
+      "check": {
+        "archivedAcrossAllProbes": 140,
+        "archivedLateRows": 140,
+        "citedArchivedRows": 3,
+        "citedCommonDeliveredRows": 2,
+        "citedCommonRows": 3,
+        "citedDeliveredRows": 2,
+        "commonRowsByFile": [
+          {
+            "archivedInBoth": 1,
+            "delivered": 0,
+            "offered": 1,
+            "path": "clang/include/clang/Driver/Driver.h"
+          },
+          {
+            "archivedInBoth": 26,
+            "delivered": 22,
+            "offered": 26,
+            "path": "clang/lib/Driver/Driver.cpp"
+          },
+          {
+            "archivedInBoth": 84,
+            "delivered": 0,
+            "offered": 80,
+            "path": "clang/lib/Driver/ToolChain.cpp"
+          },
+          {
+            "archivedInBoth": 29,
+            "delivered": 0,
+            "offered": 29,
+            "path": "clang/lib/Driver/ToolChains/Linux.cpp"
+          }
+        ],
+        "deliveredFromCommonRows": 22,
+        "deliveredLateRows": 22,
+        "directEvidence": {
+          "directRows": 1018,
+          "included": true,
+          "includedRows": 1283,
+          "reservedChars": 63098
+        },
+        "offeredFromCommonRows": 136,
+        "result": {
+          "answerModelCalls": 0,
+          "bodySha256": "7a0c0971be488fe336319d763fc5784445f70e0b2baf19aed9bd3d60afb5c34b",
+          "bytes": 119728,
+          "coverage": {
+            "delivered": 6,
+            "eligible": 6,
+            "initiallyUnavailable": [
+              "syntax-only-no-output-action"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "elapsedMs": 14541,
+          "handoffChars": 120000,
+          "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+          "rep": "1",
+          "runtimeSha256": "d54aa05c7094277bbfe0106f1c20d58e52f80169497924dc7ee41f8dd8be5d2d",
+          "semantic": "completed",
+          "sourceRoot": "97dc4671c83f315aa0f14a58873340af9408dbdff3d6054295e6e0b8a8e53dac",
+          "topic": 3,
+          "warmRequests": 0,
+          "withinDeadline": true
+        },
+        "revision": 131,
+        "scoredFit": {
+          "files": [
+            {
+              "counts": {
+                "mappedToOffer": 1,
+                "positiveFittingMarginalOffer": 0,
+                "positiveFittingStandaloneOffer": 1,
+                "positiveMarginalOffer": 1,
+                "positiveStandaloneOffer": 1,
+                "proposed": 0,
+                "selected": 0,
+                "witnessedRows": 1
+              },
+              "path": "clang/include/clang/Driver/Driver.h"
+            },
+            {
+              "counts": {
+                "mappedToOffer": 26,
+                "positiveFittingMarginalOffer": 0,
+                "positiveFittingStandaloneOffer": 26,
+                "positiveMarginalOffer": 26,
+                "positiveStandaloneOffer": 26,
+                "proposed": 0,
+                "selected": 0,
+                "witnessedRows": 26
+              },
+              "path": "clang/lib/Driver/Driver.cpp"
+            },
+            {
+              "counts": {
+                "mappedToOffer": 80,
+                "positiveFittingMarginalOffer": 0,
+                "positiveFittingStandaloneOffer": 80,
+                "positiveMarginalOffer": 80,
+                "positiveStandaloneOffer": 80,
+                "proposed": 0,
+                "selected": 0,
+                "witnessedRows": 84
+              },
+              "path": "clang/lib/Driver/ToolChain.cpp"
+            },
+            {
+              "counts": {
+                "mappedToOffer": 29,
+                "positiveFittingMarginalOffer": 0,
+                "positiveFittingStandaloneOffer": 29,
+                "positiveMarginalOffer": 29,
+                "positiveStandaloneOffer": 29,
+                "proposed": 0,
+                "selected": 0,
+                "witnessedRows": 29
+              },
+              "path": "clang/lib/Driver/ToolChains/Linux.cpp"
+            }
+          ],
+          "finalCitations": [
+            {
+              "key": {
+                "file": {
+                  "bytes": 303314,
+                  "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                  "relative": "clang/lib/Driver/Driver.cpp"
+                },
+                "line": 7182
+              },
+              "offers": [
+                {
+                  "marginalCost": [
+                    1134,
+                    1134
+                  ],
+                  "marginalFits": false,
+                  "ordinal": 1483,
+                  "proposed": false,
+                  "remainingGain": 6589098232720153681302764717273079182151739593260516417709564300129640981725180288,
+                  "selected": false,
+                  "soloCost": [
+                    54260,
+                    54262
+                  ],
+                  "soloFits": true,
+                  "soloGain": 6589098232720153681302764717273079182151739593260516417709564300129640981725180288
+                },
+                {
+                  "marginalCost": [
+                    1034,
+                    1034
+                  ],
+                  "marginalFits": false,
+                  "ordinal": 1738,
+                  "proposed": false,
+                  "remainingGain": 8327582223101544905715266183205685610736651662246812612391697694279669701465129888,
+                  "selected": false,
+                  "soloCost": [
+                    54160,
+                    54162
+                  ],
+                  "soloFits": true,
+                  "soloGain": 8327582223101544905715266183205685610736651662246812612391697694279669701465129888
+                },
+                {
+                  "marginalCost": [
+                    1133,
+                    1133
+                  ],
+                  "marginalFits": false,
+                  "ordinal": 1739,
+                  "proposed": false,
+                  "remainingGain": 8974631177182135564779452557527893073823247623211778088303200676948817978931882528,
+                  "selected": false,
+                  "soloCost": [
+                    54259,
+                    54261
+                  ],
+                  "soloFits": true,
+                  "soloGain": 8974631177182135564779452557527893073823247623211778088303200676948817978931882528
+                },
+                {
+                  "marginalCost": [
+                    1132,
+                    1132
+                  ],
+                  "marginalFits": false,
+                  "ordinal": 1856,
+                  "proposed": false,
+                  "remainingGain": 8848491623953594483041527288214887969596376877025871564121945734031350258492148672,
+                  "selected": false,
+                  "soloCost": [
+                    54258,
+                    54260
+                  ],
+                  "soloFits": true,
+                  "soloGain": 8848491623953594483041527288214887969596376877025871564121945734031350258492148672
+                },
+                {
+                  "marginalCost": [
+                    997,
+                    997
+                  ],
+                  "marginalFits": false,
+                  "ordinal": 1868,
+                  "proposed": false,
+                  "remainingGain": 7847646442633332604202174732613398850007139574264738756603209870344270562531192448,
+                  "selected": false,
+                  "soloCost": [
+                    54123,
+                    54125
+                  ],
+                  "soloFits": true,
+                  "soloGain": 7847646442633332604202174732613398850007139574264738756603209870344270562531192448
+                },
+                {
+                  "marginalCost": [
+                    998,
+                    998
+                  ],
+                  "marginalFits": false,
+                  "ordinal": 2228,
+                  "proposed": false,
+                  "remainingGain": 5136676734106003989294571969779556055814571669102524665107150394446754402560476480,
+                  "selected": false,
+                  "soloCost": [
+                    54124,
+                    54126
+                  ],
+                  "soloFits": true,
+                  "soloGain": 5136676734106003989294571969779556055814571669102524665107150394446754402560476480
+                },
+                {
+                  "marginalCost": [
+                    1171,
+                    1171
+                  ],
+                  "marginalFits": false,
+                  "ordinal": 2571,
+                  "proposed": false,
+                  "remainingGain": 7534580356622298444599367215324354929455767508270224552843405728883692046971797216,
+                  "selected": false,
+                  "soloCost": [
+                    54297,
+                    54299
+                  ],
+                  "soloFits": true,
+                  "soloGain": 7534580356622298444599367215324354929455767508270224552843405728883692046971797216
+                },
+                {
+                  "marginalCost": [
+                    2755,
+                    2755
+                  ],
+                  "marginalFits": false,
+                  "ordinal": 2574,
+                  "proposed": false,
+                  "remainingGain": 25201807477631746140001727649220227910578470039879016988239415766608381547851943136,
+                  "selected": false,
+                  "soloCost": [
+                    55881,
+                    55883
+                  ],
+                  "soloFits": true,
+                  "soloGain": 25201807477631746140001727649220227910578470039879016988239415766608381547851943136
+                }
+              ]
+            },
+            {
+              "key": {
+                "file": {
+                  "bytes": 303314,
+                  "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                  "relative": "clang/lib/Driver/Driver.cpp"
+                },
+                "line": 7244
+              },
+              "offers": [
+                {
+                  "marginalCost": [
+                    991,
+                    991
+                  ],
+                  "marginalFits": false,
+                  "ordinal": 1489,
+                  "proposed": false,
+                  "remainingGain": 6044468922716718577677778343293885716468082014123402641531742233031223598707556160,
+                  "selected": false,
+                  "soloCost": [
+                    54117,
+                    54119
+                  ],
+                  "soloFits": true,
+                  "soloGain": 6044468922716718577677778343293885716468082014123402641531742233031223598707556160
+                },
+                {
+                  "marginalCost": [
+                    863,
+                    863
+                  ],
+                  "marginalFits": false,
+                  "ordinal": 2227,
+                  "proposed": false,
+                  "remainingGain": 5664615218103143851112589725158297542080206084450448740028037446146069747470140544,
+                  "selected": false,
+                  "soloCost": [
+                    53989,
+                    53991
+                  ],
+                  "soloFits": true,
+                  "soloGain": 5664615218103143851112589725158297542080206084450448740028037446146069747470140544
+                },
+                {
+                  "marginalCost": [
+                    1114,
+                    1114
+                  ],
+                  "marginalFits": false,
+                  "ordinal": 2581,
+                  "proposed": false,
+                  "remainingGain": 8597098220483213760912761104741615729444302151788007487780760257884087351171176768,
+                  "selected": false,
+                  "soloCost": [
+                    54240,
+                    54242
+                  ],
+                  "soloFits": true,
+                  "soloGain": 8597098220483213760912761104741615729444302151788007487780760257884087351171176768
+                },
+                {
+                  "marginalCost": [
+                    324,
+                    324
+                  ],
+                  "marginalFits": false,
+                  "ordinal": 2582,
+                  "proposed": false,
+                  "remainingGain": 367323218938237544671533055780081637497544870016193336534441981993909296047280000,
+                  "selected": false,
+                  "soloCost": [
+                    53450,
+                    53452
+                  ],
+                  "soloFits": true,
+                  "soloGain": 367323218938237544671533055780081637497544870016193336534441981993909296047280000
+                }
+              ]
+            },
+            {
+              "key": {
+                "file": {
+                  "bytes": 76713,
+                  "fingerprint": "eeb1f26660eca2fba2b91def378abbfd48aa83d6079a565d807ff6e6837d7c4e",
+                  "relative": "clang/lib/Driver/ToolChain.cpp"
+                },
+                "line": 1449
+              },
+              "offers": [
+                {
+                  "marginalCost": [
+                    989,
+                    989
+                  ],
+                  "marginalFits": false,
+                  "ordinal": 2343,
+                  "proposed": false,
+                  "remainingGain": 2706275943311794800057895214181055664473104667751354394785913982649449866694368000,
+                  "selected": false,
+                  "soloCost": [
+                    53936,
+                    53938
+                  ],
+                  "soloFits": true,
+                  "soloGain": 2706275943311794800057895214181055664473104667751354394785913982649449866694368000
+                }
+              ]
+            }
+          ],
+          "fixed": [
+            52947,
+            52949
+          ],
+          "limit": [
+            56902,
+            64902
+          ],
+          "offers": 2890,
+          "overall": {
+            "mappedToOffer": 136,
+            "positiveFittingMarginalOffer": 0,
+            "positiveFittingStandaloneOffer": 136,
+            "positiveMarginalOffer": 136,
+            "positiveStandaloneOffer": 136,
+            "proposed": 0,
+            "selected": 0,
+            "witnessedRows": 140
+          },
+          "pickedRecipes": 5,
+          "planned": [
+            56831,
+            56833
+          ],
+          "remaining": [
+            71,
+            8069
+          ],
+          "rendered": [
+            24249,
+            24251
+          ],
+          "retainedRecipes": 5,
+          "selectorMatchesReceipt": true,
+          "units": 2890
+        },
+        "synapticTraversal": {
+          "admittedOffers": 0,
+          "checkedOffers": 1270,
+          "checkedRangeOffers": 1270,
+          "complete": false
+        }
+      }
+    },
+    {
+      "condition": "repricedWholeRecipes",
+      "check": {
+        "archivedAcrossAllProbes": 140,
+        "archivedLateRows": 140,
+        "citedArchivedRows": 3,
+        "citedCommonDeliveredRows": 2,
+        "citedCommonRows": 3,
+        "citedDeliveredRows": 2,
+        "commonRowsByFile": [
+          {
+            "archivedInBoth": 1,
+            "delivered": 0,
+            "offered": 1,
+            "path": "clang/include/clang/Driver/Driver.h"
+          },
+          {
+            "archivedInBoth": 26,
+            "delivered": 22,
+            "offered": 26,
+            "path": "clang/lib/Driver/Driver.cpp"
+          },
+          {
+            "archivedInBoth": 84,
+            "delivered": 0,
+            "offered": 80,
+            "path": "clang/lib/Driver/ToolChain.cpp"
+          },
+          {
+            "archivedInBoth": 29,
+            "delivered": 0,
+            "offered": 29,
+            "path": "clang/lib/Driver/ToolChains/Linux.cpp"
+          }
+        ],
+        "deliveredFromCommonRows": 22,
+        "deliveredLateRows": 22,
+        "directEvidence": {
+          "directRows": 1018,
+          "included": true,
+          "includedRows": 1137,
+          "reservedChars": 63098
+        },
+        "offeredFromCommonRows": 136,
+        "result": {
+          "answerModelCalls": 0,
+          "bodySha256": "4e17c13fc92c7ad3faa4ed6ad2ff09d5de6e0d7bef9a574ac7f92a2b5b610bd1",
+          "bytes": 119751,
+          "coverage": {
+            "delivered": 6,
+            "eligible": 6,
+            "initiallyUnavailable": [
+              "syntax-only-no-output-action"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "elapsedMs": 14860,
+          "handoffChars": 120000,
+          "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+          "rep": "2",
+          "runtimeSha256": "d54aa05c7094277bbfe0106f1c20d58e52f80169497924dc7ee41f8dd8be5d2d",
+          "semantic": "completed",
+          "sourceRoot": "97dc4671c83f315aa0f14a58873340af9408dbdff3d6054295e6e0b8a8e53dac",
+          "topic": 3,
+          "warmRequests": 0,
+          "withinDeadline": true
+        },
+        "revision": 131,
+        "scoredFit": {
+          "files": [
+            {
+              "counts": {
+                "mappedToOffer": 1,
+                "positiveFittingMarginalOffer": 1,
+                "positiveFittingStandaloneOffer": 1,
+                "positiveMarginalOffer": 1,
+                "positiveStandaloneOffer": 1,
+                "proposed": 0,
+                "selected": 0,
+                "witnessedRows": 1
+              },
+              "path": "clang/include/clang/Driver/Driver.h"
+            },
+            {
+              "counts": {
+                "mappedToOffer": 26,
+                "positiveFittingMarginalOffer": 26,
+                "positiveFittingStandaloneOffer": 26,
+                "positiveMarginalOffer": 26,
+                "positiveStandaloneOffer": 26,
+                "proposed": 0,
+                "selected": 0,
+                "witnessedRows": 26
+              },
+              "path": "clang/lib/Driver/Driver.cpp"
+            },
+            {
+              "counts": {
+                "mappedToOffer": 80,
+                "positiveFittingMarginalOffer": 80,
+                "positiveFittingStandaloneOffer": 80,
+                "positiveMarginalOffer": 80,
+                "positiveStandaloneOffer": 80,
+                "proposed": 0,
+                "selected": 0,
+                "witnessedRows": 84
+              },
+              "path": "clang/lib/Driver/ToolChain.cpp"
+            },
+            {
+              "counts": {
+                "mappedToOffer": 29,
+                "positiveFittingMarginalOffer": 29,
+                "positiveFittingStandaloneOffer": 29,
+                "positiveMarginalOffer": 29,
+                "positiveStandaloneOffer": 29,
+                "proposed": 0,
+                "selected": 0,
+                "witnessedRows": 29
+              },
+              "path": "clang/lib/Driver/ToolChains/Linux.cpp"
+            }
+          ],
+          "finalCitations": [
+            {
+              "key": {
+                "file": {
+                  "bytes": 303314,
+                  "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                  "relative": "clang/lib/Driver/Driver.cpp"
+                },
+                "line": 7182
+              },
+              "offers": [
+                {
+                  "marginalCost": [
+                    1134,
+                    1134
+                  ],
+                  "marginalFits": true,
+                  "ordinal": 1483,
+                  "proposed": false,
+                  "remainingGain": 6589098232720153681302764717273079182151739593260516417709564300129640981725180288,
+                  "selected": false,
+                  "soloCost": [
+                    21678,
+                    21680
+                  ],
+                  "soloFits": true,
+                  "soloGain": 6589098232720153681302764717273079182151739593260516417709564300129640981725180288
+                },
+                {
+                  "marginalCost": [
+                    1034,
+                    1034
+                  ],
+                  "marginalFits": true,
+                  "ordinal": 1738,
+                  "proposed": false,
+                  "remainingGain": 8327582223101544905715266183205685610736651662246812612391697694279669701465129888,
+                  "selected": false,
+                  "soloCost": [
+                    21578,
+                    21580
+                  ],
+                  "soloFits": true,
+                  "soloGain": 8327582223101544905715266183205685610736651662246812612391697694279669701465129888
+                },
+                {
+                  "marginalCost": [
+                    1133,
+                    1133
+                  ],
+                  "marginalFits": true,
+                  "ordinal": 1739,
+                  "proposed": false,
+                  "remainingGain": 8974631177182135564779452557527893073823247623211778088303200676948817978931882528,
+                  "selected": false,
+                  "soloCost": [
+                    21677,
+                    21679
+                  ],
+                  "soloFits": true,
+                  "soloGain": 8974631177182135564779452557527893073823247623211778088303200676948817978931882528
+                },
+                {
+                  "marginalCost": [
+                    1132,
+                    1132
+                  ],
+                  "marginalFits": true,
+                  "ordinal": 1856,
+                  "proposed": false,
+                  "remainingGain": 8848491623953594483041527288214887969596376877025871564121945734031350258492148672,
+                  "selected": false,
+                  "soloCost": [
+                    21676,
+                    21678
+                  ],
+                  "soloFits": true,
+                  "soloGain": 8848491623953594483041527288214887969596376877025871564121945734031350258492148672
+                },
+                {
+                  "marginalCost": [
+                    997,
+                    997
+                  ],
+                  "marginalFits": true,
+                  "ordinal": 1868,
+                  "proposed": false,
+                  "remainingGain": 7847646442633332604202174732613398850007139574264738756603209870344270562531192448,
+                  "selected": false,
+                  "soloCost": [
+                    21541,
+                    21543
+                  ],
+                  "soloFits": true,
+                  "soloGain": 7847646442633332604202174732613398850007139574264738756603209870344270562531192448
+                },
+                {
+                  "marginalCost": [
+                    998,
+                    998
+                  ],
+                  "marginalFits": true,
+                  "ordinal": 2228,
+                  "proposed": false,
+                  "remainingGain": 5136676734106003989294571969779556055814571669102524665107150394446754402560476480,
+                  "selected": false,
+                  "soloCost": [
+                    21542,
+                    21544
+                  ],
+                  "soloFits": true,
+                  "soloGain": 5136676734106003989294571969779556055814571669102524665107150394446754402560476480
+                },
+                {
+                  "marginalCost": [
+                    1171,
+                    1171
+                  ],
+                  "marginalFits": true,
+                  "ordinal": 2571,
+                  "proposed": false,
+                  "remainingGain": 7534580356622298444599367215324354929455767508270224552843405728883692046971797216,
+                  "selected": false,
+                  "soloCost": [
+                    21715,
+                    21717
+                  ],
+                  "soloFits": true,
+                  "soloGain": 7534580356622298444599367215324354929455767508270224552843405728883692046971797216
+                },
+                {
+                  "marginalCost": [
+                    2755,
+                    2755
+                  ],
+                  "marginalFits": true,
+                  "ordinal": 2574,
+                  "proposed": false,
+                  "remainingGain": 25201807477631746140001727649220227910578470039879016988239415766608381547851943136,
+                  "selected": false,
+                  "soloCost": [
+                    23299,
+                    23301
+                  ],
+                  "soloFits": true,
+                  "soloGain": 25201807477631746140001727649220227910578470039879016988239415766608381547851943136
+                }
+              ]
+            },
+            {
+              "key": {
+                "file": {
+                  "bytes": 303314,
+                  "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+                  "relative": "clang/lib/Driver/Driver.cpp"
+                },
+                "line": 7244
+              },
+              "offers": [
+                {
+                  "marginalCost": [
+                    991,
+                    991
+                  ],
+                  "marginalFits": true,
+                  "ordinal": 1489,
+                  "proposed": false,
+                  "remainingGain": 6044468922716718577677778343293885716468082014123402641531742233031223598707556160,
+                  "selected": false,
+                  "soloCost": [
+                    21535,
+                    21537
+                  ],
+                  "soloFits": true,
+                  "soloGain": 6044468922716718577677778343293885716468082014123402641531742233031223598707556160
+                },
+                {
+                  "marginalCost": [
+                    863,
+                    863
+                  ],
+                  "marginalFits": true,
+                  "ordinal": 2227,
+                  "proposed": false,
+                  "remainingGain": 5664615218103143851112589725158297542080206084450448740028037446146069747470140544,
+                  "selected": false,
+                  "soloCost": [
+                    21407,
+                    21409
+                  ],
+                  "soloFits": true,
+                  "soloGain": 5664615218103143851112589725158297542080206084450448740028037446146069747470140544
+                },
+                {
+                  "marginalCost": [
+                    1114,
+                    1114
+                  ],
+                  "marginalFits": true,
+                  "ordinal": 2581,
+                  "proposed": false,
+                  "remainingGain": 8597098220483213760912761104741615729444302151788007487780760257884087351171176768,
+                  "selected": false,
+                  "soloCost": [
+                    21658,
+                    21660
+                  ],
+                  "soloFits": true,
+                  "soloGain": 8597098220483213760912761104741615729444302151788007487780760257884087351171176768
+                },
+                {
+                  "marginalCost": [
+                    324,
+                    324
+                  ],
+                  "marginalFits": true,
+                  "ordinal": 2582,
+                  "proposed": false,
+                  "remainingGain": 367323218938237544671533055780081637497544870016193336534441981993909296047280000,
+                  "selected": false,
+                  "soloCost": [
+                    20868,
+                    20870
+                  ],
+                  "soloFits": true,
+                  "soloGain": 367323218938237544671533055780081637497544870016193336534441981993909296047280000
+                }
+              ]
+            },
+            {
+              "key": {
+                "file": {
+                  "bytes": 76713,
+                  "fingerprint": "eeb1f26660eca2fba2b91def378abbfd48aa83d6079a565d807ff6e6837d7c4e",
+                  "relative": "clang/lib/Driver/ToolChain.cpp"
+                },
+                "line": 1449
+              },
+              "offers": [
+                {
+                  "marginalCost": [
+                    989,
+                    989
+                  ],
+                  "marginalFits": true,
+                  "ordinal": 2343,
+                  "proposed": false,
+                  "remainingGain": 2706275943311794800057895214181055664473104667751354394785913982649449866694368000,
+                  "selected": false,
+                  "soloCost": [
+                    21354,
+                    21356
+                  ],
+                  "soloFits": true,
+                  "soloGain": 2706275943311794800057895214181055664473104667751354394785913982649449866694368000
+                }
+              ]
+            }
+          ],
+          "fixed": [
+            20365,
+            20367
+          ],
+          "limit": [
+            56902,
+            64902
+          ],
+          "offers": 2890,
+          "overall": {
+            "mappedToOffer": 136,
+            "positiveFittingMarginalOffer": 136,
+            "positiveFittingStandaloneOffer": 136,
+            "positiveMarginalOffer": 136,
+            "positiveStandaloneOffer": 136,
+            "proposed": 0,
+            "selected": 0,
+            "witnessedRows": 140
+          },
+          "pickedRecipes": 50,
+          "planned": [
+            40836,
+            40838
+          ],
+          "remaining": [
+            16066,
+            24064
+          ],
+          "rendered": [
+            41832,
+            41834
+          ],
+          "retainedRecipes": 25,
+          "selectorMatchesReceipt": true,
+          "units": 2890
+        },
+        "synapticTraversal": {
+          "admittedOffers": 0,
+          "checkedOffers": 1270,
+          "checkedRangeOffers": 1270,
+          "complete": false
+        }
+      }
+    }
+  ],
+  "regressions": [
+    "Lean native synapse checks passed",
+    "control body equals the original answering packet"
+  ],
+  "interpretation": [
+    "The control prices the shell from all admitted families before selecting original payloads; its real first-stage packet uses less than half of the planned character count.",
+    "The repriced replay kept whole recipes and checked the actual wire. All 136 mapped retrospective rows had a positive fitting marginal offer after the retained prefix. No recipe in the full estimated selection proposed any of these rows.",
+    "Both first hooks deliver the same six prospectively frozen items and the same 22 of 140 rows from the later investigation. Neither trace tests answer quality, inclusive tokens, or sustained usage."
+  ]
+}
