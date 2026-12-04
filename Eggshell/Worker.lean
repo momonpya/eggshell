@@ -600,17 +600,24 @@ def search (request : Search) (onSemanticReady : IO Unit := pure ())
 
 /-- Batch compatible metadata tickets on one read snapshot. Index failure
     retains every ticket; indexing never republishes or locks the graph writer. -/
-def indexQueued (target : IndexTarget) (paths : List System.FilePath) (warm := false) : IO Nat := do
+def indexQueued (target : IndexTarget) (paths : List System.FilePath) (warm := false)
+    (trace : Option Warm.PhaseTrace := none) : IO (Nat × DB.PageMap.Head × Option Warm.Result) := do
+  Warm.recordPhase trace "worker-start"
   let pinned ← target.owner.pin
+  Warm.recordPhase trace "source-pinned"
   unless warm do
     discard <| Warm.refreshSource pinned target.storage ((← IO.monoMsNow)+60000)
-    discard <| Warm.refreshOriginals pinned target (retryPending := false)
+    Warm.recordPhase trace "synaptic-journal"
+    discard <| Warm.refreshOriginals pinned target (retryPending := false) (trace := trace)
     discard <| RetrievalResearch.Index.warm pinned target.storage
+    Warm.recordPhase trace "lexical-index"
   let count ← if paths.isEmpty then pure 0 else do
     let directory ← target.indexes pinned
     DB.Sidecar.withIndexClaim target.owner (fun _ => indexOwned pinned directory) target.storage
-  if warm then discard <| Warm.runTarget pinned target
-  return count
+  Warm.recordPhase trace "index-tickets"
+  let report ← if warm then some <$> Warm.runTarget pinned target (trace := trace) else pure none
+  Warm.recordPhase trace "worker-complete"
+  return (count,pinned.head,report)
 where
  indexOwned (pinned : DB.PageMap.Snapshot) (directory : System.FilePath) : IO Nat := do
   let mut tickets : List System.FilePath := []
@@ -718,7 +725,25 @@ def run (role : String) : IO UInt32 := do
           let target ← IO.ofExcept (json.getObjVal? "target" >>= fromJson? (α := IndexTarget))
           let paths ← IO.ofExcept (json.getObjValAs? (List String) "paths")
           let warm := (json.getObjValAs? Bool "warm").toOption.getD false
-          pure (toJson (← indexQueued target (paths.map System.FilePath.mk) warm))
+          let profiling := (json.getObjValAs? Bool "profile").toOption.getD false
+          let trace ← if profiling then some <$> IO.mkRef (#[] : Array (String × Nat)) else pure none
+          let (count,head,report) ← indexQueued target (paths.map System.FilePath.mk) warm trace
+          if let some trace := trace then
+            let warmReport := report.map fun result => Json.mkObj [
+              ("mode",toJson result.planReason),("changedOwners",toJson result.changedOwners),
+              ("publications",toJson result.publications),("requested",toJson result.requested),
+              ("batches",toJson result.batches),("canonicalMode",toJson result.canonical.mode),
+              ("canonicalPriorRows",toJson result.canonical.priorRows),
+              ("canonicalHydrated",toJson result.canonical.hydrated),
+              ("operationOwners",toJson (result.operations.map (·.ownersExamined))),
+              ("operationPendingOwners",toJson (result.operations.map (·.pendingOwners))),
+              ("lexicalMode",toJson result.lexical.mode),("lexicalOwners",toJson result.lexical.examinedOwners),
+              ("partitionChangedOwners",toJson (result.partition.map (·.changedOwners))),
+              ("partitionMetadataProbes",toJson (result.partition.map (·.retainedMetadataProbes)))]
+            pure (Json.mkObj [("count",toJson count),("usedRevision",toJson head.revision),
+              ("usedRoot",toJson (head.root.map (·.checksum))),("warm",toJson warmReport),
+              ("phases",toJson (← trace.get))])
+          else pure (toJson count)
       else throw (IO.userError "unknown worker role")
       catch error => pure (Json.mkObj [("error", error.toString)])
     output.putStr (result.compress ++ "\n")

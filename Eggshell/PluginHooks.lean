@@ -344,6 +344,8 @@ def sharedPreparationInProgress (snapshot : DB.PageMap.Snapshot) (target : Index
 
 def drainIndexSnapshot (directory : System.FilePath) (worker : String) (deadline : Nat)
     (target : IndexTarget) (snapshot : DB.PageMap.Snapshot) : IO Unit := do
+  let profiling := target.storage == .database && (← IO.getEnv "EGGSHELL_STUDY_PREPARATION_TIMINGS") == some "1"
+  let entered ← if profiling then IO.monoMsNow else pure 0
   discard <| withIndexDrainClaim (directory / indexDrainName snapshot.head.identity target.storage) do
     let lane ← target.indexes snapshot
     let entries ← if ← lane.pathExists then lane.readDir else pure #[]
@@ -355,8 +357,21 @@ def drainIndexSnapshot (directory : System.FilePath) (worker : String) (deadline
     let synapses := (← Synapses.Build.required snapshot target.storage) || (← Synapses.Journal.required snapshot target.storage)
     if entries.isEmpty && !warm && !synapses then return
     let payload := Json.mkObj [("target", toJson target), ("warm", toJson warm),
-      ("paths", toJson (entries.take 8 |>.map (·.path.toString)))]
-    if let some result ← runIndexJob directory worker deadline payload then
+      ("paths", toJson (entries.take 8 |>.map (·.path.toString))),("profile",toJson profiling)]
+    let dispatched ← if profiling then IO.monoMsNow else pure 0
+    let reply ← runIndexJob directory worker deadline payload
+    if profiling then
+      let received ← IO.monoMsNow
+      try
+        let traceDir ← DB.Sidecar.childDirectory directory "timings"
+        let nonce ← IO.monoNanosNow
+        writeJson (traceDir / s!"{snapshot.head.identity}-{nonce}.json") (Json.mkObj [
+          ("database",toJson snapshot.head.identity),("requestedRevision",toJson snapshot.head.revision),
+          ("enteredMs",toJson entered),("dispatchedMs",toJson dispatched),("receivedMs",toJson received),
+          ("reply",toJson reply)])
+      catch error => IO.eprintln s!"Eggshell could not record preparation timings: {error}"
+    if let some result := reply then
+      let result := if profiling && (result.getObjVal? "count").isOk then result.getObjValD "count" else result
       unless (fromJson? result : Except String Nat).isOk do
         IO.eprintln s!"Eggshell retained unindexed published work: {result.compress}"
 

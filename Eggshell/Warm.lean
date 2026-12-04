@@ -330,6 +330,13 @@ structure Result where
   partition : Option PartitionBuild.Preparation := none
   deriving ToJson
 
+abbrev PhaseTrace := IO.Ref (Array (String × Nat))
+
+def recordPhase (trace : Option PhaseTrace) (phase : String) : IO Unit := do
+  if let some trace := trace then
+    let now ← IO.monoMsNow
+    trace.modify (·.push (phase,now))
+
 /-- Preparation consumes exactly the captured source publication. A concurrent
 source commit creates later debt; it does not invalidate completed prefix work
 or let a view claim coverage beyond the bytes it actually consumed. -/
@@ -339,14 +346,16 @@ def refreshSource (snapshot : DB.PageMap.Snapshot) (storage : DB.Sidecar.Storage
   return (snapshot,result)
 
 def refreshOriginals (snapshot : DB.PageMap.Snapshot) (target : Plugin.IndexTarget)
-    (workspace : Option System.FilePath := none) (retryPending : Bool := true) :
+    (workspace : Option System.FilePath := none) (retryPending : Bool := true) (trace : Option PhaseTrace := none) :
     IO (Option Synapses.ObservedOperationCache.Result × Synapses.CanonicalSource.Cache.Result) := do
   let location ← match workspace with
     | some root => pure (some root)
     | none => Plugin.indexWorkspace? target
   let operations ← location.mapM fun root =>
     Synapses.ObservedOperationCache.refresh snapshot target.storage root retryPending
+  recordPhase trace "operation-index"
   let canonical ← Synapses.CanonicalSource.Cache.refresh snapshot target.storage
+  recordPhase trace "canonical-source"
   return (operations,canonical)
 
 /-- Preparation uses verified publication deltas; an explicit verification request
@@ -354,13 +363,18 @@ inspects the complete source. Neither runs inside a cold search hook.
 Hydrate missing original windows in bounded batches and require exact ACKs. A
 failed batch leaves completed cache writes for a subsequent invocation. -/
 def runTarget (snapshot : DB.PageMap.Snapshot) (target : Plugin.IndexTarget)
-    (verify : Bool := false) (workspace : Option System.FilePath := none) : IO Result := do
+    (verify : Bool := false) (workspace : Option System.FilePath := none) (trace : Option PhaseTrace := none) : IO Result := do
   let started ← IO.monoMsNow
+  recordPhase trace "warm-start"
   let (snapshot,_) ← refreshSource snapshot target.storage ((← IO.monoMsNow)+60000)
-  let (operations,canonical) ← refreshOriginals snapshot target workspace
+  recordPhase trace "synaptic-journal"
+  let (operations,canonical) ← refreshOriginals snapshot target workspace (trace := trace)
   Synapses.PreparedEvidence.publish snapshot target.storage canonical.metadata
+  recordPhase trace "prepared-evidence"
   let windowOwners ← WindowOwners.refresh snapshot target.storage
+  recordPhase trace "window-owners"
   let lexical ← RetrievalResearch.Index.warm snapshot target.storage
+  recordPhase trace "lexical-index"
   if lexicalOnly target.command then
     let empty : Coverage := {
       database := DB.Sidecar.Owner.ofSnapshot snapshot
@@ -380,11 +394,15 @@ def runTarget (snapshot : DB.PageMap.Snapshot) (target : Plugin.IndexTarget)
       scope := "lexical-only", operations }
   let settings ← options snapshot target.command target.storage
   let settings := if target.storage == .database then {settings with fallback := none} else settings
+  recordPhase trace "index-claim-requested"
   DB.Sidecar.withIndexClaim (DB.Sidecar.Owner.ofSnapshot snapshot) (fun _ => do
+    recordPhase trace "index-claim"
     let debt ← PreparationDebt.capture target.owner settings.model SearchProvider.encoderContract
     let selected ← plan snapshot target verify (!debt.isEmpty)
+    recordPhase trace "vector-plan"
     let (discovery,focus) := selected.windows
     let before ← inspectWindows snapshot settings discovery focus
+    recordPhase trace "inspect-vectors"
     let batches ← if before.needed.isEmpty then pure 0 else
       SemanticMatcher.withIndexProvider target.command fun running => do
         let mut remaining := before.needed
@@ -401,9 +419,12 @@ def runTarget (snapshot : DB.PageMap.Snapshot) (target : Plugin.IndexTarget)
           let _ ← SemanticMatcher.indexWindows running items (DB.Sidecar.Owner.ofSnapshot snapshot) target.storage
           batches := batches + 1
         pure batches
+    recordPhase trace "encode-vectors"
     let after ← if before.needed.isEmpty then pure before else inspectWindows snapshot settings discovery focus
     unless after.needed.isEmpty do throw (IO.userError "provider acknowledged windows without valid DB cache records")
+    recordPhase trace "verify-vectors"
     let projections ← SearchProvider.prepareMatrix settings ((discovery ++ focus).map (·.key))
+    recordPhase trace "projection-matrix"
     let partition ← match ← VectorMatrix.open? settings.cache settings.model SearchProvider.encoderContract with
       | none =>
         if (← Persistence.Store.getNat snapshot.get "candidates") == 0 then pure none
@@ -413,10 +434,13 @@ def runTarget (snapshot : DB.PageMap.Snapshot) (target : Plugin.IndexTarget)
         let some _ ← PartitionBuild.open? settings.cache settings.model SearchProvider.encoderContract snapshot matrix |
           throw (IO.userError "warm did not publish its assignment model")
         pure (some prepared)
+    recordPhase trace "vector-partition"
     FocusDirectory.publish snapshot target.storage selected.basis selected.changedCandidates
       (focus.map fun window => ⟨window.document.owner, window.document.work, window.index, window.key⟩)
+    recordPhase trace "focus-directory"
     mark target snapshot
     PreparationDebt.acknowledge target.owner settings.model SearchProvider.encoderContract debt
+    recordPhase trace "checkpoint"
     return {
       before := before.coverage
       after := after.coverage

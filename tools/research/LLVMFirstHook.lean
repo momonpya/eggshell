@@ -1228,6 +1228,7 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
   let some command ← MiniLM.command installation | throw (IO.userError "missing numerical provider")
   let target : Plugin.IndexTarget := ⟨DB.Sidecar.Owner.ofSnapshot initial,command,.database⟩
   let compareRefill := (← IO.getEnv "EGGSHELL_STUDY_SHARED_REFILL") == some "shadow"
+  let measurePreparation := (← IO.getEnv "EGGSHELL_STUDY_PREPARATION_TIMINGS") == some "1"
   let root := FilePath.mk output
   IO.FS.createDir root
   let privateDir := root / "reader"
@@ -1335,6 +1336,7 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
         ("rounds",toJson rounds),("roundMs",toJson gap),("elapsedMs",toJson (ended-start)),
         ("schedule",toJson pace),("plannedDurationMs",toJson (pace.offset rounds)),
         ("expectedPosts",toJson (6*rounds)),("writes",toJson writes),("reads",toJson results)]
+      let report := if measurePreparation then report.setObjVal! "clockOriginMs" (toJson start) else report
       IO.FS.writeFile (root / "result.json") report.compress
       IO.println report.compress
     finally

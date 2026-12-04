@@ -1,0 +1,1433 @@
+{
+  "adopted": false,
+  "answeringModelCalls": 0,
+  "nativeRuntimeSha256": "ffc5214cfcdc2375adbd511ab6b043e9ab9fe669af491da43e9d7868aeed569a",
+  "nativeHarnessSha256": "4545a19d85a2f5fd960af97ad9b0b49a039576269a89b8a0f2d93d026758f8f6",
+  "sourceManifestSha256": "1f3a17944086d8a24a0867ac065a454ec767260db9b06a3a2600036e4b132bd9",
+  "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+  "initialRevision": 145,
+  "sourceCommit": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+  "implementationBase": "c6eae7cdfb16fb5adf359153645c35d4178c19cd",
+  "runtimeDiffSha256": "7fb8218167046f8640dead70e5bf4f31b183ede93c05f3da3483a03080a6e510",
+  "workload": {
+    "hosts": 1,
+    "projects": 2,
+    "realProjects": 1,
+    "writers": 6,
+    "readers": 4,
+    "rounds": 64,
+    "roundMs": 8000,
+    "elapsedMs": 519073,
+    "plannedDurationMs": 512000,
+    "peakRssKiB": 4024928
+  },
+  "delivery": {
+    "original": {
+      "delivered": 469,
+      "eligible": 469
+    },
+    "historic": {
+      "delivered": 311,
+      "eligible": 311
+    },
+    "recent": {
+      "delivered": 158,
+      "eligible": 158,
+      "sourceCutAudits": 79
+    },
+    "hooks": 128,
+    "within30s": 128,
+    "semanticComplete": 128,
+    "latencyMs": {
+      "n": 128,
+      "p50": 12714,
+      "p95": 17849,
+      "max": 19201
+    },
+    "foreignVisible": 0,
+    "misses": []
+  },
+  "writes": {
+    "expected": 384,
+    "durable": 384,
+    "indexed": 384,
+    "misrouted": 0
+  },
+  "measurements": {
+    "attemptedJobs": 427,
+    "profiledJobs": 427,
+    "fullWarmJobs": 276,
+    "matchedWrites": 384,
+    "clockOverlap": 28,
+    "roleMethod": "Ready revisions are matched to the nearest worker checkpoint for the same project before the observation. Queue time starts at the sampled durable timestamp. Jobs starting within that sampling interval are separately counted.",
+    "projects": [
+      {
+        "role": "LLVM",
+        "database": "ccf95d122efbf654cb1c5cc90e8e5951c5ecd05115c4c492f3908c3217e4172f",
+        "periods": [
+          {
+            "quarter": 1,
+            "matched": 48,
+            "writes": 48,
+            "warmJobs": 28,
+            "postToDurableMs": {
+              "n": 48,
+              "p50": 720,
+              "p95": 1695,
+              "max": 1724
+            },
+            "durableToReadyMs": {
+              "n": 48,
+              "p50": 6515,
+              "p95": 9138,
+              "max": 9521
+            },
+            "beforeWorkerMs": {
+              "n": 48,
+              "p50": 1931,
+              "p95": 4155,
+              "max": 4493
+            },
+            "preparationMs": {
+              "n": 48,
+              "p50": 4601,
+              "p95": 5182,
+              "max": 5182
+            },
+            "afterCheckpointMs": {
+              "n": 48,
+              "p50": 165,
+              "p95": 345,
+              "max": 345
+            },
+            "workerStartAfterDispatchMs": {
+              "n": 48,
+              "p50": 171,
+              "p95": 199,
+              "max": 219
+            },
+            "productiveWarmJobs": 28,
+            "productiveStages": [
+              {
+                "stage": "canonical-source",
+                "elapsed": {
+                  "n": 28,
+                  "p50": 40,
+                  "p95": 55,
+                  "max": 59
+                }
+              },
+              {
+                "stage": "encode-vectors",
+                "elapsed": {
+                  "n": 28,
+                  "p50": 220,
+                  "p95": 361,
+                  "max": 362
+                }
+              },
+              {
+                "stage": "index-tickets",
+                "elapsed": {
+                  "n": 28,
+                  "p50": 236,
+                  "p95": 420,
+                  "max": 441
+                }
+              },
+              {
+                "stage": "lexical-index",
+                "elapsed": {
+                  "n": 28,
+                  "p50": 89,
+                  "p95": 128,
+                  "max": 170
+                }
+              },
+              {
+                "stage": "operation-index",
+                "elapsed": {
+                  "n": 28,
+                  "p50": 55,
+                  "p95": 112,
+                  "max": 146
+                }
+              },
+              {
+                "stage": "synaptic-journal",
+                "elapsed": {
+                  "n": 28,
+                  "p50": 3502,
+                  "p95": 4221,
+                  "max": 4223
+                }
+              },
+              {
+                "stage": "vector-partition",
+                "elapsed": {
+                  "n": 28,
+                  "p50": 104,
+                  "p95": 129,
+                  "max": 140
+                }
+              }
+            ],
+            "warmCounts": {
+              "modes": [
+                "verified-source-history"
+              ],
+              "canonicalModes": [
+                "publication-delta"
+              ],
+              "lexicalModes": [
+                "publication-delta"
+              ],
+              "changedOwners": {
+                "n": 28,
+                "p50": 2,
+                "p95": 3,
+                "max": 3
+              },
+              "operationOwners": {
+                "n": 28,
+                "p50": 2,
+                "p95": 3,
+                "max": 3
+              },
+              "operationPendingOwners": {
+                "n": 28,
+                "p50": 0,
+                "p95": 0,
+                "max": 0
+              },
+              "requestedWindows": {
+                "n": 28,
+                "p50": 2,
+                "p95": 3,
+                "max": 4
+              },
+              "lexicalOwners": {
+                "n": 28,
+                "p50": 6,
+                "p95": 9,
+                "max": 9
+              },
+              "canonicalPriorRows": {
+                "n": 28,
+                "p50": 0,
+                "p95": 0,
+                "max": 0
+              },
+              "partitionMetadataProbes": {
+                "n": 28,
+                "p50": 367,
+                "p95": 623,
+                "max": 751
+              }
+            }
+          },
+          {
+            "quarter": 2,
+            "matched": 48,
+            "writes": 48,
+            "warmJobs": 21,
+            "postToDurableMs": {
+              "n": 48,
+              "p50": 721,
+              "p95": 1586,
+              "max": 1724
+            },
+            "durableToReadyMs": {
+              "n": 48,
+              "p50": 9375,
+              "p95": 11444,
+              "max": 12509
+            },
+            "beforeWorkerMs": {
+              "n": 48,
+              "p50": 3016,
+              "p95": 5280,
+              "max": 5766
+            },
+            "preparationMs": {
+              "n": 48,
+              "p50": 6086,
+              "p95": 6877,
+              "max": 6877
+            },
+            "afterCheckpointMs": {
+              "n": 48,
+              "p50": 176,
+              "p95": 322,
+              "max": 344
+            },
+            "workerStartAfterDispatchMs": {
+              "n": 48,
+              "p50": 193,
+              "p95": 254,
+              "max": 254
+            },
+            "productiveWarmJobs": 21,
+            "productiveStages": [
+              {
+                "stage": "canonical-source",
+                "elapsed": {
+                  "n": 21,
+                  "p50": 58,
+                  "p95": 75,
+                  "max": 80
+                }
+              },
+              {
+                "stage": "encode-vectors",
+                "elapsed": {
+                  "n": 21,
+                  "p50": 240,
+                  "p95": 303,
+                  "max": 471
+                }
+              },
+              {
+                "stage": "index-tickets",
+                "elapsed": {
+                  "n": 21,
+                  "p50": 262,
+                  "p95": 411,
+                  "max": 448
+                }
+              },
+              {
+                "stage": "lexical-index",
+                "elapsed": {
+                  "n": 21,
+                  "p50": 110,
+                  "p95": 152,
+                  "max": 159
+                }
+              },
+              {
+                "stage": "operation-index",
+                "elapsed": {
+                  "n": 21,
+                  "p50": 78,
+                  "p95": 114,
+                  "max": 115
+                }
+              },
+              {
+                "stage": "synaptic-journal",
+                "elapsed": {
+                  "n": 21,
+                  "p50": 4877,
+                  "p95": 5344,
+                  "max": 5849
+                }
+              },
+              {
+                "stage": "vector-partition",
+                "elapsed": {
+                  "n": 21,
+                  "p50": 113,
+                  "p95": 152,
+                  "max": 167
+                }
+              }
+            ],
+            "warmCounts": {
+              "modes": [
+                "verified-source-history"
+              ],
+              "canonicalModes": [
+                "publication-delta"
+              ],
+              "lexicalModes": [
+                "publication-delta"
+              ],
+              "changedOwners": {
+                "n": 21,
+                "p50": 3,
+                "p95": 3,
+                "max": 3
+              },
+              "operationOwners": {
+                "n": 21,
+                "p50": 3,
+                "p95": 3,
+                "max": 3
+              },
+              "operationPendingOwners": {
+                "n": 21,
+                "p50": 0,
+                "p95": 0,
+                "max": 0
+              },
+              "requestedWindows": {
+                "n": 21,
+                "p50": 3,
+                "p95": 3,
+                "max": 4
+              },
+              "lexicalOwners": {
+                "n": 21,
+                "p50": 9,
+                "p95": 9,
+                "max": 9
+              },
+              "canonicalPriorRows": {
+                "n": 21,
+                "p50": 0,
+                "p95": 0,
+                "max": 0
+              },
+              "partitionMetadataProbes": {
+                "n": 21,
+                "p50": 495,
+                "p95": 623,
+                "max": 879
+              }
+            }
+          },
+          {
+            "quarter": 3,
+            "matched": 48,
+            "writes": 48,
+            "warmJobs": 17,
+            "postToDurableMs": {
+              "n": 48,
+              "p50": 779,
+              "p95": 1636,
+              "max": 1790
+            },
+            "durableToReadyMs": {
+              "n": 48,
+              "p50": 11992,
+              "p95": 13843,
+              "max": 14209
+            },
+            "beforeWorkerMs": {
+              "n": 48,
+              "p50": 4124,
+              "p95": 6658,
+              "max": 6922
+            },
+            "preparationMs": {
+              "n": 48,
+              "p50": 7266,
+              "p95": 8274,
+              "max": 8274
+            },
+            "afterCheckpointMs": {
+              "n": 48,
+              "p50": 170,
+              "p95": 342,
+              "max": 342
+            },
+            "workerStartAfterDispatchMs": {
+              "n": 48,
+              "p50": 189,
+              "p95": 219,
+              "max": 222
+            },
+            "productiveWarmJobs": 17,
+            "productiveStages": [
+              {
+                "stage": "canonical-source",
+                "elapsed": {
+                  "n": 17,
+                  "p50": 69,
+                  "p95": 108,
+                  "max": 108
+                }
+              },
+              {
+                "stage": "encode-vectors",
+                "elapsed": {
+                  "n": 17,
+                  "p50": 262,
+                  "p95": 480,
+                  "max": 480
+                }
+              },
+              {
+                "stage": "index-tickets",
+                "elapsed": {
+                  "n": 17,
+                  "p50": 276,
+                  "p95": 505,
+                  "max": 505
+                }
+              },
+              {
+                "stage": "lexical-index",
+                "elapsed": {
+                  "n": 17,
+                  "p50": 120,
+                  "p95": 205,
+                  "max": 205
+                }
+              },
+              {
+                "stage": "operation-index",
+                "elapsed": {
+                  "n": 17,
+                  "p50": 106,
+                  "p95": 127,
+                  "max": 127
+                }
+              },
+              {
+                "stage": "synaptic-journal",
+                "elapsed": {
+                  "n": 17,
+                  "p50": 6273,
+                  "p95": 7145,
+                  "max": 7145
+                }
+              },
+              {
+                "stage": "vector-partition",
+                "elapsed": {
+                  "n": 17,
+                  "p50": 125,
+                  "p95": 151,
+                  "max": 151
+                }
+              }
+            ],
+            "warmCounts": {
+              "modes": [
+                "verified-source-history"
+              ],
+              "canonicalModes": [
+                "publication-delta"
+              ],
+              "lexicalModes": [
+                "publication-delta"
+              ],
+              "changedOwners": {
+                "n": 17,
+                "p50": 3,
+                "p95": 3,
+                "max": 3
+              },
+              "operationOwners": {
+                "n": 17,
+                "p50": 3,
+                "p95": 3,
+                "max": 3
+              },
+              "operationPendingOwners": {
+                "n": 17,
+                "p50": 0,
+                "p95": 0,
+                "max": 0
+              },
+              "requestedWindows": {
+                "n": 17,
+                "p50": 3,
+                "p95": 3,
+                "max": 3
+              },
+              "lexicalOwners": {
+                "n": 17,
+                "p50": 9,
+                "p95": 9,
+                "max": 9
+              },
+              "canonicalPriorRows": {
+                "n": 17,
+                "p50": 0,
+                "p95": 0,
+                "max": 0
+              },
+              "partitionMetadataProbes": {
+                "n": 17,
+                "p50": 623,
+                "p95": 623,
+                "max": 623
+              }
+            }
+          },
+          {
+            "quarter": 4,
+            "matched": 48,
+            "writes": 48,
+            "warmJobs": 14,
+            "postToDurableMs": {
+              "n": 48,
+              "p50": 827,
+              "p95": 1716,
+              "max": 1752
+            },
+            "durableToReadyMs": {
+              "n": 48,
+              "p50": 12317,
+              "p95": 17446,
+              "max": 18915
+            },
+            "beforeWorkerMs": {
+              "n": 48,
+              "p50": 3898,
+              "p95": 7845,
+              "max": 9090
+            },
+            "preparationMs": {
+              "n": 48,
+              "p50": 8597,
+              "p95": 9545,
+              "max": 9545
+            },
+            "afterCheckpointMs": {
+              "n": 48,
+              "p50": 246,
+              "p95": 337,
+              "max": 337
+            },
+            "workerStartAfterDispatchMs": {
+              "n": 48,
+              "p50": 194,
+              "p95": 216,
+              "max": 216
+            },
+            "productiveWarmJobs": 14,
+            "productiveStages": [
+              {
+                "stage": "canonical-source",
+                "elapsed": {
+                  "n": 14,
+                  "p50": 74,
+                  "p95": 115,
+                  "max": 115
+                }
+              },
+              {
+                "stage": "encode-vectors",
+                "elapsed": {
+                  "n": 14,
+                  "p50": 255,
+                  "p95": 412,
+                  "max": 412
+                }
+              },
+              {
+                "stage": "index-tickets",
+                "elapsed": {
+                  "n": 14,
+                  "p50": 280,
+                  "p95": 720,
+                  "max": 720
+                }
+              },
+              {
+                "stage": "lexical-index",
+                "elapsed": {
+                  "n": 14,
+                  "p50": 128,
+                  "p95": 172,
+                  "max": 172
+                }
+              },
+              {
+                "stage": "operation-index",
+                "elapsed": {
+                  "n": 14,
+                  "p50": 105,
+                  "p95": 139,
+                  "max": 139
+                }
+              },
+              {
+                "stage": "synaptic-journal",
+                "elapsed": {
+                  "n": 14,
+                  "p50": 7508,
+                  "p95": 7966,
+                  "max": 7966
+                }
+              },
+              {
+                "stage": "vector-partition",
+                "elapsed": {
+                  "n": 14,
+                  "p50": 121,
+                  "p95": 176,
+                  "max": 176
+                }
+              }
+            ],
+            "warmCounts": {
+              "modes": [
+                "verified-source-history"
+              ],
+              "canonicalModes": [
+                "publication-delta"
+              ],
+              "lexicalModes": [
+                "publication-delta"
+              ],
+              "changedOwners": {
+                "n": 14,
+                "p50": 3,
+                "p95": 4,
+                "max": 4
+              },
+              "operationOwners": {
+                "n": 14,
+                "p50": 3,
+                "p95": 4,
+                "max": 4
+              },
+              "operationPendingOwners": {
+                "n": 14,
+                "p50": 0,
+                "p95": 0,
+                "max": 0
+              },
+              "requestedWindows": {
+                "n": 14,
+                "p50": 3,
+                "p95": 5,
+                "max": 5
+              },
+              "lexicalOwners": {
+                "n": 14,
+                "p50": 9,
+                "p95": 12,
+                "max": 12
+              },
+              "canonicalPriorRows": {
+                "n": 14,
+                "p50": 0,
+                "p95": 0,
+                "max": 0
+              },
+              "partitionMetadataProbes": {
+                "n": 14,
+                "p50": 495,
+                "p95": 751,
+                "max": 751
+              }
+            }
+          }
+        ]
+      },
+      {
+        "role": "synthetic",
+        "database": "45d67364b5b94097f057e0e281ee000d355ee5782d691013656a227adcda04b5",
+        "periods": [
+          {
+            "quarter": 1,
+            "matched": 48,
+            "writes": 48,
+            "warmJobs": 47,
+            "postToDurableMs": {
+              "n": 48,
+              "p50": 893,
+              "p95": 1367,
+              "max": 1421
+            },
+            "durableToReadyMs": {
+              "n": 48,
+              "p50": 870,
+              "p95": 1451,
+              "max": 1707
+            },
+            "beforeWorkerMs": {
+              "n": 48,
+              "p50": 62,
+              "p95": 224,
+              "max": 475
+            },
+            "preparationMs": {
+              "n": 48,
+              "p50": 702,
+              "p95": 1099,
+              "max": 1304
+            },
+            "afterCheckpointMs": {
+              "n": 48,
+              "p50": 150,
+              "p95": 282,
+              "max": 302
+            },
+            "workerStartAfterDispatchMs": {
+              "n": 48,
+              "p50": 182,
+              "p95": 216,
+              "max": 229
+            },
+            "productiveWarmJobs": 47,
+            "productiveStages": [
+              {
+                "stage": "canonical-source",
+                "elapsed": {
+                  "n": 47,
+                  "p50": 12,
+                  "p95": 21,
+                  "max": 27
+                }
+              },
+              {
+                "stage": "encode-vectors",
+                "elapsed": {
+                  "n": 47,
+                  "p50": 231,
+                  "p95": 348,
+                  "max": 804
+                }
+              },
+              {
+                "stage": "index-tickets",
+                "elapsed": {
+                  "n": 47,
+                  "p50": 220,
+                  "p95": 271,
+                  "max": 308
+                }
+              },
+              {
+                "stage": "lexical-index",
+                "elapsed": {
+                  "n": 47,
+                  "p50": 11,
+                  "p95": 18,
+                  "max": 24
+                }
+              },
+              {
+                "stage": "operation-index",
+                "elapsed": {
+                  "n": 47,
+                  "p50": 14,
+                  "p95": 24,
+                  "max": 29
+                }
+              },
+              {
+                "stage": "synaptic-journal",
+                "elapsed": {
+                  "n": 47,
+                  "p50": 159,
+                  "p95": 272,
+                  "max": 300
+                }
+              },
+              {
+                "stage": "vector-partition",
+                "elapsed": {
+                  "n": 47,
+                  "p50": 14,
+                  "p95": 17,
+                  "max": 22
+                }
+              }
+            ],
+            "warmCounts": {
+              "modes": [
+                "verified-source-history"
+              ],
+              "canonicalModes": [
+                "publication-delta",
+                "warm"
+              ],
+              "lexicalModes": [
+                "publication-delta",
+                "warm"
+              ],
+              "changedOwners": {
+                "n": 47,
+                "p50": 1,
+                "p95": 1,
+                "max": 1
+              },
+              "operationOwners": {
+                "n": 47,
+                "p50": 1,
+                "p95": 1,
+                "max": 1
+              },
+              "operationPendingOwners": {
+                "n": 47,
+                "p50": 0,
+                "p95": 0,
+                "max": 0
+              },
+              "requestedWindows": {
+                "n": 47,
+                "p50": 1,
+                "p95": 2,
+                "max": 2
+              },
+              "lexicalOwners": {
+                "n": 47,
+                "p50": 3,
+                "p95": 3,
+                "max": 3
+              },
+              "canonicalPriorRows": {
+                "n": 47,
+                "p50": 0,
+                "p95": 0,
+                "max": 0
+              },
+              "partitionMetadataProbes": {
+                "n": 47,
+                "p50": 11,
+                "p95": 20,
+                "max": 20
+              }
+            }
+          },
+          {
+            "quarter": 2,
+            "matched": 48,
+            "writes": 48,
+            "warmJobs": 48,
+            "postToDurableMs": {
+              "n": 48,
+              "p50": 947,
+              "p95": 1359,
+              "max": 1406
+            },
+            "durableToReadyMs": {
+              "n": 48,
+              "p50": 1189,
+              "p95": 1701,
+              "max": 2004
+            },
+            "beforeWorkerMs": {
+              "n": 48,
+              "p50": 108,
+              "p95": 700,
+              "max": 794
+            },
+            "preparationMs": {
+              "n": 48,
+              "p50": 933,
+              "p95": 1240,
+              "max": 1651
+            },
+            "afterCheckpointMs": {
+              "n": 48,
+              "p50": 154,
+              "p95": 276,
+              "max": 320
+            },
+            "workerStartAfterDispatchMs": {
+              "n": 48,
+              "p50": 188,
+              "p95": 215,
+              "max": 242
+            },
+            "productiveWarmJobs": 48,
+            "productiveStages": [
+              {
+                "stage": "canonical-source",
+                "elapsed": {
+                  "n": 48,
+                  "p50": 17,
+                  "p95": 26,
+                  "max": 28
+                }
+              },
+              {
+                "stage": "encode-vectors",
+                "elapsed": {
+                  "n": 48,
+                  "p50": 228,
+                  "p95": 373,
+                  "max": 454
+                }
+              },
+              {
+                "stage": "index-tickets",
+                "elapsed": {
+                  "n": 48,
+                  "p50": 242,
+                  "p95": 298,
+                  "max": 614
+                }
+              },
+              {
+                "stage": "lexical-index",
+                "elapsed": {
+                  "n": 48,
+                  "p50": 21,
+                  "p95": 29,
+                  "max": 37
+                }
+              },
+              {
+                "stage": "operation-index",
+                "elapsed": {
+                  "n": 48,
+                  "p50": 25,
+                  "p95": 36,
+                  "max": 38
+                }
+              },
+              {
+                "stage": "synaptic-journal",
+                "elapsed": {
+                  "n": 48,
+                  "p50": 347,
+                  "p95": 475,
+                  "max": 525
+                }
+              },
+              {
+                "stage": "vector-partition",
+                "elapsed": {
+                  "n": 48,
+                  "p50": 17,
+                  "p95": 24,
+                  "max": 24
+                }
+              }
+            ],
+            "warmCounts": {
+              "modes": [
+                "verified-source-history"
+              ],
+              "canonicalModes": [
+                "publication-delta",
+                "warm"
+              ],
+              "lexicalModes": [
+                "publication-delta",
+                "warm"
+              ],
+              "changedOwners": {
+                "n": 48,
+                "p50": 1,
+                "p95": 1,
+                "max": 1
+              },
+              "operationOwners": {
+                "n": 48,
+                "p50": 1,
+                "p95": 1,
+                "max": 1
+              },
+              "operationPendingOwners": {
+                "n": 48,
+                "p50": 0,
+                "p95": 0,
+                "max": 0
+              },
+              "requestedWindows": {
+                "n": 48,
+                "p50": 1,
+                "p95": 2,
+                "max": 2
+              },
+              "lexicalOwners": {
+                "n": 48,
+                "p50": 3,
+                "p95": 3,
+                "max": 3
+              },
+              "canonicalPriorRows": {
+                "n": 48,
+                "p50": 0,
+                "p95": 0,
+                "max": 0
+              },
+              "partitionMetadataProbes": {
+                "n": 48,
+                "p50": 28,
+                "p95": 38,
+                "max": 38
+              }
+            }
+          },
+          {
+            "quarter": 3,
+            "matched": 48,
+            "writes": 48,
+            "warmJobs": 48,
+            "postToDurableMs": {
+              "n": 48,
+              "p50": 959,
+              "p95": 1417,
+              "max": 1452
+            },
+            "durableToReadyMs": {
+              "n": 48,
+              "p50": 1497,
+              "p95": 2096,
+              "max": 2382
+            },
+            "beforeWorkerMs": {
+              "n": 48,
+              "p50": 212,
+              "p95": 1019,
+              "max": 1051
+            },
+            "preparationMs": {
+              "n": 48,
+              "p50": 1118,
+              "p95": 1562,
+              "max": 1739
+            },
+            "afterCheckpointMs": {
+              "n": 48,
+              "p50": 173,
+              "p95": 305,
+              "max": 324
+            },
+            "workerStartAfterDispatchMs": {
+              "n": 48,
+              "p50": 185,
+              "p95": 224,
+              "max": 243
+            },
+            "productiveWarmJobs": 48,
+            "productiveStages": [
+              {
+                "stage": "canonical-source",
+                "elapsed": {
+                  "n": 48,
+                  "p50": 19,
+                  "p95": 33,
+                  "max": 40
+                }
+              },
+              {
+                "stage": "encode-vectors",
+                "elapsed": {
+                  "n": 48,
+                  "p50": 232,
+                  "p95": 496,
+                  "max": 634
+                }
+              },
+              {
+                "stage": "index-tickets",
+                "elapsed": {
+                  "n": 48,
+                  "p50": 244,
+                  "p95": 345,
+                  "max": 644
+                }
+              },
+              {
+                "stage": "lexical-index",
+                "elapsed": {
+                  "n": 48,
+                  "p50": 25,
+                  "p95": 40,
+                  "max": 44
+                }
+              },
+              {
+                "stage": "operation-index",
+                "elapsed": {
+                  "n": 48,
+                  "p50": 26,
+                  "p95": 34,
+                  "max": 36
+                }
+              },
+              {
+                "stage": "synaptic-journal",
+                "elapsed": {
+                  "n": 48,
+                  "p50": 543,
+                  "p95": 719,
+                  "max": 800
+                }
+              },
+              {
+                "stage": "vector-partition",
+                "elapsed": {
+                  "n": 48,
+                  "p50": 17,
+                  "p95": 27,
+                  "max": 33
+                }
+              }
+            ],
+            "warmCounts": {
+              "modes": [
+                "verified-source-history"
+              ],
+              "canonicalModes": [
+                "publication-delta",
+                "warm"
+              ],
+              "lexicalModes": [
+                "publication-delta",
+                "warm"
+              ],
+              "changedOwners": {
+                "n": 48,
+                "p50": 1,
+                "p95": 1,
+                "max": 1
+              },
+              "operationOwners": {
+                "n": 48,
+                "p50": 1,
+                "p95": 1,
+                "max": 1
+              },
+              "operationPendingOwners": {
+                "n": 48,
+                "p50": 0,
+                "p95": 0,
+                "max": 0
+              },
+              "requestedWindows": {
+                "n": 48,
+                "p50": 1,
+                "p95": 2,
+                "max": 2
+              },
+              "lexicalOwners": {
+                "n": 48,
+                "p50": 3,
+                "p95": 3,
+                "max": 3
+              },
+              "canonicalPriorRows": {
+                "n": 48,
+                "p50": 0,
+                "p95": 0,
+                "max": 0
+              },
+              "partitionMetadataProbes": {
+                "n": 48,
+                "p50": 47,
+                "p95": 50,
+                "max": 50
+              }
+            }
+          },
+          {
+            "quarter": 4,
+            "matched": 48,
+            "writes": 48,
+            "warmJobs": 47,
+            "postToDurableMs": {
+              "n": 48,
+              "p50": 943,
+              "p95": 1403,
+              "max": 1418
+            },
+            "durableToReadyMs": {
+              "n": 48,
+              "p50": 1819,
+              "p95": 2448,
+              "max": 2971
+            },
+            "beforeWorkerMs": {
+              "n": 48,
+              "p50": 169,
+              "p95": 1279,
+              "max": 1451
+            },
+            "preparationMs": {
+              "n": 48,
+              "p50": 1439,
+              "p95": 1760,
+              "max": 1933
+            },
+            "afterCheckpointMs": {
+              "n": 48,
+              "p50": 179,
+              "p95": 327,
+              "max": 352
+            },
+            "workerStartAfterDispatchMs": {
+              "n": 48,
+              "p50": 181,
+              "p95": 232,
+              "max": 233
+            },
+            "productiveWarmJobs": 47,
+            "productiveStages": [
+              {
+                "stage": "canonical-source",
+                "elapsed": {
+                  "n": 47,
+                  "p50": 26,
+                  "p95": 38,
+                  "max": 40
+                }
+              },
+              {
+                "stage": "encode-vectors",
+                "elapsed": {
+                  "n": 47,
+                  "p50": 257,
+                  "p95": 373,
+                  "max": 396
+                }
+              },
+              {
+                "stage": "index-tickets",
+                "elapsed": {
+                  "n": 47,
+                  "p50": 238,
+                  "p95": 346,
+                  "max": 367
+                }
+              },
+              {
+                "stage": "lexical-index",
+                "elapsed": {
+                  "n": 47,
+                  "p50": 36,
+                  "p95": 48,
+                  "max": 50
+                }
+              },
+              {
+                "stage": "operation-index",
+                "elapsed": {
+                  "n": 47,
+                  "p50": 31,
+                  "p95": 40,
+                  "max": 54
+                }
+              },
+              {
+                "stage": "synaptic-journal",
+                "elapsed": {
+                  "n": 47,
+                  "p50": 792,
+                  "p95": 1089,
+                  "max": 1155
+                }
+              },
+              {
+                "stage": "vector-partition",
+                "elapsed": {
+                  "n": 47,
+                  "p50": 23,
+                  "p95": 33,
+                  "max": 39
+                }
+              }
+            ],
+            "warmCounts": {
+              "modes": [
+                "verified-source-history"
+              ],
+              "canonicalModes": [
+                "publication-delta",
+                "warm"
+              ],
+              "lexicalModes": [
+                "publication-delta",
+                "warm"
+              ],
+              "changedOwners": {
+                "n": 47,
+                "p50": 1,
+                "p95": 1,
+                "max": 2
+              },
+              "operationOwners": {
+                "n": 47,
+                "p50": 1,
+                "p95": 1,
+                "max": 1
+              },
+              "operationPendingOwners": {
+                "n": 47,
+                "p50": 0,
+                "p95": 0,
+                "max": 0
+              },
+              "requestedWindows": {
+                "n": 47,
+                "p50": 1,
+                "p95": 1,
+                "max": 3
+              },
+              "lexicalOwners": {
+                "n": 47,
+                "p50": 3,
+                "p95": 3,
+                "max": 3
+              },
+              "canonicalPriorRows": {
+                "n": 47,
+                "p50": 0,
+                "p95": 0,
+                "max": 0
+              },
+              "partitionMetadataProbes": {
+                "n": 47,
+                "p50": 62,
+                "p95": 77,
+                "max": 77
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "sameBatchSize": [
+      {
+        "quarter": 1,
+        "journalMs": {
+          "count": 3,
+          "p50": 3909,
+          "p95": 4223
+        }
+      },
+      {
+        "quarter": 2,
+        "journalMs": {
+          "count": 10,
+          "p50": 5132,
+          "p95": 5849
+        }
+      },
+      {
+        "quarter": 3,
+        "journalMs": {
+          "count": 14,
+          "p50": 6344,
+          "p95": 7145
+        }
+      },
+      {
+        "quarter": 4,
+        "journalMs": {
+          "count": 11,
+          "p50": 7195,
+          "p95": 7943
+        }
+      }
+    ]
+  },
+  "sampling": [
+    {
+      "durationMs": 1000,
+      "intervalMs": 2,
+      "digest": "97ac2d72cadeb133f23b096feda6afcc9a09eb1b31f8a960328f9ad25eb51ddf",
+      "underJournalRefresh": 390,
+      "underOneTurnEntriesFrame": 268
+    },
+    {
+      "durationMs": 1000,
+      "intervalMs": 2,
+      "digest": "2f654951f67ba06370b405f923d6784e4b257f324b8ec0e208463ab26a037cca",
+      "underJournalRefresh": 389,
+      "underOneTurnEntriesFrame": 282
+    }
+  ],
+  "interpretation": [
+    "Journal refresh dominates productive warm work on LLVM. The first to fourth quarter median grows from 3.502 s to 7.508 s; the same three-owner, three-window subset grows from 3.909 s to 7.195 s.",
+    "Earlier and later stack samples both include rereading prior turn entries under journal refresh. The per-turn reuse predicate requires all intermediate source publications to be neutral, so normal source appends invalidate completed turns even though their journal postings are unchanged.",
+    "The queue before the worker also grows. The time from dispatch to worker start and the time from checkpoint to observing index readiness stay small in this run."
+  ],
+  "limitations": [
+    "Timing capture is opt-in and this is one local-host run, with LLVM and a synthetic companion. CPU samples cover only one second each.",
+    "The production replay algorithm is unchanged. The measured workload does not qualify 80-person operations or token and answer-quality changes."
+  ]
+}
