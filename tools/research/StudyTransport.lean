@@ -13,7 +13,7 @@ inductive Access where
   deriving DecidableEq
 
 inductive ReadMethod where
-  | initialize | models | hooks
+  | initialize | models | hooks | configuration
 
 inductive RunMethod where
   | threadStart | turnStart | unsubscribe | interrupt
@@ -26,6 +26,7 @@ def Request.method : Request access → String
   | .read .initialize => "initialize"
   | .read .models => "model/list"
   | .read .hooks => "hooks/list"
+  | .read .configuration => "config/read"
   | .run .threadStart => "thread/start"
   | .run .turnStart => "turn/start"
   | .run .unsubscribe => "thread/unsubscribe"
@@ -79,7 +80,10 @@ structure Client (access : Access) where
 
 private def record (settings : Settings) (transcript : Std.Mutex Transcript)
     (direction : String) (message : Json) (size : Nat := 0) : IO Unit := do
-  let row := Json.mkObj [("direction",toJson direction),("message",message),
+  let saved := if direction == "server" && ((message.getObjValD "result").getObjVal? "config").isOk then
+    message.setObjVal! "result" (Json.mkObj [("configurationRedacted",toJson true)])
+    else message
+  let row := Json.mkObj [("direction",toJson direction),("message",saved),
     ("monotonic_ns",toJson (← IO.monoNanosNow))]
   let line := row.compress ++ "\n"
   transcript.atomically do

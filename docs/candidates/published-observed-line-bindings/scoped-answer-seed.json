@@ -1,0 +1,385 @@
+{
+  "protocol": {
+    "model": "gpt-5.6-luna",
+    "effort": "xhigh",
+    "cli": "0.145.0",
+    "llvm": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+    "answerRepetitions": 2,
+    "promptSha256s": [
+      "1c6b807d6fecb736b89c3270e019d09556e385ed18e256bac98a330f2e9a93c0",
+      "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147"
+    ],
+    "referencesSha256": "737b894736cb00828f3973bd481a734ac38bac41ef468f562c92afaa3c983b2f",
+    "hookDeadlineMs": 30000,
+    "handoffChars": 120000,
+    "observedInclusiveTokensLimitPerTurn": 5000000,
+    "freshPolicy": "same prompt, clean source checkout, model, effort, and controller; no active memory hooks",
+    "qualityPolicy": "blind per-cell review against pinned LLVM source, fixed before obtaining trial answers",
+    "blindReviewCriteria": {
+      "referenceCommit": "d07e11c3",
+      "sha256": "730ede2e3271755f15c59f2271ee4a7ec735fcd1f3453599f967c40fbb6a8204"
+    },
+    "cells": [
+      {
+        "repetition": 1,
+        "stage": 1,
+        "topic": 1,
+        "round": 1,
+        "order": [
+          "candidate",
+          "fresh",
+          "control"
+        ]
+      },
+      {
+        "repetition": 1,
+        "stage": 2,
+        "topic": 2,
+        "round": 1,
+        "order": [
+          "fresh",
+          "control",
+          "candidate"
+        ]
+      },
+      {
+        "repetition": 1,
+        "stage": 3,
+        "topic": 3,
+        "round": 1,
+        "order": [
+          "control",
+          "candidate",
+          "fresh"
+        ]
+      },
+      {
+        "repetition": 1,
+        "stage": 4,
+        "topic": 1,
+        "round": 2,
+        "order": [
+          "candidate",
+          "fresh",
+          "control"
+        ]
+      },
+      {
+        "repetition": 1,
+        "stage": 5,
+        "topic": 2,
+        "round": 2,
+        "order": [
+          "fresh",
+          "control",
+          "candidate"
+        ]
+      },
+      {
+        "repetition": 1,
+        "stage": 6,
+        "topic": 3,
+        "round": 2,
+        "order": [
+          "control",
+          "candidate",
+          "fresh"
+        ]
+      },
+      {
+        "repetition": 2,
+        "stage": 1,
+        "topic": 1,
+        "round": 1,
+        "order": [
+          "control",
+          "fresh",
+          "candidate"
+        ]
+      },
+      {
+        "repetition": 2,
+        "stage": 2,
+        "topic": 2,
+        "round": 1,
+        "order": [
+          "candidate",
+          "control",
+          "fresh"
+        ]
+      },
+      {
+        "repetition": 2,
+        "stage": 3,
+        "topic": 3,
+        "round": 1,
+        "order": [
+          "fresh",
+          "candidate",
+          "control"
+        ]
+      },
+      {
+        "repetition": 2,
+        "stage": 4,
+        "topic": 1,
+        "round": 2,
+        "order": [
+          "control",
+          "fresh",
+          "candidate"
+        ]
+      },
+      {
+        "repetition": 2,
+        "stage": 5,
+        "topic": 2,
+        "round": 2,
+        "order": [
+          "candidate",
+          "control",
+          "fresh"
+        ]
+      },
+      {
+        "repetition": 2,
+        "stage": 6,
+        "topic": 3,
+        "round": 2,
+        "order": [
+          "fresh",
+          "candidate",
+          "control"
+        ]
+      }
+    ],
+    "runtimeSha256": "7f16fb8d0e762530d58454f95490857e4b939456ef6efa389fde1307c9ea0f90",
+    "answeringHarnessSha256": "a2731c774621f0ce41c748b23c284669e85b31a781736cf318b29b1bda6cbf8f",
+    "hookProbeSha256": "9a4391bf115b0fddf900a1fdc7113a76b5e63adc7b6b3522b2c41f0b67995c78",
+    "sourceAuditSha256": "8048f6f4ee3292bdfa9178eedef6a91f3a09a245599a9afbe11d608f8b75d8d5",
+    "historyHarnessSha256": "c0ff99425034c28deff1bd6330f2eb36a78c19b335b4135a5b7f7c955b2087e1",
+    "cliWrapperSha256": "134063e133f0b4244fa3b251acf973d4fe4b4aeeacbdc135211bf480f59f1477",
+    "benchmarkEnvironmentSha256": "b7d646249ab596d1c4f1963acdd0a6d172009edc35f00d3dab2bd743c0bf7b87",
+    "adaptedFromProtocolSha256": "d2b19a8e400fb2a2ea67121a0f9ff4681b6d5b1a14aa42838a5be9f2abbc5870",
+    "seed": "One new ephemeral chat with an empty project DB. This same frozen executable is used throughout.",
+    "commonEnvironment": {
+      "LEAN_NUM_THREADS": "1",
+      "HF_HUB_OFFLINE": "1",
+      "EGGSHELL_OBSERVED_CONTROL": "1",
+      "EGGSHELL_WORK_AGREEMENT": "requested",
+      "EGGSHELL_ANCHORED_CITATIONS": "append",
+      "EGGSHELL_SELECTED_LOCATION_EVIDENCE": "pairs",
+      "EGGSHELL_ADJACENT_FIELDS": "1",
+      "EGGSHELL_FIRST_PACKET_DEPENDENCIES": "preserve",
+      "EGGSHELL_OBSERVED_LINE_BINDINGS": "1",
+      "EGGSHELL_WINDOW_EVIDENCE_AUDIT": "1",
+      "EGGSHELL_SHARE_FIT_OFFERS": "1",
+      "EGGSHELL_MINIMUM_CONTEXT_FIRST": "1",
+      "EGGSHELL_PUBLISHED_OPTION_BLOCKS": "1",
+      "EGGSHELL_CLOSE_VISIBLE_DEFINITIONS": "1",
+      "EGGSHELL_STUDY_TRIAL": "1",
+      "EGGSHELL_STUDY_INDEPENDENT_INPUT": "1",
+      "EGGSHELL_STUDY_PER_TURN_EVIDENCE": "1",
+      "EGGSHELL_STUDY_COMPACT_FINAL_ADVISORY": "1",
+      "EGGSHELL_STUDY_NATIVE_REFINEMENT_OFFERS": "1",
+      "EGGSHELL_STUDY_FORWARD_READ_REFINEMENTS": "1",
+      "EGGSHELL_STUDY_CROSS_FILE_REFERENCES": "fields-fit",
+      "EGGSHELL_STUDY_OBSERVED_CALLERS": "published",
+      "EGGSHELL_STUDY_PINNED_PRODUCERS": "0",
+      "EGGSHELL_STUDY_SYNAPTIC_REQUESTS": "1024",
+      "EGGSHELL_STUDY_INDEXED_SYNAPTIC_RECEIPT": "1",
+      "EGGSHELL_STUDY_SHARED_REFILL": "0",
+      "EGGSHELL_STUDY_KEYED_VIEWS": "1",
+      "EGGSHELL_STUDY_PREPARATION_TIMINGS": "1"
+    },
+    "conditions": {
+      "control": "Same frozen executable, bounded record offers disabled.",
+      "candidate": "Same frozen executable, bounded record offers enabled.",
+      "fresh": "Same input, source, model and effort, call without any active memory hooks."
+    },
+    "publication": "Clone one audited publication per stage for both memory arms. Freeze the actual eligible ranges before dispatch. For each repetition, extend the common history with verified outputs from both memory arms in the fixed order candidate then control. Omit fresh outputs from the common history.",
+    "admission": "Run the exact native preflight for each memory arm. The candidate must meet the 98 percent original requirement within 30 seconds before an answering cell is admitted. Compare the live packet digest to the preflight. Report seed cost separately.",
+    "accounting": "Sum observed input and output, including cached input and failed attempts. Reasoning tokens are already included in output. Keep unknown final usage explicit and do not declare a failed cell matched.",
+    "adoption": "Unadopted. Require inclusive token improvement and preserved answer quality with all planned cells and equal repetitions.",
+    "controlScope": "Prepared shared DB; lexical focus delta mode and ranked-original tail disabled in both memory arms. Only EGGSHELL_STUDY_RECORD_OFFERS changes.",
+    "referenceIsolation": "Ground-truth source and ranges are read only by the audit harness. The runtime receives the ordinary question and project configuration.",
+    "seedHostPolicySha256": "010498c4f5fea57b1c5997a10dce2a771b955153dbe2d78d0de81d0494e94a0a",
+    "runtimeSourceCommit": "147e61f62d3b4538a72928ce2deef466ef216cb9",
+    "hostIsolation": "Session-local flags pin the installed eight handlers to the benchmark executable, enforce hook trust, disable plugins and MCP servers, and leave account credentials in place. Raw model items are captured alongside terminal notifications."
+  },
+  "metadataOnlyAdmissions": {
+    "memory": true,
+    "fresh": true,
+    "activeMcpServers": 0,
+    "registeredMemoryHooks": 8,
+    "registeredFreshHooks": 0,
+    "userConfigurationChanged": false,
+    "copiedCredentials": false
+  },
+  "rawCaptureProbe": {
+    "inclusiveTokens": 26048,
+    "observedCommand": 1,
+    "observedRawToolOutput": 1
+  },
+  "seed": {
+    "usage": {
+      "observedInclusiveTokens": 2963412,
+      "finalUsageKnown": true,
+      "terminalStatus": "completed",
+      "hookCount": 51,
+      "protocolPassed": true
+    },
+    "independentOriginalAudit": {
+      "accepted": true,
+      "contentVerified": true,
+      "terminalOriginalsVerified": true,
+      "terminalCommands": 24,
+      "starts": 24,
+      "finishes": 24,
+      "storedWorkAndOutputExact": 24,
+      "issues": []
+    },
+    "warm": {
+      "state": "warm",
+      "operationPendingOwners": 0,
+      "lexicalIndex": true,
+      "focusIndex": true,
+      "graphIndex": true,
+      "sourceRowIndex": true
+    },
+    "headFileSha256": "d6e48543272c289b889630b10c560ee48a87d0f0d342a35489d2a40525bf0c16"
+  },
+  "preflight": {
+    "control": [
+      {
+        "topic": 1,
+        "elapsedMs": 6629,
+        "withinDeadline": true,
+        "semantic": "completed",
+        "warmRequests": 0,
+        "bodySha256": "af1ee391703fe70d246e0ce1a424bd83c9e7649e756c00b7fb18919bb19028cc",
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "coverage": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [
+            "tracked-input-language",
+            "input-language-predicate",
+            "trailing-language-warning"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "topic": 2,
+        "elapsedMs": 6605,
+        "withinDeadline": true,
+        "semantic": "completed",
+        "warmRequests": 0,
+        "bodySha256": "20bf910055323c595980509dc0dabe05ab33e2c521a9054575d1445318405080",
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "coverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [
+            "tracked-input-language",
+            "dumpmachine-reports-toolchain-triple"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "topic": 3,
+        "elapsedMs": 7120,
+        "withinDeadline": true,
+        "semantic": "completed",
+        "warmRequests": 0,
+        "bodySha256": "a1d365d5bc2daf78ecc4dad225d125c81b9786ec9be85379d1b1bd04e10cefd5",
+        "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [
+            "trailing-language-warning",
+            "syntax-only-no-output-action",
+            "frontend-job-construction"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      }
+    ],
+    "candidate": [
+      {
+        "topic": 1,
+        "elapsedMs": 6967,
+        "withinDeadline": true,
+        "semantic": "completed",
+        "warmRequests": 0,
+        "bodySha256": "36cf08981c44c426fbeb60c378bd83f6b94392944a5c513a182a640a144c4de1",
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "coverage": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [
+            "tracked-input-language",
+            "input-language-predicate",
+            "trailing-language-warning"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "topic": 2,
+        "elapsedMs": 6663,
+        "withinDeadline": true,
+        "semantic": "completed",
+        "warmRequests": 0,
+        "bodySha256": "84160b90a885ada232acce808d1bf96c446a0a8057ad36dbb436192a10838722",
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "coverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [
+            "tracked-input-language",
+            "dumpmachine-reports-toolchain-triple"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "topic": 3,
+        "elapsedMs": 7345,
+        "withinDeadline": true,
+        "semantic": "completed",
+        "warmRequests": 0,
+        "bodySha256": "5121f7426d82d7ed453e1d8324349324d91f78f15a917d61da0704659ce11e06",
+        "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [
+            "trailing-language-warning",
+            "syntax-only-no-output-action",
+            "frontend-job-construction"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      }
+    ]
+  },
+  "productionAdoption": false
+}

@@ -63,54 +63,130 @@ private def install (root : FilePath) : IO Unit := do
     Install.writeExecutable (layout.plugin / "bin" / name) (Install.pluginLauncher prefixDir)
   discard <| Install.updateMarketplace layout.marketplace true
 
-private def settings (root source : FilePath) (output : String) : IO StudyTransport.Settings := do
+private def tomlString (value : String) : String := (toJson value).compress
+
+private def sessionHookSource := "/<session-flags>/config.toml"
+
+private structure HookSpec where
+  event : String
+  command : String
+  matcher : Option String
+  deriving BEq
+
+private def eventName (value : String) : String :=
+  match value.toList with
+  | [] => ""
+  | head :: rest => String.ofList (head.toLower :: rest)
+
+/-- Translate the installed hook manifest into the same handlers at launch.
+The pinned 0.145 App Server exposes eight of these registrations. -/
+private def inlineHooks (root : FilePath) : IO (Array String × Array HookSpec) := do
+  let manifest ← IO.ofExcept (Json.parse Install.hooksManifest >>= (·.getObjVal? "hooks") >>= Json.getObj?)
+  let executable := Install.shellQuote (root / "prefix/libexec/eggshell").toString
+  let mut flags := #[]
+  let mut expected := #[]
+  for (event, groups) in manifest.toArray do
+    if event == "Interrupt" then continue
+    let groups ← IO.ofExcept groups.getArr?
+    let specs ← groups.mapM fun group => do
+      let matcher : Option String ← IO.ofExcept (fromJson? (group.getObjValD "matcher"))
+      let handlers ← IO.ofExcept (group.getObjValAs? (Array Json) "hooks")
+      let entries ← handlers.mapM fun handler => do
+        let template ← IO.ofExcept (handler.getObjValAs? String "command")
+        let timeout ← IO.ofExcept (handler.getObjValAs? Nat "timeout")
+        check (template.startsWith "\"${PLUGIN_ROOT}/bin/egg\"") "unexpected installed hook command"
+        let command := (template.replace "\"${PLUGIN_ROOT}/bin/egg\"" executable).replace " codex-start" " codex-hook"
+        let limit := (handler.getObjValAs? Nat "additionalContextLimit").toOption
+        let extras := (limit.map (fun n => s!",additionalContextLimit={n}")).getD ""
+        let toml := "{type=\"command\",command=" ++ tomlString command ++ ",timeout=" ++ toString timeout ++ extras ++ "}"
+        pure (toml, ({event := eventName event, command, matcher} : HookSpec))
+      let matchField := (matcher.map (fun value => "matcher=" ++ tomlString value ++ ",")).getD ""
+      pure ("{" ++ matchField ++ "hooks=[" ++ String.intercalate "," (entries.map Prod.fst).toList ++ "]}",
+        entries.map Prod.snd)
+    flags := flags ++ #["-c", "hooks." ++ event ++ "=[" ++ String.intercalate "," (specs.map Prod.fst).toList ++ "]"]
+    expected := expected ++ specs.flatMap Prod.snd
+  check (expected.size == 8) "unexpected pinned hook manifest"
+  return (flags,expected)
+
+private structure HostPolicy where
+  disabledMcp : Array String
+  trusted : Array (String × String) := #[]
+  deriving FromJson, ToJson
+
+private def settings (root source : FilePath) (output : String) (policy : HostPolicy)
+    (fresh := false) : IO StudyTransport.Settings := do
   let some cli ← IO.getEnv "EGGSHELL_STUDY_CLI" | throw (IO.userError "set EGGSHELL_STUDY_CLI")
+  let launchArgs := #[cli, "--strict-config", "-c", "features.remote_plugin=false",
+    "-c", "features.plugins=false", "-c", "features.apps=false", "-c", "features.hooks=" ++ toString (!fresh),
+    "-c", "features.multi_agent=false", "-c", "features.multi_agent_v2=false", "-c", "features.code_mode=false",
+    "-c", "project_doc_max_bytes=0", "-c", "model_reasoning_effort=\"xhigh\""]
+  let mcp := "mcp_servers={" ++ String.intercalate ","
+    (policy.disabledMcp.map (fun name => tomlString name ++ "={enabled=false}")).toList ++ "}"
+  let flags ← if fresh then pure #[] else do
+    let (commands,_) ← inlineHooks root
+    let trust := "hooks.state={" ++ String.intercalate "," (policy.trusted.map fun (key,digest) =>
+      tomlString key ++ "={enabled=true,trusted_hash=" ++ tomlString digest ++ "}").toList ++ "}"
+    pure (commands ++ #["-c",trust])
   return {
-    command := #[cli,"--strict-config","-c","features.remote_plugin=false","app-server","--listen","stdio://"]
+    command := launchArgs ++ #["-c",mcp] ++ flags ++ #["app-server","--listen","stdio://"]
     cwd := source.toString, output := (root / output).toString, timeoutMs := 900000
     responseBytes := 32*1024*1024, transcriptBytes := 256*1024*1024
-    environment := #[("CODEX_HOME", some (root / "account").toString),
-      ("TMPDIR", some (root / "tmp").toString),("EGGSHELL_DATA_ROOT",some (root / "private").toString),
+    environment := #[("EGGSHELL_DATA_ROOT",some (root / "private").toString),
       ("EGGSHELL_CONFIG",some (root / "config.toml").toString),("EGGSHELL_PREFIX",some (root / "prefix").toString),
       ("EGGSHELL_PROFILE",some "work"),("CODEX_THREAD_ID",none),("CODEX_TURN_ID",none),("PLUGIN_ROOT",none),
       ("HF_HUB_OFFLINE",some "1"),("OMP_NUM_THREADS",some "1"),("OPENBLAS_NUM_THREADS",some "1"),
       ("VECLIB_MAXIMUM_THREADS",some "1")] }
 
-private def hooks (root : FilePath) (reply : Json) (trusted : Bool) : IO String := do
-  let mut config := ""
-  let mut seen := #[]
+private def hooks (root : FilePath) (reply : Json) (trusted fresh : Bool) :
+    IO (Array (String × String)) := do
+  let mut expected ← if fresh then pure #[] else Prod.snd <$> inlineHooks root
+  let mut seen : Array (String × String) := #[]
   for group in ← IO.ofExcept (reply.getObjValAs? (Array Json) "data") do
     for field in ["errors","warnings"] do
       check ((group.getObjValAs? (Array Json) field).toOption.any (·.isEmpty)) "hook discovery error"
     for hook in ← IO.ofExcept (group.getObjValAs? (Array Json) "hooks") do
-      let path ← IO.FS.realPath (.mk (← IO.ofExcept (hook.getObjValAs? String "sourcePath")))
-      check (path.toString.startsWith ((root / "account").toString ++ "/") &&
-        (← IO.FS.readFile path) == Install.hooksManifest) "unexpected hook source"
-      let plugin := path.parent.get!.parent.get!
-      for exe in ["egg","eggshelld"] do
-        check ((← IO.FS.readFile (plugin / "bin" / exe)) == Install.pluginLauncher (root / "prefix"))
-          "hook launcher differs from frozen runtime"
+      if fresh then
+        check (hook.getObjValD "enabled" != toJson true) "fresh arm has active hooks"
+        continue
+      check (hook.getObjValD "sourcePath" == toJson sessionHookSource) "unexpected hook source"
+      let spec : HookSpec := ⟨← IO.ofExcept (hook.getObjValAs? String "eventName"),
+        ← IO.ofExcept (hook.getObjValAs? String "command"),
+        ← IO.ofExcept (fromJson? (hook.getObjValD "matcher"))⟩
+      let some index := expected.findIdx? (· == spec) | throw (IO.userError "unexpected hook handler")
+      expected := expected.eraseIdxIfInBounds index
       let key ← IO.ofExcept (hook.getObjValAs? String "key")
       let digest ← IO.ofExcept (hook.getObjValAs? String "currentHash")
-      check (!seen.contains key && !digest.isEmpty) "ambiguous hook"
-      seen := seen.push key
+      check (!seen.any (·.1 == key) && digest.startsWith "sha256:") "ambiguous hook"
+      seen := seen.push (key,digest)
       if trusted then
         check (hook.getObjValD "enabled" == toJson true &&
           hook.getObjValD "trustStatus" == toJson "trusted") "hook is disabled or untrusted"
-      config := config ++ "\n[hooks.state." ++ (toJson key).compress ++ "]\nenabled = true\ntrusted_hash = " ++
-        (toJson digest).compress ++ "\n"
-  check (seen.size == 8) s!"expected eight registered hooks, observed {seen.size}"
-  return config
+  check expected.isEmpty "missing registered hooks"
+  return seen
 
-private def trust (root source : FilePath) : IO Unit := do
+private def hostMcp (client : StudyTransport.Client access) (source : FilePath) :
+    IO (Array (String × Bool)) := do
+  let reply ← StudyTransport.request client (.read .configuration) (Json.mkObj [("cwd",toJson source.toString)])
+  let config ← IO.ofExcept (reply.getObjVal? "config")
+  match config.getObjValD "mcp_servers" with
+  | .null => return #[]
+  | servers => return (← IO.ofExcept servers.getObj?).toArray.map fun (name,settings) =>
+      (name, settings.getObjValD "enabled" != toJson false)
+
+private def trust (root source : FilePath) (fresh : Bool) : IO Unit := do
   let _ ← sourceIdentity root source
-  let inspect ← settings root source "discovery"
-  StudyTransport.probe inspect
-  let j ← IO.ofExcept (Json.parse (← IO.FS.readFile (root / "discovery/hooks.json")))
-  let addition ← hooks root j false
-  let file ← IO.FS.Handle.mk (root / "account/config.toml") .append
-  file.putStr addition
-  file.flush
+  check (!(← (root / "host-policy.json").pathExists)) "preserve the previously frozen host policy"
+  let inspect ← settings root source "host-metadata" ⟨#[],#[]⟩ (fresh := true)
+  let disabledMcp ← StudyTransport.withClient .inspect inspect fun client => do
+    discard <| StudyTransport.handshake client "0.145.0"
+    return (← hostMcp client source).map Prod.fst
+  let probe ← settings root source "discovery" ⟨disabledMcp,#[]⟩ fresh
+  let trusted ← StudyTransport.withClient .inspect probe fun client => do
+    discard <| StudyTransport.handshake client "0.145.0"
+    check ((← hostMcp client source).all (! ·.2)) "the study has an enabled MCP server"
+    let reply ← StudyTransport.request client (.read .hooks) (Json.mkObj [("cwds",toJson #[probe.cwd])])
+    hooks root reply false fresh
+  IO.FS.writeFile (root / "host-policy.json") (toJson (⟨disabledMcp,trusted⟩ : HostPolicy)).compress
 
 private structure Followup where
   topic : Nat
@@ -136,7 +212,10 @@ private def answerReport (root : FilePath) (scope : StudyAccounting.Scope) (stat
 private def admit (root source : FilePath) (generate : Bool) (follow : Option Followup := none) : IO Unit := do
   let identity ← sourceIdentity root source
   check (identity == (follow.bind (·.sourceTreeSha256))) "trial names a different source tree"
-  let setup ← settings root source (follow.map (·.output) |>.getD (if generate then "seed-run" else "admission"))
+  let fresh := follow.any (·.fresh)
+  let policy ← IO.ofExcept (Json.parse (← IO.FS.readFile (root / "host-policy.json")) >>= fromJson?)
+  let output := if generate then (follow.map (·.output)).getD "seed-run" else "admission"
+  let setup ← settings root source output policy fresh
   let prompt ← IO.FS.readFile (root / "questions" / s!"{follow.map (·.topic) |>.getD 0}.txt")
   let db := root / "work.egg"
   if let some cell := follow then
@@ -153,16 +232,15 @@ private def admit (root source : FilePath) (generate : Bool) (follow : Option Fo
     check (graph.values.isEmpty && graph.unions.isEmpty) "seed needs an empty project DB"
   StudyTransport.withClient .generate setup fun client => do
     let _ ← StudyTransport.handshake client "0.145.0"
+    check ((← hostMcp client source).all (! ·.2)) "the study has an enabled MCP server"
     let discovered ← StudyTransport.request client (.read .hooks) (Json.mkObj [("cwds",toJson #[setup.cwd])])
-    if follow.any (·.fresh) then
-      for group in ← IO.ofExcept (discovered.getObjValAs? (Array Json) "data") do
-        let entries ← IO.ofExcept (group.getObjValAs? (Array Json) "hooks")
-        check (!entries.any (fun h => h.getObjValD "enabled" == toJson true)) "fresh arm has active hooks"
-    else discard <| hooks root discovered true
+    let observed ← hooks root discovered true fresh
+    check (observed.size == policy.trusted.size && observed.all policy.trusted.contains)
+      "registered hooks differ from the frozen host policy"
     if let some cell := follow then IO.FS.writeFile (.mk setup.output / "cell.json") (toJson cell).compress
     let thread ← StudyTransport.request client (.run .threadStart) (Json.mkObj [
       ("cwd",toJson setup.cwd),("model",toJson model),("sandbox",toJson "read-only"),("approvalPolicy",toJson "never"),
-      ("ephemeral",toJson true),("allowProviderModelFallback",toJson false)])
+      ("ephemeral",toJson true),("experimentalRawEvents",toJson true),("allowProviderModelFallback",toJson false)])
     IO.FS.writeFile (.mk setup.output / "thread.json") thread.compress
     let sandbox := thread.getObjValD "sandbox"
     check (sandbox.getObjValD "type" == toJson "readOnly" && sandbox.getObjValD "networkAccess" == toJson false &&
@@ -171,7 +249,6 @@ private def admit (root source : FilePath) (generate : Bool) (follow : Option Fo
       "actual thread model, effort, provider or project instructions differ"
     let threadId ← IO.ofExcept (thread.getObjVal? "thread" >>= (·.getObjValAs? String "id"))
     if generate then
-      let fresh := follow.any (·.fresh)
       let turn ← StudyTransport.request client (.run .turnStart) (Json.mkObj [
         ("threadId",toJson threadId),("model",toJson model),("effort",toJson "xhigh"),
         ("input",toJson #[Json.mkObj [("type",toJson "text"),("text",toJson prompt)]])])
@@ -212,7 +289,7 @@ private def admit (root source : FilePath) (generate : Bool) (follow : Option Fo
         if follow.isSome then StudyAccounting.savePackets scope (.mk setup.output / "exchange.jsonl") (.mk setup.output)
       let summary ← IO.ofExcept (Json.parse (← IO.FS.readFile (.mk setup.output / "usage.json")))
       check (summary.getObjValD "protocolPassed" == toJson true) "trial failed; retain all observed usage"
-      unless follow.any (·.fresh) do
+      unless fresh do
         let keep ← IO.Process.output {
           cmd := (root / "prefix/libexec/eggshell").toString, args := #["egg","keep"], cwd := some source
           env := setup.environment.filter (fun v => v.1 != "CODEX_THREAD_ID") ++ #[("CODEX_THREAD_ID",some threadId)] }
@@ -237,16 +314,19 @@ def main (args : List String) : IO Unit := do
     let report ← answerReport root scope state cell (state.packets.any (·.event == "userPromptSubmit"))
     let report := if cell.fresh then report else StudyAccounting.enforceInclusiveLimit state inclusiveTokenLimit report
     return ← IO.println report.compress
-  if let ["answer",trial,sourcePath,cellPath] := args then
-    let cell ← IO.ofExcept (Json.parse (← IO.FS.readFile (.mk cellPath)) >>= fromJson? (α := Followup))
-    return ← admit (← IO.FS.realPath (.mk trial)) (← IO.FS.realPath (.mk sourcePath)) true (some cell)
+  if let [mode,trial,sourcePath,cellPath] := args then
+    if mode == "answer" || mode == "answer-admit" then
+      let cell ← IO.ofExcept (Json.parse (← IO.FS.readFile (.mk cellPath)) >>= fromJson? (α := Followup))
+      return ← admit (← IO.FS.realPath (.mk trial)) (← IO.FS.realPath (.mk sourcePath)) (mode == "answer")
+        (some cell)
   let [mode,trial,sourcePath] := args |
     throw (IO.userError "llvm_study plugin|trust|admit|seed|seal-source|check-source TRIAL SOURCE")
   let root ← IO.FS.realPath (.mk trial)
   let source ← IO.FS.realPath (.mk sourcePath)
   match mode with
   | "plugin" => install root
-  | "trust" => trust root source
+  | "trust" => trust root source false
+  | "trust-fresh" => trust root source true
   | "admit" => admit root source false
   | "seed" => admit root source true
   | "seal-source" => sealSource root source
