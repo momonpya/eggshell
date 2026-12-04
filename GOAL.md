@@ -30,6 +30,8 @@ freshは同じ質問・ソース・モデル・推論設定・元の計測器を
 
 題材3の保存先の複製では、保留出版2件を3秒で処理し、完了した32コマンドと最終回答を実ログに照合した。同一出版を再送してもheadと保存件数は不変。日誌と索引を復旧したrevision 165で、独立した新規チャットの実フックは題材順に3/5・4/6・4/7件、13.726〜14.816秒。意味検索は3件とも完了し、索引の不足は0件。元の共通履歴はrevision 131。復旧先での診断で、採用試験の履歴には加えない。回答モデル投入0件。[使用量・再発行・保存の復旧・実配送](https://github.com/momonpya/eggshell/blob/8da7b74b806dd676f68b6ca2b4c754f857cedfac/docs/candidates/published-observed-line-bindings/independent-original-r1-s3-recovery.json)
 
+題材3の終盤9コマンドから、座標と内容を照合できる非空の原文237行を重複排除した。回答開始時の共通revision 131に140行があり、候補の選択対象に136行、実際の初回本文に候補22行・固定対照20行。後で読んだ `ToolChain.cpp` の84行は全行保存済み、80行は候補の選択対象で、両版の本文では0行。候補の最終回答が引用した終盤5行のうち3行が保存済みで、2行配送した。欠けた `ToolChain.cpp:1449` は選択対象に含まれていた。シナプス探索は未完了で照合済み1,270提案から配送採用0だったが、その1,270提案には同ファイルの対象84行に重なるものがなかった。今回の欠落は途中までの提案を使うだけでは回復しない。回答後に選んだ観測集合につき、凍結した配送率の採用試験やトークン差の因果推定には使わない。回答モデル投入0件。[保存・選択対象・実配送・最終引用の照合](https://github.com/momonpya/eggshell/blob/4812e802c2f1c58caac5b0fc2ad96f5ea070efb0/docs/candidates/published-observed-line-bindings/independent-original-r1-s3-late-source-reads.json)
+
 ### ローカル判断器で消費の辺を再採点した結果（2026-12-01）
 
 候補の実装、Leanの試験器、実際の配送本文をコミット [8023a881](https://github.com/momonpya/eggshell/tree/8023a88169b22121e9c2b6d236c0a6bb026fe8b6) に保存した。空のプロジェクトから作った同一のseedで、遮断と再開のどちらの計測記録が必要かを別々の新規チャットで尋ねた。関連する過去の操作を起点に含めると、実フックで消費の辺2本が候補に入った。日本語対応のLaya Multilingualによる関係の再採点は158・162 ms。モデルありとグラフだけの配送本文は2問ともバイト一致し、必要な番号と反対の操作の番号が両方とも届いた。必要な番号だけが届いたのは0/2。LLVMの回答品質と総トークン削減率は未測定。通常の配送への採用は見送った。[実験条件・保存とwarmの不具合・配送記録](https://github.com/momonpya/eggshell/blob/8023a88169b22121e9c2b6d236c0a6bb026fe8b6/docs/candidates/synapse-decision/README.md)
