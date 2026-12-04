@@ -4,10 +4,12 @@ import Eggshell.NativePublication
 import Eggshell.SynapseLive
 import tools.research.OriginalEvidence
 import tools.research.QuestionWorkEvidence
+import tools.research.StructuredWorkContrasts
 
 namespace Eggshell.Research.QuestionWorkEvidenceCheck
 open Lean System DB Synapses Synapses.Extraction Persistence.Store
 open Eggshell.Research.QuestionWorkEvidence
+open Eggshell.Research.StructuredWorkContrasts (Contrast)
 
 private def assert (condition : Bool) (message : String) : IO Unit :=
   unless condition do throw (IO.userError message)
@@ -377,7 +379,129 @@ private def scenario (root : FilePath) : IO Json := do
     ("cases",toJson outcomes),("sameDatabase",toJson true),("answersCalled",toJson (0 : Nat)),
     ("duplicateAndInvalidWitnessTests",toJson true)]
 
+private def contrastPacket (pair : Contrast database) (limit : Nat) : Option (String × Binding × Binding) := do
+  let (left,first) := StructuredWorkContrasts.resultPiece pair.left pair.leftEffect
+  let (right,second) := StructuredWorkContrasts.resultPiece pair.right pair.rightEffect
+  let renderOne := fun (run : StructuredWorkContrasts.Run database) span result =>
+    render ⟨span,result⟩ ++ s!"  OBSERVED INPUT {run.argument.label} {run.value}\n"
+  let body := renderOne pair.left left first ++ renderOne pair.right right second
+  guard (body.utf8ByteSize ≤ limit)
+  return (body,left,right)
+
+private def nativeDocuments (source : PageMap.Snapshot) : IO (Array Document) := do
+  let reader ← NodeReader.new source
+  (← Build.entries source).mapM fun entry => Build.document reader entry.id
+
+private def commandReading (root : FilePath) (tool identifier resource field variant effect : String)
+    (command : String) (args : Array String) : IO Plugin.ToolEvent := do
+  let result ← IO.Process.output {cmd := command,args,cwd := some root}
+  assert (result.exitCode == 0) "contrast fixture command failed"
+  let fields := (result.stdout.splitToList Char.isWhitespace).filter (!·.isEmpty)
+  let some value := fields.head?.bind String.toNat? | throw (IO.userError "invalid measured output")
+  let arguments := Json.mkObj [("resource",toJson resource),("settings",input field variant)]
+  return {
+    name := tool
+    useId := identifier
+    input := arguments.compress
+    response := (Json.mkObj [("measurement",Json.mkObj [(effect,toJson value)])]).compress }
+
+private def contrastScenario (root : FilePath) : IO Json := do
+  assert (root.isAbsolute && !(← root.pathExists) &&
+    (← IO.getEnv "EGGSHELL_DATA_ROOT") == some (root / "private").toString) "expected a separate new trial directory"
+  IO.FS.createDir root
+  let questions := #[("harbor", "For harbor-ledger, what count did the count mode produce?", 2, 5),
+    ("ridge", "How did the value vary with aggregation in ridge-metrics?", 6, 10),
+    ("harbor-explicit", "For harbor-ledger, compare lines and words.", 2, 5)]
+  let negative := #["What count was recorded?", "What happened to count mode for a different resource?",
+    "Compare the count mode for harbor-ledger and the aggregation for ridge-metrics."]
+  IO.FS.writeFile (root / "frozen.json") (toJson (questions,negative)).compress
+  IO.FS.writeFile (root / "ledger.txt") "north quay records\nsouth quay\n"
+  IO.FS.writeFile (root / "metrics.txt") "1\n3\n6\n"
+  let baseline ← PageMap.create (root / "work.egg") (Persistence.valueToJson (.text "contrast trial")).compress
+  let ledger identifier variant := commandReading root "mcp__ledger__count" identifier
+    "harbor-ledger" "count_mode" variant "count" "/usr/bin/wc"
+  let metrics identifier variant := commandReading root "mcp__metrics__aggregate" identifier
+    "ridge-metrics" "aggregation" variant "value" "/usr/bin/awk"
+  let row ← ledger "ledger-lines" "lines" #["-l","ledger.txt"]
+  let word ← ledger "ledger-words" "words" #["-w","ledger.txt"]
+  let mx ← metrics "queue-max" "max" #["$1>v { v=$1 } END { print v }","metrics.txt"]
+  let sum ← metrics "queue-sum" "sum" #["{ v+=$1 } END { print v }","metrics.txt"]
+  let source ← publish baseline root "measured-local-files" [row,word,mx,sum]
+  let repeated ← publish source root "same-input-repeat" [row]
+  let docs ← nativeDocuments repeated
+  let catalogue := StructuredWorkContrasts.prepare repeated.head.identity docs
+  assert (catalogue.contrasts.size == 2) "expected one comparison per measured resource"
+  let mut results := #[]
+  for (name,question,a,b) in questions do
+    let some pair := StructuredWorkContrasts.choose? catalogue question |
+      throw (IO.userError s!"no determined contrast for {name}")
+    let wanted := [a,b].mergeSort (· ≤ ·)
+    let selected : List Nat ← IO.ofExcept ([pair.leftEffect.leaf.value,pair.rightEffect.leaf.value].mapM fromJson?)
+    assert (selected.mergeSort (· ≤ ·) == wanted) "contrast selected a competing source"
+    let some (body,left,right) := contrastPacket pair 4096 | throw (IO.userError "fixture did not fit")
+    let shown := presented body docs #[]
+    assert (shown.coversBinding left && shown.coversBinding right && (contrastPacket pair 1).isNone)
+      "presented body lost an original or emitted an incomplete pair"
+    IO.FS.writeFile (root / s!"{name}.txt") body
+    results := results.push (Json.mkObj [("case",toJson name),("bodySha256",toJson (Sha256.hex body.toUTF8)),
+      ("bytes",toJson body.utf8ByteSize),("measuredOriginals",toJson 2)])
+  for question in negative do
+    assert (StructuredWorkContrasts.choose? catalogue question).isNone s!"unexpected contrast for {question}"
+  IO.FS.writeFile (root / "ledger.txt") "north quay records\nsouth quay\nwest quay\n"
+  let changed ← ledger "ledger-lines-conflict" "lines" #["-l","ledger.txt"]
+  let conflict ← publish repeated root "changed-but-same-invocation" [changed]
+  let disputed ← nativeDocuments conflict
+  let checked := StructuredWorkContrasts.prepare conflict.head.identity disputed
+  assert (checked.contradictionsOrNoEffect == 1 &&
+    (StructuredWorkContrasts.choose? checked questions[0]!.2.1).isNone &&
+    (StructuredWorkContrasts.choose? checked questions[1]!.2.1).isSome)
+    "a repeated but inconsistent observation was promoted as a contrast"
+  return Json.mkObj [("fixturePublication",toJson repeated.head.revision),("cases",toJson results),
+    ("abstentions",toJson negative.size),("conflictRejected",toJson true),("retainedIndependentContrast",toJson true)]
+
+private def contrastArchive (source : PageMap.Snapshot) (questions manifest : FilePath) : IO Json := do
+  let frozen ← IO.ofExcept (Json.parse (← IO.FS.readFile manifest))
+  let audit := frozen.getObjValD "audit"
+  assert (audit.getObjValD "head" == toJson source.head && audit.getObjValD "accepted" == toJson true)
+    "not a verified frozen publication"
+  let topics ← IO.ofExcept (audit.getObjValAs? (Array Json) "topics")
+  let expected ← IO.ofExcept (frozen.getObjValAs? (Array String) "followupPromptSha256")
+  let started ← IO.monoMsNow
+  let docs ← nativeDocuments source
+  let catalogue := StructuredWorkContrasts.prepare source.head.identity docs
+  let pairs := catalogue.contrasts
+  let preparedMs := (← IO.monoMsNow)-started
+  let allOwners := Std.HashSet.ofArray (pairs.flatMap fun pair =>
+    #[pair.left.original.document.owner,pair.right.original.document.owner])
+  let mut results := #[]
+  for topic in topics do
+    let label ← IO.ofExcept (topic.getObjValAs? Nat "topic")
+    let targets ← IO.ofExcept (topic.getObjValAs? RequiredDelivery.Frozen "items")
+    let bindings ← IO.ofExcept (topic.getObjValAs? (Array Json) "bindings")
+    let reads ← bindings.mapM fun binding => IO.ofExcept (binding.getObjValAs? Read "read")
+    let question ← IO.FS.readFile (questions / s!"{label}.txt")
+    assert (expected[label-1]? == some (Sha256.hex question.toUTF8)) "foreign question"
+    let selected := StructuredWorkContrasts.choose? catalogue question
+    let body := ((selected.bind (contrastPacket · 128000)).map (·.1)).getD ""
+    let possible := (reads.filter (allOwners.contains ∘ (·.binding.owner))).map (·.source)
+    let reached := RequiredDelivery.assess targets possible
+    let delivered := RequiredDelivery.assess targets (OriginalEvidence.groundedRanges body docs reads)
+    results := results.push (Json.mkObj [("topic",toJson label),
+      ("specifiedContrast",toJson selected.isSome),("reachableFromAnyPairedOwner",toJson reached),
+      ("printedOriginals",toJson delivered),("printedBytes",toJson body.utf8ByteSize)])
+  assert ((← PageMap.pin source.directory).head == source.head) "source mutated during contrast readback"
+  return Json.mkObj [("sourceRoot",toJson (source.head.root.map (·.checksum))),
+    ("sourceRevision",toJson source.head.revision),("documents",toJson docs.size),("preparedMs",toJson preparedMs),
+    ("structuredObservations",toJson catalogue.observations),("inputAxes",toJson catalogue.axes),
+    ("comparableAxes",toJson catalogue.comparableAxes),("contrasts",toJson pairs.size),("cases",toJson results)]
+
 def main (args : List String) : IO Unit := do
+  if let ["structured-contrasts",root] := args then
+    IO.println (← contrastScenario (.mk root)).compress
+    return
+  if let ["structured-contrasts-archived",database,questions,manifest] := args then
+    IO.println (← contrastArchive (← PageMap.pin (.mk database)) (.mk questions) (.mk manifest)).compress
+    return
   if let ["frontier",provider,database,questions,manifest,out] := args then
     let source ← PageMap.pin (.mk database)
     IO.println (← frontier (.mk provider) source (.mk questions) (.mk manifest) (.mk out)).compress

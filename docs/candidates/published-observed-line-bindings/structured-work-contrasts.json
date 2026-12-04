@@ -1,0 +1,87 @@
+{
+  "method": {
+    "source": "Native original Work, Outcome and Occurrence within a pinned project publication",
+    "pair": "Exact unchanged input bytes and recorded file fingerprints, one changed scalar at the same structured field, and distinct stable original values at the same result field",
+    "selection": "Shared resource and named condition or values. Abstain on competing input axes, competing result fields or an incomplete budget.",
+    "scope": "Isolated Lean readback with the native source DB and renderer. The local command fixture wraps actual wc and awk output in MCP-shaped JSON. No live MCP calls or hook integration."
+  },
+  "fixture": {
+    "abstentions": 3,
+    "cases": [
+      {
+        "bodySha256": "8bc3dee6b6874637df96649db13e45586475f1f9cd3839c86e97ab5c5aa96613",
+        "bytes": 274,
+        "case": "harbor",
+        "measuredOriginals": 2
+      },
+      {
+        "bodySha256": "a5e8c2878ce57646e4f532010e3658c455e822f79130608e4963d3dae772d4ea",
+        "bytes": 272,
+        "case": "ridge",
+        "measuredOriginals": 2
+      },
+      {
+        "bodySha256": "8bc3dee6b6874637df96649db13e45586475f1f9cd3839c86e97ab5c5aa96613",
+        "bytes": 274,
+        "case": "harbor-explicit",
+        "measuredOriginals": 2
+      }
+    ],
+    "conflictRejected": true,
+    "fixturePublication": 2,
+    "retainedIndependentContrast": true,
+    "frozenQuestionsSha256": "093a85a3dbf645aed259635571f152139a5ddd16bd449db905d44520af716f82"
+  },
+  "archive": {
+    "cases": [
+      {
+        "topic": 1,
+        "specifiedContrast": false,
+        "reachableFromAnyPairedOwner": 0,
+        "printedOriginals": 0,
+        "eligibleOriginals": 4,
+        "printedBytes": 0
+      },
+      {
+        "topic": 2,
+        "specifiedContrast": false,
+        "reachableFromAnyPairedOwner": 0,
+        "printedOriginals": 0,
+        "eligibleOriginals": 6,
+        "printedBytes": 0
+      },
+      {
+        "topic": 3,
+        "specifiedContrast": false,
+        "reachableFromAnyPairedOwner": 0,
+        "printedOriginals": 0,
+        "eligibleOriginals": 6,
+        "printedBytes": 0
+      }
+    ],
+    "comparableAxes": 0,
+    "contrasts": 0,
+    "documents": 130,
+    "inputAxes": 0,
+    "preparedMs": 301,
+    "sourceRevision": 131,
+    "sourceRoot": "97dc4671c83f315aa0f14a58873340af9408dbdff3d6054295e6e0b8a8e53dac",
+    "structuredObservations": 78
+  },
+  "regression": {
+    "cases": 5,
+    "duplicateAndInvalidWitnessTests": true,
+    "sameDatabase": true,
+    "witnessPairs": 4
+  },
+  "resources": {
+    "buildPeakKiB": 2187216,
+    "archivePeakKiB": 61040,
+    "archiveGuardFreeDiskGiB": 1.75
+  },
+  "frozenSnapshotDigestVerified": true,
+  "answerModelCalls": 0,
+  "liveHookCalls": 0,
+  "adopted": false,
+  "decision": "The structured single-field comparison can recover original values when that relation is present. No eligible input axis or pair exists in the fixed LLVM publication, so this candidate does not address its original-evidence omissions."
+}
