@@ -12,7 +12,11 @@
 
 LLVMの回答は12組中1組（1周目・題材1・反復1）を測定した。同じ保存snapshotから候補4/4件、固定した開発対照2/4件の原文を実際の回答に配送した。gpt-5.6-luna/xhighの入力と出力は候補1,584,467、記憶なし4,895,151、開発対照856,481トークン。候補は記憶なし比67.6%減、開発対照比85.0%増。候補の回答は対照より具体的な根拠を示したが、ビルド不足で再現実行は未確認。候補のツール出力23件と回答の保存・索引準備を確認した。対照は保存済みのまま、続くwarmがシナプス索引の照合エラーで止まった。この1組は採用条件を満たしていない。[条件・配送・使用量・盲検評価](https://github.com/momonpya/eggshell/blob/ab5d18fc/docs/candidates/published-observed-line-bindings/independent-original-r1-s1.json)
 
-対照の保存済みDBを複製し、日誌を分けて46.256秒で再生した。原典head不変、再生保留0、後続の通常warmと全索引の準備を確認した。これは失敗後の複製による回復であり、最初の通常warmの結果は失敗のまま記録する。題材2は題材1の回答を含む共通履歴から切り出し、候補の実フックが保存済み必要原文6/6件を11.374秒、開発対照が5/6件を10.350秒で配送した。両方とも意味検索が完了し、日誌の準備残りは0。履歴のみを複製して行った初回準備は候補230.203秒、対照225.102秒。Luna xhighの回答比較を開始し、記憶なしの総トークンは4,925,521。3条件の比較はまだ揃っていない。[回復と題材2の本文照合](https://github.com/momonpya/eggshell/blob/f8bd345b/docs/candidates/published-observed-line-bindings/independent-original-r1-s2-preflight.json)
+題材1の対照の保存済みDBは、複製上で日誌を46.256秒で再生し、原典headを変えずに全索引を回復した。題材2は題材1の回答を含む同じ履歴で3条件を実行した。候補は原文6/6件、固定対照は5/6件を初回の実回答に配送した。総トークンは候補855,179、対照2,115,749、記憶なし4,925,521で、候補は対照比59.6%減、記憶なし比82.6%減。盲検では候補の移行説明が対照より薄く、対照の回答後warmは索引の1行がページ上限を超えて失敗した。候補は21件のツール出力と回答の保存・全索引反映を確認し、その履歴を題材3用に凍結した。比較12組中2組を測定し、採用は未達。[回復と事前配送](https://github.com/momonpya/eggshell/blob/f8bd345b/docs/candidates/published-observed-line-bindings/independent-original-r1-s2-preflight.json) [実回答・盲検評価](https://github.com/momonpya/eggshell/blob/ce5722e4/docs/candidates/published-observed-line-bindings/independent-original-r1-s2.json)
+
+同じMacで、認証付きSSHを通して実出版サービスへ2 DBの原文3件を配送した。別プロジェクトの指定と管理操作は拒否され、ACKを捨てた後の再送と出版サービスを再起動した後の再送でDBのheadは変わらなかった。これは既存の出版経路の通信試験。別端末やSMB/NFS上での通常フック・検索をまだ検証していない。[SSH出版と再送](https://github.com/momonpya/eggshell/blob/a43ba93a/docs/candidates/published-observed-line-bindings/ssh-source-publication.json)
+
+題材2の対照DBで、実際の元観測2件が8,912・8,577バイトの名前索引を生成し、従来の1行保存が8,192バイトのページ上限を超えることを再現した。小さな索引値は従来どおり格納し、大きい値には既存の4,096バイトの分割保存を使う候補を隔離した。同一の原文2件を欠落なく再読でき、失敗した出版の複製から原文索引8,354行を2.826秒で再構築した。元のDBは不変。新しい実行体による全warmと採用比較は残る。[再現と修正の検査](https://github.com/momonpya/eggshell/blob/92e9ea94/docs/candidates/published-observed-line-bindings/bounded-source-name-postings.json)
 
 ### ローカル判断器で消費の辺を再採点した結果（2026-12-01）
 
