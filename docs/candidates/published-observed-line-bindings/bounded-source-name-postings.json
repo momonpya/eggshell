@@ -47,5 +47,13 @@
   "unverified": [
     "complete fixed-reference warm with the correction",
     "matched delivery, quality and token effects"
-  ]
+  ],
+  "canonicalPreparation": {
+    "elapsedMs": 2826,
+    "mode": "rebuilt",
+    "ready": true,
+    "revision": 150,
+    "rows": 8354,
+    "sourceUnchanged": true
+  }
 }
