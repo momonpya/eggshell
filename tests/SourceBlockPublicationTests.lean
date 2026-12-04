@@ -16,6 +16,22 @@ private def alternatives (file : File) : Array StoredRow :=
   #["previous","first:","second:","  value","  result","following:"].zipIdx.map fun (code,i) =>
     ⟨⟨file,254+i⟩,code,#[⟨⟨"chat","turn","read"⟩,⟨"project","owner","work",20*i,20*i+10⟩⟩]⟩
 
+private def checkPackedRows (file other : File) : IO Unit := do
+  let rows : Array StoredRow := (Array.range 16).map fun i =>
+    let session := s!"workspace session {i % 2}"
+    let origin : Origin := ⟨⟨session,"turn","read"⟩,⟨"project","owner","work",200*i,200*i+10⟩⟩
+    ⟨⟨file,256+i⟩,"  原文\tcode",#[origin]⟩
+  let checked ← IO.ofExcept (RowWire.packExact rows)
+  let bytes := (RowWire.codec.encode checked.val).toByteArray
+  require (checked.val.heads.length == 2 && bytes.size < (toJson rows).compress.utf8ByteSize &&
+    (← IO.ofExcept (RowWire.read bytes)) == rows)
+    "packed rows changed code, repeated origin identities or source offsets"
+  require (!(RowWire.read (bytes.push 0)).isOk) "accepted trailing bytes in a row bucket"
+  let bad := {checked.val with heads := []}
+  require (!(RowWire.read (RowWire.codec.encode bad).toByteArray).isOk) "resolved an unknown origin"
+  let mixed := rows.modify 0 (fun r => {r with key := {r.key with file := other}})
+  require (!(RowWire.packExact mixed).isOk) "packed more than one source fingerprint"
+
 private def checkObservedDefinitionEntry (file : File) : IO Unit := do
   let lines := #["static void runStage(Foo &foo,", "                     Bar &bar) {",
     "  applyOptions(foo, bar);", "", "  " ++ String.ofList (List.replicate 2048 'x') ++ ";", "}"]
@@ -390,6 +406,7 @@ def main (args : List String) : IO Unit := do
   let a : File := ⟨"source", Sha256.hex "first".toUTF8, 1000⟩
   let b : File := ⟨"source", Sha256.hex "second".toUTF8, 1000⟩
   let c : File := ⟨"other", a.fingerprint, a.bytes⟩
+  checkPackedRows a b
   checkObservedDefinitionEntry a
   checkTerminators a b
   let labels := alternatives a

@@ -12,6 +12,7 @@ open Lean DB _root_.Eggshell.Synapses.Extraction _root_.Eggshell.Research
 def implementation : String := Blake3.hex (Blake3.digest "eggshell.canonical-source".toUTF8 [
   (include_str "CanonicalSource.lean").toUTF8,(include_str "CanonicalSourceCache.lean").toUTF8,
   (include_str "CanonicalSourceBlocks.lean").toUTF8,(include_str "CanonicalSourceRows.lean").toUTF8,
+  (include_str "CanonicalRowWire.lean").toUTF8,
   (include_str "CanonicalSourceRecords.lean").toUTF8,
   (include_str "AlternativeEntries.lean").toUTF8,
   (include_str "SynapseSource.lean").toUTF8,(include_str "SynapseProvenance.lean").toUTF8,

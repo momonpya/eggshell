@@ -1,5 +1,6 @@
 module
 public import Eggshell.CanonicalSourceBlocks
+public import Eggshell.CanonicalRowWire
 @[expose] public section
 
 namespace Eggshell.Synapses.CanonicalSource.Rows
@@ -40,8 +41,7 @@ def readBucket (reader : Blocks.Reader) (name : String) (digest : ByteArray) :
     (bodyTag reader.space name) 0
   unless (Sha256.hex bytes).toUTF8 == digest do
     throw (IO.userError "canonical source bucket digest mismatch")
-  let some text := String.fromUTF8? bytes | throw (IO.userError "invalid canonical source UTF-8")
-  let rows ← IO.ofExcept (Json.parse text >>= fromJson? (α := Array StoredRow))
+  let rows ← IO.ofExcept (RowWire.read bytes)
   unless !rows.isEmpty && rows.size ≤ 128 &&
       rows.all (fun row => bucketKey reader.space row.key == name) do
     throw (IO.userError "invalid canonical source bucket")
@@ -107,7 +107,9 @@ def readOwners (reader : Blocks.Reader) (requested : Std.HashSet String) :
 
 def writeBucket (writer : PageMap.Writer) (space name : String)
     (old : Option (Blocks.Reader × ByteArray)) (rows : Array StoredRow) : IO Unit := do
-  let bytes := if rows.isEmpty then ByteArray.empty else (toJson rows).compress.toUTF8
+  let bytes ← if rows.isEmpty then pure ByteArray.empty else do
+    let checked ← IO.ofExcept (RowWire.packExact rows)
+    pure (RowWire.codec.encode checked.val).toByteArray
   let checksum := (Sha256.hex bytes).toUTF8
   let tag := bodyTag space name
   let mut priorOwners : Std.HashSet String := {}

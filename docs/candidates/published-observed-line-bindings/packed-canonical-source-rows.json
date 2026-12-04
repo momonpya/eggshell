@@ -1,0 +1,54 @@
+{
+  "adopted": false,
+  "answerModelCalls": 0,
+  "storage": "One fingerprint per bucket, an exact original-observation identity table, and line-specific source offsets.",
+  "verification": {
+    "lean": "The checked writer plus the wire roundtrip theorem recovers the exact original row and origin arrays.",
+    "nativeChecks": [
+      "non-ASCII text",
+      "unknown origin reference",
+      "trailing bytes",
+      "mixed file fingerprints",
+      "file-scoped delta",
+      "retraction",
+      "pinned reader"
+    ]
+  },
+  "fixedLLVM": {
+    "sourceCommit": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+    "baseline": {
+      "blockBytes": 18531801,
+      "buckets": 129,
+      "logicalSha256": "59d98548a0b4a81a0dcadbaaea378d5eeb55ce603cccbab7c010431a485cce54",
+      "pendingOperationOwners": 0,
+      "revision": 145,
+      "rowPayloadBytes": 6526617,
+      "rows": 9047,
+      "source": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+      "warmMs": 3043,
+      "witnesses": 12944,
+      "peakRssKiB": 106496
+    },
+    "candidate": {
+      "blockBytes": 12307583,
+      "buckets": 129,
+      "logicalSha256": "59d98548a0b4a81a0dcadbaaea378d5eeb55ce603cccbab7c010431a485cce54",
+      "pendingOperationOwners": 0,
+      "revision": 145,
+      "rowPayloadBytes": 542148,
+      "rows": 9047,
+      "source": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+      "warmMs": 2480,
+      "witnesses": 12944,
+      "peakRssKiB": 98400
+    },
+    "savedBlockBytes": 6224218,
+    "savedRowPayloadBytes": 5984469
+  },
+  "measurement": "Separate cold copies of the same LLVM revision 145, native observed-operation and canonical preparation only. Both source page files matched their input. Wall times are single observations.",
+  "unverified": [
+    "whole warm and hook timing",
+    "matched model tokens and quality",
+    "80-user eight-hour workload"
+  ]
+}
