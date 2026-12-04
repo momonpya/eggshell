@@ -91,9 +91,9 @@
     {
       "prompt": "For ZADD with GT or LT, explain the difference between an increment, an ordinary update of an existing score, and insertion of a new member. Check whether the answer changes across the two sorted-set encodings, what triggers a change of representation, and what gets counted in the reply.",
       "required": [
-        {"name":"same-score or wrong-direction rejection in the packed encoding","path":"src/t_zset.c","first":1452,"last":1465},
+        {"name":"same-score or wrong-direction rejection in the packed encoding","path":"src/t_zset.c","first":1445,"last":1465},
         {"name":"packed insertion without XX and when to convert","path":"src/t_zset.c","first":1476,"last":1493},
-        {"name":"wrong-direction rejection in the skiplist","path":"src/t_zset.c","first":1513,"last":1526},
+        {"name":"wrong-direction rejection in the skiplist","path":"src/t_zset.c","first":1503,"last":1526},
         {"name":"skiplist insertion when XX is absent","path":"src/t_zset.c","first":1540,"last":1549},
         {"name":"bulk size-hint conversion","path":"src/t_zset.c","first":1254,"last":1259},
         {"name":"incompatible direction options","path":"src/t_zset.c","first":1829,"last":1833},
