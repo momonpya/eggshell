@@ -333,12 +333,18 @@ def readHookResponse (deadline : Nat) (receipt : String) : IO Json := do
   try
     let inputText ← (← IO.getStdin).readToEnd
     let input ← IO.ofExcept (Json.parse inputText)
+    -- Join an App Server tool callback with its native receipt without saving
+    -- the command or requiring a response from a hook whose stdout never flushed.
+    let toolUseSha256 := (optionalString input "tool_use_id")
+      |>.filter (fun id => !id.isEmpty && id.utf8ByteSize ≤ 256)
+      |>.map (fun id => Sha256.hex id.toUTF8)
     Receipt.observe (some receipt) "request" (Json.mkObj [
       ("inputMs", toJson ((← IO.monoMsNow) - started)),
       ("inputBytes", toJson inputText.utf8ByteSize),
       ("event", toJson (optionalString input "hook_event_name")),
       ("session", toJson (optionalString input "session_id")),
-      ("turn", toJson (optionalString input "turn_id"))])
+      ("turn", toJson (optionalString input "turn_id")),
+      ("toolUseSha256", toJson toolUseSha256)])
     hookRequest input deadline receipt
     catch error =>
       Receipt.observe (some receipt) "failure" (Json.mkObj [("stage", toJson "ingress"), ("error", toJson error.toString)])
