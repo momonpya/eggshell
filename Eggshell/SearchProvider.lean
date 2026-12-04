@@ -313,6 +313,69 @@ theorem presentation_ranking_no_duplicates (mode : String) (count : Nat)
     (presentationRanking mode count semantic lexical).Nodup :=
   List.filter_sublist.nodup (SearchRank.deduplicated_nodup _)
 
+structure WindowScore where
+  best : Option Float := none
+  positions : List (Float × Nat) := []
+
+def WindowScore.add (state : WindowScore) (position : Nat) (score : Float) : WindowScore := {
+  best := some (state.best.map (fun previous => if score > previous then score else previous)
+    |>.getD score)
+  positions := ((score, position) :: state.positions).mergeSort SearchRank.scoreOrder |>.take 16 }
+
+structure ScoringWindow (documents : Nat) where
+  document : Fin documents
+  position : Nat
+  vector : Json
+
+def recordWindowScores (state : Vector WindowScore documents)
+    (scores : List (ScoringWindow documents × Float)) : Vector WindowScore documents :=
+  scores.foldl (fun state (window, score) =>
+    state.set window.document ((state.get window.document).add window.position score)) state
+
+/-- Breaking the same checked sequence of window scores into exchanges neither
+reorders ties nor changes the per-Work evidence or maximum. -/
+theorem record_window_scores_append (state : Vector WindowScore documents)
+    (left right : List (ScoringWindow documents × Float)) :
+    recordWindowScores (recordWindowScores state left) right =
+      recordWindowScores state (left ++ right) := by
+  simp only [recordWindowScores, List.foldl_append]
+
+theorem record_window_scores_for_document (state : Vector WindowScore count)
+    (scores : List (ScoringWindow count × Float)) (document : Fin count) :
+    (recordWindowScores state scores).get document =
+      (scores.filter (fun score => score.1.document == document)).foldl
+        (fun state (window, score) => state.add window.position score) (state.get document) := by
+  induction scores generalizing state with
+  | nil => rfl
+  | cons row rest ih =>
+    rcases row with ⟨window, score⟩
+    change (recordWindowScores
+      (state.set window.document ((state.get window.document).add window.position score)) rest).get document = _
+    rw [ih]
+    by_cases same : window.document = document
+    · subst document
+      have update : (state.set window.document ((state.get window.document).add window.position score)).get
+          window.document = (state.get window.document).add window.position score := by
+        change (state.set window.document.val ((state.get window.document).add window.position score))[window.document.val] = _
+        rw [Vector.getElem_set_self]
+      simp [update]
+    · have distinct : window.document.val ≠ document.val := fun equal => same (Fin.ext equal)
+      have update : (state.set window.document ((state.get window.document).add window.position score)).get
+          document = state.get document := by
+        change (state.set window.document.val ((state.get window.document).add window.position score))[document.val] = state[document.val]
+        rw [Vector.getElem_set_ne _ _ distinct]
+      simp [same, update]
+
+def scoreWindows (child : Encoder) (queries : Json) (batch : Array (ScoringWindow documents))
+    (state : Vector WindowScore documents) : IO (Vector WindowScore documents) := do
+  if batch.isEmpty then return state
+  let response ← exchange child (Json.mkObj [
+    ("queries", queries), ("candidates", .arr (batch.map (·.vector)))])
+  let scores ← IO.ofExcept (response.getObjValAs? (Array Json) "scores")
+  unless scores.size == batch.size do throw (IO.userError "indexed similarity count mismatch")
+  let checked ← IO.ofExcept (scores.toList.mapM number)
+  pure (recordWindowScores state (batch.toList.zip checked))
+
 /-- Candidate payloads never cross this protocol. Numerical scoring uses
 bounded batches of pre-indexed vectors and the identical selection kernel.
 Missing vectors fail explicitly; the search cannot silently omit a candidate. -/
@@ -321,43 +384,50 @@ def handleIndexed (options : Options) (child : Option Encoder) (query : String)
   let candidates ← IO.ofExcept (request.getObjValAs? (Array Json) "documents")
   let lexical ← IO.ofExcept (request.getObjValAs? (List Nat) "lexical")
   let anchors ← IO.ofExcept (request.getObjValAs? (List Nat) "anchors")
-  let mut scored : List (Float × Nat) := []
-  let mut evidence : List (Nat × List Nat) := []
+  let mut state : Vector WindowScore candidates.size := Vector.replicate candidates.size {}
+  let mut exchanges : Nat := 0
+  let mut windowCount : Nat := 0
   if let some child := child then
     store options child [query]
     let queries ← vectors options query
-    for (candidate, index) in candidates.toList.zipIdx do
-      let windows ← IO.ofExcept (candidate.getObjValAs? (List String) "windows")
+    let mut pending : Array (ScoringWindow candidates.size) := #[]
+    for document in List.finRange candidates.size do
+      let windows ← IO.ofExcept (candidates[document.val].getObjValAs? (List String) "windows")
       if windows.isEmpty then throw (IO.userError "empty indexed window directory")
       let mut remaining := windows
-      let mut best : Option Float := none
-      let mut positions : List (Float × Nat) := []
+      let mut offset : Nat := 0
       while !remaining.isEmpty do
-        let offset := windows.length - remaining.length
         let batch := WindowBatch.make remaining
         remaining := batch.rest
-        let vectors ← repairBatch options child index offset batch.front repair
-        let response ← exchange child (Json.mkObj [("queries", queries), ("candidates", .arr vectors)])
-        let scores ← IO.ofExcept (response.getObjValAs? (Array Json) "scores")
-        unless scores.size == batch.front.length do throw (IO.userError "indexed similarity count mismatch")
-        for (value, localIndex) in scores.toList.zipIdx do
-          let score ← IO.ofExcept (number value)
-          -- Bounded ranked positions are transport hints. The document's
-          -- maximum score and the existing relatedness selection stay exact.
-          positions := ((score, offset + localIndex) :: positions).mergeSort SearchRank.scoreOrder |>.take 16
-          best := some (best.map (fun previous => if score > previous then score else previous) |>.getD score)
-      let some score := best | throw (IO.userError "indexed candidate has no numerical score")
-      scored := (score, index) :: scored
-      evidence := (index, positions.map Prod.snd) :: evidence
-  let selected ← selection options candidates lexical anchors scored.reverse
+        if pending.size + batch.front.length > 128 then
+          state ← scoreWindows child queries pending state
+          exchanges := exchanges + 1
+          pending := #[]
+        let vectors ← repairBatch options child document.val offset batch.front repair
+        for (vector, index) in vectors.toList.zipIdx do
+          pending := pending.push ⟨document, offset + index, vector⟩
+        offset := offset + batch.front.length
+        windowCount := windowCount + batch.front.length
+    unless pending.isEmpty do
+      state ← scoreWindows child queries pending state
+      exchanges := exchanges + 1
+  let scored ← if child.isSome then
+      state.toList.zipIdx.mapM fun (window, index) => do
+        let some score := window.best |
+          throw (IO.userError "indexed candidate has no numerical score")
+        pure (score, index)
+    else pure []
+  let selected ← selection options candidates lexical anchors scored
   let related ← IO.ofExcept (selected.getObjValAs? (List Nat) "related")
   -- All cached similarities were already computed. Keep their complete order
   -- for graph-neighbor budgeting; this does not change relatedness admission.
   let ranked := presentationRanking options.mode candidates.size
-    ((scored.reverse.mergeSort SearchRank.scoreOrder).map (·.2)) lexical
-  let windows := ranked.filterMap fun index =>
-    (evidence.find? (·.1 == index)).map fun row =>
-      (⟨row.1, row.2⟩ : SemanticMatcher.WindowChoice)
+    ((scored.mergeSort SearchRank.scoreOrder).map (·.2)) lexical
+  let windows := if child.isSome then ranked.filterMap fun index =>
+    state.toArray[index]?.map fun window =>
+      (⟨index, window.positions.map Prod.snd⟩ : SemanticMatcher.WindowChoice)
+    else []
+  trace options (Json.mkObj [("scoring_exchanges", toJson exchanges), ("scored_windows", toJson windowCount)])
   trace options (Json.mkObj [("evidence_windows", toJson windows)])
   pure (Json.mkObj [("related", toJson related), ("ranked", toJson ranked), ("evidence", toJson windows)])
 

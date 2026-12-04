@@ -45,3 +45,6 @@ lean_exe lifecycle_tests where
 
 lean_exe eggshell_render where
   root := `tools.Render
+
+lean_exe indexed_scoring_probe where
+  root := `research.IndexedScoringProbe

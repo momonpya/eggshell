@@ -4731,7 +4731,7 @@ def testIndexedNumericalWindows : IO Unit := do
   if ← root.pathExists then IO.FS.removeDirAll root
   Persistence.privateDirectory root
   let query := "needle /path/42"
-  let texts := ["", (String.ofList (List.replicate 40000 'a')) ++ " needle",
+  let texts := ["", (String.ofList (List.replicate 66000 'a')) ++ " needle",
     "opposite", "needle /path/42", "unrelated"]
   let parts := ((texts ++ [query]).flatMap SearchRank.windows).eraseDups
   let base : SearchProvider.Options := {
@@ -4742,8 +4742,8 @@ def testIndexedNumericalWindows : IO Unit := do
     let vector : Lean.Json ← IO.ofExcept (Lean.Json.parse
       (if part.contains "needle" then "[1,0]" else if part.contains "opposite" then "[-1,0]" else "[0,1]"))
     SearchProvider.saveVector base part vector
-  check ((SearchRank.windows texts[1]!).length > 32)
-    "numerical fixture did not cross a window batch boundary"
+  check ((SearchRank.windows texts[1]!).length > 128)
+    "numerical fixture did not cross a scoring exchange boundary"
   for mode in ["semantic", "hybrid", "lexical"] do
     let options := { base with
       mode := mode
@@ -4773,8 +4773,18 @@ def testIndexedNumericalWindows : IO Unit := do
       check (actual.getObjValD "related" == expected.getObjValD "related")
         "streamed numerical windows changed complete semantic/hybrid/lexical nominations"
       let lines := (← IO.FS.readFile (root / (mode ++ "-trace.jsonl"))).splitOn "\n" |>.filter (!·.isEmpty)
-      check (lines.length == 3 && lines[0]? == lines[1]?)
+      let trace ← IO.ofExcept (lines.mapM Lean.Json.parse)
+      let ranks := trace.filter (fun row => (row.getObjVal? "selected").isOk)
+      check (ranks.length == 2 && ranks[0]? == ranks[1]?)
         "streamed numerical windows changed complete ranks, stable ties, or selection"
+      let some statistics := trace.find? (fun row => (row.getObjVal? "scoring_exchanges").isOk) |
+        throw (IO.userError "missing indexed scoring trace")
+      let exchanges ← IO.ofExcept (statistics.getObjValAs? Nat "scoring_exchanges")
+      let windows ← IO.ofExcept (statistics.getObjValAs? Nat "scored_windows")
+      let sizes := texts.map (fun text => (SearchRank.windows text).length)
+      check (if mode == "lexical" then exchanges == 0 && windows == 0 else
+        windows == sizes.sum && 1 < exchanges && exchanges < (sizes.map (fun n => (n + 31) / 32)).sum)
+        "indexed scoring changed window coverage or stopped batching exchanges"
       let choices ← IO.ofExcept (actual.getObjValAs? (List SemanticMatcher.WindowChoice) "evidence")
       for choice in choices do
         let some text := texts[choice.document]? | throw (IO.userError "foreign evidence document")
