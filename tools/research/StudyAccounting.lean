@@ -59,11 +59,16 @@ def HookFailure.summary (failure : HookFailure) : Json :=
   Json.mkObj [("event",toJson failure.event),("status",toJson failure.status),
     ("elapsedMs",toJson failure.elapsedMs)]
 
+structure HookLifecycle where
+  event : String
+  started : Option String := none
+  completed : Option String := none
+
 structure State where
   lastUsage : Option Usage := none
   usageEvents : Nat := 0
   terminal : Option String := none
-  hookIds : Std.HashMap String String := {}
+  hooks : Std.HashMap String HookLifecycle := {}
   hookCount : Nat := 0
   hookFailures : Array HookFailure := #[]
   packets : Array Packet := #[]
@@ -71,6 +76,11 @@ structure State where
   errors : Array Json := #[]
   reroutes : Array Json := #[]
   issues : Array String := #[]
+
+def State.pendingHooks (state : State) : List (String × String) :=
+  (state.hooks.toList.filterMap fun (id,hook) =>
+    if hook.started.isSome && hook.completed.isNone then some (id,hook.event) else none)
+    |>.mergeSort (fun a b => a.1 ≤ b.1)
 
 private def sameScope (scope : Scope) (params : Json) : Bool :=
   (params.getObjValAs? String "threadId").toOption == some scope.threadId &&
@@ -111,17 +121,26 @@ def consume (scope : Scope) (state : State) (record : Json) : Except String Stat
       if state.answer.isSome then throw "multiple final answers in a single-turn trial"
       return {state with answer := some text}
     return state
-  if method != "hook/completed" then return state
+  if method != "hook/started" && method != "hook/completed" then return state
   let run ← params.getObjVal? "run"
   let id ← run.getObjValAs? String "id"
+  let event ← run.getObjValAs? String "eventName"
   let digest := Sha256.hex run.compress.toUTF8
-  if let some previous := state.hookIds[id]? then
+  let lifecycle := state.hooks[id]?.getD {event}
+  unless lifecycle.event == event do throw "hook event changed for the same id"
+  if method == "hook/started" then
+    if let some previous := lifecycle.started then
+      unless previous == digest do throw "conflicting repeated hook start"
+      return state
+    return {state with hooks := state.hooks.insert id {lifecycle with started := some digest}}
+  if let some previous := lifecycle.completed then
     unless previous == digest do throw "conflicting repeated hook result"
     return state
-  let event ← run.getObjValAs? String "eventName"
   let status ← run.getObjValAs? String "status"
   let duration ← run.getObjValAs? Nat "durationMs"
-  let mut state := {state with hookIds := state.hookIds.insert id digest, hookCount := state.hookCount + 1}
+  let mut state := {state with
+    hooks := state.hooks.insert id {lifecycle with completed := some digest}
+    hookCount := state.hookCount + 1}
   if status != "completed" || duration ≥ 30000 then
     let failure : HookFailure := ⟨id,event,status,duration,params⟩
     state := {state with hookFailures := state.hookFailures.push failure}
@@ -134,7 +153,12 @@ def consume (scope : Scope) (state : State) (record : Json) : Except String Stat
 
 def generationFinished (state : State) : Bool :=
   state.terminal == some "completed" && state.lastUsage.isSome && state.issues.isEmpty &&
-  state.answer.isSome && state.errors.isEmpty && state.reroutes.isEmpty && state.hookFailures.isEmpty
+  state.answer.isSome && state.errors.isEmpty && state.reroutes.isEmpty && state.hookFailures.isEmpty &&
+  state.pendingHooks.isEmpty
+
+theorem generationFinished_no_pendingHook (state : State) (finished : generationFinished state = true) :
+    state.pendingHooks.isEmpty = true :=
+  (Bool.and_eq_true_iff.mp finished).2
 
 def report (scope : Scope) (state : State) : Json := Id.run do
   let finalKnown := state.terminal == some "completed" && state.lastUsage.isSome && state.issues.isEmpty
@@ -146,6 +170,8 @@ def report (scope : Scope) (state : State) : Json := Id.run do
     ("usageEvents",toJson state.usageEvents),("finalUsageKnown",toJson finalKnown),
     ("unknownFinalUsage",toJson (!finalKnown)),("terminalStatus",toJson state.terminal),
     ("hookCount",toJson state.hookCount),("hookFailures",toJson (state.hookFailures.map HookFailure.summary)),
+    ("pendingHooks",toJson (state.pendingHooks.map fun (id,event) => Json.mkObj [
+      ("id",toJson id),("event",toJson event)])),
     ("packets",toJson state.packets),("initialBodyMatched",toJson initialMatched),
     ("answerSha256",toJson (state.answer.map (Sha256.hex ·.toUTF8))),
     ("errors",toJson state.errors),("reroutes",toJson state.reroutes),("issues",toJson state.issues),

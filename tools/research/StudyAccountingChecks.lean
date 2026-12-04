@@ -50,6 +50,22 @@ private def tokenEvent (counters : Json) : Json := record "thread/tokenUsage/upd
     overLimit.getObjValD "finalUsageKnown" == toJson true &&
     overLimit.getObjValD "observedInclusiveTokens" == toJson (110 : Nat))
     "a completed terminal update at the limit was admitted or lost counted usage"
+  let notice := fun method id event fields => record method (scopedParams
+    [("run", Json.mkObj ([("id",toJson (id : String)),("eventName",toJson (event : String))] ++ fields))])
+  let started := notice "hook/started" "pending" "preToolUse" []
+  let held ← IO.ofExcept (consume scope answered started)
+  let repeated ← IO.ofExcept (consume scope held started)
+  check (!generationFinished repeated && repeated.pendingHooks == [("pending","preToolUse")] &&
+    repeated.lastUsage.map Usage.inclusive == some 110 && repeated.hookCount == 0 &&
+    (report scope repeated).getObjValD "finalUsageKnown" == toJson true)
+    "an unpaired start was ignored, duplicated, or discarded the known token total"
+  let doneFields := [("status",toJson "completed"),("durationMs",toJson (420 : Nat)),
+    ("entries",toJson (#[] : Array Json))]
+  check (!(consume scope held (notice "hook/completed" "pending" "postToolUse" doneFields)).isOk)
+    "a different callback event settled a start"
+  let settled ← IO.ofExcept (consume scope held (notice "hook/completed" "pending" "preToolUse" doneFields))
+  check (settled.hookCount == 1 && settled.pendingHooks.isEmpty && generationFinished settled)
+    "a matching completion did not settle the hook"
   check (((report scope {finished with issues := #["broken JSON"]}).getObjValAs? Bool "unknownFinalUsage").toOption == some true)
     "malformed trace was given a known final cost"
   let hook := record "hook/completed" (scopedParams [("run",Json.mkObj [

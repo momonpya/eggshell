@@ -1,0 +1,143 @@
+{
+  "source": "First-lap LLVM answering exchanges retained from the earlier verified-answer trial.",
+  "rules": {
+    "lifecycle": "Pair hook/started and hook/completed in the selected thread and turn by callback ID and event.",
+    "rejection": "An observed start lacking a completion prevents protocol admission.",
+    "usage": "Known cumulative input plus output is retained independently of hook admission."
+  },
+  "runtimeTrialsStarted": 0,
+  "replay": [
+    {
+      "topic": 1,
+      "arm": "candidate",
+      "exchangeSha256": "85831a81ccedd04e26cd49704083cf1986b98cd14ebbd649b3ed6138c8abb6da",
+      "usage": {
+        "cachedInputTokens": 1413376,
+        "inputTokens": 1567599,
+        "outputTokens": 16868,
+        "reasoningOutputTokens": 12122,
+        "totalTokens": 1584467
+      },
+      "terminalStatus": "completed",
+      "finalUsageKnown": true,
+      "protocolPassed": true,
+      "hookCount": 49,
+      "hookFailures": [],
+      "pendingByEvent": []
+    },
+    {
+      "topic": 1,
+      "arm": "developmentReference",
+      "exchangeSha256": "ea0cb5e37f31af572b5288f4b01af4ac914dafb4e889526a10fd86291bdcc4db",
+      "usage": {
+        "cachedInputTokens": 708096,
+        "inputTokens": 846284,
+        "outputTokens": 10197,
+        "reasoningOutputTokens": 6292,
+        "totalTokens": 856481
+      },
+      "terminalStatus": "completed",
+      "finalUsageKnown": true,
+      "protocolPassed": true,
+      "hookCount": 93,
+      "hookFailures": [],
+      "pendingByEvent": []
+    },
+    {
+      "topic": 2,
+      "arm": "candidate",
+      "exchangeSha256": "34c1c6239115bfee7bf1e52a9a5c3eeb27a9050316c42fccfc3b3bde7ce70e2f",
+      "usage": {
+        "cachedInputTokens": 740992,
+        "inputTokens": 844450,
+        "outputTokens": 10729,
+        "reasoningOutputTokens": 6793,
+        "totalTokens": 855179
+      },
+      "terminalStatus": "completed",
+      "finalUsageKnown": true,
+      "protocolPassed": true,
+      "hookCount": 45,
+      "hookFailures": [],
+      "pendingByEvent": []
+    },
+    {
+      "topic": 2,
+      "arm": "developmentReference",
+      "exchangeSha256": "70f981ea1c2e3d2d08a20ce2af760909a83268c61d19054b70f291fe647ffa9c",
+      "usage": {
+        "cachedInputTokens": 1926272,
+        "inputTokens": 2098708,
+        "outputTokens": 17041,
+        "reasoningOutputTokens": 9520,
+        "totalTokens": 2115749
+      },
+      "terminalStatus": "completed",
+      "finalUsageKnown": true,
+      "protocolPassed": true,
+      "hookCount": 83,
+      "hookFailures": [],
+      "pendingByEvent": []
+    },
+    {
+      "topic": 3,
+      "arm": "candidate",
+      "exchangeSha256": "8bfd5eb995b5c7f20a1676640f4562369ccc20460845fcb6feaeab563c974db9",
+      "usage": {
+        "cachedInputTokens": 1641216,
+        "inputTokens": 1774975,
+        "outputTokens": 15167,
+        "reasoningOutputTokens": 9255,
+        "totalTokens": 1790142
+      },
+      "terminalStatus": "completed",
+      "finalUsageKnown": true,
+      "protocolPassed": false,
+      "hookCount": 68,
+      "hookFailures": [
+        {
+          "elapsedMs": 424,
+          "event": "preToolUse",
+          "status": "blocked"
+        }
+      ],
+      "pendingByEvent": [
+        {
+          "event": "preToolUse",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "topic": 3,
+      "arm": "developmentReference",
+      "exchangeSha256": "ef7b23e02ae755413a2abaa0819e6b48033899515e005c2466f5a9a45018cfc2",
+      "usage": {
+        "cachedInputTokens": 687744,
+        "inputTokens": 810919,
+        "outputTokens": 12049,
+        "reasoningOutputTokens": 6990,
+        "totalTokens": 822968
+      },
+      "terminalStatus": "completed",
+      "finalUsageKnown": true,
+      "protocolPassed": true,
+      "hookCount": 53,
+      "hookFailures": [],
+      "pendingByEvent": []
+    }
+  ],
+  "spanCandidateProbe": {
+    "sourceRevision": 145,
+    "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+    "plannedComparison": "Native first and continued prompts before any answer-model admission.",
+    "preflight": "Stopped during warm because filesystem free space crossed the 2 GiB floor.",
+    "guard": {
+      "peakKiB": 128368,
+      "maxPressure": 1,
+      "reason": "disk headroom",
+      "code": null,
+      "signal": "SIGTERM"
+    }
+  }
+}
