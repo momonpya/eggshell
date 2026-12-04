@@ -1,6 +1,8 @@
 import Eggshell.ObservedFileRuns
+import Eggshell.CanonicalSourceBlocks
 import tools.ClosedCoverage
 import tools.VerifiedWinnerCoverage
+import tools.research.RequiredDelivery
 
 namespace Eggshell.Research.ObservedSelectionScores
 open Lean Synapses
@@ -74,6 +76,114 @@ def retainedFootprints (trace : Json) : Except String (Array Range × Array Rang
   unless retained ≤ selected.length do throw "retained recipe count exceeds selection"
   let used := hashDistinct (ClosedCoverage.expand original recipes (selected.take retained))
   return (← input.ranges (List.range original.offers.size),← input.ranges (used.map Fin.val))
+
+private abbrev SourceBlock := Nat × Nat
+
+/-- A recorded cue is assigned to a block only if every offer that earns
+that cue has original rows in exactly one common physical source block. -/
+private def Input.cueBlocks (input : Input) : Array (Option SourceBlock) := Id.run do
+  let count := input.weights.size / 2
+  let mut possible : Array (Option (List SourceBlock)) := Array.replicate count none
+  for ((_,cues),coordinate) in input.offers.zip input.coordinates do
+    let blocks := hashDistinct (coordinate.rows.toList.map fun (file,line) =>
+      (file,CanonicalSource.Blocks.page line))
+    for cue in hashDistinct (cues.map (· / 2)) do
+      possible := possible.modify cue fun previous =>
+        some ((previous.getD blocks).filter blocks.contains)
+  return possible.map fun candidates =>
+    match candidates with
+    | some [block] => some block
+    | _ => none
+
+private def Input.balancedWeights (input : Input) (blocks : Array (Option SourceBlock)) : Array Nat := Id.run do
+  let mut mass : Std.HashMap SourceBlock (Nat × Nat) := {}
+  for (block,index) in blocks.zipIdx do
+    let some block := block | continue
+    let amount := (input.weights[2*index]?.getD 0) + (input.weights[2*index+1]?.getD 0)
+    let (total,peak) := mass.getD block (0,0)
+    mass := mass.insert block (total+amount,max peak amount)
+  return input.weights.mapIdx fun index value =>
+    match (blocks[index/2]?.join).bind (mass[·]?) with
+    | some (total,peak) => if total > 0 then value*peak/total else value
+    | none => value
+
+theorem blockShare_conservative (value peak total : Nat) (bound : peak ≤ total) :
+    value*peak/total ≤ value := by
+  cases total with
+  | zero => simp
+  | succ total =>
+    apply Nat.div_le_of_le_mul
+    simpa [Nat.mul_comm] using Nat.mul_le_mul_left value bound
+
+/-- Replay an isolated score change on the identical recorded offers and
+requirements. The experiment changes only weights; the complete closure
+and final wire audits still belong to the existing renderer. -/
+def blockBalancedPlan (trace : Json) : Except String (Array Range × Json) := do
+  let input ← fromJson? (α := Input) trace
+  unless input.weights.size%2 == 0 && input.offers.size == input.coordinates.size do
+    throw "source block replay lacks corresponding offer coordinates"
+  let blocks := input.cueBlocks
+  let weights := input.balancedWeights blocks
+  let changed := {input with weights}
+  let original ← changed.problem
+  let recipes ← changed.closedRecipes original
+  let problem := ClosedCoverage.compile original recipes
+  let some chosen := SharedCoverage.Deferred.VerifiedWinner.choose? problem |
+    throw "block weighted problem has no budget"
+  let units := hashDistinct (ClosedCoverage.expand original recipes chosen.selected)
+  let assigned := blocks.filterMap id
+  let rows ← input.ranges (units.map Fin.val)
+  return (rows,Json.mkObj [("eligibleCues",toJson blocks.size),("assignedCues",toJson assigned.size),
+    ("blocks",toJson (Std.HashSet.ofArray assigned).size),("offers",toJson problem.offers.size),
+    ("retainedOffers",toJson chosen.selected.length),("plannedCost",toJson (SharedCoverage.cost problem chosen.selected)),
+    ("fixed",toJson problem.fixed),("limit",toJson problem.limit)])
+
+private def completeUnit (unit : RequiredDelivery.EvidenceUnit) (ranges : Array Range) : Bool :=
+  unit.alternatives.any (covered · ranges)
+
+/-- Find a feasible plan with the frozen answers as an audit witness. Each
+offer retains all original members and is charged by the unchanged model.
+This supplies an existence witness, rather than advice to the live selector. -/
+def frozenFitWitness (trace : Json) (targets : RequiredDelivery.Frozen) : Except String (Array Range × Json) := do
+  let input ← fromJson? (α := Input) trace
+  let prior ← input.problem
+  let recipes ← input.closedRecipes prior
+  let problem := ClosedCoverage.compile prior recipes
+  let alternatives ← (List.finRange problem.offers.size).toArray.mapM fun index =>
+    input.ranges ((ClosedCoverage.recipeAt prior recipes index).parts.map Fin.val)
+  let some empty := SharedCoverage.empty? problem | throw "recorded fixed cost exceeds the ceiling"
+  let mut current := empty
+  let mut currentRanges := #[]
+  for unit in targets.units do
+    if completeUnit unit currentRanges then continue
+    let state := SharedCoverage.evaluation current
+    let mut best : Option (Fin problem.offers.size × Nat) := none
+    for index in List.finRange problem.offers.size do
+      if current.selected.contains index || !completeUnit unit (currentRanges ++ alternatives[index.val]!) then
+        continue
+      let (chars,bytes) := state.afterCost index
+      if chars > problem.limit.1 || bytes > problem.limit.2 then continue
+      let charge := max (chars*problem.limit.2) (bytes*problem.limit.1)
+      if best.all (fun previous => charge < previous.2) then best := some (index,charge)
+    if let some (index,_) := best then
+      let some next := SharedCoverage.extend? current index | throw "audit witness failed its exact budget"
+      current := next
+      currentRanges := currentRanges ++ alternatives[index.val]!
+  let required := current
+  let requiredRanges := currentRanges
+  let recorded ← indices problem.offers.size (input.selected.take (input.retainedRecipes.getD input.selected.length))
+  for index in recorded do
+    if let some next := SharedCoverage.extend? current index then
+      current := next
+      currentRanges := currentRanges ++ alternatives[index.val]!
+  let both := current.selected.countP recorded.contains
+  return (requiredRanges,Json.mkObj [("usesFrozenAnswers",toJson true),
+    ("plannedWitness",toJson (RequiredDelivery.assess targets requiredRanges)),
+    ("witnessCost",toJson (SharedCoverage.cost problem required.selected)),("witnessOffers",toJson required.selected.length),
+    ("filledWitness",toJson (RequiredDelivery.assess targets currentRanges)),
+    ("filledCost",toJson (SharedCoverage.cost problem current.selected)),
+    ("keptFromBaseline",toJson both),("baselineOffers",toJson recorded.length),
+    ("limit",toJson problem.limit)])
 
 private def Input.toKeys (input : Input) (witness : Array ObservedFileRuns.Row) :
     Except String (Array (Std.HashSet Key)) := do

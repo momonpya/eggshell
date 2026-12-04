@@ -1,6 +1,8 @@
 import tools.research.OriginalEvidence
 import tools.research.ObservedSelectionScores
 import tools.SourceWindow
+import Eggshell.CanonicalSourceCache
+import Eggshell.CanonicalSourceDelivery
 
 open Lean System Eggshell Eggshell.Synapses Eggshell.Research
 
@@ -34,7 +36,8 @@ private def focusedRanges (docs : Array Extraction.Document) (hints : List (Stri
   return ranges
 
 private def evidenceStages (frozen : RequiredDelivery.Frozen) (docs : Array Extraction.Document)
-    (bindings : Array Read) (window sourceSelection : Json) : Except String Json := do
+    (bindings : Array Read) (window sourceSelection : Json) (blockReplay : Bool) :
+    Except String (Json × Option (Array Range)) := do
   let stages := ["initial","numericalFocus","refinedFocus","renderer"]
   let projected ← stages.mapM fun stage => do
     let hints ← window.getObjValAs? (List (String × List Nat)) stage
@@ -51,13 +54,35 @@ private def evidenceStages (frozen : RequiredDelivery.Frozen) (docs : Array Extr
     let known := Std.HashSet.ofList owners
     RequiredDelivery.assess frozen ((bindings.filter (known.contains ∘ (·.binding.owner))).map (·.source))
   let scoredFit := sourceSelection.getObjValD "scoredFit"
-  let fitted ← if scoredFit == Json.null then pure [] else do
+  let (fitted,witness) ← if scoredFit == Json.null then pure ([],none) else do
     let (offers,retained) ← ObservedSelectionScores.retainedFootprints scoredFit
-    pure [("fitOffers",toJson (RequiredDelivery.assess frozen offers)),
+    let base := [("fitOffers",toJson (RequiredDelivery.assess frozen offers)),
       ("retainedPlan",toJson (RequiredDelivery.assess frozen retained))]
-  return Json.mkObj ([("nominatedOwnerOriginals",toJson (membership nominate)),
+    if blockReplay then do
+      let (reweighted,stats) ← ObservedSelectionScores.blockBalancedPlan scoredFit
+      let (ranges,fitting) ← ObservedSelectionScores.frozenFitWitness scoredFit frozen
+      pure (base ++ [("blockBalancedPlan",toJson (RequiredDelivery.assess frozen reweighted)),
+        ("blockBalancedStats",stats),("frozenFitWitness",fitting)],some ranges)
+    else pure (base,none)
+  return (Json.mkObj ([("nominatedOwnerOriginals",toJson (membership nominate)),
     ("familyOwnerOriginals",toJson (membership (families.map Prod.fst))),
-    ("filesByDistinctNativeWork",toJson fileVotes)] ++ projected ++ fitted)
+    ("filesByDistinctNativeWork",toJson fileVotes)] ++ projected ++ fitted),witness)
+
+/-- Render only the known file-row parts of the audit witness. Read the
+original index at the frozen root and independently check the printed bytes.
+The answer key and the body never enter a hook or an answering session. -/
+private def witnessPayload (source : DB.PageMap.Snapshot) (workspace : FilePath)
+    (frozen : RequiredDelivery.Frozen) (docs : Array Extraction.Document) (reads : Array Read)
+    (bindings : Array Json) (ranges : Array Range) : IO Json := do
+  let some cache ← CanonicalSource.Cache.pinShared? source | return .null
+  let registry ← cache.registryFor ranges
+  let rows ← IO.ofExcept (CanonicalSource.Delivery.merge registry.store)
+  let part : CanonicalSource.Delivery.Part := {rows}
+  let body := part.render
+  let seen := OriginalEvidence.groundedRanges body docs reads
+  let additional ← OriginalEvidence.displayedOriginals workspace source.head.identity docs frozen bindings body
+  return Json.mkObj [("rows",toJson rows.size),("bytes",toJson body.utf8ByteSize),("characters",toJson body.length),
+    ("sha256",toJson (Sha256.hex body.toUTF8)),("coverage",toJson (RequiredDelivery.assess frozen (seen ++ additional.ranges)))]
 
 def main (args : List String) : IO Unit := do
   let (database,workspace,report,cell,growing) ← match args with
@@ -117,11 +142,16 @@ def main (args : List String) : IO Unit := do
   let displayed ← OriginalEvidence.displayedOriginals (.mk workspace) source.head.identity documents frozen bindings body
   let strict := RequiredDelivery.assess frozen shown
   let verified := RequiredDelivery.assess frozen (shown ++ displayed.ranges)
-  let traced ← if growing.isNone && sourceSelection != Json.null then
-    IO.ofExcept (evidenceStages frozen documents bound windowEvidence sourceSelection)
-    else pure Json.null
+  let (traced,witness) ← if growing.isNone && sourceSelection != Json.null then
+    IO.ofExcept (evidenceStages frozen documents bound windowEvidence sourceSelection
+      ((← IO.getEnv "EGGSHELL_STUDY_BALANCE_SOURCE_BLOCKS") == some "1"))
+    else pure (Json.null,none)
+  let payload ← match witness with
+    | none => pure Json.null
+    | some ranges => witnessPayload source (.mk workspace) frozen documents (reads ++ bound) bindings ranges
   IO.println (Json.mkObj [("topic",result.getObjValD "topic"),("bodySha256",result.getObjValD "bodySha256"),
     ("sourceRoot",result.getObjValD "sourceRoot"),("strict",toJson strict),("withDisplayedOriginals",toJson verified),
     ("offeredUnion",offered),
     ("stages",traced),
+    ("frozenWitnessPayload",payload),
     ("bindings",toJson displayed.bindings)]).compress

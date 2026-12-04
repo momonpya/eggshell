@@ -1,0 +1,478 @@
+{
+  "method": "Replay captured actual hook offers without changing candidates or either wire ceiling. For cues whose original offers identify exactly one canonical file page, scale the total weight in that page to the maximum cue mass. Ambiguous positions keep their original weights.",
+  "finding": "Source-page weighting reduced retained-plan evidence from 2/4, 6/6, 0/6 to 0/4, 0/6, 0/6. It was rejected before hook integration. In the independent audit that may consult the frozen labels, all four topic 1 originals fit in a verified 5404-byte shared-source frame made from four actual offers. The unchanged charged budget also permits retaining 109 of 114 original selected offers together with all four audit originals. Topic 3 has a separate direct original route outside this fit trace.",
+  "revision": 131,
+  "sourceHeadAndPagesUnchanged": true,
+  "frozenManifestSha256": "6ad222dd4ce17de129bd35b96798d45f17938ec8c4844ef5b219e1f04602ec06",
+  "buildGuard": {
+    "peakKiB": 2161216,
+    "maxPressure": 1,
+    "reason": "",
+    "code": 0,
+    "signal": null
+  },
+  "checkedSynapsePrefixTopic1": {
+    "complete": false,
+    "checkedOffers": 1271,
+    "fileOverlap": [
+      {
+        "names": [
+          "toolchain-cache-key"
+        ],
+        "overlaps": 11
+      },
+      {
+        "names": [
+          "tracked-input-language"
+        ],
+        "overlaps": 0
+      },
+      {
+        "names": [
+          "complete-hlsl-branch-scope"
+        ],
+        "overlaps": 5
+      },
+      {
+        "names": [
+          "trailing-language-warning"
+        ],
+        "overlaps": 0
+      }
+    ]
+  },
+  "comparisons": [
+    {
+      "topic": 1,
+      "sourceRoot": "97dc4671c83f315aa0f14a58873340af9408dbdff3d6054295e6e0b8a8e53dac",
+      "baselineBodySha256": "98836f537e98c2814a6f18ab6303bb0dcae3540bd33ae173ca3196df516a704a",
+      "baselineActual": {
+        "delivered": 2,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "trailing-language-warning"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "baselineRetainedPlan": {
+        "delivered": 2,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "trailing-language-warning"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "blockWeightedPlan": {
+        "delivered": 0,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "tracked-input-language"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "trailing-language-warning"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "weights": {
+        "assignedCues": 7973,
+        "blocks": 143,
+        "eligibleCues": 11332,
+        "fixed": [
+          52360,
+          52360
+        ],
+        "limit": [
+          120000,
+          128000
+        ],
+        "offers": 2979,
+        "plannedCost": [
+          119901,
+          119901
+        ],
+        "retainedOffers": 40
+      },
+      "frozenWitnessPlan": {
+        "baselineOffers": 114,
+        "filledCost": [
+          119875,
+          119875
+        ],
+        "filledWitness": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [
+            "input-language-predicate"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "keptFromBaseline": 109,
+        "limit": [
+          120000,
+          128000
+        ],
+        "plannedWitness": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [
+            "input-language-predicate"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "usesFrozenAnswers": true,
+        "witnessCost": [
+          55906,
+          55906
+        ],
+        "witnessOffers": 4
+      },
+      "frozenWitnessSharedSourcePayload": {
+        "bytes": 5404,
+        "characters": 5404,
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [
+            "input-language-predicate"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "rows": 63,
+        "sha256": "17051cd1692c711d86811986d5f1fe65d4585f169bdfa248159b7166bba3fd81"
+      }
+    },
+    {
+      "topic": 2,
+      "sourceRoot": "97dc4671c83f315aa0f14a58873340af9408dbdff3d6054295e6e0b8a8e53dac",
+      "baselineBodySha256": "e498f2a91942246681147f332606b9f490694f1135878546b86d537a7090031b",
+      "baselineActual": {
+        "delivered": 6,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "dumpmachine-reports-toolchain-triple"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "baselineRetainedPlan": {
+        "delivered": 6,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "dumpmachine-reports-toolchain-triple"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "blockWeightedPlan": {
+        "delivered": 0,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "dumpmachine-reports-toolchain-triple"
+        ],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "tracked-input-language"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "mode-before-parse-and-config"
+          ],
+          [
+            "clang-cl-pass-through-reparse"
+          ],
+          [
+            "default-toolchain-selection"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "weights": {
+        "assignedCues": 7798,
+        "blocks": 143,
+        "eligibleCues": 11016,
+        "fixed": [
+          52319,
+          52319
+        ],
+        "limit": [
+          120000,
+          128000
+        ],
+        "offers": 2848,
+        "plannedCost": [
+          119934,
+          119934
+        ],
+        "retainedOffers": 38
+      },
+      "frozenWitnessPlan": {
+        "baselineOffers": 105,
+        "filledCost": [
+          119907,
+          119907
+        ],
+        "filledWitness": {
+          "delivered": 6,
+          "eligible": 6,
+          "initiallyUnavailable": [
+            "dumpmachine-reports-toolchain-triple"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "keptFromBaseline": 102,
+        "limit": [
+          120000,
+          128000
+        ],
+        "plannedWitness": {
+          "delivered": 6,
+          "eligible": 6,
+          "initiallyUnavailable": [
+            "dumpmachine-reports-toolchain-triple"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "usesFrozenAnswers": true,
+        "witnessCost": [
+          58182,
+          58182
+        ],
+        "witnessOffers": 6
+      },
+      "frozenWitnessSharedSourcePayload": {
+        "bytes": 8299,
+        "characters": 8299,
+        "coverage": {
+          "delivered": 6,
+          "eligible": 6,
+          "initiallyUnavailable": [
+            "dumpmachine-reports-toolchain-triple"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "rows": 102,
+        "sha256": "1651e3e6423b40b4b289b0b78671a1af171f811174dffa963efbd5bd559c0720"
+      }
+    },
+    {
+      "topic": 3,
+      "sourceRoot": "97dc4671c83f315aa0f14a58873340af9408dbdff3d6054295e6e0b8a8e53dac",
+      "baselineBodySha256": "7a0c0971be488fe336319d763fc5784445f70e0b2baf19aed9bd3d60afb5c34b",
+      "baselineActual": {
+        "delivered": 6,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "baselineRetainedPlan": {
+        "delivered": 0,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action"
+        ],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "default-toolchain-selection"
+          ],
+          [
+            "syntax-only-compile-cutoff"
+          ],
+          [
+            "trailing-language-warning"
+          ],
+          [
+            "frontend-job-construction"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "blockWeightedPlan": {
+        "delivered": 0,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action"
+        ],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "default-toolchain-selection"
+          ],
+          [
+            "syntax-only-compile-cutoff"
+          ],
+          [
+            "trailing-language-warning"
+          ],
+          [
+            "frontend-job-construction"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "weights": {
+        "assignedCues": 7629,
+        "blocks": 141,
+        "eligibleCues": 10923,
+        "fixed": [
+          52947,
+          52949
+        ],
+        "limit": [
+          56902,
+          64902
+        ],
+        "offers": 2890,
+        "plannedCost": [
+          56835,
+          56837
+        ],
+        "retainedOffers": 4
+      },
+      "frozenWitnessPlan": {
+        "baselineOffers": 5,
+        "filledCost": [
+          56887,
+          56889
+        ],
+        "filledWitness": {
+          "delivered": 4,
+          "eligible": 6,
+          "initiallyUnavailable": [
+            "syntax-only-no-output-action"
+          ],
+          "missing": [
+            [
+              "syntax-only-compile-cutoff"
+            ],
+            [
+              "frontend-job-construction"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "keptFromBaseline": 0,
+        "limit": [
+          56902,
+          64902
+        ],
+        "plannedWitness": {
+          "delivered": 4,
+          "eligible": 6,
+          "initiallyUnavailable": [
+            "syntax-only-no-output-action"
+          ],
+          "missing": [
+            [
+              "syntax-only-compile-cutoff"
+            ],
+            [
+              "frontend-job-construction"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "usesFrozenAnswers": true,
+        "witnessCost": [
+          56887,
+          56889
+        ],
+        "witnessOffers": 4
+      },
+      "frozenWitnessSharedSourcePayload": {
+        "bytes": 6374,
+        "characters": 6374,
+        "coverage": {
+          "delivered": 4,
+          "eligible": 6,
+          "initiallyUnavailable": [
+            "syntax-only-no-output-action"
+          ],
+          "missing": [
+            [
+              "syntax-only-compile-cutoff"
+            ],
+            [
+              "frontend-job-construction"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "rows": 61,
+        "sha256": "df99fed1b2a66ff7a471f4da6969662c7a8a3814bd1691cd8bd3458bf92bf618"
+      }
+    }
+  ],
+  "newHookInvocations": 0,
+  "answerModelCalls": 0,
+  "adopted": false
+}
