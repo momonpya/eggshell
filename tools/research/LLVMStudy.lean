@@ -1,6 +1,7 @@
 import Eggshell.Install
 import tools.research.StudyTransport
 import tools.research.StudyAccounting
+import tools.research.StudyControlEvidence
 import tools.research.ArtifactHash
 
 open Lean System Eggshell Eggshell.Research
@@ -87,6 +88,16 @@ private structure Followup where
   bodySha256 : String
   deriving FromJson, ToJson
 
+private def answerReport (root : FilePath) (scope : StudyAccounting.Scope) (state : StudyAccounting.State)
+    (cell : Followup) (observedPromptHook : Bool) : IO Json := do
+  if cell.fresh then return StudyAccounting.acquisitionReport scope state .fresh observedPromptHook
+  let runtime := root / "prefix/libexec/eggshell"
+  let sameRuntime ← try pure ((← ArtifactHash.hex runtime) == cell.runtimeSha256) catch _ => pure false
+  unless sameRuntime do
+    return (StudyAccounting.report scope state).setObjVal! "protocolPassed" (toJson false)
+      |>.setObjVal! "nativeRuntimeMatched" (toJson false)
+  StudyControlEvidence.report scope state runtime (root / "private")
+
 private def admit (root source : FilePath) (generate : Bool) (follow : Option Followup := none) : IO Unit := do
   let setup ← settings root source (follow.map (·.output) |>.getD (if generate then "seed-run" else "admission"))
   let prompt ← IO.FS.readFile (root / "questions" / s!"{follow.map (·.topic) |>.getD 0}.txt")
@@ -154,10 +165,9 @@ private def admit (root source : FilePath) (generate : Bool) (follow : Option Fo
       finally
         let state ← StudyAccounting.replay scope (.mk setup.output / "exchange.jsonl")
         let observed ← observed.get
-        let summary := match follow with
-          | some cell => if cell.fresh then StudyAccounting.acquisitionReport scope state .fresh observed
-              else StudyAccounting.report scope state
-          | none => StudyAccounting.acquisitionReport scope state .seed observed
+        let summary ← match follow with
+          | some cell => answerReport root scope state cell observed
+          | none => pure (StudyAccounting.acquisitionReport scope state .seed observed)
         IO.FS.writeFile (.mk setup.output / "usage.json") summary.compress
         if let some answer := state.answer then IO.FS.writeFile (.mk setup.output / "answer.txt") answer
         if follow.isSome then StudyAccounting.savePackets scope (.mk setup.output / "exchange.jsonl") (.mk setup.output)
@@ -171,8 +181,11 @@ private def admit (root source : FilePath) (generate : Bool) (follow : Option Fo
     discard <| StudyTransport.request client (.run .unsubscribe) (Json.mkObj [("threadId",toJson threadId)])
 
 def main (args : List String) : IO Unit := do
+  if let "inspect-native-control" :: arguments := args then
+    return ← StudyControlEvidence.cliMain arguments
   if let ["replay-usage",run] := args then
-    let directory := FilePath.mk run
+    let directory ← IO.FS.realPath (.mk run)
+    let some root := directory.parent | throw (IO.userError "answer needs its isolated trial directory")
     let cell ← IO.ofExcept (Json.parse (← IO.FS.readFile (directory / "cell.json")) >>= fromJson? (α := Followup))
     let exchange := directory / "exchange.jsonl"
     let #[(thread,turn)] ← StudyAccounting.discover exchange | throw (IO.userError "ambiguous generating turn")
@@ -180,8 +193,7 @@ def main (args : List String) : IO Unit := do
     check ((metadata.getObjValD "thread").getObjValD "id" == toJson thread) "different captured thread"
     let scope : StudyAccounting.Scope := ⟨thread,turn,cell.bodySha256⟩
     let state ← StudyAccounting.replay scope exchange
-    let report := if cell.fresh then StudyAccounting.acquisitionReport scope state .fresh
-      (state.packets.any (·.event == "userPromptSubmit")) else StudyAccounting.report scope state
+    let report ← answerReport root scope state cell (state.packets.any (·.event == "userPromptSubmit"))
     return ← IO.println report.compress
   if let ["answer",trial,llvmSource,cellPath] := args then
     let cell ← IO.ofExcept (Json.parse (← IO.FS.readFile (.mk cellPath)) >>= fromJson? (α := Followup))

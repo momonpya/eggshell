@@ -95,7 +95,8 @@ lean_exe project_read_trial where
 
 lean_lib StudyModules where
   roots := #[`tools.research.ArtifactHash, `tools.research.ResourceGuard, `tools.research.StudyEnvironment,
-    `tools.research.StudyTransport, `tools.research.StudyAccounting, `tools.research.FederationOrderReference,
+    `tools.research.StudyTransport, `tools.research.StudyAccounting, `tools.research.StudyControlEvidence,
+    `tools.research.FederationOrderReference,
     `tools.research.StudyHistory, `tools.research.StudyRuntime]
 
 lean_exe llvm_study where

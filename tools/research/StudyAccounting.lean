@@ -48,13 +48,24 @@ structure Packet where
   status : String
   deriving ToJson
 
+structure HookFailure where
+  id : String
+  event : String
+  status : String
+  elapsedMs : Nat
+  callback : Json
+
+def HookFailure.summary (failure : HookFailure) : Json :=
+  Json.mkObj [("event",toJson failure.event),("status",toJson failure.status),
+    ("elapsedMs",toJson failure.elapsedMs)]
+
 structure State where
   lastUsage : Option Usage := none
   usageEvents : Nat := 0
   terminal : Option String := none
   hookIds : Std.HashMap String String := {}
   hookCount : Nat := 0
-  hookFailures : Array Json := #[]
+  hookFailures : Array HookFailure := #[]
   packets : Array Packet := #[]
   answer : Option String := none
   errors : Array Json := #[]
@@ -112,7 +123,7 @@ def consume (scope : Scope) (state : State) (record : Json) : Except String Stat
   let duration ← run.getObjValAs? Nat "durationMs"
   let mut state := {state with hookIds := state.hookIds.insert id digest, hookCount := state.hookCount + 1}
   if status != "completed" || duration ≥ 30000 then
-    let failure := Json.mkObj [("event",toJson event),("status",toJson status),("elapsedMs",toJson duration)]
+    let failure : HookFailure := ⟨id,event,status,duration,params⟩
     state := {state with hookFailures := state.hookFailures.push failure}
   for entry in ← run.getObjValAs? (Array Json) "entries" do
     if (entry.getObjValAs? String "kind").toOption != some "context" then continue
@@ -134,7 +145,7 @@ def report (scope : Scope) (state : State) : Json := Id.run do
     ("observedInclusiveTokens",toJson (state.lastUsage.map Usage.inclusive)),
     ("usageEvents",toJson state.usageEvents),("finalUsageKnown",toJson finalKnown),
     ("unknownFinalUsage",toJson (!finalKnown)),("terminalStatus",toJson state.terminal),
-    ("hookCount",toJson state.hookCount),("hookFailures",toJson state.hookFailures),
+    ("hookCount",toJson state.hookCount),("hookFailures",toJson (state.hookFailures.map HookFailure.summary)),
     ("packets",toJson state.packets),("initialBodyMatched",toJson initialMatched),
     ("answerSha256",toJson (state.answer.map (Sha256.hex ·.toUTF8))),
     ("errors",toJson state.errors),("reroutes",toJson state.reroutes),("issues",toJson state.issues),

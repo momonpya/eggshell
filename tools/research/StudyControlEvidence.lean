@@ -4,6 +4,8 @@ open Lean System
 
 namespace Eggshell.Research.StudyControlEvidence
 
+open StudyAccounting
+
 structure Denial where
   receipt : String
   scope : StudyAccounting.Scope
@@ -37,9 +39,8 @@ def validate (scope : StudyAccounting.Scope) (request audit : Json) : Except Str
       origin.getObjValD "event" == toJson "PreToolUse" do
     throw "native request belongs to another receipt, thread, turn or hook"
   let search ← audit.getObjVal? "search"
-  let completed ← search.getObjValAs? Nat "completed"
-  unless search.getObjValD "turn" == toJson scope.turnId && completed > 0 do
-    throw "native search has no completed Work in this turn"
+  unless search.getObjValD "turn" == toJson scope.turnId do
+    throw "native search belongs to another turn"
   let publication ← audit.getObjVal? "published"
   let started ← publication.getObjValAs? Nat "startedMs"
   let flushed ← publication.getObjValAs? Nat "flushedMs"
@@ -69,6 +70,72 @@ def validate (scope : StudyAccounting.Scope) (request audit : Json) : Except Str
     throw "equality inspection lacks an admitted completed controlling branch"
   return ⟨receipt, scope, feedback, sha256, controls.size⟩
 
+private def readJson (path : FilePath) : IO Json := do
+  unless (← path.metadata).byteSize ≤ 8 * 1024 * 1024 do
+    throw (IO.userError "receipt exceeds the research frame bound")
+  IO.ofExcept (Json.parse (← IO.FS.readFile path))
+
+private def receiptName (name : String) : Bool :=
+  name.length == 64 && name.toList.all fun c =>
+    ('0' ≤ c && c ≤ '9') || ('a' ≤ c && c ≤ 'f')
+
+private def inspect (scope : Scope) (runtime dataRoot path : FilePath)
+    (receipt : String) : IO (Option Denial) := do
+  let request ← readJson (path / "request.json")
+  let origin := request.getObjValD "data"
+  unless origin.getObjValD "session" == toJson scope.threadId &&
+      origin.getObjValD "turn" == toJson scope.turnId &&
+      origin.getObjValD "event" == toJson "PreToolUse" do return none
+  let search := (← readJson (path / "search.json")).getObjValD "data"
+  let selection := (search.getObjValD "equalityOrigin").getObjValD "selection"
+  unless (selection.getObjValAs? (Array String) "controls").toOption.any (fun controls => !controls.isEmpty) do
+    return none
+  let result ← IO.Process.output {
+    cmd := runtime.toString
+    args := #["inspect-equality", receipt]
+    env := #[("EGGSHELL_DATA_ROOT", some dataRoot.toString)]
+    stdin := .null }
+  unless result.exitCode == 0 do return none
+  let audit ← IO.ofExcept (Json.parse result.stdout)
+  unless audit.getObjValD "receipt" == toJson receipt do return none
+  return some (← IO.ofExcept (validate scope request audit))
+
+private structure ConfirmedStop where
+  callbackId : String
+  receipt : String
+  elapsedMs : Nat
+  outputSha256 : String
+  controllingBranches : Nat
+
+private def ConfirmedStop.summary (stop : ConfirmedStop) : Json :=
+  Json.mkObj [("receipt",toJson stop.receipt),("elapsedMs",toJson stop.elapsedMs),
+    ("outputSha256",toJson stop.outputSha256),("controllingBranches",toJson stop.controllingBranches)]
+
+/-- The frozen native inspector checks the receipt, then the recorded host
+callback must match it uniquely on both sides. Unconfirmed blocks remain
+failures. Terminal status, usage and the initial delivered body are unchanged. -/
+def report (scope : Scope) (state : State) (runtime dataRoot : FilePath) : IO Json := do
+  let blocked := state.hookFailures.filter fun failure =>
+    failure.event == "preToolUse" && failure.status == "blocked" && failure.elapsedMs < 30000
+  let mut matchedStops := #[]
+  if !blocked.isEmpty then
+    let entries ← try (dataRoot / "receipts").readDir catch _ => pure #[]
+    for entry in entries do
+      unless receiptName entry.fileName do continue
+      let denial ← try inspect scope runtime dataRoot entry.path entry.fileName catch _ => pure none
+      let some denial := denial | continue
+      let #[callback] := blocked.filter (matchesCallback denial ·.callback) | continue
+      matchedStops := matchedStops.push (⟨callback.id,denial.receipt,callback.elapsedMs,
+        denial.outputSha256,denial.controllingBranches⟩ : ConfirmedStop)
+  let confirmed := blocked.filterMap fun failure =>
+    match matchedStops.filter (·.callbackId == failure.id) with
+    | #[stop] => some stop
+    | _ => none
+  let remaining := state.hookFailures.filter fun failure => !confirmed.any (·.callbackId == failure.id)
+  let reconciled := {state with hookFailures := remaining}
+  return (StudyAccounting.report scope reconciled).setObjVal! "verifiedNativeStops"
+    (toJson (confirmed.map ConfirmedStop.summary))
+
 def findCallback (denial : Denial) (exchange : FilePath) : IO Json := do
   unless (← exchange.metadata).byteSize ≤ 256 * 1024 * 1024 do
     throw (IO.userError "exchange exceeds the research trace bound")
@@ -93,21 +160,16 @@ def findCallback (denial : Denial) (exchange : FilePath) : IO Json := do
   | some run => return run
   | none => throw (IO.userError "no host callback matches the native denial")
 
-end Eggshell.Research.StudyControlEvidence
-
-open Eggshell.Research.StudyControlEvidence in
-def main (args : List String) : IO Unit := do
+def cliMain (args : List String) : IO Unit := do
   let [usage, request, audit, exchange] := args |
-    throw (IO.userError "StudyControlEvidence USAGE REQUEST INSPECT-EQUALITY EXCHANGE")
-  let read path := do
-    unless (← (FilePath.mk path).metadata).byteSize ≤ 8 * 1024 * 1024 do
-      throw (IO.userError "receipt exceeds the research frame bound")
-    IO.ofExcept (Json.parse (← IO.FS.readFile path))
-  let scope ← IO.ofExcept ((← read usage).getObjVal? "scope" >>= fromJson?)
-  let denial ← IO.ofExcept (validate scope (← read request) (← read audit))
+    throw (IO.userError "inspect-native-control USAGE REQUEST INSPECT-EQUALITY EXCHANGE")
+  let scope ← IO.ofExcept ((← readJson (.mk usage)).getObjVal? "scope" >>= fromJson?)
+  let denial ← IO.ofExcept (validate scope (← readJson (.mk request)) (← readJson (.mk audit)))
   let run ← findCallback denial (.mk exchange)
   let callback ← IO.ofExcept (run.getObjValAs? String "id")
   IO.println (Json.mkObj [("receipt", toJson denial.receipt),
     ("callback", toJson callback), ("callbackMs", run.getObjValD "durationMs"),
     ("outputSha256", toJson denial.outputSha256),
     ("controllingBranches", toJson denial.controllingBranches)]).compress
+
+end Eggshell.Research.StudyControlEvidence

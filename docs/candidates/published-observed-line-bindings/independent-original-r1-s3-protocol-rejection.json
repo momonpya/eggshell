@@ -118,5 +118,44 @@
     },
     "nextCommonCreated": false
   },
-  "scope": "Raw registered protocol verdict retained. Offline native control verification does not amend the protocol or supply a fresh measurement. No additional model call was made after rejection."
+  "scope": "Raw registered protocol verdict retained. Offline native control verification does not amend the protocol or supply a fresh measurement. No additional model call was made after rejection.",
+  "correctedAccountingReplay": {
+    "harnessSha256": "7cd194dc9be6fffa3e1c8f212fdc3816e81c2f318ea28e9aacffc3cbd182709d",
+    "verificationScriptSha256": "283bde1f7fc95f93335ed4c5bce321547ddfb2a11bcd54d8af8699619eb2ddac",
+    "build": {
+      "peakKiB": 3406944,
+      "maxPressure": 1,
+      "reason": "",
+      "code": 0,
+      "signal": null
+    },
+    "nativeStops": [
+      {
+        "controllingBranches": 1,
+        "elapsedMs": 424,
+        "outputSha256": "a7ded3f2073e6ec1c1de701385d8b86ad54575f8d20785ee7bdf620fa7ef42f8",
+        "receipt": "d9c98a9aef7da43b8dd441353dbda82530f60a6d439237f6fe39f2c6f7635dcf"
+      }
+    ],
+    "reconciledProtocolPassed": true,
+    "total": {
+      "cachedInputTokens": 1641216,
+      "inputTokens": 1774975,
+      "outputTokens": 15167,
+      "reasoningOutputTokens": 9255,
+      "totalTokens": 1790142
+    },
+    "totalPreserved": true,
+    "unchangedDevelopmentAndFreshReplays": true,
+    "rejected": [
+      "unmatched feedback",
+      "at deadline",
+      "ambiguous callback IDs",
+      "second unrelated failed hook",
+      "missing native acknowledgement",
+      "wrong frozen executable"
+    ],
+    "originalVerdictRetained": true,
+    "adoptionChanged": false
+  }
 }
