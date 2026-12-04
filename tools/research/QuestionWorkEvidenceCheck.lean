@@ -128,15 +128,27 @@ private def freezeSources (workspace database questions output : FilePath) : IO 
     ("audit",Json.mkObj [("accepted",toJson true),("head",toJson source.head),("topics",toJson topics)]),
     ("followupPromptSha256",toJson (prompts.map fun question => Sha256.hex question.prompt.toUTF8))]).compress
 
+/-- Compare each missing original against the recorded fit and admission.
+Replay the provider against the pinned source to recover the order before
+admission. Resolve original bodies only for origins of the missing ranges. -/
 private def auditSourceStudy (root : FilePath) : IO Json := do
   let read := fun name => do
     IO.ofExcept (Json.parse (← IO.FS.readFile (root / name)))
-  let source ← PageMap.pin (root / "trial/work.egg")
+  let trial := root / "trial"
+  let source ← PageMap.pin (trial / "work.egg")
   let some canonical ← CanonicalSource.Cache.pin? source .database |
     throw (IO.userError "missing prepared original source")
-  let frozen := (← read "frozen.json").getObjValD "audit"
+  let manifest ← read "frozen.json"
+  let frozen := manifest.getObjValD "audit"
   assert (frozen.getObjValD "head" == toJson source.head) "source differs from the frozen delivery study"
   let topics ← IO.ofExcept (frozen.getObjValAs? (Array Json) "topics")
+  let prompts ← IO.ofExcept (manifest.getObjValAs? (Array String) "followupPromptSha256")
+  let installation := trial / "prefix"
+  let some (_ :: arguments) ← MiniLM.command installation |
+    throw (IO.userError "missing installed numerical provider")
+  let command := (installation / "libexec/eggshell").toString :: arguments
+  let reader ← NodeReader.new source
+  let provenance ← Provenance.state source
   let mut results := #[]
   for (entry,index) in topics.zipIdx do
     let topic := index+1
@@ -145,34 +157,58 @@ private def auditSourceStudy (root : FilePath) : IO Json := do
     let active ← read s!"offers-{topic}.json"
     let admitted ← IO.ofExcept (active.getObjValAs? (Array Range) "ranges")
     let chosen ← read s!"selection-{topic}-1.json"
-    let chosenFiles ← IO.ofExcept (chosen.getObjValAs? (Array File) "files")
-    let chosenOriginals ← IO.ofExcept (chosen.getObjValAs? (Array (Option Original)) "originals")
+    let chosenFit ← IO.ofExcept (chosen.getObjVal? "scoredFit")
+    let chosenFiles ← IO.ofExcept (chosenFit.getObjValAs? (Array File) "files")
+    let chosenOriginals ← IO.ofExcept (chosenFit.getObjValAs? (Array (Option Original)) "originals")
+    let nominated ← IO.ofExcept (chosen.getObjValAs? (Array String) "nominated")
+    let transportable ← IO.ofExcept (chosen.getObjValAs? (Array String) "transportable")
     let measure := fun ranges => toJson (RequiredDelivery.assess targets ranges)
     let mut arms := #[]
     for arm in [0,1] do
       let fit ← if arm == 1 then pure chosen else read s!"selection-{topic}-0.json"
-      let (offered,retained) ← IO.ofExcept (ObservedSelectionScores.retainedFootprints fit)
+      let trace ← IO.ofExcept (fit.getObjVal? "scoredFit")
+      let (offered,retained) ← IO.ofExcept (ObservedSelectionScores.retainedFootprints trace)
       arms := arms.push (Json.mkObj [("offered",measure offered),("retained",measure retained)])
+    let mut rankByOwner : Std.HashMap Nat Nat := {}
+    let mut replayNominations : Std.HashSet Nat := {}
+    unless actual.missing.isEmpty do
+      let question ← IO.FS.readFile (trial / "questions" / s!"{topic}.txt")
+      assert (prompts[index]? == some (Sha256.hex question.toUTF8)) "source study question differs from the freeze"
+      let some ranking ← KeyedSearchClient.nominate command #[source] question |
+        throw (IO.userError "failed to replay the installed source-scoped provider")
+      rankByOwner := Std.HashMap.ofList (ranking.ranked.zipIdx.map (fun (item,rank) => (item.choice.owner,rank+1)))
+      replayNominations := Std.HashSet.ofList (ranking.related.map (·.choice.owner))
     let mut missing := #[]
     for unit in targets.units do
       unless actual.missing.contains unit.names do continue
       let expected := unit.alternatives.filter (·.file?.isSome)
       let registry ← canonical.registryFor expected
-      let mut seen : Std.HashSet (File × String) := {}
+      let mut seen : Std.HashMap (File × String) Occurrence := {}
       for row in registry.unorderedRows do
-        for origin in row.origins do seen := seen.insert (row.key.file,origin.binding.owner)
+        for origin in row.origins do seen := seen.insert (row.key.file,origin.binding.owner) origin.occurrence
       let mut pointers := #[]
-      for (file,owner) in seen do
+      for ((file,owner),_) in seen do
         for pointer in ← ObservedReadRefinement.lookup canonical.blocks file owner do
           if expected.any (pointer.range.contains ·) then pointers := pointers.push (owner,pointer)
       let visibleFile := expected.any (fun range => range.file?.any chosenFiles.contains)
       let visibleWork := pointers.any (fun (_,pointer) =>
         chosenOriginals.any (fun original => original.any (·.work == pointer.work)))
+      let stages ← (seen.toList.mergeSort (fun a b => a.1.2 ≤ b.1.2)).mapM fun ((_,owner),occurrence) => do
+        let original ← Provenance.checkedAt? source provenance occurrence
+        let node := original.map (·.origin.owner)
+        if let some id := node then
+          assert (Persistence.selectionKey (← reader.read id) == owner) "source provenance names a different owner"
+        return Json.mkObj [("owner",toJson owner),("provenanceResolved",toJson node.isSome),
+          ("providerReplayRank",toJson (node.bind fun id => rankByOwner[id]?)),
+          ("providerReplayNominated",toJson (node.any replayNominations.contains)),
+          ("hookNominated",toJson (nominated.contains owner)),("transportable",toJson (transportable.contains owner))]
       missing := missing.push (Json.mkObj [("names",toJson unit.names),("canonicalRows",toJson registry.atoms.size),
         ("ownerCount",toJson seen.size),("fileInFit",toJson visibleFile),
-        ("refinementWorkInFit",toJson visibleWork),("publishedCoveringRefinements",toJson pointers)])
+        ("refinementWorkInFit",toJson visibleWork),("publishedCoveringRefinements",toJson pointers),
+        ("ownerStages",toJson stages)])
     results := results.push (Json.mkObj [("topic",toJson topic),("admittedRefinements",measure admitted),
       ("fit",toJson arms),("missing",toJson missing)])
+  assert ((← PageMap.pin source.directory).head == source.head) "the source study audit changed the frozen publication"
   return toJson results
 
 private def linkedProducerFixture (root workspace : FilePath) : IO Json := do

@@ -1,0 +1,748 @@
+{
+  "adopted": false,
+  "testedBranchHead": "ebb059f7be3f8c2aea817372e6b2b3b262b971fe",
+  "runtimeSha256": "24107088a3a952d04aff60c388f81dbe0d4989f9aefcfd68e162b6da329f472c",
+  "frozenSource": {
+    "authority": "[\"atom\",[115,111,117,114,99,101,32,100,101,108,105,118,101,114,121,32,115,116,117,100,121]]",
+    "bytes": 3993628,
+    "identity": "c2c2e03f4d5a0f9fb7f19dd2f5a9395f720216dc98aabeeb6fe59f7a7b50076a",
+    "revision": 6,
+    "root": {
+      "bytes": 1315,
+      "checksum": "18ae54f8cd696da9fab531fd65d1fc70088116ed01514cca7efc4d01f9d6e6d0",
+      "first": "body:0",
+      "height": 2,
+      "last": "workSurfaces:98:0",
+      "offset": 3992313,
+      "rows": 39472
+    }
+  },
+  "protocol": {
+    "source": "xv6-aarch64",
+    "sourceCommit": "9ec33c510d1d14d5423ed711a1a7e1b744b94bfa",
+    "rehydration": "source tree exported without VCS metadata, same recorded capture plan and predeclared questions as the earlier xv6 test",
+    "capturedObservations": 28,
+    "eligibleEvidence": 12,
+    "sameSourceHeadPagesAndQuestions": true,
+    "sourcePreparedAndVerifiedBeforeHooks": true,
+    "handoffChars": 120000,
+    "answerModelCalls": 0,
+    "adoptionGate": "same-condition inclusive answering tokens and maintained answer quality are unmeasured"
+  },
+  "controlWithoutForward": 9,
+  "withForward": 10,
+  "addedByPinnedProducer": 0,
+  "topicThreeActualProviderReceipt": {
+    "authority": "advisory-only",
+    "coverage": [
+      {
+        "approximate": true,
+        "lexicalOwners": 8,
+        "lexicalWindowOmissions": 0,
+        "nominatedOwners": 28,
+        "partialCell": false,
+        "partialKeys": [],
+        "physicalRows": 471,
+        "population": 28,
+        "routeCells": 16,
+        "routeKeys": 471,
+        "routePoints": 471,
+        "source": 0,
+        "totalCells": 16,
+        "unseenVectorKeys": 0
+      }
+    ],
+    "ranked": 28,
+    "related": 8
+  },
+  "evidence": [
+    {
+      "topic": 1,
+      "promptSha256": "8bcc8f4f43b80ce755aa2f55c2612283c7a86999245a498b9e8609391563a82c",
+      "producer": {
+        "off": {
+          "topic": 1,
+          "elapsedMs": 2082,
+          "bytes": 52828,
+          "bodySha256": "f28f34be5592a298046183a5f0a29a9be095d2898b1ec7e655d7913705ff6447",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "answerModelCalls": 0
+        },
+        "on": {
+          "topic": 1,
+          "elapsedMs": 2104,
+          "bytes": 52828,
+          "bodySha256": "f28f34be5592a298046183a5f0a29a9be095d2898b1ec7e655d7913705ff6447",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "answerModelCalls": 0
+        },
+        "sameBody": true
+      },
+      "forwardRead": {
+        "first": {
+          "off": {
+            "topic": 1,
+            "elapsedMs": 2090,
+            "bytes": 51890,
+            "bodySha256": "1abe8bbbdb7781ab89303048616a0705fa71d787dd23fcbe7750f0061f7ec634",
+            "coverage": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "semantic": "completed",
+            "withinDeadline": true,
+            "warmRequests": 0,
+            "answerModelCalls": 0
+          },
+          "on": {
+            "topic": 1,
+            "elapsedMs": 2082,
+            "bytes": 52828,
+            "bodySha256": "f28f34be5592a298046183a5f0a29a9be095d2898b1ec7e655d7913705ff6447",
+            "coverage": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "semantic": "completed",
+            "withinDeadline": true,
+            "warmRequests": 0,
+            "answerModelCalls": 0
+          }
+        },
+        "second": {
+          "off": {
+            "topic": 1,
+            "elapsedMs": 2081,
+            "bytes": 51890,
+            "bodySha256": "1abe8bbbdb7781ab89303048616a0705fa71d787dd23fcbe7750f0061f7ec634",
+            "coverage": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "semantic": "completed",
+            "withinDeadline": true,
+            "warmRequests": 0,
+            "answerModelCalls": 0
+          },
+          "on": {
+            "topic": 1,
+            "elapsedMs": 2104,
+            "bytes": 52828,
+            "bodySha256": "f28f34be5592a298046183a5f0a29a9be095d2898b1ec7e655d7913705ff6447",
+            "coverage": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "semantic": "completed",
+            "withinDeadline": true,
+            "warmRequests": 0,
+            "answerModelCalls": 0
+          }
+        },
+        "reproducedBodies": true
+      },
+      "links": {
+        "anchors": 8,
+        "origins": []
+      },
+      "admissionAudit": {
+        "admittedRefinements": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "fit": [
+          {
+            "offered": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "retained": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            }
+          },
+          {
+            "offered": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "retained": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            }
+          }
+        ],
+        "missing": [],
+        "topic": 1
+      }
+    },
+    {
+      "topic": 2,
+      "promptSha256": "68b9326ede9474c90e8e382ff6522ea628c242b658d050ee65dd00c7cce0dd86",
+      "producer": {
+        "off": {
+          "topic": 2,
+          "elapsedMs": 2094,
+          "bytes": 51878,
+          "bodySha256": "eca40f3c39f4d51045aa0b1ae0e04db6fee7d7f2b030c32b095b265f4fcdec09",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "answerModelCalls": 0
+        },
+        "on": {
+          "topic": 2,
+          "elapsedMs": 2086,
+          "bytes": 51878,
+          "bodySha256": "eca40f3c39f4d51045aa0b1ae0e04db6fee7d7f2b030c32b095b265f4fcdec09",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "answerModelCalls": 0
+        },
+        "sameBody": true
+      },
+      "forwardRead": {
+        "first": {
+          "off": {
+            "topic": 2,
+            "elapsedMs": 2102,
+            "bytes": 50541,
+            "bodySha256": "2a5c8c14beb54dade123561f767eee46417035e91a101e6bc623249f0e63cd1e",
+            "coverage": {
+              "delivered": 3,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "duplicate block and first pin"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "semantic": "completed",
+            "withinDeadline": true,
+            "warmRequests": 0,
+            "answerModelCalls": 0
+          },
+          "on": {
+            "topic": 2,
+            "elapsedMs": 2094,
+            "bytes": 51878,
+            "bodySha256": "eca40f3c39f4d51045aa0b1ae0e04db6fee7d7f2b030c32b095b265f4fcdec09",
+            "coverage": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "semantic": "completed",
+            "withinDeadline": true,
+            "warmRequests": 0,
+            "answerModelCalls": 0
+          }
+        },
+        "second": {
+          "off": {
+            "topic": 2,
+            "elapsedMs": 2079,
+            "bytes": 50541,
+            "bodySha256": "2a5c8c14beb54dade123561f767eee46417035e91a101e6bc623249f0e63cd1e",
+            "coverage": {
+              "delivered": 3,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "duplicate block and first pin"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "semantic": "completed",
+            "withinDeadline": true,
+            "warmRequests": 0,
+            "answerModelCalls": 0
+          },
+          "on": {
+            "topic": 2,
+            "elapsedMs": 2091,
+            "bytes": 51878,
+            "bodySha256": "eca40f3c39f4d51045aa0b1ae0e04db6fee7d7f2b030c32b095b265f4fcdec09",
+            "coverage": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "semantic": "completed",
+            "withinDeadline": true,
+            "warmRequests": 0,
+            "answerModelCalls": 0
+          }
+        },
+        "reproducedBodies": true
+      },
+      "links": {
+        "anchors": 8,
+        "origins": []
+      },
+      "admissionAudit": {
+        "admittedRefinements": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "fit": [
+          {
+            "offered": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "retained": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            }
+          },
+          {
+            "offered": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "retained": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            }
+          }
+        ],
+        "missing": [],
+        "topic": 2
+      }
+    },
+    {
+      "topic": 3,
+      "promptSha256": "79b0ad75228c7cece6adf4645d5ed633858341c8864dbb452b38e49bad94f3b9",
+      "producer": {
+        "off": {
+          "topic": 3,
+          "elapsedMs": 1972,
+          "bytes": 43646,
+          "bodySha256": "af2a05745624a11df043f957a4b1892c971d1180774267869f36627aa3442e4f",
+          "coverage": {
+            "delivered": 2,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "inode write chunk budget and transaction boundaries"
+              ],
+              [
+                "transaction and log capacity constants"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "answerModelCalls": 0
+        },
+        "on": {
+          "topic": 3,
+          "elapsedMs": 1949,
+          "bytes": 43646,
+          "bodySha256": "af2a05745624a11df043f957a4b1892c971d1180774267869f36627aa3442e4f",
+          "coverage": {
+            "delivered": 2,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "inode write chunk budget and transaction boundaries"
+              ],
+              [
+                "transaction and log capacity constants"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "answerModelCalls": 0
+        },
+        "sameBody": true
+      },
+      "forwardRead": {
+        "first": {
+          "off": {
+            "topic": 3,
+            "elapsedMs": 1956,
+            "bytes": 43603,
+            "bodySha256": "21af30283b41c529b54994540b971b5f9cabde32a77cb196998d28d0ae8ba992",
+            "coverage": {
+              "delivered": 2,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "inode write chunk budget and transaction boundaries"
+                ],
+                [
+                  "transaction and log capacity constants"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "semantic": "completed",
+            "withinDeadline": true,
+            "warmRequests": 0,
+            "answerModelCalls": 0
+          },
+          "on": {
+            "topic": 3,
+            "elapsedMs": 1972,
+            "bytes": 43646,
+            "bodySha256": "af2a05745624a11df043f957a4b1892c971d1180774267869f36627aa3442e4f",
+            "coverage": {
+              "delivered": 2,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "inode write chunk budget and transaction boundaries"
+                ],
+                [
+                  "transaction and log capacity constants"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "semantic": "completed",
+            "withinDeadline": true,
+            "warmRequests": 0,
+            "answerModelCalls": 0
+          }
+        },
+        "second": {
+          "off": {
+            "topic": 3,
+            "elapsedMs": 1948,
+            "bytes": 43603,
+            "bodySha256": "21af30283b41c529b54994540b971b5f9cabde32a77cb196998d28d0ae8ba992",
+            "coverage": {
+              "delivered": 2,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "inode write chunk budget and transaction boundaries"
+                ],
+                [
+                  "transaction and log capacity constants"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "semantic": "completed",
+            "withinDeadline": true,
+            "warmRequests": 0,
+            "answerModelCalls": 0
+          },
+          "on": {
+            "topic": 3,
+            "elapsedMs": 1980,
+            "bytes": 43646,
+            "bodySha256": "af2a05745624a11df043f957a4b1892c971d1180774267869f36627aa3442e4f",
+            "coverage": {
+              "delivered": 2,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "inode write chunk budget and transaction boundaries"
+                ],
+                [
+                  "transaction and log capacity constants"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "semantic": "completed",
+            "withinDeadline": true,
+            "warmRequests": 0,
+            "answerModelCalls": 0
+          }
+        },
+        "reproducedBodies": true
+      },
+      "links": {
+        "anchors": 8,
+        "origins": []
+      },
+      "admissionAudit": {
+        "admittedRefinements": {
+          "delivered": 2,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "inode write chunk budget and transaction boundaries"
+            ],
+            [
+              "transaction and log capacity constants"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "fit": [
+          {
+            "offered": {
+              "delivered": 2,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "inode write chunk budget and transaction boundaries"
+                ],
+                [
+                  "transaction and log capacity constants"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "retained": {
+              "delivered": 2,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "inode write chunk budget and transaction boundaries"
+                ],
+                [
+                  "transaction and log capacity constants"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            }
+          },
+          {
+            "offered": {
+              "delivered": 2,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "inode write chunk budget and transaction boundaries"
+                ],
+                [
+                  "transaction and log capacity constants"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "retained": {
+              "delivered": 2,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "inode write chunk budget and transaction boundaries"
+                ],
+                [
+                  "transaction and log capacity constants"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            }
+          }
+        ],
+        "missing": [
+          {
+            "canonicalRows": 19,
+            "fileInFit": false,
+            "names": [
+              "inode write chunk budget and transaction boundaries"
+            ],
+            "ownerCount": 2,
+            "ownerStages": [
+              {
+                "hookNominated": false,
+                "owner": "v13202761058266393329",
+                "provenanceResolved": true,
+                "providerReplayNominated": false,
+                "providerReplayRank": 20,
+                "transportable": false
+              },
+              {
+                "hookNominated": false,
+                "owner": "v17316553430309514488",
+                "provenanceResolved": true,
+                "providerReplayNominated": false,
+                "providerReplayRank": 16,
+                "transportable": false
+              }
+            ],
+            "publishedCoveringRefinements": [
+              [
+                "v13202761058266393329",
+                {
+                  "occurrence": {
+                    "session": "file syscall trace",
+                    "turn": "seed",
+                    "useId": "read-1"
+                  },
+                  "range": {
+                    "first": 135,
+                    "last": 181,
+                    "subject": {
+                      "file": {
+                        "file": {
+                          "bytes": 3611,
+                          "fingerprint": "b51700ea41465b6161e93b4c8067581cffc3cab904f1f765a8bbd34ff92ef075",
+                          "relative": "kernel/file.c"
+                        }
+                      }
+                    }
+                  },
+                  "work": "v16285002875904993193"
+                }
+              ]
+            ],
+            "refinementWorkInFit": false
+          },
+          {
+            "canonicalRows": 2,
+            "fileInFit": false,
+            "names": [
+              "transaction and log capacity constants"
+            ],
+            "ownerCount": 1,
+            "ownerStages": [
+              {
+                "hookNominated": false,
+                "owner": "v17587775937794054313",
+                "provenanceResolved": true,
+                "providerReplayNominated": false,
+                "providerReplayRank": 19,
+                "transportable": false
+              }
+            ],
+            "publishedCoveringRefinements": [],
+            "refinementWorkInFit": false
+          }
+        ],
+        "topic": 3
+      }
+    }
+  ],
+  "nextFailureBoundary": "The remaining originals have live provenance and scored owners but were unavailable as transport offers."
+}
