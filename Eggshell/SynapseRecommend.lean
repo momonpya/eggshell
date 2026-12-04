@@ -120,6 +120,7 @@ structure WalkLane where
   empty : Nat := 0
   facts : Nat := 0
   reused : Nat := 0
+  gathered : Nat := 0
   deriving ToJson
 
 def lane (key : Index.Key) : Nat := match key with
@@ -198,6 +199,7 @@ def collect (shared : Index.Reader) (usage : Option Index.Reader)
   let database := shared.manifest.source.identity
   let useSet := (← IO.getEnv "EGGSHELL_STUDY_SYNAPS_VISITED_SET") == some "1"
   let useBatch := (← IO.getEnv "EGGSHELL_STUDY_SYNAPS_QUOTE_BATCH") == some "1"
+  let readBatch := (← IO.getEnv "EGGSHELL_STUDY_SYNAPS_FACT_BATCH") == some "1"
   let profile := (← IO.getEnv "EGGSHELL_STUDY_SYNAPS_LOOKUP_PROFILE") == some "1"
   let mut roots := answers.map fun (answer, priority) => ({key := .answer database answer, priority} : Task)
   roots := roots ++ initial.map (fun source => ⟨.quoted source, 0⟩)
@@ -264,7 +266,9 @@ def collect (shared : Index.Reader) (usage : Option Index.Reader)
         usageFacts := retained
         pure found
       | _ => do
+        let gather := readBatch && match task.key with | .consumer _ => true | _ => false
         let (found,retained) ← shared.lookupCached task.key remaining deadline sharedFacts byteLimit
+          (gather := gather)
         sharedFacts := retained
         pure found
     result := {result with
@@ -275,7 +279,8 @@ def collect (shared : Index.Reader) (usage : Option Index.Reader)
     if profile then
       counters := counters.modify (lane task.key) fun tally => {
         lookups := tally.lookups+1, empty := tally.empty + (if found.complete && found.checked.isEmpty then 1 else 0),
-        facts := tally.facts+found.checked.size, reused := tally.reused+found.memoHits}
+        facts := tally.facts+found.checked.size, reused := tally.reused+found.memoHits,
+        gathered := tally.gathered+found.gathered}
     if !found.complete then result := {result with complete := false}; break
     for checked in found.checked do
       let fact := checked.fact
