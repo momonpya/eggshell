@@ -491,5 +491,164 @@
   "limits": [
     "These are actual delivery hooks, before any answer generation. No answering tokens or quality were measured.",
     "This is a single older LLVM project with existing known questions. Broader projects and sustained 80-person capacity remain unverified."
-  ]
+  ],
+  "mixedPublication": {
+    "protocol": {
+      "sharedClients": 10,
+      "readers": 4,
+      "writers": 6,
+      "projectCount": 2,
+      "roundMs": 8000,
+      "rounds": 10,
+      "answerModelCalls": 0,
+      "interruptedAndResumedChats": true,
+      "notes": "The companion is seeded from identical fixture inputs in each arm. Arrival timing and advanced source revisions can differ between arms."
+    },
+    "excludedDiskGuardStops": [
+      {
+        "peakKiB": 3091664,
+        "maxPressure": 1,
+        "reason": "disk headroom",
+        "code": null,
+        "signal": "SIGTERM"
+      },
+      {
+        "peakKiB": 3291552,
+        "maxPressure": 1,
+        "reason": "disk headroom",
+        "code": null,
+        "signal": "SIGTERM"
+      }
+    ],
+    "localDiskFloorKiB": {
+      "control": 2097152,
+      "candidate": 1835008
+    },
+    "candidateLinkedOriginals": {
+      "calls": 27,
+      "matchedOrigins": 0,
+      "callsWithOrigins": 0
+    },
+    "control": {
+      "elapsedMs": 83959,
+      "hooks": 20,
+      "within30s": 20,
+      "semanticCompleted": 20,
+      "maxMs": 16432,
+      "frozenInCurrent": {
+        "delivered": 57,
+        "eligible": 57
+      },
+      "frozenInContext": {
+        "delivered": 57,
+        "eligible": 57
+      },
+      "frozenCrossDatabase": {
+        "delivered": 19,
+        "eligible": 19
+      },
+      "resumed": {
+        "delivered": 12,
+        "eligible": 12
+      },
+      "compacted": {
+        "delivered": 14,
+        "eligible": 14
+      },
+      "recentReads": 11,
+      "recentDurableBeforeRead": 11,
+      "recentDurableAndFullyDelivered": 11,
+      "recentFullyDelivered": 11,
+      "writes": 60,
+      "durable": 60,
+      "indexed": 60,
+      "maxPostToDurableMs": 1689,
+      "maxDurableToIndexMs": 9297,
+      "errorNotices": 0,
+      "foreignEvidenceDisclosures": 0,
+      "misroutedWrites": 0,
+      "peakRssKiB": 2977872,
+      "missingHooks": [],
+      "writeCountsByProject": [
+        {
+          "database": "09b468259d3dc0e85c28a94596f82f37582435154e8ae23f2c0e68d32fe8ef78",
+          "posted": 30,
+          "durable": 30,
+          "indexed": 30
+        },
+        {
+          "database": "ccf95d122efbf654cb1c5cc90e8e5951c5ecd05115c4c492f3908c3217e4172f",
+          "posted": 30,
+          "durable": 30,
+          "indexed": 30
+        }
+      ],
+      "verifiedOriginalCuts": 11,
+      "checkedOriginalCuts": 11
+    },
+    "candidate": {
+      "elapsedMs": 82157,
+      "hooks": 20,
+      "within30s": 20,
+      "semanticCompleted": 20,
+      "maxMs": 15482,
+      "frozenInCurrent": {
+        "delivered": 57,
+        "eligible": 57
+      },
+      "frozenInContext": {
+        "delivered": 57,
+        "eligible": 57
+      },
+      "frozenCrossDatabase": {
+        "delivered": 19,
+        "eligible": 19
+      },
+      "resumed": {
+        "delivered": 12,
+        "eligible": 12
+      },
+      "compacted": {
+        "delivered": 14,
+        "eligible": 14
+      },
+      "recentReads": 11,
+      "recentDurableBeforeRead": 11,
+      "recentDurableAndFullyDelivered": 11,
+      "recentFullyDelivered": 11,
+      "writes": 60,
+      "durable": 60,
+      "indexed": 60,
+      "maxPostToDurableMs": 1377,
+      "maxDurableToIndexMs": 8050,
+      "errorNotices": 0,
+      "foreignEvidenceDisclosures": 0,
+      "misroutedWrites": 0,
+      "peakRssKiB": 3318960,
+      "missingHooks": [],
+      "writeCountsByProject": [
+        {
+          "database": "b914984192562cf788e4db4c715f3fc014bbef414adc20462ef610f17ea0580a",
+          "posted": 30,
+          "durable": 30,
+          "indexed": 30
+        },
+        {
+          "database": "ccf95d122efbf654cb1c5cc90e8e5951c5ecd05115c4c492f3908c3217e4172f",
+          "posted": 30,
+          "durable": 30,
+          "indexed": 30
+        }
+      ],
+      "verifiedOriginalCuts": 11,
+      "checkedOriginalCuts": 11
+    },
+    "candidatePrimaryPages": {
+      "initialRevision": 145,
+      "finalRevision": 178,
+      "initialBytes": 209679691,
+      "finalBytes": 226873117,
+      "appendedBytes": 17193426
+    }
+  }
 }
