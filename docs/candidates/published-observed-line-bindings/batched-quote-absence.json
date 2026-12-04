@@ -1,0 +1,3131 @@
+{
+  "runtimeSha256": "b2735b8dd0bd84dbe1140766b7208ee9e4d3a8a3c505dbb935396726310c6bf7",
+  "visitedTrialRuntimeSha256": "08894fd066ddb26a5789f4acba6f049eba977f9af681f9b8eefc0208c0ba9326",
+  "quoteImplementationSha256": "1b545d64ddbfc4921a2f91679ab9afe24988a3637340aaa538adee15377356b2",
+  "recommendationImplementationSha256": "aa77c1fc7232e5dc4b7c28b0dc5d30a6e634fbdd16e57105bb6282018d90b28b",
+  "builtAndContractAuditPassed": true,
+  "scope": "One warmed, frozen LLVM seed on one Mac. Three topics and two alternated repetitions for each gate. Both arms in each trial use the same binary. Only the named switch differs between arms. The independent complete walk uses a fixed topic-one owner domain reconstructed from its saved source-selection receipt.",
+  "visitedSetTrial": {
+    "switch": "EGGSHELL_STUDY_SYNAPS_VISITED_SET",
+    "summaries": [
+      {
+        "arm": 0,
+        "queries": 6,
+        "delivered": 22,
+        "eligible": 22,
+        "completeHooks": 6,
+        "completeSynapses": 0,
+        "individualLookups": 5108,
+        "batchVerifiedEmpty": null,
+        "individualEmptyQuotes": 4622,
+        "maxHookMs": 6868
+      },
+      {
+        "arm": 1,
+        "queries": 6,
+        "delivered": 22,
+        "eligible": 22,
+        "completeHooks": 6,
+        "completeSynapses": 0,
+        "individualLookups": 5222,
+        "batchVerifiedEmpty": null,
+        "individualEmptyQuotes": 4727,
+        "maxHookMs": 6643
+      }
+    ],
+    "queries": [
+      {
+        "answerModelCalls": 0,
+        "bodySha256": "af1ee391703fe70d246e0ce1a424bd83c9e7649e756c00b7fb18919bb19028cc",
+        "bytes": 116863,
+        "coverage": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [
+            "tracked-input-language",
+            "input-language-predicate",
+            "trailing-language-warning"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 6868,
+        "handoffChars": 120000,
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "rep": "960",
+        "runtimeSha256": "08894fd066ddb26a5789f4acba6f049eba977f9af681f9b8eefc0208c0ba9326",
+        "semantic": "completed",
+        "sourceRoot": "a47cb1c5ae537b8e82dd35d67d1c430a1e23353e726fdf59fffc64f499e9094f",
+        "topic": 1,
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "arm": 0,
+        "repetition": 1,
+        "mode": "unresolved-synapses",
+        "graph": [
+          {
+            "complete": false,
+            "requests": 486,
+            "facts": 2670,
+            "bytes": 2018073,
+            "memoHits": 14,
+            "walkMs": 1499,
+            "lookupLanes": {
+              "answer": {
+                "empty": 0,
+                "facts": 61,
+                "lookups": 1,
+                "reused": 0
+              },
+              "consumer": {
+                "empty": 1,
+                "facts": 2425,
+                "lookups": 14,
+                "reused": 0
+              },
+              "quoted": {
+                "empty": 411,
+                "facts": 92,
+                "lookups": 457,
+                "reused": 12
+              },
+              "group": {
+                "empty": 0,
+                "facts": 92,
+                "lookups": 14,
+                "reused": 2
+              },
+              "usage": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              },
+              "other": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "answerModelCalls": 0,
+        "bodySha256": "af1ee391703fe70d246e0ce1a424bd83c9e7649e756c00b7fb18919bb19028cc",
+        "bytes": 116863,
+        "coverage": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [
+            "tracked-input-language",
+            "input-language-predicate",
+            "trailing-language-warning"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 6184,
+        "handoffChars": 120000,
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "rep": "961",
+        "runtimeSha256": "08894fd066ddb26a5789f4acba6f049eba977f9af681f9b8eefc0208c0ba9326",
+        "semantic": "completed",
+        "sourceRoot": "a47cb1c5ae537b8e82dd35d67d1c430a1e23353e726fdf59fffc64f499e9094f",
+        "topic": 1,
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "arm": 1,
+        "repetition": 1,
+        "mode": "unresolved-synapses",
+        "graph": [
+          {
+            "complete": false,
+            "requests": 607,
+            "facts": 4530,
+            "bytes": 3436231,
+            "memoHits": 14,
+            "walkMs": 1497,
+            "lookupLanes": {
+              "answer": {
+                "empty": 0,
+                "facts": 61,
+                "lookups": 1,
+                "reused": 0
+              },
+              "consumer": {
+                "empty": 1,
+                "facts": 4285,
+                "lookups": 21,
+                "reused": 0
+              },
+              "quoted": {
+                "empty": 525,
+                "facts": 92,
+                "lookups": 571,
+                "reused": 12
+              },
+              "group": {
+                "empty": 0,
+                "facts": 92,
+                "lookups": 14,
+                "reused": 2
+              },
+              "usage": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              },
+              "other": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "answerModelCalls": 0,
+        "bodySha256": "20bf910055323c595980509dc0dabe05ab33e2c521a9054575d1445318405080",
+        "bytes": 116286,
+        "coverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [
+            "tracked-input-language",
+            "dumpmachine-reports-toolchain-triple"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 6132,
+        "handoffChars": 120000,
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "rep": "960",
+        "runtimeSha256": "08894fd066ddb26a5789f4acba6f049eba977f9af681f9b8eefc0208c0ba9326",
+        "semantic": "completed",
+        "sourceRoot": "a47cb1c5ae537b8e82dd35d67d1c430a1e23353e726fdf59fffc64f499e9094f",
+        "topic": 2,
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "arm": 0,
+        "repetition": 1,
+        "mode": "unresolved-synapses",
+        "graph": [
+          {
+            "complete": false,
+            "requests": 1024,
+            "facts": 4530,
+            "bytes": 3436231,
+            "memoHits": 14,
+            "walkMs": 1497,
+            "lookupLanes": {
+              "answer": {
+                "empty": 0,
+                "facts": 61,
+                "lookups": 1,
+                "reused": 0
+              },
+              "consumer": {
+                "empty": 1,
+                "facts": 4285,
+                "lookups": 21,
+                "reused": 0
+              },
+              "quoted": {
+                "empty": 942,
+                "facts": 92,
+                "lookups": 988,
+                "reused": 12
+              },
+              "group": {
+                "empty": 0,
+                "facts": 92,
+                "lookups": 14,
+                "reused": 2
+              },
+              "usage": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              },
+              "other": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "answerModelCalls": 0,
+        "bodySha256": "20bf910055323c595980509dc0dabe05ab33e2c521a9054575d1445318405080",
+        "bytes": 116286,
+        "coverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [
+            "tracked-input-language",
+            "dumpmachine-reports-toolchain-triple"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 6118,
+        "handoffChars": 120000,
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "rep": "961",
+        "runtimeSha256": "08894fd066ddb26a5789f4acba6f049eba977f9af681f9b8eefc0208c0ba9326",
+        "semantic": "completed",
+        "sourceRoot": "a47cb1c5ae537b8e82dd35d67d1c430a1e23353e726fdf59fffc64f499e9094f",
+        "topic": 2,
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "arm": 1,
+        "repetition": 1,
+        "mode": "unresolved-synapses",
+        "graph": [
+          {
+            "complete": false,
+            "requests": 968,
+            "facts": 4530,
+            "bytes": 3436231,
+            "memoHits": 14,
+            "walkMs": 1498,
+            "lookupLanes": {
+              "answer": {
+                "empty": 0,
+                "facts": 61,
+                "lookups": 1,
+                "reused": 0
+              },
+              "consumer": {
+                "empty": 1,
+                "facts": 4285,
+                "lookups": 21,
+                "reused": 0
+              },
+              "quoted": {
+                "empty": 885,
+                "facts": 92,
+                "lookups": 932,
+                "reused": 12
+              },
+              "group": {
+                "empty": 0,
+                "facts": 92,
+                "lookups": 14,
+                "reused": 2
+              },
+              "usage": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              },
+              "other": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "answerModelCalls": 0,
+        "bodySha256": "a1d365d5bc2daf78ecc4dad225d125c81b9786ec9be85379d1b1bd04e10cefd5",
+        "bytes": 115043,
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [
+            "trailing-language-warning",
+            "syntax-only-no-output-action",
+            "frontend-job-construction"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 6674,
+        "handoffChars": 120000,
+        "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "rep": "960",
+        "runtimeSha256": "08894fd066ddb26a5789f4acba6f049eba977f9af681f9b8eefc0208c0ba9326",
+        "semantic": "completed",
+        "sourceRoot": "a47cb1c5ae537b8e82dd35d67d1c430a1e23353e726fdf59fffc64f499e9094f",
+        "topic": 3,
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "arm": 0,
+        "repetition": 1,
+        "mode": "unresolved-synapses",
+        "graph": [
+          {
+            "complete": false,
+            "requests": 750,
+            "facts": 4530,
+            "bytes": 3436231,
+            "memoHits": 14,
+            "walkMs": 1498,
+            "lookupLanes": {
+              "answer": {
+                "empty": 0,
+                "facts": 61,
+                "lookups": 1,
+                "reused": 0
+              },
+              "consumer": {
+                "empty": 1,
+                "facts": 4285,
+                "lookups": 21,
+                "reused": 0
+              },
+              "quoted": {
+                "empty": 668,
+                "facts": 92,
+                "lookups": 714,
+                "reused": 12
+              },
+              "group": {
+                "empty": 0,
+                "facts": 92,
+                "lookups": 14,
+                "reused": 2
+              },
+              "usage": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              },
+              "other": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "answerModelCalls": 0,
+        "bodySha256": "a1d365d5bc2daf78ecc4dad225d125c81b9786ec9be85379d1b1bd04e10cefd5",
+        "bytes": 115043,
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [
+            "trailing-language-warning",
+            "syntax-only-no-output-action",
+            "frontend-job-construction"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 6643,
+        "handoffChars": 120000,
+        "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "rep": "961",
+        "runtimeSha256": "08894fd066ddb26a5789f4acba6f049eba977f9af681f9b8eefc0208c0ba9326",
+        "semantic": "completed",
+        "sourceRoot": "a47cb1c5ae537b8e82dd35d67d1c430a1e23353e726fdf59fffc64f499e9094f",
+        "topic": 3,
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "arm": 1,
+        "repetition": 1,
+        "mode": "unresolved-synapses",
+        "graph": [
+          {
+            "complete": false,
+            "requests": 1024,
+            "facts": 4530,
+            "bytes": 3436231,
+            "memoHits": 14,
+            "walkMs": 1489,
+            "lookupLanes": {
+              "answer": {
+                "empty": 0,
+                "facts": 61,
+                "lookups": 1,
+                "reused": 0
+              },
+              "consumer": {
+                "empty": 1,
+                "facts": 4285,
+                "lookups": 21,
+                "reused": 0
+              },
+              "quoted": {
+                "empty": 942,
+                "facts": 92,
+                "lookups": 988,
+                "reused": 12
+              },
+              "group": {
+                "empty": 0,
+                "facts": 92,
+                "lookups": 14,
+                "reused": 2
+              },
+              "usage": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              },
+              "other": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "answerModelCalls": 0,
+        "bodySha256": "af1ee391703fe70d246e0ce1a424bd83c9e7649e756c00b7fb18919bb19028cc",
+        "bytes": 116863,
+        "coverage": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [
+            "tracked-input-language",
+            "input-language-predicate",
+            "trailing-language-warning"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 6196,
+        "handoffChars": 120000,
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "rep": "970",
+        "runtimeSha256": "08894fd066ddb26a5789f4acba6f049eba977f9af681f9b8eefc0208c0ba9326",
+        "semantic": "completed",
+        "sourceRoot": "a47cb1c5ae537b8e82dd35d67d1c430a1e23353e726fdf59fffc64f499e9094f",
+        "topic": 1,
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "arm": 0,
+        "repetition": 2,
+        "mode": "unresolved-synapses",
+        "graph": [
+          {
+            "complete": false,
+            "requests": 1024,
+            "facts": 4530,
+            "bytes": 3436231,
+            "memoHits": 14,
+            "walkMs": 1489,
+            "lookupLanes": {
+              "answer": {
+                "empty": 0,
+                "facts": 61,
+                "lookups": 1,
+                "reused": 0
+              },
+              "consumer": {
+                "empty": 1,
+                "facts": 4285,
+                "lookups": 21,
+                "reused": 0
+              },
+              "quoted": {
+                "empty": 942,
+                "facts": 92,
+                "lookups": 988,
+                "reused": 12
+              },
+              "group": {
+                "empty": 0,
+                "facts": 92,
+                "lookups": 14,
+                "reused": 2
+              },
+              "usage": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              },
+              "other": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "answerModelCalls": 0,
+        "bodySha256": "af1ee391703fe70d246e0ce1a424bd83c9e7649e756c00b7fb18919bb19028cc",
+        "bytes": 116863,
+        "coverage": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [
+            "tracked-input-language",
+            "input-language-predicate",
+            "trailing-language-warning"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 6198,
+        "handoffChars": 120000,
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "rep": "971",
+        "runtimeSha256": "08894fd066ddb26a5789f4acba6f049eba977f9af681f9b8eefc0208c0ba9326",
+        "semantic": "completed",
+        "sourceRoot": "a47cb1c5ae537b8e82dd35d67d1c430a1e23353e726fdf59fffc64f499e9094f",
+        "topic": 1,
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "arm": 1,
+        "repetition": 2,
+        "mode": "unresolved-synapses",
+        "graph": [
+          {
+            "complete": false,
+            "requests": 697,
+            "facts": 4530,
+            "bytes": 3436231,
+            "memoHits": 14,
+            "walkMs": 1498,
+            "lookupLanes": {
+              "answer": {
+                "empty": 0,
+                "facts": 61,
+                "lookups": 1,
+                "reused": 0
+              },
+              "consumer": {
+                "empty": 1,
+                "facts": 4285,
+                "lookups": 21,
+                "reused": 0
+              },
+              "quoted": {
+                "empty": 614,
+                "facts": 92,
+                "lookups": 661,
+                "reused": 12
+              },
+              "group": {
+                "empty": 0,
+                "facts": 92,
+                "lookups": 14,
+                "reused": 2
+              },
+              "usage": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              },
+              "other": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "answerModelCalls": 0,
+        "bodySha256": "20bf910055323c595980509dc0dabe05ab33e2c521a9054575d1445318405080",
+        "bytes": 116286,
+        "coverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [
+            "tracked-input-language",
+            "dumpmachine-reports-toolchain-triple"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 6160,
+        "handoffChars": 120000,
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "rep": "970",
+        "runtimeSha256": "08894fd066ddb26a5789f4acba6f049eba977f9af681f9b8eefc0208c0ba9326",
+        "semantic": "completed",
+        "sourceRoot": "a47cb1c5ae537b8e82dd35d67d1c430a1e23353e726fdf59fffc64f499e9094f",
+        "topic": 2,
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "arm": 0,
+        "repetition": 2,
+        "mode": "unresolved-synapses",
+        "graph": [
+          {
+            "complete": false,
+            "requests": 893,
+            "facts": 4530,
+            "bytes": 3436231,
+            "memoHits": 14,
+            "walkMs": 1498,
+            "lookupLanes": {
+              "answer": {
+                "empty": 0,
+                "facts": 61,
+                "lookups": 1,
+                "reused": 0
+              },
+              "consumer": {
+                "empty": 1,
+                "facts": 4285,
+                "lookups": 21,
+                "reused": 0
+              },
+              "quoted": {
+                "empty": 811,
+                "facts": 92,
+                "lookups": 857,
+                "reused": 12
+              },
+              "group": {
+                "empty": 0,
+                "facts": 92,
+                "lookups": 14,
+                "reused": 2
+              },
+              "usage": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              },
+              "other": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "answerModelCalls": 0,
+        "bodySha256": "20bf910055323c595980509dc0dabe05ab33e2c521a9054575d1445318405080",
+        "bytes": 116286,
+        "coverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [
+            "tracked-input-language",
+            "dumpmachine-reports-toolchain-triple"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 6123,
+        "handoffChars": 120000,
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "rep": "971",
+        "runtimeSha256": "08894fd066ddb26a5789f4acba6f049eba977f9af681f9b8eefc0208c0ba9326",
+        "semantic": "completed",
+        "sourceRoot": "a47cb1c5ae537b8e82dd35d67d1c430a1e23353e726fdf59fffc64f499e9094f",
+        "topic": 2,
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "arm": 1,
+        "repetition": 2,
+        "mode": "unresolved-synapses",
+        "graph": [
+          {
+            "complete": false,
+            "requests": 947,
+            "facts": 4530,
+            "bytes": 3436231,
+            "memoHits": 14,
+            "walkMs": 1498,
+            "lookupLanes": {
+              "answer": {
+                "empty": 0,
+                "facts": 61,
+                "lookups": 1,
+                "reused": 0
+              },
+              "consumer": {
+                "empty": 1,
+                "facts": 4285,
+                "lookups": 21,
+                "reused": 0
+              },
+              "quoted": {
+                "empty": 864,
+                "facts": 92,
+                "lookups": 911,
+                "reused": 12
+              },
+              "group": {
+                "empty": 0,
+                "facts": 92,
+                "lookups": 14,
+                "reused": 2
+              },
+              "usage": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              },
+              "other": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "answerModelCalls": 0,
+        "bodySha256": "a1d365d5bc2daf78ecc4dad225d125c81b9786ec9be85379d1b1bd04e10cefd5",
+        "bytes": 115043,
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [
+            "trailing-language-warning",
+            "syntax-only-no-output-action",
+            "frontend-job-construction"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 6638,
+        "handoffChars": 120000,
+        "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "rep": "970",
+        "runtimeSha256": "08894fd066ddb26a5789f4acba6f049eba977f9af681f9b8eefc0208c0ba9326",
+        "semantic": "completed",
+        "sourceRoot": "a47cb1c5ae537b8e82dd35d67d1c430a1e23353e726fdf59fffc64f499e9094f",
+        "topic": 3,
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "arm": 0,
+        "repetition": 2,
+        "mode": "unresolved-synapses",
+        "graph": [
+          {
+            "complete": false,
+            "requests": 931,
+            "facts": 4530,
+            "bytes": 3436231,
+            "memoHits": 14,
+            "walkMs": 1498,
+            "lookupLanes": {
+              "answer": {
+                "empty": 0,
+                "facts": 61,
+                "lookups": 1,
+                "reused": 0
+              },
+              "consumer": {
+                "empty": 1,
+                "facts": 4285,
+                "lookups": 21,
+                "reused": 0
+              },
+              "quoted": {
+                "empty": 848,
+                "facts": 92,
+                "lookups": 895,
+                "reused": 12
+              },
+              "group": {
+                "empty": 0,
+                "facts": 92,
+                "lookups": 14,
+                "reused": 2
+              },
+              "usage": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              },
+              "other": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "answerModelCalls": 0,
+        "bodySha256": "a1d365d5bc2daf78ecc4dad225d125c81b9786ec9be85379d1b1bd04e10cefd5",
+        "bytes": 115043,
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [
+            "trailing-language-warning",
+            "syntax-only-no-output-action",
+            "frontend-job-construction"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 6638,
+        "handoffChars": 120000,
+        "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "rep": "971",
+        "runtimeSha256": "08894fd066ddb26a5789f4acba6f049eba977f9af681f9b8eefc0208c0ba9326",
+        "semantic": "completed",
+        "sourceRoot": "a47cb1c5ae537b8e82dd35d67d1c430a1e23353e726fdf59fffc64f499e9094f",
+        "topic": 3,
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "arm": 1,
+        "repetition": 2,
+        "mode": "unresolved-synapses",
+        "graph": [
+          {
+            "complete": false,
+            "requests": 979,
+            "facts": 4530,
+            "bytes": 3436231,
+            "memoHits": 14,
+            "walkMs": 1498,
+            "lookupLanes": {
+              "answer": {
+                "empty": 0,
+                "facts": 61,
+                "lookups": 1,
+                "reused": 0
+              },
+              "consumer": {
+                "empty": 1,
+                "facts": 4285,
+                "lookups": 21,
+                "reused": 0
+              },
+              "quoted": {
+                "empty": 897,
+                "facts": 92,
+                "lookups": 943,
+                "reused": 12
+              },
+              "group": {
+                "empty": 0,
+                "facts": 92,
+                "lookups": 14,
+                "reused": 2
+              },
+              "usage": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              },
+              "other": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "completeWalks": [
+      {
+        "repetition": 1,
+        "arm": 0,
+        "offersSha256": "cda53fc485996942dbfeecde6d7268cdcace91f9c52e5c5e15d3c6db21acd2f5",
+        "answerRoots": 8,
+        "consumerRoots": 4,
+        "trials": [
+          {
+            "label": "original-work-cap",
+            "elapsedMs": 996,
+            "checkedOffersBeforeAdmission": 2185,
+            "result": {
+              "requests": 256,
+              "provedEmptyQuotes": null,
+              "complete": false,
+              "facts": 2277,
+              "bytes": 1717010,
+              "memoHits": 14,
+              "lookupLanes": [
+                [
+                  "answer",
+                  {
+                    "reused": 0,
+                    "lookups": 1,
+                    "facts": 61,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "consumer",
+                  {
+                    "reused": 0,
+                    "lookups": 12,
+                    "facts": 2032,
+                    "empty": 1
+                  }
+                ],
+                [
+                  "quoted",
+                  {
+                    "reused": 12,
+                    "lookups": 229,
+                    "facts": 92,
+                    "empty": 183
+                  }
+                ],
+                [
+                  "group",
+                  {
+                    "reused": 2,
+                    "lookups": 14,
+                    "facts": 92,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "usage",
+                  {
+                    "reused": 0,
+                    "lookups": 0,
+                    "facts": 0,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "other",
+                  {
+                    "reused": 0,
+                    "lookups": 0,
+                    "facts": 0,
+                    "empty": 0
+                  }
+                ]
+              ]
+            }
+          },
+          {
+            "label": "full-diagnostic",
+            "elapsedMs": 702,
+            "checkedOffersBeforeAdmission": 4553,
+            "result": {
+              "requests": 1478,
+              "provedEmptyQuotes": null,
+              "complete": true,
+              "facts": 4645,
+              "bytes": 3523772,
+              "memoHits": 14,
+              "lookupLanes": [
+                [
+                  "answer",
+                  {
+                    "reused": 0,
+                    "lookups": 8,
+                    "facts": 61,
+                    "empty": 7
+                  }
+                ],
+                [
+                  "consumer",
+                  {
+                    "reused": 0,
+                    "lookups": 23,
+                    "facts": 4400,
+                    "empty": 1
+                  }
+                ],
+                [
+                  "quoted",
+                  {
+                    "reused": 12,
+                    "lookups": 1433,
+                    "facts": 92,
+                    "empty": 1387
+                  }
+                ],
+                [
+                  "group",
+                  {
+                    "reused": 2,
+                    "lookups": 14,
+                    "facts": 92,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "usage",
+                  {
+                    "reused": 0,
+                    "lookups": 0,
+                    "facts": 0,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "other",
+                  {
+                    "reused": 0,
+                    "lookups": 0,
+                    "facts": 0,
+                    "empty": 0
+                  }
+                ]
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "repetition": 1,
+        "arm": 1,
+        "offersSha256": "cda53fc485996942dbfeecde6d7268cdcace91f9c52e5c5e15d3c6db21acd2f5",
+        "answerRoots": 8,
+        "consumerRoots": 4,
+        "trials": [
+          {
+            "label": "original-work-cap",
+            "elapsedMs": 1051,
+            "checkedOffersBeforeAdmission": 2185,
+            "result": {
+              "requests": 256,
+              "provedEmptyQuotes": null,
+              "complete": false,
+              "facts": 2277,
+              "bytes": 1717010,
+              "memoHits": 14,
+              "lookupLanes": [
+                [
+                  "answer",
+                  {
+                    "reused": 0,
+                    "lookups": 1,
+                    "facts": 61,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "consumer",
+                  {
+                    "reused": 0,
+                    "lookups": 12,
+                    "facts": 2032,
+                    "empty": 1
+                  }
+                ],
+                [
+                  "quoted",
+                  {
+                    "reused": 12,
+                    "lookups": 229,
+                    "facts": 92,
+                    "empty": 183
+                  }
+                ],
+                [
+                  "group",
+                  {
+                    "reused": 2,
+                    "lookups": 14,
+                    "facts": 92,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "usage",
+                  {
+                    "reused": 0,
+                    "lookups": 0,
+                    "facts": 0,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "other",
+                  {
+                    "reused": 0,
+                    "lookups": 0,
+                    "facts": 0,
+                    "empty": 0
+                  }
+                ]
+              ]
+            }
+          },
+          {
+            "label": "full-diagnostic",
+            "elapsedMs": 698,
+            "checkedOffersBeforeAdmission": 4553,
+            "result": {
+              "requests": 1478,
+              "provedEmptyQuotes": null,
+              "complete": true,
+              "facts": 4645,
+              "bytes": 3523772,
+              "memoHits": 14,
+              "lookupLanes": [
+                [
+                  "answer",
+                  {
+                    "reused": 0,
+                    "lookups": 8,
+                    "facts": 61,
+                    "empty": 7
+                  }
+                ],
+                [
+                  "consumer",
+                  {
+                    "reused": 0,
+                    "lookups": 23,
+                    "facts": 4400,
+                    "empty": 1
+                  }
+                ],
+                [
+                  "quoted",
+                  {
+                    "reused": 12,
+                    "lookups": 1433,
+                    "facts": 92,
+                    "empty": 1387
+                  }
+                ],
+                [
+                  "group",
+                  {
+                    "reused": 2,
+                    "lookups": 14,
+                    "facts": 92,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "usage",
+                  {
+                    "reused": 0,
+                    "lookups": 0,
+                    "facts": 0,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "other",
+                  {
+                    "reused": 0,
+                    "lookups": 0,
+                    "facts": 0,
+                    "empty": 0
+                  }
+                ]
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "repetition": 2,
+        "arm": 0,
+        "offersSha256": "cda53fc485996942dbfeecde6d7268cdcace91f9c52e5c5e15d3c6db21acd2f5",
+        "answerRoots": 8,
+        "consumerRoots": 4,
+        "trials": [
+          {
+            "label": "original-work-cap",
+            "elapsedMs": 1014,
+            "checkedOffersBeforeAdmission": 2185,
+            "result": {
+              "requests": 256,
+              "provedEmptyQuotes": null,
+              "complete": false,
+              "facts": 2277,
+              "bytes": 1717010,
+              "memoHits": 14,
+              "lookupLanes": [
+                [
+                  "answer",
+                  {
+                    "reused": 0,
+                    "lookups": 1,
+                    "facts": 61,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "consumer",
+                  {
+                    "reused": 0,
+                    "lookups": 12,
+                    "facts": 2032,
+                    "empty": 1
+                  }
+                ],
+                [
+                  "quoted",
+                  {
+                    "reused": 12,
+                    "lookups": 229,
+                    "facts": 92,
+                    "empty": 183
+                  }
+                ],
+                [
+                  "group",
+                  {
+                    "reused": 2,
+                    "lookups": 14,
+                    "facts": 92,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "usage",
+                  {
+                    "reused": 0,
+                    "lookups": 0,
+                    "facts": 0,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "other",
+                  {
+                    "reused": 0,
+                    "lookups": 0,
+                    "facts": 0,
+                    "empty": 0
+                  }
+                ]
+              ]
+            }
+          },
+          {
+            "label": "full-diagnostic",
+            "elapsedMs": 699,
+            "checkedOffersBeforeAdmission": 4553,
+            "result": {
+              "requests": 1478,
+              "provedEmptyQuotes": null,
+              "complete": true,
+              "facts": 4645,
+              "bytes": 3523772,
+              "memoHits": 14,
+              "lookupLanes": [
+                [
+                  "answer",
+                  {
+                    "reused": 0,
+                    "lookups": 8,
+                    "facts": 61,
+                    "empty": 7
+                  }
+                ],
+                [
+                  "consumer",
+                  {
+                    "reused": 0,
+                    "lookups": 23,
+                    "facts": 4400,
+                    "empty": 1
+                  }
+                ],
+                [
+                  "quoted",
+                  {
+                    "reused": 12,
+                    "lookups": 1433,
+                    "facts": 92,
+                    "empty": 1387
+                  }
+                ],
+                [
+                  "group",
+                  {
+                    "reused": 2,
+                    "lookups": 14,
+                    "facts": 92,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "usage",
+                  {
+                    "reused": 0,
+                    "lookups": 0,
+                    "facts": 0,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "other",
+                  {
+                    "reused": 0,
+                    "lookups": 0,
+                    "facts": 0,
+                    "empty": 0
+                  }
+                ]
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "repetition": 2,
+        "arm": 1,
+        "offersSha256": "cda53fc485996942dbfeecde6d7268cdcace91f9c52e5c5e15d3c6db21acd2f5",
+        "answerRoots": 8,
+        "consumerRoots": 4,
+        "trials": [
+          {
+            "label": "original-work-cap",
+            "elapsedMs": 1001,
+            "checkedOffersBeforeAdmission": 2185,
+            "result": {
+              "requests": 256,
+              "provedEmptyQuotes": null,
+              "complete": false,
+              "facts": 2277,
+              "bytes": 1717010,
+              "memoHits": 14,
+              "lookupLanes": [
+                [
+                  "answer",
+                  {
+                    "reused": 0,
+                    "lookups": 1,
+                    "facts": 61,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "consumer",
+                  {
+                    "reused": 0,
+                    "lookups": 12,
+                    "facts": 2032,
+                    "empty": 1
+                  }
+                ],
+                [
+                  "quoted",
+                  {
+                    "reused": 12,
+                    "lookups": 229,
+                    "facts": 92,
+                    "empty": 183
+                  }
+                ],
+                [
+                  "group",
+                  {
+                    "reused": 2,
+                    "lookups": 14,
+                    "facts": 92,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "usage",
+                  {
+                    "reused": 0,
+                    "lookups": 0,
+                    "facts": 0,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "other",
+                  {
+                    "reused": 0,
+                    "lookups": 0,
+                    "facts": 0,
+                    "empty": 0
+                  }
+                ]
+              ]
+            }
+          },
+          {
+            "label": "full-diagnostic",
+            "elapsedMs": 684,
+            "checkedOffersBeforeAdmission": 4553,
+            "result": {
+              "requests": 1478,
+              "provedEmptyQuotes": null,
+              "complete": true,
+              "facts": 4645,
+              "bytes": 3523772,
+              "memoHits": 14,
+              "lookupLanes": [
+                [
+                  "answer",
+                  {
+                    "reused": 0,
+                    "lookups": 8,
+                    "facts": 61,
+                    "empty": 7
+                  }
+                ],
+                [
+                  "consumer",
+                  {
+                    "reused": 0,
+                    "lookups": 23,
+                    "facts": 4400,
+                    "empty": 1
+                  }
+                ],
+                [
+                  "quoted",
+                  {
+                    "reused": 12,
+                    "lookups": 1433,
+                    "facts": 92,
+                    "empty": 1387
+                  }
+                ],
+                [
+                  "group",
+                  {
+                    "reused": 2,
+                    "lookups": 14,
+                    "facts": 92,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "usage",
+                  {
+                    "reused": 0,
+                    "lookups": 0,
+                    "facts": 0,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "other",
+                  {
+                    "reused": 0,
+                    "lookups": 0,
+                    "facts": 0,
+                    "empty": 0
+                  }
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "quoteBatchTrial": {
+    "switch": "EGGSHELL_STUDY_SYNAPS_QUOTE_BATCH",
+    "summaries": [
+      {
+        "arm": 0,
+        "queries": 6,
+        "delivered": 22,
+        "eligible": 22,
+        "completeHooks": 6,
+        "completeSynapses": 0,
+        "individualLookups": 5116,
+        "batchVerifiedEmpty": 0,
+        "individualEmptyQuotes": 4631,
+        "maxHookMs": 7024
+      },
+      {
+        "arm": 1,
+        "queries": 6,
+        "delivered": 22,
+        "eligible": 22,
+        "completeHooks": 6,
+        "completeSynapses": 0,
+        "individualLookups": 492,
+        "batchVerifiedEmpty": 4770,
+        "individualEmptyQuotes": 0,
+        "maxHookMs": 6707
+      }
+    ],
+    "queries": [
+      {
+        "answerModelCalls": 0,
+        "bodySha256": "af1ee391703fe70d246e0ce1a424bd83c9e7649e756c00b7fb18919bb19028cc",
+        "bytes": 116863,
+        "coverage": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [
+            "tracked-input-language",
+            "input-language-predicate",
+            "trailing-language-warning"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 7024,
+        "handoffChars": 120000,
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "rep": "960",
+        "runtimeSha256": "b2735b8dd0bd84dbe1140766b7208ee9e4d3a8a3c505dbb935396726310c6bf7",
+        "semantic": "completed",
+        "sourceRoot": "a47cb1c5ae537b8e82dd35d67d1c430a1e23353e726fdf59fffc64f499e9094f",
+        "topic": 1,
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "arm": 0,
+        "repetition": 1,
+        "mode": "unresolved-synapses",
+        "graph": [
+          {
+            "requests": 486,
+            "provedEmptyQuotes": 0,
+            "facts": 2642,
+            "walkMs": 1499,
+            "complete": false,
+            "memoHits": 14,
+            "bytes": 1996866,
+            "lookupLanes": {
+              "answer": {
+                "empty": 0,
+                "facts": 61,
+                "lookups": 1,
+                "reused": 0
+              },
+              "consumer": {
+                "empty": 1,
+                "facts": 2397,
+                "lookups": 14,
+                "reused": 0
+              },
+              "quoted": {
+                "empty": 411,
+                "facts": 92,
+                "lookups": 457,
+                "reused": 12
+              },
+              "group": {
+                "empty": 0,
+                "facts": 92,
+                "lookups": 14,
+                "reused": 2
+              },
+              "usage": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              },
+              "other": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "answerModelCalls": 0,
+        "bodySha256": "af1ee391703fe70d246e0ce1a424bd83c9e7649e756c00b7fb18919bb19028cc",
+        "bytes": 116863,
+        "coverage": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [
+            "tracked-input-language",
+            "input-language-predicate",
+            "trailing-language-warning"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 6198,
+        "handoffChars": 120000,
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "rep": "961",
+        "runtimeSha256": "b2735b8dd0bd84dbe1140766b7208ee9e4d3a8a3c505dbb935396726310c6bf7",
+        "semantic": "completed",
+        "sourceRoot": "a47cb1c5ae537b8e82dd35d67d1c430a1e23353e726fdf59fffc64f499e9094f",
+        "topic": 1,
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "arm": 1,
+        "repetition": 1,
+        "mode": "unresolved-synapses",
+        "graph": [
+          {
+            "requests": 82,
+            "provedEmptyQuotes": 616,
+            "facts": 4530,
+            "walkMs": 1498,
+            "complete": false,
+            "memoHits": 14,
+            "bytes": 3436231,
+            "lookupLanes": {
+              "answer": {
+                "empty": 0,
+                "facts": 61,
+                "lookups": 1,
+                "reused": 0
+              },
+              "consumer": {
+                "empty": 1,
+                "facts": 4285,
+                "lookups": 21,
+                "reused": 0
+              },
+              "quoted": {
+                "empty": 0,
+                "facts": 92,
+                "lookups": 46,
+                "reused": 12
+              },
+              "group": {
+                "empty": 0,
+                "facts": 92,
+                "lookups": 14,
+                "reused": 2
+              },
+              "usage": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              },
+              "other": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "answerModelCalls": 0,
+        "bodySha256": "20bf910055323c595980509dc0dabe05ab33e2c521a9054575d1445318405080",
+        "bytes": 116286,
+        "coverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [
+            "tracked-input-language",
+            "dumpmachine-reports-toolchain-triple"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 6124,
+        "handoffChars": 120000,
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "rep": "960",
+        "runtimeSha256": "b2735b8dd0bd84dbe1140766b7208ee9e4d3a8a3c505dbb935396726310c6bf7",
+        "semantic": "completed",
+        "sourceRoot": "a47cb1c5ae537b8e82dd35d67d1c430a1e23353e726fdf59fffc64f499e9094f",
+        "topic": 2,
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "arm": 0,
+        "repetition": 1,
+        "mode": "unresolved-synapses",
+        "graph": [
+          {
+            "requests": 1024,
+            "provedEmptyQuotes": 0,
+            "facts": 4530,
+            "walkMs": 1495,
+            "complete": false,
+            "memoHits": 14,
+            "bytes": 3436231,
+            "lookupLanes": {
+              "answer": {
+                "empty": 0,
+                "facts": 61,
+                "lookups": 1,
+                "reused": 0
+              },
+              "consumer": {
+                "empty": 1,
+                "facts": 4285,
+                "lookups": 21,
+                "reused": 0
+              },
+              "quoted": {
+                "empty": 942,
+                "facts": 92,
+                "lookups": 988,
+                "reused": 12
+              },
+              "group": {
+                "empty": 0,
+                "facts": 92,
+                "lookups": 14,
+                "reused": 2
+              },
+              "usage": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              },
+              "other": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "answerModelCalls": 0,
+        "bodySha256": "20bf910055323c595980509dc0dabe05ab33e2c521a9054575d1445318405080",
+        "bytes": 116286,
+        "coverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [
+            "tracked-input-language",
+            "dumpmachine-reports-toolchain-triple"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 6138,
+        "handoffChars": 120000,
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "rep": "961",
+        "runtimeSha256": "b2735b8dd0bd84dbe1140766b7208ee9e4d3a8a3c505dbb935396726310c6bf7",
+        "semantic": "completed",
+        "sourceRoot": "a47cb1c5ae537b8e82dd35d67d1c430a1e23353e726fdf59fffc64f499e9094f",
+        "topic": 2,
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "arm": 1,
+        "repetition": 1,
+        "mode": "unresolved-synapses",
+        "graph": [
+          {
+            "requests": 82,
+            "provedEmptyQuotes": 711,
+            "facts": 4530,
+            "walkMs": 1498,
+            "complete": false,
+            "memoHits": 14,
+            "bytes": 3436231,
+            "lookupLanes": {
+              "answer": {
+                "empty": 0,
+                "facts": 61,
+                "lookups": 1,
+                "reused": 0
+              },
+              "consumer": {
+                "empty": 1,
+                "facts": 4285,
+                "lookups": 21,
+                "reused": 0
+              },
+              "quoted": {
+                "empty": 0,
+                "facts": 92,
+                "lookups": 46,
+                "reused": 12
+              },
+              "group": {
+                "empty": 0,
+                "facts": 92,
+                "lookups": 14,
+                "reused": 2
+              },
+              "usage": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              },
+              "other": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "answerModelCalls": 0,
+        "bodySha256": "a1d365d5bc2daf78ecc4dad225d125c81b9786ec9be85379d1b1bd04e10cefd5",
+        "bytes": 115043,
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [
+            "trailing-language-warning",
+            "syntax-only-no-output-action",
+            "frontend-job-construction"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 6750,
+        "handoffChars": 120000,
+        "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "rep": "960",
+        "runtimeSha256": "b2735b8dd0bd84dbe1140766b7208ee9e4d3a8a3c505dbb935396726310c6bf7",
+        "semantic": "completed",
+        "sourceRoot": "a47cb1c5ae537b8e82dd35d67d1c430a1e23353e726fdf59fffc64f499e9094f",
+        "topic": 3,
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "arm": 0,
+        "repetition": 1,
+        "mode": "unresolved-synapses",
+        "graph": [
+          {
+            "requests": 954,
+            "provedEmptyQuotes": 0,
+            "facts": 4530,
+            "walkMs": 1498,
+            "complete": false,
+            "memoHits": 14,
+            "bytes": 3436231,
+            "lookupLanes": {
+              "answer": {
+                "empty": 0,
+                "facts": 61,
+                "lookups": 1,
+                "reused": 0
+              },
+              "consumer": {
+                "empty": 1,
+                "facts": 4285,
+                "lookups": 21,
+                "reused": 0
+              },
+              "quoted": {
+                "empty": 872,
+                "facts": 92,
+                "lookups": 918,
+                "reused": 12
+              },
+              "group": {
+                "empty": 0,
+                "facts": 92,
+                "lookups": 14,
+                "reused": 2
+              },
+              "usage": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              },
+              "other": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "answerModelCalls": 0,
+        "bodySha256": "a1d365d5bc2daf78ecc4dad225d125c81b9786ec9be85379d1b1bd04e10cefd5",
+        "bytes": 115043,
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [
+            "trailing-language-warning",
+            "syntax-only-no-output-action",
+            "frontend-job-construction"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 6692,
+        "handoffChars": 120000,
+        "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "rep": "961",
+        "runtimeSha256": "b2735b8dd0bd84dbe1140766b7208ee9e4d3a8a3c505dbb935396726310c6bf7",
+        "semantic": "completed",
+        "sourceRoot": "a47cb1c5ae537b8e82dd35d67d1c430a1e23353e726fdf59fffc64f499e9094f",
+        "topic": 3,
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "arm": 1,
+        "repetition": 1,
+        "mode": "unresolved-synapses",
+        "graph": [
+          {
+            "requests": 82,
+            "provedEmptyQuotes": 888,
+            "facts": 4530,
+            "walkMs": 1498,
+            "complete": false,
+            "memoHits": 14,
+            "bytes": 3436231,
+            "lookupLanes": {
+              "answer": {
+                "empty": 0,
+                "facts": 61,
+                "lookups": 1,
+                "reused": 0
+              },
+              "consumer": {
+                "empty": 1,
+                "facts": 4285,
+                "lookups": 21,
+                "reused": 0
+              },
+              "quoted": {
+                "empty": 0,
+                "facts": 92,
+                "lookups": 46,
+                "reused": 12
+              },
+              "group": {
+                "empty": 0,
+                "facts": 92,
+                "lookups": 14,
+                "reused": 2
+              },
+              "usage": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              },
+              "other": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "answerModelCalls": 0,
+        "bodySha256": "af1ee391703fe70d246e0ce1a424bd83c9e7649e756c00b7fb18919bb19028cc",
+        "bytes": 116863,
+        "coverage": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [
+            "tracked-input-language",
+            "input-language-predicate",
+            "trailing-language-warning"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 6190,
+        "handoffChars": 120000,
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "rep": "970",
+        "runtimeSha256": "b2735b8dd0bd84dbe1140766b7208ee9e4d3a8a3c505dbb935396726310c6bf7",
+        "semantic": "completed",
+        "sourceRoot": "a47cb1c5ae537b8e82dd35d67d1c430a1e23353e726fdf59fffc64f499e9094f",
+        "topic": 1,
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "arm": 0,
+        "repetition": 2,
+        "mode": "unresolved-synapses",
+        "graph": [
+          {
+            "requests": 913,
+            "provedEmptyQuotes": 0,
+            "facts": 4530,
+            "walkMs": 1498,
+            "complete": false,
+            "memoHits": 14,
+            "bytes": 3436231,
+            "lookupLanes": {
+              "answer": {
+                "empty": 0,
+                "facts": 61,
+                "lookups": 1,
+                "reused": 0
+              },
+              "consumer": {
+                "empty": 1,
+                "facts": 4285,
+                "lookups": 21,
+                "reused": 0
+              },
+              "quoted": {
+                "empty": 831,
+                "facts": 92,
+                "lookups": 877,
+                "reused": 12
+              },
+              "group": {
+                "empty": 0,
+                "facts": 92,
+                "lookups": 14,
+                "reused": 2
+              },
+              "usage": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              },
+              "other": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "answerModelCalls": 0,
+        "bodySha256": "af1ee391703fe70d246e0ce1a424bd83c9e7649e756c00b7fb18919bb19028cc",
+        "bytes": 116863,
+        "coverage": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [
+            "tracked-input-language",
+            "input-language-predicate",
+            "trailing-language-warning"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 6212,
+        "handoffChars": 120000,
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "rep": "971",
+        "runtimeSha256": "b2735b8dd0bd84dbe1140766b7208ee9e4d3a8a3c505dbb935396726310c6bf7",
+        "semantic": "completed",
+        "sourceRoot": "a47cb1c5ae537b8e82dd35d67d1c430a1e23353e726fdf59fffc64f499e9094f",
+        "topic": 1,
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "arm": 1,
+        "repetition": 2,
+        "mode": "unresolved-synapses",
+        "graph": [
+          {
+            "requests": 82,
+            "provedEmptyQuotes": 1015,
+            "facts": 4530,
+            "walkMs": 1498,
+            "complete": false,
+            "memoHits": 14,
+            "bytes": 3436231,
+            "lookupLanes": {
+              "answer": {
+                "empty": 0,
+                "facts": 61,
+                "lookups": 1,
+                "reused": 0
+              },
+              "consumer": {
+                "empty": 1,
+                "facts": 4285,
+                "lookups": 21,
+                "reused": 0
+              },
+              "quoted": {
+                "empty": 0,
+                "facts": 92,
+                "lookups": 46,
+                "reused": 12
+              },
+              "group": {
+                "empty": 0,
+                "facts": 92,
+                "lookups": 14,
+                "reused": 2
+              },
+              "usage": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              },
+              "other": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "answerModelCalls": 0,
+        "bodySha256": "20bf910055323c595980509dc0dabe05ab33e2c521a9054575d1445318405080",
+        "bytes": 116286,
+        "coverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [
+            "tracked-input-language",
+            "dumpmachine-reports-toolchain-triple"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 6144,
+        "handoffChars": 120000,
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "rep": "970",
+        "runtimeSha256": "b2735b8dd0bd84dbe1140766b7208ee9e4d3a8a3c505dbb935396726310c6bf7",
+        "semantic": "completed",
+        "sourceRoot": "a47cb1c5ae537b8e82dd35d67d1c430a1e23353e726fdf59fffc64f499e9094f",
+        "topic": 2,
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "arm": 0,
+        "repetition": 2,
+        "mode": "unresolved-synapses",
+        "graph": [
+          {
+            "requests": 916,
+            "provedEmptyQuotes": 0,
+            "facts": 4530,
+            "walkMs": 1498,
+            "complete": false,
+            "memoHits": 14,
+            "bytes": 3436231,
+            "lookupLanes": {
+              "answer": {
+                "empty": 0,
+                "facts": 61,
+                "lookups": 1,
+                "reused": 0
+              },
+              "consumer": {
+                "empty": 1,
+                "facts": 4285,
+                "lookups": 21,
+                "reused": 0
+              },
+              "quoted": {
+                "empty": 834,
+                "facts": 92,
+                "lookups": 880,
+                "reused": 12
+              },
+              "group": {
+                "empty": 0,
+                "facts": 92,
+                "lookups": 14,
+                "reused": 2
+              },
+              "usage": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              },
+              "other": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "answerModelCalls": 0,
+        "bodySha256": "20bf910055323c595980509dc0dabe05ab33e2c521a9054575d1445318405080",
+        "bytes": 116286,
+        "coverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [
+            "tracked-input-language",
+            "dumpmachine-reports-toolchain-triple"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 6177,
+        "handoffChars": 120000,
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "rep": "971",
+        "runtimeSha256": "b2735b8dd0bd84dbe1140766b7208ee9e4d3a8a3c505dbb935396726310c6bf7",
+        "semantic": "completed",
+        "sourceRoot": "a47cb1c5ae537b8e82dd35d67d1c430a1e23353e726fdf59fffc64f499e9094f",
+        "topic": 2,
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "arm": 1,
+        "repetition": 2,
+        "mode": "unresolved-synapses",
+        "graph": [
+          {
+            "requests": 82,
+            "provedEmptyQuotes": 770,
+            "facts": 4530,
+            "walkMs": 1499,
+            "complete": false,
+            "memoHits": 14,
+            "bytes": 3436231,
+            "lookupLanes": {
+              "answer": {
+                "empty": 0,
+                "facts": 61,
+                "lookups": 1,
+                "reused": 0
+              },
+              "consumer": {
+                "empty": 1,
+                "facts": 4285,
+                "lookups": 21,
+                "reused": 0
+              },
+              "quoted": {
+                "empty": 0,
+                "facts": 92,
+                "lookups": 46,
+                "reused": 12
+              },
+              "group": {
+                "empty": 0,
+                "facts": 92,
+                "lookups": 14,
+                "reused": 2
+              },
+              "usage": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              },
+              "other": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "answerModelCalls": 0,
+        "bodySha256": "a1d365d5bc2daf78ecc4dad225d125c81b9786ec9be85379d1b1bd04e10cefd5",
+        "bytes": 115043,
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [
+            "trailing-language-warning",
+            "syntax-only-no-output-action",
+            "frontend-job-construction"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 6711,
+        "handoffChars": 120000,
+        "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "rep": "970",
+        "runtimeSha256": "b2735b8dd0bd84dbe1140766b7208ee9e4d3a8a3c505dbb935396726310c6bf7",
+        "semantic": "completed",
+        "sourceRoot": "a47cb1c5ae537b8e82dd35d67d1c430a1e23353e726fdf59fffc64f499e9094f",
+        "topic": 3,
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "arm": 0,
+        "repetition": 2,
+        "mode": "unresolved-synapses",
+        "graph": [
+          {
+            "requests": 823,
+            "provedEmptyQuotes": 0,
+            "facts": 4530,
+            "walkMs": 1498,
+            "complete": false,
+            "memoHits": 14,
+            "bytes": 3436231,
+            "lookupLanes": {
+              "answer": {
+                "empty": 0,
+                "facts": 61,
+                "lookups": 1,
+                "reused": 0
+              },
+              "consumer": {
+                "empty": 1,
+                "facts": 4285,
+                "lookups": 21,
+                "reused": 0
+              },
+              "quoted": {
+                "empty": 741,
+                "facts": 92,
+                "lookups": 787,
+                "reused": 12
+              },
+              "group": {
+                "empty": 0,
+                "facts": 92,
+                "lookups": 14,
+                "reused": 2
+              },
+              "usage": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              },
+              "other": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              }
+            }
+          }
+        ]
+      },
+      {
+        "answerModelCalls": 0,
+        "bodySha256": "a1d365d5bc2daf78ecc4dad225d125c81b9786ec9be85379d1b1bd04e10cefd5",
+        "bytes": 115043,
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [
+            "trailing-language-warning",
+            "syntax-only-no-output-action",
+            "frontend-job-construction"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 6707,
+        "handoffChars": 120000,
+        "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "rep": "971",
+        "runtimeSha256": "b2735b8dd0bd84dbe1140766b7208ee9e4d3a8a3c505dbb935396726310c6bf7",
+        "semantic": "completed",
+        "sourceRoot": "a47cb1c5ae537b8e82dd35d67d1c430a1e23353e726fdf59fffc64f499e9094f",
+        "topic": 3,
+        "warmRequests": 0,
+        "withinDeadline": true,
+        "arm": 1,
+        "repetition": 2,
+        "mode": "unresolved-synapses",
+        "graph": [
+          {
+            "requests": 82,
+            "provedEmptyQuotes": 770,
+            "facts": 4530,
+            "walkMs": 1498,
+            "complete": false,
+            "memoHits": 14,
+            "bytes": 3436231,
+            "lookupLanes": {
+              "answer": {
+                "empty": 0,
+                "facts": 61,
+                "lookups": 1,
+                "reused": 0
+              },
+              "consumer": {
+                "empty": 1,
+                "facts": 4285,
+                "lookups": 21,
+                "reused": 0
+              },
+              "quoted": {
+                "empty": 0,
+                "facts": 92,
+                "lookups": 46,
+                "reused": 12
+              },
+              "group": {
+                "empty": 0,
+                "facts": 92,
+                "lookups": 14,
+                "reused": 2
+              },
+              "usage": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              },
+              "other": {
+                "empty": 0,
+                "facts": 0,
+                "lookups": 0,
+                "reused": 0
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "completeWalks": [
+      {
+        "repetition": 1,
+        "arm": 0,
+        "offersSha256": "cda53fc485996942dbfeecde6d7268cdcace91f9c52e5c5e15d3c6db21acd2f5",
+        "answerRoots": 8,
+        "consumerRoots": 4,
+        "trials": [
+          {
+            "label": "original-work-cap",
+            "elapsedMs": 1021,
+            "checkedOffersBeforeAdmission": 2185,
+            "result": {
+              "requests": 256,
+              "provedEmptyQuotes": 0,
+              "complete": false,
+              "facts": 2277,
+              "bytes": 1717010,
+              "memoHits": 14,
+              "lookupLanes": [
+                [
+                  "answer",
+                  {
+                    "reused": 0,
+                    "lookups": 1,
+                    "facts": 61,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "consumer",
+                  {
+                    "reused": 0,
+                    "lookups": 12,
+                    "facts": 2032,
+                    "empty": 1
+                  }
+                ],
+                [
+                  "quoted",
+                  {
+                    "reused": 12,
+                    "lookups": 229,
+                    "facts": 92,
+                    "empty": 183
+                  }
+                ],
+                [
+                  "group",
+                  {
+                    "reused": 2,
+                    "lookups": 14,
+                    "facts": 92,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "usage",
+                  {
+                    "reused": 0,
+                    "lookups": 0,
+                    "facts": 0,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "other",
+                  {
+                    "reused": 0,
+                    "lookups": 0,
+                    "facts": 0,
+                    "empty": 0
+                  }
+                ]
+              ]
+            }
+          },
+          {
+            "label": "full-diagnostic",
+            "elapsedMs": 676,
+            "checkedOffersBeforeAdmission": 4553,
+            "result": {
+              "requests": 1478,
+              "provedEmptyQuotes": 0,
+              "complete": true,
+              "facts": 4645,
+              "bytes": 3523772,
+              "memoHits": 14,
+              "lookupLanes": [
+                [
+                  "answer",
+                  {
+                    "reused": 0,
+                    "lookups": 8,
+                    "facts": 61,
+                    "empty": 7
+                  }
+                ],
+                [
+                  "consumer",
+                  {
+                    "reused": 0,
+                    "lookups": 23,
+                    "facts": 4400,
+                    "empty": 1
+                  }
+                ],
+                [
+                  "quoted",
+                  {
+                    "reused": 12,
+                    "lookups": 1433,
+                    "facts": 92,
+                    "empty": 1387
+                  }
+                ],
+                [
+                  "group",
+                  {
+                    "reused": 2,
+                    "lookups": 14,
+                    "facts": 92,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "usage",
+                  {
+                    "reused": 0,
+                    "lookups": 0,
+                    "facts": 0,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "other",
+                  {
+                    "reused": 0,
+                    "lookups": 0,
+                    "facts": 0,
+                    "empty": 0
+                  }
+                ]
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "repetition": 1,
+        "arm": 1,
+        "offersSha256": "cda53fc485996942dbfeecde6d7268cdcace91f9c52e5c5e15d3c6db21acd2f5",
+        "answerRoots": 8,
+        "consumerRoots": 4,
+        "trials": [
+          {
+            "label": "original-work-cap",
+            "elapsedMs": 1556,
+            "checkedOffersBeforeAdmission": 4553,
+            "result": {
+              "requests": 91,
+              "provedEmptyQuotes": 1387,
+              "complete": true,
+              "facts": 4645,
+              "bytes": 3523772,
+              "memoHits": 14,
+              "lookupLanes": [
+                [
+                  "answer",
+                  {
+                    "reused": 0,
+                    "lookups": 8,
+                    "facts": 61,
+                    "empty": 7
+                  }
+                ],
+                [
+                  "consumer",
+                  {
+                    "reused": 0,
+                    "lookups": 23,
+                    "facts": 4400,
+                    "empty": 1
+                  }
+                ],
+                [
+                  "quoted",
+                  {
+                    "reused": 12,
+                    "lookups": 46,
+                    "facts": 92,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "group",
+                  {
+                    "reused": 2,
+                    "lookups": 14,
+                    "facts": 92,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "usage",
+                  {
+                    "reused": 0,
+                    "lookups": 0,
+                    "facts": 0,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "other",
+                  {
+                    "reused": 0,
+                    "lookups": 0,
+                    "facts": 0,
+                    "empty": 0
+                  }
+                ]
+              ]
+            }
+          },
+          {
+            "label": "full-diagnostic",
+            "elapsedMs": 743,
+            "checkedOffersBeforeAdmission": 4553,
+            "result": {
+              "requests": 91,
+              "provedEmptyQuotes": 1387,
+              "complete": true,
+              "facts": 4645,
+              "bytes": 3523772,
+              "memoHits": 14,
+              "lookupLanes": [
+                [
+                  "answer",
+                  {
+                    "reused": 0,
+                    "lookups": 8,
+                    "facts": 61,
+                    "empty": 7
+                  }
+                ],
+                [
+                  "consumer",
+                  {
+                    "reused": 0,
+                    "lookups": 23,
+                    "facts": 4400,
+                    "empty": 1
+                  }
+                ],
+                [
+                  "quoted",
+                  {
+                    "reused": 12,
+                    "lookups": 46,
+                    "facts": 92,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "group",
+                  {
+                    "reused": 2,
+                    "lookups": 14,
+                    "facts": 92,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "usage",
+                  {
+                    "reused": 0,
+                    "lookups": 0,
+                    "facts": 0,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "other",
+                  {
+                    "reused": 0,
+                    "lookups": 0,
+                    "facts": 0,
+                    "empty": 0
+                  }
+                ]
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "repetition": 2,
+        "arm": 0,
+        "offersSha256": "cda53fc485996942dbfeecde6d7268cdcace91f9c52e5c5e15d3c6db21acd2f5",
+        "answerRoots": 8,
+        "consumerRoots": 4,
+        "trials": [
+          {
+            "label": "original-work-cap",
+            "elapsedMs": 994,
+            "checkedOffersBeforeAdmission": 2185,
+            "result": {
+              "requests": 256,
+              "provedEmptyQuotes": 0,
+              "complete": false,
+              "facts": 2277,
+              "bytes": 1717010,
+              "memoHits": 14,
+              "lookupLanes": [
+                [
+                  "answer",
+                  {
+                    "reused": 0,
+                    "lookups": 1,
+                    "facts": 61,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "consumer",
+                  {
+                    "reused": 0,
+                    "lookups": 12,
+                    "facts": 2032,
+                    "empty": 1
+                  }
+                ],
+                [
+                  "quoted",
+                  {
+                    "reused": 12,
+                    "lookups": 229,
+                    "facts": 92,
+                    "empty": 183
+                  }
+                ],
+                [
+                  "group",
+                  {
+                    "reused": 2,
+                    "lookups": 14,
+                    "facts": 92,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "usage",
+                  {
+                    "reused": 0,
+                    "lookups": 0,
+                    "facts": 0,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "other",
+                  {
+                    "reused": 0,
+                    "lookups": 0,
+                    "facts": 0,
+                    "empty": 0
+                  }
+                ]
+              ]
+            }
+          },
+          {
+            "label": "full-diagnostic",
+            "elapsedMs": 689,
+            "checkedOffersBeforeAdmission": 4553,
+            "result": {
+              "requests": 1478,
+              "provedEmptyQuotes": 0,
+              "complete": true,
+              "facts": 4645,
+              "bytes": 3523772,
+              "memoHits": 14,
+              "lookupLanes": [
+                [
+                  "answer",
+                  {
+                    "reused": 0,
+                    "lookups": 8,
+                    "facts": 61,
+                    "empty": 7
+                  }
+                ],
+                [
+                  "consumer",
+                  {
+                    "reused": 0,
+                    "lookups": 23,
+                    "facts": 4400,
+                    "empty": 1
+                  }
+                ],
+                [
+                  "quoted",
+                  {
+                    "reused": 12,
+                    "lookups": 1433,
+                    "facts": 92,
+                    "empty": 1387
+                  }
+                ],
+                [
+                  "group",
+                  {
+                    "reused": 2,
+                    "lookups": 14,
+                    "facts": 92,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "usage",
+                  {
+                    "reused": 0,
+                    "lookups": 0,
+                    "facts": 0,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "other",
+                  {
+                    "reused": 0,
+                    "lookups": 0,
+                    "facts": 0,
+                    "empty": 0
+                  }
+                ]
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "repetition": 2,
+        "arm": 1,
+        "offersSha256": "cda53fc485996942dbfeecde6d7268cdcace91f9c52e5c5e15d3c6db21acd2f5",
+        "answerRoots": 8,
+        "consumerRoots": 4,
+        "trials": [
+          {
+            "label": "original-work-cap",
+            "elapsedMs": 1549,
+            "checkedOffersBeforeAdmission": 4553,
+            "result": {
+              "requests": 91,
+              "provedEmptyQuotes": 1387,
+              "complete": true,
+              "facts": 4645,
+              "bytes": 3523772,
+              "memoHits": 14,
+              "lookupLanes": [
+                [
+                  "answer",
+                  {
+                    "reused": 0,
+                    "lookups": 8,
+                    "facts": 61,
+                    "empty": 7
+                  }
+                ],
+                [
+                  "consumer",
+                  {
+                    "reused": 0,
+                    "lookups": 23,
+                    "facts": 4400,
+                    "empty": 1
+                  }
+                ],
+                [
+                  "quoted",
+                  {
+                    "reused": 12,
+                    "lookups": 46,
+                    "facts": 92,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "group",
+                  {
+                    "reused": 2,
+                    "lookups": 14,
+                    "facts": 92,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "usage",
+                  {
+                    "reused": 0,
+                    "lookups": 0,
+                    "facts": 0,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "other",
+                  {
+                    "reused": 0,
+                    "lookups": 0,
+                    "facts": 0,
+                    "empty": 0
+                  }
+                ]
+              ]
+            }
+          },
+          {
+            "label": "full-diagnostic",
+            "elapsedMs": 748,
+            "checkedOffersBeforeAdmission": 4553,
+            "result": {
+              "requests": 91,
+              "provedEmptyQuotes": 1387,
+              "complete": true,
+              "facts": 4645,
+              "bytes": 3523772,
+              "memoHits": 14,
+              "lookupLanes": [
+                [
+                  "answer",
+                  {
+                    "reused": 0,
+                    "lookups": 8,
+                    "facts": 61,
+                    "empty": 7
+                  }
+                ],
+                [
+                  "consumer",
+                  {
+                    "reused": 0,
+                    "lookups": 23,
+                    "facts": 4400,
+                    "empty": 1
+                  }
+                ],
+                [
+                  "quoted",
+                  {
+                    "reused": 12,
+                    "lookups": 46,
+                    "facts": 92,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "group",
+                  {
+                    "reused": 2,
+                    "lookups": 14,
+                    "facts": 92,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "usage",
+                  {
+                    "reused": 0,
+                    "lookups": 0,
+                    "facts": 0,
+                    "empty": 0
+                  }
+                ],
+                [
+                  "other",
+                  {
+                    "reused": 0,
+                    "lookups": 0,
+                    "facts": 0,
+                    "empty": 0
+                  }
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "identicalBodies": 6,
+    "identicalCompleteOfferSequences": 2
+  },
+  "interpretation": "Empty quote lookups exhausted the individual lookup cap. Batch absence verification shares checksum-verified pages and has its own bound. The independent complete walk crossed the original 256-lookup cap with the same ordered evidence. The six native candidate walks still reached the time allocation, and the complete warm diagnostic with batching took longer.",
+  "answeringModelCalls": 0,
+  "productionAdoption": false
+}

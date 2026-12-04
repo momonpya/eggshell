@@ -1,6 +1,7 @@
 module
 
 public import Eggshell.SynapseIndex
+public import Eggshell.SynapseQuoteAbsence
 public import Eggshell.SynapseUsage
 public import Eggshell.ObservationContext
 public import Eggshell.CanonicalSourceCache
@@ -112,12 +113,40 @@ structure Task where
   key : Index.Key
   priority : Nat
 
+deriving instance Hashable for Index.Key
+
+structure WalkLane where
+  lookups : Nat := 0
+  empty : Nat := 0
+  facts : Nat := 0
+  reused : Nat := 0
+  deriving ToJson
+
+def lane (key : Index.Key) : Nat := match key with
+  | .answer .. => 0
+  | .consumer _ => 1
+  | .quoted _ => 2
+  | .group _ => 3
+  | .query _ => 4
+  | _ => 5
+
+def laneNames : Array String := #["answer","consumer","quoted","group","usage","other"]
+
+def retainFirstSeen (keys : Std.HashSet Index.Key) (key : Index.Key) : Std.HashSet Index.Key :=
+  keys.insert key
+
+theorem retain_first_seen (keys : Std.HashSet Index.Key) (key other : Index.Key) :
+    other ∈ retainFirstSeen keys key ↔ key = other ∨ other ∈ keys := by
+  simp [retainFirstSeen]
+
 structure Result where
   offers : Array Offer := #[]
   requests : Nat := 0
   facts : Nat := 0
   bytes : Nat := 0
   memoHits : Nat := 0
+  lanes : Array WalkLane := #[]
+  provedEmptyQuotes : Nat := 0
   walkMs : Nat := 0
   complete : Bool := true
   available : Bool := true
@@ -146,6 +175,8 @@ def Result.receipt (result : Result) : Json := Json.mkObj [
   ("bytes", if result.failure.isSome then Json.null else toJson result.bytes),
   ("memoHits", if result.failure.isSome then Json.null else toJson result.memoHits),
   ("walkMs", toJson result.walkMs),
+  ("lookupLanes",toJson (laneNames.zip result.lanes)),
+  ("provedEmptyQuotes",toJson result.provedEmptyQuotes),
   ("failure", toJson result.failure),
   ("index", toJson result.index), ("usage", toJson result.usage),
   ("offers", toJson (result.admitted.map Offer.json))]
@@ -165,6 +196,9 @@ def collect (shared : Index.Reader) (usage : Option Index.Reader)
     (deadline : Nat) (limits : Limits := {}) (consumers : Array (Occurrence × Nat) := #[]) : IO Result := do
   let started ← IO.monoMsNow
   let database := shared.manifest.source.identity
+  let useSet := (← IO.getEnv "EGGSHELL_STUDY_SYNAPS_VISITED_SET") == some "1"
+  let useBatch := (← IO.getEnv "EGGSHELL_STUDY_SYNAPS_QUOTE_BATCH") == some "1"
+  let profile := (← IO.getEnv "EGGSHELL_STUDY_SYNAPS_LOOKUP_PROFILE") == some "1"
   let mut roots := answers.map fun (answer, priority) => ({key := .answer database answer, priority} : Task)
   roots := roots ++ initial.map (fun source => ⟨.quoted source, 0⟩)
   roots := roots ++ consumers.map (fun (consumer,priority) => ⟨.consumer consumer,priority⟩)
@@ -175,7 +209,11 @@ def collect (shared : Index.Reader) (usage : Option Index.Reader)
   let mut nextRoot := 0
   let mut queue : Array Task := #[]
   let mut position := 0
+  let mut checkedUntil := 0
+  let mut absent : Std.HashSet Nat := {}
   let mut seen : Array Index.Key := #[]
+  let mut visited : Std.HashSet Index.Key := {}
+  let mut counters := Array.replicate laneNames.size ({} : WalkLane)
   let usageReader := usage.getD shared
   let mut sharedFacts := Index.FactCache.empty shared
   let mut usageFacts := Index.FactCache.empty usageReader
@@ -189,17 +227,35 @@ def collect (shared : Index.Reader) (usage : Option Index.Reader)
       nextRoot := nextRoot+1
       queue := #[root]
       position := 0
+      checkedUntil := 0
+      absent := {}
     let some task := queue[position]? | break
     position := position+1
     if (← IO.monoMsNow) ≥ deadline then
       result := {result with complete := false}
       break
-    if seen.contains task.key then continue
-    if result.requests ≥ limits.requests || result.facts ≥ limits.facts || result.bytes ≥ limits.bytes ||
-        (← IO.monoMsNow) ≥ deadline then
+    if (if useSet then visited.contains task.key else seen.contains task.key) then continue
+    if (← IO.monoMsNow) ≥ deadline || result.facts ≥ limits.facts || result.bytes ≥ limits.bytes then
       result := {result with complete := false}
       break
-    seen := seen.push task.key
+    if useBatch && result.provedEmptyQuotes < limits.facts then
+      if let .quoted _ := task.key then
+        let slot := position-1
+        if slot ≥ checkedUntil then
+          checkedUntil := min queue.size (slot+QuoteAbsence.maxKeys)
+          let wanted := (queue.extract slot checkedUntil).zipIdx.filterMap fun (next,index) => do
+            let .quoted range := next.key | none
+            guard (!(if useSet then visited.contains next.key else seen.contains next.key))
+            return (slot+index,range)
+          absent ← QuoteAbsence.emptySlots shared wanted deadline
+        if absent.contains slot then
+          if useSet then visited := retainFirstSeen visited task.key else seen := seen.push task.key
+          result := {result with provedEmptyQuotes := result.provedEmptyQuotes+1}
+          continue
+    if result.requests ≥ limits.requests || (← IO.monoMsNow) ≥ deadline then
+      result := {result with complete := false}
+      break
+    if useSet then visited := retainFirstSeen visited task.key else seen := seen.push task.key
     let remaining := limits.facts-result.facts
     let byteLimit := some (limits.bytes-result.bytes)
     let found ← match task.key with
@@ -216,6 +272,10 @@ def collect (shared : Index.Reader) (usage : Option Index.Reader)
       facts := result.facts+found.checked.size
       bytes := result.bytes+found.payloadBytes
       memoHits := result.memoHits+found.memoHits}
+    if profile then
+      counters := counters.modify (lane task.key) fun tally => {
+        lookups := tally.lookups+1, empty := tally.empty + (if found.complete && found.checked.isEmpty then 1 else 0),
+        facts := tally.facts+found.checked.size, reused := tally.reused+found.memoHits}
     if !found.complete then result := {result with complete := false}; break
     for checked in found.checked do
       let fact := checked.fact
@@ -246,7 +306,7 @@ def collect (shared : Index.Reader) (usage : Option Index.Reader)
   let missing := result.offers.foldl (fun ranges offer => match offer.fact with
     | .used value => if value.kind == .omittedThenRead || value.kind == .omittedThenConsumed then ranges.insert value.source else ranges
     | _ => ranges) ({} : Std.HashSet Range)
-  return {result with walkMs := (← IO.monoMsNow)-started, offers := result.offers.filter fun offer => match offer.fact with
+  return {result with lanes := (if profile then counters else #[]),walkMs := (← IO.monoMsNow)-started, offers := result.offers.filter fun offer => match offer.fact with
     | .used value => value.kind != .deliveredThenCited || !missing.contains value.source
     | _ => true}
 
