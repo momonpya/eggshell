@@ -1,0 +1,109 @@
+{
+  "method": "On advisory prompts without an explicitly named original file, consider a unique file fingerprint referenced by at least two distinct admitted native Works in one project. Reject tied and conflicting scope and keep authorization of source spans in the existing path.",
+  "fixedInputsMatched": true,
+  "base": {
+    "answerModelCalls": 0,
+    "bodySha256": "98836f537e98c2814a6f18ab6303bb0dcae3540bd33ae173ca3196df516a704a",
+    "bytes": 117595,
+    "coverage": {
+      "delivered": 2,
+      "eligible": 4,
+      "initiallyUnavailable": [
+        "input-language-predicate"
+      ],
+      "missing": [
+        [
+          "tracked-input-language"
+        ],
+        [
+          "trailing-language-warning"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "elapsedMs": 12556,
+    "handoffChars": 120000,
+    "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+    "rep": "81",
+    "runtimeSha256": "0c7f68c75a3b27b0259a4908e3921011419e7ad7366448e955ac989e3266f162",
+    "semantic": "completed",
+    "sourceRoot": "97dc4671c83f315aa0f14a58873340af9408dbdff3d6054295e6e0b8a8e53dac",
+    "topic": 1,
+    "warmRequests": 0,
+    "withinDeadline": true
+  },
+  "enabled": {
+    "answerModelCalls": 0,
+    "bodySha256": "98836f537e98c2814a6f18ab6303bb0dcae3540bd33ae173ca3196df516a704a",
+    "bytes": 117595,
+    "coverage": {
+      "delivered": 2,
+      "eligible": 4,
+      "initiallyUnavailable": [
+        "input-language-predicate"
+      ],
+      "missing": [
+        [
+          "tracked-input-language"
+        ],
+        [
+          "trailing-language-warning"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "elapsedMs": 12248,
+    "handoffChars": 120000,
+    "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+    "rep": "82",
+    "runtimeSha256": "0c7f68c75a3b27b0259a4908e3921011419e7ad7366448e955ac989e3266f162",
+    "semantic": "completed",
+    "sourceRoot": "97dc4671c83f315aa0f14a58873340af9408dbdff3d6054295e6e0b8a8e53dac",
+    "topic": 1,
+    "warmRequests": 0,
+    "withinDeadline": true
+  },
+  "bodyByteIdentical": true,
+  "inferredScopeReceiptSeen": false,
+  "finding": "No inferred file was recorded in the real hook. The nomination audit uses saved native documents and does not demonstrate that the later inference gate saw the same admitted scope. The experiment did not establish improved selection.",
+  "baselineAuditFileVotes": [
+    [
+      "clang/lib/Driver/Driver.cpp",
+      2
+    ],
+    [
+      "clang/include/clang/Driver/Driver.h",
+      1
+    ],
+    [
+      "clang/include/clang/Driver/ToolChain.h",
+      1
+    ],
+    [
+      "clang/lib/Driver/ToolChain.cpp",
+      1
+    ]
+  ],
+  "unitChecksPassed": true,
+  "sourceUnchanged": true,
+  "rebuiltGraph": {
+    "ambiguousNativeUses": 12364,
+    "complete": true,
+    "consumed": 13113,
+    "pending": 0,
+    "turns": 3,
+    "unknown": 80,
+    "usage": 1
+  },
+  "firstLaunchAbortedByDiskGuard": {
+    "peakKiB": 0,
+    "maxPressure": 1,
+    "reason": "disk headroom",
+    "code": null,
+    "signal": "SIGTERM"
+  },
+  "otherTopicsRetestedWithCandidate": false,
+  "adopted": false
+}

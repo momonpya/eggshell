@@ -44,6 +44,33 @@ def requestedFiles (owners : Owners) (question : String) : Std.HashSet File := I
     if names[file.relative]? == some 1 && (quoted.contains file.relative ||
         tokens.any (fun t => t == file.relative || t == file.relative ++ ".")) then found.insert file else found) {}
 
+structure InferredScope where
+  database : String
+  file : File
+  works : Std.HashSet String
+  agreement : 2 ≤ works.size
+
+/-- Two different native Works may point to the same immutable file in one
+project. Equal support or two fingerprints for its path leave it ambiguous.
+Only callers with native, admitted nominations supply votes. -/
+def inferredScope? (owners : Owners) (nominations : List String) : Option InferredScope := Id.run do
+  let chosen := Std.HashSet.ofList nominations
+  let mut votes : Std.HashMap (String × File) (Std.HashSet String) := {}
+  let mut versions : Std.HashMap (String × String) (Std.HashSet File) := {}
+  for ((database,owner),entry) in owners do
+    for file in entry.files do
+      let location := (database,file.relative)
+      versions := versions.insert location ((versions.getD location {}).insert file)
+      if chosen.contains owner then
+        let candidate := (database,file)
+        votes := votes.insert candidate ((votes.getD candidate {}).insert entry.work)
+  let ordered := votes.toArray.qsort (fun a b => a.2.size > b.2.size)
+  let some ((database,file),works) := ordered[0]? | return none
+  if (ordered[1]?).any (fun other => other.2.size == works.size) ||
+      (versions.getD (database,file.relative) {}).size != 1 then return none
+  if proven : 2 ≤ works.size then return some ⟨database,file,works,proven⟩
+  return none
+
 structure DirectEvidence where
   rows : Array StoredRow
   symbols : Std.HashSet (String × File × String)

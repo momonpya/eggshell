@@ -9347,9 +9347,18 @@ citation before spending the packet allowance on graph neighbors. -/
     (render : Nat → Option Nat → Option Handoff) (chars bytes : Nat)
     (checkRenderedControl : Bool) (probeControl : Nat → Option Nat → Option Handoff)
     (recent : Std.HashMap (String × String) (Array Synapses.ObservedLineIndex.OptionBlock) := {})
-    (reserveDirect := true) :
+    (reserveDirect := true) (inferFrom : Option Synapses.ObservedBlocks.Owners := none) :
     IO (Option Handoff) := do
   let requested := Synapses.ObservedBlocks.requestedFiles owners query
+  let inferred := if requested.isEmpty then inferFrom.bind (Synapses.ObservedBlocks.inferredScope? · answers)
+    else none
+  let (source,requested) ← match inferred with
+    | none => pure (source,requested)
+    | some scope => do
+      Receipt.observe source.receipt "inferred-source-scope" (Json.mkObj [
+        ("database",toJson scope.database),("file",toJson scope.file),("distinctWorks",toJson scope.works.size)])
+      pure ({source with synaptic := source.synaptic.filter (·.source.head.identity == scope.database)},
+        requested.insert scope.file)
   if requested.isEmpty then return none
   if requireQueryPosting && (QueryLiterals.query query).isEmpty &&
       (Synapses.CanonicalSource.Names.claimTerms query).all (·.2.isEmpty) then
@@ -10054,15 +10063,18 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let citationMode ← IO.getEnv "EGGSHELL_ANCHORED_CITATIONS"
   let requireQueryPosting := citationMode == some "scoped"
   let reserveDirect := !advisoryOnly || (← IO.getEnv "EGGSHELL_STUDY_DEFER_DIRECT_EVIDENCE") != some "1"
+  let inferScope := advisoryOnly && (← IO.getEnv "EGGSHELL_STUDY_INFER_SOURCE_SCOPE") == some "1"
   let chars := selection.handoffChars
   let bytes := selection.handoffBytes.getD (chars*4)
   let ordinary := fun c (b : Option Nat) => do
     if !recommendation || evidence.isSome || enforce then return render c b
     let owners := Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded
+    let natives := if inferScope then some (Synapses.ObservedBlocks.admittedOwners
+      (synapticOwners.filter fun owner => Matcher.nativeOutcome owner.original) advisoryExcluded) else none
     let question := meaningQuery.getD current
     let primary ← directWorkPacket source owners canonicalRows answers delivered question
       requireQueryPosting render c (b.getD (c*4)) (!advisoryOnly) (renderWith fastControlProbe) recentOptions
-      reserveDirect
+      reserveDirect natives
     return primary <|> render c b
   let withAliases := fun (_ : Unit) => do
     let owners := Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded

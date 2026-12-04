@@ -171,6 +171,28 @@ private def testOriginalWithoutGraph : IO Unit := do
   check ((originalAdvisoryDelivery {} rows [] chars bytes).isNone)
     "an independent packet admitted an owner outside its authorized source view"
 
+private def testInferredOriginalScope : IO Unit := do
+  let file : File := ⟨"project/record.txt",Sha256.hex "old".toUTF8,3⟩
+  let revision := {file with fingerprint := Sha256.hex "new".toUTF8}
+  let owner (work : String) (file : File) : ObservedBlocks.Owner := ⟨work,#[file],[]⟩
+  let one : ObservedBlocks.Owners := ({} : ObservedBlocks.Owners).insert ("project","one") (owner "A" file)
+  let duplicate := one.insert ("project","again") (owner "A" file)
+  check ((ObservedBlocks.inferredScope? duplicate ["one","again"]).isNone)
+    "repeated nominations of the same Work supplied multiple votes"
+  let two := duplicate.insert ("project","two") (owner "B" file)
+  let scope := ObservedBlocks.inferredScope? two ["one","again","two"]
+  check (scope.any fun inferred => inferred.database == "project" && inferred.file == file && inferred.works.size == 2)
+    "the checked original file lost its distinct native Work votes"
+  let changed := two.insert ("project","new") (owner "C" revision)
+  check ((ObservedBlocks.inferredScope? changed ["one","two"]).isNone)
+    "ambiguous revisions of the same file permitted an inferred scope"
+  let elsewhere := one.insert ("other","two") (owner "B" file)
+  check ((ObservedBlocks.inferredScope? elsewhere ["one","two"]).isNone)
+    "votes for two different projects were combined"
+  let tied := (two.insert ("other","three") (owner "C" file)).insert ("other","four") (owner "D" file)
+  check ((ObservedBlocks.inferredScope? tied ["one","two","three","four"]).isNone)
+    "equally corroborated projects were resolved arbitrarily"
+
 def main (args : List String) : IO Unit := do
   let [rootPath] := args | throw (IO.userError "SynapseOutputDeliveryTests NEW-DIRECTORY")
   let root := System.FilePath.mk rootPath
@@ -178,6 +200,7 @@ def main (args : List String) : IO Unit := do
   IO.FS.createDirAll root
   testDefinitionExtension
   testOriginalWithoutGraph
+  testInferredOriginalScope
   trial (root / "small.egg") "東京 } [ \" quoted"
   trial (root / "irrelevant-large.egg") (String.ofList (List.replicate 5000 'x'))
   trial (root / "selected-large.egg") (String.ofList (List.replicate 5000 'x')) true
