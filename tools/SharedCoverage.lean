@@ -47,6 +47,13 @@ def cost (p : Problem) (selected : List (Fin p.offers.size)) : Nat × Nat :=
 def benefit (p : Problem) (selected : List (Fin p.offers.size)) : Nat :=
   ((cues p selected).map fun index => p.weights[index]).sum
 
+def benefitFold (p : Problem) (selected : List (Fin p.offers.size)) : Nat :=
+  (cues p selected).foldl (fun total index => total + p.weights[index]) 0
+
+@[csimp] theorem benefit_fold_exact : @benefit = @benefitFold := by
+  funext p selected
+  simp only [benefit,benefitFold,List.sum_eq_foldl_nat,List.foldl_map]
+
 /-- Native and byte limits apply to the union, including shared source frames. -/
 structure Selection (p : Problem) where
   selected : List (Fin p.offers.size)

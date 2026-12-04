@@ -1787,6 +1787,32 @@ def sourceNeighborhood (roots : List Value) (all : List AllEdge) (unions : List 
   walk (roots.length + (all.flatMap (fun edge => edge.parent :: edge.children)).length +
     unions.length * 2 + 1) initial initial
 
+def citationParentsFor (all : List AllEdge) (unions : List UnionEdge)
+    (parents : List (Nat × Value × String)) (target : Value) : List (Nat × String) :=
+  parents.filterMap fun (rank,work,text) =>
+    if (sourceNeighborhood [work] all unions).any (·.work == target) then some (rank,text) else none
+
+structure PreparedCitationParents (all : List AllEdge) (unions : List UnionEdge)
+    (parents : List (Nat × Value × String)) where
+  forWork : Value → List (Nat × String)
+  exact : ∀ target, forWork target = citationParentsFor all unions parents target
+
+/-- Each parent uses the same saved Work neighborhood for every original
+observed during this discovery. Only its membership is needed for citations. -/
+@[noinline] def PreparedCitationParents.make (all : List AllEdge) (unions : List UnionEdge)
+    (parents : List (Nat × Value × String)) : PreparedCitationParents all unions parents :=
+  let prepared := parents.map fun (rank,work,text) =>
+    (rank,(sourceNeighborhood [work] all unions).map ReachedSource.work,text)
+  ⟨fun target => prepared.filterMap fun (rank,works,text) =>
+      if works.any (· == target) then some (rank,text) else none,
+    by
+      intro target
+      simp only [prepared,citationParentsFor,List.filterMap_map]
+      apply congrArg (fun choose => parents.filterMap choose)
+      funext parent
+      rcases parent with ⟨rank,work,text⟩
+      simp⟩
+
 /-- Meaning search supplies entry points. A selected surrounding owner must
 have a saved All/Union path to an entry, rather than another lexical hit. -/
 structure NeighborhoodTransport (roots : List Value) (all : List AllEdge) (unions : List UnionEdge) where
@@ -10524,12 +10550,12 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     let owner ← nominatedOwners.find? (·.relation == relation)
     let text ← Matcher.atomText? owner.outcome
     if sourceAll.any (·.parent == owner.work) then some (rank,owner.work,text) else none
-  let referenced := if evidence.isSome then [] else focusDomain.filterMap fun item =>
-    let admitted := parents.filterMap fun (rank,work,text) =>
-      if (sourceNeighborhood [work] sourceAll persistent).any (·.work == item.owner.work) then
-        some (rank,text) else none
-    (rankedCitedObservationCoordinates admitted item.owner item.provenance).map
-      (fun (priority,positions,ranks,ranges) => (item.owner.relation,priority,positions,ranks,ranges))
+  let referenced := if evidence.isSome || focusDomain.isEmpty then [] else
+    let citations := PreparedCitationParents.make sourceAll persistent parents
+    focusDomain.filterMap fun item =>
+      let admitted := citations.forWork item.owner.work
+      (rankedCitedObservationCoordinates admitted item.owner item.provenance).map
+        (fun (priority,positions,ranks,ranges) => (item.owner.relation,priority,positions,ranks,ranges))
   let referencedEvidence := referenced.map fun (owner,_,positions,_,_) => (owner,positions)
   let referencePriorities := referenced.map fun (owner,priority,_,_,_) => (owner,priority)
   let referenceRanks := referenced.map fun (owner,_,_,ranks,_) => (owner,ranks)

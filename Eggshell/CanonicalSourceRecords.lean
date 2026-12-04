@@ -1,5 +1,6 @@
 module
 public import Eggshell.CanonicalSource
+public import Std.Data.HashSet.Lemmas
 @[expose] public section
 
 namespace Eggshell.Synapses.CanonicalSource.Records
@@ -122,6 +123,19 @@ supply no additional row. The original requested rows are always retained. -/
 def closeIndices (records : List (Record rows)) (requested : List (Fin rows.size)) : List (Fin rows.size) :=
   hashDistinct (requested ++ (records.filter fun record =>
     record.indices.any requested.contains).flatMap (·.payload))
+
+def closeIndicesIndexed (records : List (Record rows)) (requested : List (Fin rows.size)) :
+    List (Fin rows.size) :=
+  let indices := Std.HashSet.ofList requested
+  hashDistinct (requested ++ (records.filter fun record =>
+    record.indices.any indices.contains).flatMap (·.payload))
+
+@[csimp] theorem close_indices_indexed_exact : @closeIndices = @closeIndicesIndexed := by
+  funext rows records requested
+  simp only [closeIndices, closeIndicesIndexed]
+  have same : (Std.HashSet.ofList requested).contains = requested.contains :=
+    funext fun index => Std.HashSet.contains_ofList
+  rw [same]
 
 theorem requested_retained (records : List (Record rows)) (requested : List (Fin rows.size))
     (index : Fin rows.size) (present : index ∈ requested) : index ∈ closeIndices records requested := by
