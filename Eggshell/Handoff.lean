@@ -935,6 +935,32 @@ def ownerStatusDescription (owner : String) (verified : Bool) (changed : Bool :=
     "  GRAPH " ++ owner ++ ": recorded file dependencies changed; keep this earlier observation as history.\n"
   else ""
 
+/-- A missing or invalid receipt cannot contribute a checked or changed row,
+regardless of which file state the hook later observes. -/
+theorem invalid_source_use_status (table : List SourceEvidence.Record) (use : SourceUse)
+    (ledger : SourceEvidence.Ledger)
+    (invalid : ∀ records, resolveSourceReferences? table use.references = some records →
+      ∀ record ∈ records, record.valid = false) :
+    (checkSourceUse? table use ledger).isNone = true ∧
+      sourceUseChanged table use ledger = false := by
+  constructor
+  · cases found : checkSourceUse? table use ledger with
+    | none => rfl
+    | some checked =>
+      obtain ⟨record, present⟩ := List.exists_mem_of_ne_nil _ checked.authorization.nonempty
+      have bad := invalid checked.available checked.restored record (checked.selected record present)
+      have agrees := checked.authorization.checked record present
+      simp only [SourceEvidence.recordAgrees, Option.any_eq_true] at agrees
+      obtain ⟨current, _, matching⟩ := agrees
+      simp [SourceEvidence.agrees, bad] at matching
+  · cases changed : sourceUseChanged table use ledger with
+    | false => rfl
+    | true =>
+      obtain ⟨records, restored, record, present, valid, _⟩ :=
+        changed_source_use_has_observed_difference table use ledger changed
+      rw [invalid records restored record present] at valid
+      contradiction
+
 def describeOwnerSource (handoff : Handoff) (ledger : SourceEvidence.Ledger) (owner : String) : String :=
   let uses := ownerSourceUses handoff owner
   ownerStatusDescription owner
@@ -4405,14 +4431,17 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
           text := renderSourceNeighborhood sourceAll sourceUnions nominated [owner]
             ((support.filter (·.owner.relation == owner.relation)).flatMap (·.route.works)) true} : DeliveryFrame)
       policyFrame :: sourceFrames
+    let statusOwners := fun (selected : List Selected)
+        (related : List (SourceSupport entryWorks sourceAll sourceUnions)) =>
+      (selected.filter fun item => item.sources.any (·.valid)).map ownerKey ++
+        (related.filter fun item => item.provenance.any (·.valid)).map
+          (fun item => relationKey item.owner.relation)
     let packetCost := fun (fitted : List TransportSlice) =>
       let visible := visibleFor fitted
       let support := supportFor fitted
       let frames := framesFor fitted
       let text := assemble ("".intercalate (frames.map (·.text))) footer (fitted.map (·.text))
-      let status := if refreshSources then ownerStatusReserve
-        ((visible.map ownerKey ++ support.map (fun item => relationKey item.owner.relation)).eraseDups)
-        else (0, 0)
+      let status := if refreshSources then ownerStatusReserve (statusOwners visible support) else (0, 0)
       policyPacketCost policy (text.length + status.1, text.utf8ByteSize + status.2)
     /-
     Reserve the structural shell before evidence. Only whole projections may
@@ -4426,8 +4455,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
         (selectedAll.map (·.matched.edge) ++ surrounding.map (·.owner))
         (surrounding.flatMap (·.route.works)) else ""
     let statusReserve := if refreshSources then ownerStatusReserve
-      ((selectedAll.map ownerKey ++ surrounding.map (fun item => relationKey item.owner.relation)).eraseDups)
-      else (0, 0)
+      (statusOwners selectedAll surrounding) else (0, 0)
     let reserved := fixedHeader.length + maximalTree.length + maximalSource.length + footer.length + statusReserve.1
     let reservedBytes := fixedHeader.utf8ByteSize + maximalTree.utf8ByteSize +
       maximalSource.utf8ByteSize + footer.utf8ByteSize + statusReserve.2

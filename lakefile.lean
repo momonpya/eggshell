@@ -45,3 +45,7 @@ lean_exe lifecycle_tests where
 
 lean_exe eggshell_render where
   root := `tools.Render
+
+-- Isolated diagnostic. It drives the production hook with fixed source history.
+lean_exe history_growth_probe where
+  root := `research.HistoryGrowth
