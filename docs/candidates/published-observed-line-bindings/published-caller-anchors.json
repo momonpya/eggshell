@@ -417,5 +417,239 @@
     "The missing observed source range is recovered on the grown history. The same supplemental region is also present in some already-complete questions.",
     "Window ranks are diagnostic on the same three questions and do not establish a general selection threshold.",
     "Native probes do not establish an answer-token effect, answer quality or team-load readiness."
-  ]
+  ],
+  "incrementalPublication": {
+    "fromRevision": 6,
+    "toRevision": 12,
+    "fullBuild": {
+      "elapsedMs": 311,
+      "mode": "built",
+      "ownersExamined": 34,
+      "pendingOwners": 0
+    },
+    "warmedDelta": {
+      "elapsedMs": 44,
+      "mode": "publication-delta",
+      "ownersExamined": 6,
+      "pendingOwners": 0
+    },
+    "sourceHeadUnchanged": true
+  },
+  "matchedAnswerPilot": {
+    "protocol": {
+      "scope": "Topic three only on the frozen initial history after the first two answers; causal pilot",
+      "runtimeSha256": "f175d5b5a68dbff9585749469065b409a4a34fa0f6196f9280f1d0fb81bb9efa",
+      "sourceTreeSha256": "ab327fdd758b6a9bff291dfcd8bddf5dc1e02870ee9aa707497bb62ffd00c03d",
+      "sourceHead": {
+        "authority": "[\"atom\",[115,111,117,114,99,101,32,100,101,108,105,118,101,114,121,32,115,116,117,100,121]]",
+        "bytes": 5603938,
+        "identity": "9d501e67ab95cda30d79d2ab1a36c6557a2575c3764e4b15aac57ed41b075ca9",
+        "revision": 8,
+        "root": {
+          "bytes": 1638,
+          "checksum": "acc091b2eb5284215ead69ae55bb6f8c7fcc9c161b17d7e637574ccf1408d69e",
+          "first": "all:0",
+          "height": 2,
+          "last": "workSurfaces:98:0",
+          "offset": 5602300,
+          "rows": 41312
+        }
+      },
+      "questionSha256": "79b0ad75228c7cece6adf4645d5ed633858341c8864dbb452b38e49bad94f3b9",
+      "model": "gpt-5.6-luna",
+      "effort": "xhigh",
+      "harnessSha256": "0319cad63f93258c76d7f5a6c996128070029fc01021505b996a1defee483e3d",
+      "cliSha256": "134063e133f0b4244fa3b251acf973d4fe4b4aeeacbdc135211bf480f59f1477",
+      "orders": [
+        [
+          "control",
+          "candidate"
+        ],
+        [
+          "candidate",
+          "control"
+        ]
+      ],
+      "treatment": {
+        "name": "EGGSHELL_STUDY_OBSERVED_CALLERS",
+        "control": "1",
+        "candidate": "published"
+      }
+    },
+    "runs": [
+      {
+        "arm": "control",
+        "repetition": 1,
+        "counters": {
+          "cachedInputTokens": 46464,
+          "inputTokens": 72857,
+          "outputTokens": 5863,
+          "reasoningOutputTokens": 5074,
+          "totalTokens": 78720
+        },
+        "answerSha256": "92bcb890d902e5bbe64992863466c9f88cf83f993c1040e96aa63f08ffa99387",
+        "hooks": 7,
+        "initialPacket": {
+          "bytes": 46189,
+          "elapsedMs": 1978,
+          "event": "userPromptSubmit",
+          "sha256": "0af20a96ac762aa8eecb5f5768501b22518eaa84790dd9a7a9fa5d89862b56fd",
+          "status": "completed"
+        },
+        "requiredRanges": {
+          "delivered": 3,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "inode write chunk budget and transaction boundaries"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "commandCalls": 2,
+        "rereadMissingRange": true,
+        "hookFailures": [],
+        "peakKiB": 1744560,
+        "completeAndReplayed": true
+      },
+      {
+        "arm": "candidate",
+        "repetition": 1,
+        "counters": {
+          "cachedInputTokens": 6400,
+          "inputTokens": 24045,
+          "outputTokens": 2634,
+          "reasoningOutputTokens": 2070,
+          "totalTokens": 26679
+        },
+        "answerSha256": "59355b8b5fbe9cf581e35f336c1c639c16d4c17dd47fbcf0a33eef26705f146b",
+        "hooks": 3,
+        "initialPacket": {
+          "bytes": 47601,
+          "elapsedMs": 2093,
+          "event": "userPromptSubmit",
+          "sha256": "5b5e28ff2e1fb032260a8419b696e9638f52a9dcb9591f3b4b9c68a80147684e",
+          "status": "completed"
+        },
+        "requiredRanges": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "commandCalls": 0,
+        "rereadMissingRange": false,
+        "hookFailures": [],
+        "peakKiB": 1693024,
+        "completeAndReplayed": true
+      },
+      {
+        "arm": "candidate",
+        "repetition": 2,
+        "counters": {
+          "cachedInputTokens": 6400,
+          "inputTokens": 24045,
+          "outputTokens": 2745,
+          "reasoningOutputTokens": 2070,
+          "totalTokens": 26790
+        },
+        "answerSha256": "bf80f85f659ea57a1b0d8a2139e3478e0396055c4540323ba4de97769da83bfd",
+        "hooks": 3,
+        "initialPacket": {
+          "bytes": 47601,
+          "elapsedMs": 2069,
+          "event": "userPromptSubmit",
+          "sha256": "5b5e28ff2e1fb032260a8419b696e9638f52a9dcb9591f3b4b9c68a80147684e",
+          "status": "completed"
+        },
+        "requiredRanges": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "commandCalls": 0,
+        "rereadMissingRange": false,
+        "hookFailures": [],
+        "peakKiB": 1694976,
+        "completeAndReplayed": true
+      },
+      {
+        "arm": "control",
+        "repetition": 2,
+        "counters": {
+          "cachedInputTokens": 100736,
+          "inputTokens": 122161,
+          "outputTokens": 4865,
+          "reasoningOutputTokens": 3789,
+          "totalTokens": 127026
+        },
+        "answerSha256": "475b8dd5cdcc6420c995654f9afb22e4cb51e23d667dba447183d205cd3d65a0",
+        "hooks": 11,
+        "initialPacket": {
+          "bytes": 46189,
+          "elapsedMs": 2055,
+          "event": "userPromptSubmit",
+          "sha256": "0af20a96ac762aa8eecb5f5768501b22518eaa84790dd9a7a9fa5d89862b56fd",
+          "status": "completed"
+        },
+        "requiredRanges": {
+          "delivered": 3,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "inode write chunk budget and transaction boundaries"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "commandCalls": 4,
+        "rereadMissingRange": true,
+        "hookFailures": [],
+        "peakKiB": 1866352,
+        "completeAndReplayed": true
+      }
+    ],
+    "totals": {
+      "candidate": 53469,
+      "control": 205746
+    },
+    "reductionFraction": 0.7401213146306611,
+    "failedAttempts": 0,
+    "candidatePublicationRecovery": [
+      {
+        "queuedBefore": 1,
+        "queuedAfter": 0,
+        "revisionBefore": 9,
+        "revisionAfter": 9,
+        "elapsedSec": 2
+      },
+      {
+        "queuedBefore": 1,
+        "queuedAfter": 0,
+        "revisionBefore": 9,
+        "revisionAfter": 9,
+        "elapsedSec": 2
+      }
+    ],
+    "qualityReview": {
+      "method": "Reviewed hash-sorted answers against the original source before joining the arm labels.",
+      "coreExplanation": "All four explain the byte limit formula, per-chunk admission, the reservation inequality and commit on the last outstanding operation.",
+      "precisionIssue": "Both candidate answers describe a cap of three blocks. The cap is three block lengths in bytes and an unaligned chunk can touch four data blocks.",
+      "alignmentCodeInBothArms": true,
+      "adoptionQualityEstablished": false
+    },
+    "limits": [
+      "One question, one stored history. Neither a full six-stage token comparison nor a multi-project load run.",
+      "The native tests show extra caller material on some other questions; token effect and quality for those questions remain unmeasured."
+    ]
+  }
 }
