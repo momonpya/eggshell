@@ -16,7 +16,9 @@ LLVMの回答は12組中1組（1周目・題材1・反復1）を測定した。�
 
 同じMacで、認証付きSSHを通して実出版サービスへ2 DBの原文3件を配送した。別プロジェクトの指定と管理操作は拒否され、ACKを捨てた後の再送と出版サービスを再起動した後の再送でDBのheadは変わらなかった。これは既存の出版経路の通信試験。別端末やSMB/NFS上での通常フック・検索をまだ検証していない。[SSH出版と再送](https://github.com/momonpya/eggshell/blob/a43ba93a/docs/candidates/published-observed-line-bindings/ssh-source-publication.json)
 
-題材2の対照DBで、実際の元観測2件が8,912・8,577バイトの名前索引を生成し、従来の1行保存が8,192バイトのページ上限を超えることを再現した。小さな索引値は従来どおり格納し、大きい値には既存の4,096バイトの分割保存を使う候補を隔離した。同一の原文2件を欠落なく再読でき、失敗した出版の複製から原文索引8,354行を2.826秒で再構築した。元のDBは不変。新しい実行体による全warmと採用比較は残る。[再現と修正の検査](https://github.com/momonpya/eggshell/blob/92e9ea94/docs/candidates/published-observed-line-bindings/bounded-source-name-postings.json)
+題材2の対照DBで、実際の元観測2件が8,912・8,577バイトの名前索引を生成し、従来の1行保存が8,192バイトのページ上限を超えることを再現した。小さな索引値は従来どおり格納し、大きい値には既存の4,096バイトの分割保存を使う候補を隔離した。同一の原文2件を欠落なく再読でき、失敗した出版の複製から原文索引8,354行を2.826秒で再構築した。その修正1件だけを固定対照に適用した実行体では、同じ失敗DBの複製で全索引のwarmが25.153秒で完了し、数値索引の不足52件と日誌の準備残りが0になった。元DBのheadは不変。これは復旧検証で、固定対照の失敗した測定を差し替えていない。[原文索引の再現と修正](https://github.com/momonpya/eggshell/blob/92e9ea94/docs/candidates/published-observed-line-bindings/bounded-source-name-postings.json) [固定対照での全索引の復旧](https://github.com/momonpya/eggshell/blob/4a2122c6/docs/candidates/published-observed-line-bindings/bounded-reference-full-warm.json)
+
+題材1・2の回答を保存した共通履歴のrevision 131で、題材3の候補の実フックは保存済み必要原文6/6件を14.238秒で配送した。日誌の準備残りは0。保存元に無かった `syntax-only-no-output-action` は今回の分母に入れていない。回答前の検査であり、固定対照と実回答の計測が残る。[題材3の事前配送と固定履歴](https://github.com/momonpya/eggshell/blob/8656c872/docs/candidates/published-observed-line-bindings/independent-original-r1-s3-preflight.json)
 
 ### ローカル判断器で消費の辺を再採点した結果（2026-12-01）
 
