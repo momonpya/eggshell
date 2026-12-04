@@ -1,0 +1,212 @@
+{
+  "adopted": false,
+  "protocol": {
+    "sourceCommit": "9ec33c510d1d14d5423ed711a1a7e1b744b94bfa",
+    "sourceTreeSha256": "ab327fdd758b6a9bff291dfcd8bddf5dc1e02870ee9aa707497bb62ffd00c03d",
+    "sourceHeadSha256": "9736ac6e13bcdf7b090d0fe11b366784025e5e4530330db19da43aaa3deb46be",
+    "runtimeSha256": "6fc78fe7128fdbf9cee46d90fd13d0e401067acf9879bf5b6f6a8465c462e2cc",
+    "harnessSha256": "0319cad63f93258c76d7f5a6c996128070029fc01021505b996a1defee483e3d",
+    "cliSha256": "134063e133f0b4244fa3b251acf973d4fe4b4aeeacbdc135211bf480f59f1477",
+    "requirementsSha256": "3aa7942eaacb6fcf049ddbf46befe3933da78db608d978d74ddfb68801a10717",
+    "promptSha256": [
+      "8bcc8f4f43b80ce755aa2f55c2612283c7a86999245a498b9e8609391563a82c",
+      "68b9326ede9474c90e8e382ff6522ea628c242b658d050ee65dd00c7cce0dd86",
+      "79b0ad75228c7cece6adf4645d5ed633858341c8864dbb452b38e49bad94f3b9"
+    ],
+    "model": "gpt-5.6-luna",
+    "reasoningEffort": "xhigh",
+    "onlyTreatment": "EGGSHELL_STUDY_OBSERVED_CALLERS",
+    "rounds": [
+      "initial",
+      "history"
+    ],
+    "topics": [
+      1,
+      2,
+      3
+    ],
+    "repetitions": 2,
+    "orders": [
+      [
+        "control",
+        "candidate"
+      ],
+      [
+        "candidate",
+        "control"
+      ]
+    ],
+    "historyPolicy": "Use the designated first control execution to advance the common history before the next stage. Fork both treatments from the identical recorded checkpoint at each stage.",
+    "quality": "Grade anonymized answers against the frozen evidence and question criteria after inclusive token comparison.",
+    "acceptance": "Absolute 98% actual original evidence and 30 second hook gate. Compare inclusive totals and quality by topic and round. Failed usage counted; seed cost separate."
+  },
+  "scope": "First round, topic one, two opposite-order completed pairs.",
+  "runs": [
+    {
+      "arm": "control",
+      "repetition": 1,
+      "delivered": 4,
+      "eligible": 4,
+      "preflightMs": 2203,
+      "bodySha256": "746cf9c5e18b5be7c53990e98b61212a61f96f361d670d5ffd4301c4e540d8fc",
+      "packets": [
+        {
+          "event": "userPromptSubmit",
+          "bytes": 53803,
+          "sha256": "746cf9c5e18b5be7c53990e98b61212a61f96f361d670d5ffd4301c4e540d8fc"
+        }
+      ],
+      "counters": {
+        "cachedInputTokens": 0,
+        "inputTokens": 24959,
+        "outputTokens": 916,
+        "reasoningOutputTokens": 516,
+        "totalTokens": 25875
+      },
+      "answerSha256": "5f1e8259ececf9bea3ca1c11ae164891a9ac4b1f71f482497775247f243aa066",
+      "hookCount": 3,
+      "hookFailures": [],
+      "peakKiB": 1688736,
+      "elapsedSec": 28,
+      "savedRevision": 7,
+      "replayedUsageMatches": true
+    },
+    {
+      "arm": "candidate",
+      "repetition": 1,
+      "delivered": 4,
+      "eligible": 4,
+      "preflightMs": 2245,
+      "bodySha256": "746cf9c5e18b5be7c53990e98b61212a61f96f361d670d5ffd4301c4e540d8fc",
+      "packets": [
+        {
+          "event": "userPromptSubmit",
+          "bytes": 53803,
+          "sha256": "746cf9c5e18b5be7c53990e98b61212a61f96f361d670d5ffd4301c4e540d8fc"
+        }
+      ],
+      "counters": {
+        "cachedInputTokens": 0,
+        "inputTokens": 24967,
+        "outputTokens": 1443,
+        "reasoningOutputTokens": 1034,
+        "totalTokens": 26410
+      },
+      "answerSha256": "cadd5734832a543be6dc8fecc5a51c385c1fe8a34381df6d929015ef24de5a62",
+      "hookCount": 3,
+      "hookFailures": [],
+      "peakKiB": 1690480,
+      "elapsedSec": 38,
+      "savedRevision": 7,
+      "replayedUsageMatches": true
+    },
+    {
+      "arm": "candidate",
+      "repetition": 2,
+      "delivered": 4,
+      "eligible": 4,
+      "preflightMs": 2297,
+      "bodySha256": "746cf9c5e18b5be7c53990e98b61212a61f96f361d670d5ffd4301c4e540d8fc",
+      "packets": [
+        {
+          "event": "userPromptSubmit",
+          "bytes": 53803,
+          "sha256": "746cf9c5e18b5be7c53990e98b61212a61f96f361d670d5ffd4301c4e540d8fc"
+        }
+      ],
+      "counters": {
+        "cachedInputTokens": 0,
+        "inputTokens": 24967,
+        "outputTokens": 1505,
+        "reasoningOutputTokens": 1034,
+        "totalTokens": 26472
+      },
+      "answerSha256": "92dd3dea37db43b4f88fd8f9e0f5091b68a39e5656920b7cc8d133c1f6291577",
+      "hookCount": 3,
+      "hookFailures": [],
+      "peakKiB": 1720208,
+      "elapsedSec": 39,
+      "savedRevision": 7,
+      "replayedUsageMatches": true
+    },
+    {
+      "arm": "control",
+      "repetition": 2,
+      "delivered": 4,
+      "eligible": 4,
+      "preflightMs": 2424,
+      "bodySha256": "746cf9c5e18b5be7c53990e98b61212a61f96f361d670d5ffd4301c4e540d8fc",
+      "packets": [
+        {
+          "event": "userPromptSubmit",
+          "bytes": 53803,
+          "sha256": "746cf9c5e18b5be7c53990e98b61212a61f96f361d670d5ffd4301c4e540d8fc"
+        }
+      ],
+      "counters": {
+        "cachedInputTokens": 6400,
+        "inputTokens": 24959,
+        "outputTokens": 876,
+        "reasoningOutputTokens": 516,
+        "totalTokens": 25835
+      },
+      "answerSha256": "fbc938de19d607da9897fafad61f32eb70bda3e03d98597a462c2b30ccf764dc",
+      "hookCount": 3,
+      "hookFailures": [],
+      "peakKiB": 1664912,
+      "elapsedSec": 28,
+      "savedRevision": 7,
+      "replayedUsageMatches": true
+    }
+  ],
+  "failedAttempts": [
+    {
+      "attempt": "failed-initial-1-1-control",
+      "guardReason": "disk headroom",
+      "elapsedSec": 21,
+      "terminalPacket": false,
+      "observedUsage": null
+    },
+    {
+      "attempt": "failed-initial-1-2-candidate",
+      "guardReason": "disk headroom",
+      "elapsedSec": 12,
+      "terminalPacket": false,
+      "observedUsage": null
+    }
+  ],
+  "noKnownTotalForFailedAttempts": true,
+  "exactInitialBodyEquality": true,
+  "totalsOfCompletedRuns": {
+    "candidate": 52882,
+    "control": 51710
+  },
+  "commonNextInput": {
+    "head": {
+      "authority": "[\"atom\",[115,111,117,114,99,101,32,100,101,108,105,118,101,114,121,32,115,116,117,100,121]]",
+      "bytes": 4803289,
+      "identity": "9d501e67ab95cda30d79d2ab1a36c6557a2575c3764e4b15aac57ed41b075ca9",
+      "revision": 7,
+      "root": {
+        "bytes": 1534,
+        "checksum": "270a8079a30b84f3d7c97b7ef01614e1942f50e763f1b9d35cc64894c334a9a5",
+        "first": "all:0",
+        "height": 2,
+        "last": "workSurfaces:98:0",
+        "offset": 4801755,
+        "rows": 40474
+      }
+    },
+    "originalItems": [
+      4,
+      4,
+      4
+    ]
+  },
+  "remaining": [
+    "Topic two and three and the second round",
+    "Fresh comparator",
+    "Answer quality at adoption scope",
+    "Real multi-project team load"
+  ]
+}
