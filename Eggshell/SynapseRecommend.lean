@@ -149,7 +149,6 @@ structure Result where
   provedEmptyQuotes : Nat := 0
   walkMs : Nat := 0
   complete : Bool := true
-  directOnly : Bool := false
   available : Bool := true
   index : Option PageMap.Head := none
   usage : Option PageMap.Head := none
@@ -167,35 +166,8 @@ theorem Result.failed_not_admitted (result : Result) (failed : result.failure.is
     result.admitted = #[] := by
   cases found : result.failure <;> simp_all [admitted]
 
-def Result.wholeComplete (result : Result) : Bool :=
-  result.complete && !result.directOnly
-
-theorem Result.direct_is_not_whole (result : Result) (direct : result.directOnly = true) :
-    result.wholeComplete = false := by simp [wholeComplete, direct]
-
-def Limits.after (limits : Limits) (used : Result) : Limits :=
-  {requests := limits.requests-used.requests,
-    facts := limits.facts-max used.facts used.provedEmptyQuotes, bytes := limits.bytes-used.bytes}
-
-def Result.afterProbe (result probe : Result) : Result :=
-  {result with
-    requests := probe.requests+result.requests, facts := probe.facts+result.facts, bytes := probe.bytes+result.bytes,
-    memoHits := probe.memoHits+result.memoHits, walkMs := probe.walkMs+result.walkMs,
-    provedEmptyQuotes := probe.provedEmptyQuotes+result.provedEmptyQuotes,
-    lanes := result.lanes.mapIdx fun index lane =>
-      let earlier := probe.lanes[index]?.getD {}
-      ⟨earlier.lookups+lane.lookups,earlier.empty+lane.empty,earlier.facts+lane.facts,earlier.reused+lane.reused⟩}
-
-theorem Limits.requests_after_bounded (limits : Limits) (used following : Result)
-    (bounded : used.requests ≤ limits.requests)
-    (remaining : following.requests ≤ (limits.after used).requests) :
-    (following.afterProbe used).requests ≤ limits.requests := by
-  simp only [after, Result.afterProbe] at *
-  omega
-
 def Result.receipt (result : Result) : Json := Json.mkObj [
-  ("available", toJson result.available), ("complete", toJson result.wholeComplete),
-  ("directComplete",toJson (result.directOnly && result.complete && result.available)),
+  ("available", toJson result.available), ("complete", toJson result.complete),
   -- An exception can occur after successful reads. Do not report those
   -- interrupted counters as zero observed operations.
   ("requests", if result.failure.isSome then Json.null else toJson result.requests),
@@ -221,8 +193,7 @@ one incidence hop; only reverse consumption is recursive. No score fitting,
 whole-producer fallback, graph mutation or certification occurs here. -/
 def collect (shared : Index.Reader) (usage : Option Index.Reader)
     (answers : Array (String × Nat)) (initial : Array Range) (query : String)
-    (deadline : Nat) (limits : Limits := {}) (consumers : Array (Occurrence × Nat) := #[])
-    (directOnly := false) : IO Result := do
+    (deadline : Nat) (limits : Limits := {}) (consumers : Array (Occurrence × Nat) := #[]) : IO Result := do
   let started ← IO.monoMsNow
   let database := shared.manifest.source.identity
   let useSet := (← IO.getEnv "EGGSHELL_STUDY_SYNAPS_VISITED_SET") == some "1"
@@ -230,8 +201,7 @@ def collect (shared : Index.Reader) (usage : Option Index.Reader)
   let profile := (← IO.getEnv "EGGSHELL_STUDY_SYNAPS_LOOKUP_PROFILE") == some "1"
   let mut roots := answers.map fun (answer, priority) => ({key := .answer database answer, priority} : Task)
   roots := roots ++ initial.map (fun source => ⟨.quoted source, 0⟩)
-  unless directOnly do
-    roots := roots ++ consumers.map (fun (consumer,priority) => ⟨.consumer consumer,priority⟩)
+  roots := roots ++ consumers.map (fun (consumer,priority) => ⟨.consumer consumer,priority⟩)
   if usage.isSome && digest query then roots := roots.push ⟨.query query, 0⟩
   roots := roots.qsort fun a b =>
     if a.priority == b.priority then (toJson a.key).compress < (toJson b.key).compress
@@ -247,8 +217,7 @@ def collect (shared : Index.Reader) (usage : Option Index.Reader)
   let usageReader := usage.getD shared
   let mut sharedFacts := Index.FactCache.empty shared
   let mut usageFacts := Index.FactCache.empty usageReader
-  let mut result : Result := {
-    index := some shared.index.head, usage := usage.map (·.index.head), directOnly}
+  let mut result : Result := {index := some shared.index.head, usage := usage.map (·.index.head)}
   -- Descendants inherit their root's priority. Exhaust each root's FIFO
   -- closure before the next root, rather than repeatedly sorting a growing
   -- fanout. First visitation therefore retains the best nominated priority.
@@ -314,8 +283,7 @@ def collect (shared : Index.Reader) (usage : Option Index.Reader)
       | .answer .., .supports support =>
         result := addOffer result (.range support.source) task.priority checked
         queue := queue.push ⟨.group (.claim support.claim), task.priority⟩
-        unless directOnly do
-          queue := queue.push ⟨.consumer support.read.occurrence, task.priority⟩
+        queue := queue.push ⟨.consumer support.read.occurrence, task.priority⟩
         queue := queue.push ⟨.quoted support.source, task.priority⟩
       | .consumer _, .consumed edge =>
         if edge.rows.isEmpty then
@@ -409,14 +377,13 @@ def Prepared.identity (prepared : Prepared) : Json :=
     prepared.evidenceBasis)
 
 def Prepared.collect (prepared : Prepared) (answers : Array (String × Nat)) (query : String)
-    (deadline : Nat) (limits : Limits := {}) (consumers : Array (Occurrence × Nat) := #[])
-    (directOnly := false) : IO Result := do
-  if prepared.failure.isSome then return {complete := false, available := false, failure := prepared.failure, directOnly}
-  let some shared := prepared.shared | return {available := false, directOnly}
-  try _root_.Eggshell.Synapses.Recommend.collect shared prepared.usage answers #[] query deadline limits consumers directOnly
+    (deadline : Nat) (limits : Limits := {}) (consumers : Array (Occurrence × Nat) := #[]) : IO Result := do
+  if prepared.failure.isSome then return {complete := false, available := false, failure := prepared.failure}
+  let some shared := prepared.shared | return {available := false}
+  try _root_.Eggshell.Synapses.Recommend.collect shared prepared.usage answers #[] query deadline limits consumers
   catch error => return {
     complete := false, index := some shared.index.head, usage := prepared.usage.map (·.index.head)
-    failure := some s!"index-read: {error}", directOnly}
+    failure := some s!"index-read: {error}"}
 
 /-- Locate a recommendation only inside an already hydrated original owner.
 Fingerprint/range matching never creates a new owner or a control Match. -/
