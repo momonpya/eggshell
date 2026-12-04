@@ -1,0 +1,595 @@
+{
+  "candidateCommit": "f019b61424de90eda29c10e8a3cf00048905cb51",
+  "adopted": false,
+  "runtimeSha256": "9d99e10c9c0f0f5516b3430d55c5c8d8fb9ad5aceef855d8b13035597e866fe5",
+  "harnessSha256": "d3f3607ca3b0bcbb8589f274f048b473779a024637d9f772c0f17532474c3f0c",
+  "auditorSha256": "1b5216a6ccd8e719f876308e2bb18a613ce4efdaa20035a2f6bc136d0be7b120",
+  "capturePlan": "redis-encoding-evidence-plan.json",
+  "sourceCommit": "c9d29f6a918c335bc1778d9f68e521c1bbb36a0f",
+  "snapshotRevision": 4,
+  "snapshotRoot": "67cf1307a7cbaa966d753406670faa368125ef3740f7a4d03f84cd1a8d276c09",
+  "frozenSha256": "e8a751b1d794642cdd977c66b8d0942692b9532d303f826804c1ab89ed071133",
+  "answeringModelCalls": 0,
+  "tests": {
+    "build": true,
+    "contractAudit": true,
+    "referenceFixture": {
+      "callerRangeAndCorroboration": true,
+      "competingFileImagesRejected": true,
+      "literalExtraction": true,
+      "originalWindowExtent": true,
+      "pinnedDeclaration": true,
+      "publishedAnchors": true,
+      "retractionKeepsPinnedView": true
+    },
+    "labelledFieldChecks": [
+      "real posting resolution",
+      "exact receiver-qualified paths",
+      "quote and comment exclusion",
+      "mismatch and ambiguity rejection",
+      "original row identity"
+    ]
+  },
+  "readiness": {
+    "state": "warm",
+    "operationPendingOwners": 0,
+    "discoveryWindows": 370
+  },
+  "comparison": {
+    "isolatedSetting": "EGGSHELL_STUDY_CROSS_FILE_REFERENCES=1 versus fields",
+    "budgetChars": 120000,
+    "inputs": "Same compiled executable, newly recreated and pinned 28-observation Redis snapshot, and unmodified frozen question and evidence plans within this experiment. The previous Redis snapshot had been cleaned up.",
+    "trials": [
+      {
+        "arm": "control",
+        "repetition": 1,
+        "topic": 1,
+        "promptSha256": "2f208ff982d629dce1e8a1eb8aca9e4c63642170a83b44362921c11098fb3cc2",
+        "sourceRoot": "67cf1307a7cbaa966d753406670faa368125ef3740f7a4d03f84cd1a8d276c09",
+        "semantic": "completed",
+        "first": {
+          "ms": 1873,
+          "sha256": "5a033d98225651b21a8dd83bcc1b80197ab995ebf32d19e5702a8ddd86cc3b81",
+          "bytes": 45371,
+          "required": 8,
+          "delivered": 4,
+          "missing": [
+            [
+              "non-integer packed-list capacity test"
+            ],
+            [
+              "hash-table branch for an oversized non-integer insertion"
+            ],
+            [
+              "set encoding defaults"
+            ],
+            [
+              "SADD dispatch and reply count"
+            ]
+          ]
+        },
+        "continuation": {
+          "ms": 712,
+          "sha256": "b7c222e855a2068aebffcdc52e0b74d8d36d2897c6023aaa92d17bfad2c7b2c2",
+          "bytes": 49189,
+          "required": 8,
+          "delivered": 4
+        }
+      },
+      {
+        "arm": "control",
+        "repetition": 2,
+        "topic": 1,
+        "promptSha256": "2f208ff982d629dce1e8a1eb8aca9e4c63642170a83b44362921c11098fb3cc2",
+        "sourceRoot": "67cf1307a7cbaa966d753406670faa368125ef3740f7a4d03f84cd1a8d276c09",
+        "semantic": "completed",
+        "first": {
+          "ms": 1911,
+          "sha256": "5a033d98225651b21a8dd83bcc1b80197ab995ebf32d19e5702a8ddd86cc3b81",
+          "bytes": 45371,
+          "required": 8,
+          "delivered": 4,
+          "missing": [
+            [
+              "non-integer packed-list capacity test"
+            ],
+            [
+              "hash-table branch for an oversized non-integer insertion"
+            ],
+            [
+              "set encoding defaults"
+            ],
+            [
+              "SADD dispatch and reply count"
+            ]
+          ]
+        },
+        "continuation": {
+          "ms": 707,
+          "sha256": "b7c222e855a2068aebffcdc52e0b74d8d36d2897c6023aaa92d17bfad2c7b2c2",
+          "bytes": 49189,
+          "required": 8,
+          "delivered": 4
+        }
+      },
+      {
+        "arm": "control",
+        "repetition": 1,
+        "topic": 2,
+        "promptSha256": "af97497fe568030302cf60fc0a27380af064857d7349a06cac87c7bf3da66827",
+        "sourceRoot": "67cf1307a7cbaa966d753406670faa368125ef3740f7a4d03f84cd1a8d276c09",
+        "semantic": "completed",
+        "first": {
+          "ms": 1863,
+          "sha256": "854f4df3641e5af6c351f0be07eaf044c829cb19c0ca569e35bb7e843f0f6c93",
+          "bytes": 45595,
+          "required": 8,
+          "delivered": 6,
+          "missing": [
+            [
+              "positive byte growth crosses the sparse limit"
+            ],
+            [
+              "sparse-byte default"
+            ]
+          ]
+        },
+        "continuation": {
+          "ms": 714,
+          "sha256": "a056b7380fbc5c1d822da3060d476fdb9444e8c2a306768902698a58eff42f62",
+          "bytes": 49986,
+          "required": 8,
+          "delivered": 6
+        }
+      },
+      {
+        "arm": "control",
+        "repetition": 2,
+        "topic": 2,
+        "promptSha256": "af97497fe568030302cf60fc0a27380af064857d7349a06cac87c7bf3da66827",
+        "sourceRoot": "67cf1307a7cbaa966d753406670faa368125ef3740f7a4d03f84cd1a8d276c09",
+        "semantic": "completed",
+        "first": {
+          "ms": 1838,
+          "sha256": "854f4df3641e5af6c351f0be07eaf044c829cb19c0ca569e35bb7e843f0f6c93",
+          "bytes": 45595,
+          "required": 8,
+          "delivered": 6,
+          "missing": [
+            [
+              "positive byte growth crosses the sparse limit"
+            ],
+            [
+              "sparse-byte default"
+            ]
+          ]
+        },
+        "continuation": {
+          "ms": 714,
+          "sha256": "a056b7380fbc5c1d822da3060d476fdb9444e8c2a306768902698a58eff42f62",
+          "bytes": 49986,
+          "required": 8,
+          "delivered": 6
+        }
+      },
+      {
+        "arm": "control",
+        "repetition": 1,
+        "topic": 3,
+        "promptSha256": "84a60bc3778e57b04342e484c5ae76c392b71e8f6a22d7704e4d49ceb908e6ce",
+        "sourceRoot": "67cf1307a7cbaa966d753406670faa368125ef3740f7a4d03f84cd1a8d276c09",
+        "semantic": "completed",
+        "first": {
+          "ms": 1799,
+          "sha256": "21d47b844c9a18464c6e40fba55979ba970b1e7b71a7c67e4b6a4b5c2cdd2852",
+          "bytes": 38119,
+          "required": 8,
+          "delivered": 5,
+          "missing": [
+            [
+              "bulk size-hint conversion"
+            ],
+            [
+              "count update flags and score replies"
+            ],
+            [
+              "maximum member byte-length and legacy config alias"
+            ]
+          ]
+        },
+        "continuation": {
+          "ms": 657,
+          "sha256": "a37a7709bc114dbed90ce1b93c412c5d21862c6fdc60ff4364cc886579f1e4f5",
+          "bytes": 39867,
+          "required": 8,
+          "delivered": 5
+        }
+      },
+      {
+        "arm": "control",
+        "repetition": 2,
+        "topic": 3,
+        "promptSha256": "84a60bc3778e57b04342e484c5ae76c392b71e8f6a22d7704e4d49ceb908e6ce",
+        "sourceRoot": "67cf1307a7cbaa966d753406670faa368125ef3740f7a4d03f84cd1a8d276c09",
+        "semantic": "completed",
+        "first": {
+          "ms": 1844,
+          "sha256": "21d47b844c9a18464c6e40fba55979ba970b1e7b71a7c67e4b6a4b5c2cdd2852",
+          "bytes": 38119,
+          "required": 8,
+          "delivered": 5,
+          "missing": [
+            [
+              "bulk size-hint conversion"
+            ],
+            [
+              "count update flags and score replies"
+            ],
+            [
+              "maximum member byte-length and legacy config alias"
+            ]
+          ]
+        },
+        "continuation": {
+          "ms": 664,
+          "sha256": "a37a7709bc114dbed90ce1b93c412c5d21862c6fdc60ff4364cc886579f1e4f5",
+          "bytes": 39867,
+          "required": 8,
+          "delivered": 5
+        }
+      },
+      {
+        "arm": "fields",
+        "repetition": 1,
+        "topic": 1,
+        "promptSha256": "2f208ff982d629dce1e8a1eb8aca9e4c63642170a83b44362921c11098fb3cc2",
+        "sourceRoot": "67cf1307a7cbaa966d753406670faa368125ef3740f7a4d03f84cd1a8d276c09",
+        "semantic": "completed",
+        "first": {
+          "ms": 1904,
+          "sha256": "ed82749568bad0f166bba6f198f08a8b94029ae64d775932e354206bc1be1c4a",
+          "bytes": 46733,
+          "required": 8,
+          "delivered": 4,
+          "missing": [
+            [
+              "non-integer packed-list capacity test"
+            ],
+            [
+              "hash-table branch for an oversized non-integer insertion"
+            ],
+            [
+              "set encoding defaults"
+            ],
+            [
+              "SADD dispatch and reply count"
+            ]
+          ]
+        },
+        "continuation": {
+          "ms": 728,
+          "sha256": "ccc0ca75d7aa39a6a3761f6ca62f3e09933ebe3ca528e1d3183c0a6b273d5cee",
+          "bytes": 50639,
+          "required": 8,
+          "delivered": 4
+        }
+      },
+      {
+        "arm": "fields",
+        "repetition": 2,
+        "topic": 1,
+        "promptSha256": "2f208ff982d629dce1e8a1eb8aca9e4c63642170a83b44362921c11098fb3cc2",
+        "sourceRoot": "67cf1307a7cbaa966d753406670faa368125ef3740f7a4d03f84cd1a8d276c09",
+        "semantic": "completed",
+        "first": {
+          "ms": 1924,
+          "sha256": "ed82749568bad0f166bba6f198f08a8b94029ae64d775932e354206bc1be1c4a",
+          "bytes": 46733,
+          "required": 8,
+          "delivered": 4,
+          "missing": [
+            [
+              "non-integer packed-list capacity test"
+            ],
+            [
+              "hash-table branch for an oversized non-integer insertion"
+            ],
+            [
+              "set encoding defaults"
+            ],
+            [
+              "SADD dispatch and reply count"
+            ]
+          ]
+        },
+        "continuation": {
+          "ms": 730,
+          "sha256": "ccc0ca75d7aa39a6a3761f6ca62f3e09933ebe3ca528e1d3183c0a6b273d5cee",
+          "bytes": 50639,
+          "required": 8,
+          "delivered": 4
+        }
+      },
+      {
+        "arm": "fields",
+        "repetition": 1,
+        "topic": 2,
+        "promptSha256": "af97497fe568030302cf60fc0a27380af064857d7349a06cac87c7bf3da66827",
+        "sourceRoot": "67cf1307a7cbaa966d753406670faa368125ef3740f7a4d03f84cd1a8d276c09",
+        "semantic": "completed",
+        "first": {
+          "ms": 1871,
+          "sha256": "8765826a0177ec0e39915aca7d857b0100214575ed27603e9514d681c53596bb",
+          "bytes": 46470,
+          "required": 8,
+          "delivered": 7,
+          "missing": [
+            [
+              "positive byte growth crosses the sparse limit"
+            ]
+          ]
+        },
+        "continuation": {
+          "ms": 723,
+          "sha256": "9379dc15c496d6ac628fc3f600d434e2d0ff79b1018e4dca16fe1450dede0cf3",
+          "bytes": 50949,
+          "required": 8,
+          "delivered": 7
+        }
+      },
+      {
+        "arm": "fields",
+        "repetition": 2,
+        "topic": 2,
+        "promptSha256": "af97497fe568030302cf60fc0a27380af064857d7349a06cac87c7bf3da66827",
+        "sourceRoot": "67cf1307a7cbaa966d753406670faa368125ef3740f7a4d03f84cd1a8d276c09",
+        "semantic": "completed",
+        "first": {
+          "ms": 1883,
+          "sha256": "8765826a0177ec0e39915aca7d857b0100214575ed27603e9514d681c53596bb",
+          "bytes": 46470,
+          "required": 8,
+          "delivered": 7,
+          "missing": [
+            [
+              "positive byte growth crosses the sparse limit"
+            ]
+          ]
+        },
+        "continuation": {
+          "ms": 719,
+          "sha256": "9379dc15c496d6ac628fc3f600d434e2d0ff79b1018e4dca16fe1450dede0cf3",
+          "bytes": 50949,
+          "required": 8,
+          "delivered": 7
+        }
+      },
+      {
+        "arm": "fields",
+        "repetition": 1,
+        "topic": 3,
+        "promptSha256": "84a60bc3778e57b04342e484c5ae76c392b71e8f6a22d7704e4d49ceb908e6ce",
+        "sourceRoot": "67cf1307a7cbaa966d753406670faa368125ef3740f7a4d03f84cd1a8d276c09",
+        "semantic": "completed",
+        "first": {
+          "ms": 1790,
+          "sha256": "71579cd269854b885fb632319c478bea9cb4760dfa100af37d573b9e64d91190",
+          "bytes": 39357,
+          "required": 8,
+          "delivered": 6,
+          "missing": [
+            [
+              "bulk size-hint conversion"
+            ],
+            [
+              "count update flags and score replies"
+            ]
+          ]
+        },
+        "continuation": {
+          "ms": 675,
+          "sha256": "221a2e312232b01f6a9de7e1e532628c0a6ec13df51e0ec643b6946e2a186217",
+          "bytes": 41193,
+          "required": 8,
+          "delivered": 6
+        }
+      },
+      {
+        "arm": "fields",
+        "repetition": 2,
+        "topic": 3,
+        "promptSha256": "84a60bc3778e57b04342e484c5ae76c392b71e8f6a22d7704e4d49ceb908e6ce",
+        "sourceRoot": "67cf1307a7cbaa966d753406670faa368125ef3740f7a4d03f84cd1a8d276c09",
+        "semantic": "completed",
+        "first": {
+          "ms": 1825,
+          "sha256": "71579cd269854b885fb632319c478bea9cb4760dfa100af37d573b9e64d91190",
+          "bytes": 39357,
+          "required": 8,
+          "delivered": 6,
+          "missing": [
+            [
+              "bulk size-hint conversion"
+            ],
+            [
+              "count update flags and score replies"
+            ]
+          ]
+        },
+        "continuation": {
+          "ms": 675,
+          "sha256": "221a2e312232b01f6a9de7e1e532628c0a6ec13df51e0ec643b6946e2a186217",
+          "bytes": 41193,
+          "required": 8,
+          "delivered": 6
+        }
+      }
+    ],
+    "diagnosticWidth": {
+      "topK": 28,
+      "scope": "One first delivery per topic and arm; the same explicit provider and budget in both arms. Width was held fixed within this diagnostic.",
+      "result": [
+        {
+          "mode": "1",
+          "topics": [
+            {
+              "topic": 1,
+              "semantic": "completed",
+              "coverage": {
+                "delivered": 7,
+                "eligible": 8,
+                "initiallyUnavailable": [],
+                "missing": [
+                  [
+                    "set encoding defaults"
+                  ]
+                ],
+                "targetMet": false,
+                "targetPercent": 98
+              },
+              "bodySha256": "ac79afe976d20f2929ccf6e38755588f1a4df42606c5e64f833d2ea639efd15d",
+              "receiptMs": 2327,
+              "withinDeadline": true,
+              "offeredFieldPaths": [],
+              "groupAppended": false,
+              "bodyBytes": 107798
+            },
+            {
+              "topic": 2,
+              "semantic": "completed",
+              "coverage": {
+                "delivered": 7,
+                "eligible": 8,
+                "initiallyUnavailable": [],
+                "missing": [
+                  [
+                    "sparse-byte default"
+                  ]
+                ],
+                "targetMet": false,
+                "targetPercent": 98
+              },
+              "bodySha256": "9fecc027a960b5761f67683aa46d1a45b33bd0e64e5f7c7266d61cbd3ca6d62d",
+              "receiptMs": 1160,
+              "withinDeadline": true,
+              "offeredFieldPaths": [],
+              "groupAppended": false,
+              "bodyBytes": 106880
+            },
+            {
+              "topic": 3,
+              "semantic": "completed",
+              "coverage": {
+                "delivered": 7,
+                "eligible": 8,
+                "initiallyUnavailable": [],
+                "missing": [
+                  [
+                    "maximum member byte-length and legacy config alias"
+                  ]
+                ],
+                "targetMet": false,
+                "targetPercent": 98
+              },
+              "bodySha256": "dd0f1ee21e23aad7444dd539c5fc4cef3842b922c5eb7dd19ede7d67bbcdd27d",
+              "receiptMs": 1169,
+              "withinDeadline": true,
+              "offeredFieldPaths": [],
+              "groupAppended": false,
+              "bodyBytes": 107052
+            }
+          ]
+        },
+        {
+          "mode": "fields",
+          "topics": [
+            {
+              "topic": 1,
+              "semantic": "completed",
+              "coverage": {
+                "delivered": 8,
+                "eligible": 8,
+                "initiallyUnavailable": [],
+                "missing": [],
+                "targetMet": true,
+                "targetPercent": 98
+              },
+              "bodySha256": "24b4692126f523dcc95ab476a6afe414ee8b970198ddfc843b15b782f9f2598b",
+              "receiptMs": 2383,
+              "withinDeadline": true,
+              "offeredFieldPaths": [
+                "server.zset_max_listpack_entries",
+                "server.zset_max_listpack_value",
+                "server.hll_sparse_max_bytes",
+                "server.set_max_intset_entries",
+                "server.set_max_listpack_entries",
+                "server.set_max_listpack_value"
+              ],
+              "groupAppended": true,
+              "bodyBytes": 109315
+            },
+            {
+              "topic": 2,
+              "semantic": "completed",
+              "coverage": {
+                "delivered": 7,
+                "eligible": 8,
+                "initiallyUnavailable": [],
+                "missing": [
+                  [
+                    "sparse-byte default"
+                  ]
+                ],
+                "targetMet": false,
+                "targetPercent": 98
+              },
+              "bodySha256": "9fecc027a960b5761f67683aa46d1a45b33bd0e64e5f7c7266d61cbd3ca6d62d",
+              "receiptMs": 1145,
+              "withinDeadline": true,
+              "offeredFieldPaths": [
+                "server.zset_max_listpack_entries",
+                "server.zset_max_listpack_value",
+                "server.hll_sparse_max_bytes",
+                "server.set_max_intset_entries",
+                "server.set_max_listpack_entries",
+                "server.set_max_listpack_value"
+              ],
+              "groupAppended": false,
+              "bodyBytes": 106880
+            },
+            {
+              "topic": 3,
+              "semantic": "completed",
+              "coverage": {
+                "delivered": 8,
+                "eligible": 8,
+                "initiallyUnavailable": [],
+                "missing": [],
+                "targetMet": true,
+                "targetPercent": 98
+              },
+              "bodySha256": "c5902fb2ab4713ee5923422aa4425d75d0b8b23c7a3fb7d11ac669052a039a0d",
+              "receiptMs": 1232,
+              "withinDeadline": true,
+              "offeredFieldPaths": [
+                "server.zset_max_listpack_entries",
+                "server.zset_max_listpack_value",
+                "server.hll_sparse_max_bytes",
+                "server.set_max_intset_entries",
+                "server.set_max_listpack_entries",
+                "server.set_max_listpack_value"
+              ],
+              "groupAppended": true,
+              "bodyBytes": 108569
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "remaining": {
+    "normalWidth": "Redis set configuration lines 3216 and 3217 arrived. Line 3218 did not. There were also six other missing evidence units across the three questions.",
+    "width28": "HyperLogLog default remained absent. The receipt contained its checked original among the proposed field rows and reported that the combined append was not included. The other two topics recovered all eight units.",
+    "generalization": "These Redis questions informed development. The test does not establish 98% recall on new domains, sustained team operation, improved answer quality, or lower total tokens."
+  }
+}
