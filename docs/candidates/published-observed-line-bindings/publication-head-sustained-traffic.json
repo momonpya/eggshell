@@ -1,0 +1,289 @@
+{
+  "adopted": false,
+  "adoption": "Publication read candidate. Answering model tokens and quality were not measured.",
+  "change": {
+    "maxAttempts": 3,
+    "retryOnlyAtChangedReadVersion": true,
+    "freshDescriptorEachAttempt": true,
+    "qualification": "The accepted image has equal versions and complete bytes. Short reads and other I/O errors fail immediately."
+  },
+  "deterministicTest": {
+    "exercisedRealHeadReplacement": true,
+    "recoveredCurrentRevision": true,
+    "shortReadRejectedImmediately": true,
+    "continuousReplacementStopsAfterThreeAttempts": true
+  },
+  "workload": {
+    "hosts": 1,
+    "projects": 2,
+    "realProjects": 1,
+    "writers": 6,
+    "readers": 4,
+    "rounds": 84,
+    "roundMs": 8000,
+    "scheduledDurationMs": 672000,
+    "elapsedMs": 678587,
+    "answerModelCalls": 0,
+    "preparedCutAudit": true
+  },
+  "hashes": {
+    "implementation": "91e4494042c9bc8de4712c6665d9ac848c6b1184",
+    "diffSha256": "b4abf8ee33f7e3d6d134ea4670df76a054b282a79dda7ed1d0ae6a100aa23fb1",
+    "runtimeSha256": "9bd1173f6562bf1418ba738e57c4055b6c70010adbf4a9acd24d32673ce0a19f",
+    "harnessSha256": "a157c4bba40eaf6cf9465a17d643b72430ee7703348a513a19787187382d148c",
+    "manifestSha256": "1f3a17944086d8a24a0867ac065a454ec767260db9b06a3a2600036e4b132bd9",
+    "sourceCommit": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+    "initialRevision": 145,
+    "initialRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70"
+  },
+  "resources": {
+    "peakRssKiB": 3949136,
+    "rssLimitKiB": 4358524,
+    "freeDiskFloorKiB": 2097152
+  },
+  "originalDelivery": {
+    "combined": {
+      "delivered": 613,
+      "eligible": 614
+    },
+    "frozen": {
+      "delivered": 405,
+      "eligible": 406
+    },
+    "afterResume": {
+      "delivered": 12,
+      "eligible": 12
+    },
+    "afterCompaction": {
+      "delivered": 14,
+      "eligible": 14
+    },
+    "recent": {
+      "queries": 104,
+      "delivered": 208,
+      "eligible": 208,
+      "verifiedPreparedCuts": 98,
+      "rowsPreviouslyUnindexed": 196
+    },
+    "frozenMisses": [
+      {
+        "session": "continuous-reader-1",
+        "turn": "turn-38",
+        "topic": 1,
+        "coverage": {
+          "delivered": 4,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "input-language-predicate"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "sourcePublications": [
+          "1724cd82f1d116918a1f80ea291031525a588de196ec36b5ed87bc8e364d59d6",
+          "cc2cb014bd3a66b2770e4447335b1c798e3e45a745824dac74ffe2272cb9cb52"
+        ],
+        "bodySha256": "aa1ef94e22886eb7cdb4c3a1e7a7b25a4ae29be018358bf638d57294d249a377",
+        "completedInNativeSearchReceipt": 1,
+        "durationMs": 12498,
+        "availableInEarlierBodyOfSameChat": true,
+        "earlierCoverage": {
+          "delivered": 5,
+          "eligible": 5
+        },
+        "coordinates": {
+          "path": "clang/lib/Driver/Driver.cpp",
+          "first": 128,
+          "last": 137
+        },
+        "interpretation": "The requested lines were absent from this hook body. The same chat had received them earlier. A completed Work accompanied the reply, a case excluded by the current advisory refill policy."
+      }
+    ],
+    "recentMisses": []
+  },
+  "hooks": {
+    "total": 168,
+    "semanticComplete": 168,
+    "within30s": 168,
+    "elapsedMs": {
+      "samples": 168,
+      "p50": 12982,
+      "p95": 17895,
+      "p99": 19917,
+      "max": 20068
+    },
+    "foreignVisible": 0,
+    "byQuarter": [
+      {
+        "fromMs": 0,
+        "toMs": 168000,
+        "samples": 44,
+        "p95": 15575,
+        "max": 16817
+      },
+      {
+        "fromMs": 168000,
+        "toMs": 336000,
+        "samples": 40,
+        "p95": 17717,
+        "max": 19814
+      },
+      {
+        "fromMs": 336000,
+        "toMs": 504000,
+        "samples": 44,
+        "p95": 17895,
+        "max": 18638
+      },
+      {
+        "fromMs": 504000,
+        "toMs": 672000,
+        "samples": 40,
+        "p95": 19207,
+        "max": 20068
+      }
+    ]
+  },
+  "writes": {
+    "expected": 504,
+    "recorded": 504,
+    "durable": 504,
+    "indexed": 504,
+    "misrouted": 0,
+    "postToDurableMs": {
+      "samples": 504,
+      "p50": 962,
+      "p95": 1385,
+      "p99": 1521,
+      "max": 1917
+    },
+    "durableToIndexMs": {
+      "samples": 504,
+      "p50": 3912,
+      "p95": 16954,
+      "p99": 19351,
+      "max": 20479
+    },
+    "peakAwaitingIndex": 10,
+    "drainAfterLastDurableMs": 5649,
+    "phases": [
+      {
+        "fromMs": 0,
+        "toMs": 168000,
+        "peakAwaitingIndex": 6,
+        "durableToIndexMs": {
+          "samples": 126,
+          "p50": 1508,
+          "p95": 9174,
+          "p99": 10345,
+          "max": 10956
+        }
+      },
+      {
+        "fromMs": 168000,
+        "toMs": 336000,
+        "peakAwaitingIndex": 7,
+        "durableToIndexMs": {
+          "samples": 126,
+          "p50": 2337,
+          "p95": 11917,
+          "p99": 13765,
+          "max": 14756
+        }
+      },
+      {
+        "fromMs": 336000,
+        "toMs": 504000,
+        "peakAwaitingIndex": 8,
+        "durableToIndexMs": {
+          "samples": 126,
+          "p50": 3302,
+          "p95": 16676,
+          "p99": 18178,
+          "max": 18563
+        }
+      },
+      {
+        "fromMs": 504000,
+        "toMs": 672000,
+        "peakAwaitingIndex": 10,
+        "durableToIndexMs": {
+          "samples": 126,
+          "p50": 3912,
+          "p95": 18915,
+          "p99": 20314,
+          "max": 20479
+        }
+      }
+    ],
+    "byProject": [
+      {
+        "database": "5e053717aa7248b200c6b6c6e4ac4eee1221f73cebcfb0811e3e3ba4c9fac693",
+        "role": "synthetic",
+        "quarters": [
+          {
+            "sampleCount": 63,
+            "postToDurableP95Ms": 1317,
+            "durableToIndexP95Ms": 1449
+          },
+          {
+            "sampleCount": 63,
+            "postToDurableP95Ms": 1399,
+            "durableToIndexP95Ms": 1805
+          },
+          {
+            "sampleCount": 63,
+            "postToDurableP95Ms": 1416,
+            "durableToIndexP95Ms": 2720
+          },
+          {
+            "sampleCount": 63,
+            "postToDurableP95Ms": 1421,
+            "durableToIndexP95Ms": 3303
+          }
+        ]
+      },
+      {
+        "database": "ccf95d122efbf654cb1c5cc90e8e5951c5ecd05115c4c492f3908c3217e4172f",
+        "role": "LLVM",
+        "quarters": [
+          {
+            "sampleCount": 63,
+            "postToDurableP95Ms": 1382,
+            "durableToIndexP95Ms": 9777
+          },
+          {
+            "sampleCount": 63,
+            "postToDurableP95Ms": 1380,
+            "durableToIndexP95Ms": 12364
+          },
+          {
+            "sampleCount": 63,
+            "postToDurableP95Ms": 1412,
+            "durableToIndexP95Ms": 17596
+          },
+          {
+            "sampleCount": 63,
+            "postToDurableP95Ms": 1365,
+            "durableToIndexP95Ms": 19555
+          }
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    "All clients were local and the second history was synthetic. This does not qualify a multi-host shift or 80 people.",
+    "The previous half-hour workload had a different phase schedule. No paired estimate of live latency or improvement is inferred from that record."
+  ],
+  "initialPreparation": {
+    "scope": "full-source",
+    "planReason": "no-usable-history",
+    "requested": 3417,
+    "batches": 107,
+    "elapsedMs": 183576
+  },
+  "interpretation": "The live publication monitor completed. Index delay grew over the measured schedule under nominally constant write cadence. The run does not identify the cause of that growth."
+}
