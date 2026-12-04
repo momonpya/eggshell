@@ -1,0 +1,561 @@
+{
+  "protocol": {
+    "source": "Fixed LLVM revision 131 and its three captured native UserPromptSubmit receipts",
+    "signal": "A later native Work narrows a previously observed contiguous interval of the same fingerprinted file, within the same observed turn and clock domain",
+    "queryAnchor": "Compare the earlier exact occurrence with independently verified delivered rows of the same file version",
+    "selection": "Compare an exact wire-budget supplement and a priority pass using existing recipes plus checked compositions of existing source ranges",
+    "frozenTargetsUsedForScoring": false,
+    "liveHookCalls": 0,
+    "answerModelCalls": 0
+  },
+  "nativeFixture": {
+    "extents": 4,
+    "links": 1,
+    "originalRows": 2,
+    "otherSessionAndVersionRejected": true
+  },
+  "previousChecks": {
+    "cases": 5,
+    "sameDatabase": true,
+    "duplicateAndInvalidWitnessTests": true
+  },
+  "archive": {
+    "cases": [
+      {
+        "actualDelivery": {
+          "delivered": 2,
+          "eligible": 4,
+          "initiallyUnavailable": [
+            "input-language-predicate"
+          ],
+          "missing": [
+            [
+              "tracked-input-language"
+            ],
+            [
+              "trailing-language-warning"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "allAvailableRefinements": {
+          "delivered": 2,
+          "eligible": 4,
+          "initiallyUnavailable": [
+            "input-language-predicate"
+          ],
+          "missing": [
+            [
+              "tracked-input-language"
+            ],
+            [
+              "trailing-language-warning"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "allRefinements": {
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "distinctRefinements": 42,
+          "links": 53
+        },
+        "anchoredInFile": {
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "distinctRefinements": 30,
+          "links": 40
+        },
+        "anchoredInSameObservation": {
+          "coverage": {
+            "delivered": 2,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [
+              [
+                "tracked-input-language"
+              ],
+              [
+                "trailing-language-warning"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "distinctRefinements": 23,
+          "links": 28
+        },
+        "bodySha256": "98836f537e98c2814a6f18ab6303bb0dcae3540bd33ae173ca3196df516a704a",
+        "currentPlan": {
+          "delivered": 2,
+          "eligible": 4,
+          "initiallyUnavailable": [
+            "input-language-predicate"
+          ],
+          "missing": [
+            [
+              "tracked-input-language"
+            ],
+            [
+              "trailing-language-warning"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "fileSupplement": {
+          "bytes": 2372,
+          "characters": 2372,
+          "coverage": {
+            "delivered": 2,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [
+              [
+                "tracked-input-language"
+              ],
+              [
+                "trailing-language-warning"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "keptRefinements": 4,
+          "sha256": "3429bf1d96d88f248c7a8a1c3bc29389e06e51712df20afc8e62f84693b115db"
+        },
+        "observationSupplement": {
+          "bytes": 2372,
+          "characters": 2372,
+          "coverage": {
+            "delivered": 2,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [
+              [
+                "tracked-input-language"
+              ],
+              [
+                "trailing-language-warning"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "keptRefinements": 4,
+          "sha256": "3429bf1d96d88f248c7a8a1c3bc29389e06e51712df20afc8e62f84693b115db"
+        },
+        "refinementPlan": {
+          "aims": 30,
+          "aimsInOneOffer": 8,
+          "assembledRecipes": 8,
+          "baselineRecipes": 114,
+          "completeAims": 8,
+          "coverage": {
+            "delivered": 2,
+            "eligible": 4,
+            "initiallyUnavailable": [
+              "input-language-predicate"
+            ],
+            "missing": [
+              [
+                "tracked-input-language"
+              ],
+              [
+                "trailing-language-warning"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "keptBaselineRecipes": 81,
+          "limit": [
+            120000,
+            128000
+          ],
+          "originalCost": [
+            119955,
+            119955
+          ],
+          "plannedCost": [
+            119955,
+            119955
+          ],
+          "refinementRecipes": 8
+        },
+        "topic": 1
+      },
+      {
+        "actualDelivery": {
+          "delivered": 6,
+          "eligible": 6,
+          "initiallyUnavailable": [
+            "dumpmachine-reports-toolchain-triple"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "allAvailableRefinements": {
+          "delivered": 6,
+          "eligible": 6,
+          "initiallyUnavailable": [
+            "dumpmachine-reports-toolchain-triple"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "allRefinements": {
+          "coverage": {
+            "delivered": 6,
+            "eligible": 6,
+            "initiallyUnavailable": [
+              "dumpmachine-reports-toolchain-triple"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "distinctRefinements": 42,
+          "links": 53
+        },
+        "anchoredInFile": {
+          "coverage": {
+            "delivered": 6,
+            "eligible": 6,
+            "initiallyUnavailable": [
+              "dumpmachine-reports-toolchain-triple"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "distinctRefinements": 31,
+          "links": 41
+        },
+        "anchoredInSameObservation": {
+          "coverage": {
+            "delivered": 6,
+            "eligible": 6,
+            "initiallyUnavailable": [
+              "dumpmachine-reports-toolchain-triple"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "distinctRefinements": 23,
+          "links": 29
+        },
+        "bodySha256": "e498f2a91942246681147f332606b9f490694f1135878546b86d537a7090031b",
+        "currentPlan": {
+          "delivered": 6,
+          "eligible": 6,
+          "initiallyUnavailable": [
+            "dumpmachine-reports-toolchain-triple"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "fileSupplement": {
+          "bytes": 2609,
+          "characters": 2609,
+          "coverage": {
+            "delivered": 6,
+            "eligible": 6,
+            "initiallyUnavailable": [
+              "dumpmachine-reports-toolchain-triple"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "keptRefinements": 4,
+          "sha256": "43229cbd729c3168e6e29be86a72ca76a24362e617718237fc9f40e8fb170fe0"
+        },
+        "observationSupplement": {
+          "bytes": 2609,
+          "characters": 2609,
+          "coverage": {
+            "delivered": 6,
+            "eligible": 6,
+            "initiallyUnavailable": [
+              "dumpmachine-reports-toolchain-triple"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "keptRefinements": 4,
+          "sha256": "43229cbd729c3168e6e29be86a72ca76a24362e617718237fc9f40e8fb170fe0"
+        },
+        "refinementPlan": {
+          "aims": 31,
+          "aimsInOneOffer": 10,
+          "assembledRecipes": 10,
+          "baselineRecipes": 105,
+          "completeAims": 10,
+          "coverage": {
+            "delivered": 4,
+            "eligible": 6,
+            "initiallyUnavailable": [
+              "dumpmachine-reports-toolchain-triple"
+            ],
+            "missing": [
+              [
+                "toolchain-cache-key"
+              ],
+              [
+                "complete-hlsl-branch-scope"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "keptBaselineRecipes": 73,
+          "limit": [
+            120000,
+            128000
+          ],
+          "originalCost": [
+            119851,
+            119851
+          ],
+          "plannedCost": [
+            119851,
+            119851
+          ],
+          "refinementRecipes": 10
+        },
+        "topic": 2
+      },
+      {
+        "actualDelivery": {
+          "delivered": 6,
+          "eligible": 6,
+          "initiallyUnavailable": [
+            "syntax-only-no-output-action"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "allAvailableRefinements": {
+          "delivered": 6,
+          "eligible": 6,
+          "initiallyUnavailable": [
+            "syntax-only-no-output-action"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "allRefinements": {
+          "coverage": {
+            "delivered": 6,
+            "eligible": 6,
+            "initiallyUnavailable": [
+              "syntax-only-no-output-action"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "distinctRefinements": 42,
+          "links": 53
+        },
+        "anchoredInFile": {
+          "coverage": {
+            "delivered": 6,
+            "eligible": 6,
+            "initiallyUnavailable": [
+              "syntax-only-no-output-action"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "distinctRefinements": 31,
+          "links": 41
+        },
+        "anchoredInSameObservation": {
+          "coverage": {
+            "delivered": 6,
+            "eligible": 6,
+            "initiallyUnavailable": [
+              "syntax-only-no-output-action"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "distinctRefinements": 29,
+          "links": 39
+        },
+        "bodySha256": "7a0c0971be488fe336319d763fc5784445f70e0b2baf19aed9bd3d60afb5c34b",
+        "currentPlan": {
+          "delivered": 0,
+          "eligible": 6,
+          "initiallyUnavailable": [
+            "syntax-only-no-output-action"
+          ],
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "default-toolchain-selection"
+            ],
+            [
+              "syntax-only-compile-cutoff"
+            ],
+            [
+              "trailing-language-warning"
+            ],
+            [
+              "frontend-job-construction"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "fileSupplement": {
+          "bytes": 0,
+          "characters": 0,
+          "coverage": {
+            "delivered": 6,
+            "eligible": 6,
+            "initiallyUnavailable": [
+              "syntax-only-no-output-action"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "keptRefinements": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "observationSupplement": {
+          "bytes": 0,
+          "characters": 0,
+          "coverage": {
+            "delivered": 6,
+            "eligible": 6,
+            "initiallyUnavailable": [
+              "syntax-only-no-output-action"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "keptRefinements": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "refinementPlan": {
+          "aims": 31,
+          "aimsInOneOffer": 12,
+          "assembledRecipes": 12,
+          "baselineRecipes": 5,
+          "completeAims": 2,
+          "coverage": {
+            "delivered": 0,
+            "eligible": 6,
+            "initiallyUnavailable": [
+              "syntax-only-no-output-action"
+            ],
+            "missing": [
+              [
+                "toolchain-cache-key"
+              ],
+              [
+                "complete-hlsl-branch-scope"
+              ],
+              [
+                "default-toolchain-selection"
+              ],
+              [
+                "syntax-only-compile-cutoff"
+              ],
+              [
+                "trailing-language-warning"
+              ],
+              [
+                "frontend-job-construction"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "keptBaselineRecipes": 0,
+          "limit": [
+            56902,
+            64902
+          ],
+          "originalCost": [
+            56191,
+            56193
+          ],
+          "plannedCost": [
+            56191,
+            56193
+          ],
+          "refinementRecipes": 2
+        },
+        "topic": 3
+      }
+    ],
+    "extents": 170,
+    "refinementLinks": 53,
+    "sourceRevision": 131,
+    "sourceRoot": "97dc4671c83f315aa0f14a58873340af9408dbdff3d6054295e6e0b8a8e53dac",
+    "verifiedFileRows": 12311
+  },
+  "singleOfferControl": [
+    {
+      "topic": 1,
+      "completeAimsInCapturedOffers": 0
+    },
+    {
+      "topic": 2,
+      "completeAimsInCapturedOffers": 0
+    },
+    {
+      "topic": 3,
+      "completeAimsInCapturedOffers": 0
+    }
+  ],
+  "repeatedComposedPlannerResultsMatch": true,
+  "pinnedOriginalDigestsMatch": true,
+  "auditPeakKiB": 123136,
+  "adopted": false,
+  "conclusion": "The matching file-version signal reaches both missed originals in topic 1. Existing complete recipe supply can express eight refinements, none of which recovers either missing item. The measured supplements also recover neither item."
+}

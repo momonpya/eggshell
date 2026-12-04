@@ -77,6 +77,82 @@ def retainedFootprints (trace : Json) : Except String (Array Range × Array Rang
   let used := hashDistinct (ClosedCoverage.expand original recipes (selected.take retained))
   return (← input.ranges (List.range original.offers.size),← input.ranges (used.map Fin.val))
 
+private def refinementCover (target : Range) (segments : Array (Nat × Range)) : Option (Array Nat) := Id.run do
+  let ordered := segments.qsort fun a b =>
+    a.2.first < b.2.first || (a.2.first == b.2.first && a.1 < b.1)
+  let mut offset := 0
+  let mut missing := target.first
+  let mut selected := #[]
+  while missing ≤ target.last do
+    let mut best : Option (Nat × Nat) := none
+    while offset < ordered.size do
+      let some (index,segment) := ordered[offset]? | return none
+      if missing < segment.first then break
+      if missing ≤ segment.last && best.all (fun old => old.2 < segment.last) then
+        best := some (index,segment.last)
+      offset := offset+1
+    let some (index,last) := best | return none
+    selected := selected.push index
+    missing := last+1
+  return some selected
+
+/-- A complete refinement can compose already offered parts. The seed plan
+earns one vote per witnessed refinement and the refill retains the original
+dependency closures. The frozen target list has no input to either step. -/
+def refinementFirstPlan (trace : Json) (refinements : Array Range) :
+    Except String (Array Range × Array Range × Json) := do
+  let input ← fromJson? (α := Input) trace
+  let original ← input.problem
+  let captured ← input.closedRecipes original
+  let aims := (hashDistinct refinements.toList).toArray
+  unless aims.all Range.valid do throw "invalid observed refinement"
+  let capturedRanges ← captured.mapM fun recipe => input.ranges (recipe.parts.map Fin.val)
+  let mut postings : Std.HashMap Subject (Array (Nat × Range)) := {}
+  for (ranges,index) in capturedRanges.zipIdx do
+    for range in Synapses.Extraction.compactRanges ranges do
+      if range.file?.isNone then continue
+      postings := postings.insert range.subject ((postings.getD range.subject #[]).push (index,range))
+  let mut recipes := captured
+  let mut ranges := capturedRanges
+  for aim in aims do
+    let eligible := (postings.getD aim.subject #[]).filterMap fun (i,span) =>
+      (span.intersection? aim).map (i,·)
+    let some supporting := refinementCover aim eligible | continue
+    if supporting.size < 2 then continue
+    let component ← supporting.mapM fun index => do
+      let some recipe := captured[index]? | throw "refinement uses an unknown captured recipe"
+      return recipe
+    let parts := hashDistinct (component.toList.flatMap ClosedCoverage.Recipe.parts)
+    let source ← input.ranges (parts.map Fin.val)
+    unless covered aim source do throw "combined closure omitted an observed original row"
+    recipes := recipes.push {parts}
+    ranges := ranges.push source
+  let prior := ClosedCoverage.compile original recipes
+  let weights := Array.replicate aims.size 1
+  let entries := (List.finRange prior.offers.size).toArray
+  let offers ← entries.mapM fun index => do
+    let some coveredRanges := ranges[index.val]? | throw "refinement lacks an original range"
+    let coveredAims := (List.finRange aims.size).filter fun aim => covered aims[aim] coveredRanges
+    let covers : List (Fin weights.size) := coveredAims.map fun aim => ⟨aim.val,by simp [weights,aim.isLt]⟩
+    return ({closure := prior.offers[index].closure,covers} : SharedCoverage.Offer prior.costs.size weights.size)
+  let problem : SharedCoverage.Problem := {prior with costs := prior.costs,weights,offers}
+  let some chosen := SharedCoverage.Deferred.VerifiedWinner.choose? problem | throw "captured fixed cost exceeds cap"
+  let retained ← indices problem.offers.size (input.selected.take (input.retainedRecipes.getD input.selected.length))
+  let mut filled := chosen
+  for index in retained do
+    if let some extended := SharedCoverage.extend? filled index then filled := extended
+  let selected ← indices prior.offers.size (filled.selected.map Fin.val)
+  let parts := hashDistinct (ClosedCoverage.expand original recipes selected)
+  let delivered ← input.ranges (parts.map Fin.val)
+  let achieved := aims.filter fun target => covered target delivered
+  let available := (hashDistinct (offers.toList.flatMap (·.covers))).toArray.filterMap fun cue => aims[cue.val]?
+  return (delivered,available,Json.mkObj [("aims",toJson aims.size),("assembledRecipes",toJson (recipes.size-captured.size)),
+    ("aimsInOneOffer",toJson available.size),
+    ("completeAims",toJson achieved.size),("refinementRecipes",toJson chosen.selected.length),
+    ("keptBaselineRecipes",toJson (retained.countP filled.selected.contains)),
+    ("baselineRecipes",toJson retained.length),("plannedCost",toJson (SharedCoverage.cost problem filled.selected)),
+    ("originalCost",toJson (SharedCoverage.cost prior selected)),("limit",toJson problem.limit)])
+
 private abbrev SourceBlock := Nat × Nat
 
 /-- A recorded cue is assigned to a block only if every offer that earns

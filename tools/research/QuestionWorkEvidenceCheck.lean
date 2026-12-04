@@ -6,6 +6,8 @@ import tools.research.OriginalEvidence
 import tools.research.QuestionWorkEvidence
 import tools.research.StructuredWorkContrasts
 import tools.research.ObservedWorkBridges
+import tools.research.ObservedReadRefinement
+import tools.research.ObservedSelectionScores
 
 namespace Eggshell.Research.QuestionWorkEvidenceCheck
 open Lean System DB Synapses Synapses.Extraction Persistence.Store
@@ -48,8 +50,9 @@ private def publish (snapshot : PageMap.Snapshot) (root : FilePath) (session : S
     let intern : Intern := ⟨writer,← IO.mkRef {}⟩
     let ids ← tools.mapM fun tool =>
       intern.root (Plugin.compileOperationOutcomes (.text session) (.text turn) tool).2
+    let receipts ← (Plugin.operationSourceReceipts pending).mapM intern.root
     discard <| Plugin.NativePublication.stage planned intern
-    writeChange writer ⟨ids,[],false⟩
+    writeChange writer ⟨ids ++ receipts,[],false⟩
   return ← PageMap.pin snapshot.directory
 
 private def render (part : Part) : String :=
@@ -475,7 +478,7 @@ private def bridgePacket (witnesses : Array (Witness database)) (shown : Present
     ("printedBytes",toJson packet.utf8ByteSize),("packetSha256",toJson (Sha256.hex packet.toUTF8))]
 
 private def resultBody (source : PageMap.Snapshot) (cell : FilePath) (topic : Nat) (prompt : String) :
-    IO (String × String) := do
+    IO (String × String × FilePath) := do
   let result ← IO.ofExcept (Json.parse (← IO.FS.readFile (cell / "result.json")))
   let body ← IO.FS.readFile (cell / "body.txt")
   let digest := Sha256.hex body.toUTF8
@@ -483,7 +486,7 @@ private def resultBody (source : PageMap.Snapshot) (cell : FilePath) (topic : Na
   assert (result.getObjValD "topic" == toJson topic && result.getObjValD "promptSha256" == toJson prompt &&
     result.getObjValD "bodySha256" == toJson digest && source.head.root.any (·.checksum == root))
     "different hook source or inquiry"
-  let mut matched := 0
+  let mut matched : Array FilePath := #[]
   for receipt in ← (cell / "reader/receipts").readDir do
     let request ← IO.ofExcept (Json.parse (← IO.FS.readFile (receipt.path / "request.json")))
     if (request.getObjValD "data").getObjValD "event" != toJson "UserPromptSubmit" then continue
@@ -496,9 +499,146 @@ private def resultBody (source : PageMap.Snapshot) (cell : FilePath) (topic : Na
       data.getObjValD "replyComplete" == toJson true &&
       (response.getObjValD "hookSpecificOutput").getObjValD "additionalContext" == toJson body)
       "hook stdout and source receipt differ"
-    matched := matched+1
-  assert (matched == 1) "expected a single UserPromptSubmit receipt"
-  return (body,digest)
+    matched := matched.push receipt.path
+  let #[receipt] := matched | throw (IO.userError "expected a single UserPromptSubmit receipt")
+  return (body,digest,receipt)
+
+private def verifiedSharedRows (registry : CanonicalSource.Registry) (body : String) :
+    Std.HashSet Synapses.CanonicalSource.Origin × Array Range := Id.run do
+  let mut origins := {}
+  let mut ranges := #[]
+  for spelling in sharedSpellings body do
+    let key : Synapses.CanonicalSource.Key := ⟨spelling.file,spelling.number⟩
+    let some atom := registry.atoms[key]? | continue
+    if atom.code != spelling.code then continue
+    let matching := atom.origins.filter fun origin =>
+      spelling.origins.contains (origin.binding.database,origin.binding.owner,origin.binding.work,origin.occurrence)
+    if matching.isEmpty then continue
+    origins := origins.union matching
+    ranges := ranges.push ⟨spelling.file,spelling.number,spelling.number⟩
+  return (origins,ranges)
+
+private def refinementSupplement (registry : CanonicalSource.Registry) (body : String) (paid : Array Range)
+    (links : Array ObservedReadRefinement.Refinement) : IO (Array Range × Json) := do
+  let mut packet := ""
+  let mut rows : Array CanonicalSource.StoredRow := #[]
+  let mut selected : Std.HashSet Range := {}
+  let ordered := links.qsort fun a b =>
+    a.narrower.rows.size < b.narrower.rows.size ||
+    (a.narrower.rows.size == b.narrower.rows.size &&
+      (a.narrower.time.origin.started < b.narrower.time.origin.started ||
+        (a.narrower.time.origin.started == b.narrower.time.origin.started && a.narrower.owner < b.narrower.owner)))
+  for link in ordered do
+    let range := link.narrower.source
+    if selected.contains range || covered range paid then continue
+    let newRows := link.narrower.rows.filter fun row =>
+      !covered ⟨row.key.file,row.key.line,row.key.line⟩ paid
+    let merged ← IO.ofExcept (CanonicalSource.Delivery.merge (rows ++ newRows))
+    let part : CanonicalSource.Delivery.Part := {rows := merged}
+    let next := part.render
+    if body.length+next.length ≤ 120000 && body.utf8ByteSize+next.utf8ByteSize ≤ 128000 then
+      packet := next
+      rows := merged
+      selected := selected.insert range
+  let printed := (verifiedSharedRows registry packet).2
+  assert (selected.toArray.all (fun range => covered range (paid ++ printed)))
+    "supplement lost a selected original interval"
+  return (printed,Json.mkObj [("bytes",toJson packet.utf8ByteSize),("characters",toJson packet.length),
+    ("keptRefinements",toJson selected.size),("sha256",toJson (Sha256.hex packet.toUTF8))])
+
+private def refinementArchive (source : PageMap.Snapshot) (workspace manifest : FilePath)
+    (cells : List FilePath) : IO Json := do
+  let frozen ← IO.ofExcept (Json.parse (← IO.FS.readFile manifest))
+  let audit := frozen.getObjValD "audit"
+  assert (audit.getObjValD "head" == toJson source.head && audit.getObjValD "accepted" == toJson true)
+    "not a verified frozen publication"
+  let topics ← IO.ofExcept (audit.getObjValAs? (Array Json) "topics")
+  let expected ← IO.ofExcept (frozen.getObjValAs? (Array String) "followupPromptSha256")
+  assert (topics.size == cells.length) "expected one receipt directory for each frozen topic"
+  let some prepared ← CanonicalSource.Cache.openShared? source |
+    throw (IO.userError "no verified original file rows for the frozen source")
+  let extents ← ObservedReadRefinement.extents source prepared.registry
+  let refinements := ObservedReadRefinement.catalogue extents
+  let (docs,reads) ← OriginalEvidence.loadEvidence source
+  let mut results := #[]
+  for (topic,cell) in topics.toList.zip cells do
+    let label ← IO.ofExcept (topic.getObjValAs? Nat "topic")
+    let targets ← IO.ofExcept (topic.getObjValAs? RequiredDelivery.Frozen "items")
+    let bindings ← IO.ofExcept (topic.getObjValAs? (Array Json) "bindings")
+    let bound ← bindings.mapM fun item => IO.ofExcept (item.getObjValAs? Read "read")
+    let some prompt := expected[label-1]? | throw (IO.userError "missing frozen prompt")
+    let (body,digest,receipt) ← resultBody source cell label prompt
+    let shown := presented body docs reads
+    let (shared,fileRows) := verifiedSharedRows prepared.registry body
+    let paid := shown.ranges ++ fileRows
+    let supplemental ← OriginalEvidence.displayedOriginals workspace source.head.identity docs targets bindings body
+    let baseline := paid ++ (bound.filter (fun read => shown.coversBinding read.binding)).map (·.source) ++
+      supplemental.ranges
+    let attached := refinements.filter fun link =>
+      link.wider.rows.any fun row => row.origins.any (fun origin =>
+        shared.contains origin || shown.coversBinding origin.binding)
+    let fileAnchored := refinements.filter fun link => paid.any (fun range =>
+      (range.intersection? link.wider.source).isSome)
+    let measure := fun (links : Array ObservedReadRefinement.Refinement) => Id.run do
+      let ranges := (hashDistinct (links.map (·.narrower.source)).toList).toArray
+      return Json.mkObj [("links",toJson links.size),("distinctRefinements",toJson ranges.size),
+        ("coverage",toJson (RequiredDelivery.assess targets (baseline ++ ranges)))]
+    let (fromObservation,observationPacket) ← refinementSupplement prepared.registry body paid attached
+    let (fromFile,filePacket) ← refinementSupplement prepared.registry body paid fileAnchored
+    let selected ← IO.ofExcept (Json.parse (← IO.FS.readFile (receipt / "source-selection.json")))
+    assert (selected.getObjValD "receipt" == toJson receipt.fileName) "foreign source selection receipt"
+    let captured := (selected.getObjValD "data").getObjValD "scoredFit"
+    let (_,currentPlan) ← IO.ofExcept (ObservedSelectionScores.retainedFootprints captured)
+    let (revised,available,revisedPlan) ← IO.ofExcept
+      (ObservedSelectionScores.refinementFirstPlan captured (fileAnchored.map (·.narrower.source)))
+    assert (revisedPlan.getObjValD "plannedCost" == revisedPlan.getObjValD "originalCost")
+      "the candidate changed the original recipe costs"
+    results := results.push (Json.mkObj [("topic",toJson label),("bodySha256",toJson digest),
+      ("actualDelivery",toJson (RequiredDelivery.assess targets baseline)),
+      ("allRefinements",measure refinements),("anchoredInFile",measure fileAnchored),
+      ("anchoredInSameObservation",measure attached),
+      ("observationSupplement",observationPacket.setObjVal! "coverage" <|
+        toJson (RequiredDelivery.assess targets (baseline ++ fromObservation))),
+      ("fileSupplement",filePacket.setObjVal! "coverage" <|
+        toJson (RequiredDelivery.assess targets (baseline ++ fromFile))),
+      ("currentPlan",toJson (RequiredDelivery.assess targets currentPlan)),
+      ("allAvailableRefinements",toJson (RequiredDelivery.assess targets (baseline ++ available))),
+      ("refinementPlan",revisedPlan.setObjVal! "coverage" <| toJson (RequiredDelivery.assess targets revised))])
+  assert ((← PageMap.pin source.directory).head == source.head) "source changed during refinement audit"
+  return Json.mkObj [("sourceRevision",toJson source.head.revision),("sourceRoot",toJson (source.head.root.map (·.checksum))),
+    ("verifiedFileRows",toJson prepared.registry.atoms.size),("extents",toJson extents.size),
+    ("refinementLinks",toJson refinements.size),("cases",toJson results)]
+
+private def refinementScenario (root : FilePath) : IO Json := do
+  assert (root.isAbsolute && !(← root.pathExists) &&
+    (← IO.getEnv "EGGSHELL_DATA_ROOT") == some (root / "private").toString) "expected a new fixture directory"
+  IO.FS.createDir root
+  IO.FS.writeFile (root / "events.txt") "arrival\ntrigger\nreset edge\nverified restart\nidle\nfinal sample\n"
+  let source ← PageMap.create (root / "work.egg") (Persistence.valueToJson (.text "narrowed observation")).compress
+  let savedRead := fun (name : String) (first last : Nat) => do
+    let command := s!"nl -ba events.txt | sed -n '{first},{last}p'"
+    let evidence ← SourceEvidence.capture root (input "command" command) ((← IO.monoMsNow)+5000)
+    assert (evidence.record.valid && evidence.record.files.length == 1) "fixture has no captured file version"
+    let event ← runTool root name "/bin/sh" #["-c",command] command
+    pure {event with source := some evidence}
+  let first ← savedRead "broad" 1 6
+  let second ← savedRead "focused" 3 4
+  let otherTurn ← savedRead "elsewhere" 2 2
+  IO.FS.writeFile (root / "events.txt") "arrival\ntrigger\nchanged edge\nverified restart\nidle\nfinal sample\n"
+  let changed ← savedRead "changed" 3 3
+  let source ← publish source root "ordered investigation" [first,second,changed]
+  let source ← publish source root "independent investigation" [otherTurn]
+  let (registry,_) ← CanonicalSource.build source
+  let extents ← ObservedReadRefinement.extents source registry
+  let links := ObservedReadRefinement.catalogue extents
+  let #[link] := links | throw (IO.userError s!"expected one checked subrange, got {links.size} from {extents.size} extents")
+  assert (extents.size == 4 && link.wider.time.origin.occurrence.useId == "broad" &&
+    link.narrower.time.origin.occurrence.useId == "focused" && link.narrower.source.first == 3 &&
+    link.narrower.source.last == 4 && (ObservedReadRefinement.refine? link.narrower link.wider).isNone &&
+    (link.narrower.rows.map (·.code)) == #["reset edge","verified restart"])
+    "the observed sequence, exact file version or contiguous original bytes were lost"
+  return Json.mkObj [("extents",toJson extents.size),("links",toJson links.size),
+    ("originalRows",toJson link.narrower.rows.size),("otherSessionAndVersionRejected",toJson true)]
 
 private def bridgeArchive (source : PageMap.Snapshot) (workspace manifest : FilePath)
     (cells : List FilePath) : IO Json := do
@@ -528,7 +668,7 @@ private def bridgeArchive (source : PageMap.Snapshot) (workspace manifest : File
     let bindings ← IO.ofExcept (topic.getObjValAs? (Array Json) "bindings")
     let bound ← bindings.mapM fun binding => IO.ofExcept (binding.getObjValAs? Read "read")
     let some prompt := expected[label-1]? | throw (IO.userError "missing frozen prompt")
-    let (body,digest) ← resultBody source cell label prompt
+    let (body,digest,_) ← resultBody source cell label prompt
     let proven := reads ++ bound
     let shown := presented body docs proven
     let supplemental ← OriginalEvidence.displayedOriginals workspace source.head.identity docs targets bindings body
@@ -658,6 +798,12 @@ private def contrastArchive (source : PageMap.Snapshot) (questions manifest : Fi
     ("comparableAxes",toJson catalogue.comparableAxes),("contrasts",toJson pairs.size),("cases",toJson results)]
 
 def main (args : List String) : IO Unit := do
+  if let ["observed-read-refinement-fixture",path] := args then
+    IO.println (← refinementScenario (.mk path)).compress
+    return
+  if let "observed-read-refinement" :: database :: workspace :: manifest :: cells := args then
+    IO.println (← refinementArchive (← PageMap.pin (.mk database)) (.mk workspace) (.mk manifest) (cells.map .mk)).compress
+    return
   if let ["observed-work-bridges-fixture",path] := args then
     IO.println (← bridgeScenario (.mk path)).compress
     return
