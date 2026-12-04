@@ -8342,6 +8342,24 @@ def DeliveryPacket.observedFragments (packet : DeliveryPacket) : Array Synapses.
 def DeliveryPacket.sharedRows (packet : DeliveryPacket) : Array Synapses.CanonicalSource.StoredRow :=
   packet.parts.toArray.flatMap fun part => (part.shared.map (·.rows)).getD #[]
 
+def checkedReferenceRows (snapshot : DB.PageMap.Snapshot) (cache : Synapses.CanonicalSource.Cache.Pinned)
+    (reader : Persistence.Store.NodeReader snapshot) (state : Synapses.Provenance.State)
+    (frontier : Option Nat) (range : Synapses.Range) (owner : String) (node : Nat) :
+    IO (Option (Synapses.ObservedBlocks.Owner × Array Synapses.CanonicalSource.StoredRow)) := do
+  let some file := range.file? | return none
+  let some member ← snapshot.get (Persistence.Store.key "member" node) | return none
+  let ordinal ← IO.ofExcept (Persistence.Store.payloadSize (some member))
+  unless advisoryPositionAllowed frontier ordinal do return none
+  let registry ← cache.registryFor #[range]
+  let some rows := Synapses.ObservedReferences.originalExtent registry snapshot.head.identity range owner |
+    return none
+  let some first := rows[0]? | return none
+  let #[origin] := first.origins | return none
+  let some checked ← Synapses.Provenance.checkedAt? snapshot state origin.occurrence | return none
+  unless checked.origin.owner == node &&
+      rows.all (fun row => row.origins.all (·.occurrence == origin.occurrence)) do return none
+  return some (⟨origin.binding.work,#[file],← reader.sources node⟩,rows)
+
 /-- Follow exact names already visible in the checked advisory packet to a
 unique saved declaration in another file of the same project. Only the
 original declaration rows are eligible for the bounded delivery packet. -/
@@ -8385,19 +8403,12 @@ def withObservedReferences (source : IndexedContext) (base : Handoff)
       let some target ← Synapses.ObservedReferences.lookup operations.index name deadline | continue
       let some file := target.source.file? | continue
       unless (references.getD name {}).any (· != file.relative) do continue
-      let some member ← db.source.get (Persistence.Store.key "member" target.node) | continue
-      let ordinal ← IO.ofExcept (Persistence.Store.payloadSize (some member))
-      unless advisoryPositionAllowed frontier ordinal do continue
-      let registry ← canonical.registryFor #[target.source]
-      let some rows := Synapses.ObservedReferences.originalRows registry database target | continue
-      unless rows.any (!present.contains ·.key) do continue
+      let some (original,rows) ← checkedReferenceRows db.source canonical reader state frontier
+        target.source target.owner target.node | continue
       let some first := rows[0]? | continue
-      let #[origin] := first.origins | continue
-      let some checked ← Synapses.Provenance.checkedAt? db.source state origin.occurrence | continue
-      unless checked.origin.owner == target.node &&
-          rows.all (fun row => row.origins.all (·.occurrence == origin.occurrence)) do continue
-      let provenance ← reader.sources target.node
-      owners := owners.insert (database,target.owner) ⟨origin.binding.work,#[file],provenance⟩
+      unless Synapses.ObservedReferences.stillDeclares target.name first.code do continue
+      unless rows.any (!present.contains ·.key) do continue
+      owners := owners.insert (database,target.owner) original
       groups := groups.push rows
       linked := linked.push target
       for row in rows do present := present.insert row.key
@@ -8406,6 +8417,72 @@ def withObservedReferences (source : IndexedContext) (base : Handoff)
     (! ·.carriesControl)
   Receipt.observe source.receipt "cross-file-references" (Json.mkObj [
     ("probes",toJson probes),("targets",toJson linked),("included",toJson next.isSome)])
+  return next.getD base
+
+/-- A reverse reference offers a caller region only when its saved original
+has two distinct observed calls and a previously delivered value reference. -/
+def withObservedCallers (source : IndexedContext) (base : Handoff)
+    (query : String) (delivered : List String) (chars bytes : Nat) : IO Handoff := do
+  let some packet := base.packet | return base
+  if base.carriesControl then return base
+  let shown := packet.sharedRows
+  if shown.isEmpty then return base
+  let started ← IO.monoMsNow
+  let deadline := Deadline.synaptic started (source.hookDeadline.getD (started+30000))
+  let admitted := Std.HashSet.ofList (base.sourceUses.map (·.owner))
+  let mut groups := #[]
+  let mut owners : Synapses.ObservedBlocks.Owners := {}
+  let mut linked := #[]
+  let mut reads := 0
+  let mut candidates := 0
+  for db in source.synaptic do
+    let some operations := db.operations | continue
+    let some canonical := db.canonical | continue
+    unless operations.manifest.pending == 0 do continue
+    let database := db.source.head.identity
+    let visible := shown.filter (fun row => row.origins.any (fun origin =>
+      origin.binding.database == database && admitted.contains origin.binding.owner))
+    let cues := Synapses.ObservedCallers.cues visible
+    if cues.isEmpty then continue
+    let names := (Std.HashSet.ofArray (cues.flatMap (·.callees.toArray))).toArray.qsortOrd
+    let mut postings : Std.HashMap Synapses.ObservedCallers.Region (Std.HashSet String) := {}
+    for callee in names do
+      if reads ≥ 128 || (← IO.monoMsNow) ≥ deadline then break
+      reads := reads+1
+      for region in ← Synapses.ObservedCallers.lookup operations.index callee deadline do
+        postings := postings.insert region ((postings.getD region {}).insert callee)
+    let ordered := (postings.toArray.filterMap fun (region,calls) => do
+      let file ← region.source.file?
+      guard (cues.any (fun cue => cue.file.relative != file.relative &&
+        (calls.filter cue.callees.contains).size ≥ 2))
+      return (file,region)).qsort fun (f,a) (g,b) =>
+        let x := a.source.last-a.source.first
+        let y := b.source.last-b.source.first
+        if x != y then x < y else if f.relative != g.relative then f.relative < g.relative
+        else if a.source.first != b.source.first then a.source.first < b.source.first else a.node < b.node
+    let frontier := acceptedAdvisoryFrontier query database delivered
+    let reader ← Persistence.Store.NodeReader.new db.source
+    let state ← Synapses.Provenance.state db.source
+    let mut present := Std.HashSet.ofArray (visible.map (·.key))
+    for (file,region) in ordered do
+      if candidates ≥ 64 || groups.size ≥ 8 || (← IO.monoMsNow) ≥ deadline then break
+      candidates := candidates+1
+      if ordered.any (fun (other,_) => other.relative == file.relative && other != file) then continue
+      if !(Array.range (region.source.last-region.source.first+1)).any
+          (fun d => !present.contains ⟨file,region.source.first+d⟩) then continue
+      let some (original,rows) ← checkedReferenceRows db.source canonical reader state frontier
+        region.source region.owner region.node | continue
+      unless Synapses.ObservedCallers.supported cues file rows do continue
+      owners := owners.insert (database,region.owner) original
+      groups := groups.push rows
+      linked := linked.push region
+      for row in rows do present := present.insert row.key
+  let next := (addObservedBlockPart base packet owners groups delivered
+    (chars-sourceStatusReserve) (bytes-sourceStatusByteReserve) base.ownerStatusFormat).filter
+    (! ·.carriesControl)
+  Receipt.observe source.receipt "observed-callers" (Json.mkObj [
+    ("postingsRead",toJson reads),("regionsChecked",toJson candidates),
+    ("regions",toJson linked),("included",toJson next.isSome)])
   return next.getD base
 
 def withAnchoredCitations (source : IndexedContext) (base : Handoff)
@@ -10550,6 +10627,14 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
         Receipt.observe source.receipt "cross-file-references" (Json.mkObj [("error",toJson error.toString)])
         return prior
     else pure rendered
+  let rendered ← if recommendation && evidence.isNone && !enforce &&
+      (← IO.getEnv "EGGSHELL_STUDY_OBSERVED_CALLERS") == some "1" then
+    rendered.mapM fun prior => do
+      try withObservedCallers source prior referenceQuery delivered chars bytes
+      catch error =>
+        Receipt.observe source.receipt "observed-callers" (Json.mkObj [("error",toJson error.toString)])
+        return prior
+    else pure rendered
   if let some audit := rendered.bind (·.sourceSelectionAudit) then
     Receipt.observe source.receipt "source-selection" audit
   let rendered := rendered.map fun handoff => {handoff with synapticComplete := synaptic.complete,sourceSelectionAudit := none}
@@ -11145,10 +11230,11 @@ def automaticHandoff (selection : Config.Selection) (current : String)
       let engine ← FileSystem.readVersion (← FileSystem.openRead (← IO.appPath).toString)
       let linked := (← IO.getEnv "EGGSHELL_STUDY_PINNED_PRODUCERS") == some "1"
       let references := (← IO.getEnv "EGGSHELL_STUDY_CROSS_FILE_REFERENCES") == some "1"
+      let callers := (← IO.getEnv "EGGSHELL_STUDY_OBSERVED_CALLERS") == some "1"
       pure (some (demandRequest engine selection current deliveredGraphs enforce evidenceText
         staged stagedVisible enableLocalUnion sourceContext.isSome meaningQuery ++
         "\nsynaptic-input=" ++ synapticIdentity ++ "\nlinked-producers=" ++ toString linked ++
-        "\ncross-file-references=" ++ toString references))
+        "\ncross-file-references=" ++ toString references ++ "\nobserved-callers=" ++ toString callers))
     catch _ => pure none
     else pure none
   let lookup := fun (nominations : Option (List Nat)) => do

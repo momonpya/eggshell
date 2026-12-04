@@ -1,0 +1,341 @@
+{
+  "adopted": false,
+  "baseCommit": "ac59aa20de4cb589039486a11f49883481b3fe7b",
+  "runtimeSha256": "6fc78fe7128fdbf9cee46d90fd13d0e401067acf9879bf5b6f6a8465c462e2cc",
+  "protocol": {
+    "publicSource": "xv6-aarch64",
+    "sourceCommit": "9ec33c510d1d14d5423ed711a1a7e1b744b94bfa",
+    "preparedSource": {
+      "authority": "[\"atom\",[115,111,117,114,99,101,32,100,101,108,105,118,101,114,121,32,115,116,117,100,121]]",
+      "bytes": 3993628,
+      "identity": "805b8e6482077d5004421fd5a47d1ce4c5a300d2d661b8a8730bc6ea35776770",
+      "revision": 6,
+      "root": {
+        "bytes": 1315,
+        "checksum": "b3e6818bdfa6a7c39cb6408f8f852a399c0b0221660ea39320e49be902fea666",
+        "first": "body:0",
+        "height": 2,
+        "last": "workSurfaces:98:0",
+        "offset": 3992313,
+        "rows": 39472
+      }
+    },
+    "capture": "Same 28 reads, three questions and twelve requirements as the earlier xv6 studies",
+    "treatment": "EGGSHELL_STUDY_OBSERVED_CALLERS",
+    "declarationRouteEnabledInBothArms": true,
+    "hooks": "actual read-only initial hooks on the same prepared DB, with each arm run first once",
+    "simultaneouslyChecked": "The second comparison began while the Lean contract audit ran on the same test host.",
+    "answerModelCalls": 0,
+    "sameFrozenQuestionsAndPagesVerified": true
+  },
+  "nativeChecks": {
+    "callerRangeAndCorroboration": true,
+    "competingFileImagesRejected": true,
+    "literalExtraction": true,
+    "pinnedDeclaration": true,
+    "retractionKeepsPinnedView": true
+  },
+  "initialOperationPreparation": {
+    "elapsedMs": 277,
+    "mode": "built",
+    "ownersExamined": 28,
+    "pendingOwners": 0
+  },
+  "repeatedOperationPreparation": {
+    "elapsedMs": 3,
+    "mode": "warm",
+    "ownersExamined": 0,
+    "pendingOwners": 0
+  },
+  "baselineDelivered": 11,
+  "candidateDelivered": 12,
+  "eligible": 12,
+  "limits": [
+    "This dataset already informed the analysis of earlier misses. This is a repeated regression, independent of the earlier LLVM development fixture.",
+    "The route adds a bounded observed caller region when exact names and a value corroborate it. This is a source-language retrieval cue.",
+    "There are no answering-model token or quality observations. Wide project and team traffic remain unmeasured for this candidate."
+  ],
+  "topics": [
+    {
+      "topic": 1,
+      "promptSha256": "8bcc8f4f43b80ce755aa2f55c2612283c7a86999245a498b9e8609391563a82c",
+      "first": {
+        "off": {
+          "elapsedMs": 2117,
+          "bytes": 53803,
+          "bodySha256": "d1b44d7f0c6032e674353d549e5feb5a73bf8de946f71f9928b6fd63baf56949",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "answerModelCalls": 0
+        },
+        "on": {
+          "elapsedMs": 2202,
+          "bytes": 53803,
+          "bodySha256": "d1b44d7f0c6032e674353d549e5feb5a73bf8de946f71f9928b6fd63baf56949",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "answerModelCalls": 0
+        }
+      },
+      "reverse": {
+        "on": {
+          "elapsedMs": 2415,
+          "bytes": 53803,
+          "bodySha256": "d1b44d7f0c6032e674353d549e5feb5a73bf8de946f71f9928b6fd63baf56949",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "answerModelCalls": 0
+        },
+        "off": {
+          "elapsedMs": 2307,
+          "bytes": 53803,
+          "bodySha256": "d1b44d7f0c6032e674353d549e5feb5a73bf8de946f71f9928b6fd63baf56949",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "answerModelCalls": 0
+        }
+      },
+      "resultReproduced": true,
+      "sameBodyAcrossArms": true,
+      "additionalBodyBytes": 0,
+      "callerReceipt": {
+        "included": false,
+        "postingsRead": 9,
+        "regions": [],
+        "regionsChecked": 0
+      }
+    },
+    {
+      "topic": 2,
+      "promptSha256": "68b9326ede9474c90e8e382ff6522ea628c242b658d050ee65dd00c7cce0dd86",
+      "first": {
+        "off": {
+          "elapsedMs": 2159,
+          "bytes": 52853,
+          "bodySha256": "74c1a7351fbf6101be02b0b6fedc9b9978595d802d7485340791a68d030bec38",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "answerModelCalls": 0
+        },
+        "on": {
+          "elapsedMs": 2209,
+          "bytes": 52853,
+          "bodySha256": "74c1a7351fbf6101be02b0b6fedc9b9978595d802d7485340791a68d030bec38",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "answerModelCalls": 0
+        }
+      },
+      "reverse": {
+        "on": {
+          "elapsedMs": 2136,
+          "bytes": 52853,
+          "bodySha256": "74c1a7351fbf6101be02b0b6fedc9b9978595d802d7485340791a68d030bec38",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "answerModelCalls": 0
+        },
+        "off": {
+          "elapsedMs": 2167,
+          "bytes": 52853,
+          "bodySha256": "74c1a7351fbf6101be02b0b6fedc9b9978595d802d7485340791a68d030bec38",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "answerModelCalls": 0
+        }
+      },
+      "resultReproduced": true,
+      "sameBodyAcrossArms": true,
+      "additionalBodyBytes": 0,
+      "callerReceipt": {
+        "included": false,
+        "postingsRead": 2,
+        "regions": [],
+        "regionsChecked": 0
+      }
+    },
+    {
+      "topic": 3,
+      "promptSha256": "79b0ad75228c7cece6adf4645d5ed633858341c8864dbb452b38e49bad94f3b9",
+      "first": {
+        "off": {
+          "elapsedMs": 1942,
+          "bytes": 44674,
+          "bodySha256": "6e4fa9b0e5a5db448dbffa52af19153fe2d2c709a19d2b0497323774eedcdd1d",
+          "coverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "inode write chunk budget and transaction boundaries"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "answerModelCalls": 0
+        },
+        "on": {
+          "elapsedMs": 2008,
+          "bytes": 46086,
+          "bodySha256": "4950af8929f8b749534d5db69c4e8e0979dc8c42bf339501db45d3438eb1662a",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "answerModelCalls": 0
+        }
+      },
+      "reverse": {
+        "on": {
+          "elapsedMs": 2097,
+          "bytes": 46086,
+          "bodySha256": "4950af8929f8b749534d5db69c4e8e0979dc8c42bf339501db45d3438eb1662a",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "answerModelCalls": 0
+        },
+        "off": {
+          "elapsedMs": 2012,
+          "bytes": 44674,
+          "bodySha256": "6e4fa9b0e5a5db448dbffa52af19153fe2d2c709a19d2b0497323774eedcdd1d",
+          "coverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "inode write chunk budget and transaction boundaries"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "semantic": "completed",
+          "withinDeadline": true,
+          "warmRequests": 0,
+          "answerModelCalls": 0
+        }
+      },
+      "resultReproduced": true,
+      "sameBodyAcrossArms": false,
+      "additionalBodyBytes": 1412,
+      "callerReceipt": {
+        "included": true,
+        "postingsRead": 6,
+        "regions": [
+          {
+            "node": 82,
+            "owner": "v17316553430309514488",
+            "source": {
+              "first": 148,
+              "last": 176,
+              "subject": {
+                "file": {
+                  "file": {
+                    "bytes": 3611,
+                    "fingerprint": "b51700ea41465b6161e93b4c8067581cffc3cab904f1f765a8bbd34ff92ef075",
+                    "relative": "kernel/file.c"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "regionsChecked": 9
+      }
+    }
+  ]
+}

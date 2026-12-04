@@ -86,12 +86,12 @@ def unique (targets : Array Target) :
     return ⟨chosen,same⟩
   else none
 
-/-- Read an entire bounded name posting before choosing a declaration.
-Competing locations or immutable file images make the reference ambiguous. -/
-def lookup (table : PageMap.Snapshot) (name : Name) (deadline : Nat) : IO (Option Target) := do
-  let term := bucket name
+/-- Read bounded original-owner postings without treating chunk addresses as
+owner headers. The count covers every live owner of this term. -/
+def postings [FromJson α] (table : PageMap.Snapshot) (term : String) (deadline : Nat)
+    (checked : String → α → Bool) : IO (Array α) := do
   let count ← getNat table.get ("has:" ++ term)
-  if count == 0 || count > 16 then return none
+  if count == 0 || count > 16 then return #[]
   let lower := term ++ ":"
   let upper := term ++ ";"
   let (seen,targets) ← table.foldRange ⟨lower,upper⟩ (fun (seen,found) row => do
@@ -104,12 +104,18 @@ def lookup (table : PageMap.Snapshot) (name : Name) (deadline : Nat) : IO (Optio
     if owner.isEmpty || owner.contains ':' then return (seen,found)
     let size ← IO.ofExcept (payloadSize (some header))
     if size > 65536 || seen ≥ count then throw (IO.userError "source reference posting bound")
-    let entries ← InquiryCallIndex.posting (α := Target) table (lower ++ owner)
-    unless !entries.isEmpty && entries.all (fun item => item.name == name && item.owner == owner &&
-      item.source.valid && item.source.file?.isSome && item.source.last-item.source.first < 32) do
+    let entries ← InquiryCallIndex.posting (α := α) table (lower ++ owner)
+    unless !entries.isEmpty && entries.all (checked owner) do
       throw (IO.userError "invalid source reference posting")
     return (seen+1,found ++ entries)) (0,#[])
   unless seen == count do throw (IO.userError "incomplete source reference posting")
+  return targets
+
+/-- Competing locations or immutable file images make a declaration ambiguous. -/
+def lookup (table : PageMap.Snapshot) (name : Name) (deadline : Nat) : IO (Option Target) := do
+  let targets ← postings (α := Target) table (bucket name) deadline fun owner item =>
+    item.name == name && item.owner == owner && item.source.valid &&
+    item.source.file?.isSome && item.source.last-item.source.first < 32
   return (unique targets).map (·.val)
 
 def stillDeclares (name : Name) (code : String) : Bool :=
@@ -119,17 +125,14 @@ def stillDeclares (name : Name) (code : String) : Bool :=
 
 /-- Retrieve only rows that have the original declaration owner as a
 witness. The caller checks its liveness and provenance in the pinned DB. -/
-def originalRows (registry : Registry) (database : String) (target : Target) :
+def originalExtent (registry : Registry) (database : String) (range : Range) (owner : String) :
     Option (Array StoredRow) := do
-  let file ← target.source.file?
-  let first : Key := ⟨file,target.source.first⟩
-  let start ← registry.atoms[first]?
-  guard (stillDeclares target.name start.code)
-  (Array.range (target.source.last-target.source.first+1)).mapM fun offset => do
-    let key : Key := ⟨file,target.source.first+offset⟩
+  let file ← range.file?
+  (Array.range (range.last-range.first+1)).mapM fun offset => do
+    let key : Key := ⟨file,range.first+offset⟩
     let atom ← registry.atoms[key]?
     let origin ← atom.origins.toArray.find? (fun origin =>
-      origin.binding.database == database && origin.binding.owner == target.owner)
+      origin.binding.database == database && origin.binding.owner == owner)
     return ⟨key,atom.code,#[origin]⟩
 
 end Eggshell.Synapses.ObservedReferences

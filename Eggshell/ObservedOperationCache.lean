@@ -1,6 +1,6 @@
 module
 public import Eggshell.PublishedPeers
-public import Eggshell.ObservedReferences
+public import Eggshell.ObservedCallers
 
 @[expose] public section
 namespace Eggshell.Synapses.ObservedOperationCache
@@ -9,7 +9,7 @@ open Lean System DB Persistence.Store
 def implementation := Index.contentKey (InquiryCallIndex.schema, ObservedDefinitions.schema,
   ObservedLineIndex.schema, include_str "ObservedOperationCache.lean",
   include_str "SynapseProvenance.lean", include_str "PublishedPeers.lean",
-  include_str "ObservedReferences.lean")
+  include_str "ObservedReferences.lean", include_str "ObservedCallers.lean")
 
 structure Manifest where
   source : PageMap.Head
@@ -150,6 +150,10 @@ def putOwner (w : PageMap.Writer) (id : Nat) (doc : Extraction.Document)
     files := files.push file
   for (bucket,rows) in groups (ObservedReferences.prepare id runs definitions) (ObservedReferences.bucket ·.name) do
     storeRows w (bucket ++ ":" ++ owner) rows
+    membership w bucket true
+    buckets := buckets.push bucket
+  for (bucket,rows) in groups (ObservedCallers.prepare id runs) (ObservedCallers.bucket ·.1) do
+    storeRows w (bucket ++ ":" ++ owner) (rows.map Prod.snd)
     membership w bucket true
     buckets := buckets.push bucket
   storeRows w "owner" #[OwnerKeys.mk owner buckets files (postings.toArray.map Prod.fst)

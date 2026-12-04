@@ -51,6 +51,7 @@ run_meta do
       ``Eggshell.SourceDelta.NeutralLineage.lineage,
       ``Eggshell.Synapses.ObservedFileRuns.Row.keeps_original_extent,
       ``Eggshell.Synapses.ObservedFileRuns.PlainRead.keeps_original_output,
+      ``Eggshell.Synapses.ObservedCallers.corroborated_has_independent_anchors,
       ``Eggshell.SourceEvidence.matched_status_has_checked_dependencies,
       ``Eggshell.SourceEvidence.external_status_never_matches,
       ``Eggshell.Plugin.DemandMemo.requested_record_rejects_another_request,

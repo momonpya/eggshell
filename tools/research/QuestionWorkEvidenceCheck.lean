@@ -344,6 +344,8 @@ private def referenceIndexFixture (path : FilePath) : IO Json := do
     let term := ObservedReferences.bucket target.name
     ObservedOperationCache.storeRows w (term ++ ":" ++ target.owner) #[target]
     ObservedOperationCache.membership w term true
+    let owner : ObservedOperationCache.OwnerKeys := ⟨target.owner,#[term],#[],#[],"work",#[],#[]⟩
+    ObservedOperationCache.storeRows w "owner" #[owner] target.node
   let _ ← PageMap.withWriter index fun w => do
     post w original
     post w duplicate
@@ -355,8 +357,31 @@ private def referenceIndexFixture (path : FilePath) : IO Json := do
     "duplicate observations or the later publication changed the pinned declaration"
   assert ((← ObservedReferences.lookup current original.name deadline).isNone)
     "two different immutable files were treated as one declaration"
+  let _ ← PageMap.withWriter current fun w => ObservedOperationCache.eraseOwner w conflict.node
+  let retracted ← PageMap.pin path
+  assert ((← ObservedReferences.lookup retracted original.name deadline) == some original &&
+      (← ObservedReferences.lookup current original.name deadline).isNone)
+    "retraction changed an old reader or left a live ambiguous posting"
+  let code := #["if (running) {","  int batch = LIMIT_VALUE;","  save_record(batch);",
+    "  commit_record();","} else {","}"]
+  let run := code.zipIdx.map fun (line,index) =>
+    (⟨⟨file,index+1⟩,"caller",#[source],line⟩ : ObservedFileRuns.Row)
+  let callers := ObservedCallers.prepareRun 4 run
+  assert (callers.size == 2 && callers.all (fun (_,region) =>
+    region.source.first == 1 && region.source.last == 5))
+    "a closed caller range must include its value use and both calls"
+  assert ((ObservedCallers.prepareRun 4 (run.extract 0 1 ++ run.extract 2 run.size)).isEmpty)
+    "a caller range crossed an unobserved line"
+  let visible := run.map fun row => (⟨row.key,row.code,#[]⟩ : CanonicalSource.StoredRow)
+  let anchor := {file with relative := "storage.c"}
+  let values := Std.HashSet.ofList ["LIMIT_VALUE"]
+  let cues : ObservedCallers.Cues := ⟨anchor,Std.HashSet.ofList ["save_record","commit_record"],values⟩
+  assert (ObservedCallers.supported #[cues] file visible &&
+    !ObservedCallers.supported #[{cues with callees := Std.HashSet.ofList ["save_record"]}] file visible)
+    "a single call substituted for independent saved caller evidence"
   return Json.mkObj [("literalExtraction",toJson true),("pinnedDeclaration",toJson true),
-    ("competingFileImagesRejected",toJson true)]
+    ("competingFileImagesRejected",toJson true),("retractionKeepsPinnedView",toJson true),
+    ("callerRangeAndCorroboration",toJson true)]
 
 private structure Case where
   label : String
