@@ -889,6 +889,20 @@ private structure StreamWrite where
 
 private abbrev StreamObservations := Std.HashMap Occurrence StreamWrite
 
+/-- An atomic head replacement can change the old handle's metadata between
+the two checks of a bounded read. Retry just that race, retaining the last
+verified observations and propagating other storage failures. -/
+private def samplePublishedMetadata (read : IO α) : IO α := do
+  for _ in [:3] do
+    try return ← read
+    catch error =>
+      match error with
+      | .userError message =>
+        unless message == "storage object mutated during read" do throw error
+      | _ => throw error
+    IO.sleep 5
+  read
+
 /-- Sample one lineage for all writers. Searching a prepared prefix is useful
 even if another writer has already advanced the durable head. -/
 private def observeStream (snapshot : DB.PageMap.Snapshot) (target : Plugin.IndexTarget)
@@ -900,7 +914,7 @@ private def observeStream (snapshot : DB.PageMap.Snapshot) (target : Plugin.Inde
   let mut unpublished : Std.HashMap Occurrence StreamPost := {}
   let mut unindexed : Std.HashMap Occurrence StreamPost := {}
   repeat
-    let current ← DB.PageMap.pin snapshot.directory
+    let current ← samplePublishedMetadata (DB.PageMap.pin snapshot.directory)
     let submitted ← posts.get
     for post in submitted.extract cursor submitted.size do
       if post.database != snapshot.head.identity then continue
@@ -927,17 +941,19 @@ private def observeStream (snapshot : DB.PageMap.Snapshot) (target : Plugin.Inde
           catch _ => pure none) then
         if let some history ← DB.PageMap.HistoryReader.make? current saved.source then
           let source := history.snapshot
-          unless (← Warm.required target source) || (← Build.required source .database) do
-            if let some operations ← ObservedOperationCache.openAt? source .database then
-              let sampled ← IO.monoMsNow
-              for (occurrence,post) in unindexed.toArray do
-                let some written := writes[occurrence]? | throw (IO.userError "missing durable observation")
-                if written.revision ≤ source.head.revision then
-                  let hits ← ObservedOperationCache.optionBlocks operations.index post.writer.file
-                    post.writer.optionParts 64 (sampled+1000)
-                  if hits.any coversTrafficLines then
-                    writes := writes.insert occurrence {written with ready := some (sampled,source.head.revision)}
-                    unindexed := unindexed.erase occurrence
+          let operations ← samplePublishedMetadata do
+            if (← Warm.required target source) || (← Build.required source .database) then pure none
+            else ObservedOperationCache.openAt? source .database
+          if let some operations := operations then
+            let sampled ← IO.monoMsNow
+            for (occurrence,post) in unindexed.toArray do
+              let some written := writes[occurrence]? | throw (IO.userError "missing durable observation")
+              if written.revision ≤ source.head.revision then
+                let hits ← ObservedOperationCache.optionBlocks operations.index post.writer.file
+                  post.writer.optionParts 64 (sampled+1000)
+                if hits.any coversTrafficLines then
+                  writes := writes.insert occurrence {written with ready := some (sampled,source.head.revision)}
+                  unindexed := unindexed.erase occurrence
     for observer in live do
       observer.set writes
     if let some expiry ← drainBy.get then
@@ -965,6 +981,17 @@ private def awaitStreamWrite (posts : IO.Ref (Array StreamPost)) (observations :
 private def continuousFile (number : Nat) : String := s!"Continuous{number}.cpp"
 
 private def continuousParts (number : Nat) : List String := ["continuous","publication",toString number]
+
+private def projectProbe (lane round : Nat) : Option Nat :=
+  let prior := 6*(2*round-2)
+  if lane == 3 then some (if round == 0 then 0 else prior+4)
+  else if lane == 1 && round%2 == 1 then some (prior+4)
+  else if lane == 2 && round > 0 then some (prior+1)
+  else none
+
+private def streamOriginalQuestion (number : Nat) : String :=
+  if number == 0 then "What does -companion-initial return in CompanionInitial.cpp? Use the checked source."
+  else s!"What does -{"-".intercalate (continuousParts number)} return in {continuousFile number}? Use the checked source."
 
 private structure StreamPace where
   rounds : Nat
@@ -1056,17 +1083,12 @@ private def streamReader (root privateDir : FilePath) (process : IO.Process.Spaw
           let remaining := pace.rounds/2-(round+1)
           some <$> awaitStreamWrite posts observer (max (12*round) (lastProbe+1)) (6*pace.rounds-remaining)
         else pure none
-      else if seed.isSome then
-        pure (if lane == 3 then some (if round == 0 then 0 else prior+4)
-          else if lane == 1 && round%2 == 1 then some (prior+4)
-          else if lane == 2 && round > 0 then some (prior+1)
-          else none)
+      else if seed.isSome then pure (projectProbe lane round)
       else pure (if lane == 3 && round > 0 then some (prior+1) else none)
     lastProbe := observation.getD lastProbe
     let prompt := match observation with
       | some 0 => (seed.map TrafficWriter.query).getD questions[topic]!.2
-      | some number =>
-        s!"What does -{"-".intercalate (continuousParts number)} return in {continuousFile number}? Use the checked source."
+      | some number => streamOriginalQuestion number
       | none => questions[topic]!.2
     let began ← IO.monoMsNow
     let (_,elapsed) ← call "UserPromptSubmit" [("prompt",toJson prompt)]
@@ -1463,6 +1485,126 @@ private def auditSharedCuts (trial run : FilePath) : IO Unit := do
     "some recorded observation probes were missing"
   IO.println (toJson audited).compress
 
+/-- Recover cuts from committed parent links when no live timing summary was
+written. Each captured receipt must identify one cut for each authorized DB. -/
+private def recoveryCuts (latest : DB.PageMap.Snapshot) (basis : Option DB.PageMap.Head) :
+    IO (Std.HashMap String DB.PageMap.Snapshot) := do
+  let stop := (basis.map (·.revision)).getD 0
+  let mut current := latest
+  let mut roots : Std.HashMap String DB.PageMap.Snapshot := {}
+  for _ in [:latest.head.revision-stop+1] do
+    if let some root := current.head.root then
+      require (!roots.contains root.checksum) "ambiguous committed root in recovery history"
+      roots := roots.insert root.checksum current
+    if current.head.revision ≤ stop then break
+    let publication ← Persistence.Store.readPublication current current.head.revision
+    current := {current with head := publication.parent}
+  require (basis.map (· == current.head) |>.getD (current.head.revision == 0 && current.head.root.isNone))
+    "retained database does not descend from the expected publication"
+  return roots
+
+private def auditRetainedProjectTraffic (basis trial workspace schedule : String) : IO Unit := do
+  let some rounds := schedule.toNat? | throw (IO.userError "invalid retained round count")
+  require (4 ≤ rounds && rounds%2 == 0) "expected an even round count"
+  let trial := FilePath.mk trial
+  let run := trial / "traffic"
+  let initial ← DB.PageMap.pin (.mk basis)
+  let manifest ← readJson (trial / "freeze.json")
+  let frozen ← storedAudit manifest
+  require (frozen.getObjValD "head" == toJson initial.head) "different frozen recovery publication"
+  let topics ← IO.ofExcept (frozen.getObjValAs? (Array Json) "topics")
+  let hashes ← IO.ofExcept (manifest.getObjValAs? (Array String) "followupPromptSha256")
+  let primary ← DB.PageMap.pin (trial / "work.egg")
+  let companion ← DB.PageMap.pin (run / "companion" / "work.egg")
+  let primaryCuts ← recoveryCuts primary (some initial.head)
+  let companionCuts ← recoveryCuts companion none
+  let (documents,reads) ← loadEvidence initial
+  let (primaryDocs,_) ← loadEvidence primary
+  let (companionDocs,_) ← loadEvidence companion
+  let mut writes := #[]
+  let mut foreignLines : Std.HashMap String (Array String) := {}
+  for number in [0:6*rounds+1] do
+    let lane := (number-1)%6
+    let writer := if number == 0 then run / "companion" / "seed" else run / s!"writer-{lane}"
+    let input := if number == 0 then writer else writer / s!"observation-{number}"
+    let primaryWrite := number != 0 && lane < 3
+    let (tool,occurrence) ← recordedObservation input
+    let command := Plugin.canonicalToolWork tool
+    let same := fun (doc : Document) =>
+      doc.workText == some command && doc.source == some tool.response && doc.occurrences.contains occurrence
+    let present := (if primaryWrite then primaryDocs else companionDocs).any same
+    let foreign := (if primaryWrite then companionDocs else primaryDocs).any same
+    let database := if primaryWrite then primary.head.identity else companion.head.identity
+    let line := if number == 0 then "return 5713;" else s!"return {7100+number};"
+    foreignLines := foreignLines.insert database ((foreignLines.getD database #[]).push line)
+    writes := writes.push (Json.mkObj [("observation",toJson number),("database",toJson database),
+      ("present",toJson present),("wrongDatabase",toJson foreign)])
+  let receipts ← promptReceipts (run / "reader")
+  let mut recovered := #[]
+  for lane in [:4] do
+    for round in [:rounds/2] do
+      let cell := run / s!"read-{lane}-{round}"
+      let input ← readJson (cell / "UserPromptSubmit.input.json")
+      let reply ← readJson (cell / "UserPromptSubmit.json")
+      let session ← IO.ofExcept (input.getObjValAs? String "session_id")
+      let turn ← IO.ofExcept (input.getObjValAs? String "turn_id")
+      let prompt ← IO.ofExcept (input.getObjValAs? String "prompt")
+      let probe := projectProbe lane round
+      let topicNumber := (lane+round)%3+1
+      let promptMatched := match probe with
+        | some number => prompt == streamOriginalQuestion number
+        | none => hashes[topicNumber-1]? == some (Sha256.hex prompt.toUTF8)
+      require promptMatched "retained prompt differs from its expected question"
+      let trace ← checkedTrace (run / "reader") session reply none turn (receipts := some receipts)
+        (recordFailure := true)
+      let #[receipt] := receipts.getD (session,turn) #[] | throw (IO.userError "ambiguous recovery receipt")
+      let published := (← readJson (receipt / "published.json")).getObjValD "data"
+      let time := fun key => IO.ofExcept (published.getObjValAs? Nat key)
+      let started ← time "startedMs"
+      let flushed ← time "flushedMs"
+      let deadline ← time "deadlineMs"
+      let body := context reply
+      let allowed := if lane == 3 then [companion.head.identity] else if lane == 1 then
+        [primary.head.identity,companion.head.identity] else [primary.head.identity]
+      let foreign := (sharedSpellings body).any (fun spelling =>
+        spelling.origins.any (fun (database,_,_,_) => !allowed.contains database)) ||
+        foreignLines.toArray.any (fun (db,lines) => !allowed.contains db && lines.any (fun line => body.contains line))
+      let coverage : Json ← match probe with
+        | none => do
+          let #[topic] := topics.filter (fun topic => topic.getObjValD "topic" == toJson topicNumber) |
+            throw (IO.userError "missing retained topic")
+          coverageOf (.mk workspace) initial topic documents reads body
+        | some number => do
+          let roots ← IO.ofExcept (trace.getObjValAs? (Array String) "sourcePublications")
+          let primaryWrite := number != 0 && (number-1)%6 < 3
+          let cuts := if primaryWrite then primaryCuts else companionCuts
+          let db := if primaryWrite then primary.head.identity else companion.head.identity
+          let #[snapshot] := roots.filterMap (fun digest => cuts[digest]?) |
+            throw (IO.userError "recovered original has no unique queried publication")
+          require (allowed.contains db) "recovered original was outside the authorized project"
+          let writer := if number == 0 then run / "companion" / "seed" else run / s!"writer-{(number-1)%6}"
+          let input := if number == 0 then writer else writer / s!"observation-{number}"
+          let (tool,occurrence) ← recordedObservation input
+          let work := Plugin.canonicalToolWork tool
+          let payload ← IO.ofExcept (Json.parse tool.response >>= (·.getObjValAs? String "output"))
+          let bytes := payload.toUTF8
+          let relative := if number == 0 then "CompanionInitial.cpp" else continuousFile number
+          let image ← OriginalEvidence.load writer ⟨relative,OriginalEvidence.fingerprint bytes,bytes.size⟩
+          let verified ← observedRows snapshot image occurrence (fun doc =>
+            doc.workText == some work && doc.source == some tool.response && doc.occurrences.contains occurrence) body
+          pure (Json.mkObj [("delivered",toJson (verified.getD 0)),("eligible",toJson (2 : Nat)),
+            ("originalPresent",toJson verified.isSome),("database",toJson db),
+            ("revision",toJson snapshot.head.revision),("root",toJson (snapshot.head.root.map (·.checksum)))])
+      recovered := recovered.push (Json.mkObj [
+        ("lane",toJson lane),("round",toJson round),("session",toJson session),("turn",toJson turn),
+        ("topic",toJson topicNumber),("observation",toJson probe),("coverage",coverage),
+        ("semantic",trace.getObjValD "semantic"),("failure",trace.getObjValD "failure"),
+        ("foreignProjectVisible",toJson foreign),("bodySha256",toJson (Sha256.hex body.toUTF8)),
+        ("receiptMs",toJson (flushed-started)),("withinDeadline",toJson
+          (started ≤ flushed && flushed ≤ deadline && published.getObjValD "replyComplete" == toJson true))])
+  IO.println (Json.mkObj [("initial",toJson initial.head),("primary",toJson primary.head),
+    ("companion",toJson companion.head),("reads",toJson recovered),("writes",toJson writes)]).compress
+
 /-- Verify that the original was present in the queried cut and absent from
 the exact prepared cut supplied by the provider. A sampling timestamp alone
 does not establish absence from a publication. -/
@@ -1663,6 +1805,8 @@ def main (args : List String) : IO Unit := do
     return ← auditDurableCuts (.mk trial) (.mk output)
   if let ["audit-shared-probe-cuts",trial,output] := args then
     return ← auditSharedCuts (.mk trial) (.mk output)
+  if let ["audit-retained-project-traffic",basis,trial,workspace,rounds] := args then
+    return ← auditRetainedProjectTraffic basis trial workspace rounds
   if let ["audit-recent-packet-loads",output] := args then
     return ← auditRecentPacketLoads (.mk output)
   if let [mode,trial,workspace,manifest,installation,digest,rounds,gap,output] := args then
