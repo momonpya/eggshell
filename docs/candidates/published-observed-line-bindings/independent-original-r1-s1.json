@@ -1,0 +1,214 @@
+{
+  "comparison": {
+    "repetition": 1,
+    "round": 1,
+    "topic": 1,
+    "completedCells": 1,
+    "scheduledCells": 12
+  },
+  "protocolSha256": "d2b19a8e400fb2a2ea67121a0f9ff4681b6d5b1a14aa42838a5be9f2abbc5870",
+  "environment": {
+    "llvm": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+    "model": "gpt-5.6-luna",
+    "effort": "xhigh",
+    "cli": "0.145.0",
+    "initialSourceHeadSha256": "bf9f3c1e2eda641c88764c38e36789797e54f9e71d3d96bc6b11bd92daa999e0",
+    "initialSourceRevision": 85,
+    "historicalSeedAcquisitionTokens": 3006842
+  },
+  "arms": [
+    {
+      "arm": "candidate",
+      "blindLabel": 3,
+      "exchangeSha256": "85831a81ccedd04e26cd49704083cf1986b98cd14ebbd649b3ed6138c8abb6da",
+      "observedUsage": {
+        "cachedInputTokens": 1413376,
+        "inputTokens": 1567599,
+        "outputTokens": 16868,
+        "reasoningOutputTokens": 12122,
+        "totalTokens": 1584467
+      },
+      "knownFinalUsage": true,
+      "answerSha256": "6a3536982b2fdc89f0a57465c2c0dfbc3f9cf36bc78744388127f8d54a4196c2",
+      "input": {
+        "revision": 85,
+        "runtimeSha256": "cd73370075267f2f60e30906221f9a2490505c24f09daddb34bf9d1f849dd1b6",
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b"
+      },
+      "initialHook": {
+        "bytes": 119880,
+        "elapsedMs": 14081,
+        "event": "userPromptSubmit",
+        "sha256": "fd1b84f9fd5d21889713938df527ef6d4267b2b6d577d095e77d424900576dee",
+        "status": "completed"
+      },
+      "initialBodyMatched": true,
+      "hookCount": 49,
+      "hookFailures": [],
+      "run": {
+        "role": "candidate",
+        "returnCode": 0,
+        "cleanupCode": 0,
+        "elapsedSec": 351
+      }
+    },
+    {
+      "arm": "fresh",
+      "blindLabel": 1,
+      "exchangeSha256": "7b44d2cceb55d91f2cb8f6efb61ab05437adeeaf8fe49c2fdf63293902f73fc3",
+      "observedUsage": {
+        "cachedInputTokens": 4660864,
+        "inputTokens": 4876884,
+        "outputTokens": 18267,
+        "reasoningOutputTokens": 10838,
+        "totalTokens": 4895151
+      },
+      "knownFinalUsage": true,
+      "answerSha256": "187883e20bed9b44e260fab48c7c3008edd969f0bebbed6ef3b8548c9a1c595e",
+      "input": {
+        "revision": 85,
+        "runtimeSha256": "cd73370075267f2f60e30906221f9a2490505c24f09daddb34bf9d1f849dd1b6",
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b"
+      },
+      "initialHook": null,
+      "initialBodyMatched": true,
+      "hookCount": 0,
+      "hookFailures": [],
+      "run": {
+        "role": "fresh",
+        "returnCode": 0,
+        "cleanupCode": 0,
+        "elapsedSec": 393
+      }
+    },
+    {
+      "arm": "developmentReference",
+      "blindLabel": 2,
+      "exchangeSha256": "ea0cb5e37f31af572b5288f4b01af4ac914dafb4e889526a10fd86291bdcc4db",
+      "observedUsage": {
+        "cachedInputTokens": 708096,
+        "inputTokens": 846284,
+        "outputTokens": 10197,
+        "reasoningOutputTokens": 6292,
+        "totalTokens": 856481
+      },
+      "knownFinalUsage": true,
+      "answerSha256": "21080c8369586bb3be8533514fd1d36cf2cb46cbe028727a16eb252416295467",
+      "input": {
+        "revision": 85,
+        "runtimeSha256": "866cabf9300f23246adce20f57e27cc76f38992d0ca982cb5b75c46eefc7c11e",
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b"
+      },
+      "initialHook": {
+        "bytes": 119612,
+        "elapsedMs": 13814,
+        "event": "userPromptSubmit",
+        "sha256": "7c1b4c4033b0a867b80d6f90a00ea588d320e777a47a13fdb421e862ce2d93d6",
+        "status": "completed"
+      },
+      "initialBodyMatched": true,
+      "hookCount": 93,
+      "hookFailures": [],
+      "run": {
+        "role": "developmentReference",
+        "returnCode": 0,
+        "cleanupCode": 0,
+        "elapsedSec": 232
+      }
+    }
+  ],
+  "savingsVsFreshPercent": 67.63190757547622,
+  "increaseVsDevelopmentReferencePercent": 84.99733210660831,
+  "preflights": {
+    "candidate": [
+      {
+        "topic": 1,
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [
+            "input-language-predicate"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 14052,
+        "withinDeadline": true
+      },
+      {
+        "topic": 2,
+        "coverage": {
+          "delivered": 6,
+          "eligible": 6,
+          "initiallyUnavailable": [
+            "dumpmachine-reports-toolchain-triple"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 14482,
+        "withinDeadline": true
+      },
+      {
+        "topic": 3,
+        "coverage": {
+          "delivered": 6,
+          "eligible": 6,
+          "initiallyUnavailable": [
+            "syntax-only-no-output-action"
+          ],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 14857,
+        "withinDeadline": true
+      }
+    ],
+    "developmentReference": {
+      "topic": 1,
+      "coverage": {
+        "delivered": 2,
+        "eligible": 4,
+        "initiallyUnavailable": [
+          "input-language-predicate"
+        ],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "trailing-language-warning"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "elapsedMs": 13476,
+      "withinDeadline": true
+    }
+  },
+  "postAnswerRecovery": {
+    "candidate": {
+      "queuedAfter": 0,
+      "headRevision": 109,
+      "indexState": "cold"
+    },
+    "developmentReference": {
+      "queuedBefore": 2,
+      "queuedAfter": 0,
+      "headRevision": 132,
+      "indexState": "cold"
+    }
+  },
+  "quality": {
+    "reviewCommit": "8ef16ff704a4fe557d1653995d844cd2a3e135c1",
+    "mappingCommitmentSha256": "3992a3a562138993348485882fb7b4d435824e28808be4d4090eae683421adc0",
+    "openedMapping": "066a62563200a0de3b704afffeb95a34 fresh\na5f783be3c04bc4a5f01a72ad1f1d8f2 developmentReference\nbdc4095815eb166049c0c2a5c151d4f3 candidate\n",
+    "assessment": "Candidate addressed the static question more completely than the fixed development reference. Compiler reproduction was blocked by missing build products."
+  },
+  "adoption": "unproven; total tokens increased against the fixed development reference in this cell",
+  "scope": "One matched cell; no regular multi-host use or answer-provider interruption was exercised."
+}
