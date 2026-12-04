@@ -8598,7 +8598,7 @@ def checkedReferenceRows (snapshot : DB.PageMap.Snapshot) (cache : Synapses.Cano
 unique saved declaration in another file of the same project. Only the
 original declaration rows are eligible for the bounded delivery packet. -/
 def withObservedReferences (source : IndexedContext) (base : Handoff)
-    (query : String) (delivered : List String) (chars bytes : Nat) : IO Handoff := do
+    (query : String) (delivered : List String) (chars bytes : Nat) (labelledFields := false) : IO Handoff := do
   let some packet := base.packet | return base
   if base.carriesControl then return base
   let visible := packet.sharedRows
@@ -8625,13 +8625,17 @@ def withObservedReferences (source : IndexedContext) (base : Handoff)
       unless row.origins.any (fun origin =>
         origin.binding.database == database && accepted.contains origin.binding.owner) do continue
       present := present.insert row.key
-      let names := (Synapses.ObservedReferences.valueUses row.code).map Synapses.ObservedReferences.Name.value ++
+      let names := Synapses.ObservedReferences.observedUses row.code labelledFields ++
         (ObservedCalls.callNames row.code).map Synapses.ObservedReferences.Name.callable
       for name in names do
         let files := references.getD name {}
         if files.isEmpty then order := order.push name
         references := references.insert name (files.insert row.key.file.relative)
-    for name in order do
+    let ordered := if labelledFields then
+      let field := fun | Synapses.ObservedReferences.Name.labelledField _ => true | _ => false
+      order.filter field ++ order.filter (!field ·)
+      else order
+    for name in ordered do
       if probes ≥ 512 || groups.size ≥ 32 || (← IO.monoMsNow) ≥ deadline then break
       probes := probes+1
       let some target ← Synapses.ObservedReferences.lookup operations.index name deadline | continue
@@ -10908,10 +10912,11 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
         Receipt.observe source.receipt "closed-visible-definitions" (Json.mkObj [("error",toJson error.toString)])
         return prior
     else pure rendered
+  let references ← IO.getEnv "EGGSHELL_STUDY_CROSS_FILE_REFERENCES"
   let rendered ← if recommendation && evidence.isNone && !enforce &&
-      (← IO.getEnv "EGGSHELL_STUDY_CROSS_FILE_REFERENCES") == some "1" then
+      references.any (["1","fields"].contains ·) then
     rendered.mapM fun prior => do
-      try withObservedReferences source prior referenceQuery delivered chars bytes
+      try withObservedReferences source prior referenceQuery delivered chars bytes (references == some "fields")
       catch error =>
         Receipt.observe source.receipt "cross-file-references" (Json.mkObj [("error",toJson error.toString)])
         return prior
@@ -11524,13 +11529,14 @@ def automaticHandoff (selection : Config.Selection) (current : String)
     try
       let engine ← FileSystem.readVersion (← FileSystem.openRead (← IO.appPath).toString)
       let linked := (← IO.getEnv "EGGSHELL_STUDY_PINNED_PRODUCERS") == some "1"
-      let references := (← IO.getEnv "EGGSHELL_STUDY_CROSS_FILE_REFERENCES") == some "1"
+      let referenceMode ← IO.getEnv "EGGSHELL_STUDY_CROSS_FILE_REFERENCES"
+      let references := if referenceMode == some "fields" then "fields" else toString (referenceMode == some "1")
       let callers ← IO.getEnv "EGGSHELL_STUDY_OBSERVED_CALLERS"
       let sharedRefill := sharedRefillEnabled (← IO.getEnv "EGGSHELL_STUDY_SHARED_REFILL")
       pure (some (demandRequest engine selection current deliveredGraphs enforce evidenceText
         staged stagedVisible enableLocalUnion sourceContext.isSome meaningQuery ++
         "\nsynaptic-input=" ++ synapticIdentity ++ "\nlinked-producers=" ++ toString linked ++
-        "\ncross-file-references=" ++ toString references ++ "\nobserved-callers=" ++ callers.getD "" ++
+        "\ncross-file-references=" ++ references ++ "\nobserved-callers=" ++ callers.getD "" ++
         (if sharedRefill then "\nshared-refill=1" else "")))
     catch _ => pure none
     else pure none

@@ -333,9 +333,27 @@ private def referenceIndexFixture (path : FilePath) : IO Json := do
     (ObservedReferences.namedValue? "#define COMPUTE(x) (x)").isNone &&
     ObservedReferences.valueUses "trace(\"LIMIT_VALUE\") // LIMIT_VALUE" == ["trace"])
     "a quoted value or function-like directive changed reference extraction"
+  let binding := "record(\"retry.max-count\", limits.retry.max_count, 3);"
+  let field := "limits.retry.max_count"
+  assert (ObservedReferences.labelledField? binding == some field &&
+    (ObservedReferences.labelledField? "record(\"retry.min-count\", limits.retry.max_count, 3);").isNone &&
+    (ObservedReferences.labelledField? "record(\"retry.max-count\", limits.retry.max_count, backup.retry.max_count);").isNone &&
+    (ObservedReferences.labelledField? ("// " ++ binding)).isNone)
+    "an absent or ambiguous association was indexed as a labelled field"
+  assert ((ObservedReferences.observedUses "limits.retry.max_count; \"backup.retry.max_count\"" true).contains
+      (.labelledField field) &&
+    !(ObservedReferences.observedUses "limits.retry.max_count; \"backup.retry.max_count\" // other.retry.max_count" true).any
+      (fun name => name == .labelledField "backup.retry.max_count" || name == .labelledField "other.retry.max_count"))
+    "a quoted or commented path acquired source authority"
   let file : File := ⟨"config.h",String.ofList (List.replicate 64 'a'),32⟩
   let source : Range := ⟨.file file,1,1⟩
   let original : ObservedReferences.Target := ⟨.value "LIMIT_VALUE",source,"original",1⟩
+  let row : ObservedFileRuns.Row := ⟨⟨file,2⟩,"label",#[source],binding⟩
+  let #[target] := ObservedReferences.prepare 5 #[#[row]] #[] |
+    throw (IO.userError "labelled field association was not indexed")
+  assert (target.name == .labelledField field && target.source == ⟨.file file,2,2⟩ &&
+    ObservedReferences.stillDeclares target.name binding)
+    "indexed association did not retain the exact original row"
   let duplicate := {original with owner := "duplicate",node := 2}
   let changed := {file with fingerprint := String.ofList (List.replicate 64 'b')}
   let conflict := {original with source := ⟨.file changed,1,1⟩,owner := "conflict",node := 3}
@@ -349,12 +367,16 @@ private def referenceIndexFixture (path : FilePath) : IO Json := do
   let _ ← PageMap.withWriter index fun w => do
     post w original
     post w duplicate
+    post w target
   let pinned ← PageMap.pin path
   let _ ← PageMap.withWriter pinned fun w => post w conflict
   let current ← PageMap.pin path
   let deadline := (← IO.monoMsNow)+5000
   assert ((← ObservedReferences.lookup pinned original.name deadline) == some original)
     "duplicate observations or the later publication changed the pinned declaration"
+  assert ((← ObservedReferences.lookup pinned (.labelledField field) deadline) == some target &&
+    (← ObservedReferences.lookup pinned (.labelledField "backup.retry.max_count") deadline).isNone)
+    "a field reference resolved outside its recorded path"
   assert ((← ObservedReferences.lookup current original.name deadline).isNone)
     "two different immutable files were treated as one declaration"
   let _ ← PageMap.withWriter current fun w => ObservedOperationCache.eraseOwner w conflict.node
