@@ -1,0 +1,105 @@
+{
+  "source": {
+    "repository": "redis/redis",
+    "commit": "c9d29f6a918c335bc1778d9f68e521c1bbb36a0f"
+  },
+  "protocol": {
+    "comparison": "The same isolated runtime and unchanged authorized snapshot in both arms. Compare ordinary delivery settings with the existing study settings from group-consumption-delta.json.",
+    "scope": "Model-free first delivery and native continuation after automatic compaction, with two balanced repetitions per arm and question. Keep first and continuation coverage separate.",
+    "denominator": "Independently verify all listed source ranges in the stored original tool observations and freeze before querying. The capture program only receives capturePlan. Do not change source, questions, labels, delivery settings, or packet allowance after the first hook.",
+    "limits": "The capture is scripted from a real source tree. Acceptance outside this study requires additional observation formats, real interrupted investigations, matched answering-token and quality runs, and team load."
+  },
+  "capturePlan": {
+    "sessions": [
+      {
+        "name": "set storage and operation lifecycle",
+        "reads": [
+          {"path":"src/t_set.c","first":1,"last":105},
+          {"path":"src/t_set.c","first":98,"last":153},
+          {"path":"src/t_set.c","first":150,"last":210},
+          {"path":"src/t_set.c","first":570,"last":659},
+          {"path":"src/intset.c","first":128,"last":247},
+          {"path":"src/config.c","first":3198,"last":3234}
+        ]
+      },
+      {
+        "name": "approximate counting representation",
+        "reads": [
+          {"path":"src/hyperloglog.c","first":357,"last":509},
+          {"path":"src/hyperloglog.c","first":550,"last":658},
+          {"path":"src/hyperloglog.c","first":659,"last":755},
+          {"path":"src/hyperloglog.c","first":756,"last":832},
+          {"path":"src/hyperloglog.c","first":829,"last":900},
+          {"path":"src/hyperloglog.c","first":1029,"last":1071},
+          {"path":"src/hyperloglog.c","first":1159,"last":1281}
+        ]
+      },
+      {
+        "name": "ordered members and score updates",
+        "reads": [
+          {"path":"src/t_zset.c","first":1235,"last":1337},
+          {"path":"src/t_zset.c","first":1415,"last":1495},
+          {"path":"src/t_zset.c","first":1494,"last":1555},
+          {"path":"src/t_zset.c","first":1781,"last":1847},
+          {"path":"src/t_zset.c","first":1847,"last":1893},
+          {"path":"src/t_zset.c","first":2113,"last":2217}
+        ]
+      },
+      {
+        "name": "neighboring representations",
+        "reads": [
+          {"path":"src/t_hash.c","first":1,"last":124},
+          {"path":"src/t_hash.c","first":245,"last":347},
+          {"path":"src/listpack.c","first":317,"last":421},
+          {"path":"src/listpack.c","first":695,"last":805},
+          {"path":"src/t_list.c","first":157,"last":267},
+          {"path":"src/t_stream.c","first":317,"last":412},
+          {"path":"src/db.c","first":244,"last":341},
+          {"path":"src/object.c","first":367,"last":491},
+          {"path":"src/sds.c","first":181,"last":281}
+        ]
+      }
+    ]
+  },
+  "questions": [
+    {
+      "prompt": "When adding members to a Redis set that has only held integers, how can it stay in its compact representation, widen the integer storage, or end up with a packed list or hash table? Distinguish an existing member from a new one and identify the defaults and boundaries that govern those choices.",
+      "required": [
+        {"name":"initial encoding by value and size hint","path":"src/t_set.c","first":25,"last":34},
+        {"name":"pre-conversion by command size hint","path":"src/t_set.c","first":40,"last":45},
+        {"name":"actual count conversion and integer cap","path":"src/t_set.c","first":49,"last":60},
+        {"name":"non-integer packed-list capacity test","path":"src/t_set.c","first":181,"last":189},
+        {"name":"hash-table branch for an oversized non-integer insertion","path":"src/t_set.c","first":195,"last":201},
+        {"name":"width selection and duplicate rejection","path":"src/intset.c","first":206,"last":224},
+        {"name":"set encoding defaults","path":"src/config.c","first":3216,"last":3218},
+        {"name":"SADD dispatch and reply count","path":"src/t_set.c","first":587,"last":605}
+      ]
+    },
+    {
+      "prompt": "Trace what happens when PFADD approaches the limit of a sparse HyperLogLog. Which two independent limits can switch the encoding, what happens to the register update, and how does that reach the command's return value and cached estimate?",
+      "required": [
+        {"name":"register maximum check","path":"src/hyperloglog.c","first":473,"last":482},
+        {"name":"value capacity promotes","path":"src/hyperloglog.c","first":642,"last":642},
+        {"name":"positive byte growth crosses the sparse limit","path":"src/hyperloglog.c","first":817,"last":825},
+        {"name":"dense conversion retains the old header","path":"src/hyperloglog.c","first":577,"last":580},
+        {"name":"promotion applies the pending write","path":"src/hyperloglog.c","first":872,"last":885},
+        {"name":"per-element update contributes to PFADD","path":"src/hyperloglog.c","first":1187,"last":1198},
+        {"name":"cache invalidation and reply","path":"src/hyperloglog.c","first":1200,"last":1207},
+        {"name":"sparse-byte default","path":"src/config.c","first":3224,"last":3224}
+      ]
+    },
+    {
+      "prompt": "For ZADD with GT or LT, explain the difference between an increment, an ordinary update of an existing score, and insertion of a new member. Check whether the answer changes across the two sorted-set encodings, what triggers a change of representation, and what gets counted in the reply.",
+      "required": [
+        {"name":"same-score or wrong-direction rejection in the packed encoding","path":"src/t_zset.c","first":1452,"last":1465},
+        {"name":"packed insertion without XX and when to convert","path":"src/t_zset.c","first":1476,"last":1493},
+        {"name":"wrong-direction rejection in the skiplist","path":"src/t_zset.c","first":1513,"last":1526},
+        {"name":"skiplist insertion when XX is absent","path":"src/t_zset.c","first":1540,"last":1549},
+        {"name":"bulk size-hint conversion","path":"src/t_zset.c","first":1254,"last":1259},
+        {"name":"incompatible direction options","path":"src/t_zset.c","first":1829,"last":1833},
+        {"name":"count update flags and score replies","path":"src/t_zset.c","first":1873,"last":1887},
+        {"name":"maximum member byte-length and legacy config alias","path":"src/config.c","first":3223,"last":3223}
+      ]
+    }
+  ]
+}
