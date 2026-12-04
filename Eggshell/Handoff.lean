@@ -5493,6 +5493,7 @@ structure Family where
   owner : OutcomeEdge
   template : TransportSlice
   windows : List Nat
+  refillRoot : Bool := false
   references : List Nat := []
   referenceRanks : List (Nat × Nat) := []
   referenceRanges : List (Nat × List (Nat × Nat)) := []
@@ -6381,6 +6382,71 @@ def finishFitted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × N
   let spent := cost (mandatory ++ selected)
   finishSharedCitations units p candidates bundles chosen selected (ceiling.1-spent.1,ceiling.2-spent.2) fits
 
+/-- Add an original from a new owner while keeping the already rendered
+legacy spans and the immutable rows of the shared file projection. -/
+def appendOriginal (base : List TransportSlice) (slice : TransportSlice) : Option (List TransportSlice) := do
+  let some extra := slice.shared | return base ++ [slice]
+  let some prior := base.findSome? (·.shared) |
+    return base ++ [{slice with text := extra.render,keys := extra.keys}]
+  let rows ← (Synapses.CanonicalSource.Delivery.merge (prior.rows ++ extra.rows)).toOption
+  let part := {prior with rows}
+  return base.map fun old => if old.shared.isSome then
+    {old with shared := some part,text := part.render,keys := part.keys} else old
+
+/-- The conservative fit can reserve frames for owners that never appear.
+Reclaim some of that space for the first original of an admitted root.
+Candidates and cue weights come from the existing plan. Each missing root
+gets at most one exact packet check, in the original ranking order. -/
+def refillAdvisoryRoots (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
+    (families : List Family) (units : Array UnitPlan) (p : SharedCoverage.Problem)
+    (chosen : List Nat) (mandatory base : List TransportSlice) : List TransportSlice × List Nat := Id.run do
+  unless families.any (·.refillRoot) do return (base,[])
+  let shown := Std.HashSet.ofList ((mandatory ++ base).flatMap fun slice =>
+    (slice.owner.map relationKey).toList ++ (slice.shared.map (·.owners)).getD [])
+  let missing := families.toArray.map fun family =>
+    family.refillRoot && !shown.contains (relationKey family.owner.relation)
+  unless missing.any id do return (base,[])
+  let mut byFamily : Std.HashMap Nat (Array Nat) := {}
+  for (unit,index) in units.zipIdx do
+    if missing[unit.family]?.getD false && !unit.ranges.isEmpty &&
+        unit.slice.members.all (·.applicability == .advisory) then
+      byFamily := byFamily.insert unit.family ((byFamily.getD unit.family #[]).push index)
+  let mut known : Std.HashSet (Fin p.costs.size) := {}
+  let mut earned : Std.HashSet (Fin p.weights.size) := {}
+  for index in chosen do
+    let some offer := p.offers[index]? | continue
+    known := offer.closure.foldl Std.HashSet.insert known
+    earned := offer.covers.foldl Std.HashSet.insert earned
+  let mut packet := base
+  let mut added := []
+  let mut spent := cost (mandatory ++ base)
+  for family in [:missing.size] do
+    let mut best : Option (Nat × Nat × Nat) := none
+    for index in byFamily.getD family #[] do
+      let some offer := p.offers[index]? | continue
+      let gain := ((hashDistinct offer.covers).filter (!earned.contains ·)).foldl
+        (fun sum cue => sum + p.weights[cue]) 0
+      if gain == 0 then continue
+      let (chars,bytes) := ((hashDistinct offer.closure).filter (!known.contains ·)).foldl
+        (fun (chars,bytes) atom => (chars+p.costs[atom].1,bytes+p.costs[atom].2)) (0,0)
+      if spent.1+chars > ceiling.1 || spent.2+bytes > ceiling.2 then continue
+      let charge := max (chars*ceiling.2) (bytes*ceiling.1)
+      if best.all (fun (_,previous,paid) => previous*charge < gain*paid ||
+          (charge == 0 && (paid != 0 || previous < gain))) then
+        best := some (index,gain,charge)
+    let some (index,_,_) := best | continue
+    let some offer := p.offers[index]? | continue
+    let some slice := units[index]?.map (·.slice) | continue
+    let some proposed := appendOriginal packet slice | continue
+    let measured := cost (mandatory ++ proposed)
+    if measured.1 ≤ ceiling.1 && measured.2 ≤ ceiling.2 then
+      packet := proposed
+      added := index :: added
+      spent := measured
+      known := offer.closure.foldl Std.HashSet.insert known
+      earned := offer.covers.foldl Std.HashSet.insert earned
+  return (packet,added.reverse)
+
 def prepareOffers (families : List Family) : List (Family × List UnitPlan) :=
   (families.map Family.contextualOutputs).zipIdx.map fun (family,index) =>
     (family,(prepare index family).1)
@@ -6419,7 +6485,8 @@ structure FittedPacket (ceiling : Nat × Nat) (cost : List TransportSlice → Na
 The payload bytes stay in the pinned original observations. -/
 def fitAudit (families : List Family) (units : Array UnitPlan) (p : SharedCoverage.Problem)
     (recipes : Array (ClosedCoverage.Recipe p)) (selection : List (Fin (ClosedCoverage.compile p recipes).offers.size))
-    (expanded : List Nat) (renderedCost : Nat × Nat) (retained : Nat) : Json := Id.run do
+    (expanded : List Nat) (renderedCost : Nat × Nat) (retained : Nat)
+    (refilled : List Nat) : Json := Id.run do
   let mut fileIds : Std.HashMap Synapses.File Nat := {}
   let mut files := #[]
   let mut coordinates := #[]
@@ -6446,7 +6513,7 @@ def fitAudit (families : List Family) (units : Array UnitPlan) (p : SharedCovera
     ("weights",toJson p.weights),
     ("offers",toJson (p.offers.map fun offer => (offer.closure.map Fin.val,offer.covers.map Fin.val))),
     ("recipes",toJson (recipes.map fun recipe => (recipe.parts.map Fin.val,recipe.bonus.map Fin.val))),
-    ("selected",toJson (selection.map Fin.val)),("expanded",toJson expanded),
+    ("selected",toJson (selection.map Fin.val)),("expanded",toJson expanded),("refilled",toJson refilled),
     ("originals",toJson original),("files",toJson files),("coordinates",toJson coordinates)]
 
 /-- A revised estimate is only a proposal. Check the real rendered packet
@@ -6463,12 +6530,13 @@ def finishChoice (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × N
     let expanded := (ClosedCoverage.expand p recipes (selected.take count)).map (·.val) |>.eraseDups
     if let some slices := materialize units expanded then
       let slices := finishFitted ceiling cost families units p candidates bundles expanded mandatory slices
+      let (slices,refilled) := refillAdvisoryRoots ceiling cost families units p expanded mandatory slices
       let result := mandatory ++ slices
       let renderedCost := cost result
       if h : renderedCost.1 ≤ ceiling.1 ∧ renderedCost.2 ≤ ceiling.2 then
         return some ⟨result,⟨h.1,h.2,⟨slices,rfl⟩⟩,if capture then some ⟨fun _ =>
           let all := (ClosedCoverage.expand p recipes selected).map (·.val) |>.eraseDups
-          fitAudit families units p recipes selected all renderedCost count⟩ else none⟩
+          fitAudit families units p recipes selected all renderedCost count refilled⟩ else none⟩
     if !trim || count ≤ 1 then return none
     count := count/2
   return none
@@ -6821,7 +6889,8 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     (auditSelection : Bool := false) (agreement := false)
     (scope : Option (Std.HashSet Synapses.File) := none)
     (shareOffers : Bool := false) (minimumContextFirst := false)
-    (controlOnly : Bool := false) (captureFit := false) (settleFitOverhead := false) : Option Handoff :=
+    (controlOnly : Bool := false) (captureFit := false) (settleFitOverhead := false)
+    (refillNominations := false) : Option Handoff :=
   let extraction := prepared.val
   let attach := fun selected : Selected => {
     selected with
@@ -7021,6 +7090,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
             owner := owner
             template := choice.2.1
             windows := hint.windows
+            refillRoot := refillNominations && nominated.contains owner.relation
             references := referenced
             referenceRanks := ranks
             referenceRanges := ranges
@@ -10339,6 +10409,8 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (← IO.getEnv "EGGSHELL_STUDY_SCORE_AUDIT") == some "1"
   let settleFitOverhead := recommendation && !enforce && evidence.isNone &&
     (← IO.getEnv "EGGSHELL_STUDY_SETTLE_FIT_OVERHEAD") == some "1"
+  let refillNominations := recommendation && !enforce && evidence.isNone &&
+    (← IO.getEnv "EGGSHELL_STUDY_REFILL_NOMINATIONS") == some "1"
   let shareOffers := auditSelection && (← IO.getEnv "EGGSHELL_SHARE_FIT_OFFERS") == some "1"
   let minimumContextFirst := (← IO.getEnv "EGGSHELL_MINIMUM_CONTEXT_FIRST") == some "1"
   let fastControlProbe := (← IO.getEnv "EGGSHELL_SKIP_ADVISORY_CONTROL_PROBE") != some "0"
@@ -10432,6 +10504,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (controlOnly := controlOnly)
     (captureFit := captureFit)
     (settleFitOverhead := settleFitOverhead)
+    (refillNominations := refillNominations)
   let render := renderWith false
   let answers := (synapticRoots nominationRanking nominatedOwners).map fun (owner,_) => relationKey owner
   let advisoryOnly := recommendation && evidence.isNone && !enforce &&

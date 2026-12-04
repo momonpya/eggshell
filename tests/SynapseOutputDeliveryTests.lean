@@ -23,6 +23,31 @@ private def packet (slices : List TransportSlice) : String :=
 private def cost (slices : List TransportSlice) : Nat × Nat :=
   (packet slices |>.length,packet slices |>.utf8ByteSize)
 
+private def testRefillUsesRenderedBudget : IO Unit := do
+  let tool : ToolEvent := {
+    name := "mcp__catalog__lookup",useId := "new-owner",input := "{}",response := (toJson "東京").compress}
+  let relation := (compileOperationOutcomes (.text "refill") (.text "turn") tool).2
+  let some owner := OutcomeEdge.fromValue? relation | throw (IO.userError "invalid refill owner")
+  let current : TransportSlice := {text := "already fitted",keys := [],members := [],visibleKeys := []}
+  let offered : TransportSlice := {current with owner := some relation,text := "東京"}
+  let family : SharedRangeAdapter.Family := {owner,template := offered,windows := [],refillRoot := true}
+  let units : Array SharedRangeAdapter.UnitPlan := #[⟨0,offered,[(0,2)]⟩]
+  let ceiling := cost [current,offered]
+  let forecast : SharedCoverage.Problem := {
+    costs := #[(1,1)], weights := #[1], offers := #[{closure := [0],covers := [0]}],limit := ceiling}
+  let fill := fun budget families base =>
+    SharedRangeAdapter.refillAdvisoryRoots budget cost families units forecast [] [] base
+  let full := fill ceiling [family] [current]
+  check (full.2 == [0] && packet full.1 == packet [current,offered]) "a missing nominated original was not appended"
+  let tightChars := fill (ceiling.1-1,ceiling.2) [family] [current]
+  let tightBytes := fill (ceiling.1,ceiling.2-1) [family] [current]
+  check (tightChars.2.isEmpty && tightBytes.2.isEmpty &&
+      packet tightChars.1 == packet [current] && packet tightBytes.1 == packet [current])
+    "the refill exceeded a real character or byte limit"
+  check ((fill ceiling [{family with refillRoot := false}] [current]).2.isEmpty &&
+      (fill ceiling [family] [current,offered]).2.isEmpty)
+    "the refill added an unrequested or already presented original"
+
 private def trial (rootPath : System.FilePath) (description : String)
     (consumeDescription : Bool := false) (consumeBoth : Bool := false) : IO Unit := do
   let base ← DB.PageMap.create rootPath "native-output-delivery"
@@ -201,6 +226,7 @@ def main (args : List String) : IO Unit := do
   testDefinitionExtension
   testOriginalWithoutGraph
   testInferredOriginalScope
+  testRefillUsesRenderedBudget
   trial (root / "small.egg") "東京 } [ \" quoted"
   trial (root / "irrelevant-large.egg") (String.ofList (List.replicate 5000 'x'))
   trial (root / "selected-large.egg") (String.ofList (List.replicate 5000 'x')) true
