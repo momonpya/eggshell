@@ -31,7 +31,7 @@ private def checkDemandRanking : IO Unit := do
     split "What does `test ? x` return?" == [] &&
     split "What changed in https://example.invalid/?view=diff?" == [] &&
     split "What changed? Include dates." == []) "question boundary or original clause text changed"
-  let one : KeyedProtocol.Choice := ⟨0,2,3,4,[⟨0,"original"⟩]⟩
+  let one : KeyedProtocol.Choice := ⟨0,2,3,4,[⟨0,"original"⟩],[]⟩
   let second := {one with windows := [⟨1,"later"⟩]}
   let foreign := {one with source := 1}
   let weak := {one with owner := 6}
@@ -43,6 +43,9 @@ private def checkDemandRanking : IO Unit := do
   let bounded ← IO.ofExcept (KeyedSearchProvider.mergeRankings [primary,part,part] true)
   check (bounded.ranked == [foreign,{one with windows := one.windows ++ second.windows},weak] &&
     bounded.related == [0,1]) "a repeated subquestion admitted extra owners or hid the full query"
+  let scopedRanks ← IO.ofExcept (KeyedSearchProvider.mergeRankings [primary,part] true true)
+  check ((scopedRanks.ranked[1]?.map (·.anchors)) == some (one.windows ++ second.windows))
+    "merged windows lost the original leading position of a separate query"
   check ((KeyedSearchProvider.mergeRankings [primary,{part with ranked := [{second with work := 9}]}]).isOk == false)
     "different owners' windows were merged across Work identities"
 

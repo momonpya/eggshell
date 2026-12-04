@@ -641,9 +641,9 @@ def indexedTerminalAuthority : IO Unit := do
     throw (IO.userError "missing duplicated original")
   let foreignKey := Persistence.Store.windowKey "unrelated window"
   let original ← IO.ofExcept (KeyedProtocol.checkChoice sources
-    ⟨0,stored.owner,stored.work,document.ordinal,[⟨0,key⟩]⟩)
+    ⟨0,stored.owner,stored.work,document.ordinal,[⟨0,key⟩],[]⟩)
   let second ← IO.ofExcept (KeyedProtocol.checkChoice sources
-    ⟨1,otherId,0,0,[⟨0,foreignKey⟩]⟩)
+    ⟨1,otherId,0,0,[⟨0,foreignKey⟩],[]⟩)
   let originals := Std.HashMap.ofList [(document.owner,document)]
   let reads ← IO.mkRef (0 : Nat)
   let load := fun (original : Persistence.Store.Federated.Document sources) => do

@@ -43,7 +43,7 @@ def add (choices : Array KeyedProtocol.Choice) (table : Std.HashMap (Nat × Nat)
       return (choices,table)
     return (choices.set! index {known with windows := known.windows ++ [original]},table)
   else
-    return (choices.push ⟨source,row.owner,row.work,row.ordinal,[original]⟩,
+    return (choices.push ⟨source,row.owner,row.work,row.ordinal,[original],[]⟩,
       table.insert (source,row.owner) choices.size)
 
 def canonicalWindows (choice : KeyedProtocol.Choice) : KeyedProtocol.Choice :=
@@ -381,7 +381,7 @@ def distinctiveAdmissions (primary : KeyedProtocol.Response)
   return result.reverse ++ base
 
 def mergeRankings (responses : List KeyedProtocol.Response)
-    (bounded := false) : Except String KeyedProtocol.Response := do
+    (bounded := false) (preserveAnchors := false) : Except String KeyedProtocol.Response := do
   let some primary := responses.head? | throw "missing primary query"
   -- Interleave positive admissions before any lane's support ranking.
   -- This keeps each demand represented without credit for duplicate owners.
@@ -392,6 +392,7 @@ def mergeRankings (responses : List KeyedProtocol.Response)
   let mut positions : Std.HashMap (Nat × Nat) Nat := {}
   for choice in roots ++ responses.flatMap (·.ranked) do
     let key := (choice.source,choice.owner)
+    let contribution := if preserveAnchors then choice.windows.head?.toList else []
     if let some position := positions[key]? then
       let some known := ranked[position]? | throw "invalid merged owner directory"
       unless known.work == choice.work && known.ordinal == choice.ordinal do
@@ -401,10 +402,10 @@ def mergeRankings (responses : List KeyedProtocol.Response)
         if let some prior := windows.find? (·.position == window.position) then
           unless prior == window do throw "query lanes disagreed about a pinned window"
         else if windows.length < 16 then windows := windows ++ [window]
-      ranked := ranked.set! position {known with windows}
+      ranked := ranked.set! position {known with windows,anchors := (known.anchors ++ contribution).eraseDups}
     else
       positions := positions.insert key ranked.size
-      ranked := ranked.push choice
+      ranked := ranked.push {choice with anchors := contribution}
   let related := (hashDistinct (roots.map fun choice => (choice.source,choice.owner))).filterMap (positions[·]?)
   return ⟨ranked.toList.take 8192, related.take 128,primary.coverage⟩
 
@@ -415,7 +416,7 @@ def handle (options : SearchProvider.Options) (child : Option Encoder) (request 
     throw (IO.userError "excess keyed request allowance")
   let sources ← request.sources.mapM KeyedProtocol.Scope.pin
   let mode ← IO.getEnv "EGGSHELL_STUDY_MULTI_DEMAND"
-  let parts := if child.isSome && (mode == some "1" || mode == some "bounded") then
+  let parts := if child.isSome && mode.any (["1","bounded","scoped"].contains ·) then
     additionalQuestions request.query else []
   let questions := request.query :: parts
   let demands := if min request.keys request.rows < questions.length * sources.size then [request.query]
@@ -440,7 +441,7 @@ def handle (options : SearchProvider.Options) (child : Option Encoder) (request 
       Receipt.observe request.receipt "keyed-demand-coverage" (Json.mkObj [
         ("lanes",toJson (responses.map (·.coverage))),("keyBudget",toJson request.keys),
         ("rowBudget",toJson request.rows)])
-      IO.ofExcept (mergeRankings responses (mode == some "bounded"))
+      IO.ofExcept (mergeRankings responses (mode != some "1") (mode == some "scoped"))
   let _ ← IO.ofExcept (KeyedProtocol.check sources output)
   Receipt.observe request.receipt "keyed-coverage" (toJson output.coverage)
   return toJson output

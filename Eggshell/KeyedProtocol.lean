@@ -40,6 +40,8 @@ structure Choice where
   work : Nat
   ordinal : Nat
   windows : List Window
+  /-- The first original window of each contributing query lane. -/
+  anchors : List Window := []
   deriving BEq, ToJson, FromJson
 
 structure Coverage where
@@ -72,8 +74,11 @@ structure ScopedChoice (sources : Array Snapshot) where
 
 def checkChoice (sources : Array Snapshot) (choice : Choice) : Except String (ScopedChoice sources) := do
   if valid : choice.source < sources.size then
-    unless choice.windows.length ≤ 16 && choice.windows.all (fun window => PageMap.validIdentity window.key) &&
-        (Std.HashSet.ofList (choice.windows.map (·.position))).size == choice.windows.length do
+    let windows := (choice.windows ++ choice.anchors).eraseDups
+    unless choice.windows.length ≤ 16 && choice.anchors.length ≤ 4 &&
+        windows.all (fun window => PageMap.validIdentity window.key) &&
+        (Std.HashSet.ofList (choice.windows.map (·.position))).size == choice.windows.length &&
+        (Std.HashSet.ofList (windows.map (·.position))).size == windows.length do
       throw "invalid keyed original window positions"
     return ⟨⟨choice.source,valid⟩,choice,rfl⟩
   else throw "keyed response names a foreign source"
@@ -106,7 +111,7 @@ No cache hint creates a Match, Union, source freshness claim or completed work. 
 def validateRelated (sources : Array Snapshot) (checked : Checked sources) : IO Unit := do
   for index in List.finRange sources.size do
     let rows := checked.related.filter (fun row => row.source.val == index.val)
-    let occurrences := rows.flatMap fun row => row.choice.windows.map fun window =>
+    let occurrences := rows.flatMap fun row => (row.choice.windows ++ row.choice.anchors).eraseDups.map fun window =>
       (window.key,WindowOwners.Occurrence.mk row.choice.owner row.choice.work row.choice.ordinal window.position)
     let _ ← WindowOwners.resolve sources[index] ⟨occurrences,0,0,0,[]⟩
     -- Lexical-only choices may carry no numerical positions, but still need

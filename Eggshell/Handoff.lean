@@ -7779,7 +7779,7 @@ structure ScopedWindow where
   publication : DB.PageMap.Head
   work : Nat
   ordinal : Nat
-  window : KeyedProtocol.Window
+  windows : List KeyedProtocol.Window
 
 def scopedWindowKey (head : DB.PageMap.Head) (owner : Nat) :=
   (head.identity, head.revision, head.root.map (·.checksum), owner)
@@ -7791,22 +7791,25 @@ structure ScopedWindowFocus where
 def scopedWindowFocus (sources : Array Persistence.Store.Snapshot)
     (ranking : List (KeyedProtocol.ScopedChoice sources)) : IO ScopedWindowFocus := do
   unless (← IO.getEnv "EGGSHELL_STUDY_OBSERVED_CALLERS") == some "focused" do return {}
-  let first := ranking.filterMap fun row => row.choice.windows.head?.map fun window =>
-    (row.source, row.choice.owner, row.choice.work, row.choice.ordinal, window)
+  let first := ranking.filterMap fun row =>
+    let windows := if row.choice.anchors.isEmpty then row.choice.windows.head?.toList else row.choice.anchors
+    if windows.isEmpty then none else
+      some (row.source, row.choice.owner, row.choice.work, row.choice.ordinal, windows)
   let mut rows : Std.HashMap (String × Nat × Option String × Nat) ScopedWindow := {}
-  for (scope,owner,work,ordinal,window) in first do
+  for (scope,owner,work,ordinal,windows) in first do
     let publication := sources[scope].head
-    rows := rows.insert (scopedWindowKey publication owner) ⟨publication,work,ordinal,window⟩
-  let stamp := toJson (sources.map (·.head), first.map fun (scope,owner,work,ordinal,window) =>
-    (scope.val,owner,work,ordinal,window))
+    rows := rows.insert (scopedWindowKey publication owner) ⟨publication,work,ordinal,windows⟩
+  let stamp := toJson (sources.map (·.head), first.map fun (scope,owner,work,ordinal,windows) =>
+    (scope.val,owner,work,ordinal,windows))
   return ⟨rows,Sha256.hex stamp.compress.toUTF8⟩
 
 def ScopedWindowFocus.includes (focus : ScopedWindowFocus) (snapshot : Persistence.Store.Snapshot)
     (owner : Nat) (extent : Synapses.ObservedCallers.SearchExtent) : IO Bool := do
   let some row := focus.rows[scopedWindowKey snapshot.head owner]? | return false
-  unless row.publication == snapshot.head && extent.overlaps row.window.position do return false
+  unless row.publication == snapshot.head do return false
+  let some window := row.windows.find? (extent.overlaps ∘ (·.position)) | return false
   let _ ← WindowOwners.resolve snapshot
-    ⟨[(row.window.key, ⟨owner,row.work,row.ordinal,row.window.position⟩)],0,0,0,[]⟩
+    ⟨[(window.key, ⟨owner,row.work,row.ordinal,window.position⟩)],0,0,0,[]⟩
   return true
 
 structure IndexedSemanticNominations where
