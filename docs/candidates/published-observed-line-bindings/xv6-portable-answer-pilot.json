@@ -719,5 +719,78 @@
     "revisionBefore": 8,
     "revisionAfter": 8,
     "elapsedSec": 2
+  },
+  "repeatHookDiagnostic": {
+    "scope": "All three questions probed from the single frozen history after publishing the first completed control answer for topic three. No answering model calls.",
+    "head": {
+      "authority": "[\"atom\",[115,111,117,114,99,101,32,100,101,108,105,118,101,114,121,32,115,116,117,100,121]]",
+      "bytes": 8541056,
+      "identity": "9d501e67ab95cda30d79d2ab1a36c6557a2575c3764e4b15aac57ed41b075ca9",
+      "revision": 12,
+      "root": {
+        "bytes": 1973,
+        "checksum": "ea283bfd4e3e80a6b48381951ed9ff81d0928f2e77d603261e65b9702ade4a9b",
+        "first": "all:0",
+        "height": 2,
+        "last": "workSurfaces:98:0",
+        "offset": 8539083,
+        "rows": 43507
+      }
+    },
+    "probes": [
+      {
+        "arm": "control",
+        "topic": 1,
+        "delivered": 4,
+        "eligible": 4,
+        "bodySha256": "1b97a5bd7dcdf639f21204033dcf4f464d97cea99478b940f6d7ed3facde4392",
+        "elapsedMs": 1934
+      },
+      {
+        "arm": "candidate",
+        "topic": 1,
+        "delivered": 4,
+        "eligible": 4,
+        "bodySha256": "1b97a5bd7dcdf639f21204033dcf4f464d97cea99478b940f6d7ed3facde4392",
+        "elapsedMs": 1933
+      },
+      {
+        "arm": "control",
+        "topic": 2,
+        "delivered": 4,
+        "eligible": 4,
+        "bodySha256": "8de9a9acc15c8ab09ee347fe210d43b84cf8d274bbd4cef6ac14e0832e6e51c6",
+        "elapsedMs": 2016
+      },
+      {
+        "arm": "candidate",
+        "topic": 2,
+        "delivered": 4,
+        "eligible": 4,
+        "bodySha256": "8de9a9acc15c8ab09ee347fe210d43b84cf8d274bbd4cef6ac14e0832e6e51c6",
+        "elapsedMs": 1998
+      },
+      {
+        "arm": "control",
+        "topic": 3,
+        "delivered": 4,
+        "eligible": 4,
+        "bodySha256": "e2ac9af6696e689c26d0fbdcdfec8d4323eb0afd0f96ac753b8324d822eef132",
+        "elapsedMs": 1930
+      },
+      {
+        "arm": "candidate",
+        "topic": 3,
+        "delivered": 4,
+        "eligible": 4,
+        "bodySha256": "e2ac9af6696e689c26d0fbdcdfec8d4323eb0afd0f96ac753b8324d822eef132",
+        "elapsedMs": 1964
+      }
+    ],
+    "deliveredByArm": {
+      "candidate": 12,
+      "control": 12
+    },
+    "bodiesMatchByQuestion": true
   }
 }
