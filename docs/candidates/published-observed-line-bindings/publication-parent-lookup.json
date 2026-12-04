@@ -1,0 +1,48 @@
+{
+  "candidate": "0e24580c83cdef61344858e1a9226d32d4cb9fbe",
+  "adopted": false,
+  "runtimeSha256": "80778138b1ef8910663b7523c872335730164d61f65d165a4ffcb45de2853311",
+  "harnessSha256": "17a88c762ebb3b09648de91732c256591a20cb66dc4eaff7fc833177c2642af9",
+  "sourceCommit": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+  "frozenManifestSha256": "1f3a17944086d8a24a0867ac065a454ec767260db9b06a3a2600036e4b132bd9",
+  "initialRevision": 145,
+  "initialRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+  "environment": "group-consumption-delta.json#/environment",
+  "nativeVerification": {
+    "targets": ["ContractAudit", "keyed_source_delta_tests", "synapse_journal_tests"],
+    "passed": true,
+    "independentReaders": 3,
+    "additionalPublicationsAfterFirstTwo": 24,
+    "historicalLookup": "at most one physical B-tree path in each cold reader",
+    "ordinaryOverwriteAndDeletionRejected": true,
+    "sameRevisionDifferentRootRejected": true
+  },
+  "traffic": {
+    "hosts": 1,
+    "projects": 2,
+    "realProjects": 1,
+    "writerLanes": 6,
+    "readerLanes": 4,
+    "initialDoctor": "warm",
+    "plannedRounds": 64,
+    "recoveredCompletePrefixRounds": 28,
+    "roundMs": 8000,
+    "guard": {"peakKiB": 3894592, "maxPressure": 1, "reason": "disk headroom", "signal": "SIGTERM"},
+    "recoveredPromptReceipts": 56,
+    "semanticComplete": 56,
+    "withinDeadline": 56,
+    "receiptLatencyMs": {"p50": 12888, "p95": 18573, "max": 18741},
+    "originalProbeCuts": 34,
+    "originalProbeLinesEligible": 68,
+    "originalProbeLinesDelivered": 68,
+    "cutAuditSha256": "3f3f1abb58173f229727cf14da1e8f1a50053dfec0044865fac5e647e2a903ef"
+  },
+  "answeringModelCalls": 0,
+  "limitations": [
+    "The full runtime summary was unavailable after the disk guard stopped the run. Recovery joined complete stdout and receipts from the first 28 rounds; the native source-cut audit resolved the dynamically chosen probe numbers from those requests.",
+    "The 68 original lines are newly published probe evidence. Frozen historic-topic coverage, complete indexing readiness, and end-to-end improvement over the 64-round control were not measured in this run.",
+    "Receipt latency measures the interval from hook start to flushed stdout. It is not a full command round-trip.",
+    "Head encodings without a published parent row still use the existing history path.",
+    "No conclusion about matched total tokens, answer quality, unobserved work domains, or sustained team capacity follows from this run."
+  ]
+}
