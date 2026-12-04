@@ -24,6 +24,8 @@ LLVMの回答は12組中1組（1周目・題材1・反復1）を測定した。�
 
 freshは同じ質問・ソース・モデル・推論設定・元の計測器を使って別途測り、履歴フックは0件だった。旧上限による停止要求より前に、回答とターンが完了していた。freshにはトークン上限を適用しないよう計測器を修正し、既存ログの最終使用量を再生で照合した。題材3の候補には出版待ちの日誌2件と索引不足16件が残る。総トークンと品質を照合した比較は2/12組で、採用条件を満たしたものは0組。候補採用と後続履歴の凍結は見送った。[題材3の実測とfreshの完了順序](https://github.com/momonpya/eggshell/blob/4f5248c8/docs/candidates/published-observed-line-bindings/independent-original-r1-s3-protocol-rejection.json)
 
+題材3の総トークン差967,174のうち953,472はキャッシュ済み入力。初回本文は固定対照119,582バイト、候補119,728バイトに対し、使用量の更新は9→17回、完了したコマンドは25→32件だった。候補の認定済み停止に近接して4件のPreToolUseが始まり、Codex側に完了・実行記録がなく、同時刻のEggshell受領4件でも検索完了後のstdoutが記録されていなかった。停止1件は確実に照合できたが、旧受領記録は他の4件を個別に結び付けられない。固定応答を使う実Codex試験では、他のフックを1.2秒遅らせても、実Eggshellで同じ記録済み操作1件を停止しても、残り4操作は完了した。停止から4件の欠落やトークン増への因果は未確認。候補版は操作IDのハッシュを受領に追加し、実Pre/Post 11件すべてをコマンド本文を保存せずに照合した。追加の回答モデル呼び出しは0件。[題材3の実ログと並行フック検証](https://github.com/momonpya/eggshell/blob/3ee1e361/docs/candidates/published-observed-line-bindings/topic-three-native-batch-observation.json)
+
 ### ローカル判断器で消費の辺を再採点した結果（2026-12-01）
 
 候補の実装、Leanの試験器、実際の配送本文をコミット [8023a881](https://github.com/momonpya/eggshell/tree/8023a88169b22121e9c2b6d236c0a6bb026fe8b6) に保存した。空のプロジェクトから作った同一のseedで、遮断と再開のどちらの計測記録が必要かを別々の新規チャットで尋ねた。関連する過去の操作を起点に含めると、実フックで消費の辺2本が候補に入った。日本語対応のLaya Multilingualによる関係の再採点は158・162 ms。モデルありとグラフだけの配送本文は2問ともバイト一致し、必要な番号と反対の操作の番号が両方とも届いた。必要な番号だけが届いたのは0/2。LLVMの回答品質と総トークン削減率は未測定。通常の配送への採用は見送った。[実験条件・保存とwarmの不具合・配送記録](https://github.com/momonpya/eggshell/blob/8023a88169b22121e9c2b6d236c0a6bb026fe8b6/docs/candidates/synapse-decision/README.md)
