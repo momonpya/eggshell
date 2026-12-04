@@ -20,6 +20,8 @@ LLVMの回答は12組中1組（1周目・題材1・反復1）を測定した。�
 
 題材1・2の回答を保存した共通履歴のrevision 131で、題材3の候補と固定対照は、同じ質問で保存済み必要原文6/6件を実フック本文に配送した。候補14.238秒、固定対照13.140秒で、両版の意味検索と索引準備は完了し、日誌の準備残りは0。保存元に無かった `syntax-only-no-output-action` は今回の分母に入れていない。回答前の検査であり、総トークンと回答品質の比較は別に行う。[題材3の事前配送と固定履歴](https://github.com/momonpya/eggshell/blob/71f598c1/docs/candidates/published-observed-line-bindings/independent-original-r1-s3-preflight.json)
 
+題材3の実回答は固定対照822,968、候補1,790,142総トークンで、候補は対照比117.5%増だった。両回答の最終使用量と初回配送本文を独立再生で照合した。候補は認定済みWorkによりPreToolUseを424 msで止めた。従来の計測器がこの`blocked`を一律に失敗と判定したため、事前登録した実行はfreshの前に停止した。Leanの事後検査で、同一チャット・ターンの認定、期限内の実出力、配送ACK、Codexが受け取った同一内容を照合した。候補の保存後には出版日誌が2件と索引不足が16件残った。元の判定を保持し、比較完了数は2/12のまま、候補採用と後続用snapshotの凍結は見送った。[題材3の実測、停止と認定の照合](https://github.com/momonpya/eggshell/blob/14127fb3/docs/candidates/published-observed-line-bindings/independent-original-r1-s3-protocol-rejection.json)
+
 ### ローカル判断器で消費の辺を再採点した結果（2026-12-01）
 
 候補の実装、Leanの試験器、実際の配送本文をコミット [8023a881](https://github.com/momonpya/eggshell/tree/8023a88169b22121e9c2b6d236c0a6bb026fe8b6) に保存した。空のプロジェクトから作った同一のseedで、遮断と再開のどちらの計測記録が必要かを別々の新規チャットで尋ねた。関連する過去の操作を起点に含めると、実フックで消費の辺2本が候補に入った。日本語対応のLaya Multilingualによる関係の再採点は158・162 ms。モデルありとグラフだけの配送本文は2問ともバイト一致し、必要な番号と反対の操作の番号が両方とも届いた。必要な番号だけが届いたのは0/2。LLVMの回答品質と総トークン削減率は未測定。通常の配送への採用は見送った。[実験条件・保存とwarmの不具合・配送記録](https://github.com/momonpya/eggshell/blob/8023a88169b22121e9c2b6d236c0a6bb026fe8b6/docs/candidates/synapse-decision/README.md)
