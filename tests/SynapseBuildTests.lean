@@ -73,7 +73,7 @@ private def portableTail : IO Unit := do
   check (checked.rows.map (·.code) == #["if (OPT_PREPARED_EVIDENCE) {","  return 391;","}"] &&
     checked.rows.all (fun row => row.key.file == file && row.origins[0]?.any (fun o => o.occurrence.useId == "call")) &&
     checked.optionHits.any (fun (key,block) => key == ObservedLineIndex.optionKey file ["prepared","evidence"] &&
-      block.first == 1 && block.last == 2)) "saved file did not produce its exact advisory lines and option block"
+      block.first == 1 && block.last == 3)) "saved option block lost its verified closing line"
   let wrong : File := {file with fingerprint := String.ofList (List.replicate 64 'e')}
   let omitted ← IO.ofExcept (ObservedLineIndex.savedRows "db" {doc with files := #[wrong]})
   check (omitted.rows.isEmpty && omitted.optionHits.isEmpty) "unmatched file fingerprint produced evidence"

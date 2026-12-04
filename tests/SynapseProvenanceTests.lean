@@ -143,19 +143,31 @@ private def fixture (root : System.FilePath) : IO Unit := do
     ⟨otherRead, occurrence "other-read", otherClock, 10, 20, none⟩]
   let added ← Build.refresh extended .database
   check (added.provenanceOriginals == 2 && added.provenanceGroupsReplayed == 1 &&
-    added.provenanceGroupsReused == 1) "an unrelated clock group replayed existing original bodies"
+    added.provenanceGroupsReused == 1 && added.priorFactsRead == 0)
+    "an unrelated clock group loaded existing consumption facts or original bodies"
   checkPortable extended
   let some indexed ← Index.open? extended .database .shared | throw (IO.userError "missing shared replay")
-  let rows ← Index.factRows indexed.index
-  let withoutOne := Std.HashMap.ofArray (rows.filter fun (_,fact) => match fact with
-    | .consumed edge => edge.consumer != occurrence "other-use"
-    | _ => true)
-  let repaired ← Build.replayConsumption extended (some indexed.index) withoutOne
-  let oracle := (← Provenance.derive extended).graph.facts
-  let reproduced := Std.HashSet.ofArray repaired.facts
-  check (repaired.reused == 1 && repaired.originals == 2 &&
-    oracle.size == reproduced.size && oracle.toArray.all reproduced.contains)
+  let removed ← indexed.maintenanceFacts (.consumer (occurrence "other-use"))
+  let some (Fact.consumed edge) := removed[0]? | throw (IO.userError "test edit has no portable fact to withdraw")
+  let partialConsumer := occurrence "start-only-use"
+  let _ ← Index.publishDelta extended .database .shared (some indexed.manifest.source) {
+    removed, added := #[.consumed {edge with consumer := partialConsumer}] }
+  reject (Index.commitDelta extended .database .shared (some indexed.manifest.source) {}
+    (fun _ => pure ()) (expectedIndex := some indexed.index.head))
+    "portable replay could acknowledge a newer index change from an older cut"
+  let some edited ← Index.open? extended .database .shared | throw (IO.userError "missing edited index")
+  let pending ← Index.pendingConsumption edited.index
+  check (pending.contains (occurrence "other-read") && pending.contains (occurrence "other-use") &&
+    pending.contains partialConsumer && pending.size == 3) "a consumption edit failed to record both endpoints"
+  let (extended, _) ← publish extended (tool "unrelated" "printf spare" "spare")
+  let repaired ← Build.refresh extended .database
+  check (repaired.provenanceGroupsReused == 1 && repaired.provenanceOriginals == 2 &&
+    repaired.priorFactsRead ≤ 2)
     "missing portable fact caused a false replay hit or invalidated an unrelated group"
+  checkPortable extended
+  let some repairedIndex ← Index.open? extended .database .shared | throw (IO.userError "missing repaired index")
+  check ((← Index.pendingConsumption repairedIndex.index).isEmpty)
+    "portable publication left an already processed edit pending"
   let _ ← DB.PageMap.withWriter extended fun writer => do
     removeRoot writer producerId
     writeChange writer ⟨[], [producerId], false⟩

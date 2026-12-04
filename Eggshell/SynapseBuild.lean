@@ -171,20 +171,11 @@ theorem reused_origin_is_older_and_unchanged (basis : ReplayBasis) (row : Proven
 
 def replayBasisKey : String := "provenance-replay-source"
 
-def replayKey (group : String) : String := "provenance-group:" ++ Index.contentKey group
-
-structure ReplayGroup where
-  group : String
-  facts : Array String
-  deriving ToJson, FromJson
-
-def replayGroupBytes : Nat := 2*1024*1024
-
 def savedReplayBasis (source index : PageMap.Snapshot)
     (records : Array Provenance.Stored) : IO (Option ReplayBasis) := do
   let some raw ← index.get replayBasisKey | return none
   let before ← Index.decode (α := PageMap.Head) raw
-  let some _ ← SourceDelta.read? source before | return none
+  let some roots ← SourceDelta.read? source before | return none
   let some history ← PageMap.HistoryReader.make? source before | return none
   let old ← Provenance.state history.snapshot
   let extension ← match records[old.count]? with
@@ -192,73 +183,61 @@ def savedReplayBasis (source index : PageMap.Snapshot)
     | none => do pure (old == (← Provenance.state source))
   unless extension do throw (IO.userError "original provenance no longer extends the prepared replay")
   let some delta ← changes source before | return none
-  return some ⟨old.count,delta.owners⟩
-
-def replayGroup? (index : PageMap.Snapshot) (group : String) (records : Array Provenance.Stored)
-    (previous : Std.HashMap String Fact) : IO (Option (Array Fact)) := do
-  let tag := replayKey group
-  let some size ← index.get (key tag 0) | return none
-  unless (← IO.ofExcept (payloadSize (some size))) ≤ replayGroupBytes do
-    throw (IO.userError "oversized stored provenance replay")
-  let raw ← readChunks index index.get tag 0
-  let some text := String.fromUTF8? raw | throw (IO.userError "invalid provenance replay encoding")
-  let ready : ReplayGroup ← IO.ofExcept (Json.parse text >>= fromJson?)
-  unless ready.group == group do throw (IO.userError "provenance replay belongs to a different group")
-  let intervals := Std.HashMap.ofList (records.toList.map fun row => (row.origin.occurrence,row.origin))
-  let mut facts := #[]
-  for key in ready.facts do
-    -- Journal replay can replace a consumer's portable facts. Its shared
-    -- result never stands in for a missing content-addressed portable fact.
-    let some (.consumed edge) := previous[key]? | return none
-    unless (intervals[edge.consumer]?.map (·.started)) == some edge.consumerStart &&
-        (intervals[edge.producer]?.map (·.finished)) == some edge.producerFinish do
-      throw (IO.userError "provenance replay disagrees with its original intervals")
-    facts := facts.push (.consumed edge)
-  return some facts
+  let mut changed := delta.owners
+  -- Document admission requires a unique live owner for its bucket. A
+  -- colliding root is relevant even if it is not itself a native outcome.
+  for root in roots.owners do
+    let digest ← nodeHash source root
+    for owner in ← getIds source.get ("owner:" ++ toString digest) do
+      if owner != root then changed := changed.insert owner
+  return some ⟨old.count,changed⟩
 
 structure Replay where
   facts : Array Fact := #[]
-  writes : Array ReplayGroup := #[]
+  affected : Option (Std.HashSet Occurrence) := none
+  pending : Array Occurrence := #[]
+  replayed : Nat := 0
   originals : Nat := 0
   ignored : Nat := 0
   reused : Nat := 0
   prepared : Bool := false
 
-/-- Validate the portable metadata once, then read bodies only in groups
-with appended intervals or changed owners and source receipts. A replay
-never crosses its clock, session or turn boundary. -/
-def replayConsumption (source : PageMap.Snapshot) (previous : Option PageMap.Snapshot)
-    (facts : Std.HashMap String Fact) : IO Replay := do
+/-- Whole groups are affected by a new interval, a changed original, or an
+intervening index edit at any endpoint. Unchanged groups keep their published
+facts in place without reading, decoding or hashing them again. -/
+def replayConsumption (source : PageMap.Snapshot) (previous : Option PageMap.Snapshot) : IO Replay := do
   let records ← Provenance.records source
   let basis ← previous.bindM fun index => savedReplayBasis source index records
+  let pending ← if basis.isSome then
+    previous.mapM Index.pendingConsumption
+  else pure none
+  let edited := Std.HashSet.ofArray (pending.getD #[])
   let groups := records.foldl (fun (groups : Std.HashMap String (Array Provenance.Stored)) row =>
     let group := row.origin.group
     groups.insert group ((groups[group]?.getD #[]).push row)) {}
-  let mut result : Replay := {prepared := true}
-  for (group, members) in groups.toArray do
-    if let some index := previous then
-      if basis.any (fun before => !members.any before.changedOrigin) then
-        if let some cached ← replayGroup? index group members facts then
-          result := {result with facts := result.facts ++ cached,reused := result.reused+1}
-          continue
+  let mut affected := edited
+  let mut result : Replay := {prepared := true, pending := pending.getD #[]}
+  for members in groups.toArray.map Prod.snd do
+    if basis.any (fun before => !members.any (fun row =>
+        before.changedOrigin row || edited.contains row.origin.occurrence)) then
+      result := {result with reused := result.reused+1}
+      continue
+    if basis.isSome then
+      for row in members do affected := affected.insert row.origin.occurrence
     let computed ← Provenance.deriveRecords source members
-    let facts := computed.graph.facts.toArray
     result := {result with
-      facts := result.facts ++ facts
-      writes := result.writes.push ⟨group,facts.map Index.factName⟩
+      facts := result.facts ++ computed.graph.facts.toArray
+      replayed := result.replayed+1
       originals := result.originals+computed.originals
       ignored := result.ignored+computed.ignored}
-  return result
+  return {result with affected := basis.map (fun _ => affected)}
 
-/-- Group replay and its complete source basis commit with the shared facts.
-An uncached oversized group is replayed on demand. -/
+/-- The checked source basis and consumed edit markers commit with the
+portable fact delta. Off-root index changes cannot be acknowledged here. -/
 def Replay.stage (replay : Replay) (source : PageMap.Head) (writer : PageMap.Writer) : IO Unit := do
   unless replay.prepared do return
-  for group in replay.writes do
-    let tag := replayKey group.group
-    let bytes := (toJson group).compress.toUTF8
-    if bytes.size ≤ replayGroupBytes then putChunks writer tag 0 bytes
-    else writer.put (key tag 0) none
+  let pending ← if replay.affected.isSome then pure replay.pending else Index.pendingConsumption writer.base
+  for occurrence in pending do writer.put (Index.pendingConsumptionKey occurrence) none
   writer.put replayBasisKey (some (← Index.checkedBytes source))
 
 structure Documents (snapshot : PageMap.Snapshot) where
@@ -430,19 +409,24 @@ def refresh (snapshot : PageMap.Snapshot) (storage : Sidecar.Storage) : IO Resul
     | .ok next => graph := next
     | .error _ => unsupported := unsupported + 1
   let (portable, retiring) ← if keepConsumption then pure (({} : Replay), retired) else do
-    let priorConsumption ← prior.lookup .allConsumption
-    let known := priorConsumption.foldl (fun (table : Std.HashMap String Fact) fact =>
-      table.insert (Index.factName fact) fact) {}
-    let replay ← replayConsumption snapshot (previousReader.map (·.index)) known
-    pure (replay, priorConsumption.foldl Std.HashSet.insert retired)
+    let replay ← replayConsumption snapshot (previousReader.map (·.index))
+    let mut retiring := retired
+    if let some affected := replay.affected then
+      for occurrence in affected do
+        for fact in ← prior.lookup (.consumer occurrence) do retiring := retiring.insert fact
+        for fact in ← prior.lookup (.producer occurrence) do retiring := retiring.insert fact
+    else
+      for fact in ← prior.lookup .allConsumption do retiring := retiring.insert fact
+    pure (replay, retiring)
   graph ← IO.ofExcept (portable.facts.foldlM Graph.insert graph)
   let publishStart ← IO.monoMsNow
   let (head, facts) ← if incremental then
       Index.commitDelta snapshot storage .shared (compatible.map (·.source)) {
         removed := retiring.toArray.filter (!graph.facts.contains ·)
         added := additions graph retiring } (portable.stage snapshot.head)
+        (expectedIndex := previousReader.map (·.index.head)) (trackPending := false)
     else do
-      let head ← Index.replace snapshot storage .shared graph.snapshot (portable.stage snapshot.head)
+      let head ← Index.replace snapshot storage .shared graph.snapshot (portable.stage snapshot.head) (trackPending := false)
       pure (head, graph.evidenceCount)
   let finished ← IO.monoMsNow
   let priorFactsMs ← prior.elapsedMs.get
@@ -450,7 +434,7 @@ def refresh (snapshot : PageMap.Snapshot) (storage : Sidecar.Storage) : IO Resul
     mode := if incremental then "incremental" else "rebuild", source := snapshot.head, index := head
     candidates := catalog.size, hydrated := (← documents.cache.get).size, answers := answerOwners.size,
     consumptionRebuilt := !keepConsumption,provenanceOriginals := portable.originals,provenanceIgnored := portable.ignored,
-    provenanceGroupsReplayed := portable.writes.size,provenanceGroupsReused := portable.reused,
+    provenanceGroupsReplayed := portable.replayed,provenanceGroupsReused := portable.reused,
     unsupported, facts, priorFactsRead := (← prior.reads.get), priorFactsMs
     extractionMs := publishStart-extractionStart-priorFactsMs, publicationMs := finished-publishStart
     elapsedMs := finished-started}

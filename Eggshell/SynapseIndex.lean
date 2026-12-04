@@ -239,14 +239,33 @@ def putImmutable (writer : PageMap.Writer) (name : String) (bytes : ByteArray) :
 def consumptionRevisionKey (session turn : String) : String :=
   "consumer-turn:" ++ contentKey (session, turn)
 
+def pendingConsumptionPrefix : String := "pending-consumption:"
+
+def pendingConsumptionKey (occurrence : Occurrence) : String :=
+  pendingConsumptionPrefix ++ contentKey occurrence
+
+/-- Consumption edits made after a portable preparation are tracked in the
+same index transaction as their facts, including edits from native replay. -/
+def pendingConsumption (index : PageMap.Snapshot) : IO (Array Occurrence) :=
+  index.foldRange ⟨pendingConsumptionPrefix, "pending-consumption;"⟩ (fun occurrences (key, row) => do
+    let some encoded := row | return occurrences
+    let occurrence ← decode (α := Occurrence) encoded
+    unless occurrence.valid && key == pendingConsumptionKey occurrence do
+      throw (IO.userError "foreign pending synaptic occurrence")
+    return occurrences.push occurrence) #[]
+
 /-- The fact and its inverse postings change in the same transaction as the
 turn's stamp, including portable rebuilds that remove native replay facts. -/
-def recordConsumptionChange (writer : PageMap.Writer) (fact : Fact) : IO Unit := do
+def recordConsumptionChange (writer : PageMap.Writer) (fact : Fact) (trackPending : Bool) : IO Unit := do
   if let .consumed edge := fact then
     let name := consumptionRevisionKey edge.consumer.session edge.consumer.turn
     Persistence.Store.putNat writer name (writer.base.head.revision+1)
+    if trackPending then
+      for occurrence in #[edge.producer, edge.consumer] do
+        writer.put (pendingConsumptionKey occurrence) (some (← checkedBytes occurrence))
 
-def insert (writer : PageMap.Writer) (database : String) (scope : Scope) (fact : Fact) : IO Bool := do
+def insert (writer : PageMap.Writer) (database : String) (scope : Scope) (fact : Fact)
+    (trackPending := true) : IO Bool := do
   unless scope.accepts fact && belongs database fact && fact.valid do
     throw (IO.userError "invalid fact or wrong synaptic privacy/DB scope")
   if let .used usage := fact then
@@ -256,10 +275,10 @@ def insert (writer : PageMap.Writer) (database : String) (scope : Scope) (fact :
   let inserted ← putImmutable writer ("fact:" ++ identity) bytes
   for key in addresses fact do
     writer.put (postingPrefix key ++ identity) (some postingMarker)
-  if inserted then recordConsumptionChange writer fact
+  if inserted then recordConsumptionChange writer fact trackPending
   return inserted
 
-def erase (writer : PageMap.Writer) (fact : Fact) : IO Bool := do
+def erase (writer : PageMap.Writer) (fact : Fact) (trackPending := true) : IO Bool := do
   let bytes := (toJson fact).compress.toUTF8
   let identity := objectDigest bytes
   let name := "fact:" ++ identity
@@ -268,7 +287,7 @@ def erase (writer : PageMap.Writer) (fact : Fact) : IO Bool := do
     throw (IO.userError "retired synaptic object differs from its content address")
   writer.put name none
   for key in addresses fact do writer.put (postingPrefix key ++ identity) none
-  recordConsumptionChange writer fact
+  recordConsumptionChange writer fact trackPending
   -- Retiring a recommendation does not permit relabelling an observed event.
   -- The small immutable witness remains until its owning DB cache is retired.
   return true
@@ -285,13 +304,16 @@ def checkFacts (database : String) (scope : Scope) (facts : Array Fact) : IO Uni
 An incompatible prior implementation needs a full replacement, never reuse. -/
 def commitDelta (source : PageMap.Snapshot) (storage : Sidecar.Storage) (scope : Scope)
     (expected : Option PageMap.Head) (delta : Delta)
-    (stage : PageMap.Writer → IO Unit) : IO (PageMap.Head × Nat) := do
+    (stage : PageMap.Writer → IO Unit) (expectedIndex : Option PageMap.Head := none) (trackPending := true) :
+    IO (PageMap.Head × Nat) := do
   checkDestination storage scope
   checkFacts source.head.identity scope delta.added
   checkFacts source.head.identity scope delta.removed
   let delta := {removed := delta.removed.map Fact.canonicalUsage, added := delta.added.map Fact.canonicalUsage : Delta}
   Sidecar.withIndexClaim (Sidecar.Owner.ofSnapshot source) (fun _ => do
     let index ← prepare source storage scope
+    unless expectedIndex.all (· == index.head) do
+      throw (IO.userError "synaptic maintenance index advanced before publication")
     let previous ← manifest? index
     if let some previous := previous then
       if scope == .shared && previous.source.revision > source.head.revision then
@@ -302,9 +324,9 @@ def commitDelta (source : PageMap.Snapshot) (storage : Sidecar.Storage) (scope :
     let (count, head, _) ← PageMap.withWriter index fun writer => do
       let mut count := previous.map (·.facts) |>.getD 0
       for fact in delta.removed do
-        if ← erase writer fact then count := count-1
+        if ← erase writer fact trackPending then count := count-1
       for fact in delta.added do
-        if ← insert writer source.head.identity scope fact then count := count+1
+        if ← insert writer source.head.identity scope fact trackPending then count := count+1
       let next : Manifest := ⟨source.head, implementation, scope, count⟩
       let bytes ← checkedBytes next
       if (← writer.get "manifest") != some bytes then writer.put "manifest" (some bytes)
@@ -332,7 +354,8 @@ def allFacts (index : PageMap.Snapshot) : IO (Array Fact) := do
 
 /-- Explicit warm/background replacement; it never runs in a search hook. -/
 def replace (source : PageMap.Snapshot) (storage : Sidecar.Storage) (scope : Scope)
-    (facts : Array Fact) (stage : PageMap.Writer → IO Unit := fun _ => pure ()) : IO PageMap.Head := do
+    (facts : Array Fact) (stage : PageMap.Writer → IO Unit := fun _ => pure ())
+    (trackPending := true) : IO PageMap.Head := do
   checkDestination storage scope
   checkFacts source.head.identity scope facts
   let facts := if scope == .usage then facts.map Fact.canonicalUsage else facts
@@ -345,8 +368,8 @@ def replace (source : PageMap.Snapshot) (storage : Sidecar.Storage) (scope : Sco
     let old ← factRows index
     let (_, head, _) ← PageMap.withWriter index fun writer => do
       for (name,fact) in old do
-        if !wanted.contains name then let _ ← erase writer fact; pure ()
-      for fact in facts do let _ ← insert writer source.head.identity scope fact; pure ()
+        if !wanted.contains name then let _ ← erase writer fact trackPending; pure ()
+      for fact in facts do let _ ← insert writer source.head.identity scope fact trackPending; pure ()
       let next : Manifest := ⟨source.head, implementation, scope, wanted.size⟩
       let bytes ← checkedBytes next
       if (← writer.get "manifest") != some bytes then writer.put "manifest" (some bytes)
