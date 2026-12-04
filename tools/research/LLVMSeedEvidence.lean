@@ -703,19 +703,34 @@ def main (args : List String) : IO Unit := do
   if let ["interrupted-prefix",trial,workspace,references] := args then
     return ← interruptedPrefix (.mk trial) workspace references
   let inspectOnly := args.head? == some "inspect-seed"
-  let [trial,workspace,references,out] := (if inspectOnly then args.drop 1 else args) |
-    throw (IO.userError "llvm_seed_evidence TRIAL LLVM REFERENCES NEW-REPORT")
+  let measured := args.head? == some "answer-publication"
+  let [trial,workspace,references,out] := (if inspectOnly || measured then args.drop 1 else args) |
+    throw (IO.userError "llvm_seed_evidence [answer-publication|inspect-seed] TRIAL LLVM REFERENCES NEW-REPORT")
   let root := FilePath.mk trial
-  let run := root / "seed-run"
+  let run := root / (if measured then "answer" else "seed-run")
   require (!(← (FilePath.mk out).pathExists)) "result already exists"
   require ((← IO.getEnv "EGGSHELL_DATA_ROOT") == some (root / "private").toString) "wrong reader data root"
   let received ← jsonFile (run / "usage.json")
   let protocolPassed := received.getObjValD "protocolPassed" == toJson true
-  require (protocolPassed || inspectOnly) "seed generation was not accepted"
+  require (protocolPassed || inspectOnly) "generation was not accepted"
   let exchange := run / "exchange.jsonl"
   let #[(thread,turn)] ← StudyAccounting.discover exchange | throw (IO.userError "expected exactly one generating turn")
   let terminal ← terminalOutputs exchange thread turn
   let snapshot ← DB.PageMap.pin (root / "work.egg")
+  let question ← if measured then do
+      let cell ← jsonFile (run / "cell.json")
+      require (cell == (← jsonFile (root / "cell.json")) && cell.getObjValD "fresh" == toJson false)
+        "measured publication requires the recorded memory arm"
+      let topic ← IO.ofExcept (cell.getObjValAs? Nat "topic")
+      require ([1,2,3].contains topic) "invalid measured topic"
+      let input ← IO.FS.readFile (root / "questions" / s!"{topic}.txt")
+      require (cell.getObjValD "promptSha256" == toJson (Sha256.hex input.toUTF8))
+        "measured question differs from the captured input"
+      let parent ← IO.ofExcept (cell.getObjValAs? DB.PageMap.Head "head")
+      require (parent.revision < snapshot.head.revision && (← SourceDelta.read? snapshot parent).isSome)
+        "measured publication does not extend its captured input"
+      pure input
+    else IO.FS.readFile (root / "questions/0.txt")
   let some journal ← Journal.open? snapshot | throw (IO.userError "missing native journal")
   let events ← Journal.turnEntries journal ⟨thread,turn⟩
   let origins ← Provenance.records snapshot
@@ -732,7 +747,6 @@ def main (args : List String) : IO Unit := do
   let mut answerEvents := 0
   let mut issues : Array String := #[]
   let modelAnswer ← IO.FS.readFile (run / "answer.txt")
-  let question ← IO.FS.readFile (root / "questions/0.txt")
   for event in events do
     match event.payload with
     | .start occurrence work .. =>
@@ -784,7 +798,7 @@ def main (args : List String) : IO Unit := do
   let savedAnswer := documents.any (fun doc => doc.source == some modelAnswer && doc.workText == some question)
   let availability ← freeze snapshot documents reads workspace references
   require ((← DB.PageMap.pin (root / "work.egg")).head == snapshot.head) "source changed during audit"
-  let finishedVerified := !terminal.isEmpty && originalExact == finishes.size &&
+  let finishedVerified := (measured || !terminal.isEmpty) && originalExact == finishes.size &&
     nativeExact + terminalSuffixes + emptyCommands + excerpts.size == terminal.size &&
     answerEvents == 1 && savedAnswer && issues.isEmpty
   let terminalOriginalsVerified := finishedVerified && terminal.size == finishes.size
