@@ -1,0 +1,785 @@
+{
+  "candidateCommit": "7ee835c9d52740b760d753dd32d116b4dfcc5710",
+  "adopted": false,
+  "answeringModelCalls": 0,
+  "capturePlan": "redis-encoding-evidence-plan.json",
+  "sourceCommit": "c9d29f6a918c335bc1778d9f68e521c1bbb36a0f",
+  "snapshotRevision": 4,
+  "snapshotRoot": "b385736de053be89ddb3b4eed97e040bf65c839f2c9d37d8cf9dabef31320c15",
+  "frozenSha256": "b29b7f0a34215a8e181eeddcc283cb258db53bae6b4f256f7115b17d702f21be",
+  "runtimeSha256": "9d68f9dac8a8950896c51acbf9933aafa8845390e54b03544830fe4364ceab72",
+  "harnessSha256": "6be08226e318309e8cd23420d0e17bc579f0f481881a20ef2b50ff0aa8609555",
+  "auditorSha256": "9777f384c4d2fbeef8ccc9d152ef8f75140a6c1254fb13ee09b6dfb22a7316a1",
+  "readiness": {
+    "state": "warm",
+    "operationPendingOwners": 0,
+    "discoveryWindows": 370,
+    "discoveryMissing": 0
+  },
+  "tests": {
+    "build": true,
+    "contractAudit": true,
+    "sourceNameIndex": true,
+    "referenceFixture": {
+      "callerRangeAndCorroboration": true,
+      "competingFileImagesRejected": true,
+      "literalExtraction": true,
+      "originalWindowExtent": true,
+      "pinnedDeclaration": true,
+      "publishedAnchors": true,
+      "retractionKeepsPinnedView": true
+    }
+  },
+  "comparison": {
+    "isolatedSetting": "EGGSHELL_STUDY_CROSS_FILE_REFERENCES=fields versus fields-fit",
+    "inputs": "Both arms use the same built runtime, new frozen Redis snapshot and question bytes. This snapshot was recreated from the pinned capture plan.",
+    "budgetChars": 120000,
+    "orderPerTopic": [
+      "control 1",
+      "candidate 1",
+      "candidate 2",
+      "control 2"
+    ],
+    "trials": [
+      {
+        "arm": "fields",
+        "repetition": 1,
+        "topic": 1,
+        "promptSha256": "2f208ff982d629dce1e8a1eb8aca9e4c63642170a83b44362921c11098fb3cc2",
+        "sourceRoot": "b385736de053be89ddb3b4eed97e040bf65c839f2c9d37d8cf9dabef31320c15",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "first": {
+          "ms": 1836,
+          "sha256": "f1797f04fa2e1a1b209a3b0efd5f06a0704d897c3c726eca68cc98f56748cf27",
+          "bytes": 46733,
+          "required": 8,
+          "delivered": 4,
+          "missing": [
+            [
+              "non-integer packed-list capacity test"
+            ],
+            [
+              "hash-table branch for an oversized non-integer insertion"
+            ],
+            [
+              "set encoding defaults"
+            ],
+            [
+              "SADD dispatch and reply count"
+            ]
+          ]
+        },
+        "continuation": {
+          "ms": 724,
+          "sha256": "44703a954933cb7c9ee4eb3918db63e90af5abcce95e7f54425b8598102b4697",
+          "bytes": 50639,
+          "required": 8,
+          "delivered": 4,
+          "missing": [
+            [
+              "non-integer packed-list capacity test"
+            ],
+            [
+              "hash-table branch for an oversized non-integer insertion"
+            ],
+            [
+              "set encoding defaults"
+            ],
+            [
+              "SADD dispatch and reply count"
+            ]
+          ],
+          "semantic": "completed"
+        }
+      },
+      {
+        "arm": "fields",
+        "repetition": 1,
+        "topic": 2,
+        "promptSha256": "af97497fe568030302cf60fc0a27380af064857d7349a06cac87c7bf3da66827",
+        "sourceRoot": "b385736de053be89ddb3b4eed97e040bf65c839f2c9d37d8cf9dabef31320c15",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "first": {
+          "ms": 1847,
+          "sha256": "007232d67dcaf57ee2005be69bd28f8f18411a9a2fc3d50ee8de3aa113b9d7d0",
+          "bytes": 46470,
+          "required": 8,
+          "delivered": 7,
+          "missing": [
+            [
+              "positive byte growth crosses the sparse limit"
+            ]
+          ]
+        },
+        "continuation": {
+          "ms": 716,
+          "sha256": "9ff82c553bf1b2ff9d773e1e2c08cbeae4891c20fe59746cd784a49361367e4f",
+          "bytes": 50949,
+          "required": 8,
+          "delivered": 7,
+          "missing": [
+            [
+              "positive byte growth crosses the sparse limit"
+            ]
+          ],
+          "semantic": "completed"
+        }
+      },
+      {
+        "arm": "fields",
+        "repetition": 1,
+        "topic": 3,
+        "promptSha256": "84a60bc3778e57b04342e484c5ae76c392b71e8f6a22d7704e4d49ceb908e6ce",
+        "sourceRoot": "b385736de053be89ddb3b4eed97e040bf65c839f2c9d37d8cf9dabef31320c15",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "first": {
+          "ms": 1790,
+          "sha256": "2989634ceb20bd31bcf65d81d1445a0b270f346c35da17bf8dce3d0a3316cce3",
+          "bytes": 39357,
+          "required": 8,
+          "delivered": 6,
+          "missing": [
+            [
+              "bulk size-hint conversion"
+            ],
+            [
+              "count update flags and score replies"
+            ]
+          ]
+        },
+        "continuation": {
+          "ms": 662,
+          "sha256": "5d905cadc335d841917d0edad4a5581078b5f874d1005d49555528b67e884ce1",
+          "bytes": 41193,
+          "required": 8,
+          "delivered": 6,
+          "missing": [
+            [
+              "bulk size-hint conversion"
+            ],
+            [
+              "count update flags and score replies"
+            ]
+          ],
+          "semantic": "completed"
+        }
+      },
+      {
+        "arm": "fields",
+        "repetition": 2,
+        "topic": 1,
+        "promptSha256": "2f208ff982d629dce1e8a1eb8aca9e4c63642170a83b44362921c11098fb3cc2",
+        "sourceRoot": "b385736de053be89ddb3b4eed97e040bf65c839f2c9d37d8cf9dabef31320c15",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "first": {
+          "ms": 1842,
+          "sha256": "f1797f04fa2e1a1b209a3b0efd5f06a0704d897c3c726eca68cc98f56748cf27",
+          "bytes": 46733,
+          "required": 8,
+          "delivered": 4,
+          "missing": [
+            [
+              "non-integer packed-list capacity test"
+            ],
+            [
+              "hash-table branch for an oversized non-integer insertion"
+            ],
+            [
+              "set encoding defaults"
+            ],
+            [
+              "SADD dispatch and reply count"
+            ]
+          ]
+        },
+        "continuation": {
+          "ms": 720,
+          "sha256": "44703a954933cb7c9ee4eb3918db63e90af5abcce95e7f54425b8598102b4697",
+          "bytes": 50639,
+          "required": 8,
+          "delivered": 4,
+          "missing": [
+            [
+              "non-integer packed-list capacity test"
+            ],
+            [
+              "hash-table branch for an oversized non-integer insertion"
+            ],
+            [
+              "set encoding defaults"
+            ],
+            [
+              "SADD dispatch and reply count"
+            ]
+          ],
+          "semantic": "completed"
+        }
+      },
+      {
+        "arm": "fields",
+        "repetition": 2,
+        "topic": 2,
+        "promptSha256": "af97497fe568030302cf60fc0a27380af064857d7349a06cac87c7bf3da66827",
+        "sourceRoot": "b385736de053be89ddb3b4eed97e040bf65c839f2c9d37d8cf9dabef31320c15",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "first": {
+          "ms": 1828,
+          "sha256": "007232d67dcaf57ee2005be69bd28f8f18411a9a2fc3d50ee8de3aa113b9d7d0",
+          "bytes": 46470,
+          "required": 8,
+          "delivered": 7,
+          "missing": [
+            [
+              "positive byte growth crosses the sparse limit"
+            ]
+          ]
+        },
+        "continuation": {
+          "ms": 716,
+          "sha256": "9ff82c553bf1b2ff9d773e1e2c08cbeae4891c20fe59746cd784a49361367e4f",
+          "bytes": 50949,
+          "required": 8,
+          "delivered": 7,
+          "missing": [
+            [
+              "positive byte growth crosses the sparse limit"
+            ]
+          ],
+          "semantic": "completed"
+        }
+      },
+      {
+        "arm": "fields",
+        "repetition": 2,
+        "topic": 3,
+        "promptSha256": "84a60bc3778e57b04342e484c5ae76c392b71e8f6a22d7704e4d49ceb908e6ce",
+        "sourceRoot": "b385736de053be89ddb3b4eed97e040bf65c839f2c9d37d8cf9dabef31320c15",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "first": {
+          "ms": 1783,
+          "sha256": "2989634ceb20bd31bcf65d81d1445a0b270f346c35da17bf8dce3d0a3316cce3",
+          "bytes": 39357,
+          "required": 8,
+          "delivered": 6,
+          "missing": [
+            [
+              "bulk size-hint conversion"
+            ],
+            [
+              "count update flags and score replies"
+            ]
+          ]
+        },
+        "continuation": {
+          "ms": 672,
+          "sha256": "5d905cadc335d841917d0edad4a5581078b5f874d1005d49555528b67e884ce1",
+          "bytes": 41193,
+          "required": 8,
+          "delivered": 6,
+          "missing": [
+            [
+              "bulk size-hint conversion"
+            ],
+            [
+              "count update flags and score replies"
+            ]
+          ],
+          "semantic": "completed"
+        }
+      },
+      {
+        "arm": "fields-fit",
+        "repetition": 1,
+        "topic": 1,
+        "promptSha256": "2f208ff982d629dce1e8a1eb8aca9e4c63642170a83b44362921c11098fb3cc2",
+        "sourceRoot": "b385736de053be89ddb3b4eed97e040bf65c839f2c9d37d8cf9dabef31320c15",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "first": {
+          "ms": 1837,
+          "sha256": "f1797f04fa2e1a1b209a3b0efd5f06a0704d897c3c726eca68cc98f56748cf27",
+          "bytes": 46733,
+          "required": 8,
+          "delivered": 4,
+          "missing": [
+            [
+              "non-integer packed-list capacity test"
+            ],
+            [
+              "hash-table branch for an oversized non-integer insertion"
+            ],
+            [
+              "set encoding defaults"
+            ],
+            [
+              "SADD dispatch and reply count"
+            ]
+          ]
+        },
+        "continuation": {
+          "ms": 731,
+          "sha256": "f505dd76d307881c98950ebf81589aea2bea7eff5be5655dd1ced567252e2ee9",
+          "bytes": 47446,
+          "required": 8,
+          "delivered": 4,
+          "missing": [
+            [
+              "non-integer packed-list capacity test"
+            ],
+            [
+              "hash-table branch for an oversized non-integer insertion"
+            ],
+            [
+              "set encoding defaults"
+            ],
+            [
+              "SADD dispatch and reply count"
+            ]
+          ],
+          "semantic": "completed"
+        }
+      },
+      {
+        "arm": "fields-fit",
+        "repetition": 1,
+        "topic": 2,
+        "promptSha256": "af97497fe568030302cf60fc0a27380af064857d7349a06cac87c7bf3da66827",
+        "sourceRoot": "b385736de053be89ddb3b4eed97e040bf65c839f2c9d37d8cf9dabef31320c15",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "first": {
+          "ms": 1856,
+          "sha256": "007232d67dcaf57ee2005be69bd28f8f18411a9a2fc3d50ee8de3aa113b9d7d0",
+          "bytes": 46470,
+          "required": 8,
+          "delivered": 7,
+          "missing": [
+            [
+              "positive byte growth crosses the sparse limit"
+            ]
+          ]
+        },
+        "continuation": {
+          "ms": 724,
+          "sha256": "7c99db2a032bed4291a4ca5034f04a4151aa42fd88e113282a4dac871377c408",
+          "bytes": 47025,
+          "required": 8,
+          "delivered": 7,
+          "missing": [
+            [
+              "positive byte growth crosses the sparse limit"
+            ]
+          ],
+          "semantic": "completed"
+        }
+      },
+      {
+        "arm": "fields-fit",
+        "repetition": 1,
+        "topic": 3,
+        "promptSha256": "84a60bc3778e57b04342e484c5ae76c392b71e8f6a22d7704e4d49ceb908e6ce",
+        "sourceRoot": "b385736de053be89ddb3b4eed97e040bf65c839f2c9d37d8cf9dabef31320c15",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "first": {
+          "ms": 1791,
+          "sha256": "781f32d4bf6064d04687406c1e2d314e92ec63e90355ed738c9537a8f2daa7ff",
+          "bytes": 36676,
+          "required": 8,
+          "delivered": 6,
+          "missing": [
+            [
+              "bulk size-hint conversion"
+            ],
+            [
+              "count update flags and score replies"
+            ]
+          ]
+        },
+        "continuation": {
+          "ms": 674,
+          "sha256": "130b202053ccf9449725c7c29c2f0f34f469fd0ccb2a1a39a0b4fb58d16478bc",
+          "bytes": 37699,
+          "required": 8,
+          "delivered": 6,
+          "missing": [
+            [
+              "bulk size-hint conversion"
+            ],
+            [
+              "count update flags and score replies"
+            ]
+          ],
+          "semantic": "completed"
+        }
+      },
+      {
+        "arm": "fields-fit",
+        "repetition": 2,
+        "topic": 1,
+        "promptSha256": "2f208ff982d629dce1e8a1eb8aca9e4c63642170a83b44362921c11098fb3cc2",
+        "sourceRoot": "b385736de053be89ddb3b4eed97e040bf65c839f2c9d37d8cf9dabef31320c15",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "first": {
+          "ms": 1879,
+          "sha256": "f1797f04fa2e1a1b209a3b0efd5f06a0704d897c3c726eca68cc98f56748cf27",
+          "bytes": 46733,
+          "required": 8,
+          "delivered": 4,
+          "missing": [
+            [
+              "non-integer packed-list capacity test"
+            ],
+            [
+              "hash-table branch for an oversized non-integer insertion"
+            ],
+            [
+              "set encoding defaults"
+            ],
+            [
+              "SADD dispatch and reply count"
+            ]
+          ]
+        },
+        "continuation": {
+          "ms": 726,
+          "sha256": "f505dd76d307881c98950ebf81589aea2bea7eff5be5655dd1ced567252e2ee9",
+          "bytes": 47446,
+          "required": 8,
+          "delivered": 4,
+          "missing": [
+            [
+              "non-integer packed-list capacity test"
+            ],
+            [
+              "hash-table branch for an oversized non-integer insertion"
+            ],
+            [
+              "set encoding defaults"
+            ],
+            [
+              "SADD dispatch and reply count"
+            ]
+          ],
+          "semantic": "completed"
+        }
+      },
+      {
+        "arm": "fields-fit",
+        "repetition": 2,
+        "topic": 2,
+        "promptSha256": "af97497fe568030302cf60fc0a27380af064857d7349a06cac87c7bf3da66827",
+        "sourceRoot": "b385736de053be89ddb3b4eed97e040bf65c839f2c9d37d8cf9dabef31320c15",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "first": {
+          "ms": 1838,
+          "sha256": "007232d67dcaf57ee2005be69bd28f8f18411a9a2fc3d50ee8de3aa113b9d7d0",
+          "bytes": 46470,
+          "required": 8,
+          "delivered": 7,
+          "missing": [
+            [
+              "positive byte growth crosses the sparse limit"
+            ]
+          ]
+        },
+        "continuation": {
+          "ms": 729,
+          "sha256": "7c99db2a032bed4291a4ca5034f04a4151aa42fd88e113282a4dac871377c408",
+          "bytes": 47025,
+          "required": 8,
+          "delivered": 7,
+          "missing": [
+            [
+              "positive byte growth crosses the sparse limit"
+            ]
+          ],
+          "semantic": "completed"
+        }
+      },
+      {
+        "arm": "fields-fit",
+        "repetition": 2,
+        "topic": 3,
+        "promptSha256": "84a60bc3778e57b04342e484c5ae76c392b71e8f6a22d7704e4d49ceb908e6ce",
+        "sourceRoot": "b385736de053be89ddb3b4eed97e040bf65c839f2c9d37d8cf9dabef31320c15",
+        "semantic": "completed",
+        "withinDeadline": true,
+        "first": {
+          "ms": 1798,
+          "sha256": "781f32d4bf6064d04687406c1e2d314e92ec63e90355ed738c9537a8f2daa7ff",
+          "bytes": 36676,
+          "required": 8,
+          "delivered": 6,
+          "missing": [
+            [
+              "bulk size-hint conversion"
+            ],
+            [
+              "count update flags and score replies"
+            ]
+          ]
+        },
+        "continuation": {
+          "ms": 680,
+          "sha256": "130b202053ccf9449725c7c29c2f0f34f469fd0ccb2a1a39a0b4fb58d16478bc",
+          "bytes": 37699,
+          "required": 8,
+          "delivered": 6,
+          "missing": [
+            [
+              "bulk size-hint conversion"
+            ],
+            [
+              "count update flags and score replies"
+            ]
+          ],
+          "semantic": "completed"
+        }
+      }
+    ],
+    "totals": [
+      {
+        "arm": "fields",
+        "repetition": 1,
+        "firstDelivered": 17,
+        "continuedDelivered": 17,
+        "maxFirstMs": 1847,
+        "maxContinuedMs": 724
+      },
+      {
+        "arm": "fields",
+        "repetition": 2,
+        "firstDelivered": 17,
+        "continuedDelivered": 17,
+        "maxFirstMs": 1842,
+        "maxContinuedMs": 720
+      },
+      {
+        "arm": "fields-fit",
+        "repetition": 1,
+        "firstDelivered": 17,
+        "continuedDelivered": 17,
+        "maxFirstMs": 1856,
+        "maxContinuedMs": 731
+      },
+      {
+        "arm": "fields-fit",
+        "repetition": 2,
+        "firstDelivered": 17,
+        "continuedDelivered": 17,
+        "maxFirstMs": 1879,
+        "maxContinuedMs": 729
+      }
+    ]
+  },
+  "wideFirstDiagnostic": {
+    "topK": 28,
+    "interleaved": false,
+    "fields": [
+      {
+        "bodySha256": "d0202b0a26bf2b5cd7bfb90da01d70bfb4966392386f4fb0d2174100269d333a",
+        "client": 0,
+        "coverage": {
+          "delivered": 8,
+          "eligible": 8,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "stdout": true,
+        "topic": 1,
+        "warmRequests": 0
+      },
+      {
+        "bodySha256": "c297c93538856f4a8872355f38c108cf46d699a245eeb9cee32d9193f315a435",
+        "client": 1,
+        "coverage": {
+          "delivered": 7,
+          "eligible": 8,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "sparse-byte default"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "stdout": true,
+        "topic": 2,
+        "warmRequests": 0
+      },
+      {
+        "bodySha256": "579f7396ee5ef7e4e525678e2166fcbde4406ec787fa24eeab9e1149b1fd331c",
+        "client": 2,
+        "coverage": {
+          "delivered": 8,
+          "eligible": 8,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "stdout": true,
+        "topic": 3,
+        "warmRequests": 0
+      }
+    ],
+    "fieldsFit": [
+      {
+        "bodySha256": "d0202b0a26bf2b5cd7bfb90da01d70bfb4966392386f4fb0d2174100269d333a",
+        "client": 0,
+        "coverage": {
+          "delivered": 8,
+          "eligible": 8,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "stdout": true,
+        "topic": 1,
+        "warmRequests": 0
+      },
+      {
+        "bodySha256": "19e6321f50a2e7963f0069b032026a3fe3eb744330cf7ccf790baf40c4a2c880",
+        "client": 1,
+        "coverage": {
+          "delivered": 8,
+          "eligible": 8,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "stdout": true,
+        "topic": 2,
+        "warmRequests": 0
+      },
+      {
+        "bodySha256": "579f7396ee5ef7e4e525678e2166fcbde4406ec787fa24eeab9e1149b1fd331c",
+        "client": 2,
+        "coverage": {
+          "delivered": 8,
+          "eligible": 8,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "stdout": true,
+        "topic": 3,
+        "warmRequests": 0
+      }
+    ],
+    "fieldReceipts": [
+      {
+        "arm": "fields",
+        "session": "llvm-client-0",
+        "included": true,
+        "probes": 512,
+        "fieldPaths": [
+          "server.zset_max_listpack_entries",
+          "server.zset_max_listpack_value",
+          "server.hll_sparse_max_bytes",
+          "server.set_max_intset_entries",
+          "server.set_max_listpack_entries",
+          "server.set_max_listpack_value"
+        ]
+      },
+      {
+        "arm": "fields",
+        "session": "llvm-client-1",
+        "included": false,
+        "probes": 512,
+        "fieldPaths": [
+          "server.zset_max_listpack_entries",
+          "server.zset_max_listpack_value",
+          "server.hll_sparse_max_bytes",
+          "server.set_max_intset_entries",
+          "server.set_max_listpack_entries",
+          "server.set_max_listpack_value"
+        ]
+      },
+      {
+        "arm": "fields",
+        "session": "llvm-client-2",
+        "included": true,
+        "probes": 512,
+        "fieldPaths": [
+          "server.zset_max_listpack_entries",
+          "server.zset_max_listpack_value",
+          "server.hll_sparse_max_bytes",
+          "server.set_max_intset_entries",
+          "server.set_max_listpack_entries",
+          "server.set_max_listpack_value"
+        ]
+      },
+      {
+        "arm": "fields-fit",
+        "session": "llvm-client-0",
+        "included": true,
+        "probes": 512,
+        "fieldPaths": [
+          "server.set_max_intset_entries",
+          "server.set_max_listpack_entries",
+          "server.hll_sparse_max_bytes",
+          "server.zset_max_listpack_entries",
+          "server.zset_max_listpack_value",
+          "server.set_max_listpack_value"
+        ]
+      },
+      {
+        "arm": "fields-fit",
+        "session": "llvm-client-1",
+        "included": true,
+        "probes": 512,
+        "fieldPaths": [
+          "server.hll_sparse_max_bytes",
+          "server.set_max_intset_entries",
+          "server.set_max_listpack_entries",
+          "server.set_max_listpack_value",
+          "server.zset_max_listpack_entries",
+          "server.zset_max_listpack_value"
+        ]
+      },
+      {
+        "arm": "fields-fit",
+        "session": "llvm-client-2",
+        "included": true,
+        "probes": 512,
+        "fieldPaths": [
+          "server.zset_max_listpack_entries",
+          "server.zset_max_listpack_value",
+          "server.set_max_intset_entries",
+          "server.set_max_listpack_entries",
+          "server.hll_sparse_max_bytes",
+          "server.set_max_listpack_value"
+        ]
+      }
+    ]
+  },
+  "resourceLimits": {
+    "memoryKiB": 4358524,
+    "minFreeDiskKiB": 2097152,
+    "buildPeakKiB": 3462336,
+    "maximumObservedTrialPeakKiB": 1595040
+  },
+  "scope": "Redis is a development corpus. The experiment measures actual initial and automatic-compaction delivery on frozen inputs. It does not measure a model-generated second round, total tokens, answer quality, unseen observation formats or sustained shared-service load."
+}
