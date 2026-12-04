@@ -52,6 +52,19 @@ theorem unnamed_path_not_a_witness (value : String) (slash : value.contains '/' 
     termKind? value = none := by
   simp [termKind?, slash, unnamed]
 
+/-- A location can be immediately followed by its original text within one
+lexical token. Keep the historic whole token and add its literal coordinates. -/
+def attachedLocation? (value : String) : Option (String × String) := Id.run do
+  let head :: tail := value.splitOn ":" | return none
+  let mut stop := head.length
+  let count := tail.length
+  for (field,index) in tail.zipIdx do
+    if index+1 < count && field.toNat?.any (0 < ·) then
+      let path := (value.take stop).toString
+      if termKind? path == some .path then return some (path,path ++ ":" ++ field)
+    stop := stop + 1 + field.length
+  return none
+
 /-- Preserve every source position. Repeating a token on another output row
 is another possible witness, not a duplicate of the first row. -/
 def termOccurrences (text : String) : Array Term := Id.run do
@@ -71,6 +84,10 @@ def termOccurrences (text : String) : Array Term := Id.run do
           let path := ":".intercalate (value.splitOn ":" |>.dropLast)
           if termKind? path == some .path then
             result := result.push ⟨.path, path, first, first + path.length⟩
+        if (kind == .path || kind == .pathLine) && value.contains ':' then
+          if let some (path,location) := attachedLocation? value then
+            result := result.push ⟨.pathLine,location,first,first+location.length⟩
+            result := result.push ⟨.path,path,first,first+path.length⟩
       token := #[]
     position := position + 1
   return result
