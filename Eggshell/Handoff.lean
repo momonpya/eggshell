@@ -1704,6 +1704,28 @@ theorem SourceSupport.path (support : SourceSupport roots all unions) :
 theorem source_support_has_original_path (support : SourceSupport roots all unions) :
     SourcePath roots all unions support.owner.work := support.path
 
+/-- Advisory transport can narrow a proven neighborhood. It cannot add a
+route or discard an owner protected by a checked source reference. -/
+def retainSourceSupport (support : List (SourceSupport roots all unions))
+    (qualified witnessed : Std.HashSet Value) :
+    List (SourceSupport roots all unions) :=
+  support.filter fun row => qualified.contains row.owner.relation || witnessed.contains row.owner.relation
+
+theorem retained_source_support_has_path (support : List (SourceSupport roots all unions))
+    (qualified witnessed : Std.HashSet Value) (row : SourceSupport roots all unions)
+    (_present : row ∈ retainSourceSupport support qualified witnessed) :
+    SourcePath roots all unions row.owner.work :=
+  row.path
+
+theorem retain_source_support_protected (support : List (SourceSupport roots all unions))
+    (qualified witnessed : Std.HashSet Value) (row : SourceSupport roots all unions)
+    (present : row ∈ support) (keep : witnessed.contains row.owner.relation = true) :
+    row ∈ retainSourceSupport support qualified witnessed := by
+  simp [retainSourceSupport, present, keep]
+
+def qualifiedSupportEnabled : IO Bool := do
+  return (← IO.getEnv "EGGSHELL_STUDY_QUALIFIED_SUPPORT") == some "1"
+
 /-- Entry bodies participate in source-only scoring alongside the connected
 neighborhood. They are already hydrated and admitted; this adds neither a
 graph edge nor another database read or completion authority. -/
@@ -2274,10 +2296,15 @@ def focusDocument (snapshot : Persistence.Store.Snapshot)
 
 /-- Rank the complete admitted source neighborhood. All requests are pinned
 durable windows, so the numerical provider can only use prepared vectors. -/
+structure IndexedSourceFocus where
+  ranking : List Nat
+  windows : List (Nat × List Nat)
+  thresholdRelated : Option (List Nat)
+
 def focusIndexedEvidence (command : List String) (question : String)
     (requests : List Persistence.Store.SearchDocument) (receipt : Option String := none)
     (supervisor : Option FocusSupervisor := none) :
-    IO (Option (List Nat × List (Nat × List Nat))) := do
+    IO (Option IndexedSourceFocus) := do
   unless requests.all (·.cache.isSome) do
     throw (IO.userError "source focus requires durable windows")
   let repair : SemanticMatcher.WindowReader := fun _ _ =>
@@ -2298,8 +2325,10 @@ def focusIndexedEvidence (command : List String) (question : String)
         finally guard.endSearch
     | _, _ => rank none
   let some observed := result | return none
-  pure (some (observed.ranking.map (·.document.owner),
-    observed.ranking.map fun row => (row.document.owner, row.indices)))
+  pure (some {
+    ranking := observed.ranking.map (·.document.owner)
+    windows := observed.ranking.map fun row => (row.document.owner, row.indices)
+    thresholdRelated := observed.thresholdRelated.map (List.map (·.document.owner)) })
 
 theorem evidence_search_windows_keep_coordinates (owner : OutcomeEdge) :
     (evidenceSearchWindows owner).length =
@@ -8379,7 +8408,7 @@ structure IndexedContext where
   /-- Observe all graph-admitted numerical source windows before the body
   hydration cap. A complete checked order is not a claim of irrelevance. -/
   focusSupport : Option (List Value → List String → String →
-    IO (Option (List Nat × List (Nat × List Nat)))) := none
+    IO (Option IndexedSourceFocus)) := none
   focusTerms : String → Array Nat → Bool → IO (Std.HashMap Nat RetrievalResearch.Index.FocusTerms) :=
     fun _ _ _ => pure {}
 
@@ -10232,6 +10261,33 @@ citation before spending the packet allowance on graph neighbors. -/
     Receipt.observe source.receipt "direct-work-evidence" (Json.mkObj [("error",toJson error.toString)])
     pure none
 
+@[noinline] def qualifiedDeliverySupport (receipt : Option String)
+    (support : List (SourceSupport roots all unions)) (admitted : List Nat)
+    (rankedOwners : Std.HashMap Nat Value) (entries : List OutcomeEdge)
+    (references : List (Value × List Nat)) (ranges : List (Value × List (Nat × Nat × Nat)))
+    (outputs : List (Value × List Synapses.Transport.OutputRange))
+    (namedFiles : Std.HashSet Synapses.File)
+    (canonicalRows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow))
+    (refinementOffers : Std.HashMap String (Array Research.ObservedReadRefinement.Offer)) :
+    IO (List (SourceSupport roots all unions)) := do
+  let qualified := Std.HashSet.ofList (admitted.filterMap (rankedOwners[·]?))
+  let wanted := fun {α} (rows : List (Value × List α)) =>
+    rows.filterMap fun (owner,positions) => if positions.isEmpty then none else some owner
+  let namedOrRefined := support.filterMap fun item => do
+    let relation := item.owner.relation
+    let key := relationKey relation
+    let named := (canonicalRows[key]?.getD #[]).any fun row => namedFiles.contains row.key.file
+    guard (named || !(refinementOffers[key]?.getD #[]).isEmpty)
+    return relation
+  let witnessed := Std.HashSet.ofList
+    (entries.map (·.relation) ++ wanted references ++ wanted ranges ++ wanted outputs ++ namedOrRefined)
+  let kept := retainSourceSupport support qualified witnessed
+  Receipt.observe receipt "qualified-support" (Json.mkObj [
+    ("admittedNeighborhood",toJson support.length),("aboveThreshold",toJson qualified.size),
+    ("protected",toJson witnessed.size),("kept",toJson kept.length)])
+  return kept
+
+set_option maxHeartbeats 400000 in
 /-- Multi-pass discovery over a pinned indexed source. Newly exposed Work
 gets its own complete postings; neither unselected bodies nor an archive-sized
 Corpus is reconstructed. Counts and document frequencies remain global. -/
@@ -10481,7 +10537,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
           -- Source working memory is independent of the final wire limit.
           -- The renderer still pays each transmitted slice in both units.
           (16 * 1024 * 1024)
-          (indexedFocus.map Prod.fst |>.getD semanticOwners.durableRanking)
+          (indexedFocus.map (·.ranking) |>.getD semanticOwners.durableRanking)
           (reached.map fun row => (row.work, sourceFamilyPriority evidenceRoots sourceAll row.work)) do
         let some row := reached.find? (fun row => row.work == owner.work) |
           throw (IO.userError "surrounding Outcome has no source-graph path")
@@ -10525,9 +10581,9 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       | some relation => rows.insert relation terms
       | none => rows) ({} : Std.HashMap Value RetrievalResearch.Index.FocusTerms))
   else pure {}
-  let observeFocus := fun prepared => indexedFocus.bind fun (ranking, windows) =>
-    refocusObservedNeighborhood focusQuestion focusDomain (ranking.filterMap (rankedOwners[·]?))
-      (windows.filterMap fun (id, positions) => (rankedOwners[id]?).map (·, positions)) prepared
+  let observeFocus := fun prepared => indexedFocus.bind fun focus =>
+    refocusObservedNeighborhood focusQuestion focusDomain (focus.ranking.filterMap (rankedOwners[·]?))
+      (focus.windows.filterMap fun (id, positions) => (rankedOwners[id]?).map (·, positions)) prepared
   let observedNeighborhood := observeFocus preparedTerms
   let observedNeighborhood ← if verifyFocus then do
     let reference := observeFocus {}
@@ -10561,9 +10617,9 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   -- the packet must not restore every ranked source body from the database.
   trace "source focus"
   if focusedRows.isEmpty then
-   if let some (ranking, windows) := indexedFocus then
-     focusedRanking := ranking.filterMap (rankedOwners[·]?)
-     focusedWindows := windows.filterMap fun (id, positions) =>
+   if let some focus := indexedFocus then
+     focusedRanking := focus.ranking.filterMap (rankedOwners[·]?)
+     focusedWindows := focus.windows.filterMap fun (id, positions) =>
        do
          let relation ← rankedOwners[id]?
          let owner ← (entries ++ support.map (·.owner)).find? (·.relation == relation)
@@ -10718,11 +10774,17 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   -- The focused provider is an independent observation. Include its exact
   -- durable owner/order/window reply before asking the memo to reuse a packet.
   -- An unchanged first nomination alone cannot certify an unchanged focus.
+  let qualifySupport ← qualifiedSupportEnabled
   if synaptic.complete && hasPositions && !refinementStudy then
     let mut observed := semanticOwners
-    if let some (_, rows) := indexedFocus then
+    if let some focus := indexedFocus then
       observed := {observed with
-        focused := rows.length :: rows.flatMap fun (id, windows) => [id, windows.length] ++ windows}
+        focused := focus.windows.length :: focus.windows.flatMap fun (id, windows) => [id, windows.length] ++ windows}
+    if qualifySupport then
+      let qualified := match indexedFocus.bind (·.thresholdRelated) with
+        | none => [0]
+        | some owners => 1 :: owners.length :: owners
+      observed := {observed with focused := observed.focused ++ qualified}
     observed := {observed with focused := observed.focused ++ [focusedRows.length]}
     for (relation, windows) in focusedRows do
       match ← source.liveOwner relation with
@@ -10754,8 +10816,8 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let renderEvidence := prioritizedEvidence originalEvidence focusedWindows
   if (← IO.getEnv "EGGSHELL_WINDOW_EVIDENCE_AUDIT") == some "1" then
     let slots := fun (rows : List (Value × List Nat)) => rows.map fun (relation,indices) => (relationKey relation,indices)
-    let numericalFocus := indexedFocus.map fun (focus : List Nat × List (Nat × List Nat)) =>
-      focus.2.filterMap fun row => (rankedOwners[row.1]?).map (fun relation => (relationKey relation,row.2))
+    let numericalFocus := indexedFocus.map fun focus =>
+      focus.windows.filterMap fun row => (rankedOwners[row.1]?).map (fun relation => (relationKey relation,row.2))
     Receipt.observe source.receipt "window-evidence" (Json.mkObj [
       ("publications",toJson (source.synaptic.map fun db => db.source.head.root.map (·.checksum))),
       ("initial",toJson (slots originalEvidence)),("numericalFocus",toJson numericalFocus),
@@ -10862,6 +10924,16 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let sharedRefill := recommendation && !enforce && evidence.isNone &&
     sharedRefillEnabled (← IO.getEnv "EGGSHELL_STUDY_SHARED_REFILL")
   let recordOffers ← SharedRangeAdapter.recordOffersEnabled
+  let outputRanges := synaptic.outputRanges
+  let deliverySupport ←
+    match indexedFocus.bind (·.thresholdRelated) with
+    | some admitted =>
+      if recommendation && !enforce && evidence.isNone && synaptic.complete &&
+          selected.all (·.applicability != .completed) && qualifySupport then
+        qualifiedDeliverySupport source.receipt focusDomain admitted rankedOwners entries
+          referencedEvidence graphRanges outputRanges requested.get canonicalRows refinementOffers
+      else pure focusDomain
+    | none => pure focusDomain
   let renderWith := fun controlOnly chars byteBudget =>
     renderAutomatic staged chars current delivered enforce stagedVisible discovery
     ⟨extraction, rfl⟩
@@ -10872,7 +10944,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (sourceAll := sourceAll) (sourceUnions := persistent) (entryWorks := entryWorks)
     -- Every nomination is an original source root, even when the Match
     -- renderer cannot represent it. Its zero-hop route creates no control.
-    (support := focusDomain)
+    (support := deliverySupport)
     (byteBudget := byteBudget)
     (evidenceRanking := (focusedRanking ++ evidenceRanking).eraseDups)
     (requestQuestion := meaningQuery) (nativeObserved := evidence.isSome)
@@ -10883,7 +10955,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (referenceRanges := referenceRanges)
     (synapticRanges := graphRanges)
     (entryScopes := entryScopes)
-    (outputRanges := synaptic.outputRanges)
+    (outputRanges := outputRanges)
     (observedContrast := contrast)
     (synapticBundles := synapticBundles)
     (canonicalRows := canonicalRows)
@@ -11824,6 +11896,7 @@ def automaticHandoff (selection : Config.Selection) (current : String)
       let rankedOriginals ← RankedOriginalOrder.selected
       let sharedRefill := sharedRefillEnabled (← IO.getEnv "EGGSHELL_STUDY_SHARED_REFILL")
       let recordOffers ← SharedRangeAdapter.recordOffersEnabled
+      let qualifiedSupport ← qualifiedSupportEnabled
       let focusLexical ← IO.getEnv "EGGSHELL_STUDY_FOCUS_LEXICAL"
       pure (some (demandRequest engine selection current deliveredGraphs enforce evidenceText
         staged stagedVisible enableLocalUnion sourceContext.isSome meaningQuery ++
@@ -11832,6 +11905,7 @@ def automaticHandoff (selection : Config.Selection) (current : String)
         ((rankedOriginals.map fun order => "\nranked-originals=" ++ order.key).getD "") ++
         (if sharedRefill then "\nshared-refill=1" else "") ++
         (if recordOffers then "\nrecord-offers=1" else "") ++
+        (if qualifiedSupport then "\nqualified-support=1" else "") ++
         (focusLexical.map (fun mode => "\nfocus-lexical=" ++ mode)).getD ""))
     catch _ => pure none
     else pure none

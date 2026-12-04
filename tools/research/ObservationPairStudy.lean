@@ -198,8 +198,13 @@ private def receipt (run : Run) (session stdout : String) : IO FilePath := do
   let #[path] := found | throw (IO.userError "expected one native prompt receipt")
   return path
 
-private def readPair (run : Run) (stage : String) (head : Json) (q : Question) : IO Json := do
-  let session := stage ++ "-" ++ q.id
+private def readPair (run : Run) (stage : String) (head : Json) (q : Question)
+    (repetition : Nat) (candidate : Bool) : IO Json := do
+  let arm := if candidate then "candidate" else "control"
+  let session := s!"{stage}-{arm}-{repetition}-{q.id}"
+  let process := {run.process with env := run.process.env ++ #[
+    ("EGGSHELL_STUDY_QUALIFIED_SUPPORT",some (if candidate then "1" else "0"))]}
+  let run := {run with process}
   discard <| run.hook session "SessionStart"
   let state ← json (run.root/"private"/"sessions"/session/"state.json")
   require (field state "profile" == toJson "reader") "consultation did not open the read-only profile"
@@ -207,6 +212,10 @@ private def readPair (run : Run) (stage : String) (head : Json) (q : Question) :
   let reply ← IO.ofExcept (Json.parse stdout)
   let body := (field (field reply "hookSpecificOutput") "additionalContext").getStr?.toOption.getD ""
   let entry ← receipt run session stdout
+  let evidence := entry/"qualified-support.json"
+  let qualified ← evidence.pathExists
+  require (qualified == candidate) "native support receipt did not match its experimental arm"
+  let review ← if qualified then field (← json evidence) "data" |> pure else pure Json.null
   let publication := field (field head "root") "checksum"
   let windows := field (← json (entry/"window-evidence.json")) "data"
   require (field windows "publications" == Json.arr #[publication]) "prompt read a different committed snapshot"
@@ -217,6 +226,7 @@ private def readPair (run : Run) (stage : String) (head : Json) (q : Question) :
   discard <| run.hook session "SessionEnd"
   return Json.mkObj [
     ("question",toJson q.id),("stage",toJson stage),("elapsedMs",toJson elapsed),
+    ("arm",toJson arm),("repetition",toJson repetition),("support",review),
     ("bodyBytes",toJson body.utf8ByteSize),("semantic",field trace "semantic"),
     ("warmRequests",field trace "warmRequests"),("snapshotRoot",publication),
     ("synapticComplete",field synaptic "complete"),("synapticBundles",toJson bundles.size),
@@ -224,6 +234,17 @@ private def readPair (run : Run) (stage : String) (head : Json) (q : Question) :
     ("otherConditionDelivered",toJson (hasEvidence body q.alternative)),
     ("unrelatedDelivered",toJson (distractors.countP (hasEvidence body))),
     ("completeWithinDeadline",toJson (elapsed < 30000 && field trace "semantic" == toJson "completed"))]
+
+private def compare (run : Run) (stage : String) (head : Json) : IO (Array Json) := do
+  let mut results := #[]
+  for repetition in [1,2] do
+    for (q,index) in questions.zipIdx do
+      let first := (repetition+index)%2 == 0
+      for candidate in [first,!first] do
+        results := results.push (← readPair run stage head q repetition candidate)
+      -- This fixture opens fresh chats serially. Drain only its isolated managers.
+      discard <| run.checked #["codex-daemon","shutdown"]
+  return results
 
 def run (exe installation output : String) : IO Unit := do
   let root := FilePath.mk output
@@ -254,12 +275,12 @@ def run (exe installation output : String) : IO Unit := do
     originalPublication io
     let before ← committed io baseOriginals
     let readyBefore ← io.ready before
-    let initial ← questions.mapM (readPair reader "base" before)
+    let initial ← compare reader "base" before
     require ((← json (db/"head")) == before) "initial consultation changed its source snapshot"
     addUnrelated io
     let after ← committed io (baseOriginals ++ distractors.map (·.original) ++ ["The stockroom quantities were inspected."])
     let readyAfter ← io.ready after
-    let grown ← questions.mapM (readPair reader "grown" after)
+    let grown ← compare reader "grown" after
     require (after != before && (← json (db/"head")) == after) "grown source changed during consultation"
     write (root/"results.json") (Json.mkObj [
       ("baseHead",before),("grownHead",after),("baseReady",readyBefore),("grownReady",readyAfter),

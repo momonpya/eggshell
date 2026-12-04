@@ -572,7 +572,7 @@ theorem oversized_corpus_not_retained (texts : List String) (corpus : SearchRank
   simp only [retainCorpus, dif_neg outside]
 
 def selection (options : Options) (candidates : Array Json) (lexical anchors : List Nat)
-    (scored : List (Float × Nat)) : IO Json := do
+    (scored : List (Float × Nat)) : IO (List Nat × List Nat) := do
   let ordered := scored.mergeSort SearchRank.scoreOrder
   let semantic := (ordered.filter (·.1 ≥ options.threshold)).map (·.2)
   let hybrid := (SearchRank.fused [lexical, semantic]).take options.topK
@@ -583,7 +583,7 @@ def selection (options : Options) (candidates : Array Json) (lexical anchors : L
     ("lexical_rank", toJson lexical), ("anchor_rank", toJson anchors),
     ("semantic_rank", toJson (ordered.map (·.2))), ("semantic_threshold_rank", toJson semantic),
     ("hybrid_rank", toJson hybrid), ("selected", toJson selected)])
-  pure (Json.mkObj [("related", toJson selected)])
+  pure (selected,semantic)
 
 structure WindowBatch (source : List String) where
   front : List String
@@ -773,15 +773,16 @@ def handleIndexedUsing (options : Options) (child : Option Encoder) (query : Str
       let some score := result.best | throw (IO.userError "indexed candidate has no numerical score")
       scored := (score, index) :: scored
       evidence := (index, result.positions.map Prod.snd) :: evidence
-  let selected ← selection options candidates lexical anchors scored.reverse
-  let related ← IO.ofExcept (selected.getObjValAs? (List Nat) "related")
+  let (related,semantic) ← selection options candidates lexical anchors scored.reverse
   -- All cached similarities were already computed. Keep their complete order
   -- for graph-neighbor budgeting; this does not change relatedness admission.
   let ranked := presentationRanking options.mode candidates.size
     ((scored.reverse.mergeSort SearchRank.scoreOrder).map (·.2)) lexical
   let windows := indexedEvidenceWindows evidence ranked
   trace options (Json.mkObj [("evidence_windows", toJson windows)])
-  pure (Json.mkObj [("related", toJson related), ("ranked", toJson ranked), ("evidence", toJson windows)])
+  let thresholdRelated := if child.isSome && lexicalOnly.isEmpty then toJson semantic else Json.null
+  pure (Json.mkObj [("related", toJson related), ("ranked", toJson ranked),
+    ("evidence", toJson windows), ("thresholdRelated", thresholdRelated)])
 
 def handleIndexed (options : Options) (child : Option Encoder) (query : String)
     (request : Json) (repair : RepairWindows := unavailableRepair)
@@ -849,8 +850,7 @@ def handle (options : Options) (child : Option Encoder)
     let scores ← IO.ofExcept (response.getObjValAs? (Array Json) "scores")
     if scores.size != candidates.size then throw (IO.userError "similarity count mismatch")
     scored ← IO.ofExcept (scores.toList.zipIdx.mapM fun (value, index) => do pure (← number value, index))
-  let selected ← selection options candidates lexical anchors scored
-  let related ← IO.ofExcept (selected.getObjValAs? (List Nat) "related")
+  let (related,_) ← selection options candidates lexical anchors scored
   let ranked := presentationRanking options.mode candidates.size
     ((scored.mergeSort SearchRank.scoreOrder).map (·.2)) lexical
   pure (some (Json.mkObj [("related", toJson related), ("ranked", toJson ranked)]))

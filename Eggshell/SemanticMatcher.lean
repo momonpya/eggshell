@@ -68,6 +68,7 @@ structure IndexedResponse where
   related : List Nat
   ranked : List Nat
   evidence : List WindowChoice := []
+  thresholdRelated : Option (List Nat) := none
   deriving FromJson
 
 /-- A parent synthesis changes priority, never the eligibility of its evidence. -/
@@ -404,6 +405,7 @@ structure IndexedSearch (documents : List Persistence.Store.SearchDocument) wher
   related : List (IndexedNomination documents)
   ranking : List (IndexedNomination documents)
   order : IndexedOrder documents
+  thresholdRelated : Option (List (IndexedNomination documents)) := none
 
 def indexedNominations (documents : List Persistence.Store.SearchDocument)
     (response : IndexedResponse) : Except String (List (IndexedNomination documents)) :=
@@ -512,7 +514,7 @@ def nominateIndexed (command : List String) (queryText : String)
   if documents.isEmpty then
     let some order := IndexedOrder.check? documents [] |
       throw (IO.userError "empty semantic corpus has a nonempty directory")
-    return some ⟨[], [], order⟩
+    return some ⟨[], [], order, some []⟩
   let reader := windowRepairReader
     (allowDurableRepair || documents.any (·.cache.isNone)) readWindow
   try
@@ -530,7 +532,11 @@ def nominateIndexed (command : List String) (queryText : String)
         throw (IO.userError "semantic evidence order is not the complete requesting corpus")
       let related ← IO.ofExcept (indexedNominations documents response)
       let ranking ← IO.ofExcept (indexedNominations documents {response with related := order.indices})
-      pure (some ⟨related, ranking, order⟩)
+      let qualified ← response.thresholdRelated.mapM fun indices => do
+        unless indices.eraseDups == indices && indices.all (· < documents.length) do
+          throw (IO.userError "threshold evidence has foreign or duplicate owners")
+        IO.ofExcept (indexedNominations documents {response with related := indices})
+      pure (some ⟨related, ranking, order, qualified⟩)
     if let some reply := localReply then return ← checked (← reply (request ()))
     withProvider command fun running => withResponseDeadline do
       running.child.stdin.putStrLn (request ()).compress
