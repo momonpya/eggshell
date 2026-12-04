@@ -96,7 +96,23 @@ def membership (w : PageMap.Writer) (bucket : String) (add : Bool) : IO Unit := 
   else if n == 1 then w.put tag none
   else putNat w tag (n-1)
 
-def eraseOwner (w : PageMap.Writer) (id : Nat) : IO Unit := do
+abbrev DefinitionBatch := IO.Ref (Std.HashMap File (Array ObservedDefinitions.Definition))
+
+/-- Fold the same edits in the same order, but append definition chunks only
+for the final rows of a batch. Rewriting the packed list for each owner
+leaves the intermediate chunks in the append-only extent. -/
+def editDefinitions (w : PageMap.Writer) (batch : DefinitionBatch) (file : File)
+    (edit : Array ObservedDefinitions.Definition → Array ObservedDefinitions.Definition) : IO Unit := do
+  let current ← match (← batch.get)[file]? with
+    | some rows => pure rows
+    | none => getRows w (Index.contentKey file)
+  batch.modify (·.insert file (edit current))
+
+def publishDefinitions (w : PageMap.Writer) (batch : DefinitionBatch) : IO Unit := do
+  for (file,rows) in ← batch.get do
+    storeRows w (Index.contentKey file) rows
+
+def eraseOwnerInBatch (w : PageMap.Writer) (batch : DefinitionBatch) (id : Nat) : IO Unit := do
   for previous in ← getRows (α := OwnerKeys) w "owner" id do
     w.put (key (ObservedLineIndex.ownerKey previous.owner) 0) none
     w.put (key (ObservedCallers.anchorKey previous.owner) 0) none
@@ -108,15 +124,18 @@ def eraseOwner (w : PageMap.Writer) (id : Nat) : IO Unit := do
       w.put (key (bucket ++ ":" ++ previous.owner) 0) none
       membership w bucket false
     for file in previous.files do
-      let tag := Index.contentKey file
-      let defs ← getRows (α := ObservedDefinitions.Definition) w tag
-      storeRows w tag (defs.filter (·.owner != previous.owner))
+      editDefinitions w batch file (·.filter (·.owner != previous.owner))
     w.put (key "owner" id) none
+
+def eraseOwner (w : PageMap.Writer) (id : Nat) : IO Unit := do
+  let batch ← IO.mkRef {}
+  eraseOwnerInBatch w batch id
+  publishDefinitions w batch
 
 def groups [BEq κ] [Hashable κ] (rows : Array α) (f : α → κ) : Std.HashMap κ (Array α) :=
   rows.foldl (fun m r => m.insert (f r) ((m.getD (f r) #[]).push r)) {}
 
-def putOwner (w : PageMap.Writer) (id : Nat) (doc : Extraction.Document)
+def putOwner (w : PageMap.Writer) (batch : DefinitionBatch) (id : Nat) (doc : Extraction.Document)
     (runs : Array (Array ObservedFileRuns.Row)) : IO Unit := do
   let owner := doc.owner
   unless doc.native && !doc.occurrences.isEmpty && doc.occurrences.all Occurrence.valid do
@@ -145,9 +164,7 @@ def putOwner (w : PageMap.Writer) (id : Nat) (doc : Extraction.Document)
     buckets := buckets.push bucket
   let definitions := ObservedDefinitions.definitions runs
   for (file,rows) in groups definitions (·.file) do
-    let tag := Index.contentKey file
-    let old ← getRows w tag
-    storeRows w tag ((old ++ rows).qsort ObservedDefinitions.prefer)
+    editDefinitions w batch file (fun old => (old ++ rows).qsort ObservedDefinitions.prefer)
     files := files.push file
   for (bucket,rows) in groups (ObservedReferences.prepare id runs definitions) (ObservedReferences.bucket ·.name) do
     storeRows w (bucket ++ ":" ++ owner) rows
@@ -240,12 +257,13 @@ def refresh (source : PageMap.Snapshot) (storage : Sidecar.Storage) (workspace :
     let requested := scheduled.toArray.qsortOrd
     let mut missing := pending.filter (!scheduled.contains ·)
     for batch in [:((requested.size+15)/16)] do
+      let definitions ← IO.mkRef {}
       let reader ← NodeReader.new source
       let mut docs := #[]
       for id in requested.extract (16*batch) (16*batch+16) do
         if (← source.get (key "candidate" id)).isSome then
           docs := docs.push (id, ← Build.document reader id)
-        else eraseOwner w id
+        else eraseOwnerInBatch w definitions id
       let (rows,skipped) ← ObservedFileRuns.collect source.head.identity (docs.map Prod.snd) none workspace
       let byOwner := groups rows fun r => (r[0]?.map (·.owner)).getD ""
       for (id,doc) in docs do
@@ -255,8 +273,9 @@ def refresh (source : PageMap.Snapshot) (storage : Sidecar.Storage) (workspace :
             if previouslyPending.contains id then missing := missing.push id
             continue
           missing := missing.push id
-        eraseOwner w id
-        if let some own := byOwner[doc.owner]? then putOwner w id doc own
+        eraseOwnerInBatch w definitions id
+        if let some own := byOwner[doc.owner]? then putOwner w definitions id doc own
+      publishDefinitions w definitions
     storeRows w "pending" missing
     let epoch := if delta.isSome then (old.map (·.epoch)).getD 0 else index.head.revision+1
     let missingSet := Std.HashSet.ofArray missing

@@ -1,0 +1,38 @@
+{
+  "adopted": false,
+  "answerModelCalls": 0,
+  "change": "Apply per-file definition edits in owner order, then persist each updated file once per 16-owner batch.",
+  "nativeRegression": {
+    "repeatedReads": 17,
+    "pinnedViewUnchangedAfterRetraction": true,
+    "exactPayloadBytesAcrossWriters": true,
+    "perOwnerAppendBytes": 168039,
+    "batchedAppendBytes": 74671,
+    "sampledPeakKiB": 47888
+  },
+  "fixedLLVM": {
+    "sourceCommit": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+    "sourceRevision": 145,
+    "sourceRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+    "control": {
+      "indexBytes": 8040844,
+      "indexRows": 18349,
+      "definitionFiles": 15,
+      "definitionDigest": "359a17e42ed05d5fc3b7c924c7725c3a33c37cea473d62210ddbdfa05893b43c",
+      "ownersExamined": 143,
+      "pendingOwners": 0
+    },
+    "candidate": {
+      "indexBytes": 7868932,
+      "indexRows": 18349,
+      "definitionFiles": 15,
+      "definitionDigest": "359a17e42ed05d5fc3b7c924c7725c3a33c37cea473d62210ddbdfa05893b43c",
+      "ownersExamined": 143,
+      "pendingOwners": 0
+    },
+    "savedBytes": 171912,
+    "canonicalSourceBlockBytes": 18531801,
+    "canonicalSourceRows": 9047
+  },
+  "scope": "Cold native construction of the observed-operation index and a separate canonical source footprint. The previous whole-warm stop and team target require further verification."
+}

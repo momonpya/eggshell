@@ -35,6 +35,42 @@ private def checkObservedDefinitionEntry (file : File) : IO Unit := do
   let split := run.modify 1 (fun row => {row with owner := "other"})
   require ((ObservedDefinitions.definitions #[split]).isEmpty) "joined the declarations of two different reads"
 
+private def checkDefinitionWrites (directory : System.FilePath) (file other : File) : IO Unit := do
+  let original ← PageMap.create (directory / "each.egg") "definitions written per owner"
+  let batched ← PageMap.create (directory / "batch.egg") "definitions written per batch"
+  let read := fun (snapshot : PageMap.Snapshot) target =>
+    readChunks snapshot snapshot.get (Index.contentKey target) 0
+  let write := fun (snapshot : PageMap.Snapshot) (staged remove : Bool) => do
+    let (_,_,bytes) ← PageMap.withWriter snapshot fun writer => do
+      let batch ← IO.mkRef {}
+      for owner in List.range 16 do
+        let name := s!"owner-{owner}"
+        let subject := ObservationContext.originalSubject name s!"original read {owner}"
+        let target := if owner < 12 then file else other
+        let additions : Array ObservedDefinitions.Definition := (Array.range 12).map fun i =>
+          ⟨target,3*i+1,3*i+3,s!"function_{i}",name,Range.original subject (80*i) (80*i+39),none⟩
+        let edit := fun (rows : Array ObservedDefinitions.Definition) =>
+          if remove then rows.filter (·.owner != name)
+          else (rows ++ additions).qsort ObservedDefinitions.prefer
+        if staged then
+          ObservedOperationCache.editDefinitions writer batch target edit
+        else
+          let tag := Index.contentKey target
+          ObservedOperationCache.storeRows writer tag (edit (← ObservedOperationCache.getRows writer tag))
+      if staged then ObservedOperationCache.publishDefinitions writer batch
+    return (← PageMap.pin snapshot.directory,bytes)
+  let (each,eachBytes) ← write original false false
+  let (once,onceBytes) ← write batched true false
+  require ((← read each file) == (← read once file) && (← read each other) == (← read once other))
+    "batching changed exact prepared definitions or crossed file fingerprints"
+  require (onceBytes < eachBytes) "batching did not reduce physical index appends"
+  let old ← read once file
+  let (next,_) ← write once true true
+  require ((← next.get (key (Index.contentKey file) 0)).isNone &&
+    (← next.get (key (Index.contentKey other) 0)).isNone && (← read once file) == old)
+    "retractions hid another file or changed a pinned definition reader"
+  IO.println s!"Definition append bytes for repeated reads: per owner {eachBytes}, per batch {onceBytes}."
+
 private def checkTerminators (file other : File) : IO Unit := do
   let rows (last : File) (opening closing : String) : Array StoredRow :=
     #[⟨⟨file,10⟩,"prior",#[]⟩, ⟨⟨file,11⟩,opening,#[]⟩,
@@ -156,7 +192,7 @@ private def publishOriginals (source : PageMap.Snapshot) (added : List Value)
     return ids
   return (← PageMap.pin source.directory,ids)
 
-private def mixedRead (file tag : String) : List Value × String × File := Id.run do
+private def mixedRead (file tag : String) (occurrence := tag) : List Value × String × File := Id.run do
   let lines := [s!"void {tag}() " ++ "{", s!"  use_{tag}();", "}", ""]
   let text := "\n".intercalate lines
   let fingerprint := ObservedSourceImage.fingerprint text.toUTF8
@@ -167,9 +203,9 @@ private def mixedRead (file tag : String) : List Value × String × File := Id.r
     s!"  {i+1}\t{line}")) ++ "\n"
   let output := Value.text content
   let event := Value.applyList .occurrence [Ref.semantic output,Ref.semantic work,
-    Ref.exact (.text "session"),Ref.exact (.text "turn"),Ref.exact (.text tag)]
+    Ref.exact (.text "session"),Ref.exact (.text "turn"),Ref.exact (.text occurrence)]
   let outcome := OutcomeEdge.make work output [event] (by simp) (by simp [maxOutcomeObservations])
-  let evidence := SourceEvidence.receipt (.text "session") (.text "turn") (.text tag) outcome.relation {
+  let evidence := SourceEvidence.receipt (.text "session") (.text "turn") (.text occurrence) outcome.relation {
     workspace := "/fixture", complete := true, files := [⟨file,some ⟨text.utf8ByteSize,fingerprint⟩⟩] }
   return ([outcome.relation,evidence],text,dependency)
 
@@ -227,6 +263,30 @@ private def operationRows (directory : System.FilePath) : IO Unit := do
     actual.registry.store == expected.store && actual.metadata.witnesses == 3 &&
     (← pin.atom? ⟨aFile,1⟩).isNone && (← pin.atom? ⟨bFile,1⟩).isSome &&
     (← retained.atom? ⟨aFile,1⟩).isSome) "revocation changed a retained reader or the wrong file"
+
+private def repeatedDefinitionObservations (directory : System.FilePath) : IO Unit := do
+  IO.FS.createDirAll directory
+  let source ← PageMap.create (directory / "project.egg") (Eggshell.Persistence.valueToJson (.text "repeated-definitions")).compress
+  let (a,text,file) := mixedRead "same.cpp" "entry_point"
+  let repeats := (List.range 16).flatMap fun i =>
+    (mixedRead "same.cpp" "entry_point" s!"repeated-entry-{i}").1
+  IO.FS.writeFile (directory / "same.cpp") text
+  let (before,ids) ← publishOriginals source (a ++ repeats)
+  discard <| ObservedOperationCache.refresh before .database directory
+  let some old ← ObservedOperationCache.shared? before | throw (IO.userError "first definition publication missing")
+  let read := fun (view : ObservedOperationCache.Ready) => do
+    let bytes ← readChunks view.index view.index.get (Index.contentKey file) 0
+    ObservedOperationCache.decode (α := Array ObservedDefinitions.Definition) bytes
+  let published ← read old
+  require (published.size == 17 && published.all (fun d => d.file == file && d.name == "entry_point") &&
+    (Std.HashSet.ofArray (published.map (·.owner))).size == 17)
+    "warm lost a definition across two batches of original observations of the same file"
+  let (after,_) ← publishOriginals before [] (ids.take a.length)
+  discard <| ObservedOperationCache.refresh after .database directory
+  let some next ← ObservedOperationCache.shared? after | throw (IO.userError "second definition publication missing")
+  let remaining ← read next
+  require (remaining.size == 16 && remaining.all (fun d => published.contains d) && (← read old) == published)
+    "one owner's retraction affected the other owner or a pinned publication"
 
 private def checkPublication (source : PageMap.Snapshot) (mode : String)
     (files rows : Nat := 0) : IO Cache.Pinned := do
@@ -374,4 +434,6 @@ def main (args : List String) : IO Unit := do
   pagedRows (directory / "rows") a b
   cacheDelta (directory / "cache-delta.egg")
   operationRows (directory / "operation-rows")
+  repeatedDefinitionObservations (directory / "repeated-definitions")
+  checkDefinitionWrites (directory / "definition-writes") a b
   IO.println "Source block publication, exact range lookup, delta and pinned reader checks passed."
