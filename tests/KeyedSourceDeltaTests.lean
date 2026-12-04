@@ -24,6 +24,21 @@ private def publish (source : Snapshot) (name : String) (removed : List Nat := [
 
 private def vector : String := "000000000000f03f0000000000000000"
 
+private theorem demandSharesPrefix (total count lanes : Nat) :
+    ((List.range lanes).map (PartitionBuild.share total count)).sum =
+      lanes * (total / count) + min lanes (total % count) := by
+  induction lanes with
+  | zero => simp
+  | succ lanes previous =>
+    rw [List.range_succ, List.map_append, List.sum_append, previous, List.map_singleton, List.sum_singleton]
+    simp only [PartitionBuild.share, Nat.succ_mul]
+    split <;> omega
+
+/-- Splitting a request into more search lanes does not enlarge its key or row budget. -/
+theorem demandShares (total count : Nat) (positive : 0 < count) :
+    ((List.range count).map (PartitionBuild.share total count)).sum = total := by
+  rw [demandSharesPrefix, Nat.min_eq_right (Nat.le_of_lt (Nat.mod_lt total positive)), Nat.div_add_mod]
+
 private def checkDemandRanking : IO Unit := do
   let split := KeyedSearchProvider.additionalQuestions
   check (split "Why failed? What moved?" == ["Why failed?","What moved?"] &&
@@ -31,6 +46,20 @@ private def checkDemandRanking : IO Unit := do
     split "What does `test ? x` return?" == [] &&
     split "What changed in https://example.invalid/?view=diff?" == [] &&
     split "What changed? Include dates." == []) "question boundary or original clause text changed"
+  let spans := KeyedSearchProvider.additionalDemandSpans
+  check (spans "Trace the restart. Check the journal." == ["Trace the restart.","Check the journal."] &&
+    spans "Trace the restart\nCheck the journal" == ["Trace the restart","Check the journal"] &&
+    spans "再起動の手順を追う。ジャーナルも確認する。" == ["再起動の手順を追う。","ジャーナルも確認する。"] &&
+    spans "Read the literal `f(a. b)`. Check the restart." ==
+      ["Read the literal `f(a. b)`.","Check the restart."] &&
+    spans "Read the literal ``a ` b. c``. Check the restart." ==
+      ["Read the literal ``a ` b. c``.","Check the restart."] &&
+    spans "Open https://example.invalid/log and check v1.2.3" == [])
+    "demand spans depend on question marks or split a literal"
+  let prose := "Identify why the service could not start on the latest release and determine which configuration option controls the timeout reported during restart"
+  let [leading, trailing] := spans prose | throw (IO.userError "running prose did not get two bounded spans")
+  check (prose.startsWith leading && prose.endsWith trailing &&
+    prose.length < leading.length + trailing.length) "prose spans lost original bytes or overlap"
   let one : KeyedProtocol.Choice := ⟨0,2,3,4,[⟨0,"original"⟩],[]⟩
   let second := {one with windows := [⟨1,"later"⟩]}
   let foreign := {one with source := 1}

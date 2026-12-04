@@ -352,6 +352,59 @@ def additionalQuestions (query : String) : List String := Id.run do
   if 2 ≤ questions.length && current.trimAscii.isEmpty then return hashDistinct questions.reverse
   return []
 
+/-- Positions between prose atoms. Whitespace is a possible cut; sentence
+and line boundaries are preferred. Preserve each span's original spelling,
+including literal code and URLs. -/
+def demandCuts (chars : List Char) : List (Nat × Bool) := Id.run do
+  let mut cuts := []
+  let mut codeDelimiter := 0
+  let mut ticks := 0
+  let mut escaped := false
+  let mut previous := ' '
+  for ((char, next), i) in (chars.zip (chars.drop 1 ++ ['\n'])).zipIdx do
+    if escaped then
+      escaped := false
+    else if codeDelimiter == 0 && char == '\\' then
+      escaped := true
+    else if char == '`' then
+      ticks := ticks+1
+      if next != '`' then
+        if codeDelimiter == 0 then codeDelimiter := ticks
+        else if codeDelimiter == ticks then codeDelimiter := 0
+        ticks := 0
+    else if codeDelimiter == 0 then
+      let sentence := (".?!".contains char && next.isWhitespace) || "。？！؟".contains char
+      let line := char == '\n' && !previous.isWhitespace
+      if sentence || line then
+        cuts := (i+1,true) :: cuts
+      else if char.isWhitespace && !previous.isWhitespace then
+        cuts := (i,false) :: cuts
+    previous := char
+  return cuts.reverse
+
+/-- The whole input is always searched separately. Additional spans give a
+second entrance to a different part of a request, even for unpunctuated
+prose. An internal cut in running prose keeps overlap on both sides. -/
+def additionalDemandSpans (query : String) : List String := Id.run do
+  let chars := query.trimAscii.toString.toList
+  let size := chars.length
+  let cuts := (demandCuts chars).filter fun (pos,_) => 8 ≤ pos && pos+8 ≤ size
+  let span := fun start stop => String.ofList ((chars.drop start).take (stop-start)) |>.trimAscii.toString
+  let prose := (cuts.foldl (fun boundaries (pos, preferred) =>
+    if !preferred || boundaries.head?.any (fun prior => pos-prior ≤ 1) then boundaries
+    else pos :: boundaries) []).reverse
+  if let [first] := prose then
+    return hashDistinct [span 0 first,span first size]
+  if let [first, second] := prose then
+    return hashDistinct [span 0 first,span first second,span second size]
+  if size < 96 then return []
+  let distance := fun pos target => (pos-target)+(target-pos)
+  let nearest := fun target =>
+    (cuts.minOn? fun (pos,preferred) => 2*distance pos target + if preferred then 0 else 1).map Prod.fst
+  let some start := nearest (size*2/5) | return []
+  let some stop := nearest (size*3/5) | return []
+  return hashDistinct [span 0 stop,span start size]
+
 def admitted (response : KeyedProtocol.Response) : List KeyedProtocol.Choice :=
   let ranked := response.ranked.toArray
   response.related.filterMap (ranked[·]?)
@@ -416,8 +469,11 @@ def handle (options : SearchProvider.Options) (child : Option Encoder) (request 
     throw (IO.userError "excess keyed request allowance")
   let sources ← request.sources.mapM KeyedProtocol.Scope.pin
   let mode ← IO.getEnv "EGGSHELL_STUDY_MULTI_DEMAND"
-  let parts := if child.isSome && mode.any (["1","bounded","scoped"].contains ·) then
-    additionalQuestions request.query else []
+  let parts := if child.isNone then [] else
+    match mode with
+    | some "spans" => additionalDemandSpans request.query
+    | some "1" | some "bounded" | some "scoped" => additionalQuestions request.query
+    | _ => []
   let questions := request.query :: parts
   let demands := if min request.keys request.rows < questions.length * sources.size then [request.query]
     else questions
@@ -441,7 +497,7 @@ def handle (options : SearchProvider.Options) (child : Option Encoder) (request 
       Receipt.observe request.receipt "keyed-demand-coverage" (Json.mkObj [
         ("lanes",toJson (responses.map (·.coverage))),("keyBudget",toJson request.keys),
         ("rowBudget",toJson request.rows)])
-      IO.ofExcept (mergeRankings responses (mode != some "1") (mode == some "scoped"))
+      IO.ofExcept (mergeRankings responses (mode != some "1") (mode.any (["scoped","spans"].contains ·)))
   let _ ← IO.ofExcept (KeyedProtocol.check sources output)
   Receipt.observe request.receipt "keyed-coverage" (toJson output.coverage)
   return toJson output

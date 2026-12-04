@@ -1,0 +1,857 @@
+{
+  "candidate": "spans",
+  "adopted": false,
+  "comparison": "Same source publication, original requirements, runtime and hook harness within each pair. Only the demand entrance changes within a pair.",
+  "settings": {
+    "parent": "scoped",
+    "candidate": "spans",
+    "refillInBoth": true,
+    "answerModelCalls": 0
+  },
+  "checks": {
+    "leanKeyRowBudgetConservation": true,
+    "keyedSourceDeltaTests": true
+  },
+  "xv6": {
+    "corpus": "xv6-aarch64, frozen source version 9ec33c510d1d14d5423ed711a1a7e1b744b94bfa",
+    "original": [
+      {
+        "mode": "scoped",
+        "clients": 3,
+        "waveMs": 1474,
+        "sourceRoot": "acc091b2eb5284215ead69ae55bb6f8c7fcc9c161b17d7e637574ccf1408d69e",
+        "primedModel": true,
+        "runtimeSha256": "be17959806b8210bee132e62a90c4bbe13e2fc5bc64c42e880058590ef8e92d1",
+        "delivered": 24,
+        "eligible": 24,
+        "semanticCompleted": 3,
+        "cases": [
+          {
+            "topic": 1,
+            "promptSha256": "5ec95e8584090cf08b3970d59c2ad030093c568bc4d788916032174276a0129e",
+            "bodySha256": "a63ecc0518956c7f950ff98cc0ae997dfc8c130c0724223c7d9d8456c71323bd",
+            "elapsedMs": 1462,
+            "bytes": 54518,
+            "coverage": {
+              "delivered": 8,
+              "eligible": 8,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            }
+          },
+          {
+            "topic": 2,
+            "promptSha256": "ecebb263e350d20f67f839a845222f18e8f999ff410cab8d4fc9eb90af7fd39e",
+            "bodySha256": "e7ac9fbe8d4e01bc0eafd4bea08310d7b5ea2770ee96c0733515fabd498726dd",
+            "elapsedMs": 1443,
+            "bytes": 53669,
+            "coverage": {
+              "delivered": 8,
+              "eligible": 8,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            }
+          },
+          {
+            "topic": 3,
+            "promptSha256": "083db3959658ba831e3e543dec31552784746a9ac6a9d3d561ba7e8d0c6e5b71",
+            "bodySha256": "219d390dd91434dfa743207a13c840fc681856fe7ce3b07bfd7fab0025f52ea3",
+            "elapsedMs": 1474,
+            "bytes": 55813,
+            "coverage": {
+              "delivered": 8,
+              "eligible": 8,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            }
+          }
+        ]
+      },
+      {
+        "mode": "spans",
+        "clients": 3,
+        "waveMs": 1457,
+        "sourceRoot": "acc091b2eb5284215ead69ae55bb6f8c7fcc9c161b17d7e637574ccf1408d69e",
+        "primedModel": true,
+        "runtimeSha256": "be17959806b8210bee132e62a90c4bbe13e2fc5bc64c42e880058590ef8e92d1",
+        "delivered": 24,
+        "eligible": 24,
+        "semanticCompleted": 3,
+        "cases": [
+          {
+            "topic": 1,
+            "promptSha256": "5ec95e8584090cf08b3970d59c2ad030093c568bc4d788916032174276a0129e",
+            "bodySha256": "a63ecc0518956c7f950ff98cc0ae997dfc8c130c0724223c7d9d8456c71323bd",
+            "elapsedMs": 1382,
+            "bytes": 54518,
+            "coverage": {
+              "delivered": 8,
+              "eligible": 8,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            }
+          },
+          {
+            "topic": 2,
+            "promptSha256": "ecebb263e350d20f67f839a845222f18e8f999ff410cab8d4fc9eb90af7fd39e",
+            "bodySha256": "e7ac9fbe8d4e01bc0eafd4bea08310d7b5ea2770ee96c0733515fabd498726dd",
+            "elapsedMs": 1422,
+            "bytes": 53669,
+            "coverage": {
+              "delivered": 8,
+              "eligible": 8,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            }
+          },
+          {
+            "topic": 3,
+            "promptSha256": "083db3959658ba831e3e543dec31552784746a9ac6a9d3d561ba7e8d0c6e5b71",
+            "bodySha256": "219d390dd91434dfa743207a13c840fc681856fe7ce3b07bfd7fab0025f52ea3",
+            "elapsedMs": 1457,
+            "bytes": 55813,
+            "coverage": {
+              "delivered": 8,
+              "eligible": 8,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            }
+          }
+        ]
+      }
+    ],
+    "periods": [
+      {
+        "mode": "scoped",
+        "clients": 3,
+        "waveMs": 1210,
+        "sourceRoot": "acc091b2eb5284215ead69ae55bb6f8c7fcc9c161b17d7e637574ccf1408d69e",
+        "primedModel": true,
+        "runtimeSha256": "be17959806b8210bee132e62a90c4bbe13e2fc5bc64c42e880058590ef8e92d1",
+        "delivered": 23,
+        "eligible": 24,
+        "semanticCompleted": 3,
+        "cases": [
+          {
+            "topic": 1,
+            "promptSha256": "56a2265c35d4419c5c6c9b759eb5e659ba8f75a09636ec5f0fb7a989af0866bf",
+            "bodySha256": "7a4dadc4297830d5d65f741503ea72565344299b506333af0cdcfa0eb2762a60",
+            "elapsedMs": 1119,
+            "bytes": 46635,
+            "coverage": {
+              "delivered": 8,
+              "eligible": 8,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            }
+          },
+          {
+            "topic": 2,
+            "promptSha256": "e99bbd1a2668dbd11200bd259beeaae1be7bad30d479924443bab4e1ada6a8ef",
+            "bodySha256": "8a3d180d3d87f6cca8634e785b7b6e6b73797a68f4bd39154af7fb151e61b0d1",
+            "elapsedMs": 952,
+            "bytes": 36783,
+            "coverage": {
+              "delivered": 8,
+              "eligible": 8,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            }
+          },
+          {
+            "topic": 3,
+            "promptSha256": "e6b032039dd26a654c06a16bc5f687313cd5ec6102833eeba0a2fa859000b0bf",
+            "bodySha256": "6c12622b704aa3020bf9c15d063f925423ce15588c8d6a7ef627b2fc4699bf6e",
+            "elapsedMs": 1210,
+            "bytes": 54664,
+            "coverage": {
+              "delivered": 7,
+              "eligible": 8,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "inode write chunk budget and transaction boundaries"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            }
+          }
+        ]
+      },
+      {
+        "mode": "spans",
+        "clients": 3,
+        "waveMs": 2110,
+        "sourceRoot": "acc091b2eb5284215ead69ae55bb6f8c7fcc9c161b17d7e637574ccf1408d69e",
+        "primedModel": true,
+        "runtimeSha256": "be17959806b8210bee132e62a90c4bbe13e2fc5bc64c42e880058590ef8e92d1",
+        "delivered": 24,
+        "eligible": 24,
+        "semanticCompleted": 3,
+        "cases": [
+          {
+            "topic": 1,
+            "promptSha256": "56a2265c35d4419c5c6c9b759eb5e659ba8f75a09636ec5f0fb7a989af0866bf",
+            "bodySha256": "2ed72db18839cf90dc596c61e8862d38b18d75d61779c1ce673eee72eb19e2ac",
+            "elapsedMs": 1836,
+            "bytes": 46789,
+            "coverage": {
+              "delivered": 8,
+              "eligible": 8,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            }
+          },
+          {
+            "topic": 2,
+            "promptSha256": "e99bbd1a2668dbd11200bd259beeaae1be7bad30d479924443bab4e1ada6a8ef",
+            "bodySha256": "31b27247c361259eba51543c101a6ab3d821260ca92b62371e9c7562cce9a96b",
+            "elapsedMs": 1921,
+            "bytes": 52877,
+            "coverage": {
+              "delivered": 8,
+              "eligible": 8,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            }
+          },
+          {
+            "topic": 3,
+            "promptSha256": "e6b032039dd26a654c06a16bc5f687313cd5ec6102833eeba0a2fa859000b0bf",
+            "bodySha256": "94ad47604421bc4b16fcd4114113f26f4989b12dde4782160d8acabc3246217d",
+            "elapsedMs": 2110,
+            "bytes": 56231,
+            "coverage": {
+              "delivered": 8,
+              "eligible": 8,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            }
+          }
+        ]
+      }
+    ],
+    "flat": [
+      {
+        "mode": "scoped",
+        "clients": 3,
+        "waveMs": 1136,
+        "sourceRoot": "acc091b2eb5284215ead69ae55bb6f8c7fcc9c161b17d7e637574ccf1408d69e",
+        "primedModel": true,
+        "runtimeSha256": "be17959806b8210bee132e62a90c4bbe13e2fc5bc64c42e880058590ef8e92d1",
+        "delivered": 23,
+        "eligible": 24,
+        "semanticCompleted": 3,
+        "cases": [
+          {
+            "topic": 1,
+            "promptSha256": "fd04cf0fe6ec2f008ec53f40fc794b038d4d3f9c79ffafe2c473dd12f53b410e",
+            "bodySha256": "ae982fa7551636ace8cdfa55aaaedb30092f8bce24eb9186a70046f21b1da465",
+            "elapsedMs": 1046,
+            "bytes": 46391,
+            "coverage": {
+              "delivered": 8,
+              "eligible": 8,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            }
+          },
+          {
+            "topic": 2,
+            "promptSha256": "1a9826f519ac14afb07afd9c000b0895a16400ca2345a73d6d694e77c7b3b698",
+            "bodySha256": "d4c4581324a637e7fb242370280d205391d59709185a6cd13cb2b29fc279f5fb",
+            "elapsedMs": 885,
+            "bytes": 37547,
+            "coverage": {
+              "delivered": 8,
+              "eligible": 8,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            }
+          },
+          {
+            "topic": 3,
+            "promptSha256": "4994b828a9be031dbcaff5577edc55e836713b58d1d0843b03533b30bb5d50be",
+            "bodySha256": "e59ea9888929299c816cebb46a3bd90ac022e06a0b68e3d27a8180bf19b1d7e9",
+            "elapsedMs": 1136,
+            "bytes": 54547,
+            "coverage": {
+              "delivered": 7,
+              "eligible": 8,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "inode write chunk budget and transaction boundaries"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            }
+          }
+        ]
+      },
+      {
+        "mode": "spans",
+        "clients": 3,
+        "waveMs": 1336,
+        "sourceRoot": "acc091b2eb5284215ead69ae55bb6f8c7fcc9c161b17d7e637574ccf1408d69e",
+        "primedModel": true,
+        "runtimeSha256": "be17959806b8210bee132e62a90c4bbe13e2fc5bc64c42e880058590ef8e92d1",
+        "delivered": 24,
+        "eligible": 24,
+        "semanticCompleted": 3,
+        "cases": [
+          {
+            "topic": 1,
+            "promptSha256": "fd04cf0fe6ec2f008ec53f40fc794b038d4d3f9c79ffafe2c473dd12f53b410e",
+            "bodySha256": "9868a9fcb42628b2cbc5df4ac86a3537a3af82c8b02945e47374ffc6a5eb7239",
+            "elapsedMs": 1202,
+            "bytes": 46545,
+            "coverage": {
+              "delivered": 8,
+              "eligible": 8,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            }
+          },
+          {
+            "topic": 2,
+            "promptSha256": "1a9826f519ac14afb07afd9c000b0895a16400ca2345a73d6d694e77c7b3b698",
+            "bodySha256": "31243c04854fddd037588eb1c39e457100f79d226d486e2b163db2035933e21a",
+            "elapsedMs": 1180,
+            "bytes": 46132,
+            "coverage": {
+              "delivered": 8,
+              "eligible": 8,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            }
+          },
+          {
+            "topic": 3,
+            "promptSha256": "4994b828a9be031dbcaff5577edc55e836713b58d1d0843b03533b30bb5d50be",
+            "bodySha256": "6a548aaa9e50e9537901640683317c69ffb5617bff566164fa38656f3801228c",
+            "elapsedMs": 1336,
+            "bytes": 59430,
+            "coverage": {
+              "delivered": 8,
+              "eligible": 8,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            }
+          }
+        ]
+      }
+    ],
+    "flatWave": {
+      "clients": 16,
+      "waveMs": 3964,
+      "primedModel": true,
+      "sourceRoot": "acc091b2eb5284215ead69ae55bb6f8c7fcc9c161b17d7e637574ccf1408d69e",
+      "runtimeSha256": "9eb4e7169d09109ec1b73f60ef085c47306e0653a1365012b4f934ae07d85040",
+      "delivered": 128,
+      "eligible": 128,
+      "semanticCompleted": 16,
+      "maxHookMs": 3963,
+      "peakRssKiB": 3850352,
+      "byTopic": [
+        {
+          "topic": 1,
+          "clients": 6,
+          "delivered": 48,
+          "eligible": 48
+        },
+        {
+          "topic": 2,
+          "clients": 5,
+          "delivered": 40,
+          "eligible": 40
+        },
+        {
+          "topic": 3,
+          "clients": 5,
+          "delivered": 40,
+          "eligible": 40
+        }
+      ]
+    },
+    "flatTurnPairs": [
+      {
+        "mode": "scoped",
+        "runtimeSha256": "9eb4e7169d09109ec1b73f60ef085c47306e0653a1365012b4f934ae07d85040",
+        "questionSha256s": [
+          "fd04cf0fe6ec2f008ec53f40fc794b038d4d3f9c79ffafe2c473dd12f53b410e",
+          "1a9826f519ac14afb07afd9c000b0895a16400ca2345a73d6d694e77c7b3b698",
+          "4994b828a9be031dbcaff5577edc55e836713b58d1d0843b03533b30bb5d50be"
+        ],
+        "sourceRoot": "acc091b2eb5284215ead69ae55bb6f8c7fcc9c161b17d7e637574ccf1408d69e",
+        "rounds": [
+          {
+            "round": 0,
+            "delivered": 23,
+            "visible": 23,
+            "eligible": 24,
+            "semanticCompleted": 3,
+            "maxHookMs": 1263,
+            "cases": [
+              {
+                "topic": 1,
+                "coverage": {
+                  "delivered": 8,
+                  "eligible": 8,
+                  "initiallyUnavailable": [],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bodySha256": "ae982fa7551636ace8cdfa55aaaedb30092f8bce24eb9186a70046f21b1da465",
+                "bodyBytes": 46391,
+                "elapsedMs": 1176
+              },
+              {
+                "topic": 2,
+                "coverage": {
+                  "delivered": 8,
+                  "eligible": 8,
+                  "initiallyUnavailable": [],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bodySha256": "d4c4581324a637e7fb242370280d205391d59709185a6cd13cb2b29fc279f5fb",
+                "bodyBytes": 37547,
+                "elapsedMs": 1054
+              },
+              {
+                "topic": 3,
+                "coverage": {
+                  "delivered": 7,
+                  "eligible": 8,
+                  "initiallyUnavailable": [],
+                  "missing": [
+                    [
+                      "inode write chunk budget and transaction boundaries"
+                    ]
+                  ],
+                  "targetMet": false,
+                  "targetPercent": 98
+                },
+                "bodySha256": "e59ea9888929299c816cebb46a3bd90ac022e06a0b68e3d27a8180bf19b1d7e9",
+                "bodyBytes": 54547,
+                "elapsedMs": 1263
+              }
+            ]
+          },
+          {
+            "round": 1,
+            "delivered": 23,
+            "visible": 23,
+            "eligible": 24,
+            "semanticCompleted": 3,
+            "maxHookMs": 1019,
+            "cases": [
+              {
+                "topic": 2,
+                "coverage": {
+                  "delivered": 8,
+                  "eligible": 8,
+                  "initiallyUnavailable": [],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bodySha256": "d4c4581324a637e7fb242370280d205391d59709185a6cd13cb2b29fc279f5fb",
+                "bodyBytes": 37547,
+                "elapsedMs": 791
+              },
+              {
+                "topic": 3,
+                "coverage": {
+                  "delivered": 7,
+                  "eligible": 8,
+                  "initiallyUnavailable": [],
+                  "missing": [
+                    [
+                      "inode write chunk budget and transaction boundaries"
+                    ]
+                  ],
+                  "targetMet": false,
+                  "targetPercent": 98
+                },
+                "bodySha256": "e59ea9888929299c816cebb46a3bd90ac022e06a0b68e3d27a8180bf19b1d7e9",
+                "bodyBytes": 54547,
+                "elapsedMs": 1019
+              },
+              {
+                "topic": 1,
+                "coverage": {
+                  "delivered": 8,
+                  "eligible": 8,
+                  "initiallyUnavailable": [],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bodySha256": "ae982fa7551636ace8cdfa55aaaedb30092f8bce24eb9186a70046f21b1da465",
+                "bodyBytes": 46391,
+                "elapsedMs": 931
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "mode": "spans",
+        "runtimeSha256": "9eb4e7169d09109ec1b73f60ef085c47306e0653a1365012b4f934ae07d85040",
+        "questionSha256s": [
+          "fd04cf0fe6ec2f008ec53f40fc794b038d4d3f9c79ffafe2c473dd12f53b410e",
+          "1a9826f519ac14afb07afd9c000b0895a16400ca2345a73d6d694e77c7b3b698",
+          "4994b828a9be031dbcaff5577edc55e836713b58d1d0843b03533b30bb5d50be"
+        ],
+        "sourceRoot": "acc091b2eb5284215ead69ae55bb6f8c7fcc9c161b17d7e637574ccf1408d69e",
+        "rounds": [
+          {
+            "round": 0,
+            "delivered": 24,
+            "visible": 24,
+            "eligible": 24,
+            "semanticCompleted": 3,
+            "maxHookMs": 1419,
+            "cases": [
+              {
+                "topic": 1,
+                "coverage": {
+                  "delivered": 8,
+                  "eligible": 8,
+                  "initiallyUnavailable": [],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bodySha256": "9868a9fcb42628b2cbc5df4ac86a3537a3af82c8b02945e47374ffc6a5eb7239",
+                "bodyBytes": 46545,
+                "elapsedMs": 1273
+              },
+              {
+                "topic": 2,
+                "coverage": {
+                  "delivered": 8,
+                  "eligible": 8,
+                  "initiallyUnavailable": [],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bodySha256": "31243c04854fddd037588eb1c39e457100f79d226d486e2b163db2035933e21a",
+                "bodyBytes": 46132,
+                "elapsedMs": 1247
+              },
+              {
+                "topic": 3,
+                "coverage": {
+                  "delivered": 8,
+                  "eligible": 8,
+                  "initiallyUnavailable": [],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bodySha256": "6a548aaa9e50e9537901640683317c69ffb5617bff566164fa38656f3801228c",
+                "bodyBytes": 59430,
+                "elapsedMs": 1419
+              }
+            ]
+          },
+          {
+            "round": 1,
+            "delivered": 24,
+            "visible": 24,
+            "eligible": 24,
+            "semanticCompleted": 3,
+            "maxHookMs": 1221,
+            "cases": [
+              {
+                "topic": 2,
+                "coverage": {
+                  "delivered": 8,
+                  "eligible": 8,
+                  "initiallyUnavailable": [],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bodySha256": "31243c04854fddd037588eb1c39e457100f79d226d486e2b163db2035933e21a",
+                "bodyBytes": 46132,
+                "elapsedMs": 1027
+              },
+              {
+                "topic": 3,
+                "coverage": {
+                  "delivered": 8,
+                  "eligible": 8,
+                  "initiallyUnavailable": [],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bodySha256": "6a548aaa9e50e9537901640683317c69ffb5617bff566164fa38656f3801228c",
+                "bodyBytes": 59430,
+                "elapsedMs": 1221
+              },
+              {
+                "topic": 1,
+                "coverage": {
+                  "delivered": 8,
+                  "eligible": 8,
+                  "initiallyUnavailable": [],
+                  "missing": [],
+                  "targetMet": true,
+                  "targetPercent": 98
+                },
+                "bodySha256": "9868a9fcb42628b2cbc5df4ac86a3537a3af82c8b02945e47374ffc6a5eb7239",
+                "bodyBytes": 46545,
+                "elapsedMs": 1094
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "zephyr": {
+    "corpus": "https://github.com/zephyrproject-rtos/zephyr/issues/116029",
+    "runtimeSha256": "be17959806b8210bee132e62a90c4bbe13e2fc5bc64c42e880058590ef8e92d1",
+    "sourceRoot": "80cb86f61b332297a996f4f645f60ca11cb61997ef87677864ededcfa34dfa62",
+    "promptDigests": {
+      "original": [
+        "d38f7b20fc65e45f8cd5d3bcb3ffc077a9f9cac2d69428e0e1733ac3a44726e1",
+        "504684cd7142ca64b8557cbe028c19a3d5d96b89b99f8eb7a3c5a12370ab81de",
+        "fa41702fed58c0d9e567fdde19e53f32d35785a78ab43bc2e136319c16e19cba"
+      ],
+      "flat": [
+        "1d93290511f98605814810e7f7355b86c1686a72d768339f7133d286739a0c2b",
+        "01775265ad94021aa65b858f57ef5e9ba8001e8a6601b30f7b6372885f64e769",
+        "d58259c5a8ef4e9a51246e060db22fabf1b622b4ee0f24479d89ce8bc6b5f464"
+      ]
+    },
+    "original": [
+      {
+        "mode": "scoped",
+        "cases": [
+          {
+            "bodySha256": "8b9dc2cb3e33d473dabb8091e98343df47c189d86f6cdad708b4301ec2042af9",
+            "bytes": 114484,
+            "delivered": [
+              "config-error",
+              "sdk",
+              "introduced-by"
+            ],
+            "elapsedMs": 1918,
+            "missing": [],
+            "semantic": "completed"
+          },
+          {
+            "bodySha256": "dbdb9a6eb31f28c0465823d7913a62811b76cde873e556da5ba10d9eff9a3a7c",
+            "bytes": 111923,
+            "delivered": [
+              "later-failure",
+              "files",
+              "twister-toolchains"
+            ],
+            "elapsedMs": 775,
+            "missing": [],
+            "semantic": "completed"
+          },
+          {
+            "bodySha256": "fd069b49b3e049c205f65a14876c25835090c490508253523d718417078138cb",
+            "bytes": 111414,
+            "delivered": [
+              "errors",
+              "platforms",
+              "limitation"
+            ],
+            "elapsedMs": 721,
+            "missing": [],
+            "semantic": "completed"
+          }
+        ],
+        "delivered": 9,
+        "eligible": 9
+      },
+      {
+        "mode": "spans",
+        "cases": [
+          {
+            "bodySha256": "18128f5151f8dd83d538063e61b06560b9c3133e87b613d556083bbae95bda55",
+            "bytes": 115057,
+            "delivered": [
+              "config-error",
+              "sdk",
+              "introduced-by"
+            ],
+            "elapsedMs": 1933,
+            "missing": [],
+            "semantic": "completed"
+          },
+          {
+            "bodySha256": "dbdb9a6eb31f28c0465823d7913a62811b76cde873e556da5ba10d9eff9a3a7c",
+            "bytes": 111923,
+            "delivered": [
+              "later-failure",
+              "files",
+              "twister-toolchains"
+            ],
+            "elapsedMs": 757,
+            "missing": [],
+            "semantic": "completed"
+          },
+          {
+            "bodySha256": "e3c6c85f2385a4e8cdaf2593764d49df300d7e5f7233787795413498a4895371",
+            "bytes": 111811,
+            "delivered": [
+              "errors",
+              "platforms",
+              "limitation"
+            ],
+            "elapsedMs": 815,
+            "missing": [],
+            "semantic": "completed"
+          }
+        ],
+        "delivered": 9,
+        "eligible": 9
+      }
+    ],
+    "flat": [
+      {
+        "mode": "scoped",
+        "cases": [
+          {
+            "bodySha256": "a14c393d2bc5e418836aa577f7c43c304524f0d477820021d5ddb48f6cb0b171",
+            "bytes": 113765,
+            "delivered": [
+              "config-error",
+              "sdk",
+              "introduced-by"
+            ],
+            "elapsedMs": 1846,
+            "missing": [],
+            "semantic": "completed"
+          },
+          {
+            "bodySha256": "7f27125872b25a8ac027b0d328016bc0d284bc78a9fdfbf85229072ec1465cc5",
+            "bytes": 111634,
+            "delivered": [],
+            "elapsedMs": 576,
+            "missing": [
+              "later-failure",
+              "files",
+              "twister-toolchains"
+            ],
+            "semantic": "completed"
+          },
+          {
+            "bodySha256": "6b96d193ab02bf6ccff45f09deae4bb9b4c0e8424923d59c6a4bd1597eb8b1fc",
+            "bytes": 112502,
+            "delivered": [
+              "errors",
+              "platforms",
+              "limitation"
+            ],
+            "elapsedMs": 722,
+            "missing": [],
+            "semantic": "completed"
+          }
+        ],
+        "delivered": 6,
+        "eligible": 9
+      },
+      {
+        "mode": "spans",
+        "cases": [
+          {
+            "bodySha256": "bc19eafaab4e6b1a5176280eae7fdc94f5e0249fe6744fd7a3ea9eace0b330ac",
+            "bytes": 114850,
+            "delivered": [
+              "config-error",
+              "sdk",
+              "introduced-by"
+            ],
+            "elapsedMs": 1933,
+            "missing": [],
+            "semantic": "completed"
+          },
+          {
+            "bodySha256": "9756be2a2888a219a2c5d142ae5914b70994cae8b6b6d443362fc3c47ab53613",
+            "bytes": 115753,
+            "delivered": [
+              "later-failure",
+              "files",
+              "twister-toolchains"
+            ],
+            "elapsedMs": 765,
+            "missing": [],
+            "semantic": "completed"
+          },
+          {
+            "bodySha256": "850b5544f2b3cd0cbfee03d3518f33fe201144e3c27046cf154b16eab4471691",
+            "bytes": 111956,
+            "delivered": [
+              "errors",
+              "platforms",
+              "limitation"
+            ],
+            "elapsedMs": 807,
+            "missing": [],
+            "semantic": "completed"
+          }
+        ],
+        "delivered": 9,
+        "eligible": 9
+      }
+    ]
+  },
+  "limits": [
+    "Two small existing corpora and frozen original checks. No held-out production accuracy estimate.",
+    "Long unpunctuated prompts require a safe cut. Language and form variation beyond these cases, including unsegmented prose, remains to be measured.",
+    "Inclusive model tokens, answer quality, lifecycle under the changed mode, and a sustained eight-hour 80-person mixed workload remain unverified."
+  ],
+  "builds": {
+    "pairedProbes": "be17959806b8210bee132e62a90c4bbe13e2fc5bc64c42e880058590ef8e92d1",
+    "final": "9eb4e7169d09109ec1b73f60ef085c47306e0653a1365012b4f934ae07d85040",
+    "change": "Final build also matches backtick delimiters by run length. Final build was rechecked with the flat 16-client wave and two-turn comparison."
+  }
+}
