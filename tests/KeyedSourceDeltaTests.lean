@@ -161,7 +161,8 @@ private def checkDemandRanking : IO Unit := do
   check ((KeyedSearchProvider.mergeRankings [primary,{part with ranked := [{second with work := 9}]}]).isOk == false)
     "different owners' windows were merged across Work identities"
 
-private def prepare (source : Snapshot) : IO VectorMatrix.Ready := do
+private def prepare (source : Snapshot) :
+    IO (VectorMatrix.Ready × RetrievalResearch.Index.Result) := do
   let root := (← Sidecar.prepare (Sidecar.Owner.ofSnapshot source) .database).semantic
   let keys := (← SourceCatalogue.references source).toList.map Prod.fst
   let metadata := (toJson (⟨1,1,1,1,1,1,128,16,true⟩ : SearchProvider.EncodingCoverage)).compress
@@ -170,9 +171,36 @@ private def prepare (source : Snapshot) : IO VectorMatrix.Ready := do
   let some matrix ← VectorMatrix.open? root MiniLM.model SearchProvider.encoderContract |
     throw (IO.userError "test matrix did not open")
   let _ ← WindowOwners.refresh source .database
-  let _ ← RetrievalResearch.Index.warm source .database
+  let lexical ← RetrievalResearch.Index.warm source .database
   let _ ← PartitionBuild.prepare root MiniLM.model SearchProvider.encoderContract source matrix
-  return matrix
+  return (matrix,lexical)
+
+private def checkFocusContinuity (base captured : Snapshot) (kept removed added : Nat) : IO Unit := do
+  let query := "inspect sharedterm kept removed newlydurable"
+  let requested := #[(17,kept),(35,removed),(58,added)]
+  let original ← RetrievalResearch.Index.focusTermsFor base query requested
+  let some surviving := original[17]? | throw (IO.userError "prepared original has no focus terms")
+  check (surviving.owner.contains "Pinspect" &&
+    surviving.windows.any (·.contains "Psharedterm") &&
+    surviving.windows.all (!·.contains "Pinspect") && original.size == 2)
+    "window proof fixture did not distinguish Work terms from original evidence"
+  let exact ← RetrievalResearch.Index.focusTermsFor captured query requested
+  check exact.isEmpty "fixture unexpectedly prepared the updated source"
+  let some borrowed ← RetrievalResearch.Index.focusBasis? captured true |
+    throw (IO.userError "missing retained focus basis")
+  check (borrowed.basis.head == base.head && borrowed.changed.contains removed &&
+    borrowed.changed.contains added && !borrowed.changed.contains kept)
+    "focus reused a different publication or skipped a change in its lineage"
+  let inherited ← RetrievalResearch.Index.focusTermsFor captured query requested true
+  check (inherited.size == 1 && inherited[17]? == some surviving)
+    "focus hid a retained original or reused terms on a changed owner"
+  let otherDB ← PageMap.create (captured.directory.parent.getD captured.directory / "other-project.egg")
+    "separate project focus fixture"
+  let (other, coincident) ← publish otherDB "otherproject"
+  let _ ← RetrievalResearch.Index.warm other .database
+  let isolated ← RetrievalResearch.Index.focusTermsFor other query #[(17,coincident)] true
+  check (coincident == kept && isolated[17]?.isSome && isolated[17]? != some surviving)
+    "same local owner ordinal crossed project term dictionaries"
 
 def main (args : List String) : IO Unit := do
   checkDemandRanking
@@ -185,10 +213,23 @@ def main (args : List String) : IO Unit := do
   let empty ← PageMap.create (directory / "source.egg") "keyed publication delta fixture"
   let (first,kept) ← publish empty "kept"
   let (base,removed) ← publish first "removed"
-  let before ← prepare base
+  let (before,_) ← prepare base
   let (captured,added) ← publish base "newlydurable" [removed] 130
+  checkFocusContinuity base captured kept removed added
   let (newer,future) ← publish captured "futureonly"
-  let after ← prepare newer
+  let (after,lexical) ← prepare newer
+  check (lexical.mode == "publication-delta" && lexical.added == 2 && lexical.removed == 1 &&
+    lexical.hydrated == 2 && lexical.examinedOwners == 133)
+    "focus publication recompiled unchanged owners or lost a delta edit"
+  let ready ← RetrievalResearch.Index.focusTermsFor newer "kept removed newlydurable futureonly"
+    #[(0,kept),(1,removed),(2,added),(3,future)]
+  check (ready.size == 3 && ready[1]?.isNone &&
+    ready[2]?.any (fun terms => terms.owner.contains "Pnewlydurable") &&
+    ready[3]?.any (fun terms => terms.owner.contains "Pfutureonly"))
+    "published focus lost a surviving or newly indexed owner"
+  let oldRequest ← RetrievalResearch.Index.focusTermsFor captured "futureonly kept" #[(0,kept),(1,future)] true
+  check (oldRequest.size == 1 && oldRequest[0]?.any (fun terms => terms.owner == ["Pkept"]) &&
+    oldRequest[1]?.isNone) "focus borrowed a future row or missed the retained earlier view"
   let root := (← Sidecar.locate base .database).semantic
   let options : SearchProvider.Options := {cache := root,models := directory / "unused-models"}
   check (before.snapshot.head != after.snapshot.head) "fixture did not advance numerical storage"
@@ -221,4 +262,4 @@ def main (args : List String) : IO Unit := do
   check foreign.isNone "foreign editor history was accepted"
   unless (← PageMap.pin newer.directory).head == newer.head do
     throw (IO.userError "query changed the stored source")
-  IO.println "checked skipped publication, retired and future owners, exact lexical order and retained vector projection"
+  IO.println "checked retained focus terms, separated project dictionaries, skipped publication and exact lexical order"

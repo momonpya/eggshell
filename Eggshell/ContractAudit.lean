@@ -1007,6 +1007,8 @@ run_meta do
     ``Eggshell.SearchRank.lexical_terms_projected,
     ``Eggshell.RetrievalResearch.rank_rows_query_terms,
     ``Eggshell.RetrievalResearch.Index.focus_term_codec_exact,
+    ``Eggshell.RetrievalResearch.Index.FocusBasis.same_database,
+    ``Eggshell.RetrievalResearch.Index.FocusBasis.no_future_publication,
     ``Eggshell.Plugin.focused_evidence_windows_distinct,
     ``Eggshell.Plugin.evidence_search_window_is_original_suffix,
     ``Eggshell.Plugin.evidence_focus_is_original_suffix,

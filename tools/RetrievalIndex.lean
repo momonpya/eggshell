@@ -53,16 +53,20 @@ structure Reader (source : Snapshot) where
   expected : Stamp
   storage : DB.Sidecar.Storage
 
-def openAt? (source : Snapshot) (storage : DB.Sidecar.Storage) :
+private def checkedReader? (source index : Snapshot) (expected : Stamp) (storage : DB.Sidecar.Storage) :
+    IO (Option (Reader source)) := do
+  unless (← readStamp index) == some expected &&
+      (← getNat index.get "documents") == expected.candidates do return none
+  return some ⟨index, expected, storage⟩
+
+@[no_expose] def openAt? (source : Snapshot) (storage : DB.Sidecar.Storage) :
     IO (Option (Reader source)) := do
   let expected ← stamp source
   try
     let workspace ← DB.PageMap.pin (← path source storage)
     unless workspace.head.authority == authority source do return none
     let some index ← PreparedRoot.select? source workspace | return none
-    unless (← readStamp index) == some expected &&
-        (← getNat index.get "documents") == expected.candidates do return none
-    return some ⟨index, expected, storage⟩
+    checkedReader? source index expected storage
   catch _ => pure none
 
 /-- The publication lane must have its own complete index. A reader may
@@ -92,6 +96,7 @@ def Reader.posting (reader : Reader source) (unit : String) : IO (List Nat × Na
 structure FocusTerms where
   owner : List String
   windows : List (List String)
+  deriving BEq
 
 def focusTermCodec : DB.Wire.Codec (List (List Nat)) :=
   DB.Wire.list (DB.Wire.list DB.Wire.natural)
@@ -108,8 +113,8 @@ def Reader.queryTerms (reader : Reader source) (question : String) :
       found := found.insert original.id original.spelling
   return found
 
-def Reader.focusTerms? (reader : Reader source) (query : Std.HashMap Nat String)
-    (owner : Nat) : IO (Option FocusTerms) := do
+private def Reader.focusTermsAt? (reader : Reader basis) (source : Snapshot)
+    (query : Std.HashMap Nat String) (owner : Nat) : IO (Option FocusTerms) := do
   let some indexed ← reader.index.get (key "owner" owner) | return none
   unless (← source.get (key "member" owner)) == some indexed &&
       (← getNat source.get (key "candidate" owner)) == 1 do return none
@@ -121,18 +126,78 @@ def Reader.focusTerms? (reader : Reader source) (query : Std.HashMap Nat String)
   let project := fun terms => hashDistinct (terms.filterMap (fun id => query[id]?))
   return some ⟨project ownerTerms,windows.map project⟩
 
+structure FocusBasis (source : Snapshot) where
+  basis : Snapshot
+  reader : Reader basis
+  lineage : SourceDelta.Lineage basis.head source.head
+  changed : Std.HashSet Nat
+
+theorem FocusBasis.same_database (view : FocusBasis source) :
+    view.basis.head.identity = source.head.identity := view.lineage.same_identity
+
+theorem FocusBasis.no_future_publication (view : FocusBasis source) :
+    view.basis.head.revision ≤ source.head.revision := view.lineage.revision_le
+
+/-- Background warm can overtake a pinned request. Prefer the newest earlier
+   named view from the same bounded catalogue in that case. -/
+private def priorFocusView? (source catalogue : Snapshot) : IO (Option PreparedRoot.View) := do
+  let usable := fun (view : PreparedRoot.View) =>
+    view.source.revision < source.head.revision && source.head.revision - view.source.revision ≤ 128
+  let some latest ← PreparedRoot.read? catalogue "latest" | return none
+  if latest.source.revision < source.head.revision then return (some latest).filter usable
+  catalogue.foldRange ⟨"view:", "view;"⟩ (fun best row => do
+    let some raw := row.2 | return best
+    let view ← PreparedRoot.decode raw
+    if row.1 == PreparedRoot.key view.source && usable view &&
+        !best.any (fun prior => view.source.revision ≤ prior.source.revision) then
+      return some view
+    return best) (none : Option PreparedRoot.View)
+
+/-- An earlier exact root supplies only per-owner terms. The pinned target
+still supplies membership, and the authenticated delta excludes changed rows.
+Population and frequencies are computed afresh from the admitted owners. -/
+private def priorFocusBasis? (source : Snapshot) (storage : DB.Sidecar.Storage) :
+    IO (Option (FocusBasis source)) := do
+  try
+    let some workspace ← DB.PageMap.open? (← path source storage) | return none
+    unless workspace.head.authority == authority source do return none
+    let some catalogue ← DB.PageMap.open? (PreparedRoot.path workspace) | return none
+    unless catalogue.head.authority == PreparedRoot.authority source.head workspace.head do return none
+    let some view ← priorFocusView? source catalogue | return none
+    let some delta ← SourceDelta.read? source view.source | return none
+    let some history ← DB.PageMap.HistoryReader.make? source view.source | return none
+    let some index ← DB.PageMap.HistoryReader.make? workspace view.index | return none
+    let some reader ← checkedReader? history.snapshot index.snapshot
+      (← stamp history.snapshot) storage | return none
+    return some ⟨history.snapshot, reader, by rw [history.pinned]; exact delta.lineage,
+      .ofList delta.owners⟩
+  catch _ => pure none
+
+@[no_expose] def focusBasis? (source : Snapshot) (usePrior : Bool) : IO (Option (FocusBasis source)) := do
+  if let some reader ← open? source then return some ⟨source,reader,.same _,{}⟩
+  if !usePrior then return none
+  if let some prior ← priorFocusBasis? source .database then return some prior
+  priorFocusBasis? source .user
+
 /-- One pinned dictionary lookup per query term and project. The projected
 rows contain only query terms, so document frequencies can still be counted
 over the current admitted Work neighborhood. -/
-def focusTermsFor (source : Snapshot) (question : String) (owners : Array (Nat × Nat)) :
+@[no_expose] def focusTermsFor (source : Snapshot) (question : String) (owners : Array (Nat × Nat))
+    (usePrior := false) (receipt : Option String := none) :
     IO (Std.HashMap Nat FocusTerms) := do
   if owners.isEmpty then return {}
-  let some reader ← open? source | return {}
-  let query ← reader.queryTerms question
+  let some view ← focusBasis? source usePrior | return {}
+  let query ← view.reader.queryTerms question
   let mut found := {}
   for (id,owner) in owners do
-    if let some terms ← try reader.focusTerms? query owner catch _ => pure none then
+    if view.changed.contains owner then continue
+    if let some terms ← try view.reader.focusTermsAt? source query owner catch _ => pure none then
       found := found.insert id terms
+  if view.basis.head.revision < source.head.revision then
+    Receipt.observe receipt ("prior-focus-lexical-" ++ source.head.identity) (Json.mkObj [
+      ("basisRevision", toJson view.basis.head.revision), ("readRevision", toJson source.head.revision),
+      ("changedOwners", toJson view.changed.size), ("requested", toJson owners.size),
+      ("reused", toJson found.size)])
   return found
 
 def ready (source : Snapshot) (storage : DB.Sidecar.Storage := .user) : IO Bool := do

@@ -8380,8 +8380,8 @@ structure IndexedContext where
   hydration cap. A complete checked order is not a claim of irrelevance. -/
   focusSupport : Option (List Value → List String → String →
     IO (Option (List Nat × List (Nat × List Nat)))) := none
-  focusTerms : String → Array Nat → IO (Std.HashMap Nat RetrievalResearch.Index.FocusTerms) :=
-    fun _ _ => pure {}
+  focusTerms : String → Array Nat → Bool → IO (Std.HashMap Nat RetrievalResearch.Index.FocusTerms) :=
+    fun _ _ _ => pure {}
 
 /-- Arbitrary saved hints leave every pass of the actual discovery interpreter
 and its final view unchanged. The IO observer is shared by both executions;
@@ -10509,10 +10509,11 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let semanticOwners ← semanticObservation.forOwners rankedOwners.contains
   let focusDomain := focusSourceDomain entries sourceAll persistent provenance support
   let focusLexical ← IO.getEnv "EGGSHELL_STUDY_FOCUS_LEXICAL"
-  let preparedTerms ← if indexedFocus.isSome &&
-      (focusLexical == some "1" || focusLexical == some "verify") then do
+  let usePrior := focusLexical == some "delta" || focusLexical == some "verify-delta"
+  let verifyFocus := focusLexical == some "verify" || focusLexical == some "verify-delta"
+  let preparedTerms ← if indexedFocus.isSome && (focusLexical == some "1" || verifyFocus || usePrior) then do
     let start ← IO.monoMsNow
-    let prepared ← try source.focusTerms focusQuestion (rankedOwners.toArray.map Prod.fst)
+    let prepared ← try source.focusTerms focusQuestion (rankedOwners.toArray.map Prod.fst) usePrior
       catch error =>
         Receipt.observe source.receipt "prepared-focus-lexical-error" (toJson error.toString)
         pure {}
@@ -10528,7 +10529,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     refocusObservedNeighborhood focusQuestion focusDomain (ranking.filterMap (rankedOwners[·]?))
       (windows.filterMap fun (id, positions) => (rankedOwners[id]?).map (·, positions)) prepared
   let observedNeighborhood := observeFocus preparedTerms
-  let observedNeighborhood ← if focusLexical == some "verify" then do
+  let observedNeighborhood ← if verifyFocus then do
     let reference := observeFocus {}
     let rows := fun (focus : Option (FocusedNeighborhood focusDomain)) =>
       focus.map fun result => result.rows.map (fun row => (row.1.val.owner.relation, row.2))
@@ -11304,8 +11305,8 @@ def indexedDiscovery (selection : Config.Selection)
             throw (IO.userError "missing original source-focus directory")
           pure original)
       focusIndexedEvidence command question (requests.map Prod.fst) receipt focusSupervisor
-    focusTerms := fun question ids =>
-      RetrievalResearch.Index.focusTermsFor snapshot question (ids.map fun id => (id,id))
+    focusTerms := fun question ids usePrior =>
+      RetrievalResearch.Index.focusTermsFor snapshot question (ids.map fun id => (id,id)) usePrior receipt
     population
     semanticPopulation := ← Persistence.Store.getNat snapshot.get "semanticPopulation"
     live := fun value => (·.isSome) <$> reader.liveRoot? value
@@ -11577,7 +11578,7 @@ def federatedDiscovery (selection : Config.Selection)
         else focusReads.modify (·.insert document.owner)
         pure {focus with owner := document.owner, work := document.work}
       focusIndexedEvidence command question requests receipt focusSupervisor
-    focusTerms := fun question ids => do
+    focusTerms := fun question ids usePrior => do
       let grouped := ids.foldl (fun (groups : Std.HashMap Nat (Array (Nat × Nat))) id =>
         match documents[id]? with
         | some document =>
@@ -11586,7 +11587,8 @@ def federatedDiscovery (selection : Config.Selection)
         | none => groups) {}
       let mut found := {}
       for index in List.finRange sources.size do
-        let terms ← RetrievalResearch.Index.focusTermsFor sources[index] question (grouped[index]?.getD #[])
+        let terms ← RetrievalResearch.Index.focusTermsFor sources[index] question
+          (grouped[index]?.getD #[]) usePrior receipt
         found := terms.fold (fun rows id row => rows.insert id row) found
       return found
     supportOwners := some fun works excluded allowance ranking families => do
