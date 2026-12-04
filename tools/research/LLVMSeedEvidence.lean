@@ -491,6 +491,14 @@ def main (args : List String) : IO Unit := do
     let some cutoff := after.toNat? | throw (IO.userError "invalid usage update cutoff")
     IO.println (← ObservedReadAudit.run (.mk database) (.mk workspace) (.mk candidate) (.mk reference) cutoff).compress
     return
+  if let "observed-read-probes" :: database :: workspace :: candidate :: reference :: after :: plan :: [] := args then
+    let some cutoff := after.toNat? | throw (IO.userError "invalid usage update cutoff")
+    let probes ← IO.ofExcept (fromJson? (α := Array (String × String)) (← jsonFile (.mk plan)))
+    require (!probes.isEmpty) "no probe to compare"
+    let paths := probes.map fun (db,cell) => (FilePath.mk db,FilePath.mk cell)
+    IO.println (← ObservedReadAudit.run (.mk database) (.mk workspace) (.mk candidate)
+      (.mk reference) cutoff paths).compress
+    return
   if let ["freeze-publication",trial,workspace,references,manifest] := args then
     let database := FilePath.mk trial / "work.egg"
     let snapshot ← DB.PageMap.pin database

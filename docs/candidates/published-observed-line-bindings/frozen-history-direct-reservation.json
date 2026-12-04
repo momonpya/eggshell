@@ -1,0 +1,577 @@
+{
+  "topic": 3,
+  "kind": "frozen-history diagnostic",
+  "llvmCommit": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+  "runtimeSha256": "fd5c6a5ea6db57fd2a2f470a7450d7aae2d2d41c1c7df2d303c446a28ebdd091",
+  "executionOrder": [
+    131,
+    109
+  ],
+  "modeOrder": [
+    "reserved",
+    "deferred",
+    "deferred",
+    "reserved"
+  ],
+  "runtimeControlMatchesOriginalBody": true,
+  "warm": [
+    {
+      "revision": 109,
+      "elapsedMs": 233862,
+      "discoveryWindows": 3940,
+      "focusWindows": 3930,
+      "discoveryMissing": 0,
+      "focusMissing": 0
+    },
+    {
+      "revision": 131,
+      "elapsedMs": 280710,
+      "discoveryWindows": 4648,
+      "focusWindows": 4637,
+      "discoveryMissing": 0,
+      "focusMissing": 0
+    }
+  ],
+  "peakAggregateProcessRSSKiB": 4065024,
+  "frozenInputsUnchanged": true,
+  "answerModelCalls": 0,
+  "adopted": false,
+  "originalLateReadAudit": {
+    "total": {
+      "archived": 140,
+      "candidateCheckedSynapticPrefix": 20,
+      "candidateDelivered": 22,
+      "candidateSourceSelectionOffered": 136,
+      "distinctSourceRows": 237,
+      "referenceDelivered": 20
+    },
+    "candidateFinalCitedLateRows": {
+      "archived": 3,
+      "candidateCheckedSynapticPrefix": 2,
+      "candidateDelivered": 2,
+      "candidateSourceSelectionOffered": 3,
+      "distinctSourceRows": 5,
+      "referenceDelivered": 2
+    }
+  },
+  "probes": [
+    {
+      "revision": 109,
+      "semantic": "completed",
+      "coverage": {
+        "delivered": 6,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "sourceRoot": "27e66e12de23b8145257b6ce3af3f4ce3629091a4237c1796bfa0d4b5257e97c",
+      "elapsedMs": 12903,
+      "bodyBytes": 119742,
+      "bodySha256": "a1ef037dfdda8caf54c4ab7f017f91131b3b313040c7ddf4ed3bb0ef1c0c0e83",
+      "withinDeadline": true,
+      "warmRequests": 0,
+      "directEvidence": {
+        "directRows": 1018,
+        "included": true,
+        "includedRows": 1279,
+        "reservedChars": 63098
+      },
+      "synapticTraversal": {
+        "admittedOffers": 0,
+        "checkedOffers": 1270,
+        "checkedRangeOffers": 1270,
+        "complete": false
+      },
+      "archivedAcrossAllProbes": 140,
+      "offeredFromCommonRows": 138,
+      "deliveredFromCommonRows": 22,
+      "citedCommonRows": 3,
+      "citedCommonDeliveredRows": 2,
+      "commonRowsByFile": [
+        {
+          "archivedInBoth": 1,
+          "delivered": 0,
+          "offered": 1,
+          "path": "clang/include/clang/Driver/Driver.h"
+        },
+        {
+          "archivedInBoth": 26,
+          "delivered": 22,
+          "offered": 26,
+          "path": "clang/lib/Driver/Driver.cpp"
+        },
+        {
+          "archivedInBoth": 84,
+          "delivered": 0,
+          "offered": 82,
+          "path": "clang/lib/Driver/ToolChain.cpp"
+        },
+        {
+          "archivedInBoth": 29,
+          "delivered": 0,
+          "offered": 29,
+          "path": "clang/lib/Driver/ToolChains/Linux.cpp"
+        }
+      ]
+    },
+    {
+      "revision": 109,
+      "semantic": "completed",
+      "coverage": {
+        "delivered": 6,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "sourceRoot": "27e66e12de23b8145257b6ce3af3f4ce3629091a4237c1796bfa0d4b5257e97c",
+      "elapsedMs": 12580,
+      "bodyBytes": 119295,
+      "bodySha256": "83e1b27c1c3b4f2561f0f7668b05ff29cf1d1406c494b1ba857a1cff55cf8719",
+      "withinDeadline": true,
+      "warmRequests": 0,
+      "directEvidence": {
+        "directRows": 1018,
+        "included": true,
+        "includedRows": 386,
+        "reservedChars": 0
+      },
+      "synapticTraversal": {
+        "admittedOffers": 0,
+        "checkedOffers": 1270,
+        "checkedRangeOffers": 1270,
+        "complete": false
+      },
+      "archivedAcrossAllProbes": 140,
+      "offeredFromCommonRows": 138,
+      "deliveredFromCommonRows": 22,
+      "citedCommonRows": 3,
+      "citedCommonDeliveredRows": 2,
+      "commonRowsByFile": [
+        {
+          "archivedInBoth": 1,
+          "delivered": 0,
+          "offered": 1,
+          "path": "clang/include/clang/Driver/Driver.h"
+        },
+        {
+          "archivedInBoth": 26,
+          "delivered": 22,
+          "offered": 26,
+          "path": "clang/lib/Driver/Driver.cpp"
+        },
+        {
+          "archivedInBoth": 84,
+          "delivered": 0,
+          "offered": 82,
+          "path": "clang/lib/Driver/ToolChain.cpp"
+        },
+        {
+          "archivedInBoth": 29,
+          "delivered": 0,
+          "offered": 29,
+          "path": "clang/lib/Driver/ToolChains/Linux.cpp"
+        }
+      ]
+    },
+    {
+      "revision": 109,
+      "semantic": "completed",
+      "coverage": {
+        "delivered": 6,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "sourceRoot": "27e66e12de23b8145257b6ce3af3f4ce3629091a4237c1796bfa0d4b5257e97c",
+      "elapsedMs": 12434,
+      "bodyBytes": 119295,
+      "bodySha256": "83e1b27c1c3b4f2561f0f7668b05ff29cf1d1406c494b1ba857a1cff55cf8719",
+      "withinDeadline": true,
+      "warmRequests": 0,
+      "directEvidence": {
+        "directRows": 1018,
+        "included": true,
+        "includedRows": 386,
+        "reservedChars": 0
+      },
+      "synapticTraversal": {
+        "admittedOffers": 0,
+        "checkedOffers": 1270,
+        "checkedRangeOffers": 1270,
+        "complete": false
+      },
+      "archivedAcrossAllProbes": 140,
+      "offeredFromCommonRows": 138,
+      "deliveredFromCommonRows": 22,
+      "citedCommonRows": 3,
+      "citedCommonDeliveredRows": 2,
+      "commonRowsByFile": [
+        {
+          "archivedInBoth": 1,
+          "delivered": 0,
+          "offered": 1,
+          "path": "clang/include/clang/Driver/Driver.h"
+        },
+        {
+          "archivedInBoth": 26,
+          "delivered": 22,
+          "offered": 26,
+          "path": "clang/lib/Driver/Driver.cpp"
+        },
+        {
+          "archivedInBoth": 84,
+          "delivered": 0,
+          "offered": 82,
+          "path": "clang/lib/Driver/ToolChain.cpp"
+        },
+        {
+          "archivedInBoth": 29,
+          "delivered": 0,
+          "offered": 29,
+          "path": "clang/lib/Driver/ToolChains/Linux.cpp"
+        }
+      ]
+    },
+    {
+      "revision": 109,
+      "semantic": "completed",
+      "coverage": {
+        "delivered": 6,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "sourceRoot": "27e66e12de23b8145257b6ce3af3f4ce3629091a4237c1796bfa0d4b5257e97c",
+      "elapsedMs": 12446,
+      "bodyBytes": 119742,
+      "bodySha256": "a1ef037dfdda8caf54c4ab7f017f91131b3b313040c7ddf4ed3bb0ef1c0c0e83",
+      "withinDeadline": true,
+      "warmRequests": 0,
+      "directEvidence": {
+        "directRows": 1018,
+        "included": true,
+        "includedRows": 1279,
+        "reservedChars": 63098
+      },
+      "synapticTraversal": {
+        "admittedOffers": 0,
+        "checkedOffers": 1270,
+        "checkedRangeOffers": 1270,
+        "complete": false
+      },
+      "archivedAcrossAllProbes": 140,
+      "offeredFromCommonRows": 138,
+      "deliveredFromCommonRows": 22,
+      "citedCommonRows": 3,
+      "citedCommonDeliveredRows": 2,
+      "commonRowsByFile": [
+        {
+          "archivedInBoth": 1,
+          "delivered": 0,
+          "offered": 1,
+          "path": "clang/include/clang/Driver/Driver.h"
+        },
+        {
+          "archivedInBoth": 26,
+          "delivered": 22,
+          "offered": 26,
+          "path": "clang/lib/Driver/Driver.cpp"
+        },
+        {
+          "archivedInBoth": 84,
+          "delivered": 0,
+          "offered": 82,
+          "path": "clang/lib/Driver/ToolChain.cpp"
+        },
+        {
+          "archivedInBoth": 29,
+          "delivered": 0,
+          "offered": 29,
+          "path": "clang/lib/Driver/ToolChains/Linux.cpp"
+        }
+      ]
+    },
+    {
+      "revision": 131,
+      "semantic": "completed",
+      "coverage": {
+        "delivered": 6,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "sourceRoot": "97dc4671c83f315aa0f14a58873340af9408dbdff3d6054295e6e0b8a8e53dac",
+      "elapsedMs": 14188,
+      "bodyBytes": 119728,
+      "bodySha256": "7a0c0971be488fe336319d763fc5784445f70e0b2baf19aed9bd3d60afb5c34b",
+      "withinDeadline": true,
+      "warmRequests": 0,
+      "directEvidence": {
+        "directRows": 1018,
+        "included": true,
+        "includedRows": 1283,
+        "reservedChars": 63098
+      },
+      "synapticTraversal": {
+        "admittedOffers": 0,
+        "checkedOffers": 1270,
+        "checkedRangeOffers": 1270,
+        "complete": false
+      },
+      "archivedAcrossAllProbes": 140,
+      "offeredFromCommonRows": 136,
+      "deliveredFromCommonRows": 22,
+      "citedCommonRows": 3,
+      "citedCommonDeliveredRows": 2,
+      "commonRowsByFile": [
+        {
+          "archivedInBoth": 1,
+          "delivered": 0,
+          "offered": 1,
+          "path": "clang/include/clang/Driver/Driver.h"
+        },
+        {
+          "archivedInBoth": 26,
+          "delivered": 22,
+          "offered": 26,
+          "path": "clang/lib/Driver/Driver.cpp"
+        },
+        {
+          "archivedInBoth": 84,
+          "delivered": 0,
+          "offered": 80,
+          "path": "clang/lib/Driver/ToolChain.cpp"
+        },
+        {
+          "archivedInBoth": 29,
+          "delivered": 0,
+          "offered": 29,
+          "path": "clang/lib/Driver/ToolChains/Linux.cpp"
+        }
+      ]
+    },
+    {
+      "revision": 131,
+      "semantic": "completed",
+      "coverage": {
+        "delivered": 6,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "sourceRoot": "97dc4671c83f315aa0f14a58873340af9408dbdff3d6054295e6e0b8a8e53dac",
+      "elapsedMs": 13747,
+      "bodyBytes": 119452,
+      "bodySha256": "cc562ab99388421aa39d4564dfc767ff9a5c5ca7b84fd7a3cdbb7c973597b039",
+      "withinDeadline": true,
+      "warmRequests": 0,
+      "directEvidence": {
+        "directRows": 1018,
+        "included": true,
+        "includedRows": 575,
+        "reservedChars": 0
+      },
+      "synapticTraversal": {
+        "admittedOffers": 0,
+        "checkedOffers": 1270,
+        "checkedRangeOffers": 1270,
+        "complete": false
+      },
+      "archivedAcrossAllProbes": 140,
+      "offeredFromCommonRows": 136,
+      "deliveredFromCommonRows": 22,
+      "citedCommonRows": 3,
+      "citedCommonDeliveredRows": 2,
+      "commonRowsByFile": [
+        {
+          "archivedInBoth": 1,
+          "delivered": 0,
+          "offered": 1,
+          "path": "clang/include/clang/Driver/Driver.h"
+        },
+        {
+          "archivedInBoth": 26,
+          "delivered": 22,
+          "offered": 26,
+          "path": "clang/lib/Driver/Driver.cpp"
+        },
+        {
+          "archivedInBoth": 84,
+          "delivered": 0,
+          "offered": 80,
+          "path": "clang/lib/Driver/ToolChain.cpp"
+        },
+        {
+          "archivedInBoth": 29,
+          "delivered": 0,
+          "offered": 29,
+          "path": "clang/lib/Driver/ToolChains/Linux.cpp"
+        }
+      ]
+    },
+    {
+      "revision": 131,
+      "semantic": "completed",
+      "coverage": {
+        "delivered": 6,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "sourceRoot": "97dc4671c83f315aa0f14a58873340af9408dbdff3d6054295e6e0b8a8e53dac",
+      "elapsedMs": 13967,
+      "bodyBytes": 119452,
+      "bodySha256": "cc562ab99388421aa39d4564dfc767ff9a5c5ca7b84fd7a3cdbb7c973597b039",
+      "withinDeadline": true,
+      "warmRequests": 0,
+      "directEvidence": {
+        "directRows": 1018,
+        "included": true,
+        "includedRows": 575,
+        "reservedChars": 0
+      },
+      "synapticTraversal": {
+        "admittedOffers": 0,
+        "checkedOffers": 1270,
+        "checkedRangeOffers": 1270,
+        "complete": false
+      },
+      "archivedAcrossAllProbes": 140,
+      "offeredFromCommonRows": 136,
+      "deliveredFromCommonRows": 22,
+      "citedCommonRows": 3,
+      "citedCommonDeliveredRows": 2,
+      "commonRowsByFile": [
+        {
+          "archivedInBoth": 1,
+          "delivered": 0,
+          "offered": 1,
+          "path": "clang/include/clang/Driver/Driver.h"
+        },
+        {
+          "archivedInBoth": 26,
+          "delivered": 22,
+          "offered": 26,
+          "path": "clang/lib/Driver/Driver.cpp"
+        },
+        {
+          "archivedInBoth": 84,
+          "delivered": 0,
+          "offered": 80,
+          "path": "clang/lib/Driver/ToolChain.cpp"
+        },
+        {
+          "archivedInBoth": 29,
+          "delivered": 0,
+          "offered": 29,
+          "path": "clang/lib/Driver/ToolChains/Linux.cpp"
+        }
+      ]
+    },
+    {
+      "revision": 131,
+      "semantic": "completed",
+      "coverage": {
+        "delivered": 6,
+        "eligible": 6,
+        "initiallyUnavailable": [
+          "syntax-only-no-output-action"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "sourceRoot": "97dc4671c83f315aa0f14a58873340af9408dbdff3d6054295e6e0b8a8e53dac",
+      "elapsedMs": 14350,
+      "bodyBytes": 119728,
+      "bodySha256": "7a0c0971be488fe336319d763fc5784445f70e0b2baf19aed9bd3d60afb5c34b",
+      "withinDeadline": true,
+      "warmRequests": 0,
+      "directEvidence": {
+        "directRows": 1018,
+        "included": true,
+        "includedRows": 1283,
+        "reservedChars": 63098
+      },
+      "synapticTraversal": {
+        "admittedOffers": 0,
+        "checkedOffers": 1270,
+        "checkedRangeOffers": 1270,
+        "complete": false
+      },
+      "archivedAcrossAllProbes": 140,
+      "offeredFromCommonRows": 136,
+      "deliveredFromCommonRows": 22,
+      "citedCommonRows": 3,
+      "citedCommonDeliveredRows": 2,
+      "commonRowsByFile": [
+        {
+          "archivedInBoth": 1,
+          "delivered": 0,
+          "offered": 1,
+          "path": "clang/include/clang/Driver/Driver.h"
+        },
+        {
+          "archivedInBoth": 26,
+          "delivered": 22,
+          "offered": 26,
+          "path": "clang/lib/Driver/Driver.cpp"
+        },
+        {
+          "archivedInBoth": 84,
+          "delivered": 0,
+          "offered": 80,
+          "path": "clang/lib/Driver/ToolChain.cpp"
+        },
+        {
+          "archivedInBoth": 29,
+          "delivered": 0,
+          "offered": 29,
+          "path": "clang/lib/Driver/ToolChains/Linux.cpp"
+        }
+      ]
+    }
+  ],
+  "findings": [
+    "The same retrospective late-read rows and three final-cited rows were archived at both revisions. The required six-item prospective audit passed in all eight hooks.",
+    "The witnessed late original omitted in the larger publication was already omitted in the smaller publication. Deferring direct reservation changed the byte sequence but not coverage of the archived late reads or final citations.",
+    "The revisions differ in the observations they contain as well as corpus size. The same omissions do not establish that retrieval quality is scale-independent.",
+    "This fixture has no new answer quality or inclusive token measurement and does not test simultaneous clients."
+  ]
+}

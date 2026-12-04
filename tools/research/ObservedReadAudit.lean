@@ -88,18 +88,18 @@ private structure Selection where
   offered : Array Range
   checkedSynaptic : Array Range
   summary : Json
+  reservation : Json
 
-private def selection (source : DB.PageMap.Snapshot) (dir : FilePath) (answer : Answer) : IO Selection := do
-  let some trial := dir.parent | throw (IO.userError "expected answer trial directory")
+private def selection (source : DB.PageMap.Snapshot) (receiptRoot : FilePath)
+    (session turn body : String) : IO Selection := do
   let mut receipts := #[]
-  for entry in ← (trial / "private/receipts").readDir do
+  for entry in ← receiptRoot.readDir do
     let path := entry.path / "request.json"
     if !(← path.pathExists) then continue
     let raw ← json path
     let req := raw.getObjValD "data"
     if req.getObjValD "event" == toJson "UserPromptSubmit" &&
-        req.getObjValD "session" == toJson answer.scope.threadId &&
-        req.getObjValD "turn" == toJson answer.scope.turnId then
+        req.getObjValD "session" == toJson session && req.getObjValD "turn" == toJson turn then
       receipts := receipts.push (entry.fileName,entry.path)
   let #[(receipt,directory)] := receipts | throw (IO.userError "expected one native first-hook receipt")
   let load := fun name => do
@@ -112,7 +112,7 @@ private def selection (source : DB.PageMap.Snapshot) (dir : FilePath) (answer : 
   let windows ← load "window-evidence"
   require (pub.getObjValD "replyComplete" == toJson true &&
     pub.getObjValD "sha256" == toJson (Sha256.hex output.toUTF8) &&
-    (reply.getObjValD "hookSpecificOutput").getObjValD "additionalContext" == toJson answer.body &&
+    (reply.getObjValD "hookSpecificOutput").getObjValD "additionalContext" == toJson body &&
     windows.getObjValD "publications" == toJson #[source.head.root.map (·.checksum)])
     "native receipt belongs to another publication or packet"
   let offered ← IO.ofExcept ((← load "source-selection").getObjValAs? (Array Range) "offeredRanges")
@@ -125,9 +125,17 @@ private def selection (source : DB.PageMap.Snapshot) (dir : FilePath) (answer : 
   let admitted ← load "synaptic-delivery"
   let finalOffers ← IO.ofExcept (admitted.getObjValAs? (Array Json) "offers")
   require (offered.all Range.valid && checkedSynaptic.all Range.valid) "invalid source footprint"
+  let direct ← if ← (directory / "direct-work-evidence.json").pathExists then load "direct-work-evidence"
+    else pure Json.null
   return ⟨offered,checkedSynaptic,Json.mkObj [
     ("complete",admitted.getObjValD "complete"),("checkedOffers",toJson offers.size),
-    ("checkedRangeOffers",toJson checkedSynaptic.size),("admittedOffers",toJson finalOffers.size)]⟩
+    ("checkedRangeOffers",toJson checkedSynaptic.size),("admittedOffers",toJson finalOffers.size)],
+    Json.mkObj [("reservedChars",direct.getObjValD "reservedChars"),("directRows",direct.getObjValD "directRows"),
+      ("includedRows",direct.getObjValD "rows"),("included",direct.getObjValD "included")]⟩
+
+private def originalReceipt (source : DB.PageMap.Snapshot) (dir : FilePath) (answer : Answer) : IO Selection := do
+  let some trial := dir.parent | throw (IO.userError "expected answer trial directory")
+  selection source (trial / "private/receipts") answer.scope.threadId answer.scope.turnId answer.body
 
 private def relative (workspace raw : String) : Option String := do
   let path := ((raw.dropPrefix? (workspace ++ "/")).map (·.toString)).getD raw
@@ -216,29 +224,76 @@ private def delivery (database : String) (documents : Array Document) (rows : Ar
       seen := seen.insert row.key
   return seen
 
-def run (database workspace candidateDir referenceDir : FilePath) (after : Nat) : IO Json := do
-  let source ← DB.PageMap.pin database
-  let candidate ← auditAnswer source candidateDir (some after)
-  let reference ← auditAnswer source referenceDir none
-  let selection ← selection source candidateDir candidate
-  let workspace ← IO.FS.realPath workspace
-  let (commands,images) ← outputRows workspace candidate.commands
+private def originalRows (source : DB.PageMap.Snapshot) (workspace : FilePath)
+    (images : Std.HashMap File ObservedFileRuns.Lines) (wanted : Std.HashSet Key) :
+    IO (Array Document × Array ObservedFileRuns.Row) := do
   let (docs,_) ← OriginalEvidence.loadEvidence source
   let targeted := docs.filter (fun d =>
     d.native && d.occurrences.any Occurrence.valid && d.files.any images.contains)
-  let wanted := Std.HashSet.ofArray (commands.flatMap (·.1))
   let (runs,_) ← ObservedFileRuns.collect source.head.identity targeted none workspace
   let stored := (runs.flatten ++ targeted.flatMap (positioned · images)).filter fun row =>
     wanted.contains row.key &&
       (images[row.key.file]?.bind (fun image => image.text[row.key.line-1]?)) == some row.code
+  return (docs,stored)
+
+private def offeredRows (stored : Array ObservedFileRuns.Row) (sources : Array Range) : Std.HashSet Key :=
+  let covered := compactRanges sources
+  Std.HashSet.ofArray (stored.filterMap fun row =>
+    if covered.any (fun range => range.contains ⟨.file row.key.file,row.key.line,row.key.line⟩ ||
+        row.sources.any range.contains) then some row.key else none)
+
+private def probeDelivery (source : DB.PageMap.Snapshot) (cell : FilePath)
+    (docs : Array Document) (stored : Array ObservedFileRuns.Row)
+    (expectedPrompt : String) (common : Std.HashSet Key) (cited : Array Key) : IO Json := do
+  let hook ← json (cell / "UserPromptSubmit.json")
+  let input ← json (cell / "UserPromptSubmit.input.json")
+  let body ← IO.FS.readFile (cell / "body.txt")
+  let result ← json (cell / "result.json")
+  let session ← IO.ofExcept (input.getObjValAs? String "session_id")
+  let turn ← IO.ofExcept (input.getObjValAs? String "turn_id")
+  let prompt ← IO.ofExcept (input.getObjValAs? String "prompt")
+  let sha := Sha256.hex body.toUTF8
+  require (result.getObjValD "sourceRoot" == toJson (source.head.root.map (·.checksum)) &&
+    result.getObjValD "bodySha256" == toJson sha &&
+    result.getObjValD "promptSha256" == toJson expectedPrompt &&
+    Sha256.hex prompt.toUTF8 == expectedPrompt &&
+    (hook.getObjValD "hookSpecificOutput").getObjValD "additionalContext" == toJson body &&
+    result.getObjValD "topic" == toJson (3 : Nat))
+    "probe is not bound to the input snapshot, topic and actual stdout"
+  let trace ← selection source (cell / "reader/receipts") session turn body
+  let found := delivery source.head.identity docs stored body
+  let offered := offeredRows stored trace.offered
   let archived := Std.HashSet.ofArray (stored.map (·.key))
-  let offeredKeys := fun (sources : Array Range) =>
-    let covered := compactRanges sources
-    Std.HashSet.ofArray (stored.filterMap fun row =>
-      if covered.any (fun range => range.contains ⟨.file row.key.file,row.key.line,row.key.line⟩ ||
-          row.sources.any range.contains) then some row.key else none)
-  let offered := offeredKeys selection.offered
-  let checkedSynaptic := offeredKeys selection.checkedSynaptic
+  let cited := cited.filter archived.contains
+  let commonCited := cited.filter common.contains
+  let paths := (distinct (common.toArray.map (fun key => key.file.relative))).qsort (· < ·)
+  let byFile := paths.map fun path =>
+    let rows := common.toArray.filter (·.file.relative == path)
+    Json.mkObj [("path",toJson path),("archivedInBoth",toJson rows.size),
+      ("offered",toJson (rows.filter offered.contains).size),
+      ("delivered",toJson (rows.filter found.contains).size)]
+  return Json.mkObj [("result",result),("revision",toJson source.head.revision),
+    ("synapticTraversal",trace.summary),("directEvidence",trace.reservation),("archivedLateRows",toJson archived.size),
+    ("deliveredLateRows",toJson found.size),("archivedAcrossAllProbes",toJson common.size),
+    ("offeredFromCommonRows",toJson (common.toArray.filter offered.contains).size),
+    ("deliveredFromCommonRows",toJson (common.toArray.filter found.contains).size),
+    ("commonRowsByFile",toJson byFile),("citedArchivedRows",toJson cited.size),
+    ("citedDeliveredRows",toJson (cited.filter found.contains).size),
+    ("citedCommonRows",toJson commonCited.size),("citedCommonDeliveredRows",toJson (commonCited.filter found.contains).size)]
+
+def run (database workspace candidateDir referenceDir : FilePath) (after : Nat)
+    (probes : Array (FilePath × FilePath) := #[]) : IO Json := do
+  let source ← DB.PageMap.pin database
+  let candidate ← auditAnswer source candidateDir (some after)
+  let reference ← auditAnswer source referenceDir none
+  let selection ← originalReceipt source candidateDir candidate
+  let workspace ← IO.FS.realPath workspace
+  let (commands,images) ← outputRows workspace candidate.commands
+  let wanted := Std.HashSet.ofArray (commands.flatMap (·.1))
+  let (docs,stored) ← originalRows source workspace images wanted
+  let archived := Std.HashSet.ofArray (stored.map (·.key))
+  let offered := offeredRows stored selection.offered
+  let checkedSynaptic := offeredRows stored selection.checkedSynaptic
   let candidateShown := delivery source.head.identity docs stored candidate.body
   let referenceShown := delivery source.head.identity docs stored reference.body
   let cited := paragraphCitations candidate.final (images.toArray.map (·.1))
@@ -256,7 +311,7 @@ def run (database workspace candidateDir referenceDir : FilePath) (after : Nat) 
     ("coverage",counts (distinct keys)),("unresolvedOutputRows",toJson unmatched),
     ("paths",toJson ((distinct (keys.map (fun key : Key => key.file.relative))).qsort (· < ·)))]
   let files : Array String := (distinct (wanted.toArray.map (fun key => key.file.relative))).qsort (· < ·)
-  return Json.mkObj [("sourceRevision",toJson source.head.revision),
+  let report := Json.mkObj [("sourceRevision",toJson source.head.revision),
     ("sourceRoot",toJson (source.head.root.map (·.checksum))),("afterUsageUpdates",toJson after),
     ("candidateUsageUpdates",toJson candidate.usageUpdates),("referenceUsageUpdates",toJson reference.usageUpdates),
     ("candidateBodySha256",toJson (Sha256.hex candidate.body.toUTF8)),
@@ -269,5 +324,21 @@ def run (database workspace candidateDir referenceDir : FilePath) (after : Nat) 
     ("files",toJson (files.map (fun file => Json.mkObj [("path",toJson file),
       ("coverage",counts (wanted.toArray.filter (·.file.relative == file)))]))),
     ("commands",toJson report),("answerModelCalls",toJson (0 : Nat))]
+  if probes.isEmpty then return report
+  let expectedPrompt ← IO.ofExcept ((← json (candidateDir / "cell.json")).getObjValAs? String "promptSha256")
+  let pinned ← probes.mapM fun (db,cell) => do
+    let observed ← DB.PageMap.pin db
+    require (source.head.identity == observed.head.identity) "probe belongs to another project"
+    if source.head != observed.head then
+      require ((← SourceDelta.read? source observed.head).isSome) "probe predates a different publication history"
+    let (docs,rows) ← if observed.head == source.head then pure (docs,stored) else
+      originalRows observed workspace images wanted
+    return (observed,cell,docs,rows)
+  let common := pinned.foldl (fun common (_,_,_,rows) =>
+    let keys := Std.HashSet.ofArray (rows.map (·.key))
+    Std.HashSet.ofArray (common.toArray.filter keys.contains)) archived
+  let measurements ← pinned.mapM fun (observed,cell,docs,rows) =>
+    probeDelivery observed cell docs rows expectedPrompt common citedRows
+  return report.setObjVal! "probes" (toJson measurements)
 
 end Eggshell.Research.ObservedReadAudit

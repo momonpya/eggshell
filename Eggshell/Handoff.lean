@@ -9285,7 +9285,8 @@ citation before spending the packet allowance on graph neighbors. -/
     (answers delivered : List String) (query : String) (requireQueryPosting : Bool)
     (render : Nat → Option Nat → Option Handoff) (chars bytes : Nat)
     (checkRenderedControl : Bool) (probeControl : Nat → Option Nat → Option Handoff)
-    (recent : Std.HashMap (String × String) (Array Synapses.ObservedLineIndex.OptionBlock) := {}) :
+    (recent : Std.HashMap (String × String) (Array Synapses.ObservedLineIndex.OptionBlock) := {})
+    (reserveDirect := true) :
     IO (Option Handoff) := do
   let requested := Synapses.ObservedBlocks.requestedFiles owners query
   if requested.isEmpty then return none
@@ -9350,7 +9351,9 @@ citation before spending the packet allowance on graph neighbors. -/
         let reserve := ownerStatusReserve basis.owners
         guard (cost.length+reserve.1+1 < chars && cost.utf8ByteSize+reserve.2+1 < bytes)
         return (chars-cost.length-reserve.1-1,bytes-cost.utf8ByteSize-reserve.2-1)
-    let reserved := (budgetFor (direct.rows ++ original)).map fun budget => (budget,true)
+    let reserved := if reserveDirect then
+      (budgetFor (direct.rows ++ original)).map fun budget => (budget,true)
+      else some ((chars,bytes),true)
     let some ((baseChars,baseBytes),includeOriginal) := reserved <|>
       (budgetFor direct.rows).map (fun budget => (budget,false)) | return none
     let beforeRender ← IO.monoMsNow
@@ -9403,6 +9406,7 @@ citation before spending the packet allowance on graph neighbors. -/
       ("optionRows",toJson extra.optionRows),("symbolRows",toJson extra.symbolRows),
       ("queries",toJson extra.queries),("activatedFiles",toJson extra.activatedFiles),
       ("oversized",toJson extra.oversized),("termsComplete",toJson extra.complete),
+      ("reservedChars",toJson (chars-baseChars)),("reservedBytes",toJson (bytes-baseBytes)),
       ("directAlreadyInGraph",toJson (direct.rows.size-prior.size)),("termsAlreadyInGraph",toJson (extra.rows.size-additions.size)),
       ("publishedOptionRows",toJson original.size),
       ("publishedOptionIncluded",toJson (joined.any (·.2.2.1))),
@@ -9982,6 +9986,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     selected.all (fun item => item.applicability != .completed)
   let citationMode ← IO.getEnv "EGGSHELL_ANCHORED_CITATIONS"
   let requireQueryPosting := citationMode == some "scoped"
+  let reserveDirect := !advisoryOnly || (← IO.getEnv "EGGSHELL_STUDY_DEFER_DIRECT_EVIDENCE") != some "1"
   let chars := selection.handoffChars
   let bytes := selection.handoffBytes.getD (chars*4)
   let ordinary := fun c (b : Option Nat) => do
@@ -9990,6 +9995,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     let question := meaningQuery.getD current
     let primary ← directWorkPacket source owners canonicalRows answers delivered question
       requireQueryPosting render c (b.getD (c*4)) (!advisoryOnly) (renderWith fastControlProbe) recentOptions
+      reserveDirect
     return primary <|> render c b
   let withAliases := fun (_ : Unit) => do
     let owners := Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded
