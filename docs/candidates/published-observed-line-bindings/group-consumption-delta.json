@@ -1,0 +1,258 @@
+{
+  "adopted": false,
+  "answeringModelCalls": 0,
+  "candidate": "a95581da9243afeab6b5e7217e6b5ded8c9e5f89",
+  "previousMeasuredCandidate": "3a020ddf",
+  "runtimeSha256": "a3e7819272d79e26ab8ac6e034f41b33a30b2e5211ccfaac4a70999cc469e94b",
+  "harnessSha256": "4c4898c6f158e05d13ffe2c05c7b574d9b852419108da8cbcea222b79665b0d6",
+  "sourceCommit": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+  "frozenManifestSha256": "1f3a17944086d8a24a0867ac065a454ec767260db9b06a3a2600036e4b132bd9",
+  "initialRevision": 145,
+  "initialRoot": "acbc1e760170808a58beb3ab66b87a630b14dca02c4cba9debf1b5a896a59c70",
+  "environment": {
+    "LEAN_NUM_THREADS": "1",
+    "HF_HUB_OFFLINE": "1",
+    "EGGSHELL_OBSERVED_CONTROL": "1",
+    "EGGSHELL_WORK_AGREEMENT": "requested",
+    "EGGSHELL_ANCHORED_CITATIONS": "append",
+    "EGGSHELL_SELECTED_LOCATION_EVIDENCE": "pairs",
+    "EGGSHELL_ADJACENT_FIELDS": "1",
+    "EGGSHELL_FIRST_PACKET_DEPENDENCIES": "preserve",
+    "EGGSHELL_OBSERVED_LINE_BINDINGS": "1",
+    "EGGSHELL_WINDOW_EVIDENCE_AUDIT": "1",
+    "EGGSHELL_SHARE_FIT_OFFERS": "1",
+    "EGGSHELL_MINIMUM_CONTEXT_FIRST": "1",
+    "EGGSHELL_PUBLISHED_OPTION_BLOCKS": "1",
+    "EGGSHELL_CLOSE_VISIBLE_DEFINITIONS": "1",
+    "EGGSHELL_STUDY_TRIAL": "1",
+    "EGGSHELL_STUDY_INDEPENDENT_INPUT": "1",
+    "EGGSHELL_STUDY_PER_TURN_EVIDENCE": "1",
+    "EGGSHELL_STUDY_COMPACT_FINAL_ADVISORY": "1",
+    "EGGSHELL_STUDY_NATIVE_REFINEMENT_OFFERS": "1",
+    "EGGSHELL_STUDY_FORWARD_READ_REFINEMENTS": "1",
+    "EGGSHELL_STUDY_CROSS_FILE_REFERENCES": "1",
+    "EGGSHELL_STUDY_OBSERVED_CALLERS": "published",
+    "EGGSHELL_STUDY_PINNED_PRODUCERS": "0",
+    "EGGSHELL_STUDY_SYNAPTIC_REQUESTS": "1024",
+    "EGGSHELL_STUDY_INDEXED_SYNAPTIC_RECEIPT": "1",
+    "EGGSHELL_STUDY_SHARED_REFILL": "0",
+    "EGGSHELL_STUDY_KEYED_VIEWS": "1",
+    "EGGSHELL_STUDY_PREPARATION_TIMINGS": "1"
+  },
+  "workload": {
+    "hosts": 1,
+    "projects": 2,
+    "realProjects": 1,
+    "writerLanes": 6,
+    "readerLanes": 4,
+    "rounds": 64,
+    "roundMs": 8000,
+    "elapsedMs": 526160,
+    "guard": {
+      "peakKiB": 3858752,
+      "maxPressure": 1,
+      "reason": "",
+      "code": 0,
+      "signal": null
+    }
+  },
+  "readiness": {
+    "expectedPosts": 384,
+    "durable": 384,
+    "indexed": 384,
+    "misroutedWrites": 0,
+    "profiledJobs": 502,
+    "primaryPeriods": [
+      {
+        "quarter": 1,
+        "journalMs": {
+          "count": 43,
+          "p50": 601,
+          "p95": 956,
+          "max": 1086
+        },
+        "journalJobTotalMs": 27153,
+        "threeOwnersThreeWindowsMs": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "max": null
+        },
+        "durableToReadyMs": {
+          "count": 48,
+          "p50": 2085,
+          "p95": 3283,
+          "max": 3583
+        }
+      },
+      {
+        "quarter": 2,
+        "journalMs": {
+          "count": 32,
+          "p50": 1407,
+          "p95": 2167,
+          "max": 2521
+        },
+        "journalJobTotalMs": 48163,
+        "threeOwnersThreeWindowsMs": {
+          "count": 0,
+          "p50": null,
+          "p95": null,
+          "max": null
+        },
+        "durableToReadyMs": {
+          "count": 48,
+          "p50": 3555,
+          "p95": 5015,
+          "max": 5659
+        }
+      },
+      {
+        "quarter": 3,
+        "journalMs": {
+          "count": 30,
+          "p50": 2756,
+          "p95": 4029,
+          "max": 4073
+        },
+        "journalJobTotalMs": 85838,
+        "threeOwnersThreeWindowsMs": {
+          "count": 2,
+          "p50": 3780,
+          "p95": 4073,
+          "max": 4073
+        },
+        "durableToReadyMs": {
+          "count": 48,
+          "p50": 6028,
+          "p95": 8243,
+          "max": 10018
+        }
+      },
+      {
+        "quarter": 4,
+        "journalMs": {
+          "count": 21,
+          "p50": 4583,
+          "p95": 6940,
+          "max": 8335
+        },
+        "journalJobTotalMs": 99472,
+        "threeOwnersThreeWindowsMs": {
+          "count": 8,
+          "p50": 4834,
+          "p95": 8335,
+          "max": 8335
+        },
+        "durableToReadyMs": {
+          "count": 48,
+          "p50": 8774,
+          "p95": 14009,
+          "max": 16514
+        }
+      }
+    ]
+  },
+  "delivery": {
+    "historic": {
+      "delivered": 311,
+      "eligible": 311
+    },
+    "recent": {
+      "delivered": 158,
+      "eligible": 158
+    },
+    "original": {
+      "delivered": 469,
+      "eligible": 469
+    },
+    "historicByTopic": [
+      {
+        "topic": 1,
+        "delivered": 80,
+        "eligible": 80
+      },
+      {
+        "topic": 2,
+        "delivered": 119,
+        "eligible": 119
+      },
+      {
+        "topic": 3,
+        "delivered": 112,
+        "eligible": 112
+      }
+    ],
+    "hooks": 128,
+    "within30s": 128,
+    "originalWithinDeadline": 469,
+    "hooksMeetingTarget": 128,
+    "semanticComplete": 128,
+    "foreignVisible": 0,
+    "latencyMs": {
+      "count": 128,
+      "p50": 13170,
+      "p95": 17560,
+      "max": 24274
+    },
+    "misses": []
+  },
+  "cutAudit": {
+    "checkedCuts": 79,
+    "originalPresent": 79,
+    "verifiedRows": 158,
+    "usedNumBasisMissingOriginal": 64,
+    "sha256": "b4a676025da5fa3182149ec053dca39751d5adbe40cf1ccfbc063493aa1a433a"
+  },
+  "sampling": [
+    {
+      "name": "worker-first.sample",
+      "sha256": "b510fb28c236f74bcce7181aa16034ffe126587abce28b4c7f65aa07f3457a53",
+      "underJournal": 31,
+      "underOnePriorFactLookup": 0,
+      "underOneFactNameFrame": 0,
+      "underWholeProvenanceCensus": 0,
+      "underOneTurnEntryRead": 31,
+      "underLocalOriginalPreparation": 0,
+      "underPublicationAncestry": 0,
+      "underIndexProviderReply": 0
+    },
+    {
+      "name": "worker-late-journal.sample",
+      "sha256": "ad0bb3e8091e8a1c368de1064d41ce4c6af4dddf72c35c09c5458b651ed7c131",
+      "underJournal": 388,
+      "underOnePriorFactLookup": 0,
+      "underOneFactNameFrame": 0,
+      "underWholeProvenanceCensus": 0,
+      "underOneTurnEntryRead": 144,
+      "underLocalOriginalPreparation": 158,
+      "underPublicationAncestry": 158,
+      "underIndexProviderReply": 0
+    },
+    {
+      "name": "worker-late.sample",
+      "sha256": "c7b5e1f09f7dbe1f36643728460fbea912c17babe9ec20e925b0f145d84bfabb",
+      "underJournal": 0,
+      "underOnePriorFactLookup": 0,
+      "underOneFactNameFrame": 0,
+      "underWholeProvenanceCensus": 0,
+      "underOneTurnEntryRead": 0,
+      "underLocalOriginalPreparation": 0,
+      "underPublicationAncestry": 0,
+      "underIndexProviderReply": 31
+    }
+  ],
+  "nativeRegressions": {
+    "unchangedGroupPriorFactsRead": 0,
+    "scopedRepairAgreedWithFullReplay": true,
+    "startOnlyConsumerRetired": true,
+    "staleIndexCutRejected": true,
+    "readOnlyCopyIdentical": true,
+    "journalReplayPassed": true
+  },
+  "limitations": [
+    "The same frozen source, runtime settings and load schedule were used on one host in separate runs.",
+    "Portable refresh still validates the whole origin metadata chain and iterates its groups. The pending-edit range can include deleted keys retained in PageMap pages.",
+    "This run does not verify the 80-person workday, ordinary launch settings, total answer tokens or answer quality."
+  ]
+}
