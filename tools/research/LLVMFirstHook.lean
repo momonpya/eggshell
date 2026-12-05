@@ -1576,7 +1576,103 @@ private def auditOriginalAppend (trial workspace manifest receipt : FilePath)
     ("fits",toJson (decide (appended.length ≤ allowance ∧ appended.utf8ByteSize ≤ Config.nativeHandoffBytes))),
     ("before",before),("after",after)]).compress
 
+/-- Read the actual Responses request sent by the local App Server. Parse each
+text part in isolation so that a previous frame cannot authenticate a new one. -/
+private def providerTexts (body : Json) : IO (Array String × Option String) := do
+  let input ← IO.ofExcept (body.getObjValAs? (Array Json) "input")
+  require (body.getObjValD "previous_response_id" == Json.null)
+    "provider input refers to history outside this capture"
+  let mut texts := #[]
+  let mut latestUserText := none
+  for item in input do
+    if item.getObjValD "type" != toJson "message" then continue
+    let parts ← IO.ofExcept (item.getObjValAs? (Array Json) "content")
+    for part in parts do
+      if part.getObjValD "type" != toJson "input_text" then continue
+      let text ← IO.ofExcept (part.getObjValAs? String "text")
+      texts := texts.push text
+      if item.getObjValD "role" == toJson "user" then latestUserText := some text
+  if let .ok instructions := body.getObjValAs? String "instructions" then
+    texts := texts.push instructions
+  return (texts,latestUserText)
+
+private def promptPublication (dataRoot : FilePath) (source : DB.PageMap.Snapshot) (turn : String) :
+    IO String := do
+  let mut found := #[]
+  for entry in ← (dataRoot / "receipts").readDir do
+    let requestFile := entry.path / "request.json"
+    unless ← requestFile.pathExists do continue
+    let req := (← readJson requestFile).getObjValD "data"
+    unless req.getObjValD "event" == toJson "UserPromptSubmit" &&
+        req.getObjValD "turn" == toJson turn do continue
+    let published := (← readJson (entry.path / "published.json")).getObjValD "data"
+    let stdout ← IO.ofExcept (published.getObjValAs? String "output")
+    require (published.getObjValD "replyComplete" == toJson true &&
+      published.getObjValD "sha256" == toJson (Sha256.hex stdout.toUTF8))
+      "native prompt receipt is incomplete or differs from stdout"
+    let reply ← IO.ofExcept (Json.parse stdout)
+    let body := ((reply.getObjValD "hookSpecificOutput").getObjValAs? String "additionalContext").toOption.getD ""
+    unless body.isEmpty do
+      let publications ← checkedSourcePublications entry.path [source.head.identity]
+      require (some publications == source.head.root.map (fun root => [root.checksum]))
+        "native prompt read a different source publication"
+    let trace := (← readJson (entry.path / "search.json")).getObjValD "data" |>.getObjValD "trace"
+    require (trace.getObjValD "semantic" == toJson "completed") "native prompt search did not complete"
+    found := found.push body
+  let #[body] := found | throw (IO.userError "expected one native prompt receipt for this turn")
+  return body
+
+private def auditProviderReplay (trial workspace manifest wave dataRoot : FilePath) : IO Unit := do
+  let db := trial / "work.egg"
+  let snapshot ← DB.PageMap.pin db
+  let frozen ← readJson manifest
+  let audit ← storedAudit frozen
+  require (audit.getObjValD "head" == toJson snapshot.head) "different source publication"
+  checkWarm trial db snapshot
+  let (documents,base) ← loadEvidence snapshot
+  let topics ← IO.ofExcept (audit.getObjValAs? (Array Json) "topics")
+  let hashes ← IO.ofExcept (frozen.getObjValAs? (Array String) "followupPromptSha256")
+  let records ← IO.ofExcept (fromJson? (α := Array Json) (← readJson (wave / "turns.json")))
+  let mut results := #[]
+  for record in records do
+    let topicNumber ← IO.ofExcept (record.getObjValAs? Nat "topic")
+    let #[topic] := topics.filter (fun item => item.getObjValD "topic" == toJson topicNumber)
+      | throw (IO.userError "no frozen requirements for this prompt")
+    let turn ← IO.ofExcept (record.getObjValAs? String "turn")
+    let prompt ← IO.ofExcept (record.getObjValAs? String "prompt")
+    require (hashes[topicNumber-1]? == some (Sha256.hex prompt.toUTF8)) "different frozen inquiry"
+    let label ← IO.ofExcept (record.getObjValAs? String "label")
+    let file ← IO.ofExcept (record.getObjValAs? String "request")
+    require (file.startsWith "request-" && file.endsWith ".json" && !file.contains '/') "invalid capture name"
+    let provider ← readJson (wave / "provider" / file)
+    require (provider.getObjValD "condition" == toJson label) "request belongs to a different capture"
+    let thread ← IO.ofExcept (record.getObjValAs? String "thread")
+    let body := provider.getObjValD "body"
+    require (body.getObjValD "prompt_cache_key" == toJson thread) "provider request belongs to a different thread"
+    let (texts,latestUserText) ← providerTexts body
+    require (latestUserText == some prompt) "latest user message differs from the frozen prompt"
+    let #[run] ← IO.ofExcept (record.getObjValAs? (Array Json) "promptHooks")
+      | throw (IO.userError "expected one actual prompt callback")
+    require (run.getObjValD "eventName" == toJson "userPromptSubmit" &&
+      run.getObjValD "status" == toJson "completed") "captured prompt callback did not complete"
+    let entries ← IO.ofExcept (run.getObjValAs? (Array Json) "entries")
+    let contexts := entries.filterMap fun item =>
+      if item.getObjValD "kind" != toJson "context" then none else (item.getObjValAs? String "text").toOption
+    let native ← promptPublication dataRoot snapshot turn
+    let hook ← coverageOf workspace snapshot topic documents base native
+    let (_,onWire,_) ← streamCoverage workspace snapshot topic documents base texts ""
+    results := results.push (Json.mkObj [("label",toJson label),("status",record.getObjValD "status"),
+      ("turn",toJson turn),("hookMs",run.getObjValD "durationMs"),("nativeBytes",toJson native.utf8ByteSize),
+      ("nativeSha256",toJson (Sha256.hex native.toUTF8)),
+      ("callbackContainsNative",toJson (!native.isEmpty && contexts.any (·.contains native))),
+      ("inputContainsNative",toJson (!native.isEmpty && texts.any (·.contains native))),
+      ("direct",hook),("actualProviderInput",onWire)])
+  require ((← DB.PageMap.pin db).head == snapshot.head) "source changed during provider audit"
+  IO.println (toJson results).compress
+
 def main (args : List String) : IO Unit := do
+  if let ["audit-provider-replay",trial,workspace,manifest,wave,dataRoot] := args then
+    return ← auditProviderReplay (.mk trial) (.mk workspace) (.mk manifest) (.mk wave) (.mk dataRoot)
   if let ["audit-original-append",trial,workspace,manifest,receipt,topic,name] := args then
     let some number := topic.toNat? | throw (IO.userError "invalid frozen topic number")
     return ← auditOriginalAppend (.mk trial) (.mk workspace) (.mk manifest) (.mk receipt) number name
