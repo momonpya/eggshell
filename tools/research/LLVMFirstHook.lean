@@ -1034,11 +1034,16 @@ private def awaitStudyExit (endpoint : Plugin.Daemon.Endpoint) : IO Unit := do
     require ((← IO.monoMsNow) < deadline) s!"test service {endpoint.session} did not exit"
     IO.sleep 20
 
-private def retireStreamChat (privateDir : FilePath) (session : String) : IO Unit := do
+private def streamChatEndpoint? (privateDir : FilePath) (session : String) :
+    IO (Option Plugin.Daemon.Endpoint) := do
   let safe ← IO.ofExcept (Plugin.safeSession session)
   let path := privateDir / "sessions" / safe / "daemon.json"
-  if let some endpoint ← (Plugin.readJson? path Plugin.Daemon.endpointJsonDefaults : IO (Option Plugin.Daemon.Endpoint)) then
-    require (endpoint.session == session) "retiring a different chat manager"
+  let endpoint ← Plugin.readJson? path Plugin.Daemon.endpointJsonDefaults
+  require (endpoint.all (·.session == session)) "found a different chat manager"
+  return endpoint
+
+private def retireStreamChat (privateDir : FilePath) (session : String) : IO Unit := do
+  if let some endpoint ← streamChatEndpoint? privateDir session then
     let _ ← Plugin.Daemon.exchange endpoint "shutdown" (budget := 500)
     awaitStudyExit endpoint
 
@@ -1172,15 +1177,21 @@ private structure ProjectCase where
   privateDir : FilePath
   session : String
   project : Nat
+  user : Nat
+  caseNumber : Nat
 
 private def ProjectCase.hook (c : ProjectCase) (event : String) (fields : List (String × Json) := [])
     (turn := "first") : IO (Json × Nat) :=
   nativeHook c.process c.workspace.toString c.session c.cell event fields turn
 
 private def runProjectCases (root exe installation : FilePath) (people : Array FilePath)
-    (projects : Array (DB.PageMap.Snapshot × TrafficWriter)) : IO Unit := do
+    (projects : Array (DB.PageMap.Snapshot × TrafficWriter)) (simultaneousUsers : Bool) : IO Unit := do
   let registered ← IO.mkRef (#[] : Array ProjectCase)
   let started ← IO.mkRef (#[] : Array ProjectCase)
+  let observedManagers ← IO.mkRef (#[] : Array Plugin.Daemon.Endpoint)
+  let rememberManager := fun (c : ProjectCase) => do
+    if let some endpoint ← streamChatEndpoint? c.privateDir c.session then
+      observedManagers.modify (·.push endpoint)
   try
     for (privateDir,user) in people.zipIdx do
       for ((source,seed),project) in projects.zipIdx do
@@ -1191,7 +1202,7 @@ private def runProjectCases (root exe installation : FilePath) (people : Array F
           let config := "default = \"work\"\n[eggs]\nproject = " ++ (toJson source.directory.toString).compress ++
             "\n[profiles.work]\nread = [\"project\"]\nwrite = \"project\"\n"
           let process ← hookProcess cell exe installation privateDir source.directory seed.workspace.toString (some config)
-          let c : ProjectCase := ⟨process,cell,seed.workspace,privateDir,session,project⟩
+          let c : ProjectCase := ⟨process,cell,seed.workspace,privateDir,session,project,user,caseNumber⟩
           registered.modify (·.push c)
           let (ready,_) ← c.hook "SessionStart"
           require (ready.compress.contains "memory read/write") s!"{session} has the wrong memory mode"
@@ -1200,36 +1211,45 @@ private def runProjectCases (root exe installation : FilePath) (people : Array F
       (c.privateDir / "sessions" / c.session / "daemon.json").pathExists
     IO.FS.writeFile (root / "registered.json") (Json.mkObj [
       ("chats",toJson cases.size),("managerEndpoints",toJson liveManagers.size)]).compress
-    let active := cases.extract 0 6
+    let sharedProjects := min projects.size (people.size / 2)
+    let active := if simultaneousUsers then
+      cases.filter fun c => c.project == c.user % sharedProjects && c.caseNumber == 0
+    else cases.extract 0 6
     started.set active
+    IO.FS.writeFile (root / "activated.json") (toJson (active.map (·.session))).compress
     let tasks ← active.mapM fun c => IO.asTask (do
       let some (source,seed) := projects[c.project]? | throw (IO.userError "unknown case project")
       let (reply,elapsed) ← c.hook "UserPromptSubmit" [("prompt",toJson seed.query)]
+      rememberManager c
       let trace ← checkedTrace c.privateDir c.session reply (some source.head.identity)
       let body := context reply
       let rows ← deliveredRows source seed body
       let foreign := projects.any fun (other,original) =>
         other.head.identity != source.head.identity && body.contains original.originalLine.trimAscii.toString
       let writer ← captureTraffic c.process c.workspace c.cell c.session "case-write" s!"{c.session}.cpp"
-        (c.session.splitOn "-") s!"    return {7700+c.project};"
+        (c.session.splitOn "-") s!"    return {7700+6*c.user+2*c.project+c.caseNumber};"
       discard <| writer.post
       discard <| c.hook "Stop"
       return (writer,rows,foreign,elapsed,trace.getObjValD "semantic")) .dedicated
     let first ← tasks.mapM fun task => do IO.ofExcept (← IO.wait task)
     let published ← projects.zipIdx.mapM fun ((initial,_),project) => do
-      let expected := (first.extract (project*2) (project*2+2)).map (·.1)
+      let expected := (first.zip active).filterMap fun (record,c) =>
+        if c.project == project then some record.1 else none
       let some ready ← waitForView initial.directory ((← IO.monoMsNow)+30000) (fun latest => do
         let (docs,_) ← loadEvidence latest
         return expected.all fun writer => docs.any writer.matches) |
-        throw (IO.userError s!"project {project} did not publish both cases")
+        throw (IO.userError s!"project {project} did not publish its {expected.size} cases")
       return ready
     let reruns ← active.zipIdx.mapM fun (c,i) => IO.asTask (do
-      let some (peer,_,_,_,_) := first[if i%2 == 0 then i+1 else i-1]? |
+      let some peerCase := ((active.extract (i+1) active.size) ++ (active.extract 0 i)).find?
+        (·.project == c.project) | throw (IO.userError "missing peer case")
+      let some (peer,_,_,_,_) := first.find? (·.1.session == peerCase.session) |
         throw (IO.userError "missing peer case")
       retireStreamChat c.privateDir c.session
       let c := {c with cell := c.cell / "resume"}
       IO.FS.createDir c.cell
       discard <| c.hook "SessionStart" [("source",toJson "resume")] "second"
+      rememberManager c
       let (reply,elapsed) ← c.hook "UserPromptSubmit" [("prompt",toJson peer.query)] "second"
       let some source := published[c.project]? | throw (IO.userError "missing case database")
       let trace ← checkedTrace c.privateDir c.session reply (some source.head.identity) "second"
@@ -1238,15 +1258,17 @@ private def runProjectCases (root exe installation : FilePath) (people : Array F
       let foreign := (sharedSpellings body).any fun row => row.origins.any fun (database,_,_,_) =>
         database != source.head.identity
       return Json.mkObj [("session",toJson c.session),("project",toJson c.project),
+        ("user",toJson c.user),("peer",toJson peer.session),("peerUser",toJson peerCase.user),
         ("rows",toJson rows),("foreign",toJson foreign),("elapsedMs",toJson elapsed),
         ("semantic",trace.getObjValD "semantic")]) .dedicated
     let resumed ← reruns.mapM fun task => do IO.ofExcept (← IO.wait task)
     let mut misplaced := 0
     for (source,index) in published.zipIdx do
       let (docs,_) ← loadEvidence source
-      for (record,i) in first.zipIdx do
-        if i/2 != index && docs.any record.1.matches then misplaced := misplaced+1
+      for (record,c) in first.zip active do
+        if c.project != index && docs.any record.1.matches then misplaced := misplaced+1
     let result := Json.mkObj [("registered",toJson cases.size),("users",toJson people.size),
+      ("activeUsers",toJson (active.map (·.user)).toList.eraseDups.length),
       ("managerEndpointsBeforeUse",toJson liveManagers.size),
       ("projectIds",toJson (published.map (·.head.identity))),("writesVerified",toJson first.size),
       ("misplacedWrites",toJson misplaced),("first",toJson (first.map fun (_,rows,foreign,elapsed,semantic) =>
@@ -1258,16 +1280,18 @@ private def runProjectCases (root exe installation : FilePath) (people : Array F
     let cases ← registered.get
     for c in ← started.get do discard <| c.hook "SessionEnd"
     for c in cases do retireStreamChat c.privateDir c.session
+    for endpoint in ← observedManagers.get do awaitStudyExit endpoint
     for c in cases.filter (fun c => c.project == 0 && c.session.endsWith "-0") do
       if let some publisher ← Plugin.Publication.endpointAt? (c.privateDir / "publisher") then
         let reply ← IO.Process.output {c.process with args := #["publication-control","shutdown"]}
         require (reply.exitCode == 0) "could not close the test publisher"
         awaitStudyExit publisher
 
-/-- Hold six project cases for each independent data root. Exercise read,
-write and resume for one user's six cases with the local encoder. -/
-private def projectCases (users : Nat) (prefixPath digest output : String) : IO Unit := do
+/-- Hold six project cases per private root. Exercise one read/write/resume
+lane per user across three shared databases, or six lanes of one user. -/
+private def projectCases (users : Nat) (prefixPath digest output : String) (simultaneousUsers : Bool) : IO Unit := do
   require (0 < users && users ≤ 10) "expected one through ten case users"
+  require (!simultaneousUsers || 2 ≤ users) "the concurrent case needs a peer from another user"
   let installation ← IO.FS.realPath (.mk prefixPath)
   let exe := installation / "libexec/eggshell"
   require ((← ArtifactHash.hex exe) == digest) "different native runtime"
@@ -1291,7 +1315,7 @@ private def projectCases (users : Nat) (prefixPath digest output : String) : IO 
     projects := projects.push ((← DB.PageMap.pin database),seed)
   let some (_,first) := projects[0]? | throw (IO.userError "missing first case project")
   let endpoint ← withPrimedModel first.process installation people[0]! fun endpoint _ => do
-    runProjectCases root exe installation people projects
+    runProjectCases root exe installation people projects simultaneousUsers
     return endpoint
   awaitStudyExit endpoint
 
@@ -1933,9 +1957,10 @@ private def auditProviderReplay (trial workspace manifest wave dataRoot : FilePa
   IO.println (toJson results).compress
 
 def main (args : List String) : IO Unit := do
-  if let ["project-cases",count,installation,digest,output] := args then
+  if let [mode,count,installation,digest,output] := args then if
+      mode == "project-cases" || mode == "project-cases-concurrent" then
     let some users := count.toNat? | throw (IO.userError "invalid case user count")
-    return ← projectCases users installation digest output
+    return ← projectCases users installation digest output (mode == "project-cases-concurrent")
   if let ["audit-provider-replay",trial,workspace,manifest,wave,dataRoot] := args then
     return ← auditProviderReplay (.mk trial) (.mk workspace) (.mk manifest) (.mk wave) (.mk dataRoot)
   if let ["audit-original-append",trial,workspace,manifest,receipt,topic,name] := args then
