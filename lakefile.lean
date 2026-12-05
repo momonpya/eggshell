@@ -142,6 +142,12 @@ lean_exe llvm_first_hook where
 lean_exe source_holdout where
   root := `tools.research.SourceHoldout
 
+lean_exe local_judgment_probe where
+  root := `tools.research.LocalJudgmentProbe
+
+lean_exe paired_judgment where
+  root := `tools.research.PairedJudgment
+
 lean_exe federation_order_checks where
   root := `tools.research.FederationOrderChecks
 

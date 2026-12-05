@@ -1,4 +1,3 @@
-import Eggshell.ProcessGroup
 import Eggshell.FileSystem
 import Eggshell.Sha256
 import Lean.Data.Json.Parser
@@ -129,7 +128,7 @@ def run (path : String) : IO Unit := do
     ("scope",toJson "isolated numerical probe; not an Eggshell delivery or total-token comparison"),
       ("answeringModelCalls",toJson (0 : Nat)),("adopted",toJson false)])
   finally
-    ProcessGroup.kill child
+    let _ ← IO.Process.output {cmd := "/bin/kill", args := #["-KILL", "--", "-" ++ toString child.pid]}
     if (← exit.get).isNone then exit.set (some (← child.wait))
     let deadline := (← IO.monoMsNow)+10000
     while !(← IO.hasFinished out) || !(← IO.hasFinished err) do
