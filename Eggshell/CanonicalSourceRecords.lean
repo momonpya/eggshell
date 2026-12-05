@@ -92,6 +92,24 @@ def prepare (rows : Array StoredRow) : List (Record rows) := Id.run do
       cursor := cursor+1
   return result
 
+/-- An observed closing token can complete the offered record. The checked
+boundary already belongs to the same file and immediately follows its rows. -/
+def Record.payload (record : Record rows) : List (Fin rows.size) := Id.run do
+  let some first := record.indices.head? | return record.indices
+  let opening := rows[first].code
+  let closing := rows[record.after].code
+  let closer := match opening.trimAscii.back? with
+    | some '{' => some '}'
+    | some '[' => some ']'
+    | some '(' => some ')'
+    | _ => none
+  let trimmed := closing.trimAscii
+  if closer.isSome && trimmed.front? == closer && indentation opening == indentation closing &&
+      trimmed.toString.toList.all (fun c => c.isWhitespace || "}]),;".contains c) &&
+      (record.indices.map fun index => rows[index].code.length + 1).sum + closing.length + 1 ≤ 2048 then
+    return record.indices ++ [record.after]
+  return record.indices
+
 /-- Selection cannot purchase a proper prefix of an admitted bounded record.
 Unobserved lines, read gaps, a different fingerprint and unbounded paragraphs
 supply no additional row. The original requested rows are always retained. -/

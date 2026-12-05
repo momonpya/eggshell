@@ -15,6 +15,20 @@ private def alternatives (file : File) : Array StoredRow :=
   #["previous","first:","second:","  value","  result","following:"].zipIdx.map fun (code,i) =>
     ⟨⟨file,254+i⟩,code,#[⟨⟨"chat","turn","read"⟩,⟨"project","owner","work",20*i,20*i+10⟩⟩]⟩
 
+private def checkRecordOffers (file other : File) : IO Unit := do
+  let rows (last : File) (opening closing : String) : Array StoredRow :=
+    #[⟨⟨file,10⟩,"prior",#[]⟩, ⟨⟨file,11⟩,opening,#[]⟩,
+      ⟨⟨file,12⟩,"  data",#[]⟩, ⟨⟨last,13⟩,closing,#[]⟩]
+  let offeredLines (original : Array StoredRow) :=
+    (Records.prepare original).map fun record => record.payload.map fun row => original[row].key.line
+  for (opening,closing) in [("entry {","}"),("entry [","],"),("entry (",");")] do
+    require (offeredLines (rows file opening closing) == [[11,12,13]])
+      "an offered record omitted its observed closing token"
+  require (offeredLines (rows file "entry {" "} else {") == [[11,12]] &&
+    offeredLines (rows file "entry {" "]") == [[11,12]] &&
+    (offeredLines (rows other "entry {" "}")).isEmpty)
+    "an offer included an unrelated token or a boundary from a different source"
+
 private def pagedRows (directory : System.FilePath) (a b : File) : IO Unit := do
   let left := alternatives a
   let right := (alternatives b).map fun row =>
@@ -223,6 +237,7 @@ def main (args : List String) : IO Unit := do
   let a : File := ⟨"source", Sha256.hex "first".toUTF8, 1000⟩
   let b : File := ⟨"source", Sha256.hex "second".toUTF8, 1000⟩
   let c : File := ⟨"other", a.fingerprint, a.bytes⟩
+  checkRecordOffers a b
   let labels := alternatives a
   let original := sample a 126 ++ sample b 40 ++ labels
   let root ← Blocks.publish directory "project" original none
