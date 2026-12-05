@@ -1319,6 +1319,87 @@ private def projectCases (users : Nat) (prefixPath digest output : String) (simu
     return endpoint
   awaitStudyExit endpoint
 
+private def frozenReadWave (trial workspace manifest prefixPath digest count output : String)
+    (independent : Bool) : IO Unit := do
+  let some clients := count.toNat? | throw (IO.userError "invalid frozen reader count")
+  require (0 < clients && clients ≤ 16) "expected 1 through 16 frozen readers"
+  let t ← IO.FS.realPath (.mk trial)
+  let snapshot ← DB.PageMap.pin (t / "work.egg")
+  let frozen ← readJson (.mk manifest)
+  let audit ← storedAudit frozen
+  require (audit.getObjValD "head" == toJson snapshot.head) "different frozen publication"
+  checkWarm t snapshot.directory snapshot
+  let topics ← IO.ofExcept (audit.getObjValAs? (Array Json) "topics")
+  let hashes ← IO.ofExcept (frozen.getObjValAs? (Array String) "followupPromptSha256")
+  let mut files : Std.HashSet File := {}
+  let questions ← ([1,2,3] : List Nat).toArray.mapM fun number => do
+    let #[topic] := topics.filter (fun row => row.getObjValD "topic" == toJson number)
+      | throw (IO.userError "missing or ambiguous frozen inquiry")
+    let prompt ← IO.FS.readFile (t / "questions" / s!"{number}.txt")
+    require (hashes[number-1]? == some (Sha256.hex prompt.toUTF8)) "different frozen inquiry"
+    return (topic,prompt)
+  for (topic,_) in questions do
+    for item in ← IO.ofExcept (topic.getObjValAs? (Array Json) "bindings") do
+      files := files.insert (← IO.ofExcept (item.getObjValAs? File "file"))
+  require (!files.isEmpty) "frozen inquiries lack source bindings"
+  for file in files do discard <| OriginalEvidence.load (.mk workspace) file
+  let installation ← IO.FS.realPath (.mk prefixPath)
+  let exe := installation / "libexec/eggshell"
+  require ((← ArtifactHash.hex exe) == digest) "different native runtime"
+  let root := FilePath.mk output
+  require (!(← root.pathExists)) "use a fresh reader wave"
+  IO.FS.createDir root
+  let registered ← IO.mkRef (#[] : Array ProjectCase)
+  let release ← IO.Promise.new (α := Option Nat)
+  try
+    for user in [:clients] do
+      let session := s!"frozen-reader-{user}"
+      let cell := root / session
+      IO.FS.createDir cell
+      let privateDir := if independent then cell / "reader" else root / "reader"
+      let process ← hookProcess cell exe installation privateDir snapshot.directory workspace
+      let c : ProjectCase := ⟨process,cell,.mk workspace,privateDir,session,0,user,0⟩
+      registered.modify (·.push c)
+      discard <| c.hook "SessionStart"
+    let cases ← registered.get
+    let tasks ← cases.mapM fun c => do
+      let (_,prompt) := questions[c.user % questions.size]!
+      IO.asTask (do
+        let wave ← waitForTraffic release
+        let offset := (← IO.monoMsNow) - wave
+        return (offset,← c.hook "UserPromptSubmit" [("prompt",toJson prompt)])) .dedicated
+    let started ← IO.monoMsNow
+    release.resolve (some started)
+    let replies ← tasks.mapM fun task => do return ← IO.wait task
+    let duration := (← IO.monoMsNow) - started
+    let (documents,reads) ← loadEvidence snapshot
+    let results ← (cases.zip replies).mapM fun (c,reply) => do
+      let (topic,prompt) := questions[c.user % questions.size]!
+      let info := Json.mkObj [("client",toJson c.user),("topic",topic.getObjValD "topic"),
+        ("promptSha256",toJson (Sha256.hex prompt.toUTF8))]
+      try
+        let (offset,reply,ms) ← IO.ofExcept reply
+        let body := context reply
+        let trace ← checkedTrace c.privateDir c.session reply (some snapshot.head.identity)
+          (allowUnprepared := true) (recordFailure := true)
+        let coverage ← coverageOf (.mk workspace) snapshot topic documents reads body
+        return Json.mergeObj info (Json.mkObj [("startedOffsetMs",toJson offset),("elapsedMs",toJson ms),
+          ("semantic",trace.getObjValD "semantic"),
+          ("verifiedIndexes",trace.getObjValD "verifiedIndexes"),
+          ("bytes",toJson body.utf8ByteSize),("bodySha256",toJson (Sha256.hex body.toUTF8)),
+          ("coverage",coverage),("withinDeadline",toJson (decide (ms < 30000)))])
+      catch error => return info.setObjVal! "error" (toJson error.toString)
+    require ((← DB.PageMap.pin snapshot.directory).head == snapshot.head) "source changed during frozen readers"
+    let report := Json.mkObj [("clients",toJson clients),("independent",toJson independent),
+      ("head",toJson snapshot.head),("runtime",toJson digest),("waveMs",toJson duration),("results",toJson results)]
+    IO.FS.writeFile (root / "readers.json") report.compress
+    IO.println report.compress
+  finally
+    release.resolve none
+    for c in ← registered.get do
+      discard <| c.hook "SessionEnd"
+      retireStreamChat c.privateDir c.session
+
 private def streamReadResult (privateDir workspace : FilePath) (documents : Array Document) (reads : Array Read)
     (topics : Array Json) (initial current : DB.PageMap.Snapshot) (posts : Array StreamPost)
     (companion : Option (DB.PageMap.Snapshot × TrafficWriter))
@@ -1957,6 +2038,10 @@ private def auditProviderReplay (trial workspace manifest wave dataRoot : FilePa
   IO.println (toJson results).compress
 
 def main (args : List String) : IO Unit := do
+  if let [mode,trial,workspace,manifest,installation,digest,count,output] := args then
+    if ["frozen-shared-readers","frozen-independent-readers"].contains mode then
+      return ← frozenReadWave trial workspace manifest installation digest count output
+        (mode == "frozen-independent-readers")
   if let [mode,count,installation,digest,output] := args then if
       mode == "project-cases" || mode == "project-cases-concurrent" then
     let some users := count.toNat? | throw (IO.userError "invalid case user count")
