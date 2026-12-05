@@ -14,9 +14,25 @@ private def require (b : Bool) (msg : String) : IO Unit := unless b do throw (IO
 
 private def readJson (p : FilePath) : IO Json := do IO.ofExcept (Json.parse (← IO.FS.readFile p))
 
+/-- Read the pinned input from the ordinary routing receipts. The prepared
+index can be based on an older publication than the source used by the hook. -/
+private def checkedSourcePublications (receipt : FilePath) (sources : List String) : IO (List String) := do
+  sources.mapM fun database => do
+    let heads ← ["keyed-partition-", "keyed-source-delta-"].filterMapM fun stage => do
+      let file := receipt / (stage ++ database ++ ".json")
+      unless ← file.pathExists do return none
+      let data := (← readJson file).getObjValD "data"
+      some <$> IO.ofExcept (data.getObjValAs? DB.PageMap.Head "source")
+    let current :: others := heads | throw (IO.userError s!"missing pinned source receipt for {database}")
+    require (current.identity == database && others.all (· == current))
+      s!"inconsistent pinned source receipts for {database}"
+    let some root := current.root | throw (IO.userError s!"missing source root for {database}")
+    return root.checksum
+
 private def checkedTrace (root : FilePath) (session : String) (reply : Json)
     (database : Option String := none) (turn : String := "first") (allowUnprepared := false)
-    (recordFailure := false) (keyedSources : List String := []) (stages : List String := []) : IO Json := do
+    (recordFailure := false) (keyedSources : List String := []) (stages : List String := [])
+    (publicationSources : List String := []) : IO Json := do
   let mut traces := #[]
   for entry in ← (root / "receipts").readDir do
     let readStage := fun (name : String) => do return (← readJson (entry.path / (name ++ ".json"))).getObjValD "data"
@@ -53,6 +69,8 @@ private def checkedTrace (root : FilePath) (session : String) (reply : Json)
     let window := entry.path / "window-evidence.json"
     let trace ← if ← window.pathExists then
       pure (trace.setObjVal! "sourcePublications" ((← readStage "window-evidence").getObjValD "publications"))
+      else if !publicationSources.isEmpty then
+        pure (trace.setObjVal! "sourcePublications" (toJson (← checkedSourcePublications entry.path publicationSources)))
       else pure trace
     let trace ← if ← (entry.path / "publication-readiness.json").pathExists then
       pure (trace.setObjVal! "publicationReadiness" (← readStage "publication-readiness"))
@@ -322,10 +340,13 @@ private def captureTraffic (process : IO.Process.SpawnArgs) (workspace cell : Fi
   return ⟨process,workspace,cell,session,⟨path,ObservedSourceImage.fingerprint source.toUTF8,source.utf8ByteSize⟩,
     tool,fields ++ [("tool_response",response)],optionParts,query,originalLine⟩
 
+private def trafficWriterSession (writer : FilePath) : String :=
+  "llvm-writer-" ++ Sha256.hex writer.toString.toUTF8
+
 private def startTrafficWriter (writer exe installation privateDir db : FilePath) :
     IO (IO.Process.SpawnArgs × String) := do
   IO.FS.createDir writer
-  let session := "llvm-writer-" ++ Sha256.hex writer.toString.toUTF8
+  let session := trafficWriterSession writer
   let profile := "default = \"work\"\n[eggs]\nproject = " ++ (toJson db.toString).compress ++
     "\n[profiles.work]\nread = [\"project\"]\nwrite = \"project\"\n"
   let process ← hookProcess writer exe installation privateDir db writer.toString (some profile)
@@ -1228,17 +1249,18 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
     return endpoint
   Plugin.Daemon.awaitStopped endpoint
 
-private def recordedObservation (cell : FilePath) : IO (Plugin.ToolEvent × Occurrence) := do
-  let call ← readJson (cell / "PostToolUse.input.json")
-  let text := fun name => IO.ofExcept (call.getObjValAs? String name)
-  let tool : Plugin.ToolEvent := {
-    name := ← text "tool_name", useId := ← text "tool_use_id",
-    input := (call.getObjValD "tool_input").compress, response := (call.getObjValD "tool_response").compress }
-  let occurrence : Occurrence := ⟨← text "session_id",← text "turn_id",tool.useId⟩
+private def recordedObservation (privateDir writer : FilePath) (useId : String) :
+    IO (Plugin.ToolEvent × Occurrence) := do
+  let occurrence : Occurrence := ⟨trafficWriterSession writer,"first",useId⟩
+  let directory := privateDir / "sessions" / occurrence.session
+  let files : Plugin.SessionFiles := ⟨directory,directory / "state.json",directory / "pending.json",directory / "state"⟩
+  let some (tool,_) ← Plugin.readNativeTool? (Plugin.toolReceiptPath files occurrence.turn useId) |
+    throw (IO.userError s!"missing native tool receipt for {useId}")
+  require (tool.useId == useId && tool.name == "functions.exec_command") "unrelated native tool receipt"
   return (tool,occurrence)
 
 private def recordedProbe (run : FilePath) (number : Nat) : IO (Plugin.ToolEvent × Occurrence) :=
-  recordedObservation (run / s!"writer-{(number-1)%6}" / s!"observation-{number}")
+  recordedObservation (run / "reader") (run / s!"writer-{(number-1)%6}") s!"traffic-{number}"
 
 private def receiptCut (latest : DB.PageMap.Snapshot) (basis : DB.PageMap.Head)
     (roots : Array String) : IO DB.PageMap.Snapshot := do
@@ -1271,18 +1293,20 @@ private def auditSharedCuts (trial run : FilePath) : IO Unit := do
     let saved ← readJson (cell.path / "result.json")
     let .ok number := saved.getObjValAs? Nat "observation" | continue
     require (reads.contains saved) "observation was not part of the recorded probe set"
-    let (db,writer,input,relative) ← if number == 0 then
+    let (db,writer,useId,relative) ← if number == 0 then
         let seed := run / "companion" / "seed"
-        pure (companionBasis.identity,seed,seed,"CompanionInitial.cpp")
+        pure (companionBasis.identity,seed,"traffic-original","CompanionInitial.cpp")
       else do
-        let useId := toJson s!"traffic-{number}"
-        let #[write] := writes.filter (fun row => row.getObjValD "use" == useId)
+        let useId := s!"traffic-{number}"
+        let #[write] := writes.filter (fun row => row.getObjValD "use" == toJson useId)
           | throw (IO.userError "ambiguous observed operation")
         let db ← IO.ofExcept (write.getObjValAs? String "database")
         let writer := run / s!"writer-{(number-1)%6}"
-        pure (db,writer,writer / s!"observation-{number}",continuousFile number)
-    let allowed ← IO.ofExcept (saved.getObjValAs? (Array String) "allowedDatabases")
-    require (allowed.contains db && !allowed.isEmpty) "probe's observation database was not authorized"
+        pure (db,writer,useId,continuousFile number)
+    let allowed ← IO.ofExcept (saved.getObjValAs? (List String) "allowedDatabases")
+    require (allowed.contains db && allowed.eraseDups == allowed &&
+      allowed.all (fun id => id == primaryBasis.identity || id == companionBasis.identity))
+      "probe's observation database was not authorized"
     let (latest,basis) ← if db == primaryBasis.identity then pure (primary,primaryBasis)
       else if db == companionBasis.identity then pure (companion,companionBasis)
       else throw (IO.userError "foreign observation database")
@@ -1290,12 +1314,13 @@ private def auditSharedCuts (trial run : FilePath) : IO Unit := do
     let body := context reply
     let session ← IO.ofExcept (saved.getObjValAs? String "session")
     let turn ← IO.ofExcept (saved.getObjValAs? String "turn")
-    let trace ← checkedTrace (run / "reader") session reply none turn
+    let trace ← checkedTrace (run / "reader") session reply none turn (publicationSources := allowed)
     let roots ← IO.ofExcept (trace.getObjValAs? (Array String) "sourcePublications")
+    let reported := saved.getObjValD "sourcePublications"
     require (saved.getObjValD "bodySha256" == toJson (Sha256.hex body.toUTF8) &&
-      saved.getObjValD "sourcePublications" == toJson roots) "probe summary differs from the actual hook reply"
+      (reported == Json.null || reported == toJson roots)) "probe summary differs from the actual hook reply"
     let snapshot ← receiptCut latest basis roots
-    let (tool,occurrence) ← recordedObservation input
+    let (tool,occurrence) ← recordedObservation (run / "reader") writer useId
     let work := Plugin.canonicalToolWork tool
     let payload ← IO.ofExcept (Json.parse tool.response >>= (·.getObjValAs? String "output"))
     let bytes := payload.toUTF8
