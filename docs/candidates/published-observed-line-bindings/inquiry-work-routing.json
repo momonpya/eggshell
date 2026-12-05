@@ -5963,5 +5963,695 @@
       "compactBaselineChars": 112699,
       "predictedTotalWithBoth": 118451
     }
+  },
+  "renderedGapTrial": {
+    "baseCommit": "d47fea83e47fe30678906fb18aad6ec0bc19eb0c",
+    "nativeRuntimeSha256": "4e9bb9f7888d0dc4d0a173772abff480f28c8ed0eed08dfe9156f14e42506756",
+    "sourceRoot": "61bbae572c903c9efafb066c558bdcb9b49db60457215a23bce2c669e71b7425",
+    "evidenceCases": 6,
+    "repetitionsPerArm": 1,
+    "answerModelCalls": 0,
+    "adopted": false,
+    "sameUnsplitBodiesAsPrevious": true,
+    "samePlainBodiesAsUnsplit": true,
+    "compressedCaseCharges": [
+      {
+        "candidates": 43,
+        "chargedBytes": 5961,
+        "chargedChars": 5961,
+        "documents": 47,
+        "elapsedMs": 9075,
+        "encodedCost": true,
+        "included": true,
+        "judgeMs": 8983,
+        "prepareMs": 6,
+        "ranked": 47
+      },
+      {
+        "candidates": 43,
+        "chargedBytes": 5961,
+        "chargedChars": 5961,
+        "documents": 47,
+        "elapsedMs": 8908,
+        "encodedCost": true,
+        "included": true,
+        "judgeMs": 8821,
+        "prepareMs": 6,
+        "ranked": 47
+      }
+    ],
+    "judge": {
+      "requests": 36,
+      "maxJudgeMs": 9017,
+      "maxPrepareMs": 6,
+      "maxElapsedMs": 9101,
+      "encodedRequests": 12
+    },
+    "pairs": [
+      {
+        "topic": 1,
+        "wording": "original",
+        "promptSha256": "408a9f81a8059d46d1b6a141937dd4b1e9b879cb0e6558a3874a41db5596e860",
+        "whole": {
+          "elapsedMs": 11608,
+          "bytes": 118250,
+          "bodySha256": "953e23bfe307c29dcdf6a90b5ff48526640c7c450cdc9ac134fee98775cc8fa1",
+          "coverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "remove the new files and keep the old manifest on failure"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "warmRequests": 0,
+          "afterCompaction": {
+            "elapsedMs": 9444,
+            "bytes": 118250,
+            "bodySha256": "953e23bfe307c29dcdf6a90b5ff48526640c7c450cdc9ac134fee98775cc8fa1",
+            "coverage": {
+              "delivered": 3,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "remove the new files and keep the old manifest on failure"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "pieces": {
+          "elapsedMs": 11562,
+          "bytes": 118250,
+          "bodySha256": "953e23bfe307c29dcdf6a90b5ff48526640c7c450cdc9ac134fee98775cc8fa1",
+          "coverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "remove the new files and keep the old manifest on failure"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "warmRequests": 0,
+          "afterCompaction": {
+            "elapsedMs": 10331,
+            "bytes": 118250,
+            "bodySha256": "953e23bfe307c29dcdf6a90b5ff48526640c7c450cdc9ac134fee98775cc8fa1",
+            "coverage": {
+              "delivered": 3,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "remove the new files and keep the old manifest on failure"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "encoded": {
+          "elapsedMs": 11424,
+          "bytes": 118658,
+          "bodySha256": "aeb1aa39148b55c6467f2f22d5e30603396c4ce1aeef8dcc445008e310ebec78",
+          "coverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "remove the new files and keep the old manifest on failure"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "warmRequests": 0,
+          "afterCompaction": {
+            "elapsedMs": 10209,
+            "bytes": 118658,
+            "bodySha256": "aeb1aa39148b55c6467f2f22d5e30603396c4ce1aeef8dcc445008e310ebec78",
+            "coverage": {
+              "delivered": 3,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "remove the new files and keep the old manifest on failure"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "previousWholeIdentical": true,
+        "newMissingFirst": [],
+        "newMissingAfterCompaction": []
+      },
+      {
+        "topic": 1,
+        "wording": "paraphrase",
+        "promptSha256": "aa725c3a42dec7f7e6ec4f2f9c1bcff48127255829df00b18feb3aa8d4e85261",
+        "whole": {
+          "elapsedMs": 10007,
+          "bytes": 118187,
+          "bodySha256": "c96ba35ce2831db0bb1e75173c291ff2876966df4598ffe2b09b519159e232f5",
+          "coverage": {
+            "delivered": 1,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "rename the generated base and reject a failed rename"
+              ],
+              [
+                "remove the new files and keep the old manifest on failure"
+              ],
+              [
+                "update the live manifest and only then remove history"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "warmRequests": 0,
+          "afterCompaction": {
+            "elapsedMs": 8490,
+            "bytes": 118187,
+            "bodySha256": "c96ba35ce2831db0bb1e75173c291ff2876966df4598ffe2b09b519159e232f5",
+            "coverage": {
+              "delivered": 1,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "rename the generated base and reject a failed rename"
+                ],
+                [
+                  "remove the new files and keep the old manifest on failure"
+                ],
+                [
+                  "update the live manifest and only then remove history"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "pieces": {
+          "elapsedMs": 11798,
+          "bytes": 118187,
+          "bodySha256": "c96ba35ce2831db0bb1e75173c291ff2876966df4598ffe2b09b519159e232f5",
+          "coverage": {
+            "delivered": 1,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "rename the generated base and reject a failed rename"
+              ],
+              [
+                "remove the new files and keep the old manifest on failure"
+              ],
+              [
+                "update the live manifest and only then remove history"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "warmRequests": 0,
+          "afterCompaction": {
+            "elapsedMs": 10757,
+            "bytes": 118187,
+            "bodySha256": "c96ba35ce2831db0bb1e75173c291ff2876966df4598ffe2b09b519159e232f5",
+            "coverage": {
+              "delivered": 1,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "rename the generated base and reject a failed rename"
+                ],
+                [
+                  "remove the new files and keep the old manifest on failure"
+                ],
+                [
+                  "update the live manifest and only then remove history"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "encoded": {
+          "elapsedMs": 12123,
+          "bytes": 118772,
+          "bodySha256": "6999cedaca824c11eeaf222bf64b34bc51e69eed1a7205c32454333c2f3ef3dc",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "warmRequests": 0,
+          "afterCompaction": {
+            "elapsedMs": 10969,
+            "bytes": 118772,
+            "bodySha256": "6999cedaca824c11eeaf222bf64b34bc51e69eed1a7205c32454333c2f3ef3dc",
+            "coverage": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "previousWholeIdentical": true,
+        "newMissingFirst": [],
+        "newMissingAfterCompaction": []
+      },
+      {
+        "topic": 2,
+        "wording": "original",
+        "promptSha256": "28ac2031037cc2e5fb5d6763a3d6c0af8d93ba00e47c442c5dd17690e2a72091",
+        "whole": {
+          "elapsedMs": 8488,
+          "bytes": 118459,
+          "bodySha256": "4b299f96ddfb0a3d2a4725af65fbb3f11e377bb47e2ecf786c1744cf73bb2bdf",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "warmRequests": 0,
+          "afterCompaction": {
+            "elapsedMs": 7238,
+            "bytes": 118459,
+            "bodySha256": "4b299f96ddfb0a3d2a4725af65fbb3f11e377bb47e2ecf786c1744cf73bb2bdf",
+            "coverage": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "pieces": {
+          "elapsedMs": 10149,
+          "bytes": 118459,
+          "bodySha256": "4b299f96ddfb0a3d2a4725af65fbb3f11e377bb47e2ecf786c1744cf73bb2bdf",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "warmRequests": 0,
+          "afterCompaction": {
+            "elapsedMs": 8733,
+            "bytes": 118459,
+            "bodySha256": "4b299f96ddfb0a3d2a4725af65fbb3f11e377bb47e2ecf786c1744cf73bb2bdf",
+            "coverage": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "encoded": {
+          "elapsedMs": 10059,
+          "bytes": 118634,
+          "bodySha256": "28ca2b8de58c754f661ef95402a79f057f32cb2f40cc261ebcf6264242e0f063",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "warmRequests": 0,
+          "afterCompaction": {
+            "elapsedMs": 8777,
+            "bytes": 118634,
+            "bodySha256": "28ca2b8de58c754f661ef95402a79f057f32cb2f40cc261ebcf6264242e0f063",
+            "coverage": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "previousWholeIdentical": true,
+        "newMissingFirst": [],
+        "newMissingAfterCompaction": []
+      },
+      {
+        "topic": 2,
+        "wording": "paraphrase",
+        "promptSha256": "7ad6fb01e94d422a739767007f0682912d2ad79350fe14c28e88f7bb2136637e",
+        "whole": {
+          "elapsedMs": 10148,
+          "bytes": 118258,
+          "bodySha256": "b6faced1d4daae1d54103e1850c359a22edcbd664f341e5936513bf40afb97a9",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "warmRequests": 0,
+          "afterCompaction": {
+            "elapsedMs": 8922,
+            "bytes": 118258,
+            "bodySha256": "b6faced1d4daae1d54103e1850c359a22edcbd664f341e5936513bf40afb97a9",
+            "coverage": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "pieces": {
+          "elapsedMs": 12149,
+          "bytes": 118258,
+          "bodySha256": "b6faced1d4daae1d54103e1850c359a22edcbd664f341e5936513bf40afb97a9",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "warmRequests": 0,
+          "afterCompaction": {
+            "elapsedMs": 10806,
+            "bytes": 118258,
+            "bodySha256": "b6faced1d4daae1d54103e1850c359a22edcbd664f341e5936513bf40afb97a9",
+            "coverage": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "encoded": {
+          "elapsedMs": 11939,
+          "bytes": 118258,
+          "bodySha256": "b6faced1d4daae1d54103e1850c359a22edcbd664f341e5936513bf40afb97a9",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "warmRequests": 0,
+          "afterCompaction": {
+            "elapsedMs": 10843,
+            "bytes": 118258,
+            "bodySha256": "b6faced1d4daae1d54103e1850c359a22edcbd664f341e5936513bf40afb97a9",
+            "coverage": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "previousWholeIdentical": true,
+        "newMissingFirst": [],
+        "newMissingAfterCompaction": []
+      },
+      {
+        "topic": 3,
+        "wording": "original",
+        "promptSha256": "8a3ebd7d8b5e0ed7fd153b306fe6c6c8b52bbbe1f7ed9c7daef257f69697ac2e",
+        "whole": {
+          "elapsedMs": 9299,
+          "bytes": 118424,
+          "bodySha256": "3049eacd9b898b10db01038d965f3e2e7544fd6ed32ad9bd2f525604220874e8",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "warmRequests": 0,
+          "afterCompaction": {
+            "elapsedMs": 8048,
+            "bytes": 118424,
+            "bodySha256": "3049eacd9b898b10db01038d965f3e2e7544fd6ed32ad9bd2f525604220874e8",
+            "coverage": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "pieces": {
+          "elapsedMs": 10984,
+          "bytes": 118424,
+          "bodySha256": "3049eacd9b898b10db01038d965f3e2e7544fd6ed32ad9bd2f525604220874e8",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "warmRequests": 0,
+          "afterCompaction": {
+            "elapsedMs": 9775,
+            "bytes": 118424,
+            "bodySha256": "3049eacd9b898b10db01038d965f3e2e7544fd6ed32ad9bd2f525604220874e8",
+            "coverage": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "encoded": {
+          "elapsedMs": 11137,
+          "bytes": 118493,
+          "bodySha256": "8579af2fb33eb2b24f203965e89d8bd8f3796a84aeaae780304b9cf7e790b81b",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "warmRequests": 0,
+          "afterCompaction": {
+            "elapsedMs": 9852,
+            "bytes": 118493,
+            "bodySha256": "8579af2fb33eb2b24f203965e89d8bd8f3796a84aeaae780304b9cf7e790b81b",
+            "coverage": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "previousWholeIdentical": true,
+        "newMissingFirst": [],
+        "newMissingAfterCompaction": []
+      },
+      {
+        "topic": 3,
+        "wording": "paraphrase",
+        "promptSha256": "927a08c291367f38ee1109153c341cfc521a6805d35ae1dcede813def890b551",
+        "whole": {
+          "elapsedMs": 9498,
+          "bytes": 118419,
+          "bodySha256": "fd0925a76583ebd5f6cb341434295e7b6d805812fba08d87765add13e586ec57",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "warmRequests": 0,
+          "afterCompaction": {
+            "elapsedMs": 8275,
+            "bytes": 118419,
+            "bodySha256": "fd0925a76583ebd5f6cb341434295e7b6d805812fba08d87765add13e586ec57",
+            "coverage": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "pieces": {
+          "elapsedMs": 10483,
+          "bytes": 118419,
+          "bodySha256": "fd0925a76583ebd5f6cb341434295e7b6d805812fba08d87765add13e586ec57",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "warmRequests": 0,
+          "afterCompaction": {
+            "elapsedMs": 9070,
+            "bytes": 118419,
+            "bodySha256": "fd0925a76583ebd5f6cb341434295e7b6d805812fba08d87765add13e586ec57",
+            "coverage": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "encoded": {
+          "elapsedMs": 10250,
+          "bytes": 118737,
+          "bodySha256": "82252910423f844b2195fe4650641e190ccbe76ab120f2d82728f8b2b367ab40",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "warmRequests": 0,
+          "afterCompaction": {
+            "elapsedMs": 9094,
+            "bytes": 118737,
+            "bodySha256": "82252910423f844b2195fe4650641e190ccbe76ab120f2d82728f8b2b367ab40",
+            "coverage": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "previousWholeIdentical": true,
+        "newMissingFirst": [],
+        "newMissingAfterCompaction": []
+      }
+    ],
+    "resources": {
+      "buildPeakRssKiB": 3265888,
+      "hookPeakRssKiB": 2790768,
+      "ramVolumeKiB": 655360,
+      "hostDiskStopKiB": 393216,
+      "wholeBenchMs": 509276,
+      "remainingProcesses": 0,
+      "buildDiskStopThenRecovered": true
+    },
+    "contractAudit": true
   }
 }
