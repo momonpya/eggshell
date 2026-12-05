@@ -853,7 +853,7 @@ def handle (options : Options) (child : Option Encoder)
   let related ← IO.ofExcept (selected.getObjValAs? (List Nat) "related")
   let ranked := presentationRanking options.mode candidates.size
     ((scored.mergeSort SearchRank.scoreOrder).map (·.2)) lexical
-  pure (some (Json.mkObj [("related", toJson related), ("ranked", toJson ranked)]))
+  pure (some (toJson ({related, ranked} : SemanticMatcher.Response)))
 
 def withProvider (args : List String) (action : Options → Option Encoder → IO α) : IO α :=
   IO.FS.withTempDir fun scratch => do

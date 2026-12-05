@@ -7,7 +7,7 @@ public import Eggshell.SearchProvider
 open Lean Eggshell
 
 def main : IO UInt32 := do
-  let root ← IO.FS.createTempDir
+  let root ← IO.FS.realPath (← IO.FS.createTempDir)
   let cases := (← IO.FS.readFile "tests/fixtures/search-golden.jsonl").splitOn "\n" |>.filter (!·.isEmpty)
   let binary ← IO.FS.realPath ".lake/build/bin/eggshell"
   let models := (MiniLM.layout (← Paths.installRoot)).models
@@ -27,7 +27,14 @@ def main : IO UInt32 := do
       if outputs.length != selected.length then throw (IO.userError "provider response count mismatch")
       for (output, test) in outputs.zip selected do
         let json ← IO.ofExcept (Json.parse output)
-        if json != test.getObjValD "expected" then throw (IO.userError s!"{mode}: changed selected candidates: {output}")
+        if let .ok error := json.getObjValAs? String "error" then
+          throw (IO.userError s!"{mode}: {error}")
+        let reply ← IO.ofExcept (fromJson? json : Except String SemanticMatcher.Response)
+        let expected ← IO.ofExcept ((test.getObjValD "expected").getObjValAs? (List Nat) "related")
+        let candidates ← IO.ofExcept ((test.getObjValD "request").getObjValAs? (Array Json) "candidates")
+        if reply.related != expected then throw (IO.userError s!"{mode}: changed selected candidates: {output}")
+        if reply.ranked.mergeSort (· ≤ ·) != List.range candidates.size || !reply.evidence.isEmpty then
+          throw (IO.userError s!"{mode}: invalid full provider response: {output}")
       IO.println s!"{mode}: {selected.length} legacy-provider comparisons passed"
   finally IO.FS.removeDirAll root
   pure 0

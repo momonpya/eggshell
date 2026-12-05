@@ -62,7 +62,7 @@ structure Response where
   related : List Nat
   ranked : List Nat := []
   evidence : List WindowChoice := []
-  deriving FromJson
+  deriving FromJson, ToJson
 
 structure IndexedResponse where
   related : List Nat
