@@ -285,10 +285,21 @@ index 41946302..026ccaa3 100644
 +  | ["publication-attach", database, grant] =>
 +      Eggshell.Install.runCommand (Eggshell.Plugin.Publication.Client.attach (.mk database) (.mk grant))
 diff --git a/tools/research/LLVMFirstHook.lean b/tools/research/LLVMFirstHook.lean
-index ea8ce742..a308ff89 100644
+index 7ca5cc4e..13e384a9 100644
 --- a/tools/research/LLVMFirstHook.lean
 +++ b/tools/research/LLVMFirstHook.lean
-@@ -1186,0 +1187,67 @@ private def ProjectCase.hook (c : ProjectCase) (event : String) (fields : List (
+@@ -313 +313,2 @@ private def withPrimedModel (process : IO.Process.SpawnArgs) (installation priva
+-    let path := privateDir / "numerical" / config.key / "endpoint.json"
++    let numericalRoot := (← Paths.absoluteEnvironment "EGGSHELL_NUMERICAL_ROOT").getD (privateDir / "numerical")
++    let path := numericalRoot / config.key / "endpoint.json"
+@@ -1113 +1114,2 @@ private def teamChat (root privateDir workspace : FilePath) (process : IO.Proces
+-    (lane turns gap start : Nat) (posts : IO.Ref (Array StreamPost)) : IO (Array StreamRead) := do
++    (lane turns gap start : Nat) (posts : IO.Ref (Array StreamPost))
++    (stagger := true) : IO (Array StreamRead) := do
+@@ -1118 +1120 @@ private def teamChat (root privateDir workspace : FilePath) (process : IO.Proces
+-    let planned := start + 2*gap*round + gap*lane/10
++    let planned := start + 2*gap*round + (if stagger then gap*lane/10 else 0)
+@@ -1186,0 +1189,73 @@ private def ProjectCase.hook (c : ProjectCase) (event : String) (fields : List (
 +private def rejectPublication (expected : String) (action : IO α) : IO Unit := do
 +  let rejected ← try
 +    discard <| action
@@ -301,8 +312,8 @@ index ea8ce742..a308ff89 100644
 +  let cap := Blake3.hex (← IO.getRandomBytes 32)
 +  return ⟨source.directory.toString,workspace.toString,⟨source.head.identity,cap⟩⟩
 +
-+private def withProjectPublisher (root exe installation : FilePath) (host : Plugin.Publication.Host)
-+    (run : Plugin.Daemon.Endpoint → IO Unit) : IO Unit := do
++private def openProjectPublisher (root exe installation : FilePath) (host : Plugin.Publication.Host) :
++    IO (Plugin.Daemon.Endpoint × IO Unit) := do
 +  let directory := root / "project-publisher"
 +  let settings := root / "publication-host.json"
 +  Plugin.writeJson settings host
@@ -325,14 +336,19 @@ index ea8ce742..a308ff89 100644
 +        child.kill
 +        discard <| child.wait
 +      throw error
-+  try run endpoint
-+  finally
++  return (endpoint, do
 +    discard <| Plugin.Daemon.exchange endpoint "shutdown" (budget := 5000)
 +    awaitStudyExit endpoint
-+    require ((← child.wait) == 0) "project publisher did not exit cleanly"
++    require ((← child.wait) == 0) "project publisher did not exit cleanly")
++
++private def withProjectPublisher (root exe installation : FilePath) (host : Plugin.Publication.Host)
++    (run : Plugin.Daemon.Endpoint → IO Unit) : IO Unit := do
++  let (endpoint,close) ← openProjectPublisher root exe installation host
++  try run endpoint finally close
 +
 +private def attachProjectPublishers (root exe : FilePath) (people : Array FilePath)
-+    (endpoint : Plugin.Daemon.Endpoint) (grants : Array Plugin.Publication.HostedProject) : IO Unit := do
++    (endpoint : Plugin.Daemon.Endpoint) (grants : Array Plugin.Publication.HostedProject)
++    (writesProject : Nat → Nat → Bool := fun _ _ => true) : IO Unit := do
 +  let some first := grants[0]? | throw (IO.userError "missing authorization fixture")
 +  let some second := grants[1]? | throw (IO.userError "missing other project fixture")
 +  let deadline := (← IO.monoMsNow)+3000
@@ -350,27 +366,28 @@ index ea8ce742..a308ff89 100644
 +  for (project,index) in grants.zipIdx do
 +    let grantFile := root / s!"project-route-{index}.json"
 +    Plugin.writeJson grantFile ({port := endpoint.port,project := project.grant} : Plugin.Publication.Route)
-+    for privateDir in people do
++    for (privateDir,user) in people.zipIdx do
++      if !writesProject user index then continue
 +      let result ← IO.Process.output {
 +        cmd := exe.toString, args := #["publication-attach",project.directory,grantFile.toString]
 +        env := #[("EGGSHELL_DATA_ROOT",some privateDir.toString)] }
 +      require (result.exitCode == 0) s!"could not attach project route: {result.stderr}"
 +
-@@ -1188 +1255,2 @@ private def runProjectCases (root exe installation : FilePath) (people : Array F
+@@ -1188 +1263,2 @@ private def runProjectCases (root exe installation : FilePath) (people : Array F
 -    (projects : Array (DB.PageMap.Snapshot × TrafficWriter)) (simultaneousUsers : Bool) : IO Unit := do
 +    (projects : Array (DB.PageMap.Snapshot × TrafficWriter)) (simultaneousUsers : Bool)
 +    (hosted := false) : IO Unit := do
-@@ -1242,0 +1311 @@ private def runProjectCases (root exe installation : FilePath) (people : Array F
+@@ -1242,0 +1319 @@ private def runProjectCases (root exe installation : FilePath) (people : Array F
 +    IO.FS.writeFile (root / "verified-writes.json") (toJson first.size).compress
-@@ -1276,0 +1346,4 @@ private def runProjectCases (root exe installation : FilePath) (people : Array F
+@@ -1276,0 +1354,4 @@ private def runProjectCases (root exe installation : FilePath) (people : Array F
 +    if hosted then
 +      for privateDir in people do
 +        require ((← Plugin.Publication.endpointAt? (privateDir / "publisher")).isNone)
 +          "a routed chat started a private publisher"
-@@ -1292 +1365 @@ lane per user across three shared databases, or six lanes of one user. -/
+@@ -1292 +1373 @@ lane per user across three shared databases, or six lanes of one user. -/
 -private def projectCases (users : Nat) (prefixPath digest output : String) (simultaneousUsers : Bool) : IO Unit := do
 +private def projectCases (users : Nat) (prefixPath digest output : String) (simultaneousUsers hosted : Bool) : IO Unit := do
-@@ -1316,5 +1389,70 @@ private def projectCases (users : Nat) (prefixPath digest output : String) (simu
+@@ -1316,5 +1397,70 @@ private def projectCases (users : Nat) (prefixPath digest output : String) (simu
 -  let some (_,first) := projects[0]? | throw (IO.userError "missing first case project")
 -  let endpoint ← withPrimedModel first.process installation people[0]! fun endpoint _ => do
 -    runProjectCases root exe installation people projects simultaneousUsers
@@ -446,12 +463,125 @@ index ea8ce742..a308ff89 100644
 +  let timings ← readJson (root / "publish-ms.json")
 +  IO.println (Json.mkObj [("writers",toJson capsules.size),("projects",toJson grants.size),
 +    ("publishMs",timings),("restartRetry",toJson true),("scopeChecks",toJson (3 : Nat))]).compress
-@@ -1959,0 +2098,2 @@ def main (args : List String) : IO Unit := do
+@@ -1471 +1617,2 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
+-    (paraphrases : Option (FilePath × String) := none) (conversations := false) : IO Unit := do
++    (paraphrases : Option (FilePath × String) := none) (conversations := false)
++    (hosted := false) : IO Unit := do
+@@ -1476,0 +1624 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
++  require (!hosted || (conversations && twoProjects)) "hosted traffic requires two projects and native chats"
+@@ -1503,0 +1652 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
++  let people := (Array.range 10).map fun lane => if hosted then root / s!"user-{lane}" else privateDir
+@@ -1504,0 +1654,2 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
++  let closePublisher ← IO.mkRef (pure () : IO Unit)
++  let hostedClients ← IO.mkRef (#[] : Array IO.Process.SpawnArgs)
+@@ -1526,0 +1678,13 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
++      if hosted then
++        let some (other,seed) := companion | throw (IO.userError "missing hosted companion project")
++        let seedImage ← OriginalEvidence.load seed.workspace seed.file
++        IO.FS.writeFile (teamWorkspace / seed.file.relative) seedImage.text
++        let some seedOwner ← Plugin.Publication.endpointAt? (privateDir / "publisher") |
++          throw (IO.userError "missing seed publisher")
++        let stopped ← IO.Process.output {process with args := #["publication-control","shutdown"]}
++        require (stopped.exitCode == 0) "could not close the seed publisher"
++        awaitStudyExit seedOwner
++        let grants ← #[initial,other].mapM (projectGrant · teamWorkspace)
++        let (publisher,close) ← openProjectPublisher root exe installation ⟨0,grants⟩
++        closePublisher.set close
++        attachProjectPublishers root exe people publisher grants fun lane project => lane/5 == project
+@@ -1564,2 +1728,4 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
+-          let client ← hookProcess cell exe installation privateDir active.directory teamWorkspace.toString (some profile)
+-          IO.asTask (teamChat root privateDir teamWorkspace client questions active.head.identity databases
++          let home := people[lane]!
++          let client ← hookProcess cell exe installation home active.directory teamWorkspace.toString (some profile)
++          if hosted then hostedClients.modify (·.push client)
++          IO.asTask (teamChat root home teamWorkspace client questions active.head.identity databases
+@@ -1567 +1733 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
+-            lane (rounds/2) gap start posts) .dedicated
++            lane (rounds/2) gap start posts (stagger := !hosted)) .dedicated
+@@ -1598 +1764 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
+-      for result in readResults do
++      for (result,lane) in readResults.zipIdx do
+@@ -1603 +1769 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
+-            (← streamReadResult privateDir (.mk workspace) documents reads topics initial current submitted
++            (← streamReadResult people[lane]! (.mk workspace) documents reads topics initial current submitted
+@@ -1619,0 +1786,4 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
++      if hosted then
++        for home in people do
++          require ((← Plugin.Publication.endpointAt? (home / "publisher")).isNone)
++            "a routed chat started a private publisher"
+@@ -1620,0 +1791 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
++        ("hosted",toJson hosted),("privateRoots",toJson (if hosted then people.size else 1)),
+@@ -1631 +1802,4 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
+-      shutdown process
++      try
++        for client in ← hostedClients.get do shutdownChats client
++        shutdown process
++      finally (← closePublisher.get)
+@@ -1650,0 +1825,8 @@ private def recordedProbe (run : FilePath) (number : Nat) : IO (Plugin.ToolEvent
++private def recordedTeamOccurrence (run : FilePath) (hosted : Bool) (occurrence : Occurrence) :
++    IO (Plugin.ToolEvent × Occurrence) := do
++  if !hosted then return ← recordedOccurrence (run / "reader") occurrence
++  let ["traffic",ordinal] := occurrence.useId.splitOn "-" |
++    throw (IO.userError "invalid hosted tool receipt identifier")
++  let some (number+1) := ordinal.toNat? | throw (IO.userError "invalid hosted observation number")
++  recordedOccurrence (run / s!"user-{number%10}") occurrence
++
+@@ -1655,0 +1838 @@ private def auditTeamWrites (run primaryPath : FilePath) : IO Unit := do
++  let hosted := report.getObjValD "hosted" == toJson true
+@@ -1665,0 +1849 @@ private def auditTeamWrites (run primaryPath : FilePath) : IO Unit := do
++    require (inventories.any (·.1 == database)) "unknown team publication database"
+@@ -1667,3 +1851,3 @@ private def auditTeamWrites (run primaryPath : FilePath) : IO Unit := do
+-    let receipt ← try some <$> recordedOccurrence (run / "reader") occurrence catch _ => pure none
+-    let stored := receipt.any fun (tool,_) => inventories.any fun (identity,docs) =>
+-      identity == database && docs.any fun doc => doc.occurrences.contains occurrence &&
++    let receipt ← try some <$> recordedTeamOccurrence run hosted occurrence catch _ => pure none
++    let stored := receipt.any fun (tool,_) => inventories.all fun (identity,docs) =>
++      let found := docs.filter fun doc => doc.occurrences.contains occurrence &&
+@@ -1670,0 +1855 @@ private def auditTeamWrites (run primaryPath : FilePath) : IO Unit := do
++      found.size == if identity == database then 1 else 0
+@@ -1696,0 +1882 @@ private def auditSharedCuts (trial run : FilePath) : IO Unit := do
++  let hosted := report.getObjValD "hosted" == toJson true
+@@ -1709 +1895 @@ private def auditSharedCuts (trial run : FilePath) : IO Unit := do
+-    let (db,writer,useId,relative) ← if number == 0 then
++    let (db,writer,relative,native) ← if number == 0 then do
+@@ -1711 +1897,2 @@ private def auditSharedCuts (trial run : FilePath) : IO Unit := do
+-        pure (companionBasis.identity,seed,"traffic-original","CompanionInitial.cpp")
++        let native ← recordedObservation (run / "reader") seed "traffic-original"
++        pure (companionBasis.identity,seed,"CompanionInitial.cpp",native)
+@@ -1717,2 +1904,7 @@ private def auditSharedCuts (trial run : FilePath) : IO Unit := do
+-        let writer := run / s!"writer-{(number-1)%6}"
+-        pure (db,writer,useId,continuousFile number)
++        let (writer,native) ← if hosted then do
++            let occurrence ← IO.ofExcept (write.getObjValAs? Occurrence "occurrence")
++            pure (run / "team-workspace",← recordedTeamOccurrence run true occurrence)
++          else do
++            let writer := run / s!"writer-{(number-1)%6}"
++            pure (writer,← recordedObservation (run / "reader") writer useId)
++        pure (db,writer,continuousFile number,native)
+@@ -1730 +1922,7 @@ private def auditSharedCuts (trial run : FilePath) : IO Unit := do
+-    let trace ← checkedTrace (run / "reader") session reply none turn (publicationSources := allowed)
++    let privateDir ← if hosted then do
++        let ["read",lane,_] := cell.fileName.splitOn "-" | throw (IO.userError "invalid hosted read cell")
++        let some index := lane.toNat? | throw (IO.userError "invalid hosted reader")
++        require (index < 10) "hosted reader outside the trial"
++        pure (run / s!"user-{index}")
++      else pure (run / "reader")
++    let trace ← checkedTrace privateDir session reply none turn (publicationSources := allowed)
+@@ -1736 +1934 @@ private def auditSharedCuts (trial run : FilePath) : IO Unit := do
+-    let (tool,occurrence) ← recordedObservation (run / "reader") writer useId
++    let (tool,occurrence) := native
+@@ -2040,0 +2239,2 @@ def main (args : List String) : IO Unit := do
 +  if let ["routed-publication-trial",installation,digest,output] := args then
 +    return ← routedPublicationTrial installation digest output
-@@ -1961 +2101 @@ def main (args : List String) : IO Unit := do
+@@ -2046 +2246 @@ def main (args : List String) : IO Unit := do
 -      mode == "project-cases" || mode == "project-cases-concurrent" then
 +      ["project-cases","project-cases-concurrent","project-cases-hosted"].contains mode then
-@@ -1963 +2103 @@ def main (args : List String) : IO Unit := do
+@@ -2048 +2248 @@ def main (args : List String) : IO Unit := do
 -    return ← projectCases users installation digest output (mode == "project-cases-concurrent")
 +    return ← projectCases users installation digest output (mode != "project-cases") (mode == "project-cases-hosted")
+@@ -2127 +2327 @@ def main (args : List String) : IO Unit := do
+-    if ["stored-continuous-projects-durable","stored-team-chats"].contains mode then
++    if ["stored-continuous-projects-durable","stored-team-chats","stored-hosted-team-chats"].contains mode then
+@@ -2131 +2331 @@ def main (args : List String) : IO Unit := do
+-        (conversations := mode == "stored-team-chats")
++        (conversations := mode != "stored-continuous-projects-durable") (hosted := mode == "stored-hosted-team-chats")
