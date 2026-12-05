@@ -1,0 +1,21 @@
+{
+  "sourceCommit": "9ec33c510d1d14d5423ed711a1a7e1b744b94bfa",
+  "observationPlan": {
+    "revision": "c9dda41ac261efd9b08772f69e54c1b057a62f3a",
+    "path": "docs/candidates/published-observed-line-bindings/xv6-held-out-refinements.json"
+  },
+  "prompts": [
+    {
+      "baseSha256": "8bcc8f4f43b80ce755aa2f55c2612283c7a86999245a498b9e8609391563a82c",
+      "prompt": "Under a power loss, pin down the persistent boundary for a group of filesystem updates. What is written first, which disk write records that the group survived, and what does reboot inspect to decide whether to replay the log or ignore old contents?"
+    },
+    {
+      "baseSha256": "68b9326ede9474c90e8e382ff6522ea628c242b658d050ee65dd00c7cce0dd86",
+      "prompt": "Suppose repeated filesystem updates in one transaction modify the same disk block. Trace how that block is recorded only once, when its in-memory copy is protected from recycling, and when the protection ends."
+    },
+    {
+      "baseSha256": "79b0ad75228c7cece6adf4645d5ed633858341c8864dbb452b38e49bad94f3b9",
+      "prompt": "Follow an ordinary write to an inode when the requested amount would take up too much space in the journal. Where is the request split, and how are the resulting operations admitted and committed with other filesystem operations in flight?"
+    }
+  ]
+}
