@@ -1,0 +1,88 @@
+diff --git a/Eggshell/KeyedSearchProvider.lean b/Eggshell/KeyedSearchProvider.lean
+index ad0009ac..f96567da 100644
+--- a/Eggshell/KeyedSearchProvider.lean
++++ b/Eggshell/KeyedSearchProvider.lean
+@@ -235,6 +235,69 @@ def project (choices : Array KeyedProtocol.Choice) (response : SemanticMatcher.I
+     return position
+   return (ranked.reverse,related)
+
++def asciiLetter (c : Char) : Bool :=
++  ('a' ≤ c && c ≤ 'z') || ('A' ≤ c && c ≤ 'Z')
++
++/-- Keep a single explicitly written abbreviation as an advisory cue. Multiple
++abbreviations cannot be resolved by this path alone. -/
++def abbreviation (question : String) : Option String := do
++  guard (question.utf8ByteSize ≤ 4096)
++  let names := (question.splitToList (!asciiLetter ·)).filter fun name =>
++    name.length ≥ 4 && name.length ≤ 16 && name.toList.all (fun c => 'A' ≤ c && c ≤ 'Z')
++  let [name] ← pure (hashDistinct names) | none
++  return name.toLower
++
++def suffixSpellings (name contents : String) : List String :=
++  (hashDistinct (contents.toLower.splitToList (!asciiLetter ·))).filter fun spelling =>
++    name.length < spelling.length && spelling.endsWith name
++
++structure SpellingWitness where
++  rank : Nat
++  scope : Nat
++  spellings : List String
++
++def witnessedRanks (witnesses : List SpellingWitness) : List Nat :=
++  match witnesses with
++  | [] => []
++  | first :: _ =>
++    if witnesses.all (fun row => row.scope == first.scope && row.spellings == first.spellings) then
++      witnesses.map (·.rank)
++    else []
++
++theorem witnessedRanks_from_originals (witnesses : List SpellingWitness)
++    (rank : Nat) (chosen : rank ∈ witnessedRanks witnesses) :
++    ∃ row ∈ witnesses, row.rank = rank := by
++  cases witnesses with
++  | nil => simp [witnessedRanks] at chosen
++  | cons first rest =>
++    simp only [witnessedRanks] at chosen
++    split at chosen
++    · exact List.mem_map.mp chosen
++    · simp at chosen
++
++/-- Recovery uses only bounded original windows of candidates already scored
++for this question. This supplies a spelling witness for advisory admission. -/
++def recoverObservedSpelling (sources : Array Snapshot) (question : String)
++    (ranked : List KeyedProtocol.Choice) (limit : Nat) : IO (List Nat) := do
++  let some name := abbreviation question | return []
++  let mut witnesses := []
++  for (choice, rank) in (ranked.take 8).zipIdx do
++    let some source := sources[choice.source]? | continue
++    let size ← IO.ofExcept (payloadSize (← source.get (key "searchWindows" choice.owner)))
++    if size > 4096 then continue
++    let [document] ← SourceDelta.documents source [choice.owner] | continue
++    if document.work != choice.work then continue
++    let mut spellings := []
++    for window in choice.windows.take 2 do
++      unless document.windows[window.position]? == some window.key do
++        throw (IO.userError "spelling witness disagrees with original window")
++      let text ← readSearchWindow source document window.position
++      spellings := spellings ++ suffixSpellings name text
++    let distinct := (hashDistinct spellings).mergeSort (· ≤ ·)
++    if distinct.length ≥ 2 then
++      witnesses := ⟨rank,choice.source,distinct⟩ :: witnesses
++  return (witnessedRanks witnesses.reverse).take limit
++
+ structure SourcePlan where
+   choices : Array KeyedProtocol.Choice
+   lexical : Lexical
+@@ -323,6 +386,13 @@ def handle (options : SearchProvider.Options) (child : Option Encoder) (request
+   let result ← handleIndexed options child request.query input unavailableRepair lexicalOnly
+   let response ← IO.ofExcept (fromJson? result : Except String SemanticMatcher.IndexedResponse)
+   let (ranked,related) ← IO.ofExcept (project choices response)
++  let related ← if related.isEmpty && child.isSome && options.mode == "hybrid" &&
++      (← IO.getEnv "EGGSHELL_STUDY_SPELLING_ADMISSION") == some "1" then do
++    let recovered ← try recoverObservedSpelling sources request.query ranked options.topK catch _ => pure []
++    Receipt.observe request.receipt "spelling-admission" (Json.mkObj [
++      ("ranked",toJson ranked.length),("recovered",toJson recovered.length)])
++    pure recovered
++    else pure related
+   let output : KeyedProtocol.Response := ⟨ranked,related,plans.toList.map (·.coverage)⟩
+   let _ ← IO.ofExcept (KeyedProtocol.check sources output)
+   Receipt.observe request.receipt "keyed-coverage" (toJson output.coverage)
