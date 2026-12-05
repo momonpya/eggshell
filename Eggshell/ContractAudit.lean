@@ -51,6 +51,7 @@ run_meta do
       ``Eggshell.Synapses.Transport.ReceiptCoverage.covers_exact,
       ``Eggshell.Synapses.Transport.Plan.presentation_receipt_exact,
       ``Eggshell.Plugin.SharedRangeAdapter.cached_source_unit_advisory,
+      ``Eggshell.Plugin.SharedRangeAdapter.finishFit_pricing_exact,
       ``Eggshell.Plugin.PublicationReadiness.wait_limit_is_bounded,
       ``Eggshell.Plugin.PublicationReadiness.wait_limit_reserves_nomination,
       ``Eggshell.SourceDelta.NeutralLineage.lineage,

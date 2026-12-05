@@ -6356,6 +6356,72 @@ theorem PreparedOffers.fitter_units (offers : PreparedOffers families) :
   rw [offers.exact]
   simp only [prepareOffers,List.flatMap_map]
 
+structure FittedPacket (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
+    (mandatory : List TransportSlice) where
+  val : List TransportSlice
+  property : (cost val).1 ≤ ceiling.1 ∧ (cost val).2 ≤ ceiling.2 ∧
+    ∃ suffix, val = mandatory ++ suffix
+  pricing : Option (Thunk Json) := none
+
+/-- Compare the selector's charges with the rendered packet. Original
+coordinates identify offers without persisting their payload again. -/
+def fitPricing (p : SharedCoverage.Problem) (recipes : Array (ClosedCoverage.Recipe p))
+    (chosen : SharedCoverage.Selection (ClosedCoverage.compile p recipes))
+    (units : Array UnitPlan) (expanded : List Nat) (before after : Nat × Nat) : Json := Id.run do
+  let compiled := ClosedCoverage.compile p recipes
+  let paid := Std.HashSet.ofList (SharedCoverage.nodes compiled chosen.selected)
+  let known := Std.HashSet.ofList (SharedCoverage.cues compiled chosen.selected)
+  let selected := Std.HashSet.ofList expanded
+  let mut costs := #[]
+  for (offer,index) in p.offers.zipIdx do
+    let some unit := units[index]? | continue
+    let atoms := offer.closure.eraseDups
+    let add := fun (total : Nat × Nat) (atom : Fin p.costs.size) =>
+      (total.1+p.costs[atom].1,total.2+p.costs[atom].2)
+    let standalone := atoms.foldl add (0,0)
+    let marginal := (atoms.filter (!paid.contains ·)).foldl add (0,0)
+    let gain := ((offer.covers.eraseDups.filter (!known.contains ·)).map
+      (fun (cue : Fin p.weights.size) => p.weights[cue])).sum
+    let files := (unit.slice.shared.map fun part =>
+      Synapses.CanonicalSource.Delivery.locatorRanges part.rows).getD #[]
+    costs := costs.push (Json.mkObj [("offer",toJson index),("family",toJson unit.family),
+      ("selected",toJson (selected.contains index)),("standalone",toJson standalone),
+      ("marginal",toJson marginal),("gain",toJson gain),("files",toJson files)])
+  return Json.mkObj [("limit",toJson p.limit),("fixed",toJson p.fixed),
+    ("planned",toJson (SharedCoverage.cost compiled chosen.selected)),
+    ("beforeRefinement",toJson before),("rendered",toJson after),
+    ("chosenRecipes",toJson (chosen.selected.map Fin.val)),("offers",toJson costs)]
+
+def finishFit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
+    (families : List Family) (mandatory : List TransportSlice) (units : Array UnitPlan)
+    (p : SharedCoverage.Problem) (recipes : Array (ClosedCoverage.Recipe p))
+    (chosen : SharedCoverage.Selection (ClosedCoverage.compile p recipes))
+    (capturePricing : Bool) : Option (FittedPacket ceiling cost mandatory) := do
+  let expanded := (ClosedCoverage.expand p recipes chosen.selected).map (·.val) |>.eraseDups
+  let selected ← materialize units expanded
+  let baseline := mandatory ++ selected
+  let spent := cost baseline
+  let selected := finishOffered families units expanded selected (ceiling.1-spent.1,ceiling.2-spent.2) fun proposed =>
+    let charge := cost (mandatory ++ proposed)
+    charge.1 ≤ ceiling.1 && charge.2 ≤ ceiling.2
+  let result := mandatory ++ selected
+  let rendered := cost result
+  if fits : rendered.1 ≤ ceiling.1 ∧ rendered.2 ≤ ceiling.2 then
+    some ⟨result,⟨fits.1,fits.2,⟨selected,rfl⟩⟩,
+      if capturePricing then some ⟨fun _ => fitPricing p recipes chosen units expanded spent rendered⟩ else none⟩
+  else none
+
+theorem finishFit_pricing_exact (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
+    (families : List Family) (mandatory : List TransportSlice) (units : Array UnitPlan)
+    (p : SharedCoverage.Problem) (recipes : Array (ClosedCoverage.Recipe p))
+    (chosen : SharedCoverage.Selection (ClosedCoverage.compile p recipes)) :
+    (finishFit ceiling cost families mandatory units p recipes chosen true).map (·.val) =
+      (finishFit ceiling cost families mandatory units p recipes chosen false).map (·.val) := by
+  cases materialized : materialize units
+      ((ClosedCoverage.expand p recipes chosen.selected).map (·.val)).eraseDups <;>
+    simp only [finishFit, materialized, Bind.bind, Option.bind]
+  split <;> simp_all
+
 /-- The serialized graph frame and all source-status rows are reserved once.
 Source ranges and their owner frames compete globally. Intrinsic control is
 carried unchanged outside this selector. The real final packet is checked.
@@ -6366,10 +6432,8 @@ def fit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
     (bundles : Array Synapses.Bundles.Projected := #[])
     (planningCost : Option (List TransportSlice → Nat × Nat) := none) (agreement := false)
     (scope : Option (Std.HashSet Synapses.File) := none)
-    (offers : PreparedOffers families := PreparedOffers.make families) : Option
-      {slices : List TransportSlice //
-        (cost slices).1 ≤ ceiling.1 ∧ (cost slices).2 ≤ ceiling.2 ∧
-        ∃ suffix, slices = mandatory ++ suffix} := do
+    (offers : PreparedOffers families := PreparedOffers.make families)
+    (capturePricing := false) : Option (FittedPacket ceiling cost mandatory) := do
   let families := families.map Family.contextualOutputs
   let templates := families.map (·.template) ++ mandatory
   let allCost := (planningCost.getD cost) templates
@@ -6400,27 +6464,15 @@ def fit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
       (bundlePlan? keys units.toArray p candidates projected).bind (bundleRecipe? keys units.toArray pieces p))
     let compiled := ClosedCoverage.compile p recipes
     let chosen ← SharedCoverage.choose? compiled
-    let expanded := (ClosedCoverage.expand p recipes chosen.selected).map (·.val) |>.eraseDups
-    let selected ← materialize units.toArray expanded
-    let baseline := mandatory ++ selected
-    let spent := cost baseline
-    let selected := finishOffered families units.toArray expanded selected (ceiling.1-spent.1,ceiling.2-spent.2) fun proposed =>
-      let charge := cost (mandatory ++ proposed)
-      charge.1 ≤ ceiling.1 && charge.2 ≤ ceiling.2
-    let result := mandatory ++ selected
-    if fits : (cost result).1 ≤ ceiling.1 ∧ (cost result).2 ≤ ceiling.2 then
-      some ⟨result,fits.1,fits.2,⟨selected,rfl⟩⟩
-    else none
+    finishFit ceiling cost families mandatory units.toArray p recipes chosen capturePricing
 
 def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
     (families : List Family) (mandatory : List TransportSlice := [])
     (bundles : Array Synapses.Bundles.Projected := #[])
     (planningCost : Option (List TransportSlice → Nat × Nat) := none) (agreement := false)
     (scope : Option (Std.HashSet Synapses.File) := none)
-    (offers : PreparedOffers families := PreparedOffers.make families) : Option
-      {slices : List TransportSlice //
-        (cost slices).1 ≤ ceiling.1 ∧ (cost slices).2 ≤ ceiling.2 ∧
-        ∃ suffix, slices = mandatory ++ suffix} := do
+    (offers : PreparedOffers families := PreparedOffers.make families)
+    (capturePricing := false) : Option (FittedPacket ceiling cost mandatory) := do
   let families := families.map Family.contextualOutputs
   let templates := families.map (·.template) ++ mandatory
   let allCost := (planningCost.getD cost) templates
@@ -6456,20 +6508,10 @@ def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat
       (bundlePlan? keys unitArray p candidates projected).bind makeRecipe)
     let compiled := ClosedCoverage.compile p recipes
     let chosen ← SharedCoverage.Deferred.VerifiedWinner.choose? compiled
-    let expanded := (ClosedCoverage.expand p recipes chosen.selected).map (·.val) |>.eraseDups
-    let selected ← materialize unitArray expanded
-    let baseline := mandatory ++ selected
-    let spent := cost baseline
-    let selected := finishOffered families units.toArray expanded selected (ceiling.1-spent.1,ceiling.2-spent.2) fun proposed =>
-      let charge := cost (mandatory ++ proposed)
-      charge.1 ≤ ceiling.1 && charge.2 ≤ ceiling.2
-    let result := mandatory ++ selected
-    if fits : (cost result).1 ≤ ceiling.1 ∧ (cost result).2 ≤ ceiling.2 then
-      some ⟨result,fits.1,fits.2,⟨selected,rfl⟩⟩
-    else none
+    finishFit ceiling cost families mandatory unitArray p recipes chosen capturePricing
 
 @[csimp] theorem fit_hoisted_compiled : @fit = @fitHoisted := by
-  funext ceiling cost families mandatory bundles planningCost agreement scope offers
+  funext ceiling cost families mandatory bundles planningCost agreement scope offers capturePricing
   simp only [fit,fitHoisted,← SharedCoverage.Deferred.VerifiedWinner.choose_exact]
   rfl
 
@@ -7008,10 +7050,12 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
       observedContrastSlices observedContrast staged surrounding transportable packetCost budget (byteBudget.getD (budget*4))
       else none
     let offers := SharedRangeAdapter.PreparedOffers.make families
+    let rangeFit := if meaningSelected && !enforce && contrastSlices.isNone then
+      SharedRangeAdapter.fit (budget,byteBudget.getD (budget*4)) (packetCostWith true) families
+        mandatory synapticBundles (some packetCost) agreement scope offers auditSelection
+      else none
     let fittedSlices := if meaningSelected && !enforce then
-      (contrastSlices.orElse fun _ =>
-        (SharedRangeAdapter.fit (budget,byteBudget.getD (budget*4)) (packetCostWith true) families
-          mandatory synapticBundles (some packetCost) agreement scope offers).map Subtype.val).getD []
+      (contrastSlices.orElse fun _ => rangeFit.map (·.val)).getD []
       else if meaningSelected then
       -- Fund the current original-data contexts and the selected interpretation.
       -- Other source-graph owners still compete within the same packet; native
@@ -7188,6 +7232,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
           ("families",toJson (families.map fun f => (relationKey f.owner.relation,f.windows,f.cached.size))),
           ("offeredRanges",toJson (if shareOffers then SharedRangeAdapter.offeredFootprint families offers
             else SharedRangeAdapter.offeredFootprintIndependent families)),
+          ("fitPricing",((rangeFit.bind (·.pricing)).map (·.get)).getD Json.null),
           ("contrast",toJson contrastSlices.isSome),
           ("agreement",toJson agreement),
           ("addressedFiles",toJson (scope.map fun files => files.toArray.map (·.relative))),

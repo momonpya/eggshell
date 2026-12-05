@@ -1442,7 +1442,44 @@ private def answeringView (trial cell db : FilePath) (head : DB.PageMap.Head) :
   require ((← DB.PageMap.pin replica).head == head) "copied a different publication"
   return (replica,some localText)
 
+/-- The frozen requirement is used only by this offline feasibility check.
+The saved reply is kept byte for byte and the original rows are appended in
+the same shared-source representation used by delivery. -/
+private def auditOriginalAppend (trial workspace manifest receipt : FilePath)
+    (topicNumber : Nat) (name : String) : IO Unit := do
+  let snapshot ← DB.PageMap.pin (trial / "work.egg")
+  let audit ← storedAudit (← readJson manifest)
+  require (audit.getObjValD "head" == toJson snapshot.head) "different frozen source publication"
+  let topics ← IO.ofExcept (audit.getObjValAs? (Array Json) "topics")
+  let #[topic] := topics.filter (fun item => item.getObjValD "topic" == toJson topicNumber) |
+    throw (IO.userError "expected a unique frozen question")
+  let targets ← IO.ofExcept (topic.getObjValAs? RequiredDelivery.Frozen "items")
+  let some required := targets.units.find? (·.names.contains name) | throw (IO.userError "unknown frozen requirement")
+  let some range := required.alternatives.find? (·.file?.isSome) | throw (IO.userError "no checked file alternative")
+  let some cache ← CanonicalSource.Cache.pinShared? snapshot | throw (IO.userError "missing pinned source rows")
+  let some original ← cache.resolve? range | throw (IO.userError "missing frozen source interval")
+  let published := (← readJson (receipt / "published.json")).getObjValD "data"
+  let raw ← IO.ofExcept (published.getObjValAs? String "output")
+  require (published.getObjValD "sha256" == toJson (Sha256.hex raw.toUTF8)) "hook receipt digest mismatch"
+  let body := context (← IO.ofExcept (Json.parse raw))
+  let (documents,reads) ← loadEvidence snapshot
+  let before ← coverageOf workspace snapshot topic documents reads body
+  require ((before.getObjValD "missing").getArr?.toOption.any (·.contains (toJson required.names)))
+    "requirement already delivered in the saved reply"
+  let part : CanonicalSource.Delivery.Part := {rows := original.rows}
+  let appended := body ++ "\n\n" ++ part.render
+  let after ← coverageOf workspace snapshot topic documents reads appended
+  let allowance ← promptBudget
+  IO.println (Json.mkObj [("requirement",toJson name),("source",toJson range),
+    ("bodySha256",toJson (Sha256.hex body.toUTF8)),("chars",toJson [body.length,appended.length]),
+    ("bytes",toJson [body.utf8ByteSize,appended.utf8ByteSize]),
+    ("fits",toJson (decide (appended.length ≤ allowance ∧ appended.utf8ByteSize ≤ Config.nativeHandoffBytes))),
+    ("before",before),("after",after)]).compress
+
 def main (args : List String) : IO Unit := do
+  if let ["audit-original-append",trial,workspace,manifest,receipt,topic,name] := args then
+    let some number := topic.toNat? | throw (IO.userError "invalid frozen topic number")
+    return ← auditOriginalAppend (.mk trial) (.mk workspace) (.mk manifest) (.mk receipt) number name
   if let [mode,trial,workspace,manifest,wave,count] := args then if mode == "audit-burst" || mode == "audit-stored-burst" then
     let some clients := count.toNat? | throw (IO.userError "invalid client count")
     require (0 < clients && clients ≤ 16) "invalid local wave size"
