@@ -1,0 +1,375 @@
+diff --git a/Eggshell/Handoff.lean b/Eggshell/Handoff.lean
+index 94b5012a..3feef302 100644
+--- a/Eggshell/Handoff.lean
++++ b/Eggshell/Handoff.lean
+@@ -49,6 +49,7 @@ public import Eggshell.CanonicalSourceDelivery
+ public import tools.RetrievalIndex
+ 
+ public import tools.QueryLiterals
++public import tools.research.EvidenceGaps
+ 
+ @[expose] public section
+ 
+@@ -8074,6 +8075,50 @@ structure IndexedContext where
+   focusSupport : Option (List Value → List String → String →
+     IO (Option (List Nat × List (Nat × List Nat)))) := none
+ 
++structure StudyInquiryRoute where
++  promptSha256 : String
++  owners : Array String
++  deriving FromJson
++
++/-- A study nomination carries identities only. Reopen the same pinned source
++and admit only live native originals. The normal packet builder owns the bytes
++and all delivery/authority decisions. -/
++def studyInquiryRows (source : IndexedContext) (path : System.FilePath)
++    (question : String) (rawByteBound : Nat) :
++    IO (Synapses.ObservedBlocks.Owners × Array Synapses.CanonicalSource.StoredRow) := do
++  unless (← path.metadata).byteSize.toNat ≤ 65536 do
++    throw (IO.userError "oversized inquiry study input")
++  let plan ← IO.ofExcept (Json.parse (← IO.FS.readFile path))
++  let routes ← IO.ofExcept (plan.getObjValAs? (Array StudyInquiryRoute) "routes")
++  let #[route] := routes.filter (·.promptSha256 == Sha256.hex question.toUTF8) | return ({},#[])
++  let #[db] := source.synaptic.filter (fun db => plan.getObjValD "head" == toJson db.source.head) |
++    return ({},#[])
++  let some cache := db.canonical | return ({},#[])
++  unless route.owners.size ≤ 8 do return ({},#[])
++  let reader ← Persistence.Store.NodeReader.new db.source
++  let mut originals : Array Synapses.Transport.Owner := #[]
++  let mut originalBytes := 0
++  for key in route.owners.toList.eraseDups do
++    let some selected := Persistence.SelectionKey.check? key | return ({},#[])
++    let ids ← Persistence.Store.getIds db.source.get ("owner:" ++ toString selected.digest)
++    let [id] ← ids.filterM (fun id => return (← db.source.get (Persistence.Store.key "member" id)).isSome) |
++      return ({},#[])
++    let edge ← reader.outcome (← reader.locateOutcome id)
++    unless relationKey edge.relation == key && !(Synapses.Provenance.identities edge).isEmpty do
++      return ({},#[])
++    let some text := Matcher.atomText? edge.outcome | return ({},#[])
++    originalBytes := originalBytes + text.utf8ByteSize
++    if originalBytes > rawByteBound then return ({},#[])
++    let provenance ← reader.sources id
++    originals := originals.push ⟨db.source.head.identity,edge,provenance⟩
++  let owners := Synapses.ObservedBlocks.admittedOwners originals []
++  unless owners.size == originals.size && !owners.isEmpty do return ({},#[])
++  let allowed := Std.HashSet.ofArray (owners.toArray.map Prod.fst)
++  let registry ← cache.registryForOwners (Std.HashSet.ofArray route.owners)
++  let stored := Synapses.CanonicalSource.Delivery.byOwner registry allowed
++  let rows ← IO.ofExcept (Synapses.CanonicalSource.Delivery.merge (stored.toArray.flatMap Prod.snd))
++  return (owners,rows)
++
+ def IndexedContext.readLiteralSuffixes (source : IndexedContext)
+     (owners : Array (Value × AdvisoryPosition)) : IO (Std.HashMap Value (List (List (List String)))) := do
+   if owners.isEmpty then return {}
+@@ -8282,6 +8327,105 @@ def DeliveryPacket.observedFragments (packet : DeliveryPacket) : Array Synapses.
+ def DeliveryPacket.sharedRows (packet : DeliveryPacket) : Array Synapses.CanonicalSource.StoredRow :=
+   packet.parts.toArray.flatMap fun part => (part.shared.map (·.rows)).getD #[]
+ 
++structure StudyGapRoute where
++  promptSha256 : String
++  gaps : Array Research.EvidenceGaps.Gap
++  deriving FromJson
++
++def packStudyGaps (prior : Handoff) (original : DeliveryPacket) (owners : Synapses.ObservedBlocks.Owners)
++    (rows : Array Synapses.CanonicalSource.StoredRow) (delivered : List String)
++    (chars bytes : Nat) : Option Handoff := do
++  guard (!rows.isEmpty)
++  let compact := {original with joinShared := true,continueRows := true}
++  let text := compact.render
++  guard (Research.EvidenceGaps.spellingValues text == Research.EvidenceGaps.spellingValues original.render)
++  addObservedBlockPart {prior with text,packet := some compact} compact owners #[rows]
++    delivered chars bytes prior.ownerStatusFormat
++
++/-- A study route supplies candidate intervals only. Admit them against the
++delivered anchors and the original read from the pinned source. -/
++def studyGapPacket (source : IndexedContext) (prior : Handoff) (owners : Synapses.ObservedBlocks.Owners)
++    (path : System.FilePath) (query : String) (delivered : List String) (chars bytes : Nat) :
++    IO (Option Handoff) := do
++  let some original := prior.packet | return none
++  let now ← IO.monoMsNow
++  if prior.completed != 0 || prior.blocksCurrent || prior.controlDeltaChars != 0 ||
++      (source.hookDeadline.getD (now+3000)) ≤ now+2000 then return none
++  if (← path.metadata).byteSize.toNat > 65536 then return none
++  let plan ← IO.ofExcept (Json.parse (← IO.FS.readFile path))
++  let routes ← IO.ofExcept (plan.getObjValAs? (Array StudyGapRoute) "routes")
++  let #[route] := routes.filter (·.promptSha256 == Sha256.hex query.toUTF8) | return none
++  let #[db] := source.synaptic.filter (fun db => plan.getObjValD "head" == toJson db.source.head) |
++    return none
++  let some cache := db.canonical | return none
++  if route.gaps.size > 32 then return none
++  let shown := original.sharedRows
++  let anchors := Std.HashSet.ofArray <| shown.flatMap fun row => row.origins.map fun read =>
++    (row.key,Synapses.CanonicalSource.Packet.readOrigin read)
++  let gaps := route.gaps.filter fun gap =>
++    gap.origin.1 == db.source.head.identity && owners.contains (gap.origin.1,gap.origin.2.1) &&
++    gap.before+1 < gap.after &&
++    Synapses.CanonicalSource.Blocks.page gap.after ≤ Synapses.CanonicalSource.Blocks.page gap.before+1 &&
++    anchors.contains (⟨gap.file,gap.before⟩,gap.origin) && anchors.contains (⟨gap.file,gap.after⟩,gap.origin)
++  if gaps.isEmpty then return none
++  let registry ← cache.registryFor (gaps.map (·.range))
++  let offers := Research.EvidenceGaps.offers gaps registry
++  let repair ← IO.ofExcept (Research.EvidenceGaps.fit shown gaps.size offers (chars/20) (bytes/20))
++  let result := packStudyGaps prior original owners repair.packet.rows delivered chars bytes
++  Receipt.observe source.receipt "study-evidence-gaps" (Json.mkObj [
++    ("offered",toJson route.gaps.size),("anchored",toJson gaps.size),("checked",toJson offers.size),
++    ("rows",toJson repair.packet.rows.size),("included",toJson result.isSome)])
++  return result
++
++/-- Gap candidates come only from original rows already present in the
++advisory packet. Resolve each interval using its own pinned publication. -/
++def studyGapOffers (source : IndexedContext) (owners : Synapses.ObservedBlocks.Owners)
++    (shown : Array Synapses.CanonicalSource.StoredRow) (cutoff : Nat) :
++    IO (Array Research.EvidenceGaps.Offer) := do
++  let gaps := (Research.EvidenceGaps.locate shown).filter fun gap =>
++    owners.contains (gap.origin.1,gap.origin.2.1)
++  let bounded := gaps.extract 0 64
++  let mut checked : Std.HashMap Research.EvidenceGaps.Gap Research.EvidenceGaps.Offer := {}
++  for db in source.synaptic do
++    if (← IO.monoMsNow) ≥ cutoff then return #[]
++    let some cache := db.canonical | continue
++    let localGaps := bounded.filter (·.origin.1 == db.source.head.identity)
++    if localGaps.isEmpty then continue
++    let registry ← cache.registryFor (localGaps.map (·.range))
++    for offer in Research.EvidenceGaps.offers localGaps registry do
++      checked := checked.insert offer.gap offer
++  return bounded.filterMap (checked[·]?)
++
++def studyLiveGapPacket (source : IndexedContext) (prior : Handoff) (owners : Synapses.ObservedBlocks.Owners)
++    (socket : System.FilePath) (query : String) (delivered : List String) (chars bytes : Nat) :
++    IO (Option Handoff) := do
++  let some original := prior.packet | return none
++  let some deadline := source.hookDeadline | return none
++  let started ← IO.monoMsNow
++  let cutoff := deadline-2000
++  if prior.completed != 0 || prior.blocksCurrent || prior.controlDeltaChars != 0 ||
++      started ≥ cutoff || query.utf8ByteSize > 512 then return none
++  let shown := original.sharedRows
++  let checked ← studyGapOffers source owners shown cutoff
++  let candidates := (checked.map fun offer => (offer,Research.EvidenceGaps.wholeReading shown offer)).filter
++    (·.2.utf8ByteSize ≤ 3400)
++  let judging ← IO.monoMsNow
++  let scores ← Research.EvidenceGaps.request socket query (candidates.map Prod.snd) cutoff
++  let judged ← IO.monoMsNow
++  let result ← match scores with
++    | none => pure none
++    | some values => do
++      let ranked := Research.EvidenceGaps.rank (candidates.map Prod.fst) values
++      let repair ← IO.ofExcept (Research.EvidenceGaps.fit shown candidates.size ranked (chars/20) (bytes/20))
++      pure (packStudyGaps prior original owners repair.packet.rows delivered chars bytes)
++  let now ← IO.monoMsNow
++  let result := if now ≥ cutoff then none else result
++  Receipt.observe source.receipt "study-live-evidence-gaps" (Json.mkObj [
++    ("candidates",toJson candidates.size),("ranked",toJson (scores.map (·.size))),
++    ("prepareMs",toJson (judging-started)),("judgeMs",toJson (judged-judging)),
++    ("elapsedMs",toJson (now-started)),("included",toJson result.isSome)])
++  return result
++
+ def withAnchoredCitations (source : IndexedContext) (base : Handoff)
+     (originals : Array Synapses.Transport.Owner) (excluded : List Value) (answers delivered : List String)
+     (chars bytes : Nat) (postings : Synapses.ObservedBlocks.AnswerPostings) : IO Handoff := do
+@@ -10081,6 +10225,46 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
+   let rendered ← match aliases with
+     | some handoff => pure (some handoff)
+     | none => ordinary chars selection.handoffBytes
++  let routePacket := fun path (prior : Handoff) => do
++    let now ← IO.monoMsNow
++    if (source.hookDeadline.getD (now+3000)) ≤ now+2000 || prior.completed != 0 || prior.blocksCurrent ||
++        prior.controlDeltaChars != 0 then return none
++    let some before := prior.packet | return none
++    let cap := chars/20
++    let (owners,rows) ← studyInquiryRows source (.mk path) (meaningQuery.getD current) (cap*4)
++    let already := Std.HashSet.ofArray (before.sharedRows.map (·.key))
++    let part : Synapses.CanonicalSource.Delivery.Part := {rows := rows.filter (!already.contains ·.key)}
++    let some pending := part.remaining delivered | return none
++    let cost := pending.render
++    let reserve := ownerStatusReserve pending.owners
++    let places := cost.length+reserve.1+1
++    let space := cost.utf8ByteSize+reserve.2+1
++    if places > cap || space > bytes/20 then return none
++    let extra := fun base packet => addObservedBlockPart base packet owners #[pending.rows] delivered chars bytes
++    let revised ← match extra prior before with
++      | some enlarged => pure (some enlarged)
++      | none =>
++        if aliases.isSome then pure none else do
++          let base ← ordinary (chars-places) (some (bytes-space))
++          pure <| do
++            let base ← base
++            guard (base.completed == 0 && !base.blocksCurrent && base.controlDeltaChars == 0)
++            let packet ← base.packet
++            extra base packet
++    Receipt.observe source.receipt "study-inquiry-route" (Json.mkObj [
++      ("owners",toJson owners.size),("rows",toJson pending.rows.size),("reservedChars",toJson places),
++      ("included",toJson revised.isSome)])
++    return revised
++  let rendered ← if advisoryOnly && independentSourceRows then do
++    let path ← IO.getEnv "EGGSHELL_STUDY_INQUIRY_ROUTES"
++    match path,rendered with
++    | some path,some prior =>
++      try pure ((← routePacket path prior) <|> rendered)
++      catch error =>
++        Receipt.observe source.receipt "study-inquiry-route" (Json.mkObj [("error",toJson error.toString)])
++        pure rendered
++    | _,_ => pure rendered
++    else pure rendered
+   let capture ← if advisoryOnly && independentSourceRows && (citationMode == some "append" || requireQueryPosting)
+     then some <$> IO.mkRef ({} : Synapses.ObservedBlocks.AnswerPostings) else pure none
+   let rendered ← if recommendation && evidence.isNone && !enforce then rendered.mapM fun handoff => do
+@@ -10243,6 +10427,23 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
+         Receipt.observe source.receipt "closed-visible-definitions" (Json.mkObj [("error",toJson error.toString)])
+         return prior
+     else pure rendered
++  let rendered ← if advisoryOnly && independentSourceRows then do
++    let path ← IO.getEnv "EGGSHELL_STUDY_EVIDENCE_GAPS"
++    let socket ← IO.getEnv "EGGSHELL_STUDY_GAP_JUDGE"
++    rendered.mapM fun prior => do
++      try
++        if path.isNone && socket.isNone then return prior
++        let owners := Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded
++        let query := meaningQuery.getD current
++        let addition ← match socket,path with
++          | some socket, none => studyLiveGapPacket source prior owners (.mk socket) query delivered chars bytes
++          | none, some path => studyGapPacket source prior owners (.mk path) query delivered chars bytes
++          | _, _ => pure none
++        return addition.getD prior
++      catch error =>
++        Receipt.observe source.receipt "study-evidence-gaps" (Json.mkObj [("error",toJson error.toString)])
++        return prior
++    else pure rendered
+   if let some audit := rendered.bind (·.sourceSelectionAudit) then
+     Receipt.observe source.receipt "source-selection" audit
+   let rendered := rendered.map fun handoff => {handoff with synapticComplete := synaptic.complete,sourceSelectionAudit := none}
+diff --git a/Main.lean b/Main.lean
+index 41946302..9e57fc91 100644
+--- a/Main.lean
++++ b/Main.lean
+@@ -12,7 +12,7 @@ public import Eggshell.PublicationService
+ def usage : String :=
+   "usage: eggshell install codex\n       eggshell install runtime\n       eggshell setup [--project PATH] [--check]\n       eggshell uninstall codex\n       egg init\n       egg [COMMAND]"
+ 
+-def main (arguments : List String) : IO UInt32 := do
++def eggshellMain (arguments : List String) : IO UInt32 := do
+   match arguments with
+   | ["codex-publication-daemon"] => Eggshell.Plugin.Publication.Service.run
+   | ["publication-control",kind] => Eggshell.Install.runCommand (Eggshell.Plugin.Publication.Client.control kind)
+diff --git a/lakefile.lean b/lakefile.lean
+index 43029a89..3ed28ce8 100644
+--- a/lakefile.lean
++++ b/lakefile.lean
+@@ -136,6 +136,9 @@ lean_exe project_operation_checks where
+ lean_exe preserved_first_packet where
+   root := `tools.research.PreservedFirstPacket
+ 
++lean_lib NativeGapRuntime where
++  roots := #[`Main]
++
+ lean_exe llvm_first_hook where
+   root := `tools.research.LLVMFirstHook
+ 
+diff --git a/tools/research/EvidenceGaps.lean b/tools/research/EvidenceGaps.lean
+index 58141901..a077229f 100644
+--- a/tools/research/EvidenceGaps.lean
++++ b/tools/research/EvidenceGaps.lean
+@@ -1,6 +1,8 @@
+-import Eggshell.SynapseUsage
+-import Eggshell.CanonicalSourceCache
+-import Eggshell.CanonicalSourceDelivery
++module
++public import Eggshell.SynapseUsage
++public import Eggshell.CanonicalSourceCache
++public import Eggshell.CanonicalSourceDelivery
++@[expose] public section
+ 
+ open Lean Eggshell Eggshell.Synapses
+ 
+@@ -12,7 +14,7 @@ structure Gap where
+   origin : Packet.ReadOrigin
+   before : Nat
+   after : Nat
+-  deriving BEq, Hashable, ToJson
++  deriving BEq, Hashable, ToJson, FromJson
+ 
+ def Gap.range (gap : Gap) : Range := ⟨.file gap.file, gap.before+1, gap.after-1⟩
+ 
+@@ -114,6 +116,48 @@ def readingPair (displayed : Array StoredRow) (offer : Offer) : String × String
+   let trailing := render (nearby gap.after (gap.after+3))
+   return (leading ++ render offer.originalRows.rows ++ trailing, leading ++ "…\n" ++ trailing)
+ 
++def wholeReading (displayed : Array StoredRow) (offer : Offer) : String :=
++  (readingPair displayed offer).1
++
++structure Judgment where
++  index : Nat
++  relevance_score : Float
++  deriving FromJson
++
++def checkedScores (count : Nat) (response : Json) : Except String (Array Float) := do
++  let rows ← response.getObjValAs? (Array Judgment) "results"
++  unless rows.size == count do throw "incomplete gap judgment"
++  let mut scores := Array.replicate count (0 : Float)
++  let mut seen : Std.HashSet Nat := {}
++  for row in rows do
++    let score := row.relevance_score
++    unless row.index < count && !seen.contains row.index &&
++        score.isFinite && 0 ≤ score && score ≤ 1 do
++      throw "invalid gap judgment"
++    seen := seen.insert row.index
++    scores := scores.set! row.index score
++  return scores
++
++def rank (offers : Array Offer) (scores : Array Float) : Array Offer :=
++  (offers.zipIdx.qsort fun (_,left) (_,right) =>
++    let a := scores[left]?.getD 0
++    let b := scores[right]?.getD 0
++    a > b || (a == b && left < right)).map Prod.fst
++
++def request (socket : System.FilePath) (query : String) (documents : Array String)
++    (deadline : Nat) : IO (Option (Array Float)) := do
++  let now ← IO.monoMsNow
++  let seconds := min 12 ((deadline-now)/1000)
++  if !socket.isAbsolute || seconds == 0 || query.utf8ByteSize > 512 || documents.isEmpty ||
++      documents.size > 64 || documents.any (·.utf8ByteSize > 3400) then return none
++  let body := Json.mkObj [("query",toJson query),("documents",toJson documents),("top_n",toJson documents.size)]
++  let reply ← IO.Process.output {cmd := "/usr/bin/curl", args := #["--disable",
++    "--silent","--fail","--noproxy","*","--max-time",toString seconds,"--max-filesize","1048576",
++    "--unix-socket",socket.toString,"http://localhost/reranking","--header","Content-Type: application/json",
++    "--data-binary","@-"]} (some body.compress)
++  if reply.exitCode != 0 || (← IO.monoMsNow) ≥ deadline then return none
++  return (Json.parse reply.stdout >>= checkedScores documents.size).toOption
++
+ def spellingValues (body : String) : Array (File × Nat × String × Array Packet.ReadOrigin) :=
+   (sharedSpellings body).map fun row => (row.file,row.number,row.code,row.origins)
+ 
+diff --git a/tools/research/LLVMFirstHook.lean b/tools/research/LLVMFirstHook.lean
+index 310a567f..30031146 100644
+--- a/tools/research/LLVMFirstHook.lean
++++ b/tools/research/LLVMFirstHook.lean
+@@ -1,3 +1,4 @@
++import Main
+ import Eggshell.SynapseBuild
+ import Eggshell.SynapseUsage
+ import Eggshell.Numerical
+@@ -2060,7 +2061,7 @@ private def auditFrozenProbeOffers (trial manifest : FilePath) (cells : List Str
+   require ((← DB.PageMap.pin source.directory).head == source.head) "source moved during offer audit"
+   IO.println (toJson rows).compress
+ 
+-def main (args : List String) : IO Unit := do
++def nativeGapTrialMain (args : List String) : IO Unit := do
+   if let "audit-frozen-probe-offers" :: trial :: manifest :: cells := args then
+     return ← auditFrozenProbeOffers (.mk trial) (.mk manifest) cells
+   if let [mode,trial,workspace,manifest,installation,digest,count,output] := args then
+@@ -2285,3 +2286,15 @@ def main (args : List String) : IO Unit := do
+         ("bytes",toJson after.utf8ByteSize),("coverage",coverage),("search",search)]))
+   IO.FS.writeFile (cell / "result.json") result.compress
+   IO.println result.compress
++
++def main (args : List String) : IO UInt32 := do
++  match args with
++  | "gap-study" :: rest =>
++    nativeGapTrialMain rest
++    pure 0
++  | ["gap-client-check",socket,milliseconds] =>
++    let result ← Eggshell.Research.EvidenceGaps.request (.mk socket) "Which observed condition caused the update?"
++      #["observed branch and result", "unrelated state"] ((← IO.monoMsNow)+milliseconds.toNat!.min 15000)
++    IO.println (toJson result).compress
++    pure 0
++  | _ => eggshellMain args

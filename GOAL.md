@@ -719,6 +719,16 @@ Redisの圧縮の3観測を、先に固定した永続化の25観測と同じDB�
 
 再生する提案は `source_holdout audit-evidence-gap-judgment` の `joint.fittedGaps` を質問SHA-256と出版のheadに対応付けて作った。隔離差分を適用して `lake build llvm_first_hook Eggshell.ContractAudit` を実行し、試験用prefixの `libexec/eggshell` として配置した実行体に `gap-study stored-context-reset` を渡した。配送率は98%に未達。フック内のローカル採点、総トークン・回答品質、並行利用は未検証。回答モデルの投入は0件。配送候補は隔離のまま保持する。[実フックの比較](docs/candidates/published-observed-line-bindings/inquiry-work-routing.json) [隔離差分](docs/candidates/published-observed-line-bindings/evidence-gap-native.patch)
 
+#### フック内のローカル採点を実測（2026-12-06）
+
+隔離候補では、配送予定の原文にある同一読み取りの二つの行から、間の原文を固定出版で取得・照合する。許可された出典だけをUnixソケット上のQwen3-Reranker-0.6Bに送り、返った全順位を検査して本文予算内に追加する。照会は最大64候補・12秒、フックの残り2秒を確保する。モデルの順位は助言の追加にだけ使う。
+
+出版37・永続化6問・MiniLM・同じ実行体で各条件を1回ずつ比較した。初回と圧縮直後はともに対照14/24件、候補20/24件（83.3%）。候補が失った対照の根拠は0件。前回の事前採点を再生した候補と全6本文がバイト一致した。全12回のローカル採点で38〜46候補を処理し、準備は最大5 ms、採点は5.488〜7.367秒。実フックは初回最長10.285秒、圧縮直後最長9.307秒。集計RSS最大2,828,688 KiB、終了時の残存プロセス0件。Leanの契約検査を通過した。
+
+題材3で採点先の不在と無応答を別々に作り、初回と圧縮直後の本文が対照とバイト一致することを確認した。無応答時は初回14.885秒、圧縮直後13.699秒。通信の個別検査では正しい順位を受理し、重複・範囲外の番号、不完全な順位、範囲外の点数を拒否した。空き容量保護によるビルド停止後、同じCオブジェクトを既存のLean共有ライブラリでリンクして試験した。
+
+残る4件は題材1で、98%に未達。実測の範囲は永続化の質問と単一クライアント。総トークン・回答品質の比較は未実施で、回答モデル呼び出し0件。候補は未採用。[実フックと採点の計測](docs/candidates/published-observed-line-bindings/inquiry-work-routing.json) [隔離差分](docs/candidates/published-observed-line-bindings/live-evidence-gap-judge.patch)
+
 ## 次の順序と停止規則
 
 1. 履歴へのアクセス不足と、判断・最終選択の不足を分ける。保存済みの実選択入力/原文と過去の棄却記録を先に確認し、同じ骨格を新案として作らない。重み、k、予算を同じ6セルへ合わせない。

@@ -4251,5 +4251,617 @@
       "remainingProcesses": 0,
       "wallMs": 249780
     }
+  },
+  "liveGapTrial": {
+    "baseCommit": "3107203431bcd97bc23d65cc3c264e9165bc15ee",
+    "nativeRuntimeSha256": "ca57555402488467fa628680af450cd3de20fc87ef372c4dc6c0ad214c9c9bce",
+    "sourceRoot": "61bbae572c903c9efafb066c558bdcb9b49db60457215a23bce2c669e71b7425",
+    "answerModelCalls": 0,
+    "adopted": false,
+    "model": "Qwen3-Reranker-0.6B Q4_K_M",
+    "modelSha256": "31170171a0700c1a790c2ae3fcd3f189c75d2f6bffd19806feba782a12c0b3f0",
+    "engineSha256": "e7e3c60a5e612460d095bfd219047040d6bb9d0b56466aae30a480980b676959",
+    "maximumCandidates": 64,
+    "maximumJudgmentMs": 12000,
+    "reservedPublicationMs": 2000,
+    "controlsMatchPrevious": 6,
+    "pairs": [
+      {
+        "topic": 1,
+        "wording": "original",
+        "promptSha256": "408a9f81a8059d46d1b6a141937dd4b1e9b879cb0e6558a3874a41db5596e860",
+        "control": {
+          "elapsedMs": 2996,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 119923,
+          "bodySha256": "76e589094ca70903d8361d112b5c2f0a8317d3b7e3b051feadc227d7dd9c1b49",
+          "coverage": {
+            "delivered": 2,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "remove the new files and keep the old manifest on failure"
+              ],
+              [
+                "update the live manifest and only then remove history"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "warmRequests": 0,
+          "afterCompaction": {
+            "elapsedMs": 1740,
+            "bytes": 119923,
+            "bodySha256": "76e589094ca70903d8361d112b5c2f0a8317d3b7e3b051feadc227d7dd9c1b49",
+            "coverage": {
+              "delivered": 2,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "remove the new files and keep the old manifest on failure"
+                ],
+                [
+                  "update the live manifest and only then remove history"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "candidate": {
+          "elapsedMs": 10285,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 118250,
+          "bodySha256": "953e23bfe307c29dcdf6a90b5ff48526640c7c450cdc9ac134fee98775cc8fa1",
+          "coverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "remove the new files and keep the old manifest on failure"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "warmRequests": 0,
+          "afterCompaction": {
+            "elapsedMs": 9307,
+            "bytes": 118250,
+            "bodySha256": "953e23bfe307c29dcdf6a90b5ff48526640c7c450cdc9ac134fee98775cc8fa1",
+            "coverage": {
+              "delivered": 3,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "remove the new files and keep the old manifest on failure"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "newlyMissing": [],
+        "newlyMissingAfterCompaction": []
+      },
+      {
+        "topic": 2,
+        "wording": "original",
+        "promptSha256": "28ac2031037cc2e5fb5d6763a3d6c0af8d93ba00e47c442c5dd17690e2a72091",
+        "control": {
+          "elapsedMs": 2927,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 119987,
+          "bodySha256": "d4526706d8748ed07c96eca410f6436d3ea2a7f8981fcd4eaa60a55d5d81e8fb",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "warmRequests": 0,
+          "afterCompaction": {
+            "elapsedMs": 1624,
+            "bytes": 119987,
+            "bodySha256": "d4526706d8748ed07c96eca410f6436d3ea2a7f8981fcd4eaa60a55d5d81e8fb",
+            "coverage": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "candidate": {
+          "elapsedMs": 8450,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 118459,
+          "bodySha256": "4b299f96ddfb0a3d2a4725af65fbb3f11e377bb47e2ecf786c1744cf73bb2bdf",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "warmRequests": 0,
+          "afterCompaction": {
+            "elapsedMs": 7253,
+            "bytes": 118459,
+            "bodySha256": "4b299f96ddfb0a3d2a4725af65fbb3f11e377bb47e2ecf786c1744cf73bb2bdf",
+            "coverage": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "newlyMissing": [],
+        "newlyMissingAfterCompaction": []
+      },
+      {
+        "topic": 3,
+        "wording": "original",
+        "promptSha256": "8a3ebd7d8b5e0ed7fd153b306fe6c6c8b52bbbe1f7ed9c7daef257f69697ac2e",
+        "control": {
+          "elapsedMs": 3398,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 119928,
+          "bodySha256": "de4acb79e9e6681096a7f69c6a60e20d7b890685573e2069bb7b73402d225bf9",
+          "coverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "start the wait for an in-flight synchronization"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "warmRequests": 0,
+          "afterCompaction": {
+            "elapsedMs": 1673,
+            "bytes": 119928,
+            "bodySha256": "de4acb79e9e6681096a7f69c6a60e20d7b890685573e2069bb7b73402d225bf9",
+            "coverage": {
+              "delivered": 3,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "start the wait for an in-flight synchronization"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "candidate": {
+          "elapsedMs": 8946,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 118424,
+          "bodySha256": "3049eacd9b898b10db01038d965f3e2e7544fd6ed32ad9bd2f525604220874e8",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "warmRequests": 0,
+          "afterCompaction": {
+            "elapsedMs": 7943,
+            "bytes": 118424,
+            "bodySha256": "3049eacd9b898b10db01038d965f3e2e7544fd6ed32ad9bd2f525604220874e8",
+            "coverage": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "newlyMissing": [],
+        "newlyMissingAfterCompaction": []
+      },
+      {
+        "topic": 1,
+        "wording": "paraphrase",
+        "promptSha256": "aa725c3a42dec7f7e6ec4f2f9c1bcff48127255829df00b18feb3aa8d4e85261",
+        "control": {
+          "elapsedMs": 2977,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 119932,
+          "bodySha256": "1edcfe49696fdaa2bfa85e453c36cf80f44d10374bcbd7639d9f2bd529346415",
+          "coverage": {
+            "delivered": 1,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "rename the generated base and reject a failed rename"
+              ],
+              [
+                "remove the new files and keep the old manifest on failure"
+              ],
+              [
+                "update the live manifest and only then remove history"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "warmRequests": 0,
+          "afterCompaction": {
+            "elapsedMs": 1728,
+            "bytes": 119932,
+            "bodySha256": "1edcfe49696fdaa2bfa85e453c36cf80f44d10374bcbd7639d9f2bd529346415",
+            "coverage": {
+              "delivered": 1,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "rename the generated base and reject a failed rename"
+                ],
+                [
+                  "remove the new files and keep the old manifest on failure"
+                ],
+                [
+                  "update the live manifest and only then remove history"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "candidate": {
+          "elapsedMs": 9800,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 118187,
+          "bodySha256": "c96ba35ce2831db0bb1e75173c291ff2876966df4598ffe2b09b519159e232f5",
+          "coverage": {
+            "delivered": 1,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "rename the generated base and reject a failed rename"
+              ],
+              [
+                "remove the new files and keep the old manifest on failure"
+              ],
+              [
+                "update the live manifest and only then remove history"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "warmRequests": 0,
+          "afterCompaction": {
+            "elapsedMs": 8757,
+            "bytes": 118187,
+            "bodySha256": "c96ba35ce2831db0bb1e75173c291ff2876966df4598ffe2b09b519159e232f5",
+            "coverage": {
+              "delivered": 1,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "rename the generated base and reject a failed rename"
+                ],
+                [
+                  "remove the new files and keep the old manifest on failure"
+                ],
+                [
+                  "update the live manifest and only then remove history"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "newlyMissing": [],
+        "newlyMissingAfterCompaction": []
+      },
+      {
+        "topic": 2,
+        "wording": "paraphrase",
+        "promptSha256": "7ad6fb01e94d422a739767007f0682912d2ad79350fe14c28e88f7bb2136637e",
+        "control": {
+          "elapsedMs": 2940,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 119878,
+          "bodySha256": "a7a224a4aade16a13787fbb8a9abc035538bd028f9347c68feb1b2e77fe9bf57",
+          "coverage": {
+            "delivered": 1,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "write a separate file and return if generation fails"
+              ],
+              [
+                "rename into place and unlink only the temporary file on failed rename"
+              ],
+              [
+                "require directory synchronization before reporting success"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "warmRequests": 0,
+          "afterCompaction": {
+            "elapsedMs": 1722,
+            "bytes": 119878,
+            "bodySha256": "a7a224a4aade16a13787fbb8a9abc035538bd028f9347c68feb1b2e77fe9bf57",
+            "coverage": {
+              "delivered": 1,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "write a separate file and return if generation fails"
+                ],
+                [
+                  "rename into place and unlink only the temporary file on failed rename"
+                ],
+                [
+                  "require directory synchronization before reporting success"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "candidate": {
+          "elapsedMs": 9902,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 118258,
+          "bodySha256": "b6faced1d4daae1d54103e1850c359a22edcbd664f341e5936513bf40afb97a9",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "warmRequests": 0,
+          "afterCompaction": {
+            "elapsedMs": 8912,
+            "bytes": 118258,
+            "bodySha256": "b6faced1d4daae1d54103e1850c359a22edcbd664f341e5936513bf40afb97a9",
+            "coverage": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "newlyMissing": [],
+        "newlyMissingAfterCompaction": []
+      },
+      {
+        "topic": 3,
+        "wording": "paraphrase",
+        "promptSha256": "927a08c291367f38ee1109153c341cfc521a6805d35ae1dcede813def890b551",
+        "control": {
+          "elapsedMs": 3000,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 119929,
+          "bodySha256": "46cabd0e3af9df8b78c19ff2f3b810bf8f040deacc046cf1bc2da86d4c6d787f",
+          "coverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "start the wait for an in-flight synchronization"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "warmRequests": 0,
+          "afterCompaction": {
+            "elapsedMs": 1769,
+            "bytes": 119929,
+            "bodySha256": "46cabd0e3af9df8b78c19ff2f3b810bf8f040deacc046cf1bc2da86d4c6d787f",
+            "coverage": {
+              "delivered": 3,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [
+                [
+                  "start the wait for an in-flight synchronization"
+                ]
+              ],
+              "targetMet": false,
+              "targetPercent": 98
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "candidate": {
+          "elapsedMs": 9412,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 118419,
+          "bodySha256": "fd0925a76583ebd5f6cb341434295e7b6d805812fba08d87765add13e586ec57",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "warmRequests": 0,
+          "afterCompaction": {
+            "elapsedMs": 8387,
+            "bytes": 118419,
+            "bodySha256": "fd0925a76583ebd5f6cb341434295e7b6d805812fba08d87765add13e586ec57",
+            "coverage": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "newlyMissing": [],
+        "newlyMissingAfterCompaction": []
+      }
+    ],
+    "previousReplayBodiesMatched": 6,
+    "judge": {
+      "requests": 12,
+      "minCandidates": 38,
+      "maxCandidates": 46,
+      "minJudgeMs": 5488,
+      "maxJudgeMs": 7367,
+      "maxPreparationMs": 5
+    },
+    "fallback": {
+      "absent": {
+        "elapsedMs": 2860,
+        "semantic": "completed",
+        "withinDeadline": true,
+        "afterMs": 1697,
+        "bodyMatchesControl": true,
+        "afterMatchesControl": true,
+        "trace": [
+          {
+            "candidates": 46,
+            "elapsedMs": 13,
+            "included": false,
+            "judgeMs": 7,
+            "prepareMs": 6,
+            "ranked": null
+          },
+          {
+            "candidates": 46,
+            "elapsedMs": 12,
+            "included": false,
+            "judgeMs": 7,
+            "prepareMs": 5,
+            "ranked": null
+          }
+        ]
+      },
+      "stalled": {
+        "elapsedMs": 14885,
+        "semantic": "completed",
+        "withinDeadline": true,
+        "afterMs": 13699,
+        "bodyMatchesControl": true,
+        "afterMatchesControl": true,
+        "trace": [
+          {
+            "candidates": 46,
+            "elapsedMs": 12015,
+            "included": false,
+            "judgeMs": 12010,
+            "prepareMs": 5,
+            "ranked": null
+          },
+          {
+            "candidates": 46,
+            "elapsedMs": 12020,
+            "included": false,
+            "judgeMs": 12015,
+            "prepareMs": 5,
+            "ranked": null
+          }
+        ]
+      },
+      "clientControls": [
+        "valid ranks",
+        "duplicate index",
+        "foreign index",
+        "partial ranking",
+        "score outside range",
+        "absent socket",
+        "unresponsive socket"
+      ]
+    },
+    "resources": {
+      "maxRssKiB": 2828688,
+      "remainingProcesses": 0,
+      "wallMs": 203303,
+      "modelLoadMode": "none",
+      "modelLazyMode": "off",
+      "buildDiskStops": 3
+    },
+    "build": {
+      "contractAudit": true,
+      "nativeSharedLean": true
+    }
   }
 }
