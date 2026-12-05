@@ -1,0 +1,682 @@
+{
+  "runtimeSha256": "53e6b525b82f4174c36652793264ac6c5d033dd6e1ab9940ecc9380616b790ea",
+  "llvmCommit": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+  "frozenManifestSha256": "e4eb2533a719439e8e39b163f1c0e3a99a62fb424e2be20161600959689271e6",
+  "paraphrasesSha256": "d25801eecccc59cca00eb5e695183282998b7d48c0e25b2f95482601b635ccda",
+  "answerModelCalls": 0,
+  "adopted": false,
+  "fixture": {
+    "both": [
+      7,
+      12,
+      31,
+      42
+    ],
+    "disconnected": 0,
+    "first": [
+      7,
+      12
+    ],
+    "firstRead": [
+      5
+    ],
+    "overLimitRejected": true,
+    "reverse": 0,
+    "second": [
+      31,
+      42
+    ],
+    "secondRead": [
+      30
+    ]
+  },
+  "graph": {
+    "revision": 144,
+    "root": "f4f60006d527dff89195348e93b3cef55d471c34b190306d241bf3fdc018c2b2",
+    "indexRoot": "9caf633425d45b2ded37ddb8f1ab40ad90de3efcf838f75a42a4335683766c45",
+    "facts": 19233,
+    "locatedTransfers": 4990,
+    "distinctRanges": 2310,
+    "interiorReadRanges": 8214,
+    "topics": [
+      {
+        "topic": 1,
+        "units": [
+          {
+            "names": [
+              "toolchain-cache-key"
+            ],
+            "partial": true,
+            "readBetweenTransfers": true,
+            "readEmittedATransfer": true,
+            "whole": false,
+            "wholeInteriorRead": true
+          },
+          {
+            "names": [
+              "tracked-input-language"
+            ],
+            "partial": true,
+            "readBetweenTransfers": true,
+            "readEmittedATransfer": true,
+            "whole": false,
+            "wholeInteriorRead": true
+          },
+          {
+            "names": [
+              "complete-hlsl-branch-scope"
+            ],
+            "partial": true,
+            "readBetweenTransfers": true,
+            "readEmittedATransfer": true,
+            "whole": false,
+            "wholeInteriorRead": true
+          },
+          {
+            "names": [
+              "input-language-predicate"
+            ],
+            "partial": true,
+            "readBetweenTransfers": true,
+            "readEmittedATransfer": true,
+            "whole": false,
+            "wholeInteriorRead": true
+          },
+          {
+            "names": [
+              "trailing-language-warning"
+            ],
+            "partial": false,
+            "readBetweenTransfers": true,
+            "readEmittedATransfer": true,
+            "whole": false,
+            "wholeInteriorRead": true
+          }
+        ]
+      },
+      {
+        "topic": 2,
+        "units": [
+          {
+            "names": [
+              "toolchain-cache-key"
+            ],
+            "partial": true,
+            "readBetweenTransfers": true,
+            "readEmittedATransfer": true,
+            "whole": false,
+            "wholeInteriorRead": true
+          },
+          {
+            "names": [
+              "tracked-input-language"
+            ],
+            "partial": true,
+            "readBetweenTransfers": true,
+            "readEmittedATransfer": true,
+            "whole": false,
+            "wholeInteriorRead": true
+          },
+          {
+            "names": [
+              "complete-hlsl-branch-scope"
+            ],
+            "partial": true,
+            "readBetweenTransfers": true,
+            "readEmittedATransfer": true,
+            "whole": false,
+            "wholeInteriorRead": true
+          },
+          {
+            "names": [
+              "mode-before-parse-and-config"
+            ],
+            "partial": true,
+            "readBetweenTransfers": true,
+            "readEmittedATransfer": true,
+            "whole": false,
+            "wholeInteriorRead": true
+          },
+          {
+            "names": [
+              "clang-cl-pass-through-reparse"
+            ],
+            "partial": true,
+            "readBetweenTransfers": true,
+            "readEmittedATransfer": true,
+            "whole": false,
+            "wholeInteriorRead": true
+          },
+          {
+            "names": [
+              "dumpmachine-reports-toolchain-triple"
+            ],
+            "partial": false,
+            "readBetweenTransfers": true,
+            "readEmittedATransfer": true,
+            "whole": false,
+            "wholeInteriorRead": true
+          },
+          {
+            "names": [
+              "default-toolchain-selection"
+            ],
+            "partial": true,
+            "readBetweenTransfers": true,
+            "readEmittedATransfer": true,
+            "whole": true,
+            "wholeInteriorRead": true
+          }
+        ]
+      },
+      {
+        "topic": 3,
+        "units": [
+          {
+            "names": [
+              "toolchain-cache-key"
+            ],
+            "partial": true,
+            "readBetweenTransfers": true,
+            "readEmittedATransfer": true,
+            "whole": false,
+            "wholeInteriorRead": true
+          },
+          {
+            "names": [
+              "complete-hlsl-branch-scope"
+            ],
+            "partial": true,
+            "readBetweenTransfers": true,
+            "readEmittedATransfer": true,
+            "whole": false,
+            "wholeInteriorRead": true
+          },
+          {
+            "names": [
+              "default-toolchain-selection"
+            ],
+            "partial": true,
+            "readBetweenTransfers": true,
+            "readEmittedATransfer": true,
+            "whole": true,
+            "wholeInteriorRead": true
+          },
+          {
+            "names": [
+              "syntax-only-compile-cutoff"
+            ],
+            "partial": false,
+            "readBetweenTransfers": true,
+            "readEmittedATransfer": true,
+            "whole": false,
+            "wholeInteriorRead": true
+          },
+          {
+            "names": [
+              "trailing-language-warning"
+            ],
+            "partial": false,
+            "readBetweenTransfers": true,
+            "readEmittedATransfer": true,
+            "whole": false,
+            "wholeInteriorRead": true
+          },
+          {
+            "names": [
+              "syntax-only-no-output-action"
+            ],
+            "partial": false,
+            "readBetweenTransfers": true,
+            "readEmittedATransfer": true,
+            "whole": false,
+            "wholeInteriorRead": true
+          },
+          {
+            "names": [
+              "frontend-job-construction"
+            ],
+            "partial": false,
+            "readBetweenTransfers": true,
+            "readEmittedATransfer": true,
+            "whole": false,
+            "wholeInteriorRead": true
+          }
+        ]
+      }
+    ],
+    "probes": [
+      {
+        "conditions": 138,
+        "missingInBodyReachable": [
+          [
+            "complete-hlsl-branch-scope"
+          ]
+        ],
+        "promptSha256": "447d7702230599234cca500c932e90255c5ef1f0707155dd977e4de5238029e6",
+        "readRanges": 3485,
+        "results": 20,
+        "topic": 1,
+        "units": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "tracked-input-language"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "trailing-language-warning"
+          ]
+        ]
+      },
+      {
+        "conditions": 138,
+        "missingInBodyReachable": [],
+        "promptSha256": "59f5b86972a231e2126cdc06c1eb80d9a994d102bcfadb6b2218555b702aa42d",
+        "readRanges": 0,
+        "results": 0,
+        "topic": 2,
+        "units": []
+      },
+      {
+        "conditions": 132,
+        "missingInBodyReachable": [],
+        "promptSha256": "750a86f0b66897ff46a2c2a509517a7e2a59524a29cd15eb5cfd910a2b78f095",
+        "readRanges": 0,
+        "results": 0,
+        "topic": 3,
+        "units": []
+      },
+      {
+        "conditions": 138,
+        "missingInBodyReachable": [],
+        "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+        "readRanges": 3485,
+        "results": 20,
+        "topic": 1,
+        "units": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "tracked-input-language"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "trailing-language-warning"
+          ]
+        ]
+      },
+      {
+        "conditions": 138,
+        "missingInBodyReachable": [],
+        "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+        "readRanges": 3485,
+        "results": 20,
+        "topic": 2,
+        "units": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "tracked-input-language"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "mode-before-parse-and-config"
+          ],
+          [
+            "clang-cl-pass-through-reparse"
+          ],
+          [
+            "dumpmachine-reports-toolchain-triple"
+          ],
+          [
+            "default-toolchain-selection"
+          ]
+        ]
+      },
+      {
+        "conditions": 138,
+        "missingInBodyReachable": [],
+        "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+        "readRanges": 3485,
+        "results": 20,
+        "topic": 3,
+        "units": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "default-toolchain-selection"
+          ],
+          [
+            "syntax-only-compile-cutoff"
+          ],
+          [
+            "trailing-language-warning"
+          ]
+        ]
+      }
+    ]
+  },
+  "isolatedProbeGuard": {
+    "exitCode": 0,
+    "sampledPeakRssKiB": 1575168,
+    "elapsedMs": 112778,
+    "ownedPids": []
+  },
+  "tenClientAuditAttempt": {
+    "exitCode": 137,
+    "guardTriggered": true,
+    "reason": "aggregate-rss",
+    "sampledPeakRssKiB": 4837408,
+    "elapsedMs": 16658,
+    "ownedPids": []
+  },
+  "burstAttempt": {
+    "exitCode": 1,
+    "sampledPeakRssKiB": 1128384,
+    "elapsedMs": 7360,
+    "ownedPids": [],
+    "error": "connection refused"
+  },
+  "probes": [
+    {
+      "topic": 1,
+      "promptSha256": "447d7702230599234cca500c932e90255c5ef1f0707155dd977e4de5238029e6",
+      "bodySha256": "8f8bc20de33124f282cb39aa8e1e561f0a72d6201b77492819ef5caca7c8f595",
+      "bytes": 117575,
+      "elapsedMs": 7715,
+      "semantic": "completed",
+      "coverage": {
+        "delivered": 4,
+        "eligible": 5,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "complete-hlsl-branch-scope"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "compactionContinuation": {
+        "bodySha256": "8f8bc20de33124f282cb39aa8e1e561f0a72d6201b77492819ef5caca7c8f595",
+        "bytes": 117575,
+        "coverage": {
+          "delivered": 4,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "complete-hlsl-branch-scope"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "elapsedMs": 5745
+      },
+      "offered": 5,
+      "missed": [
+        {
+          "names": [
+            "complete-hlsl-branch-scope"
+          ],
+          "offered": true,
+          "inInitialSharedSelection": false
+        }
+      ]
+    },
+    {
+      "topic": 2,
+      "promptSha256": "59f5b86972a231e2126cdc06c1eb80d9a994d102bcfadb6b2218555b702aa42d",
+      "bodySha256": "ca342942fe9856c4222b2e2e9af7f45bccc5dcfa510c7fe10216a9a0584def15",
+      "bytes": 119373,
+      "elapsedMs": 7372,
+      "semantic": "completed",
+      "coverage": {
+        "delivered": 5,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "compactionContinuation": {
+        "bodySha256": "ca342942fe9856c4222b2e2e9af7f45bccc5dcfa510c7fe10216a9a0584def15",
+        "bytes": 119373,
+        "coverage": {
+          "delivered": 5,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "elapsedMs": 5390
+      },
+      "offered": 7,
+      "missed": [
+        {
+          "names": [
+            "toolchain-cache-key"
+          ],
+          "offered": true,
+          "inInitialSharedSelection": false
+        },
+        {
+          "names": [
+            "complete-hlsl-branch-scope"
+          ],
+          "offered": true,
+          "inInitialSharedSelection": false
+        }
+      ]
+    },
+    {
+      "topic": 3,
+      "promptSha256": "750a86f0b66897ff46a2c2a509517a7e2a59524a29cd15eb5cfd910a2b78f095",
+      "bodySha256": "2261abe485637b9df3871f9e97fa738211fba3ff9df4fb57563eab84a84f2166",
+      "bytes": 119897,
+      "elapsedMs": 7133,
+      "semantic": "completed",
+      "coverage": {
+        "delivered": 3,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "toolchain-cache-key"
+          ],
+          [
+            "complete-hlsl-branch-scope"
+          ],
+          [
+            "syntax-only-compile-cutoff"
+          ],
+          [
+            "frontend-job-construction"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "compactionContinuation": {
+        "bodySha256": "2261abe485637b9df3871f9e97fa738211fba3ff9df4fb57563eab84a84f2166",
+        "bytes": 119897,
+        "coverage": {
+          "delivered": 3,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "toolchain-cache-key"
+            ],
+            [
+              "complete-hlsl-branch-scope"
+            ],
+            [
+              "syntax-only-compile-cutoff"
+            ],
+            [
+              "frontend-job-construction"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "elapsedMs": 5119
+      },
+      "offered": 7,
+      "missed": [
+        {
+          "names": [
+            "toolchain-cache-key"
+          ],
+          "offered": true,
+          "inInitialSharedSelection": false
+        },
+        {
+          "names": [
+            "complete-hlsl-branch-scope"
+          ],
+          "offered": true,
+          "inInitialSharedSelection": false
+        },
+        {
+          "names": [
+            "syntax-only-compile-cutoff"
+          ],
+          "offered": true,
+          "inInitialSharedSelection": false
+        },
+        {
+          "names": [
+            "frontend-job-construction"
+          ],
+          "offered": true,
+          "inInitialSharedSelection": false
+        }
+      ]
+    },
+    {
+      "topic": 1,
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "bodySha256": "742fbcf69a5bc5eb1970406b2037931b0a600fb605102e72eae8788d010ed82b",
+      "bytes": 99219,
+      "elapsedMs": 7632,
+      "semantic": "completed",
+      "coverage": {
+        "delivered": 5,
+        "eligible": 5,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "compactionContinuation": {
+        "bodySha256": "742fbcf69a5bc5eb1970406b2037931b0a600fb605102e72eae8788d010ed82b",
+        "bytes": 99219,
+        "coverage": {
+          "delivered": 5,
+          "eligible": 5,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 5632
+      },
+      "offered": 5,
+      "missed": []
+    },
+    {
+      "topic": 2,
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "bodySha256": "d5d2c3ec1538258e0630527a3b7f4b41e2783341f147a8cf9e672565767c288c",
+      "bytes": 119946,
+      "elapsedMs": 7828,
+      "semantic": "completed",
+      "coverage": {
+        "delivered": 7,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "compactionContinuation": {
+        "bodySha256": "d5d2c3ec1538258e0630527a3b7f4b41e2783341f147a8cf9e672565767c288c",
+        "bytes": 119946,
+        "coverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 5785
+      },
+      "offered": 7,
+      "missed": []
+    },
+    {
+      "topic": 3,
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "bodySha256": "3cfcfb398a84cc4247e167f0294ea2983e06fd31cb2f603bd2d4732e99daccbf",
+      "bytes": 119846,
+      "elapsedMs": 8631,
+      "semantic": "completed",
+      "coverage": {
+        "delivered": 7,
+        "eligible": 7,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "compactionContinuation": {
+        "bodySha256": "3cfcfb398a84cc4247e167f0294ea2983e06fd31cb2f603bd2d4732e99daccbf",
+        "bytes": 119846,
+        "coverage": {
+          "delivered": 7,
+          "eligible": 7,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "elapsedMs": 6525
+      },
+      "offered": 4,
+      "missed": []
+    }
+  ]
+}

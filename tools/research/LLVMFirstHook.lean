@@ -2037,7 +2037,32 @@ private def auditProviderReplay (trial workspace manifest wave dataRoot : FilePa
   require ((← DB.PageMap.pin db).head == snapshot.head) "source changed during provider audit"
   IO.println (toJson results).compress
 
+private def auditFrozenProbeOffers (trial manifest : FilePath) (cells : List String) : IO Unit := do
+  let source ← DB.PageMap.pin (trial / "work.egg")
+  let frozen ← storedAudit (← readJson manifest)
+  require (frozen.getObjValD "head" == toJson source.head) "different frozen source"
+  let topics ← IO.ofExcept (frozen.getObjValAs? (Array Json) "topics")
+  let rows ← cells.mapM fun name => do
+    let cell : FilePath := .mk name
+    let some session := cell.fileName | throw (IO.userError "missing probe session")
+    let result ← readJson (cell / "result.json")
+    let reply ← readJson (cell / "UserPromptSubmit.json")
+    require (result.getObjValD "bodySha256" == toJson (Sha256.hex (context reply).toUTF8))
+      "probe result differs from the actual reply"
+    let trace ← checkedTrace (cell / "reader") session reply (some source.head.identity)
+      (stages := ["source-selection"]) (publicationSources := [source.head.identity])
+    let #[topic] := topics.filter (fun item => item.getObjValD "topic" == result.getObjValD "topic")
+      | throw (IO.userError "unrecognized frozen topic")
+    let selection ← auditOfferCoverage source topic trace
+    let provenance := trace.getObjValD "source-selection"
+    return Json.mkObj [("result", result), ("selection", selection),
+      ("focusedOwners", provenance.getObjValD "choices"), ("nominatedOwners", provenance.getObjValD "nominated")]
+  require ((← DB.PageMap.pin source.directory).head == source.head) "source moved during offer audit"
+  IO.println (toJson rows).compress
+
 def main (args : List String) : IO Unit := do
+  if let "audit-frozen-probe-offers" :: trial :: manifest :: cells := args then
+    return ← auditFrozenProbeOffers (.mk trial) (.mk manifest) cells
   if let [mode,trial,workspace,manifest,installation,digest,count,output] := args then
     if ["frozen-shared-readers","frozen-independent-readers"].contains mode then
       return ← frozenReadWave trial workspace manifest installation digest count output

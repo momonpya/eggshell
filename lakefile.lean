@@ -124,6 +124,9 @@ lean_exe alternative_entry_comparison where
 lean_exe observed_call_study where
   root := `tools.research.ObservedCallStudy
 
+lean_exe evidence_corridor where
+  root := `tools.research.EvidenceCorridor
+
 lean_exe inquiry_call_checks where
   root := `tools.research.InquiryCallChecks
 
