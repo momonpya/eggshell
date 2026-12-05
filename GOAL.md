@@ -745,6 +745,19 @@ Redis出版37の同一6問・同一実行体・同一MiniLMとQwenで、従来�
 
 ネイティブビルドとLeanの契約検査を通過した。全36回の採点で要求した順位を受け取り、候補の実フックは初回最長12.123秒、圧縮直後最長10.969秒。空き容量不足を避けるため一時RAMディスクを使った固定条件で、配信時の集計RSS最大2,790,768 KiBにRAM領域655,360 KiBを確保した。終了時の残存プロセス0。配送率は95.8%で98%に未達。通常ディスクでの同条件の性能、80人規模の負荷、総トークンと回答品質は未検証。回答モデル呼び出し0件。製品への採用は保留。[実フックの比較記録](docs/candidates/published-observed-line-bindings/inquiry-work-routing.json) [隔離差分](docs/candidates/published-observed-line-bindings/rendered-gap-cost.patch)
 
+#### 根拠を外したときの影響を尋ねるローカル採点（2026-12-06）
+
+同じ読み取りの前後の行と追加候補を区別して小型ローカルモデルに渡した。追加候補を外すと、質問に答えるための操作・条件・結果の根拠が失われるかを一度の採点で評価させた。原文は同じ固定出版からLeanで照合し、順位は助言の配送だけに作用する。対照には直前の関連度採点を使った。Redis出版37の3題材の元の質問と言い換えを各1回、同じ実行体・MiniLM・Qwen3-Reranker-0.6B・候補区間・分割・配送枠で比較した。対照の12本文は前回とバイト一致した。合成例の得点は実際の条件0.999471、観測を隠した例0.885365、同じ用語を含む無関係な観測0.997392だった。
+
+| 採点 | 新規チャット | 圧縮直後 | 初回の最長 | 圧縮直後の最長 |
+| --- | ---: | ---: | ---: | ---: |
+| 関連度 | 23/24 | 23/24 | 12.439秒 | 10.873秒 |
+| 根拠を外したときの影響 | 19/24 | 19/24 | 13.151秒 | 12.136秒 |
+
+題材1で従来から欠けていた `src/aof.c:2674–2675` を含む区間は10位から17位に下がり、どちらでも配送されなかった。題材2の言い換えでは `src/rdb.c:1599–1627` が7位から15位に下がり、この区間を選ばなくなった結果3件が欠けた。題材3の言い換えでは `src/aof.c:1061–1084` が2位から7位に下がり、1件が欠けた。全24回の採点は候補全件の得点を受領し、入力末尾の切り捨ては0件だった。30秒以内にフックが完了した。
+
+単一クライアント、通常ディスクで計測した。集計RSSはビルド最大3,443,072 KiB、試験最大2,829,536 KiB。残存プロセス0。Leanの契約監査を通過した。回答モデル呼び出し0件。総トークン・回答品質・並行負荷は未計測。元の質問で欠ける根拠はこの採点で回復せず、言い換え2問で配送が減ったため、この方式は不採用とした。[実フックの比較記録](docs/candidates/published-observed-line-bindings/contribution-judge.json) [隔離差分](docs/candidates/published-observed-line-bindings/contribution-judge.patch)
+
 ## 次の順序と停止規則
 
 1. 履歴へのアクセス不足と、判断・最終選択の不足を分ける。保存済みの実選択入力/原文と過去の棄却記録を先に確認し、同じ骨格を新案として作らない。重み、k、予算を同じ6セルへ合わせない。
@@ -760,6 +773,7 @@ Redis出版37の同一6問・同一実行体・同一MiniLMとQwenで、従来�
 | 同名call→定義を強制依存にする | 既存ReferenceRequirementsに実装済み。commit552d673dで強制を外すと同じ診断47範囲が16→27件、脱落0。[記録](docs/optional-inference.md)。再導入を新案としない。 |
 | 範囲/関数のscopeを任意の選択肢にする | [scope-alternatives](docs/scope-alternatives.md) に既存実装と実フック結果がある。新規実装の前に確認する。別seedの100%を現seedの成功値にしない。 |
 | 点別の小型reranker | [grounded-judgment](docs/candidates/grounded-judgment/README.md) は13/18→10/18で不採用。判断対象の和集合にも必要原文が欠けていた。 |
+| 前後の原文を置いた根拠除去の指示で小型rerankerを採点 | [contribution-judge](docs/candidates/published-observed-line-bindings/contribution-judge.json) では候補集合が同じでも23/24→19/24。閾値をこの6問に合わせ直さない。 |
 | 全原文を同じ小型rerankerで採点する | [complete-judgment-domain](docs/candidates/complete-judgment-domain/README.md) は入力に18/18を保持したが、12万文字の本文案12/18、採点115〜119秒で不採用。全5枠を報告済み。原文が見えることを選択能力と読み替えず、同じ3問へ合わせ直さない。 |
 | 現在のoffer/束の原文接続を拡散する | [advisory-diffusion](docs/candidates/advisory-diffusion/README.md) は固定0.5/32反復で、選択は変わるが15/18のまま。予算や係数を調整せず終了。完全なFactグラフのPPRと混同しない。 |
 | 0.8B自律読取 | [history-navigator](docs/candidates/history-navigator/README.md) は読取反復の末、全3問で未選択。同じ3問の再調整を止めた。 |
