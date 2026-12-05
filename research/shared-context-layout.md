@@ -120,3 +120,25 @@ with most slices costing around 4,000–6,000 characters. The table measures
 whole alternatives per item, including their slice text and any other
 excerpts. It does not establish the feasibility or aggregate cost of fitting
 all originals together.
+
+## Offer compact original ranges before expanding surrounding context
+
+A separate candidate offers the compact recorded interval with its
+prerequisites for each ranked cue before offering the larger neighborhoods.
+The existing range checks still validate every escaped scalar slice.
+`prepared_cues_offer_compact_prefix` proves the order for any source,
+including the optional decoded representation. ContractAudit and the
+flexible context, handoff delivery and source parts suites passed.
+
+The candidate returned 1/2, 3/5 and 1/4 originals on the three frozen LLVM
+topics in each of two three-client repetitions. Both repetitions recovered
+the toolchain cache key for topic 3. The instrumented control returned
+1/2, 3/5 and 0/4. Provider traces matched byte for byte between arms.
+The candidate took 9.306–9.502 s and the control 9.281–9.382 s.
+The cheapest alternative containing the whole missing HLSL branch in topic
+1 fell from 25,745 to 16,669 characters. It still did not fit the chosen
+packet.
+
+This is an initial-hook result on one fixed publication. The candidate
+remains isolated pending full evidence coverage, retained-memory evaluation,
+matched total-token reduction and answer quality.

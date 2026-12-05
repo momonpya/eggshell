@@ -1255,6 +1255,7 @@ run_meta do
     ``Eggshell.Plugin.source_order_keeps_original_views,
     ``Eggshell.Plugin.source_order_cost_unchanged,
     ``Eggshell.Plugin.complete_structure_was_original,
+    ``Eggshell.Plugin.prepared_cues_offer_compact_prefix,
     ``Eggshell.Plugin.initial_source_positions_keep_question,
     ``Eggshell.Plugin.refined_source_positions_keep_original,
     ``Eggshell.Plugin.refined_source_positions_keep_locator,

@@ -3449,25 +3449,33 @@ def prepareCueViews (records : List (ContextSpan source))
     let complete := if isEntry then recordContextRange records range
       else prerequisiteContextRange records heads range
     let coherent := preferredCueContext records heads range
-    -- Every admitted cue retains nearby original conditions and results.
-    -- Enlarging only the first cue used to spend the entire owner share on
-    -- one declaration, leaving later branch conclusions without conditions.
     let required := if isEntry then complete else coherentRecordContext records heads complete 1024
     (complete, required, coherent)
-  -- Cover the ranked statements and their prerequisites before enlarging
-  -- any one neighborhood. Optional local consequences use only remaining
-  -- space and cannot evict an already admitted original cue.
-  let coverage := candidates.map (fun (_, required, _) => required)
-  -- A compact neighborhood can still exceed the remaining space. Retain
-  -- its smaller original cue/entry as an alternative, rather than dropping
-  -- a required scope boundary merely because its optional context cannot fit.
-  let fallback := candidates.filterMap fun (complete, required, _) =>
-    if required.start == complete.start && required.stop == complete.stop then none else some complete
+  -- First offer each original cue with its recorded prerequisites. An
+  -- earlier cue may spend more space on nearby results only after every
+  -- compact observation has had an opportunity to fit.
+  let coverage := candidates.map (fun (complete, _, _) => complete)
+  let nearby := candidates.filterMap fun (complete, required, _) =>
+    if required.start == complete.start && required.stop == complete.stop then none else some required
   let context := candidates.filterMap fun (_, required, coherent) =>
     if coherent.start == required.start && coherent.stop == required.stop then none else some coherent
-  (coverage ++ fallback ++ context).filterMap fun candidate => match decoded with
+  (coverage ++ nearby ++ context).filterMap fun candidate => match decoded with
     | none => some (.original candidate)
     | some layout => (decodedEvidenceUsing? layout candidate).map EvidenceView.decoded
+
+theorem prepared_cues_offer_compact_prefix (records : List (ContextSpan source))
+    (heads : List (Nat × Option Nat)) (decoded : Option (DecodedLayout source))
+    (ranges : List (EvidenceRange source)) :
+    ∃ expansions, prepareCueViews records heads decoded ranges =
+      (ranges.filterMap fun range =>
+        let compact := if heads.any (fun head => head.2 == some range.start) then
+          recordContextRange records range else prerequisiteContextRange records heads range
+        match decoded with
+        | none => some (EvidenceView.original compact)
+        | some layout => (decodedEvidenceUsing? layout compact).map EvidenceView.decoded) ++ expansions := by
+  cases decoded <;>
+    simp [prepareCueViews, List.filterMap_append, List.filterMap_map, List.map_map, Function.comp_def] <;>
+    exact ⟨_, rfl⟩
 
 /-- Overlap removal occurs after budget admission, preserving the smaller
 alternative when the complete local context does not fit. Every residual is
