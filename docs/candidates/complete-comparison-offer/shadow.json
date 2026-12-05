@@ -1,0 +1,6 @@
+{
+  "sources": ["project", "secondary", "binary", "shadow"],
+  "probes": [
+    {"name":"overlapping-database","prompt":"For /usr/bin/true, give the recorded binary identification and the MIME type. Cite the file reports for each project that recorded this artifact.","required":[{"source":2,"ids":["identification","mime-type"]},{"source":3,"ids":["identification","mime-type"]}]}
+  ]
+}

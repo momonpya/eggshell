@@ -1,0 +1,5073 @@
+{
+  "baseCommit": "479b0cefa913e63c96e277f73c26b5dc1397eaa4",
+  "intermediateRuntimeSha256": "a2ecee589ec30062266459e6a95b4b0b0148673ea4fbaa24eb9ac9ca3742f424",
+  "runtimeSha256": "ececd7632eacab7994d64755422684567ed47526223282b9c700c5781bd556cd",
+  "proofs": [
+    "'Eggshell.Synapses.ObservedInputContrast.retainDistinct_repeated' depends on axioms: [propext]",
+    "'Eggshell.Synapses.ObservedInputContrast.observedVariantsCovered_includes' depends on axioms: [propext, Quot.sound]",
+    "'Eggshell.Plugin.contrastOwners_covers' depends on axioms: [propext, Quot.sound]"
+  ],
+  "sourceHeads": [
+    {
+      "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,56,53,56,57,52,52,49,102,101,97,54,101,51,102,51,57,53,57,57,51,102,55,101,57,97,54,49,56,55,98,101,97,55,56,56,98,53,57,52,52,48,102,56,53,51,98,56,55,98,53,53,48,56,48,55,100,57,53,102,99,97,54,102,54]]",
+      "bytes": 1224002,
+      "identity": "ee6fa1bc4b7286a40bfd71ac225495e1bba7edb49b33a63e8056abafd6abd7e7",
+      "revision": 22,
+      "root": {
+        "bytes": 2634,
+        "checksum": "67d548c566122616c00543534f278e9a35571e83c1505e04b8653b794d4114e9",
+        "first": "all:0",
+        "height": 1,
+        "last": "workSurfaces:96:0",
+        "offset": 1221368,
+        "rows": 4140
+      }
+    },
+    {
+      "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,102,52,52,50,52,51,48,98,100,48,57,97,56,100,53,53,54,56,53,52,56,101,51,48,49,102,56,98,102,102,57,55,100,56,97,56,53,100,101,53,55,52,50,57,54,53,52,98,54,52,101,54,57,100,102,48,98,100,98,52,57,52,97,51]]",
+      "bytes": 195023,
+      "identity": "be578e7bbaa670d39f45d7c89f8df1e1ab0d4899df257323fdb42cf790a8213d",
+      "revision": 8,
+      "root": {
+        "bytes": 738,
+        "checksum": "43cb8c5538d391b444e46b1de29f61783ff5655c72c92081f5df6c75783064c3",
+        "first": "all:0",
+        "height": 1,
+        "last": "workSurfaces:6:0",
+        "offset": 194285,
+        "rows": 1431
+      }
+    },
+    {
+      "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,98,54,53,99,101,54,97,50,98,98,101,101,53,100,102,52,49,52,101,56,57,50,53,52,51,50,102,57,99,51,100,55,101,49,52,55,49,99,56,56,51,49,98,54,54,53,99,102,48,54,100,56,49,53,100,100,50,49,97,48,99,49,97,98]]",
+      "bytes": 111069,
+      "identity": "60f5d26519a725e09a88cc6b9e63429080b97c322d733f4b38f5d3a54e53e41b",
+      "revision": 6,
+      "root": {
+        "bytes": 525,
+        "checksum": "0fed6bfdad4999a58b5311e68392a62c5e8f8f00d52a00eb711f99000d59d956",
+        "first": "all:0",
+        "height": 1,
+        "last": "workSurfaces:6:0",
+        "offset": 110544,
+        "rows": 1031
+      }
+    },
+    {
+      "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,97,52,98,100,54,54,55,97,102,57,57,100,48,54,54,98,102,98,51,50,49,99,52,53,97,101,57,48,51,55,99,97,56,52,98,99,56,101,50,57,97,50,50,97,52,100,99,101,55,52,97,51,99,97,98,102,57,100,97,48,98,52,56,48]]",
+      "bytes": 55488,
+      "identity": "254c1025f191c655fba1faaa4c562fa3254e5a08876d9093f094bd905bf4e9de",
+      "revision": 4,
+      "root": {
+        "bytes": 397,
+        "checksum": "8b138dc2466cc905d132bcfe2e5379717f21368557f39de75827d815841a1d3c",
+        "first": "all:0",
+        "height": 1,
+        "last": "workSurfaces:6:0",
+        "offset": 55091,
+        "rows": 737
+      }
+    }
+  ],
+  "sourceHeadsUnchanged": true,
+  "initialSharedFormat": [
+    {
+      "arm": "control-shared-1",
+      "bodySha256": "b8f24c2dabb7d568965ba3f9e6e0c50142768d183c123d092c6d999dcec9a969",
+      "bytes": 28756,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 1417,
+      "name": "all-link-reports",
+      "pairs": null,
+      "present": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "libpng16-shared",
+            "libpng16-static",
+            "libtiff-4-shared",
+            "libtiff-4-static",
+            "freetype2-shared",
+            "freetype2-static",
+            "libwebp-shared",
+            "libwebp-static"
+          ],
+          "source": 0
+        },
+        {
+          "ids": [
+            "libcurl-shared",
+            "libcurl-static",
+            "liblzma-static",
+            "liblzma-shared",
+            "libpcre2-8-static",
+            "libpcre2-8-shared"
+          ],
+          "source": 1
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1289,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-cover-shared-1",
+      "bodySha256": "a7c67e76debe8d978ec133d4d284009885220ba941db5f3e3ce2e9c8018f7331",
+      "bytes": 13521,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        []
+      ],
+      "hookMs": 1420,
+      "name": "all-link-reports",
+      "pairs": [
+        [
+          "v3660080079861837470",
+          "v10451737352057974832"
+        ],
+        [
+          "v9333696757398752586",
+          "v16277920937137047088"
+        ],
+        [
+          "v3020725436401187167",
+          "v1926539485251665748"
+        ],
+        [
+          "v12440619630826253775",
+          "v13778524367848502745"
+        ],
+        [
+          "v872091151199746019",
+          "v4226121157757475045"
+        ],
+        [
+          "v2873571835491924024",
+          "v6297026668973690570"
+        ]
+      ],
+      "present": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "libpng16-shared",
+            "libpng16-static",
+            "libtiff-4-shared",
+            "libtiff-4-static",
+            "freetype2-shared",
+            "freetype2-static",
+            "libwebp-shared",
+            "libwebp-static"
+          ],
+          "source": 0
+        },
+        {
+          "ids": [
+            "libcurl-shared",
+            "libcurl-static",
+            "liblzma-static",
+            "liblzma-shared",
+            "libpcre2-8-static",
+            "libpcre2-8-shared"
+          ],
+          "source": 1
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1290,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-cover-shared-2",
+      "bodySha256": "a7c67e76debe8d978ec133d4d284009885220ba941db5f3e3ce2e9c8018f7331",
+      "bytes": 13521,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        []
+      ],
+      "hookMs": 1391,
+      "name": "all-link-reports",
+      "pairs": [
+        [
+          "v3660080079861837470",
+          "v10451737352057974832"
+        ],
+        [
+          "v9333696757398752586",
+          "v16277920937137047088"
+        ],
+        [
+          "v3020725436401187167",
+          "v1926539485251665748"
+        ],
+        [
+          "v12440619630826253775",
+          "v13778524367848502745"
+        ],
+        [
+          "v872091151199746019",
+          "v4226121157757475045"
+        ],
+        [
+          "v2873571835491924024",
+          "v6297026668973690570"
+        ]
+      ],
+      "present": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "libpng16-shared",
+            "libpng16-static",
+            "libtiff-4-shared",
+            "libtiff-4-static",
+            "freetype2-shared",
+            "freetype2-static",
+            "libwebp-shared",
+            "libwebp-static"
+          ],
+          "source": 0
+        },
+        {
+          "ids": [
+            "libcurl-shared",
+            "libcurl-static",
+            "liblzma-static",
+            "liblzma-shared",
+            "libpcre2-8-static",
+            "libpcre2-8-shared"
+          ],
+          "source": 1
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1264,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-shared-2",
+      "bodySha256": "b8f24c2dabb7d568965ba3f9e6e0c50142768d183c123d092c6d999dcec9a969",
+      "bytes": 28756,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 1397,
+      "name": "all-link-reports",
+      "pairs": null,
+      "present": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "libpng16-shared",
+            "libpng16-static",
+            "libtiff-4-shared",
+            "libtiff-4-static",
+            "freetype2-shared",
+            "freetype2-static",
+            "libwebp-shared",
+            "libwebp-static"
+          ],
+          "source": 0
+        },
+        {
+          "ids": [
+            "libcurl-shared",
+            "libcurl-static",
+            "liblzma-static",
+            "liblzma-shared",
+            "libpcre2-8-static",
+            "libpcre2-8-shared"
+          ],
+          "source": 1
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1268,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    }
+  ],
+  "native": [
+    {
+      "arm": "control-final-1",
+      "bodySha256": "682b7cc86370e667a22eb1fcf2535e198fcd8a3ee23318e8c383f731a6ce39bc",
+      "bytes": 29131,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 2362,
+      "name": "nvme-with-kconfig",
+      "pairs": null,
+      "present": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "NVMe-v5.10",
+            "NVMe-v6.12"
+          ],
+          "source": 0
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 2130,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-final-1",
+      "bodySha256": "49c2576f53d3951f1393e19f15ce3d87f3c99b18b2978ee50a479faebe09b78c",
+      "bytes": 28441,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 2232,
+      "name": "all-kconfig",
+      "pairs": null,
+      "present": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "NVMe-v5.10",
+            "NVMe-v6.12",
+            "Renesas-v5.10",
+            "Renesas-v6.12",
+            "SATA-v5.10",
+            "SATA-v6.12"
+          ],
+          "source": 0
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1916,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-final-1",
+      "bodySha256": "c1cf02aa3dcc10de47ef80af278554519f80fe983a0471b87f1ba58113b9afcc",
+      "bytes": 28686,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 2288,
+      "name": "two-paths",
+      "pairs": null,
+      "present": [
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "identification",
+            "mime-type",
+            "neighbor-identification",
+            "neighbor-mime-type"
+          ],
+          "source": 2
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1946,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-final-1",
+      "bodySha256": "79e27ebf841a142799f129bca3b57049112d01bb74ad9af8e992fb27075cfd0c",
+      "bytes": 28949,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 2322,
+      "name": "cross-domain",
+      "pairs": null,
+      "present": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12"
+        ],
+        [
+          "identification",
+          "mime-type"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "NVMe-v5.10",
+            "NVMe-v6.12"
+          ],
+          "source": 0
+        },
+        {
+          "ids": [
+            "identification",
+            "mime-type"
+          ],
+          "source": 2
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 2032,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-final-1",
+      "bodySha256": "9ce9567c75819d9b220e73826122f5947f74250be4d90900ca4cc637e71d52cb",
+      "bytes": 29154,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 2163,
+      "name": "libcurl",
+      "pairs": null,
+      "present": [
+        [
+          "libcurl-shared",
+          "libcurl-static"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "libcurl-shared",
+            "libcurl-static"
+          ],
+          "source": 1
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1867,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-final-1",
+      "bodySha256": "fc534c045c750502df0786d9a391e30a027b487b661eacb6f72b86286e4dc91c",
+      "bytes": 28406,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 2362,
+      "name": "binary",
+      "pairs": null,
+      "present": [
+        [
+          "identification",
+          "mime-type"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "identification",
+            "mime-type"
+          ],
+          "source": 2
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 2005,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-final-1",
+      "bodySha256": "eba8f2c595ba8d757e94c34112b41051b6de01aa6c408d24428a67045ada1a7a",
+      "bytes": 28835,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 2145,
+      "name": "unpaired-explicit",
+      "pairs": null,
+      "present": [
+        [
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "NVMe-v5.10",
+            "NVMe-v6.12",
+            "libwebp-shared",
+            "libwebp-static"
+          ],
+          "source": 0
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1896,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-final-1",
+      "bodySha256": "ad3d47edcdac3912f0bbf1755e6205783aae3a7f8dd316af8da11faec5a78eba",
+      "bytes": 28406,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 2342,
+      "name": "wrong-case",
+      "pairs": null,
+      "present": [],
+      "receiptMatched": true,
+      "required": [],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 2137,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-final-1",
+      "bodySha256": "37cb872373b9b963b0d5641372a354b9b7056b00ef032be33bf3c8ae48f07e36",
+      "bytes": 28000,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 2141,
+      "name": "only-mime",
+      "pairs": null,
+      "present": [
+        [
+          "mime-type"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "mime-type"
+          ],
+          "source": 2
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1912,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-final-1",
+      "bodySha256": "46c39e9ab7334bcde3674b2b5b0ff98ab97daeb1ba648aa43112419eafd80fcf",
+      "bytes": 28547,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 2255,
+      "name": "unknown-version",
+      "pairs": null,
+      "present": [
+        [
+          "NVMe-v5.10"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "NVMe-v5.10"
+          ],
+          "source": 0
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1978,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-single-final-1",
+      "bodySha256": "682b7cc86370e667a22eb1fcf2535e198fcd8a3ee23318e8c383f731a6ce39bc",
+      "bytes": 29131,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 1889,
+      "name": "nvme-with-kconfig",
+      "pairs": [],
+      "present": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "NVMe-v5.10",
+            "NVMe-v6.12"
+          ],
+          "source": 0
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1536,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-single-final-1",
+      "bodySha256": "49c2576f53d3951f1393e19f15ce3d87f3c99b18b2978ee50a479faebe09b78c",
+      "bytes": 28441,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 1745,
+      "name": "all-kconfig",
+      "pairs": [],
+      "present": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "NVMe-v5.10",
+            "NVMe-v6.12",
+            "Renesas-v5.10",
+            "Renesas-v6.12",
+            "SATA-v5.10",
+            "SATA-v6.12"
+          ],
+          "source": 0
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1504,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-single-final-1",
+      "bodySha256": "c1cf02aa3dcc10de47ef80af278554519f80fe983a0471b87f1ba58113b9afcc",
+      "bytes": 28686,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 1871,
+      "name": "two-paths",
+      "pairs": [],
+      "present": [
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "identification",
+            "mime-type",
+            "neighbor-identification",
+            "neighbor-mime-type"
+          ],
+          "source": 2
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1530,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-single-final-1",
+      "bodySha256": "79e27ebf841a142799f129bca3b57049112d01bb74ad9af8e992fb27075cfd0c",
+      "bytes": 28949,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 2087,
+      "name": "cross-domain",
+      "pairs": [],
+      "present": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12"
+        ],
+        [
+          "identification",
+          "mime-type"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "NVMe-v5.10",
+            "NVMe-v6.12"
+          ],
+          "source": 0
+        },
+        {
+          "ids": [
+            "identification",
+            "mime-type"
+          ],
+          "source": 2
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1790,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-single-final-1",
+      "bodySha256": "b07f8e53a25d32aa228e88631a7ee011c249fd758b6d05dc8ce81b601391896b",
+      "bytes": 6011,
+      "delivered": [
+        [],
+        [
+          "libcurl-shared",
+          "libcurl-static"
+        ],
+        []
+      ],
+      "hookMs": 1949,
+      "name": "libcurl",
+      "pairs": [
+        [
+          "v9333696757398752586",
+          "v16277920937137047088"
+        ]
+      ],
+      "present": [
+        [
+          "libcurl-shared",
+          "libcurl-static"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "libcurl-shared",
+            "libcurl-static"
+          ],
+          "source": 1
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1753,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-single-final-1",
+      "bodySha256": "dc3703a13293582630bbb6b4e255cd2c515d426c21236ea2678b15dc9aa8e61f",
+      "bytes": 6041,
+      "delivered": [
+        [],
+        [],
+        [
+          "identification",
+          "mime-type"
+        ]
+      ],
+      "hookMs": 1837,
+      "name": "binary",
+      "pairs": [
+        [
+          "v7393365867443635445",
+          "v701394190318986556"
+        ]
+      ],
+      "present": [
+        [
+          "identification",
+          "mime-type"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "identification",
+            "mime-type"
+          ],
+          "source": 2
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1616,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-single-final-1",
+      "bodySha256": "d09a665d090ce7ac4736bc155e581fd4ff6bf5ab6a617f71c6a4c620ebbc4e5f",
+      "bytes": 6289,
+      "delivered": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12"
+        ],
+        [],
+        []
+      ],
+      "hookMs": 1921,
+      "name": "unpaired-explicit",
+      "pairs": [
+        [
+          "v18292240274441658749",
+          "v8601912899977331971"
+        ]
+      ],
+      "present": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "NVMe-v5.10",
+            "NVMe-v6.12",
+            "libwebp-shared",
+            "libwebp-static"
+          ],
+          "source": 0
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1704,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-single-final-1",
+      "bodySha256": "ad3d47edcdac3912f0bbf1755e6205783aae3a7f8dd316af8da11faec5a78eba",
+      "bytes": 28406,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 1980,
+      "name": "wrong-case",
+      "pairs": [],
+      "present": [],
+      "receiptMatched": true,
+      "required": [],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1755,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-single-final-1",
+      "bodySha256": "37cb872373b9b963b0d5641372a354b9b7056b00ef032be33bf3c8ae48f07e36",
+      "bytes": 28000,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 1950,
+      "name": "only-mime",
+      "pairs": [],
+      "present": [
+        [
+          "mime-type"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "mime-type"
+          ],
+          "source": 2
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1635,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-single-final-1",
+      "bodySha256": "46c39e9ab7334bcde3674b2b5b0ff98ab97daeb1ba648aa43112419eafd80fcf",
+      "bytes": 28547,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 2053,
+      "name": "unknown-version",
+      "pairs": [],
+      "present": [
+        [
+          "NVMe-v5.10"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "NVMe-v5.10"
+          ],
+          "source": 0
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1711,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-cover-final-1",
+      "bodySha256": "5a9625a421ec2e7ecef44341a95ce34d017a9cb140b9a0540c5404aa62bf69bb",
+      "bytes": 12014,
+      "delivered": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [],
+        []
+      ],
+      "hookMs": 1831,
+      "name": "nvme-with-kconfig",
+      "pairs": [
+        [
+          "v17150496958886820699",
+          "v9581651030749117547"
+        ],
+        [
+          "v15950143539082818356",
+          "v411510260115126835"
+        ],
+        [
+          "v18292240274441658749",
+          "v8601912899977331971"
+        ]
+      ],
+      "present": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "NVMe-v5.10",
+            "NVMe-v6.12"
+          ],
+          "source": 0
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1557,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-cover-final-1",
+      "bodySha256": "311c8052ec65cf332c045d3b3e51d139294ade7e7f96d02575f3d07c7464f646",
+      "bytes": 11574,
+      "delivered": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [],
+        []
+      ],
+      "hookMs": 1942,
+      "name": "all-kconfig",
+      "pairs": [
+        [
+          "v18292240274441658749",
+          "v8601912899977331971"
+        ],
+        [
+          "v17150496958886820699",
+          "v9581651030749117547"
+        ],
+        [
+          "v15950143539082818356",
+          "v411510260115126835"
+        ]
+      ],
+      "present": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "NVMe-v5.10",
+            "NVMe-v6.12",
+            "Renesas-v5.10",
+            "Renesas-v6.12",
+            "SATA-v5.10",
+            "SATA-v6.12"
+          ],
+          "source": 0
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1689,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-cover-final-1",
+      "bodySha256": "bc2ad19816d9f4276f8083b68144c801e10ae2b48d3099b92202e528d7b4a029",
+      "bytes": 8341,
+      "delivered": [
+        [],
+        [],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 1910,
+      "name": "two-paths",
+      "pairs": [
+        [
+          "v11499522126201494588",
+          "v9163726402764114558"
+        ],
+        [
+          "v7393365867443635445",
+          "v701394190318986556"
+        ]
+      ],
+      "present": [
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "identification",
+            "mime-type",
+            "neighbor-identification",
+            "neighbor-mime-type"
+          ],
+          "source": 2
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1514,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-cover-final-1",
+      "bodySha256": "05ae2132a3e0f6d5dd0421986c3b05aa2079d24fb322355dbc544ad707dc4078",
+      "bytes": 8407,
+      "delivered": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12"
+        ],
+        [],
+        [
+          "identification",
+          "mime-type"
+        ]
+      ],
+      "hookMs": 1794,
+      "name": "cross-domain",
+      "pairs": [
+        [
+          "v7393365867443635445",
+          "v701394190318986556"
+        ],
+        [
+          "v18292240274441658749",
+          "v8601912899977331971"
+        ]
+      ],
+      "present": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12"
+        ],
+        [
+          "identification",
+          "mime-type"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "NVMe-v5.10",
+            "NVMe-v6.12"
+          ],
+          "source": 0
+        },
+        {
+          "ids": [
+            "identification",
+            "mime-type"
+          ],
+          "source": 2
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1559,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-cover-final-1",
+      "bodySha256": "b07f8e53a25d32aa228e88631a7ee011c249fd758b6d05dc8ce81b601391896b",
+      "bytes": 6011,
+      "delivered": [
+        [],
+        [
+          "libcurl-shared",
+          "libcurl-static"
+        ],
+        []
+      ],
+      "hookMs": 1936,
+      "name": "libcurl",
+      "pairs": [
+        [
+          "v9333696757398752586",
+          "v16277920937137047088"
+        ]
+      ],
+      "present": [
+        [
+          "libcurl-shared",
+          "libcurl-static"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "libcurl-shared",
+            "libcurl-static"
+          ],
+          "source": 1
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1719,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-cover-final-1",
+      "bodySha256": "dc3703a13293582630bbb6b4e255cd2c515d426c21236ea2678b15dc9aa8e61f",
+      "bytes": 6041,
+      "delivered": [
+        [],
+        [],
+        [
+          "identification",
+          "mime-type"
+        ]
+      ],
+      "hookMs": 1904,
+      "name": "binary",
+      "pairs": [
+        [
+          "v7393365867443635445",
+          "v701394190318986556"
+        ]
+      ],
+      "present": [
+        [
+          "identification",
+          "mime-type"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "identification",
+            "mime-type"
+          ],
+          "source": 2
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1625,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-cover-final-1",
+      "bodySha256": "eba8f2c595ba8d757e94c34112b41051b6de01aa6c408d24428a67045ada1a7a",
+      "bytes": 28835,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 1985,
+      "name": "unpaired-explicit",
+      "pairs": [],
+      "present": [
+        [
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "NVMe-v5.10",
+            "NVMe-v6.12",
+            "libwebp-shared",
+            "libwebp-static"
+          ],
+          "source": 0
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1749,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-cover-final-1",
+      "bodySha256": "ad3d47edcdac3912f0bbf1755e6205783aae3a7f8dd316af8da11faec5a78eba",
+      "bytes": 28406,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 1995,
+      "name": "wrong-case",
+      "pairs": [],
+      "present": [],
+      "receiptMatched": true,
+      "required": [],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1726,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-cover-final-1",
+      "bodySha256": "37cb872373b9b963b0d5641372a354b9b7056b00ef032be33bf3c8ae48f07e36",
+      "bytes": 28000,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 1877,
+      "name": "only-mime",
+      "pairs": [],
+      "present": [
+        [
+          "mime-type"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "mime-type"
+          ],
+          "source": 2
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1612,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-cover-final-1",
+      "bodySha256": "46c39e9ab7334bcde3674b2b5b0ff98ab97daeb1ba648aa43112419eafd80fcf",
+      "bytes": 28547,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 2003,
+      "name": "unknown-version",
+      "pairs": [],
+      "present": [
+        [
+          "NVMe-v5.10"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "NVMe-v5.10"
+          ],
+          "source": 0
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1634,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-cover-final-2",
+      "bodySha256": "46c39e9ab7334bcde3674b2b5b0ff98ab97daeb1ba648aa43112419eafd80fcf",
+      "bytes": 28547,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 1866,
+      "name": "unknown-version",
+      "pairs": [],
+      "present": [
+        [
+          "NVMe-v5.10"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "NVMe-v5.10"
+          ],
+          "source": 0
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1592,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-cover-final-2",
+      "bodySha256": "37cb872373b9b963b0d5641372a354b9b7056b00ef032be33bf3c8ae48f07e36",
+      "bytes": 28000,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 1789,
+      "name": "only-mime",
+      "pairs": [],
+      "present": [
+        [
+          "mime-type"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "mime-type"
+          ],
+          "source": 2
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1495,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-cover-final-2",
+      "bodySha256": "ad3d47edcdac3912f0bbf1755e6205783aae3a7f8dd316af8da11faec5a78eba",
+      "bytes": 28406,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 2044,
+      "name": "wrong-case",
+      "pairs": [],
+      "present": [],
+      "receiptMatched": true,
+      "required": [],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1818,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-cover-final-2",
+      "bodySha256": "eba8f2c595ba8d757e94c34112b41051b6de01aa6c408d24428a67045ada1a7a",
+      "bytes": 28835,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 2025,
+      "name": "unpaired-explicit",
+      "pairs": [],
+      "present": [
+        [
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "NVMe-v5.10",
+            "NVMe-v6.12",
+            "libwebp-shared",
+            "libwebp-static"
+          ],
+          "source": 0
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1676,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-cover-final-2",
+      "bodySha256": "dc3703a13293582630bbb6b4e255cd2c515d426c21236ea2678b15dc9aa8e61f",
+      "bytes": 6041,
+      "delivered": [
+        [],
+        [],
+        [
+          "identification",
+          "mime-type"
+        ]
+      ],
+      "hookMs": 2009,
+      "name": "binary",
+      "pairs": [
+        [
+          "v7393365867443635445",
+          "v701394190318986556"
+        ]
+      ],
+      "present": [
+        [
+          "identification",
+          "mime-type"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "identification",
+            "mime-type"
+          ],
+          "source": 2
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1768,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-cover-final-2",
+      "bodySha256": "b07f8e53a25d32aa228e88631a7ee011c249fd758b6d05dc8ce81b601391896b",
+      "bytes": 6011,
+      "delivered": [
+        [],
+        [
+          "libcurl-shared",
+          "libcurl-static"
+        ],
+        []
+      ],
+      "hookMs": 1820,
+      "name": "libcurl",
+      "pairs": [
+        [
+          "v9333696757398752586",
+          "v16277920937137047088"
+        ]
+      ],
+      "present": [
+        [
+          "libcurl-shared",
+          "libcurl-static"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "libcurl-shared",
+            "libcurl-static"
+          ],
+          "source": 1
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1506,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-cover-final-2",
+      "bodySha256": "05ae2132a3e0f6d5dd0421986c3b05aa2079d24fb322355dbc544ad707dc4078",
+      "bytes": 8407,
+      "delivered": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12"
+        ],
+        [],
+        [
+          "identification",
+          "mime-type"
+        ]
+      ],
+      "hookMs": 1936,
+      "name": "cross-domain",
+      "pairs": [
+        [
+          "v7393365867443635445",
+          "v701394190318986556"
+        ],
+        [
+          "v18292240274441658749",
+          "v8601912899977331971"
+        ]
+      ],
+      "present": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12"
+        ],
+        [
+          "identification",
+          "mime-type"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "NVMe-v5.10",
+            "NVMe-v6.12"
+          ],
+          "source": 0
+        },
+        {
+          "ids": [
+            "identification",
+            "mime-type"
+          ],
+          "source": 2
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1693,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-cover-final-2",
+      "bodySha256": "bc2ad19816d9f4276f8083b68144c801e10ae2b48d3099b92202e528d7b4a029",
+      "bytes": 8341,
+      "delivered": [
+        [],
+        [],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 1922,
+      "name": "two-paths",
+      "pairs": [
+        [
+          "v11499522126201494588",
+          "v9163726402764114558"
+        ],
+        [
+          "v7393365867443635445",
+          "v701394190318986556"
+        ]
+      ],
+      "present": [
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "identification",
+            "mime-type",
+            "neighbor-identification",
+            "neighbor-mime-type"
+          ],
+          "source": 2
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1715,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-cover-final-2",
+      "bodySha256": "311c8052ec65cf332c045d3b3e51d139294ade7e7f96d02575f3d07c7464f646",
+      "bytes": 11574,
+      "delivered": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [],
+        []
+      ],
+      "hookMs": 1830,
+      "name": "all-kconfig",
+      "pairs": [
+        [
+          "v18292240274441658749",
+          "v8601912899977331971"
+        ],
+        [
+          "v17150496958886820699",
+          "v9581651030749117547"
+        ],
+        [
+          "v15950143539082818356",
+          "v411510260115126835"
+        ]
+      ],
+      "present": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "NVMe-v5.10",
+            "NVMe-v6.12",
+            "Renesas-v5.10",
+            "Renesas-v6.12",
+            "SATA-v5.10",
+            "SATA-v6.12"
+          ],
+          "source": 0
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1575,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-cover-final-2",
+      "bodySha256": "5a9625a421ec2e7ecef44341a95ce34d017a9cb140b9a0540c5404aa62bf69bb",
+      "bytes": 12014,
+      "delivered": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [],
+        []
+      ],
+      "hookMs": 1945,
+      "name": "nvme-with-kconfig",
+      "pairs": [
+        [
+          "v17150496958886820699",
+          "v9581651030749117547"
+        ],
+        [
+          "v15950143539082818356",
+          "v411510260115126835"
+        ],
+        [
+          "v18292240274441658749",
+          "v8601912899977331971"
+        ]
+      ],
+      "present": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "NVMe-v5.10",
+            "NVMe-v6.12"
+          ],
+          "source": 0
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1714,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-single-final-2",
+      "bodySha256": "46c39e9ab7334bcde3674b2b5b0ff98ab97daeb1ba648aa43112419eafd80fcf",
+      "bytes": 28547,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 2100,
+      "name": "unknown-version",
+      "pairs": [],
+      "present": [
+        [
+          "NVMe-v5.10"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "NVMe-v5.10"
+          ],
+          "source": 0
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1907,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-single-final-2",
+      "bodySha256": "37cb872373b9b963b0d5641372a354b9b7056b00ef032be33bf3c8ae48f07e36",
+      "bytes": 28000,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 2002,
+      "name": "only-mime",
+      "pairs": [],
+      "present": [
+        [
+          "mime-type"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "mime-type"
+          ],
+          "source": 2
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1711,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-single-final-2",
+      "bodySha256": "ad3d47edcdac3912f0bbf1755e6205783aae3a7f8dd316af8da11faec5a78eba",
+      "bytes": 28406,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 2061,
+      "name": "wrong-case",
+      "pairs": [],
+      "present": [],
+      "receiptMatched": true,
+      "required": [],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1869,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-single-final-2",
+      "bodySha256": "d09a665d090ce7ac4736bc155e581fd4ff6bf5ab6a617f71c6a4c620ebbc4e5f",
+      "bytes": 6289,
+      "delivered": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12"
+        ],
+        [],
+        []
+      ],
+      "hookMs": 1942,
+      "name": "unpaired-explicit",
+      "pairs": [
+        [
+          "v18292240274441658749",
+          "v8601912899977331971"
+        ]
+      ],
+      "present": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "NVMe-v5.10",
+            "NVMe-v6.12",
+            "libwebp-shared",
+            "libwebp-static"
+          ],
+          "source": 0
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1704,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-single-final-2",
+      "bodySha256": "dc3703a13293582630bbb6b4e255cd2c515d426c21236ea2678b15dc9aa8e61f",
+      "bytes": 6041,
+      "delivered": [
+        [],
+        [],
+        [
+          "identification",
+          "mime-type"
+        ]
+      ],
+      "hookMs": 2030,
+      "name": "binary",
+      "pairs": [
+        [
+          "v7393365867443635445",
+          "v701394190318986556"
+        ]
+      ],
+      "present": [
+        [
+          "identification",
+          "mime-type"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "identification",
+            "mime-type"
+          ],
+          "source": 2
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1765,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-single-final-2",
+      "bodySha256": "b07f8e53a25d32aa228e88631a7ee011c249fd758b6d05dc8ce81b601391896b",
+      "bytes": 6011,
+      "delivered": [
+        [],
+        [
+          "libcurl-shared",
+          "libcurl-static"
+        ],
+        []
+      ],
+      "hookMs": 2092,
+      "name": "libcurl",
+      "pairs": [
+        [
+          "v9333696757398752586",
+          "v16277920937137047088"
+        ]
+      ],
+      "present": [
+        [
+          "libcurl-shared",
+          "libcurl-static"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "libcurl-shared",
+            "libcurl-static"
+          ],
+          "source": 1
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1838,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-single-final-2",
+      "bodySha256": "79e27ebf841a142799f129bca3b57049112d01bb74ad9af8e992fb27075cfd0c",
+      "bytes": 28949,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 2134,
+      "name": "cross-domain",
+      "pairs": [],
+      "present": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12"
+        ],
+        [
+          "identification",
+          "mime-type"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "NVMe-v5.10",
+            "NVMe-v6.12"
+          ],
+          "source": 0
+        },
+        {
+          "ids": [
+            "identification",
+            "mime-type"
+          ],
+          "source": 2
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1863,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-single-final-2",
+      "bodySha256": "c1cf02aa3dcc10de47ef80af278554519f80fe983a0471b87f1ba58113b9afcc",
+      "bytes": 28686,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 1927,
+      "name": "two-paths",
+      "pairs": [],
+      "present": [
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "identification",
+            "mime-type",
+            "neighbor-identification",
+            "neighbor-mime-type"
+          ],
+          "source": 2
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1584,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-single-final-2",
+      "bodySha256": "49c2576f53d3951f1393e19f15ce3d87f3c99b18b2978ee50a479faebe09b78c",
+      "bytes": 28441,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 2205,
+      "name": "all-kconfig",
+      "pairs": [],
+      "present": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "NVMe-v5.10",
+            "NVMe-v6.12",
+            "Renesas-v5.10",
+            "Renesas-v6.12",
+            "SATA-v5.10",
+            "SATA-v6.12"
+          ],
+          "source": 0
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1882,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-single-final-2",
+      "bodySha256": "682b7cc86370e667a22eb1fcf2535e198fcd8a3ee23318e8c383f731a6ce39bc",
+      "bytes": 29131,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 1869,
+      "name": "nvme-with-kconfig",
+      "pairs": [],
+      "present": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "NVMe-v5.10",
+            "NVMe-v6.12"
+          ],
+          "source": 0
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1586,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-final-2",
+      "bodySha256": "46c39e9ab7334bcde3674b2b5b0ff98ab97daeb1ba648aa43112419eafd80fcf",
+      "bytes": 28547,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 2036,
+      "name": "unknown-version",
+      "pairs": null,
+      "present": [
+        [
+          "NVMe-v5.10"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "NVMe-v5.10"
+          ],
+          "source": 0
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1757,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-final-2",
+      "bodySha256": "37cb872373b9b963b0d5641372a354b9b7056b00ef032be33bf3c8ae48f07e36",
+      "bytes": 28000,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 2028,
+      "name": "only-mime",
+      "pairs": null,
+      "present": [
+        [
+          "mime-type"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "mime-type"
+          ],
+          "source": 2
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1820,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-final-2",
+      "bodySha256": "ad3d47edcdac3912f0bbf1755e6205783aae3a7f8dd316af8da11faec5a78eba",
+      "bytes": 28406,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 2069,
+      "name": "wrong-case",
+      "pairs": null,
+      "present": [],
+      "receiptMatched": true,
+      "required": [],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1825,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-final-2",
+      "bodySha256": "eba8f2c595ba8d757e94c34112b41051b6de01aa6c408d24428a67045ada1a7a",
+      "bytes": 28835,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 1845,
+      "name": "unpaired-explicit",
+      "pairs": null,
+      "present": [
+        [
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "NVMe-v5.10",
+            "NVMe-v6.12",
+            "libwebp-shared",
+            "libwebp-static"
+          ],
+          "source": 0
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1578,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-final-2",
+      "bodySha256": "fc534c045c750502df0786d9a391e30a027b487b661eacb6f72b86286e4dc91c",
+      "bytes": 28406,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 2105,
+      "name": "binary",
+      "pairs": null,
+      "present": [
+        [
+          "identification",
+          "mime-type"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "identification",
+            "mime-type"
+          ],
+          "source": 2
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1847,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-final-2",
+      "bodySha256": "9ce9567c75819d9b220e73826122f5947f74250be4d90900ca4cc637e71d52cb",
+      "bytes": 29154,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 1881,
+      "name": "libcurl",
+      "pairs": null,
+      "present": [
+        [
+          "libcurl-shared",
+          "libcurl-static"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "libcurl-shared",
+            "libcurl-static"
+          ],
+          "source": 1
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1647,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-final-2",
+      "bodySha256": "79e27ebf841a142799f129bca3b57049112d01bb74ad9af8e992fb27075cfd0c",
+      "bytes": 28949,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 1925,
+      "name": "cross-domain",
+      "pairs": null,
+      "present": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12"
+        ],
+        [
+          "identification",
+          "mime-type"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "NVMe-v5.10",
+            "NVMe-v6.12"
+          ],
+          "source": 0
+        },
+        {
+          "ids": [
+            "identification",
+            "mime-type"
+          ],
+          "source": 2
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1692,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-final-2",
+      "bodySha256": "c1cf02aa3dcc10de47ef80af278554519f80fe983a0471b87f1ba58113b9afcc",
+      "bytes": 28686,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 1972,
+      "name": "two-paths",
+      "pairs": null,
+      "present": [
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "identification",
+            "mime-type",
+            "neighbor-identification",
+            "neighbor-mime-type"
+          ],
+          "source": 2
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1710,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-final-2",
+      "bodySha256": "49c2576f53d3951f1393e19f15ce3d87f3c99b18b2978ee50a479faebe09b78c",
+      "bytes": 28441,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 1956,
+      "name": "all-kconfig",
+      "pairs": null,
+      "present": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "NVMe-v5.10",
+            "NVMe-v6.12",
+            "Renesas-v5.10",
+            "Renesas-v6.12",
+            "SATA-v5.10",
+            "SATA-v6.12"
+          ],
+          "source": 0
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1689,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-final-2",
+      "bodySha256": "682b7cc86370e667a22eb1fcf2535e198fcd8a3ee23318e8c383f731a6ce39bc",
+      "bytes": 29131,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 1934,
+      "name": "nvme-with-kconfig",
+      "pairs": null,
+      "present": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "NVMe-v5.10",
+            "NVMe-v6.12"
+          ],
+          "source": 0
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1586,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-shadow-final-1",
+      "bodySha256": "5014c5a8f39e976282841471d67b63a018e62512416c8067aa6b42ffc9cefa8b",
+      "bytes": 28913,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ],
+        [
+          "identification",
+          "mime-type"
+        ]
+      ],
+      "hookMs": 1463,
+      "name": "overlapping-database",
+      "pairs": null,
+      "present": [
+        [
+          "identification",
+          "mime-type"
+        ],
+        [
+          "identification",
+          "mime-type"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "identification",
+            "mime-type"
+          ],
+          "source": 2
+        },
+        {
+          "ids": [
+            "identification",
+            "mime-type"
+          ],
+          "source": 3
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1333,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-cover-shadow-final-1",
+      "bodySha256": "5014c5a8f39e976282841471d67b63a018e62512416c8067aa6b42ffc9cefa8b",
+      "bytes": 28913,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ],
+        [
+          "identification",
+          "mime-type"
+        ]
+      ],
+      "hookMs": 1451,
+      "name": "overlapping-database",
+      "pairs": [],
+      "present": [
+        [
+          "identification",
+          "mime-type"
+        ],
+        [
+          "identification",
+          "mime-type"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "identification",
+            "mime-type"
+          ],
+          "source": 2
+        },
+        {
+          "ids": [
+            "identification",
+            "mime-type"
+          ],
+          "source": 3
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1325,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-short-final-1",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "delivered": [
+        [],
+        [],
+        []
+      ],
+      "hookMs": 1430,
+      "name": "two-paths",
+      "pairs": null,
+      "present": [
+        []
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "identification",
+            "mime-type",
+            "neighbor-identification",
+            "neighbor-mime-type"
+          ],
+          "source": 2
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1309,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-shared-final-1",
+      "bodySha256": "b8f24c2dabb7d568965ba3f9e6e0c50142768d183c123d092c6d999dcec9a969",
+      "bytes": 28756,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 1471,
+      "name": "all-link-reports",
+      "pairs": null,
+      "present": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "libpng16-shared",
+            "libpng16-static",
+            "libtiff-4-shared",
+            "libtiff-4-static",
+            "freetype2-shared",
+            "freetype2-static",
+            "libwebp-shared",
+            "libwebp-static"
+          ],
+          "source": 0
+        },
+        {
+          "ids": [
+            "libcurl-shared",
+            "libcurl-static",
+            "liblzma-static",
+            "liblzma-shared",
+            "libpcre2-8-static",
+            "libpcre2-8-shared"
+          ],
+          "source": 1
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1343,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-cover-short-final-1",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "delivered": [
+        [],
+        [],
+        []
+      ],
+      "hookMs": 1428,
+      "name": "two-paths",
+      "pairs": [
+        [
+          "v11499522126201494588",
+          "v9163726402764114558"
+        ],
+        [
+          "v7393365867443635445",
+          "v701394190318986556"
+        ]
+      ],
+      "present": [
+        []
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "identification",
+            "mime-type",
+            "neighbor-identification",
+            "neighbor-mime-type"
+          ],
+          "source": 2
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1305,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-cover-shared-final-1",
+      "bodySha256": "b8f24c2dabb7d568965ba3f9e6e0c50142768d183c123d092c6d999dcec9a969",
+      "bytes": 28756,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 1416,
+      "name": "all-link-reports",
+      "pairs": [],
+      "present": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "libpng16-shared",
+            "libpng16-static",
+            "libtiff-4-shared",
+            "libtiff-4-static",
+            "freetype2-shared",
+            "freetype2-static",
+            "libwebp-shared",
+            "libwebp-static"
+          ],
+          "source": 0
+        },
+        {
+          "ids": [
+            "libcurl-shared",
+            "libcurl-static",
+            "liblzma-static",
+            "liblzma-shared",
+            "libpcre2-8-static",
+            "libpcre2-8-shared"
+          ],
+          "source": 1
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1287,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-cover-shadow-final-2",
+      "bodySha256": "5014c5a8f39e976282841471d67b63a018e62512416c8067aa6b42ffc9cefa8b",
+      "bytes": 28913,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ],
+        [
+          "identification",
+          "mime-type"
+        ]
+      ],
+      "hookMs": 1471,
+      "name": "overlapping-database",
+      "pairs": [],
+      "present": [
+        [
+          "identification",
+          "mime-type"
+        ],
+        [
+          "identification",
+          "mime-type"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "identification",
+            "mime-type"
+          ],
+          "source": 2
+        },
+        {
+          "ids": [
+            "identification",
+            "mime-type"
+          ],
+          "source": 3
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1341,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-shadow-final-2",
+      "bodySha256": "5014c5a8f39e976282841471d67b63a018e62512416c8067aa6b42ffc9cefa8b",
+      "bytes": 28913,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ],
+        [
+          "identification",
+          "mime-type"
+        ]
+      ],
+      "hookMs": 1447,
+      "name": "overlapping-database",
+      "pairs": null,
+      "present": [
+        [
+          "identification",
+          "mime-type"
+        ],
+        [
+          "identification",
+          "mime-type"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "identification",
+            "mime-type"
+          ],
+          "source": 2
+        },
+        {
+          "ids": [
+            "identification",
+            "mime-type"
+          ],
+          "source": 3
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1321,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-cover-short-final-2",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "delivered": [
+        [],
+        [],
+        []
+      ],
+      "hookMs": 1414,
+      "name": "two-paths",
+      "pairs": [
+        [
+          "v11499522126201494588",
+          "v9163726402764114558"
+        ],
+        [
+          "v7393365867443635445",
+          "v701394190318986556"
+        ]
+      ],
+      "present": [
+        []
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "identification",
+            "mime-type",
+            "neighbor-identification",
+            "neighbor-mime-type"
+          ],
+          "source": 2
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1291,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-cover-shared-final-2",
+      "bodySha256": "b8f24c2dabb7d568965ba3f9e6e0c50142768d183c123d092c6d999dcec9a969",
+      "bytes": 28756,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 1440,
+      "name": "all-link-reports",
+      "pairs": [],
+      "present": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "libpng16-shared",
+            "libpng16-static",
+            "libtiff-4-shared",
+            "libtiff-4-static",
+            "freetype2-shared",
+            "freetype2-static",
+            "libwebp-shared",
+            "libwebp-static"
+          ],
+          "source": 0
+        },
+        {
+          "ids": [
+            "libcurl-shared",
+            "libcurl-static",
+            "liblzma-static",
+            "liblzma-shared",
+            "libpcre2-8-static",
+            "libpcre2-8-shared"
+          ],
+          "source": 1
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1312,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-short-final-2",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "delivered": [
+        [],
+        [],
+        []
+      ],
+      "hookMs": 1429,
+      "name": "two-paths",
+      "pairs": null,
+      "present": [
+        []
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "identification",
+            "mime-type",
+            "neighbor-identification",
+            "neighbor-mime-type"
+          ],
+          "source": 2
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1305,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-shared-final-2",
+      "bodySha256": "b8f24c2dabb7d568965ba3f9e6e0c50142768d183c123d092c6d999dcec9a969",
+      "bytes": 28756,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 1417,
+      "name": "all-link-reports",
+      "pairs": null,
+      "present": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "libpng16-shared",
+            "libpng16-static",
+            "libtiff-4-shared",
+            "libtiff-4-static",
+            "freetype2-shared",
+            "freetype2-static",
+            "libwebp-shared",
+            "libwebp-static"
+          ],
+          "source": 0
+        },
+        {
+          "ids": [
+            "libcurl-shared",
+            "libcurl-static",
+            "liblzma-static",
+            "liblzma-shared",
+            "libpcre2-8-static",
+            "libpcre2-8-shared"
+          ],
+          "source": 1
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1287,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    }
+  ],
+  "summary": {
+    "control": {
+      "receipts": 24,
+      "required": 88,
+      "delivered": 88,
+      "bytes": 688448,
+      "maxHookMs": 2362
+    },
+    "singleton": {
+      "receipts": 20,
+      "required": 52,
+      "delivered": 48,
+      "bytes": 437002,
+      "maxHookMs": 2205
+    },
+    "candidate": {
+      "receipts": 24,
+      "required": 88,
+      "delivered": 88,
+      "bytes": 447690,
+      "maxHookMs": 2044
+    },
+    "compact": {
+      "receipts": 12,
+      "required": 40,
+      "delivered": 40,
+      "bytes": 104776,
+      "maxHookMs": 2009
+    },
+    "sameCompactQueriesControl": {
+      "receipts": 12,
+      "required": 40,
+      "delivered": 40,
+      "bytes": 345534,
+      "maxHookMs": 2362
+    },
+    "overallMaxHookMs": 2362
+  },
+  "resources": [
+    {
+      "state": "finished",
+      "exitCode": 0,
+      "sampledPeakRssKiB": 3326512,
+      "guardTriggered": false,
+      "remaining": 0
+    },
+    {
+      "state": "finished",
+      "exitCode": 1,
+      "sampledPeakRssKiB": 1456240,
+      "guardTriggered": false,
+      "remaining": 0
+    },
+    {
+      "state": "finished",
+      "exitCode": 0,
+      "sampledPeakRssKiB": 3353616,
+      "guardTriggered": false,
+      "remaining": 0
+    },
+    {
+      "state": "finished",
+      "exitCode": 0,
+      "sampledPeakRssKiB": 1929360,
+      "guardTriggered": false,
+      "remaining": 0
+    },
+    {
+      "state": "finished",
+      "exitCode": 1,
+      "sampledPeakRssKiB": 2836688,
+      "guardTriggered": false,
+      "remaining": 0
+    },
+    {
+      "state": "finished",
+      "exitCode": 0,
+      "sampledPeakRssKiB": 1432288,
+      "guardTriggered": false,
+      "remaining": 0
+    },
+    {
+      "state": "finished",
+      "exitCode": 0,
+      "sampledPeakRssKiB": 3390464,
+      "guardTriggered": false,
+      "remaining": 0
+    },
+    {
+      "state": "finished",
+      "exitCode": 0,
+      "sampledPeakRssKiB": 103312,
+      "guardTriggered": false,
+      "remaining": 0
+    },
+    {
+      "state": "finished",
+      "exitCode": 0,
+      "sampledPeakRssKiB": 2842048,
+      "guardTriggered": false,
+      "remaining": 0
+    }
+  ],
+  "adopted": false,
+  "cloudModelCalls": 0,
+  "ramVolumeBytes": 1174405120,
+  "notes": [
+    "The first targeted rebuild found a missing reflexivity instance for a proof.",
+    "The trial harness initially failed to read a valid empty optional context at the constrained budget. The final run includes all conditions."
+  ]
+}
