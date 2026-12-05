@@ -1,0 +1,34 @@
+{
+  "questions": [
+    {
+      "prompt":"After Redis finishes rebuilding its append-only history in the background, what makes the new files authoritative, what happens to the old history if that step fails, and when is old history removed? Ground each point in the implementation.",
+      "paraphrase":"Replacing a Redis append-only history generation after a child finishes: follow the handover to the new generation, the rollback on a failed handover, and eventual deletion of previous files. Which observed statements establish this?",
+      "required":[
+        {"name":"rename the generated base and reject a failed rename","path":"src/aof.c","first":2616,"last":2633},
+        {"name":"synchronize and rename the temporary manifest itself","path":"src/aof.c","first":543,"last":558},
+        {"name":"remove the new files and keep the old manifest on failure","path":"src/aof.c","first":2674,"last":2688},
+        {"name":"update the live manifest and only then remove history","path":"src/aof.c","first":2692,"last":2703}
+      ]
+    },
+    {
+      "prompt":"After Redis finishes writing a database snapshot in the background, what makes the new file authoritative, what happens to the previous snapshot if the installation fails, and what determines the child's success? Ground each point in the implementation.",
+      "paraphrase":"Replacing a Redis point-in-time database image after a child finishes: follow the handover to the new file, the failed handover path, and the exit status reported by the worker. Which observed statements establish this?",
+      "required":[
+        {"name":"write a separate file and return if generation fails","path":"src/rdb.c","first":1597,"last":1603},
+        {"name":"rename into place and unlink only the temporary file on failed rename","path":"src/rdb.c","first":1605,"last":1620},
+        {"name":"require directory synchronization before reporting success","path":"src/rdb.c","first":1621,"last":1633},
+        {"name":"report the child's result to the parent","path":"src/rdb.c","first":1648,"last":1655}
+      ]
+    },
+    {
+      "prompt":"Why can Redis delay flushing append-only changes when an earlier synchronization is slow? Trace when postponement starts, when writing resumes despite the earlier operation, and where a postponed write gets another chance.",
+      "paraphrase":"During periodic append-only persistence Redis sometimes leaves recent changes buffered while an earlier disk sync is still underway. Which code starts that wait, bounds it, releases it after a write, and schedules another attempt?",
+      "required":[
+        {"name":"start the wait for an in-flight synchronization","path":"src/aof.c","first":1082,"last":1094},
+        {"name":"write after the bounded delay","path":"src/aof.c","first":1095,"last":1105},
+        {"name":"reset the postponed state after writing","path":"src/aof.c","first":1131,"last":1134},
+        {"name":"retry from the periodic callback","path":"src/server.c","first":1450,"last":1456}
+      ]
+    }
+  ]
+}

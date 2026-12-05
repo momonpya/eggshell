@@ -136,6 +136,9 @@ lean_exe preserved_first_packet where
 lean_exe llvm_first_hook where
   root := `tools.research.LLVMFirstHook
 
+lean_exe source_holdout where
+  root := `tools.research.SourceHoldout
+
 lean_exe federation_order_checks where
   root := `tools.research.FederationOrderChecks
 
