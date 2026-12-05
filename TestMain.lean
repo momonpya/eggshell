@@ -924,7 +924,8 @@ def testFlexibleContextAllocation : IO Unit := do
   let owner := OutcomeEdge.make (.text work) (.text source) [] (by simp) (by simp)
   -- Independent coordinate oracle: serialize complete prefixes, rather than
   -- adding the cached character widths used by the production layout.
-  let scalar := String.ofList ((List.range 32).map Char.ofNat) ++ "plain\\\"\n日本語🐣"
+  let mixed := String.ofList ((List.range 32).map Char.ofNat) ++ "plain\\\"\n日本語🐣"
+  let scalar := String.join (List.replicate 4 mixed)
   let encodedScalar := (Lean.Json.str scalar).compress
   let some decodedScalar := decodedToolText? encodedScalar |
     throw (IO.userError "canonical scalar fixture did not decode")

@@ -1,0 +1,430 @@
+{
+  "scope": "three warm LLVM topics and three concurrent fresh chats",
+  "control_commit": "acc65601",
+  "control_binary_sha256": "69213b47a5666a622debd2b1b5972dc2f6eebdd455d727c5cd04ed3c2ade3388",
+  "candidate_binary_sha256": "7231269a140d158c4fec81657f7f55501bccbb6d49233bdbd940c0ca052a68ac",
+  "harness_binary_sha256": "a129956c031ee564b4dfb565e6cd52ac974d1ac33b5cad0c055a750ab7b1cd00",
+  "generative_calls": 0,
+  "adopted": false,
+  "resource": {
+    "peakKiB": 854032,
+    "maxPressure": 1,
+    "reason": "",
+    "code": 0,
+    "signal": null
+  },
+  "records": [
+    {
+      "catalogue_bytes": 151815,
+      "catalogue_ms": 29,
+      "documents": 25,
+      "head_sha256": "d6e48543272c289b889630b10c560ee48a87d0f0d342a35489d2a40525bf0c16",
+      "prepare_ms": 3643,
+      "windows": 1729
+    },
+    {
+      "arm": "control",
+      "body_sha256": "e7713916afd55e7c72540e7c7b4067a83044d83b697957802585b6cc626466da",
+      "client": 0,
+      "complete": false,
+      "delivered": 0,
+      "documents": [
+        25,
+        25
+      ],
+      "elapsed_ms": 28818,
+      "eligible": 2,
+      "exchanges": [
+        16,
+        16
+      ],
+      "malformed_trace_rows": 0,
+      "missing": [
+        "toolchain-cache-key",
+        "complete-hlsl-branch-scope"
+      ],
+      "ranking_sha256": "d3e5f580bd35d53aeb6eee6eece021b82736a7a2e37c6f63ab4999bb2cbfe7bc",
+      "repetition": 1,
+      "scope": "paired",
+      "topic": 1,
+      "unavailable": [
+        "tracked-input-language",
+        "input-language-predicate",
+        "trailing-language-warning"
+      ]
+    },
+    {
+      "arm": "control",
+      "body_sha256": "e7713916afd55e7c72540e7c7b4067a83044d83b697957802585b6cc626466da",
+      "client": 1,
+      "complete": false,
+      "delivered": 0,
+      "documents": [
+        25,
+        25
+      ],
+      "elapsed_ms": 28812,
+      "eligible": 5,
+      "exchanges": [
+        16,
+        16
+      ],
+      "malformed_trace_rows": 0,
+      "missing": [
+        "toolchain-cache-key",
+        "complete-hlsl-branch-scope",
+        "mode-before-parse-and-config",
+        "clang-cl-pass-through-reparse",
+        "default-toolchain-selection"
+      ],
+      "ranking_sha256": "914d02d363032fc25229495e42951e498a59637ece3174a3364178e04aa4e63b",
+      "repetition": 1,
+      "scope": "paired",
+      "topic": 2,
+      "unavailable": [
+        "tracked-input-language",
+        "dumpmachine-reports-toolchain-triple"
+      ]
+    },
+    {
+      "arm": "control",
+      "body_sha256": "e7713916afd55e7c72540e7c7b4067a83044d83b697957802585b6cc626466da",
+      "client": 2,
+      "complete": false,
+      "delivered": 0,
+      "documents": [
+        25,
+        25
+      ],
+      "elapsed_ms": 28821,
+      "eligible": 4,
+      "exchanges": [
+        16,
+        16
+      ],
+      "malformed_trace_rows": 0,
+      "missing": [
+        "toolchain-cache-key",
+        "complete-hlsl-branch-scope",
+        "default-toolchain-selection",
+        "syntax-only-compile-cutoff"
+      ],
+      "ranking_sha256": "9ad0f82c9efec8d952f13cd08627d509492aa6ebecd44b558ff720feb72b2976",
+      "repetition": 1,
+      "scope": "paired",
+      "topic": 3,
+      "unavailable": [
+        "trailing-language-warning",
+        "syntax-only-no-output-action",
+        "frontend-job-construction"
+      ]
+    },
+    {
+      "arm": "control",
+      "clients": 3,
+      "repetition": 1,
+      "wave_ms": 28940
+    },
+    {
+      "arm": "candidate",
+      "body_sha256": "212634ed0b0abb4836cd0826e6b861ed4c0b400427cad543dc3d29fb94c9f7c9",
+      "client": 0,
+      "complete": true,
+      "delivered": 1,
+      "documents": [
+        25,
+        25
+      ],
+      "elapsed_ms": 13665,
+      "eligible": 2,
+      "exchanges": [
+        16,
+        16
+      ],
+      "malformed_trace_rows": 0,
+      "missing": [
+        "complete-hlsl-branch-scope"
+      ],
+      "ranking_sha256": "d3e5f580bd35d53aeb6eee6eece021b82736a7a2e37c6f63ab4999bb2cbfe7bc",
+      "repetition": 1,
+      "scope": "paired",
+      "topic": 1,
+      "unavailable": [
+        "tracked-input-language",
+        "input-language-predicate",
+        "trailing-language-warning"
+      ]
+    },
+    {
+      "arm": "candidate",
+      "body_sha256": "273c17e4ed6c4b5da2996738d7839e4c815f71dbb0da38b721315daced67dca1",
+      "client": 1,
+      "complete": true,
+      "delivered": 3,
+      "documents": [
+        25,
+        25
+      ],
+      "elapsed_ms": 13672,
+      "eligible": 5,
+      "exchanges": [
+        16,
+        16
+      ],
+      "malformed_trace_rows": 0,
+      "missing": [
+        "complete-hlsl-branch-scope",
+        "default-toolchain-selection"
+      ],
+      "ranking_sha256": "914d02d363032fc25229495e42951e498a59637ece3174a3364178e04aa4e63b",
+      "repetition": 1,
+      "scope": "paired",
+      "topic": 2,
+      "unavailable": [
+        "tracked-input-language",
+        "dumpmachine-reports-toolchain-triple"
+      ]
+    },
+    {
+      "arm": "candidate",
+      "body_sha256": "c08b1802e69d9b7d5b656acb3457720ad3cd96bacdbba81530fcdf66c83da970",
+      "client": 2,
+      "complete": true,
+      "delivered": 0,
+      "documents": [
+        25,
+        25
+      ],
+      "elapsed_ms": 13524,
+      "eligible": 4,
+      "exchanges": [
+        16,
+        16
+      ],
+      "malformed_trace_rows": 0,
+      "missing": [
+        "toolchain-cache-key",
+        "complete-hlsl-branch-scope",
+        "default-toolchain-selection",
+        "syntax-only-compile-cutoff"
+      ],
+      "ranking_sha256": "9ad0f82c9efec8d952f13cd08627d509492aa6ebecd44b558ff720feb72b2976",
+      "repetition": 1,
+      "scope": "paired",
+      "topic": 3,
+      "unavailable": [
+        "trailing-language-warning",
+        "syntax-only-no-output-action",
+        "frontend-job-construction"
+      ]
+    },
+    {
+      "arm": "candidate",
+      "clients": 3,
+      "repetition": 1,
+      "wave_ms": 15087
+    },
+    {
+      "arm": "candidate",
+      "body_sha256": "212634ed0b0abb4836cd0826e6b861ed4c0b400427cad543dc3d29fb94c9f7c9",
+      "client": 0,
+      "complete": true,
+      "delivered": 1,
+      "documents": [
+        25,
+        25
+      ],
+      "elapsed_ms": 13644,
+      "eligible": 2,
+      "exchanges": [
+        16,
+        16
+      ],
+      "malformed_trace_rows": 0,
+      "missing": [
+        "complete-hlsl-branch-scope"
+      ],
+      "ranking_sha256": "d3e5f580bd35d53aeb6eee6eece021b82736a7a2e37c6f63ab4999bb2cbfe7bc",
+      "repetition": 2,
+      "scope": "paired",
+      "topic": 1,
+      "unavailable": [
+        "tracked-input-language",
+        "input-language-predicate",
+        "trailing-language-warning"
+      ]
+    },
+    {
+      "arm": "candidate",
+      "body_sha256": "273c17e4ed6c4b5da2996738d7839e4c815f71dbb0da38b721315daced67dca1",
+      "client": 1,
+      "complete": true,
+      "delivered": 3,
+      "documents": [
+        25,
+        25
+      ],
+      "elapsed_ms": 13769,
+      "eligible": 5,
+      "exchanges": [
+        16,
+        16
+      ],
+      "malformed_trace_rows": 0,
+      "missing": [
+        "complete-hlsl-branch-scope",
+        "default-toolchain-selection"
+      ],
+      "ranking_sha256": "914d02d363032fc25229495e42951e498a59637ece3174a3364178e04aa4e63b",
+      "repetition": 2,
+      "scope": "paired",
+      "topic": 2,
+      "unavailable": [
+        "tracked-input-language",
+        "dumpmachine-reports-toolchain-triple"
+      ]
+    },
+    {
+      "arm": "candidate",
+      "body_sha256": "c08b1802e69d9b7d5b656acb3457720ad3cd96bacdbba81530fcdf66c83da970",
+      "client": 2,
+      "complete": true,
+      "delivered": 0,
+      "documents": [
+        25,
+        25
+      ],
+      "elapsed_ms": 13501,
+      "eligible": 4,
+      "exchanges": [
+        16,
+        16
+      ],
+      "malformed_trace_rows": 0,
+      "missing": [
+        "toolchain-cache-key",
+        "complete-hlsl-branch-scope",
+        "default-toolchain-selection",
+        "syntax-only-compile-cutoff"
+      ],
+      "ranking_sha256": "9ad0f82c9efec8d952f13cd08627d509492aa6ebecd44b558ff720feb72b2976",
+      "repetition": 2,
+      "scope": "paired",
+      "topic": 3,
+      "unavailable": [
+        "trailing-language-warning",
+        "syntax-only-no-output-action",
+        "frontend-job-construction"
+      ]
+    },
+    {
+      "arm": "candidate",
+      "clients": 3,
+      "repetition": 2,
+      "wave_ms": 13911
+    },
+    {
+      "arm": "control",
+      "body_sha256": "e7713916afd55e7c72540e7c7b4067a83044d83b697957802585b6cc626466da",
+      "client": 0,
+      "complete": false,
+      "delivered": 0,
+      "documents": [
+        25,
+        25
+      ],
+      "elapsed_ms": 28816,
+      "eligible": 2,
+      "exchanges": [
+        16,
+        16
+      ],
+      "malformed_trace_rows": 0,
+      "missing": [
+        "toolchain-cache-key",
+        "complete-hlsl-branch-scope"
+      ],
+      "ranking_sha256": "d3e5f580bd35d53aeb6eee6eece021b82736a7a2e37c6f63ab4999bb2cbfe7bc",
+      "repetition": 2,
+      "scope": "paired",
+      "topic": 1,
+      "unavailable": [
+        "tracked-input-language",
+        "input-language-predicate",
+        "trailing-language-warning"
+      ]
+    },
+    {
+      "arm": "control",
+      "body_sha256": "e7713916afd55e7c72540e7c7b4067a83044d83b697957802585b6cc626466da",
+      "client": 1,
+      "complete": false,
+      "delivered": 0,
+      "documents": [
+        25,
+        25
+      ],
+      "elapsed_ms": 28815,
+      "eligible": 5,
+      "exchanges": [
+        16,
+        16
+      ],
+      "malformed_trace_rows": 0,
+      "missing": [
+        "toolchain-cache-key",
+        "complete-hlsl-branch-scope",
+        "mode-before-parse-and-config",
+        "clang-cl-pass-through-reparse",
+        "default-toolchain-selection"
+      ],
+      "ranking_sha256": "914d02d363032fc25229495e42951e498a59637ece3174a3364178e04aa4e63b",
+      "repetition": 2,
+      "scope": "paired",
+      "topic": 2,
+      "unavailable": [
+        "tracked-input-language",
+        "dumpmachine-reports-toolchain-triple"
+      ]
+    },
+    {
+      "arm": "control",
+      "body_sha256": "e7713916afd55e7c72540e7c7b4067a83044d83b697957802585b6cc626466da",
+      "client": 2,
+      "complete": false,
+      "delivered": 0,
+      "documents": [
+        25,
+        25
+      ],
+      "elapsed_ms": 28809,
+      "eligible": 4,
+      "exchanges": [
+        16,
+        16
+      ],
+      "malformed_trace_rows": 0,
+      "missing": [
+        "toolchain-cache-key",
+        "complete-hlsl-branch-scope",
+        "default-toolchain-selection",
+        "syntax-only-compile-cutoff"
+      ],
+      "ranking_sha256": "9ad0f82c9efec8d952f13cd08627d509492aa6ebecd44b558ff720feb72b2976",
+      "repetition": 2,
+      "scope": "paired",
+      "topic": 3,
+      "unavailable": [
+        "trailing-language-warning",
+        "syntax-only-no-output-action",
+        "frontend-job-construction"
+      ]
+    },
+    {
+      "arm": "control",
+      "clients": 3,
+      "repetition": 2,
+      "wave_ms": 28942
+    }
+  ]
+}
