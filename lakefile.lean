@@ -151,6 +151,9 @@ lean_exe paired_judgment where
 lean_exe local_causal_judgment where
   root := `tools.research.LocalCausalJudgment
 
+lean_exe packet_answer_trial where
+  root := `tools.research.PacketAnswerTrial
+
 lean_exe inquiry_routing where
   root := `tools.research.InquiryRouting
 

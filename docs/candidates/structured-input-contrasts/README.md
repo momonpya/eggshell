@@ -15,6 +15,8 @@
 
 今回の配送結果は同じターン内の明示的な比較質問に限る。出版と検索の混在、長時間利用、ライブMCP、回答モデルの総トークンと品質は未測定で、本体への採用は保留。 [比較記録](result.json)
 
+後続の比較で、同じ保存履歴から得た実本文をモデルに与え、初回と継続の総トークンを測った。 [回答比較](answer-replay.md)
+
 ## 再現
 
 隔離差分を適用し、`lake build eggshell observed_contrast_trial Eggshell.ContractAudit` でビルドする。試験ディレクトリの `prefix/libexec/eggshell` にビルドしたEggshellを置き、同じprefixに数値プロバイダーを準備する。`linux/<版>/<相対パス>` に固定ハッシュの6ファイルを置く。`observed_contrast_trial structured TRIAL seed 120000` で取得し、`structured TRIAL prepare 120000` で索引を作る。各本文枠について `structured TRIAL control-6500-a 6500` と `structured TRIAL contrast-6500-a 6500` を実行する。末尾 `-b` で質問順を反転する。通常枠の引数には `120000` を使う。
