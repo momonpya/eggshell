@@ -9345,18 +9345,16 @@ citation before spending the packet allowance on graph neighbors. -/
       ("requestedFiles",toJson requested.size),("reason",toJson "no explicit query term")])
     return none
   try
-    let original ← if (← IO.getEnv "EGGSHELL_PUBLISHED_OPTION_BLOCKS") == some "1" then
-      try
-        let options ← SelectedLocationEvidence.publishedOptions source owners requested rows query
-          ((← IO.monoMsNow)+1000) recent
-        let calls ← SelectedLocationEvidence.publishedCalls source owners requested rows query
-        Receipt.observe source.receipt "original-query-postings" (Json.mkObj [
-          ("options",toJson options.size),("calls",toJson calls.size)])
-        IO.ofExcept (Synapses.CanonicalSource.Delivery.merge (options ++ calls))
-      catch error =>
-        Receipt.observe source.receipt "original-option-error" (toJson error.toString)
-        pure #[]
-    else pure #[]
+    let original ← try
+      let options ← SelectedLocationEvidence.publishedOptions source owners requested rows query
+        ((← IO.monoMsNow)+1000) recent
+      let calls ← SelectedLocationEvidence.publishedCalls source owners requested rows query
+      Receipt.observe source.receipt "original-query-postings" (Json.mkObj [
+        ("options",toJson options.size),("calls",toJson calls.size)])
+      IO.ofExcept (Synapses.CanonicalSource.Delivery.merge (options ++ calls))
+    catch error =>
+      Receipt.observe source.receipt "original-option-error" (toJson error.toString)
+      pure #[]
     let acknowledged := Std.HashSet.ofList delivered
     let original := original.filter fun row =>
       !acknowledged.contains (Synapses.CanonicalSource.Delivery.rowKey row.key)
@@ -9824,15 +9822,13 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let allowed := synapticOwners.foldl (fun found owner =>
     found.insert (owner.database,relationKey owner.original.relation))
     ({} : Std.HashSet (String × String))
-  let mode ← IO.getEnv "EGGSHELL_WORK_AGREEMENT"
   let advisoryExcluded ← if recommendation then
       (entries.map (·.relation) ++ selected.map (·.matched.edge.relation) ++
         support.map (·.owner.relation)).eraseDups.filterM fun owner => do
         pure (!advisoryOwnerAllowed referenceQuery delivered (← source.advisoryPositions owner))
     else pure []
-  let requested := Thunk.mk fun _ => Synapses.ObservedBlocks.requestedFiles
+  let requested := Synapses.ObservedBlocks.requestedFiles
     (Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded) (meaningQuery.getD current)
-  let scope := if mode == some "requested" then some requested.get else none
   let mut canonicalRows : Std.HashMap String (Array Synapses.CanonicalSource.StoredRow) := {}
   let mut recentOptions : Std.HashMap (String × String) (Array Synapses.ObservedLineIndex.OptionBlock) := {}
   let independentSourceRows := source.synaptic.any (·.operations.isSome)
@@ -9852,21 +9848,18 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
           | .ok merged => canonicalRows := canonicalRows.insert owner merged
           | .error _ => canonicalRows := canonicalRows.erase owner
       if let some table := prepared.observedLines then
-        if scope.any (·.isEmpty) then continue
+        if requested.isEmpty then continue
         for (database,owner) in allowed do
           if database != prepared.source.head.identity then continue
           let extra ← Synapses.ObservedLineIndex.readOwner table database owner
-          let extra := match scope with
-            | none => extra
-            | some files => extra.filter (fun row => files.contains row.key.file)
+          let extra := extra.filter (fun row => requested.contains row.key.file)
           if extra.isEmpty then continue
           let merged ← IO.ofExcept (Synapses.CanonicalSource.Delivery.merge (canonicalRows.getD owner #[] ++ extra))
           canonicalRows := canonicalRows.insert owner merged
           observedLineCount := observedLineCount + extra.size
     -- A verified original can answer a request for that file during an
     -- incomplete advisory walk. Only graph-dependent offers need the walk.
-    let recentScope := if sharedRowsReady then scope else some requested.get
-    unless recentOwners.isEmpty || recentScope.any (·.isEmpty) do
+    unless recentOwners.isEmpty || requested.isEmpty do
       let now ← IO.monoMsNow
       let cutoff := min (now+1000) ((source.hookDeadline.getD (now+3000))-2000)
       let mut bytes := 0
@@ -9875,12 +9868,12 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
         if advisoryExcluded.contains original.original.relation then continue
         let .ok doc := original.document | continue
         unless doc.native && !doc.files.isEmpty &&
-            recentScope.all (fun files => doc.files.any files.contains) do continue
+            doc.files.any requested.contains do continue
         let size := (doc.source.getD "").utf8ByteSize
         if size > 131072 || bytes+size > 4*1024*1024 then continue
         bytes := bytes+size
         let .ok recent := Synapses.ObservedLineIndex.savedRows original.database doc | continue
-        let rows := recent.rows.filter (fun row => recentScope.all (·.contains row.key.file))
+        let rows := recent.rows.filter (fun row => requested.contains row.key.file)
         if rows.isEmpty then continue
         let .ok joined := Synapses.CanonicalSource.Delivery.merge (canonicalRows.getD doc.owner #[] ++ rows) |
           continue
@@ -9980,7 +9973,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let shareOffers := auditSelection && (← IO.getEnv "EGGSHELL_SHARE_FIT_OFFERS") == some "1"
   let minimumContextFirst := (← IO.getEnv "EGGSHELL_MINIMUM_CONTEXT_FIRST") == some "1"
   let fastControlProbe := (← IO.getEnv "EGGSHELL_SKIP_ADVISORY_CONTROL_PROBE") != some "0"
-  let agreement := mode == some "1" || scope.any (fun files => !files.isEmpty)
+  let agreement := !requested.isEmpty
   let literalSuffixes ← source.readLiteralSuffixes literalOwners
   let recordOffers ← SharedRangeAdapter.recordOffersEnabled
   let renderWith := fun controlOnly chars byteBudget =>
@@ -10010,7 +10003,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (canonicalRows := canonicalRows)
     (auditSelection := auditSelection)
     (agreement := agreement)
-    (scope := scope)
+    (scope := some requested)
     (shareOffers := shareOffers)
     (minimumContextFirst := minimumContextFirst)
     (controlOnly := controlOnly)
@@ -10813,7 +10806,6 @@ def automaticHandoff (selection : Config.Selection) (current : String)
   let synaptic ← if selection.recommend then
       (snapshots.filterMap id).toArray.mapM Synapses.Recommend.prepare
     else pure #[]
-  let agreementMode ← IO.getEnv "EGGSHELL_WORK_AGREEMENT"
   let alternatives ← IO.getEnv "EGGSHELL_ALTERNATIVE_ENTRIES"
   let bridgeMode ← IO.getEnv "EGGSHELL_OBSERVED_SPELLING_BRIDGE"
   let dependencyMode ← IO.getEnv "EGGSHELL_FIRST_PACKET_DEPENDENCIES"
@@ -10824,9 +10816,9 @@ def automaticHandoff (selection : Config.Selection) (current : String)
         | some ready => pure (some ready)
         | none => Synapses.SpellingBridge.at? prepared.source .user
       spellingRoots := spellingRoots.push (table.map (·.head))
-  let synapticIdentity := (toJson (synaptic.map Synapses.Recommend.Prepared.identity,agreementMode,
+  let synapticIdentity := (toJson (synaptic.map Synapses.Recommend.Prepared.identity,
     alternatives,bridgeMode,dependencyMode,spellingRoots,(← IO.getEnv "EGGSHELL_ANCHORED_CITATIONS"),
-    (← IO.getEnv "EGGSHELL_PUBLISHED_PEERS"),(← IO.getEnv "EGGSHELL_PUBLISHED_OPTION_BLOCKS"))).compress
+    (← IO.getEnv "EGGSHELL_PUBLISHED_PEERS"))).compress
   let cacheable := demandCacheable staged
   let externalSemantic := evidenceText.isNone && selection.semanticMatcher.isSome
   -- The human request defines advisory relevance. A proposed probe is not a

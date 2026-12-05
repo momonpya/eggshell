@@ -259,7 +259,6 @@ structure Prepared where
   failure : Option String := none
   canonical : Option CanonicalSource.Cache.Pinned := none
   canonicalFailure : Option String := none
-  observedLines : Option PageMap.Snapshot := none
   operations : Option ObservedOperationCache.Ready := none
   receivers : Option PageMap.Snapshot := none
   controls : Option PageMap.Snapshot := none
@@ -267,6 +266,9 @@ structure Prepared where
   operationFailure : Option String := none
   evidenceBasis : Option PageMap.Head := none
   appendedOwners : Std.HashSet Nat := {}
+
+def Prepared.observedLines (prepared : Prepared) : Option PageMap.Snapshot :=
+  prepared.operations.map (·.index)
 
 def prepare (source : PageMap.Snapshot) : IO Prepared := do
   try
@@ -296,11 +298,9 @@ def prepare (source : PageMap.Snapshot) : IO Prepared := do
     let canonical := canonical <|> history.map (·.canonical)
     let shared := shared <|> history.map (·.graph)
     let operations := operations <|> history.bind (·.operations)
-    let observedLines := if (← IO.getEnv "EGGSHELL_OBSERVED_LINE_BINDINGS") == some "1" then
-      operations.map (·.index) else none
     return {
       source,shared
-      usage := ← Index.open? source .user .usage,canonical,canonicalFailure,observedLines,
+      usage := ← Index.open? source .user .usage,canonical,canonicalFailure,
       operations,receivers,controls,controlFailure,operationFailure,
       evidenceBasis := history.map (·.basis),
       appendedOwners := (history.map (·.appended.owners)).getD {}}
@@ -311,7 +311,7 @@ def Prepared.identity (prepared : Prepared) : Json :=
   toJson (implementation,prepared.source.head.identity, prepared.source.head.authority,
     prepared.shared.map (·.index.head), prepared.usage.map (·.index.head), prepared.failure,
     prepared.canonical.map (·.metadata),prepared.canonicalFailure,CanonicalSource.Delivery.implementation,
-    prepared.observedLines.map (·.head),prepared.operations.map (·.index.head),prepared.operationFailure,
+    prepared.operations.map (·.index.head),prepared.operationFailure,
     prepared.receivers.map (·.head),prepared.controls.map (·.head),prepared.controlFailure,
     prepared.evidenceBasis)
 
