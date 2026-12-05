@@ -2310,5 +2310,972 @@
         "newlyMissing": []
       }
     ]
+  },
+  "rangeTrial": {
+    "sourceRevision": 37,
+    "nativeRuntimeSha256": "e1273f5533a0f9000c217b252a991bc4b024540f471a7246ab7db5870a83a6a4",
+    "observations": {
+      "originalHookCalls": 6,
+      "unchangedBodies": 6,
+      "newHooksWithGapRepair": 0,
+      "measuredPeakRssKiB": 1466448,
+      "missingStages": [
+        {
+          "topic": 1,
+          "promptSha": "408a9f81a8059d46d1b6a141937dd4b1e9b879cb0e6558a3874a41db5596e860",
+          "observed": 2,
+          "offered": 3,
+          "missing": [
+            {
+              "names": [
+                "remove the new files and keep the old manifest on failure"
+              ],
+              "originalAlternativeOffered": false,
+              "coordinates": [
+                {
+                  "first": 2674,
+                  "last": 2688,
+                  "notOffered": [],
+                  "notInInitialSharedSelection": [
+                    2674,
+                    2675
+                  ]
+                }
+              ]
+            },
+            {
+              "names": [
+                "update the live manifest and only then remove history"
+              ],
+              "originalAlternativeOffered": false,
+              "coordinates": [
+                {
+                  "first": 2692,
+                  "last": 2703,
+                  "notOffered": [
+                    2694
+                  ],
+                  "notInInitialSharedSelection": [
+                    2694
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "topic": 1,
+          "promptSha": "aa725c3a42dec7f7e6ec4f2f9c1bcff48127255829df00b18feb3aa8d4e85261",
+          "observed": 1,
+          "offered": 3,
+          "missing": [
+            {
+              "names": [
+                "rename the generated base and reject a failed rename"
+              ],
+              "originalAlternativeOffered": false,
+              "coordinates": [
+                {
+                  "first": 2616,
+                  "last": 2633,
+                  "notOffered": [],
+                  "notInInitialSharedSelection": [
+                    2619,
+                    2620,
+                    2621,
+                    2622,
+                    2623,
+                    2624,
+                    2625,
+                    2626,
+                    2627,
+                    2628,
+                    2629,
+                    2630,
+                    2631,
+                    2632,
+                    2633
+                  ]
+                }
+              ]
+            },
+            {
+              "names": [
+                "remove the new files and keep the old manifest on failure"
+              ],
+              "originalAlternativeOffered": false,
+              "coordinates": [
+                {
+                  "first": 2674,
+                  "last": 2688,
+                  "notOffered": [],
+                  "notInInitialSharedSelection": [
+                    2674,
+                    2675,
+                    2676,
+                    2677,
+                    2678,
+                    2679,
+                    2680,
+                    2681,
+                    2682,
+                    2683,
+                    2684,
+                    2685,
+                    2686,
+                    2687,
+                    2688
+                  ]
+                }
+              ]
+            },
+            {
+              "names": [
+                "update the live manifest and only then remove history"
+              ],
+              "originalAlternativeOffered": false,
+              "coordinates": [
+                {
+                  "first": 2692,
+                  "last": 2703,
+                  "notOffered": [
+                    2694
+                  ],
+                  "notInInitialSharedSelection": [
+                    2692,
+                    2693,
+                    2694,
+                    2695,
+                    2696,
+                    2697,
+                    2698,
+                    2699,
+                    2700,
+                    2701,
+                    2702,
+                    2703
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "topic": 2,
+          "promptSha": "28ac2031037cc2e5fb5d6763a3d6c0af8d93ba00e47c442c5dd17690e2a72091",
+          "observed": 4,
+          "offered": 4,
+          "missing": []
+        },
+        {
+          "topic": 2,
+          "promptSha": "7ad6fb01e94d422a739767007f0682912d2ad79350fe14c28e88f7bb2136637e",
+          "observed": 1,
+          "offered": 4,
+          "missing": [
+            {
+              "names": [
+                "write a separate file and return if generation fails"
+              ],
+              "originalAlternativeOffered": false,
+              "coordinates": [
+                {
+                  "first": 1597,
+                  "last": 1603,
+                  "notOffered": [],
+                  "notInInitialSharedSelection": [
+                    1599,
+                    1600,
+                    1601,
+                    1602,
+                    1603
+                  ]
+                }
+              ]
+            },
+            {
+              "names": [
+                "rename into place and unlink only the temporary file on failed rename"
+              ],
+              "originalAlternativeOffered": false,
+              "coordinates": [
+                {
+                  "first": 1605,
+                  "last": 1620,
+                  "notOffered": [],
+                  "notInInitialSharedSelection": [
+                    1605,
+                    1606,
+                    1607,
+                    1608,
+                    1609,
+                    1610,
+                    1611,
+                    1612,
+                    1613,
+                    1614,
+                    1615,
+                    1616,
+                    1617,
+                    1618,
+                    1619,
+                    1620
+                  ]
+                }
+              ]
+            },
+            {
+              "names": [
+                "require directory synchronization before reporting success"
+              ],
+              "originalAlternativeOffered": false,
+              "coordinates": [
+                {
+                  "first": 1621,
+                  "last": 1633,
+                  "notOffered": [],
+                  "notInInitialSharedSelection": [
+                    1621,
+                    1622,
+                    1623,
+                    1624,
+                    1625,
+                    1626,
+                    1627
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "topic": 3,
+          "promptSha": "8a3ebd7d8b5e0ed7fd153b306fe6c6c8b52bbbe1f7ed9c7daef257f69697ac2e",
+          "observed": 3,
+          "offered": 4,
+          "missing": [
+            {
+              "names": [
+                "start the wait for an in-flight synchronization"
+              ],
+              "originalAlternativeOffered": false,
+              "coordinates": [
+                {
+                  "first": 1082,
+                  "last": 1094,
+                  "notOffered": [],
+                  "notInInitialSharedSelection": [
+                    1082,
+                    1083,
+                    1084
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "topic": 3,
+          "promptSha": "927a08c291367f38ee1109153c341cfc521a6805d35ae1dcede813def890b551",
+          "observed": 3,
+          "offered": 3,
+          "missing": [
+            {
+              "names": [
+                "start the wait for an in-flight synchronization"
+              ],
+              "originalAlternativeOffered": false,
+              "coordinates": [
+                {
+                  "first": 1082,
+                  "last": 1094,
+                  "notOffered": [
+                    1082,
+                    1083,
+                    1084
+                  ],
+                  "notInInitialSharedSelection": [
+                    1082,
+                    1083,
+                    1084
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "supplementalCharCap": 6000,
+    "totalCharCap": 120000,
+    "boundModelInputBytes": 3400,
+    "localJudge": {
+      "model": "Qwen3-Reranker-0.6B Q4_K_M",
+      "modelRepository": "sinjab/Qwen3-Reranker-0.6B-Q4_K_M-GGUF",
+      "modelRevision": "01b466a741e6a47dee6905ef467cd025224173e8",
+      "modelSha256": "31170171a0700c1a790c2ae3fcd3f189c75d2f6bffd19806feba782a12c0b3f0",
+      "engine": "llama.cpp b12110 for macOS arm64",
+      "engineSha256": "e7e3c60a5e612460d095bfd219047040d6bb9d0b56466aae30a480980b676959",
+      "startupMs": 3618,
+      "contextTokens": 4096,
+      "firstLaunchStoppedFor": "disk-space",
+      "peakRssKiB": 1090176,
+      "remainingProcesses": 0,
+      "requests": [
+        {
+          "name": "408a9f81a8059d46d1b6a141937dd4b1e9b879cb0e6558a3874a41db5596e860",
+          "elapsedMs": 10543,
+          "requestSha256": "ab503182871e253c77c96e1d4bc8981b78c65bf072ee3af136eaba70c60547be",
+          "count": 88
+        },
+        {
+          "name": "aa725c3a42dec7f7e6ec4f2f9c1bcff48127255829df00b18feb3aa8d4e85261",
+          "elapsedMs": 9739,
+          "requestSha256": "11496365673e3f1cb5b09791ac2181ec5ecacecc91efadd6448235ef8eadf90d",
+          "count": 80
+        },
+        {
+          "name": "28ac2031037cc2e5fb5d6763a3d6c0af8d93ba00e47c442c5dd17690e2a72091",
+          "elapsedMs": 8628,
+          "requestSha256": "a9ae8b764ad8eb674be249c2eb22b645fdae4db86d1d30d5bcee6d7c04df542e",
+          "count": 76
+        },
+        {
+          "name": "7ad6fb01e94d422a739767007f0682912d2ad79350fe14c28e88f7bb2136637e",
+          "elapsedMs": 10584,
+          "requestSha256": "febd3e649f0b75f8f914736ddea715bbffaa11f6394429685f83fe9f7b206ce6",
+          "count": 86
+        },
+        {
+          "name": "8a3ebd7d8b5e0ed7fd153b306fe6c6c8b52bbbe1f7ed9c7daef257f69697ac2e",
+          "elapsedMs": 10027,
+          "requestSha256": "f361d1588d5e3266e168af1d1f47fa04cde8f7b454325600e81e296a7aa1cdde",
+          "count": 92
+        },
+        {
+          "name": "927a08c291367f38ee1109153c341cfc521a6805d35ae1dcede813def890b551",
+          "elapsedMs": 10588,
+          "requestSha256": "0a96103e8a85d616d5e1f910d02efc0065c288b60e2814aaa0155de542b11195",
+          "count": 86
+        }
+      ]
+    },
+    "cases": [
+      {
+        "baseline": {
+          "delivered": 2,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "remove the new files and keep the old manifest on failure"
+            ],
+            [
+              "update the live manifest and only then remove history"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "baselineSha256": "76e589094ca70903d8361d112b5c2f0a8317d3b7e3b051feadc227d7dd9c1b49",
+        "checked": 45,
+        "chosen": 13,
+        "combinedCoverage": {
+          "delivered": 3,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "remove the new files and keep the old manifest on failure"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "considered": 45,
+        "elapsedMs": 275,
+        "fitsAfterCompaction": true,
+        "fitsCombined": false,
+        "freedChars": 7223,
+        "joint": {
+          "chosen": 8,
+          "coverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "remove the new files and keep the old manifest on failure"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "fitsAfterCompaction": true,
+          "fittedChars": 118545,
+          "fittedCoverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "remove the new files and keep the old manifest on failure"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "rows": 130,
+          "supplementalChars": 5845
+        },
+        "marginal": {
+          "chosen": 3,
+          "coverage": {
+            "delivered": 2,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "remove the new files and keep the old manifest on failure"
+              ],
+              [
+                "update the live manifest and only then remove history"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "fitsAfterCompaction": true,
+          "fittedChars": 118478,
+          "fittedCoverage": {
+            "delivered": 2,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "remove the new files and keep the old manifest on failure"
+              ],
+              [
+                "update the live manifest and only then remove history"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "rows": 114,
+          "supplementalChars": 5778
+        },
+        "numericalMs": 10543,
+        "promptSha256": "408a9f81a8059d46d1b6a141937dd4b1e9b879cb0e6558a3874a41db5596e860",
+        "rankedGaps": 44,
+        "rows": 78,
+        "supplementalChars": 5596,
+        "topic": 1
+      },
+      {
+        "baseline": {
+          "delivered": 1,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "rename the generated base and reject a failed rename"
+            ],
+            [
+              "remove the new files and keep the old manifest on failure"
+            ],
+            [
+              "update the live manifest and only then remove history"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "baselineSha256": "1edcfe49696fdaa2bfa85e453c36cf80f44d10374bcbd7639d9f2bd529346415",
+        "checked": 43,
+        "chosen": 12,
+        "combinedCoverage": {
+          "delivered": 1,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "rename the generated base and reject a failed rename"
+            ],
+            [
+              "remove the new files and keep the old manifest on failure"
+            ],
+            [
+              "update the live manifest and only then remove history"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "considered": 43,
+        "elapsedMs": 56,
+        "fitsAfterCompaction": true,
+        "fitsCombined": false,
+        "freedChars": 7233,
+        "joint": {
+          "chosen": 6,
+          "coverage": {
+            "delivered": 1,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "rename the generated base and reject a failed rename"
+              ],
+              [
+                "remove the new files and keep the old manifest on failure"
+              ],
+              [
+                "update the live manifest and only then remove history"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "fitsAfterCompaction": true,
+          "fittedChars": 118346,
+          "fittedCoverage": {
+            "delivered": 1,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "rename the generated base and reject a failed rename"
+              ],
+              [
+                "remove the new files and keep the old manifest on failure"
+              ],
+              [
+                "update the live manifest and only then remove history"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "rows": 110,
+          "supplementalChars": 5647
+        },
+        "marginal": {
+          "chosen": 4,
+          "coverage": {
+            "delivered": 1,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "rename the generated base and reject a failed rename"
+              ],
+              [
+                "remove the new files and keep the old manifest on failure"
+              ],
+              [
+                "update the live manifest and only then remove history"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "fitsAfterCompaction": true,
+          "fittedChars": 118377,
+          "fittedCoverage": {
+            "delivered": 1,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "rename the generated base and reject a failed rename"
+              ],
+              [
+                "remove the new files and keep the old manifest on failure"
+              ],
+              [
+                "update the live manifest and only then remove history"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "rows": 105,
+          "supplementalChars": 5678
+        },
+        "numericalMs": 9739,
+        "promptSha256": "aa725c3a42dec7f7e6ec4f2f9c1bcff48127255829df00b18feb3aa8d4e85261",
+        "rankedGaps": 40,
+        "rows": 93,
+        "supplementalChars": 5772,
+        "topic": 1
+      },
+      {
+        "baseline": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "baselineSha256": "d4526706d8748ed07c96eca410f6436d3ea2a7f8981fcd4eaa60a55d5d81e8fb",
+        "checked": 40,
+        "chosen": 21,
+        "combinedCoverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "considered": 40,
+        "elapsedMs": 34,
+        "fitsAfterCompaction": true,
+        "fitsCombined": false,
+        "freedChars": 7411,
+        "joint": {
+          "chosen": 11,
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "fitsAfterCompaction": true,
+          "fittedChars": 118517,
+          "fittedCoverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "rows": 92,
+          "supplementalChars": 5943
+        },
+        "marginal": {
+          "chosen": 8,
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "fitsAfterCompaction": true,
+          "fittedChars": 118548,
+          "fittedCoverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "rows": 92,
+          "supplementalChars": 5974
+        },
+        "numericalMs": 8628,
+        "promptSha256": "28ac2031037cc2e5fb5d6763a3d6c0af8d93ba00e47c442c5dd17690e2a72091",
+        "rankedGaps": 38,
+        "rows": 74,
+        "supplementalChars": 5732,
+        "topic": 2
+      },
+      {
+        "baseline": {
+          "delivered": 1,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "write a separate file and return if generation fails"
+            ],
+            [
+              "rename into place and unlink only the temporary file on failed rename"
+            ],
+            [
+              "require directory synchronization before reporting success"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "baselineSha256": "a7a224a4aade16a13787fbb8a9abc035538bd028f9347c68feb1b2e77fe9bf57",
+        "checked": 47,
+        "chosen": 15,
+        "combinedCoverage": {
+          "delivered": 1,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "write a separate file and return if generation fails"
+            ],
+            [
+              "rename into place and unlink only the temporary file on failed rename"
+            ],
+            [
+              "require directory synchronization before reporting success"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "considered": 47,
+        "elapsedMs": 29,
+        "fitsAfterCompaction": true,
+        "fitsCombined": false,
+        "freedChars": 7283,
+        "joint": {
+          "chosen": 7,
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "fitsAfterCompaction": true,
+          "fittedChars": 118584,
+          "fittedCoverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "rows": 110,
+          "supplementalChars": 5989
+        },
+        "marginal": {
+          "chosen": 6,
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "fitsAfterCompaction": true,
+          "fittedChars": 118552,
+          "fittedCoverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "rows": 118,
+          "supplementalChars": 5957
+        },
+        "numericalMs": 10584,
+        "promptSha256": "7ad6fb01e94d422a739767007f0682912d2ad79350fe14c28e88f7bb2136637e",
+        "rankedGaps": 43,
+        "rows": 90,
+        "supplementalChars": 5631,
+        "topic": 2
+      },
+      {
+        "baseline": {
+          "delivered": 3,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "start the wait for an in-flight synchronization"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "baselineSha256": "de4acb79e9e6681096a7f69c6a60e20d7b890685573e2069bb7b73402d225bf9",
+        "checked": 49,
+        "chosen": 16,
+        "combinedCoverage": {
+          "delivered": 3,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "start the wait for an in-flight synchronization"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "considered": 49,
+        "elapsedMs": 27,
+        "fitsAfterCompaction": true,
+        "fitsCombined": false,
+        "freedChars": 7270,
+        "joint": {
+          "chosen": 10,
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "fitsAfterCompaction": true,
+          "fittedChars": 118634,
+          "fittedCoverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "rows": 107,
+          "supplementalChars": 5976
+        },
+        "marginal": {
+          "chosen": 8,
+          "coverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "start the wait for an in-flight synchronization"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "fitsAfterCompaction": true,
+          "fittedChars": 118344,
+          "fittedCoverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "start the wait for an in-flight synchronization"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "rows": 101,
+          "supplementalChars": 5686
+        },
+        "numericalMs": 10027,
+        "promptSha256": "8a3ebd7d8b5e0ed7fd153b306fe6c6c8b52bbbe1f7ed9c7daef257f69697ac2e",
+        "rankedGaps": 46,
+        "rows": 83,
+        "supplementalChars": 5825,
+        "topic": 3
+      },
+      {
+        "baseline": {
+          "delivered": 3,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "start the wait for an in-flight synchronization"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "baselineSha256": "46cabd0e3af9df8b78c19ff2f3b810bf8f040deacc046cf1bc2da86d4c6d787f",
+        "checked": 44,
+        "chosen": 14,
+        "combinedCoverage": {
+          "delivered": 3,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "start the wait for an in-flight synchronization"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "considered": 44,
+        "elapsedMs": 24,
+        "fitsAfterCompaction": true,
+        "fitsCombined": false,
+        "freedChars": 7254,
+        "joint": {
+          "chosen": 6,
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "fitsAfterCompaction": true,
+          "fittedChars": 118626,
+          "fittedCoverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "rows": 120,
+          "supplementalChars": 5951
+        },
+        "marginal": {
+          "chosen": 5,
+          "coverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "start the wait for an in-flight synchronization"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "fitsAfterCompaction": true,
+          "fittedChars": 118611,
+          "fittedCoverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "start the wait for an in-flight synchronization"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "rows": 122,
+          "supplementalChars": 5936
+        },
+        "numericalMs": 10588,
+        "promptSha256": "927a08c291367f38ee1109153c341cfc521a6805d35ae1dcede813def890b551",
+        "rankedGaps": 43,
+        "rows": 80,
+        "supplementalChars": 5781,
+        "topic": 3
+      }
+    ],
+    "answerModelCalls": 0,
+    "adopted": false
   }
 }

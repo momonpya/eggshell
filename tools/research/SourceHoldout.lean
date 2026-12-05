@@ -3,6 +3,7 @@ import Eggshell.SynapseIndex
 import Eggshell.SynapseProvenance
 import Eggshell.CanonicalSourceDelivery
 import Eggshell.CanonicalSourceCache
+import tools.research.EvidenceGaps
 
 open Lean System Eggshell DB Synapses
 
@@ -215,6 +216,108 @@ private def auditRoutedPackets (workspace database freeze choices : FilePath) : 
   check ((← PageMap.pin database).head == source.head) "route audit changed the source publication"
   IO.println (toJson measured).compress
 
+private def rankRepairs (offers : Array Research.EvidenceGaps.Offer) (body reply : Json) :
+    IO (Array Research.EvidenceGaps.Offer × Array Research.EvidenceGaps.Offer) := do
+  check (reply.getObjValD "requestSha256" == toJson (Sha256.hex body.compress.toUTF8)) "changed judgment input"
+  let rows ← IO.ofExcept ((reply.getObjValD "response").getObjValAs? (Array Json) "results")
+  check (rows.size == 2*offers.size) "incomplete gap judgment"
+  let mut scores := Array.replicate rows.size (0 : Float)
+  let mut seen : Std.HashSet Nat := {}
+  for row in rows do
+    let index ← IO.ofExcept (row.getObjValAs? Nat "index")
+    let value ← IO.ofExcept (row.getObjValAs? Float "relevance_score")
+    check (index < rows.size && !seen.contains index && value.isFinite && 0 ≤ value && value ≤ 1) "invalid gap judgment"
+    scores := scores.set! index value
+    seen := seen.insert index
+  let order := fun (weight : Nat → Float) (accept : Nat → Bool) =>
+    ((offers.zipIdx.filter fun (_,i) => accept i).qsort fun (_,a) (_,b) =>
+      weight a > weight b || (weight a == weight b && a < b)).map Prod.fst
+  let marginal := fun i => scores[2*i]!-scores[2*i+1]!
+  return (order (fun i => scores[2*i]!) (fun _ => true), order marginal (fun i => marginal i > 0))
+
+private def auditEvidenceGaps (workspace database freeze : FilePath) (cells : List String)
+    (questions : Array Question := #[]) (judgments : Array Json := #[]) : IO Unit := do
+  let source ← PageMap.pin database
+  let frozen := (← load freeze).getObjValD "storedOriginals"
+  check (frozen.getObjValD "head" == toJson source.head) "routing used another source publication"
+  let topics ← IO.ofExcept (frozen.getObjValAs? (Array Json) "topics")
+  let some cache ← CanonicalSource.Cache.pinShared? source |
+    throw (IO.userError "missing checked original rows for this publication")
+  let (documents,reads) ← Research.OriginalEvidence.loadEvidence source
+  let prompts := questions.flatMap fun question => #[question.prompt,question.paraphrase]
+  let measured ← cells.mapM fun directory => do
+    let cell : FilePath := .mk directory
+    let result ← load (cell / "result.json")
+    let hook ← load (cell / "UserPromptSubmit.json")
+    let body ← IO.FS.readFile (cell / "body.txt")
+    let context ← IO.ofExcept ((hook.getObjValD "hookSpecificOutput").getObjValAs? String "additionalContext")
+    check (body == context && result.getObjValD "bodySha256" == toJson (Sha256.hex body.toUTF8) &&
+      result.getObjValD "sourceRoot" == toJson (source.head.root.map (·.checksum))) "changed native hook input"
+    let allowed := Std.HashSet.ofArray ((Extraction.sharedSpellings body).flatMap fun row =>
+      row.origins.filterMap fun (database,owner,_,_) => if database == source.head.identity then some owner else none)
+    let started ← IO.monoMsNow
+    let registry ← cache.registryForOwners allowed
+    let anchors := Research.EvidenceGaps.checkedSpellings registry body
+    let repair ← IO.ofExcept (Research.EvidenceGaps.expand anchors registry (6000-1) (24000-1))
+    let supplemental := if repair.packet.rows.isEmpty then "" else "\n" ++ repair.packet.render
+    let elapsedMs := (← IO.monoMsNow)-started
+    let #[topic] := topics.filter (fun item => item.getObjValD "topic" == result.getObjValD "topic") |
+      throw (IO.userError "unknown frozen question")
+    let items ← IO.ofExcept (topic.getObjValAs? Research.RequiredDelivery.Frozen "items")
+    let bindings ← IO.ofExcept (topic.getObjValAs? (Array Json) "bindings")
+    let inspect := fun text => do
+      let verified ← Research.OriginalEvidence.displayedOriginals workspace source.head.identity documents items bindings text
+      return Research.RequiredDelivery.assess items (Research.OriginalEvidence.groundedRanges text documents reads ++ verified.ranges)
+    let before ← inspect body
+    check (toJson before == result.getObjValD "coverage") "baseline coverage differs from the captured audit"
+    let after ← inspect (body ++ supplemental)
+    let compact := Research.EvidenceGaps.compact body
+    let compactCoverage ← inspect compact
+    check (toJson compactCoverage == toJson before) "numbering rewrite changed verified original evidence"
+    let fits := fun (text : String) => compact.length+text.length ≤ 120000 &&
+      compact.utf8ByteSize+text.utf8ByteSize ≤ 480000
+    let grade (offers : Array Research.EvidenceGaps.Offer) := do
+      let chosen ← IO.ofExcept (Research.EvidenceGaps.fit anchors repair.considered offers (6000-1) (24000-1))
+      let text := if chosen.packet.rows.isEmpty then "" else "\n" ++ chosen.packet.render
+      let fitted ← if fits text then pure chosen else
+        IO.ofExcept (Research.EvidenceGaps.fit anchors repair.considered offers
+          (min (6000-1) (120000-compact.length-1)) (min (24000-1) (480000-compact.utf8ByteSize-1)))
+      let combined := compact ++ (if fitted.packet.rows.isEmpty then "" else "\n" ++ fitted.packet.render)
+      check (combined.length ≤ 120000 && combined.utf8ByteSize ≤ 480000) "ranked gaps exceed the original envelope"
+      return Json.mkObj [("chosen",toJson chosen.chosen),("rows",toJson chosen.packet.rows.size),
+        ("supplementalChars",toJson text.length),("fitsAfterCompaction",toJson (fits text)),
+        ("coverage",toJson (← inspect (compact ++ text))),("fittedChars",toJson combined.length),
+        ("fittedCoverage",toJson (← inspect combined)),("fittedGaps",toJson fitted.gaps)]
+    let numerical ← if prompts.isEmpty then pure [] else do
+      let digest ← IO.ofExcept (result.getObjValAs? String "promptSha256")
+      let some question := prompts.find? (fun text => Sha256.hex text.toUTF8 == digest) |
+        throw (IO.userError "unknown recorded question wording")
+      check (question.utf8ByteSize ≤ 512) "question exceeds research judgment input"
+      let offers := Research.EvidenceGaps.offers (Research.EvidenceGaps.locate anchors) registry
+      let pairs := (offers.map fun offer => (offer,Research.EvidenceGaps.readingPair anchors offer)).filter fun (_,a,b) =>
+        a.utf8ByteSize ≤ 3400 && b.utf8ByteSize ≤ 3400
+      let originals := pairs.map Prod.fst
+      let candidates := pairs.flatMap fun (_,a,b) => #[a,b]
+      check (!candidates.isEmpty && candidates.size ≤ 128) "gap judgment candidate domain is out of bounds"
+      let request := Json.mkObj [("query",toJson question),("documents",toJson candidates), ("top_n",toJson candidates.size)]
+      if judgments.isEmpty then
+        pure [("request",Json.mkObj [("name",toJson digest),("body",request)])]
+      else do
+        let #[result] := judgments.filter (fun row => row.getObjValD "name" == toJson digest) |
+          throw (IO.userError "missing numerical gap judgment")
+        let (joint,marginal) ← rankRepairs originals request result
+        pure [("rankedGaps",toJson originals.size),("numericalMs",result.getObjValD "elapsedMs"),
+          ("joint",← grade joint),("marginal",← grade marginal)]
+    return Json.mkObj ([("topic",result.getObjValD "topic"),("promptSha256",result.getObjValD "promptSha256"),
+      ("baselineSha256",result.getObjValD "bodySha256"),("considered",toJson repair.considered),
+      ("checked",toJson repair.checked),("chosen",toJson repair.chosen),("rows",toJson repair.packet.rows.size),
+      ("elapsedMs",toJson elapsedMs),("supplementalChars",toJson supplemental.length),
+      ("freedChars",toJson (body.length-compact.length)),("fitsAfterCompaction",toJson (fits supplemental)),
+      ("fitsCombined",toJson (decide (body.length+supplemental.length ≤ 120000 &&
+        body.utf8ByteSize+supplemental.utf8ByteSize ≤ 480000))),("baseline",toJson before),("combinedCoverage",toJson after)] ++ numerical)
+  check ((← PageMap.pin database).head == source.head) "gap audit changed the source publication"
+  IO.println (toJson measured).compress
+
 def main (arguments : List String) : IO Unit := do
   match arguments with
   | ["capture", workspace, trial, executable, plan] =>
@@ -225,5 +328,12 @@ def main (arguments : List String) : IO Unit := do
     auditLocators (.mk trial) (← IO.ofExcept ((← load (.mk plan)).getObjValAs? (Array Capture) "sessions"))
   | ["audit-routed-packets", workspace, database, freeze, choices] =>
     auditRoutedPackets (.mk workspace) (.mk database) (.mk freeze) (.mk choices)
+  | "audit-evidence-gaps" :: workspace :: database :: freeze :: cells =>
+    auditEvidenceGaps (.mk workspace) (.mk database) (.mk freeze) cells
+  | "audit-evidence-gap-judgment" :: workspace :: database :: freeze :: fixture :: numerical :: cells =>
+    let questions ← IO.ofExcept ((← load (.mk fixture)).getObjValAs? (Array Question) "questions")
+    let replies ← if numerical == "-" then pure #[] else
+      IO.ofExcept ((← load (.mk numerical)).getObjValAs? (Array Json) "measurements")
+    auditEvidenceGaps (.mk workspace) (.mk database) (.mk freeze) cells questions replies
   | _ => throw (IO.userError
-    "capture WORKSPACE TRIAL EXECUTABLE PLAN, freeze WORKSPACE TRIAL QUESTIONS, audit-locators TRIAL PLAN, or audit-routed-packets WORKSPACE DB FREEZE CHOICES")
+    "capture WORKSPACE TRIAL EXECUTABLE PLAN, freeze WORKSPACE TRIAL QUESTIONS, audit-locators TRIAL PLAN, audit-routed-packets WORKSPACE DB FREEZE CHOICES, audit-evidence-gaps WORKSPACE DB FREEZE CELL..., or audit-evidence-gap-judgment WORKSPACE DB FREEZE FIXTURE NUMERICAL_OR_DASH CELL...")

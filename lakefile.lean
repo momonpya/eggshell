@@ -199,6 +199,7 @@ lean_exe synapse_recommend_tests where
 lean_lib ForwardEvidenceSupport where
   roots := #[`tools.RetrievalCategories, `tools.research.CitationRows, `tools.research.ForwardEvidence,
     `tools.research.RequiredDelivery, `tools.research.OriginalEvidence, `tools.research.RepeatedSourceRuns,
+    `tools.research.EvidenceGaps,
     `tools.research.EdgeSourceIntersection, `tools.research.ConsumerResultPassages,
     `tools.research.RawPacketFit, `tools.research.ObservedControlEvidence,
     `tools.research.RegionSimilarity, `tools.research.WitnessedFileCover,
