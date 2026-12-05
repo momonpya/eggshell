@@ -709,5 +709,132 @@
       "clang-tblgen lacks -gen-clang-diags-stable-ids"
     ],
     "partialDiagnosticsExcluded": true
+  },
+  "redisMixedHistory": {
+    "capturePlans": [
+      "redis-persistence-capture.json",
+      "redis-value-links-fixture.json"
+    ],
+    "sourceHead": {
+      "authority": "[\"atom\",[115,111,117,114,99,101,32,115,117,114,118,101,121]]",
+      "bytes": 23043070,
+      "identity": "2f7c907f7bf015c89daaacc73085e54734d8bdfc10f6d02a0662553e7603c5bb",
+      "revision": 37,
+      "root": {
+        "bytes": 1073,
+        "checksum": "61bbae572c903c9efafb066c558bdcb9b49db60457215a23bce2c669e71b7425",
+        "first": "all:0",
+        "height": 3,
+        "last": "workSurfaces:93:0",
+        "offset": 23041997,
+        "rows": 64869
+      }
+    },
+    "captureRecovery": {
+      "beforeRevision": 35,
+      "afterRevision": 37,
+      "deferredObservations": 3,
+      "captureExit": 1,
+      "recoveryExit": 0,
+      "sourceReadsRepeated": 0
+    },
+    "observationCount": 28,
+    "verifiedOriginalsByTopic": [
+      2,
+      2,
+      2
+    ],
+    "warmDiscoveryWindows": 649,
+    "warmFocusWindows": 649,
+    "compilerJsonAudit": {
+      "version": "Homebrew LLVM 22.1.7",
+      "fileSha256": "8603f4ea178ea343dbd1bf54179380d79c120aa338af4366282a742326aa14e9",
+      "deduplicatedLinks": 45,
+      "astSha256": "c6b6a819831404cb43e3eabf250742aaa5fa3115a7194cb1015b3360c2eca081",
+      "usedForDelivery": false,
+      "fullFrozenPairByTopic": [
+        true,
+        false,
+        true
+      ]
+    },
+    "nativeRuntimeSha256": "683c8f7725666c51fac7ee136c389e43416d9544b4d0a17802e3c58a0427966c",
+    "handoffChars": 120000,
+    "answerModelCalls": 0,
+    "failedBatchReason": "disk-space",
+    "cases": [
+      {
+        "topic": 1,
+        "wording": "original",
+        "promptSha256": "c71f9dba26cb1a13c1b608722aee808a079f7a191eef5c2d461206bdc9e86288",
+        "bodySha256": "b54b0c9664e49ccf93129ff52520f6a4d4100559c730a72ff99691e68606f853",
+        "bytes": 119679,
+        "hookMs": 2805,
+        "semantic": "completed",
+        "offered": 0,
+        "delivered": 0,
+        "deliveredAfterCompaction": 0
+      },
+      {
+        "topic": 1,
+        "wording": "paraphrase",
+        "promptSha256": "6a3a0a6905bd7bdbdb0e9f94780c51a43502248f28e0b2dcc7fe226fecf1a7b1",
+        "bodySha256": "92b22987d4573a4f15ba5149791ab351aea50ac5013ab29ca9a32e94dbec3bca",
+        "bytes": 119904,
+        "hookMs": 2876,
+        "semantic": "completed",
+        "offered": 0,
+        "delivered": 0,
+        "deliveredAfterCompaction": 0
+      },
+      {
+        "topic": 2,
+        "wording": "original",
+        "promptSha256": "8af9c08d3c65b0189e87fd5666c532c3ad3a369aafeb4f3e388102aca644746c",
+        "bodySha256": "9e47340f328a45d4a942417f6a41b14b22d2bf4d7fffab395898d7e21c8faabc",
+        "bytes": 119909,
+        "hookMs": 2888,
+        "semantic": "completed",
+        "offered": 2,
+        "delivered": 0,
+        "deliveredAfterCompaction": 0
+      },
+      {
+        "topic": 2,
+        "wording": "paraphrase",
+        "promptSha256": "46082b13c2120bad580f144385f360cb3a9c66fbc5e4fa25a4c2180169e4bcca",
+        "bodySha256": "21fd1c4dc50772ee82dff8661ad5cafbe7f84d531a42d194d5a4e0fff54b63ed",
+        "bytes": 119044,
+        "hookMs": 2656,
+        "semantic": "completed",
+        "offered": 0,
+        "delivered": 0,
+        "deliveredAfterCompaction": 0
+      },
+      {
+        "topic": 3,
+        "wording": "original",
+        "promptSha256": "0aab5f607955f96dda41722aa53e508fea7281be654403a0bf2ae373f31133f0",
+        "bodySha256": "3a18d63d9175d6bbefdda79b11db2714b347be3c7488887531f7efa7c4e7d32a",
+        "bytes": 119959,
+        "hookMs": 2766,
+        "semantic": "completed",
+        "offered": 0,
+        "delivered": 0,
+        "deliveredAfterCompaction": 0
+      },
+      {
+        "topic": 3,
+        "wording": "paraphrase",
+        "promptSha256": "e113683ae5d053ae772aa2834d898c525891a5e22591dfc1c51677277e290e66",
+        "bodySha256": "dfb520a459a612313576f19796bdd9655d1fcc687ef93fd383dfdf62d2d8197b",
+        "bytes": 119921,
+        "hookMs": 2619,
+        "semantic": "completed",
+        "offered": 2,
+        "delivered": 1,
+        "deliveredAfterCompaction": 1
+      }
+    ]
   }
 }
