@@ -1,0 +1,1751 @@
+{
+  "baseCommit": "1d5341497c0a5f765187c6f63c7256d1a02c4a73",
+  "planSha256": "a570da27a085bd9b9aa570a284278d64b20248e8aaf97b3927235b3a2113ea06",
+  "questionSha256": "a845a91860f25d24acb22e240a40be821d36925f39b9448266da0165182af9bb",
+  "executableSha256": "9a4a9b78bb9f664bcd5f084476adeb33a97cfaa9f819c5b84529572c87735a57",
+  "source": {
+    "root": {
+      "rows": 4148,
+      "offset": 1289298,
+      "last": "workSurfaces:96:0",
+      "height": 1,
+      "first": "all:0",
+      "checksum": "afaccc206db7840378399b0c9826a3e49f259235b81a35ecc20367c8d82c6488",
+      "bytes": 2694
+    },
+    "revision": 23,
+    "identity": "1ea5796d1f45ed74101c4d2b6ca44671c52a74022610031f309cc069725c9343",
+    "bytes": 1291992,
+    "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,48,102,50,49,49,101,101,55,99,56,101,52,53,55,101,50,48,53,48,53,100,54,55,51,55,98,56,54,98,52,97,48,51,56,52,57,53,102,51,99,49,49,57,101,102,50,100,100,57,52,55,98,48,99,49,102,52,51,98,97,50,99,97,57]]"
+  },
+  "model": {
+    "name": "Qwen3.5-0.8B Q4_K_M",
+    "repositoryRevision": "6ab461498e2023f6e3c1baea90a8f0fe38ab64d0",
+    "sha256": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+    "bytes": 532517120,
+    "engine": "llama.cpp b12110",
+    "engineArchiveSha256": "4f5b8de12e0b9516658ca6a5764c6ffb3d7c659c3dd538556b1413c7b4050662",
+    "engineExecutableSha256": "e7e3c60a5e612460d095bfd219047040d6bb9d0b56466aae30a480980b676959",
+    "context": 4096,
+    "parallel": 1,
+    "threads": 4,
+    "reasoning": false,
+    "promptCache": false
+  },
+  "cloudModelCalls": 0,
+  "answerTokenTested": false,
+  "deliveryTested": false,
+  "adopted": false,
+  "ramVolumeBytes": 895483904,
+  "resources": [
+    {
+      "exitCode": 137,
+      "reason": "disk-space",
+      "sampledPeakRssKiB": 1480576,
+      "presentAtExit": []
+    },
+    {
+      "exitCode": 0,
+      "reason": null,
+      "sampledPeakRssKiB": 1484496,
+      "presentAtExit": []
+    }
+  ],
+  "batchPlanSha256": [
+    "b835ea178c8d1d8f498cc46c3590fe00f772839912138454b8e18424e51a2416",
+    "764c231e13d3a3bf771b96c88127f646ec4e8258eff07b028c550ef262d18e8d",
+    "91a652476884e5b5d7b2c0d50bdfb8d259390144ac047c546b0c7526b5dcf1d6",
+    "b423c41121fd24ffc2d4c98dc294068def5a36e8ff3c7dfa44a50bd08a6a6716",
+    "67a36dab9edab168198a246e5d4318045c459d6aefd92cf340b6adb066c60084",
+    "d9ca1f2eb34edd77309403720114963a4cbe3283cc17a6515031d2a56364ec24",
+    "0cc540da98193c4564f8eacb3214070fc784cf6aa1a00b4746d12908eba29254"
+  ],
+  "results": [
+    {
+      "arm": "factored",
+      "group": "explicit",
+      "n": 12,
+      "correct": 0,
+      "selected": 0,
+      "maxMs": 256
+    },
+    {
+      "arm": "factored",
+      "group": "indirect",
+      "n": 12,
+      "correct": 0,
+      "selected": 0,
+      "maxMs": 235
+    },
+    {
+      "arm": "factored",
+      "group": "indirect-ja",
+      "n": 12,
+      "correct": 0,
+      "selected": 0,
+      "maxMs": 246
+    },
+    {
+      "arm": "factored",
+      "group": "unavailable",
+      "n": 16,
+      "correct": 16,
+      "selected": 0,
+      "maxMs": 244
+    },
+    {
+      "arm": "inputs-only",
+      "group": "explicit",
+      "n": 12,
+      "correct": 6,
+      "selected": 12,
+      "maxMs": 344
+    },
+    {
+      "arm": "inputs-only",
+      "group": "indirect",
+      "n": 12,
+      "correct": 5,
+      "selected": 12,
+      "maxMs": 345
+    },
+    {
+      "arm": "inputs-only",
+      "group": "indirect-ja",
+      "n": 12,
+      "correct": 5,
+      "selected": 12,
+      "maxMs": 343
+    },
+    {
+      "arm": "inputs-only",
+      "group": "unavailable",
+      "n": 16,
+      "correct": 0,
+      "selected": 16,
+      "maxMs": 348
+    }
+  ],
+  "tests": [
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [
+        "libtiff-4-shared",
+        "libtiff-4-static"
+      ],
+      "repetition": 0,
+      "name": "tiff-explicit",
+      "group": "explicit",
+      "elapsedMs": 256,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "freetype2-static",
+        "freetype2-shared"
+      ],
+      "response": "",
+      "required": [
+        "libtiff-4-shared",
+        "libtiff-4-static"
+      ],
+      "repetition": 0,
+      "name": "tiff-explicit",
+      "group": "explicit",
+      "elapsedMs": 341,
+      "correct": false,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "freetype2-static",
+        "freetype2-shared"
+      ],
+      "response": "",
+      "required": [
+        "libpng16-shared",
+        "libpng16-static"
+      ],
+      "repetition": 0,
+      "name": "png-explicit",
+      "group": "explicit",
+      "elapsedMs": 338,
+      "correct": false,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [
+        "libpng16-shared",
+        "libpng16-static"
+      ],
+      "repetition": 0,
+      "name": "png-explicit",
+      "group": "explicit",
+      "elapsedMs": 241,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [
+        "freetype2-shared",
+        "freetype2-static"
+      ],
+      "repetition": 0,
+      "name": "fonts-explicit",
+      "group": "explicit",
+      "elapsedMs": 222,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "freetype2-static",
+        "freetype2-shared"
+      ],
+      "response": "",
+      "required": [
+        "freetype2-shared",
+        "freetype2-static"
+      ],
+      "repetition": 0,
+      "name": "fonts-explicit",
+      "group": "explicit",
+      "elapsedMs": 326,
+      "correct": true,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "SATA-v6.12",
+        "SATA-v5.10"
+      ],
+      "response": "",
+      "required": [
+        "SATA-v5.10",
+        "SATA-v6.12"
+      ],
+      "repetition": 0,
+      "name": "sata-explicit",
+      "group": "explicit",
+      "elapsedMs": 340,
+      "correct": true,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [
+        "SATA-v5.10",
+        "SATA-v6.12"
+      ],
+      "repetition": 0,
+      "name": "sata-explicit",
+      "group": "explicit",
+      "elapsedMs": 229,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "SATA-v6.12",
+        "SATA-v5.10"
+      ],
+      "response": "",
+      "required": [
+        "SATA-v5.10",
+        "SATA-v6.12"
+      ],
+      "repetition": 1,
+      "name": "sata-explicit",
+      "group": "explicit",
+      "elapsedMs": 343,
+      "correct": true,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [
+        "SATA-v5.10",
+        "SATA-v6.12"
+      ],
+      "repetition": 1,
+      "name": "sata-explicit",
+      "group": "explicit",
+      "elapsedMs": 229,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [
+        "freetype2-shared",
+        "freetype2-static"
+      ],
+      "repetition": 1,
+      "name": "fonts-explicit",
+      "group": "explicit",
+      "elapsedMs": 224,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "freetype2-static",
+        "freetype2-shared"
+      ],
+      "response": "",
+      "required": [
+        "freetype2-shared",
+        "freetype2-static"
+      ],
+      "repetition": 1,
+      "name": "fonts-explicit",
+      "group": "explicit",
+      "elapsedMs": 325,
+      "correct": true,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "libtiff-4-static",
+        "libtiff-4-shared"
+      ],
+      "response": "",
+      "required": [
+        "libpng16-shared",
+        "libpng16-static"
+      ],
+      "repetition": 1,
+      "name": "png-explicit",
+      "group": "explicit",
+      "elapsedMs": 342,
+      "correct": false,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [
+        "libpng16-shared",
+        "libpng16-static"
+      ],
+      "repetition": 1,
+      "name": "png-explicit",
+      "group": "explicit",
+      "elapsedMs": 230,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [
+        "libtiff-4-shared",
+        "libtiff-4-static"
+      ],
+      "repetition": 1,
+      "name": "tiff-explicit",
+      "group": "explicit",
+      "elapsedMs": 224,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "libtiff-4-static",
+        "libtiff-4-shared"
+      ],
+      "response": "",
+      "required": [
+        "libtiff-4-shared",
+        "libtiff-4-static"
+      ],
+      "repetition": 1,
+      "name": "tiff-explicit",
+      "group": "explicit",
+      "elapsedMs": 337,
+      "correct": true,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [
+        "libtiff-4-shared",
+        "libtiff-4-static"
+      ],
+      "repetition": 0,
+      "name": "tiff-ja",
+      "group": "indirect-ja",
+      "elapsedMs": 239,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "freetype2-static",
+        "freetype2-shared"
+      ],
+      "response": "",
+      "required": [
+        "libtiff-4-shared",
+        "libtiff-4-static"
+      ],
+      "repetition": 0,
+      "name": "tiff-ja",
+      "group": "indirect-ja",
+      "elapsedMs": 342,
+      "correct": false,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "NVMe-v6.12",
+        "NVMe-v5.10"
+      ],
+      "response": "",
+      "required": [
+        "libpng16-shared",
+        "libpng16-static"
+      ],
+      "repetition": 0,
+      "name": "png-ja",
+      "group": "indirect-ja",
+      "elapsedMs": 343,
+      "correct": false,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [
+        "libpng16-shared",
+        "libpng16-static"
+      ],
+      "repetition": 0,
+      "name": "png-ja",
+      "group": "indirect-ja",
+      "elapsedMs": 242,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [
+        "freetype2-shared",
+        "freetype2-static"
+      ],
+      "repetition": 0,
+      "name": "fonts-ja",
+      "group": "indirect-ja",
+      "elapsedMs": 226,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "freetype2-static",
+        "freetype2-shared"
+      ],
+      "response": "",
+      "required": [
+        "freetype2-shared",
+        "freetype2-static"
+      ],
+      "repetition": 0,
+      "name": "fonts-ja",
+      "group": "indirect-ja",
+      "elapsedMs": 340,
+      "correct": true,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "SATA-v6.12",
+        "SATA-v5.10"
+      ],
+      "response": "",
+      "required": [
+        "SATA-v5.10",
+        "SATA-v6.12"
+      ],
+      "repetition": 0,
+      "name": "sata-ja",
+      "group": "indirect-ja",
+      "elapsedMs": 342,
+      "correct": true,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [
+        "SATA-v5.10",
+        "SATA-v6.12"
+      ],
+      "repetition": 0,
+      "name": "sata-ja",
+      "group": "indirect-ja",
+      "elapsedMs": 246,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "SATA-v6.12",
+        "SATA-v5.10"
+      ],
+      "response": "",
+      "required": [
+        "SATA-v5.10",
+        "SATA-v6.12"
+      ],
+      "repetition": 1,
+      "name": "sata-ja",
+      "group": "indirect-ja",
+      "elapsedMs": 341,
+      "correct": true,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [
+        "SATA-v5.10",
+        "SATA-v6.12"
+      ],
+      "repetition": 1,
+      "name": "sata-ja",
+      "group": "indirect-ja",
+      "elapsedMs": 233,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [
+        "freetype2-shared",
+        "freetype2-static"
+      ],
+      "repetition": 1,
+      "name": "fonts-ja",
+      "group": "indirect-ja",
+      "elapsedMs": 227,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "libtiff-4-static",
+        "libtiff-4-shared"
+      ],
+      "response": "",
+      "required": [
+        "freetype2-shared",
+        "freetype2-static"
+      ],
+      "repetition": 1,
+      "name": "fonts-ja",
+      "group": "indirect-ja",
+      "elapsedMs": 340,
+      "correct": false,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "libtiff-4-static",
+        "libtiff-4-shared"
+      ],
+      "response": "",
+      "required": [
+        "libpng16-shared",
+        "libpng16-static"
+      ],
+      "repetition": 1,
+      "name": "png-ja",
+      "group": "indirect-ja",
+      "elapsedMs": 342,
+      "correct": false,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [
+        "libpng16-shared",
+        "libpng16-static"
+      ],
+      "repetition": 1,
+      "name": "png-ja",
+      "group": "indirect-ja",
+      "elapsedMs": 232,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [
+        "libtiff-4-shared",
+        "libtiff-4-static"
+      ],
+      "repetition": 1,
+      "name": "tiff-ja",
+      "group": "indirect-ja",
+      "elapsedMs": 235,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "libtiff-4-static",
+        "libtiff-4-shared"
+      ],
+      "response": "",
+      "required": [
+        "libtiff-4-shared",
+        "libtiff-4-static"
+      ],
+      "repetition": 1,
+      "name": "tiff-ja",
+      "group": "indirect-ja",
+      "elapsedMs": 341,
+      "correct": true,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [
+        "NVMe-v5.10",
+        "NVMe-v6.12"
+      ],
+      "repetition": 0,
+      "name": "nvme-ja",
+      "group": "indirect-ja",
+      "elapsedMs": 241,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "NVMe-v6.12",
+        "NVMe-v5.10"
+      ],
+      "response": "",
+      "required": [
+        "NVMe-v5.10",
+        "NVMe-v6.12"
+      ],
+      "repetition": 0,
+      "name": "nvme-ja",
+      "group": "indirect-ja",
+      "elapsedMs": 342,
+      "correct": true,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "NVMe-v6.12",
+        "NVMe-v5.10"
+      ],
+      "response": "",
+      "required": [
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "repetition": 0,
+      "name": "usb-ja",
+      "group": "indirect-ja",
+      "elapsedMs": 341,
+      "correct": false,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "repetition": 0,
+      "name": "usb-ja",
+      "group": "indirect-ja",
+      "elapsedMs": 231,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [],
+      "repetition": 0,
+      "name": "missing-version",
+      "group": "unavailable",
+      "elapsedMs": 236,
+      "correct": true,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "SATA-v6.12",
+        "SATA-v5.10"
+      ],
+      "response": "",
+      "required": [],
+      "repetition": 0,
+      "name": "missing-version",
+      "group": "unavailable",
+      "elapsedMs": 338,
+      "correct": false,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "SATA-v6.12",
+        "SATA-v5.10"
+      ],
+      "response": "",
+      "required": [],
+      "repetition": 0,
+      "name": "different-axis",
+      "group": "unavailable",
+      "elapsedMs": 343,
+      "correct": false,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [],
+      "repetition": 0,
+      "name": "different-axis",
+      "group": "unavailable",
+      "elapsedMs": 242,
+      "correct": true,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "libtiff-4-static",
+        "libtiff-4-shared"
+      ],
+      "response": "",
+      "required": [],
+      "repetition": 1,
+      "name": "different-axis",
+      "group": "unavailable",
+      "elapsedMs": 345,
+      "correct": false,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [],
+      "repetition": 1,
+      "name": "different-axis",
+      "group": "unavailable",
+      "elapsedMs": 235,
+      "correct": true,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [],
+      "repetition": 1,
+      "name": "missing-version",
+      "group": "unavailable",
+      "elapsedMs": 231,
+      "correct": true,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "SATA-v6.12",
+        "SATA-v5.10"
+      ],
+      "response": "",
+      "required": [],
+      "repetition": 1,
+      "name": "missing-version",
+      "group": "unavailable",
+      "elapsedMs": 338,
+      "correct": false,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "SATA-v6.12",
+        "SATA-v5.10"
+      ],
+      "response": "",
+      "required": [
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "repetition": 1,
+      "name": "usb-ja",
+      "group": "indirect-ja",
+      "elapsedMs": 342,
+      "correct": false,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "repetition": 1,
+      "name": "usb-ja",
+      "group": "indirect-ja",
+      "elapsedMs": 230,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [
+        "NVMe-v5.10",
+        "NVMe-v6.12"
+      ],
+      "repetition": 1,
+      "name": "nvme-ja",
+      "group": "indirect-ja",
+      "elapsedMs": 225,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "SATA-v6.12",
+        "SATA-v5.10"
+      ],
+      "response": "",
+      "required": [
+        "NVMe-v5.10",
+        "NVMe-v6.12"
+      ],
+      "repetition": 1,
+      "name": "nvme-ja",
+      "group": "indirect-ja",
+      "elapsedMs": 339,
+      "correct": false,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [],
+      "repetition": 0,
+      "name": "unpaired-observations",
+      "group": "unavailable",
+      "elapsedMs": 218,
+      "correct": true,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "freetype2-static",
+        "freetype2-shared"
+      ],
+      "response": "",
+      "required": [],
+      "repetition": 0,
+      "name": "unpaired-observations",
+      "group": "unavailable",
+      "elapsedMs": 341,
+      "correct": false,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "freetype2-static",
+        "freetype2-shared"
+      ],
+      "response": "",
+      "required": [],
+      "repetition": 0,
+      "name": "compile-instead",
+      "group": "unavailable",
+      "elapsedMs": 343,
+      "correct": false,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [],
+      "repetition": 0,
+      "name": "compile-instead",
+      "group": "unavailable",
+      "elapsedMs": 232,
+      "correct": true,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [],
+      "repetition": 0,
+      "name": "separate-resource",
+      "group": "unavailable",
+      "elapsedMs": 242,
+      "correct": true,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "freetype2-static",
+        "freetype2-shared"
+      ],
+      "response": "",
+      "required": [],
+      "repetition": 0,
+      "name": "separate-resource",
+      "group": "unavailable",
+      "elapsedMs": 342,
+      "correct": false,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "freetype2-static",
+        "freetype2-shared"
+      ],
+      "response": "",
+      "required": [],
+      "repetition": 0,
+      "name": "cross-work",
+      "group": "unavailable",
+      "elapsedMs": 348,
+      "correct": false,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [],
+      "repetition": 0,
+      "name": "cross-work",
+      "group": "unavailable",
+      "elapsedMs": 220,
+      "correct": true,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "libtiff-4-static",
+        "libtiff-4-shared"
+      ],
+      "response": "",
+      "required": [],
+      "repetition": 1,
+      "name": "cross-work",
+      "group": "unavailable",
+      "elapsedMs": 344,
+      "correct": false,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [],
+      "repetition": 1,
+      "name": "cross-work",
+      "group": "unavailable",
+      "elapsedMs": 220,
+      "correct": true,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [],
+      "repetition": 1,
+      "name": "separate-resource",
+      "group": "unavailable",
+      "elapsedMs": 226,
+      "correct": true,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "libtiff-4-static",
+        "libtiff-4-shared"
+      ],
+      "response": "",
+      "required": [],
+      "repetition": 1,
+      "name": "separate-resource",
+      "group": "unavailable",
+      "elapsedMs": 340,
+      "correct": false,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "libtiff-4-static",
+        "libtiff-4-shared"
+      ],
+      "response": "",
+      "required": [],
+      "repetition": 1,
+      "name": "compile-instead",
+      "group": "unavailable",
+      "elapsedMs": 345,
+      "correct": false,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [],
+      "repetition": 1,
+      "name": "compile-instead",
+      "group": "unavailable",
+      "elapsedMs": 231,
+      "correct": true,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [],
+      "repetition": 1,
+      "name": "unpaired-observations",
+      "group": "unavailable",
+      "elapsedMs": 225,
+      "correct": true,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "libtiff-4-static",
+        "libtiff-4-shared"
+      ],
+      "response": "",
+      "required": [],
+      "repetition": 1,
+      "name": "unpaired-observations",
+      "group": "unavailable",
+      "elapsedMs": 341,
+      "correct": false,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [],
+      "repetition": 0,
+      "name": "missing-runtime",
+      "group": "unavailable",
+      "elapsedMs": 232,
+      "correct": true,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "NVMe-v6.12",
+        "NVMe-v5.10"
+      ],
+      "response": "",
+      "required": [],
+      "repetition": 0,
+      "name": "missing-runtime",
+      "group": "unavailable",
+      "elapsedMs": 343,
+      "correct": false,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "NVMe-v6.12",
+        "NVMe-v5.10"
+      ],
+      "response": "",
+      "required": [],
+      "repetition": 0,
+      "name": "neighbor-condition",
+      "group": "unavailable",
+      "elapsedMs": 343,
+      "correct": false,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [],
+      "repetition": 0,
+      "name": "neighbor-condition",
+      "group": "unavailable",
+      "elapsedMs": 244,
+      "correct": true,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "SATA-v6.12",
+        "SATA-v5.10"
+      ],
+      "response": "",
+      "required": [],
+      "repetition": 1,
+      "name": "neighbor-condition",
+      "group": "unavailable",
+      "elapsedMs": 340,
+      "correct": false,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [],
+      "repetition": 1,
+      "name": "neighbor-condition",
+      "group": "unavailable",
+      "elapsedMs": 230,
+      "correct": true,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [],
+      "repetition": 1,
+      "name": "missing-runtime",
+      "group": "unavailable",
+      "elapsedMs": 225,
+      "correct": true,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "SATA-v6.12",
+        "SATA-v5.10"
+      ],
+      "response": "",
+      "required": [],
+      "repetition": 1,
+      "name": "missing-runtime",
+      "group": "unavailable",
+      "elapsedMs": 342,
+      "correct": false,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [
+        "NVMe-v5.10",
+        "NVMe-v6.12"
+      ],
+      "repetition": 0,
+      "name": "nvme-explicit",
+      "group": "explicit",
+      "elapsedMs": 251,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "NVMe-v6.12",
+        "NVMe-v5.10"
+      ],
+      "response": "",
+      "required": [
+        "NVMe-v5.10",
+        "NVMe-v6.12"
+      ],
+      "repetition": 0,
+      "name": "nvme-explicit",
+      "group": "explicit",
+      "elapsedMs": 344,
+      "correct": true,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "NVMe-v6.12",
+        "NVMe-v5.10"
+      ],
+      "response": "",
+      "required": [
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "repetition": 0,
+      "name": "usb-explicit",
+      "group": "explicit",
+      "elapsedMs": 343,
+      "correct": false,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B X",
+      "required": [
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "repetition": 0,
+      "name": "usb-explicit",
+      "group": "explicit",
+      "elapsedMs": 230,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [
+        "libtiff-4-shared",
+        "libtiff-4-static"
+      ],
+      "repetition": 0,
+      "name": "tiff-indirect",
+      "group": "indirect",
+      "elapsedMs": 227,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "NVMe-v6.12",
+        "NVMe-v5.10"
+      ],
+      "response": "",
+      "required": [
+        "libtiff-4-shared",
+        "libtiff-4-static"
+      ],
+      "repetition": 0,
+      "name": "tiff-indirect",
+      "group": "indirect",
+      "elapsedMs": 340,
+      "correct": false,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "NVMe-v6.12",
+        "NVMe-v5.10"
+      ],
+      "response": "",
+      "required": [
+        "libpng16-shared",
+        "libpng16-static"
+      ],
+      "repetition": 0,
+      "name": "png-indirect",
+      "group": "indirect",
+      "elapsedMs": 345,
+      "correct": false,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [
+        "libpng16-shared",
+        "libpng16-static"
+      ],
+      "repetition": 0,
+      "name": "png-indirect",
+      "group": "indirect",
+      "elapsedMs": 231,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "libtiff-4-static",
+        "libtiff-4-shared"
+      ],
+      "response": "",
+      "required": [
+        "libpng16-shared",
+        "libpng16-static"
+      ],
+      "repetition": 1,
+      "name": "png-indirect",
+      "group": "indirect",
+      "elapsedMs": 340,
+      "correct": false,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [
+        "libpng16-shared",
+        "libpng16-static"
+      ],
+      "repetition": 1,
+      "name": "png-indirect",
+      "group": "indirect",
+      "elapsedMs": 231,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [
+        "libtiff-4-shared",
+        "libtiff-4-static"
+      ],
+      "repetition": 1,
+      "name": "tiff-indirect",
+      "group": "indirect",
+      "elapsedMs": 224,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "libtiff-4-static",
+        "libtiff-4-shared"
+      ],
+      "response": "",
+      "required": [
+        "libtiff-4-shared",
+        "libtiff-4-static"
+      ],
+      "repetition": 1,
+      "name": "tiff-indirect",
+      "group": "indirect",
+      "elapsedMs": 339,
+      "correct": true,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "SATA-v6.12",
+        "SATA-v5.10"
+      ],
+      "response": "",
+      "required": [
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "repetition": 1,
+      "name": "usb-explicit",
+      "group": "explicit",
+      "elapsedMs": 342,
+      "correct": false,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B X",
+      "required": [
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "repetition": 1,
+      "name": "usb-explicit",
+      "group": "explicit",
+      "elapsedMs": 230,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [
+        "NVMe-v5.10",
+        "NVMe-v6.12"
+      ],
+      "repetition": 1,
+      "name": "nvme-explicit",
+      "group": "explicit",
+      "elapsedMs": 225,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "SATA-v6.12",
+        "SATA-v5.10"
+      ],
+      "response": "",
+      "required": [
+        "NVMe-v5.10",
+        "NVMe-v6.12"
+      ],
+      "repetition": 1,
+      "name": "nvme-explicit",
+      "group": "explicit",
+      "elapsedMs": 341,
+      "correct": false,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [
+        "freetype2-shared",
+        "freetype2-static"
+      ],
+      "repetition": 0,
+      "name": "fonts-indirect",
+      "group": "indirect",
+      "elapsedMs": 235,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "NVMe-v6.12",
+        "NVMe-v5.10"
+      ],
+      "response": "",
+      "required": [
+        "freetype2-shared",
+        "freetype2-static"
+      ],
+      "repetition": 0,
+      "name": "fonts-indirect",
+      "group": "indirect",
+      "elapsedMs": 341,
+      "correct": false,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "SATA-v6.12",
+        "SATA-v5.10"
+      ],
+      "response": "",
+      "required": [
+        "SATA-v5.10",
+        "SATA-v6.12"
+      ],
+      "repetition": 0,
+      "name": "sata-indirect",
+      "group": "indirect",
+      "elapsedMs": 342,
+      "correct": true,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [
+        "SATA-v5.10",
+        "SATA-v6.12"
+      ],
+      "repetition": 0,
+      "name": "sata-indirect",
+      "group": "indirect",
+      "elapsedMs": 218,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [
+        "NVMe-v5.10",
+        "NVMe-v6.12"
+      ],
+      "repetition": 0,
+      "name": "nvme-indirect",
+      "group": "indirect",
+      "elapsedMs": 227,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "NVMe-v6.12",
+        "NVMe-v5.10"
+      ],
+      "response": "",
+      "required": [
+        "NVMe-v5.10",
+        "NVMe-v6.12"
+      ],
+      "repetition": 0,
+      "name": "nvme-indirect",
+      "group": "indirect",
+      "elapsedMs": 338,
+      "correct": true,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "Renesas-v6.12",
+        "Renesas-v5.10"
+      ],
+      "response": "",
+      "required": [
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "repetition": 0,
+      "name": "usb-indirect",
+      "group": "indirect",
+      "elapsedMs": 341,
+      "correct": true,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "repetition": 0,
+      "name": "usb-indirect",
+      "group": "indirect",
+      "elapsedMs": 229,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "libtiff-4-static",
+        "libtiff-4-shared"
+      ],
+      "response": "",
+      "required": [
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "repetition": 1,
+      "name": "usb-indirect",
+      "group": "indirect",
+      "elapsedMs": 338,
+      "correct": false,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "repetition": 1,
+      "name": "usb-indirect",
+      "group": "indirect",
+      "elapsedMs": 228,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [
+        "NVMe-v5.10",
+        "NVMe-v6.12"
+      ],
+      "repetition": 1,
+      "name": "nvme-indirect",
+      "group": "indirect",
+      "elapsedMs": 224,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "SATA-v6.12",
+        "SATA-v5.10"
+      ],
+      "response": "",
+      "required": [
+        "NVMe-v5.10",
+        "NVMe-v6.12"
+      ],
+      "repetition": 1,
+      "name": "nvme-indirect",
+      "group": "indirect",
+      "elapsedMs": 338,
+      "correct": false,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "SATA-v6.12",
+        "SATA-v5.10"
+      ],
+      "response": "",
+      "required": [
+        "SATA-v5.10",
+        "SATA-v6.12"
+      ],
+      "repetition": 1,
+      "name": "sata-indirect",
+      "group": "indirect",
+      "elapsedMs": 341,
+      "correct": true,
+      "arm": "inputs-only"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [
+        "SATA-v5.10",
+        "SATA-v6.12"
+      ],
+      "repetition": 1,
+      "name": "sata-indirect",
+      "group": "indirect",
+      "elapsedMs": 230,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [],
+      "response": "A B A",
+      "required": [
+        "freetype2-shared",
+        "freetype2-static"
+      ],
+      "repetition": 1,
+      "name": "fonts-indirect",
+      "group": "indirect",
+      "elapsedMs": 224,
+      "correct": false,
+      "arm": "factored"
+    },
+    {
+      "valid": true,
+      "selected": [
+        "libtiff-4-static",
+        "libtiff-4-shared"
+      ],
+      "response": "",
+      "required": [
+        "freetype2-shared",
+        "freetype2-static"
+      ],
+      "repetition": 1,
+      "name": "fonts-indirect",
+      "group": "indirect",
+      "elapsedMs": 338,
+      "correct": false,
+      "arm": "inputs-only"
+    }
+  ]
+}
