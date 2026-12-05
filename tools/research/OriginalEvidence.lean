@@ -198,9 +198,19 @@ def displayedOriginals (workspace : System.FilePath) (database : String) (docs :
     let printed := shown.size == last-first+1
     if printed then
       result := {result with ranges := result.ranges.push read.source}
+    let missing := verified.map fun shown =>
+      let shown := Std.HashSet.ofArray shown
+      let lines := (image.text.splitOn "\n").toArray
+      (lines.extract (first-1) last).zipIdx.filterMap fun (code, offset) =>
+        let number := first+offset
+        if shown.contains number then none else some (number,code.trimAscii.isEmpty)
     result := {result with bindings := result.bindings.push (Json.mkObj [
       ("name",toJson name),("owner",toJson bound.owner),("first",toJson first),
       ("last",toJson last),("displayedSharedRows",toJson shown),
+      ("undisplayedWhitespaceRows",toJson (missing.map (·.filterMap fun (number, blank) =>
+        if blank then some number else none))),
+      ("undisplayedNonblankRows",toJson (missing.map (·.filterMap fun (number, blank) =>
+        if blank then none else some number))),
       ("rawIntervalCovered",toJson verified.isSome),
       ("displayedOriginalInterval",toJson printed)])}
   return result

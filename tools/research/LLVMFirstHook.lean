@@ -1710,8 +1710,13 @@ def main (args : List String) : IO Unit := do
       let report := Json.mergeObj base (Json.mkObj [("stdout",toJson true),
         ("semantic",trace.getObjValD "semantic"),("warmRequests",trace.getObjValD "warmRequests"),
         ("coverage",← coverageOf (.mk workspace) snapshot topic documents reads body),("bodySha256",toJson (Sha256.hex body.toUTF8))])
-      let report ← if inspectOffers then
-        pure (report.setObjVal! "offerCoverage" (← auditOfferCoverage snapshot topic trace))
+      let report ← if inspectOffers then do
+        let targets ← IO.ofExcept (topic.getObjValAs? RequiredDelivery.Frozen "items")
+        let bindings ← IO.ofExcept (topic.getObjValAs? (Array Json) "bindings")
+        let originals ← OriginalEvidence.displayedOriginals (.mk workspace) snapshot.head.identity
+          documents targets bindings body
+        let report := report.setObjVal! "offerCoverage" (← auditOfferCoverage snapshot topic trace)
+        pure (report.setObjVal! "displayedOriginalBindings" (toJson originals.bindings))
       else pure report
       rows := rows.push report
     require ((← DB.PageMap.pin db).head == snapshot.head) "source changed during review"
