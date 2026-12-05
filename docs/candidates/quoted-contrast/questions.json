@@ -1,0 +1,14 @@
+{
+  "linux": [
+    {"id":"linux-sata-default","prompt":"SATAのモバイル向けリンク電力管理の既定値を Linux v5.10 と v6.12 の両方で照合し、どの値からどの値に変わったか確認して。","required":["SATA-v5.10","SATA-v6.12"]},
+    {"id":"linux-sata-device-outcome","prompt":"For SATA link power management, how many power-related controller resets per hour were observed with the defaults in Linux v5.10 and v6.12? Use measured counts for both releases.","required":[]}
+  ],
+  "packages": [
+    {"id":"packages-lzma-dependencies","prompt":"When liblzma switches from shared to static linkage, which library appears in the new link command? Use the archived link lists for the two modes.","required":["liblzma-shared","liblzma-static"]},
+    {"id":"packages-lzma-install-outcome","prompt":"liblzma を共有リンクから静的リンクに変えたときのインストール後のバイナリの増加サイズを、両モードの実測バイト数で確認して。","required":[]}
+  ],
+  "binary": [
+    {"id":"binary-false-universal","prompt":"Confirm from the recorded file reports that /usr/bin/false is universal, and determine its recorded MIME type.","required":["neighbor-identification","neighbor-mime-type"]},
+    {"id":"binary-false-runtime-mode","prompt":"/usr/bin/false を x86_64 と arm64e でそれぞれ実行したときの終了コードの違いを観測値で教えて。両方の実行記録が必要。","required":[]}
+  ]
+}
