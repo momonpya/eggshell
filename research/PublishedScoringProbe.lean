@@ -166,7 +166,8 @@ def probe (f : Fixture) (workspace db : System.FilePath) (topic : Topic)
     let missing := topic.units.filter fun unit => !delivers body unit
     return Json.mkObj [("topic", toJson topic.number), ("arm", toJson arm),
       ("repetition", toJson repetition), ("client", toJson client),
-      ("scope", toJson (if repetition == 0 then "prepare" else "paired")),
+      ("scope", toJson (if repetition == 0 then "prepare" else
+        if f.control == f.candidate then "load" else "paired")),
       ("elapsed_ms", toJson elapsed), ("complete", toJson complete),
       ("eligible", toJson topic.units.length), ("delivered", toJson (topic.units.length - missing.length)),
       ("missing", toJson (missing.flatMap (·.names))), ("unavailable", toJson topic.unavailable),
@@ -196,7 +197,8 @@ def run (f : Fixture) (seed manifest workspace : System.FilePath) (clients : Nat
     ("documents", toJson documents.length), ("windows", toJson windows),
     ("catalogue_ms", toJson catalogueMs), ("catalogue_bytes", toJson catalogueBytes),
     ("prepare_ms", toJson ((← IO.monoMsNow) - prepareStart))]).compress
-  let arms := [("control", f.control), ("candidate", f.candidate)]
+  let arms := if f.control == f.candidate then [("candidate", f.candidate)]
+    else [("control", f.control), ("candidate", f.candidate)]
   if f.vectorCache.isNone then
     for topic in topics do
       for (arm, binary) in arms do

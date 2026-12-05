@@ -1035,7 +1035,8 @@ def testFlexibleContextAllocation : IO Unit := do
   check ((coreContextRanges source (work.length + 1) denseWindows).head?.any
     (fun range => range.stop ≤ highest.span.start))
     "dense cue regression fixture did not put the winner behind the first source segment"
-  let some dense := prepareContextualOwnerPart [] denseWindows owner "original relation" [] slice 512 |
+  let some dense := prepareContextualOwnerPart [] denseWindows owner "original relation" [] slice
+      (ContextLayoutCache.forOwner owner) 512 |
     throw (IO.userError "dense cluster displaced its highest-ranked original cue")
   let some denseContext := dense.context | throw (IO.userError "dense cluster lost typed original data")
   check ((denseContext.fragments.zip (denseContext.fragments.drop 1)).all
@@ -1067,7 +1068,7 @@ def testFlexibleContextAllocation : IO Unit := do
     "following-result fixture accidentally placed the result in the input window"
   let inputBudget := minimumContextCost document (work.length + 1) [inputCue]
   let some inputPair := prepareContextualOwnerPart [] [inputCue] proseOwner "original relation" []
-      proseSlice inputBudget | throw (IO.userError "recorded input had no usable result context")
+      proseSlice none inputBudget | throw (IO.userError "recorded input had no usable result context")
   check (inputPair.text.contains condition.trimAscii.toString &&
       inputPair.text.contains observation.trimAscii.toString && !inputPair.text.contains document)
     "lower-ranked excerpts displaced the following result of the best input observation"
@@ -1077,7 +1078,7 @@ def testFlexibleContextAllocation : IO Unit := do
   let pairedSlice : TransportSlice := {members := [], visibleKeys := [], keys := [], text := pairedDocument}
   let pairedBudget := minimumContextCost pairedDocument (work.length + 1) [pairedWindow]
   let some paired := prepareContextualOwnerPart [] [pairedWindow] pairedOwner "original relation" []
-      pairedSlice pairedBudget | throw (IO.userError "split-paragraph evidence was omitted")
+      pairedSlice none pairedBudget | throw (IO.userError "split-paragraph evidence was omitted")
   check (paired.text.contains condition.trimAscii.toString &&
       paired.text.contains observation.trimAscii.toString)
     "a blank record separated a delivered result from its recorded input"
@@ -1085,12 +1086,12 @@ def testFlexibleContextAllocation : IO Unit := do
   let refinedWindows := refineSourcePositions [irrelevantWindow] [pairedWindow]
   let refinedBudget := minimumContextCost pairedDocument (work.length + 1) refinedWindows
   let some refined := prepareContextualOwnerPart [] refinedWindows pairedOwner "original relation" []
-      pairedSlice refinedBudget | throw (IO.userError "current-question evidence refinement was omitted")
+      pairedSlice none refinedBudget | throw (IO.userError "current-question evidence refinement was omitted")
   check (refined.text.contains condition.trimAscii.toString &&
       refined.text.contains observation.trimAscii.toString &&
       refinedWindows.contains irrelevantWindow && refinedWindows.head? == some pairedWindow)
     "retaining an old nomination froze irrelevant text ahead of the current question's observation"
-  let some prose := prepareContextualOwnerPart [] [cue] proseOwner "original relation" [] proseSlice allowance |
+  let some prose := prepareContextualOwnerPart [] [cue] proseOwner "original relation" [] proseSlice none allowance |
     throw (IO.userError "coherent context refused a recorded prose observation")
   check (prose.text.contains condition.trimAscii.toString && prose.text.contains observation.trimAscii.toString &&
       !prose.text.contains document && (prose.remaining prose.keys).isNone)
