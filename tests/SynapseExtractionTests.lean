@@ -307,6 +307,15 @@ private def checkKinds : IO Unit := do
     check (termKind? word == some .identifier) s!"named Unicode identifier disappeared: {word}"
   check (termKind? "/123" == some .path && termKind? "src/日本語.cpp:10" == some .pathLine)
     "named/numeric file components or explicit path-line witnesses disappeared"
+  let attached := "  src/module.c:23:int"
+  let positions := termOccurrences attached
+  check (positions.map (fun term => (term.text,term.first,term.limit)) ==
+    #[("src/module.c:23:int",2,21),("src/module.c:23",2,17),("src/module.c",2,14)] &&
+    positions.all (fun term => literal attached.toList.toArray term.first term.limit term.text))
+    "location with adjacent source text lost its exact positions"
+  check ((termOccurrences "http://example:opaque:status").size == 1 &&
+    (termOccurrences "src/module.c:23:9").any (fun term => term.kind == .path && term.text == "src/module.c"))
+    "field parsing misclassified a nonnumeric separator or an all-digit source token"
   let trace : Trace := {}
   let trace ← IO.ofExcept (trace.start (occurrence "punctuation-producer") 10 "read")
   let trace ← IO.ofExcept (trace.finish (occurrence "punctuation-producer") 20 "1 // / -")

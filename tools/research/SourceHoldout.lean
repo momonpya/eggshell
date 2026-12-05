@@ -1,4 +1,5 @@
 import tools.research.OriginalEvidence
+import Eggshell.SynapseIndex
 import Eggshell.SynapseProvenance
 
 open Lean System Eggshell DB Synapses
@@ -7,6 +8,7 @@ private structure ReadSpec where
   path : String
   first : Nat
   last : Nat
+  anchor : Option String := none
   deriving FromJson
 
 private structure Capture where
@@ -60,22 +62,38 @@ private def capture (workspace root executable : FilePath) (plan : Array Capture
         IO.ofExcept (Json.parse response)
       discard <| event "SessionStart" []
       discard <| event "UserPromptSubmit" [("prompt", toJson session.topic)]
-      for (spec, tool) in session.reads.zipIdx do
-        let {path, first, last} := spec
-        check (safeRelative path && !path.isEmpty && path.toList.all (fun c =>
-          c.isAlphanum || "/_.-".contains c) && first > 0 && first ≤ last) "invalid read declaration"
-        let command := s!"nl -ba {path} | sed -n '{first},{last}p'"
-        let id := s!"read-{tool}"
-        let fields := [("tool_name", toJson "functions.exec_command"), ("tool_use_id", toJson id),
+      let observe := fun id command => do
+        let fields := [("tool_name", toJson "functions.exec_command"), ("tool_use_id", toJson (id : String)),
           ("tool_input", Json.mkObj [("cmd", toJson command)])]
         let before ← event "PreToolUse" fields
         check ((before.getObjValD "hookSpecificOutput").getObjValD "permissionDecision" != toJson "deny")
           "capture unexpectedly tried to reuse the exact operation"
         let output ← checked {cmd := "/bin/sh", args := #["-c", command], cwd := some workspace}
-        check (!output.isEmpty && (output.splitOn "\n").length == last - first + 2)
-          s!"read did not capture every declared line of {path}:{first}-{last}"
         discard <| event "PostToolUse" (fields ++ [("tool_response", Json.mkObj
           [("output", toJson output), ("exit_code", toJson (0 : Nat))])])
+        return output
+      for (spec, tool) in session.reads.zipIdx do
+        let {path, first, last, anchor} := spec
+        check (safeRelative path && !path.startsWith "-" && path.toList.all (fun c =>
+          c.isAlphanum || "/_.-".contains c) && first > 0 && first ≤ last) "invalid read declaration"
+        let start ← match anchor with
+          | none => pure first
+          | some line => do
+            check (!line.isEmpty && line.toList.all fun c => c.isAlphanum || " _.-".contains c)
+              "invalid literal locator"
+            let id := s!"locate-{tool}"
+            let found ← observe id s!"rg -nH --no-config -Fx -e '{line}' -- {path}"
+            let [file, row, content] := found.trimAsciiEnd.toString.splitOn ":"
+              | throw (IO.userError s!"locator did not return a unique original for {path}")
+            let some start := row.toNat? | throw (IO.userError s!"invalid locator position for {path}")
+            check (file == path && start == first && content == line)
+              s!"locator changed after freezing {path}:{first}"
+            occurrences := occurrences.push ⟨chat, turn, id⟩
+            pure start
+        let id := s!"read-{tool}"
+        let output ← observe id s!"nl -ba {path} | sed -n '{start},{last}p'"
+        check (!output.isEmpty && (output.splitOn "\n").length == last - first + 2)
+          s!"read did not capture every declared line of {path}:{first}-{last}"
         occurrences := occurrences.push ⟨chat, turn, id⟩
       discard <| event "Stop" []
       discard <| event "SessionEnd" []
@@ -123,10 +141,42 @@ private def freeze (workspace root file : FilePath) : IO Unit := do
     ("sourceRoot", toJson (source.head.root.map (·.checksum))), ("prompts", toJson prompts)]).compress
   IO.println ((Json.mkObj [("documents", toJson documents.size), ("verifiedOriginals", toJson coverage)]).compress)
 
+private def auditLocators (root : FilePath) (plan : Array Capture) : IO Unit := do
+  let source ← PageMap.pin (root / "work.egg")
+  let some index ← Synapses.Index.openShared? source
+    | throw (IO.userError "missing checked graph for the frozen publication")
+  let recorded := Std.HashSet.ofArray ((← Provenance.records source).map (·.origin.occurrence))
+  let mut pairs := #[]
+  for (session, indexNumber) in plan.zipIdx do
+    for (spec, tool) in session.reads.zipIdx do
+      unless spec.anchor.isSome do continue
+      let start := s!"capture-{indexNumber}"
+      let producer : Occurrence := ⟨start, "source-survey", s!"locate-{tool}"⟩
+      let consumer : Occurrence := ⟨start, "source-survey", s!"read-{tool}"⟩
+      check (recorded.contains producer && recorded.contains consumer)
+        "either side of the locator is missing in the publication"
+      let facts ← index.maintenanceFacts (.consumer consumer)
+      let edges := facts.filterMap fun fact => match fact with
+        | .consumed edge => some edge
+        | _ => none
+      let intended := edges.filter (·.producer == producer)
+      pairs := pairs.push (Json.mkObj [("read", toJson consumer),
+        ("path", toJson spec.path), ("first", toJson spec.first),
+        ("matched", toJson (intended.map (·.kind))),
+        ("competing", toJson ((edges.filter (·.producer != producer)).map (·.kind))),
+        ("matchedFileRows", toJson (intended.flatMap fun edge =>
+          edge.rows.filter fun row => row.file?.any (·.relative == spec.path) &&
+            row.first ≤ spec.first && spec.first ≤ row.last))])
+  check ((← PageMap.pin source.directory).head == source.head) "the source publication changed"
+  IO.println ((Json.mkObj [("source", toJson source.head), ("pairs", toJson pairs)]).compress)
+
 def main (arguments : List String) : IO Unit := do
   match arguments with
   | ["capture", workspace, trial, executable, plan] =>
     capture (.mk workspace) (.mk trial) (.mk executable)
       (← IO.ofExcept ((← load (.mk plan)).getObjValAs? (Array Capture) "sessions"))
   | ["freeze", workspace, trial, questions] => freeze (.mk workspace) (.mk trial) (.mk questions)
-  | _ => throw (IO.userError "capture WORKSPACE TRIAL EXECUTABLE PLAN or freeze WORKSPACE TRIAL QUESTIONS")
+  | ["audit-locators", trial, plan] =>
+    auditLocators (.mk trial) (← IO.ofExcept ((← load (.mk plan)).getObjValAs? (Array Capture) "sessions"))
+  | _ => throw (IO.userError
+    "capture WORKSPACE TRIAL EXECUTABLE PLAN, freeze WORKSPACE TRIAL QUESTIONS, or audit-locators TRIAL PLAN")
