@@ -116,7 +116,7 @@ def run (root : System.FilePath) : IO Unit := do
   let row : CanonicalSource.StoredRow := ⟨⟨file,1⟩,"int alpha = 1;",#[⟨original.occurrence,original.binding⟩]⟩
   let some shared := CanonicalSource.Delivery.Part.check? #[row] | throw (IO.userError "nonempty source part rejected")
   let part : DeliveryPart := {keys := shared.keys,text := shared.render,shared := some shared}
-  let plan : Transport.Plan := {documents := #[doc],rows := stored}
+  let plan : Transport.Plan := {views := #[Extraction.DocumentView.make doc],rows := stored}
   let full := ((handoff [part]).prepareDelivery plan).1.val
   let partialBody := ((handoff [part,{keys := ["g:opaque"],text := "unverified advisory"}]).prepareDelivery plan).1.val
   check (full.acknowledgmentProjection.verified && full.acknowledgmentProjection.fullyVerified &&

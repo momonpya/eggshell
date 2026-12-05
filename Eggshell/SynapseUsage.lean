@@ -16,6 +16,18 @@ structure Presentation where
   uncertainOwners : Std.HashSet String := {}
   addressed : Array (String × Nat × Nat × List JsonScalars.Segment) := #[]
 
+structure DocumentView where
+  document : Document
+  input : OutputLayout (document.source.getD "")
+
+def DocumentView.make (document : Document) : DocumentView :=
+  ⟨document, OutputLayout.make (document.source.getD "")⟩
+
+theorem DocumentView.remake (view : DocumentView) : make view.document = view := by
+  rcases view with ⟨document,input⟩
+  rw [input.is_canonical]
+  rfl
+
 def caption (text : String) : Option (Nat × Nat × Bool) := do
   if !text.startsWith "  ORIGINAL CHARS [" && !text.startsWith "  CHARS [" then none else do
     let parts := text.splitOn "CHARS ["
@@ -79,7 +91,7 @@ theorem SharedWitness.original_range (witness : SharedWitness reads) :
 /-- Recognize the producer's shared file frame, then compare every displayed
 code row with its raw scalar coordinates and declared DB/owner/Work/occurrence.
 Location-only notices and arbitrary matching prose cannot label delivery. -/
-def sharedPresented (body : String) (docs : Array Document) (reads : Array Read) :
+def sharedPresentedUsing (body : String) (docs : Array DocumentView) (reads : Array Read) :
     Array (SharedWitness reads) := Id.run do
   let displayed := sharedSpellings body
   if displayed.isEmpty || reads.isEmpty then return #[]
@@ -89,13 +101,14 @@ def sharedPresented (body : String) (docs : Array Document) (reads : Array Read)
     let key := (b.owner,b.first,b.limit)
     return found.insert key ((found.getD key #[]).push saved))
     ({} : Std.HashMap (String × Nat × Nat) (Array {row // row ∈ reads}))
-  for doc in docs do
+  for view in docs do
+    let doc := view.document
     if !doc.native then continue
-    let some raw := doc.source | continue
-    let .ok decoded := layout raw | continue
-    for line in textLines decoded.text do
+    if doc.source.isNone then continue
+    let .ok decoded := view.input.decoded.get | continue
+    for line in decoded.lines do
       let some (number,code) := numbered line.text | continue
-      let span := (doc.owner,decoded.offsets[line.first]!,decoded.offsets[line.limit]!)
+      let span := (doc.owner,decoded.view.offsets[line.first]!,decoded.view.offsets[line.limit]!)
       for saved in bySpan.getD span #[] do
         let row := saved.val
         if !row.valid || row.binding.work != doc.work then continue
@@ -113,16 +126,17 @@ def sharedPresented (body : String) (docs : Array Document) (reads : Array Read)
   return found
 
 /-- Verify actual packet bytes against immutable raw coordinates before labelling. -/
-def presented (body : String) (docs : Array Document) (reads : Array Read) : Presentation := Id.run do
+def presentedUsing (body : String) (docs : Array DocumentView) (reads : Array Read) : Presentation := Id.run do
   let mut result : Presentation := {}
   for part in body.splitOn "\nWORK GRAPH " do
     let some owner := (part.splitOn "\n").head? | continue
-    let some doc := docs.find? (·.owner == owner) | continue
+    let some view := docs.find? (·.document.owner == owner) | continue
+    let doc := view.document
     let some raw := doc.source | continue
     let blocks := part.splitOn "  GROUNDED OUTCOME\n"
     let some evidence := blocks[1]? | continue
     let evidence := (evidence.splitOn "  TRACE\n").head!
-    let json := JsonScalars.prepare? raw
+    let json := view.input.json.get
     let rawChars := match json with | some index => index.characters | none => raw.toList.toArray
     let evidenceChars := evidence.toList.toArray
     let mut spans := #[]
@@ -157,7 +171,7 @@ def presented (body : String) (docs : Array Document) (reads : Array Read) : Pre
       if let some address := location then
         if declared == some address.label then addressed := addressed.push (owner,first,limit,address.path)
     if spans.isEmpty then
-      let decoded := (layout raw).toOption.map (·.text)
+      let decoded := view.input.decoded.get.toOption.map (·.view.text)
       if !raw.isEmpty && ((evidence.splitOn raw).length > 1 ||
           decoded.any (fun text => !text.isEmpty && (evidence.splitOn text).length > 1)) then
         spans := #[(0, raw.length)]
@@ -173,12 +187,23 @@ def presented (body : String) (docs : Array Document) (reads : Array Read) : Pre
       if row.binding.owner == owner && spans.any (fun (first, limit) =>
           first ≤ row.binding.first && row.binding.limit ≤ limit) then
         result := {result with ranges := result.ranges.push row.source}
-  for witness in sharedPresented body docs reads do
+  for witness in sharedPresentedUsing body docs reads do
     result := {result with
       ranges := result.ranges.push witness.row.source
       bindings := result.bindings.push
         (witness.row.binding.owner,witness.row.binding.first,witness.row.binding.limit)}
   return result
+
+def presented (body : String) (docs : Array Document) (reads : Array Read) : Presentation :=
+  presentedUsing body (docs.map DocumentView.make) reads
+
+/-- Sharing the analysis of an immutable output gives the same presentation
+as building a fresh analysis. Both paths still validate the rendered bytes. -/
+theorem presentedUsing_exact (body : String) (views : Array DocumentView) (reads : Array Read) :
+    presentedUsing body views reads =
+      presented body (views.map (·.document)) reads := by
+  have same : DocumentView.make ∘ DocumentView.document = id := funext DocumentView.remake
+  simp [presented,Array.map_map,same]
 
 def Presentation.coversBinding (shown : Presentation) (binding : Binding) : Bool := Id.run do
   if shown.uncertainOwners.contains binding.owner then return false

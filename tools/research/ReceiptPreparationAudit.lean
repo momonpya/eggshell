@@ -32,7 +32,7 @@ private def scenario (population : Nat) : IO Json := do
   let plan : Transport.Plan := {
     results := #[{hints := hints ++ hints.extract 0 (min 8 hints.size)}]
     owners := #[⟨original,doc,duplicated,#[]⟩,⟨original,doc,located,#[]⟩]
-    documents := #[doc],rows := rows}
+    views := #[Extraction.DocumentView.make doc],rows := rows}
   let frame := "\nWORK GRAPH " ++ doc.owner ++ "\n  GROUNDED OUTCOME\n" ++ raw ++ "\n  TRACE\n"
   let mut times := #[]
   for body in #["",frame,frame.replace "xxx" "xyx"] do

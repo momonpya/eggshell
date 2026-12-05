@@ -124,7 +124,10 @@ theorem projectedKeys_exact (projected : Array Projected) (key : String) :
 
 def receipt (plan : Transport.Plan) (projected : Array Projected) (text : String)
     (indexedMembership : Bool := false) : Json :=
-  let (receipt,shown) := plan.receiptWithPresentation text
+  let shown := plan.presentation text
+  let index := Transport.ReceiptCoverage.prepare shown.ranges
+  let isCovered := Transport.ReceiptCoverage.covers index
+  let receipt := plan.presentationReceipt shown isCovered
   let known : Option (Std.HashSet String) := if indexedMembership then some (projectedKeys projected) else none
   receipt.setObjVal! "bundles" (toJson ((demands plan).map fun demand =>
     let key := demand.key
@@ -134,7 +137,7 @@ def receipt (plan : Transport.Plan) (projected : Array Projected) (text : String
     Json.mkObj [("identity",toJson key), ("kind",toJson demand.kind),
       ("priority",toJson demand.priority), ("members",toJson demand.sources),
       ("located",toJson located),
-      ("bodyDelivered",toJson (demand.sources.all fun source => covered source shown.ranges))]))
+      ("bodyDelivered",toJson (demand.sources.all isCovered))]))
 
 theorem receipt_membership_exact (plan : Transport.Plan) (projected : Array Projected) (text : String) :
     receipt plan projected text true = receipt plan projected text false := by

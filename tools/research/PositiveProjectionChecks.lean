@@ -61,7 +61,7 @@ def native : Extraction.Document := {
   native := true
   occurrences := #[occurrence]
   files := #[file]}
-def plan : Transport.Plan := {documents := #[native],rows := #[firstRead,secondRead]}
+def plan : Transport.Plan := {views := #[Extraction.DocumentView.make native],rows := #[firstRead,secondRead]}
 
 def run (root : System.FilePath) : IO Unit := do
   check (!(← root.pathExists)) "fresh positive projection controls required"

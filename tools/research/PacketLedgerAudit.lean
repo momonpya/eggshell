@@ -39,7 +39,7 @@ def main (args : List String) : IO Unit := do
   let part : DeliveryPart := {keys := [],text := context.render,context := some context}
   let packet : DeliveryPacket := {header := "header",footer := "footer",parts := [part]}
   let base := handoff packet
-  let plan : Transport.Plan := {documents := #[doc]}
+  let plan : Transport.Plan := {views := #[Extraction.DocumentView.make doc]}
   let receipt := base.deliveryReceipt plan
   check ((receipt.getObjValAs? Bool "packetVerified").toOption == some true &&
     fieldCount receipt "originalPieces" == 1 && fieldCount receipt "unverifiedParts" == 0)
@@ -67,7 +67,7 @@ def main (args : List String) : IO Unit := do
   let some shared := CanonicalSource.Delivery.Part.check? #[row] | throw (IO.userError "empty shared fixture")
   let sharedPart : DeliveryPart := {keys := shared.keys,text := shared.render,shared := some shared}
   let sharedHandoff := handoff {packet with parts := [sharedPart]}
-  let sharedPlan : Transport.Plan := {documents := #[sharedDoc],rows := #[read]}
+  let sharedPlan : Transport.Plan := {views := #[Extraction.DocumentView.make sharedDoc],rows := #[read]}
   let sharedReceipt := sharedHandoff.deliveryReceipt sharedPlan
   check (fieldCount sharedReceipt "sharedRows" == 1 && fieldCount sharedReceipt "unverifiedParts" == 0)
     "a checked numbered/escaped shared row was not captured"
