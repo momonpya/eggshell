@@ -6834,7 +6834,6 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     (shareOffers : Bool := false) (minimumContextFirst := false)
     (controlOnly : Bool := false)
     (recordOffers : Bool := false)
-    (shareContextLayout : Bool := false)
     (literalSuffixes : Std.HashMap Value (List (List (List String))) := {}) : Option Handoff :=
   let extraction := prepared.val
   let attach := fun selected : Selected => {
@@ -6933,7 +6932,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
         if let some rows := canonicalRows[relationKey first.matched.edge.relation]? then
           let shared : Synapses.CanonicalSource.Delivery.Part := {rows}
           return ({slice with keys := [],text := "",context := none,shared := some shared},[])
-      let cache := if shareContextLayout then ContextLayoutCache.forOwner first.matched.edge else none
+      let cache := ContextLayoutCache.forOwner first.matched.edge
       let prepared := prepareContextualSlicePlan planningReceipts windows slice anchors cache
       let render := fun amount => (prepared.eval amount).map fun slice => {slice with anchors}
       let levels := ownerContextLevels first.matched.edge windows anchors share allowance cache
@@ -6963,7 +6962,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
             owner := some source.owner.relation,keys := [],text := "",shared := some shared
             members := [],visibleKeys := []}
           return (source.owner.relation,(slice,[]))
-      let cache := if shareContextLayout then ContextLayoutCache.forOwner source.owner else none
+      let cache := ContextLayoutCache.forOwner source.owner
       let prepared := prepareContextualSupportPlan planningReceipts windows source anchors cache
       let render := fun amount => (prepared.eval amount).map fun slice => {slice with anchors}
       let levels := ownerContextLevels source.owner windows anchors share allowance cache
@@ -9979,7 +9978,6 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     else pure none
   let auditSelection := (← IO.getEnv "EGGSHELL_WINDOW_EVIDENCE_AUDIT") == some "1"
   let shareOffers := auditSelection && (← IO.getEnv "EGGSHELL_SHARE_FIT_OFFERS") == some "1"
-  let shareContextLayout := (← IO.getEnv "EGGSHELL_STUDY_SHARED_CONTEXT_LAYOUT") == some "1"
   let minimumContextFirst := (← IO.getEnv "EGGSHELL_MINIMUM_CONTEXT_FIRST") == some "1"
   let fastControlProbe := (← IO.getEnv "EGGSHELL_SKIP_ADVISORY_CONTROL_PROBE") != some "0"
   let agreement := mode == some "1" || scope.any (fun files => !files.isEmpty)
@@ -10017,7 +10015,6 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (minimumContextFirst := minimumContextFirst)
     (controlOnly := controlOnly)
     (recordOffers := recordOffers)
-    (shareContextLayout := shareContextLayout)
     (literalSuffixes := literalSuffixes)
   let render := renderWith false
   let answers := (synapticRoots nominationRanking nominatedOwners).map fun (owner,_) => relationKey owner
@@ -10246,8 +10243,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
         Receipt.observe source.receipt "selected-location-evidence" (Json.mkObj [("error",toJson error.toString)])
         return prior
     else pure rendered
-  let rendered ← if recommendation && evidence.isNone && !enforce &&
-      (← IO.getEnv "EGGSHELL_CLOSE_VISIBLE_DEFINITIONS") == some "1" then
+  let rendered ← if recommendation && evidence.isNone && !enforce then
     rendered.mapM fun prior => do
       try closeVisibleDefinitions source prior synapticOwners advisoryExcluded delivered chars bytes
       catch error =>
