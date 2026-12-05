@@ -1,0 +1,16 @@
+diff --git a/Eggshell/Numerical.lean b/Eggshell/Numerical.lean
+index 18f60459..01411588 100644
+--- a/Eggshell/Numerical.lean
++++ b/Eggshell/Numerical.lean
+@@ -24 +24,10 @@ def directory (config : Config) : IO System.FilePath := do
+-  let path := (← Paths.dataRoot) / "numerical" / config.key
++  -- Clients under the same OS account may designate a private runtime
++  -- directory. The per-project vector stores and hook state keep their own
++  -- roots, and encoders still match by executable and model configuration.
++  let base ← match ← Paths.absoluteEnvironment "EGGSHELL_NUMERICAL_ROOT" with
++    | none => pure ((← Paths.dataRoot) / "numerical")
++    | some base =>
++      FileSystem.rejectSymlinkAncestors base
++      FileSystem.privateDirectory base
++      pure base
++  let path := base / config.key

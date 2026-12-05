@@ -95,6 +95,7 @@ structure Settings where
   ownedPrefixes : Array String := #[]
   limitRssKiB : Nat := 3145728
   minFreeKiB : Nat := 524288
+  exitObservationMs : Option Nat := none
   deriving FromJson, ToJson
 
 /-- Interpret the user's 5 GB ceiling conservatively as decimal bytes.
@@ -147,6 +148,18 @@ private def snapshot (path : System.FilePath) (json : Json) : IO Unit := do
   IO.FS.writeFile pending (json.compress ++ "\n")
   IO.FS.rename pending path
 
+private def processRole (row : Process) : Option String :=
+  row.command[1]?.filter (#["codex-worker","codex-daemon","codex-hook","codex-publication-daemon",
+    "publication-host","codex-numerical-daemon","codex-numerical-client","search-provider",
+    "app-server","guard"].contains ·)
+
+private def processSummary (row : Process) (role : Option String) : Json :=
+  let lane := if role == some "codex-worker" then
+    row.command[2]?.filter (#["save","search","index"].contains ·) else none
+  Json.mkObj [("pid",toJson row.pid),("parent",toJson row.parent),("rssKiB",toJson row.rssKiB),
+    ("state",toJson row.state),("program",toJson (row.command[0]?.getD "")),
+    ("role",toJson role),("lane",toJson lane)]
+
 def run (settings : Settings) : IO UInt32 := do
   unless !settings.command.isEmpty && validStopRss settings.limitRssKiB do
     throw (IO.userError "guard needs a command and an RSS stop threshold within the user budget with shutdown headroom")
@@ -169,16 +182,19 @@ def run (settings : Settings) : IO UInt32 := do
     stdin := .inherit, stdout := .inherit, stderr := .inherit}
   let exit ← IO.mkRef none
   let mut known : Std.HashMap Nat String := {}
+  let mut roles : Std.HashMap (Nat × String) String := {}
   let mut peak := 0
   let mut samples := 0
   let mut reason : Option String := none
   let mut failure : Option String := none
   let mut activeIds := #[]
   let mut peakProcesses : Array Json := #[]
+  let mut presentAtExit : Array Json := #[]
+  let mut naturalDrainMs : Option Nat := none
   let mut lastDisk := 0
   let report := fun (state : String) (code : Option Nat) (peak samples : Nat)
       (reason failure : Option String) (activeIds : Array Nat) (elapsed : Nat)
-      (peakProcesses : Array Json) => Json.mkObj [
+      (peakProcesses presentAtExit : Array Json) (naturalDrainMs : Option Nat) => Json.mkObj [
     ("state",toJson state),("guardPid",toJson monitor),("childPid",toJson child.pid.toNat),
     ("guardSha256",toJson binarySha),("limitRssKiB",toJson settings.limitRssKiB),
     ("userCeilingRssKiB",toJson userCeilingRssKiB),("userCeilingBytes",toJson (5000000000 : Nat)),
@@ -186,6 +202,7 @@ def run (settings : Settings) : IO UInt32 := do
     ("samples",toJson samples),("reason",toJson reason),("error",toJson failure),
     ("guardTriggered",toJson reason.isSome),("exitCode",toJson code),
     ("ownedPids",toJson activeIds),("peakProcesses",toJson peakProcesses),
+    ("presentAtExit",toJson presentAtExit),("naturalDrainMs",toJson naturalDrainMs),
     ("elapsedMs",toJson elapsed),("settings",toJson settings)]
   try
     repeat
@@ -193,19 +210,16 @@ def run (settings : Settings) : IO UInt32 := do
       let excluded := ancestors rows monitor
       let active := owned rows excluded child.pid.toNat known settings.ownedPrefixes
       activeIds := active.map (·.process.pid)
-      for row in active do known := known.insert row.process.pid row.process.identity
+      for entry in active do
+        let row := entry.process
+        known := known.insert row.pid row.identity
+        if let some role := processRole row then roles := roles.insert (row.pid,row.identity) role
       let rss := active.foldl (fun total row => total + row.process.rssKiB)
         (rows[monitor]?.map (·.rssKiB) |>.getD 0)
       if peak < rss then
         peak := rss
         let peakRows := (active.map (·.process)) ++ (rows[monitor]?).toArray
-        peakProcesses := peakRows.map fun row =>
-          let role := row.command[1]?.filter (#["codex-worker","codex-daemon","codex-hook",
-            "search-provider","app-server","guard"].contains ·)
-          let lane := if role == some "codex-worker" then
-            row.command[2]?.filter (#["save","search","index"].contains ·) else none
-          Json.mkObj [("pid",toJson row.pid),("parent",toJson row.parent),("rssKiB",toJson row.rssKiB),
-            ("program",toJson (row.command[0]?.getD "")),("role",toJson role),("lane",toJson lane)]
+        peakProcesses := peakRows.map fun row => processSummary row (processRole row)
       samples := samples + 1
       let now ← IO.monoMsNow
       if rss ≥ settings.limitRssKiB then reason := some "aggregate-rss"
@@ -219,10 +233,38 @@ def run (settings : Settings) : IO UInt32 := do
         let finalRows ← processes
         let remaining := owned finalRows (ancestors finalRows monitor) child.pid.toNat known settings.ownedPrefixes
         activeIds := remaining.map (·.process.pid)
-        if !remaining.isEmpty then reason := some "leftover-processes"
+        if !remaining.isEmpty then
+          reason := some "leftover-processes"
+          presentAtExit := remaining.map fun entry =>
+            let row := entry.process
+            processSummary row ((processRole row).orElse fun _ => roles[(row.pid,row.identity)]?)
+          -- Keep the original exit verdict. An optional short observation
+          -- distinguishes voluntary retirement from forced cleanup.
+          let since ← IO.monoMsNow
+          let untilMs := since + min (settings.exitObservationMs.getD 0) 1000
+          while (← IO.monoMsNow) < untilMs do
+            let rows ← processes
+            let pending := owned rows (ancestors rows monitor) child.pid.toNat known settings.ownedPrefixes
+            if pending.isEmpty then
+              naturalDrainMs := some ((← IO.monoMsNow) - since)
+              break
+            for entry in pending do
+              let row := entry.process
+              known := known.insert row.pid row.identity
+            let rss := pending.foldl (fun total row => total + row.process.rssKiB)
+              (rows[monitor]?.map (·.rssKiB) |>.getD 0)
+            if peak < rss then
+              peak := rss
+              let peakRows := (pending.map (·.process)) ++ (rows[monitor]?).toArray
+              peakProcesses := peakRows.map fun row => processSummary row (processRole row)
+            if rss ≥ settings.limitRssKiB then
+              reason := some "aggregate-rss"
+              break
+            IO.sleep 5
         break
       if samples % 10 == 1 then
-        snapshot path (report "running" (none : Option Nat) peak samples reason failure activeIds (now-started) peakProcesses)
+        snapshot path (report "running" none peak samples reason failure activeIds (now-started)
+          peakProcesses presentAtExit naturalDrainMs)
       IO.sleep 100
   catch error =>
     reason := some "monitor-error"
@@ -275,7 +317,8 @@ def run (settings : Settings) : IO UInt32 := do
   if !activeIds.isEmpty then
     failure := some "owned processes survived resource cleanup"
     if reason.isNone then reason := some "leftover-processes"
-  snapshot path (report "finished" (some code.toNat) peak samples reason failure activeIds ((← IO.monoMsNow)-started) peakProcesses)
+  snapshot path (report "finished" (some code.toNat) peak samples reason failure activeIds ((← IO.monoMsNow)-started)
+    peakProcesses presentAtExit naturalDrainMs)
   return if reason.isSome then 2 else code
 
 def cliMain (args : List String) : IO UInt32 := do
