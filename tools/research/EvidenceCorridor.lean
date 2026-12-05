@@ -233,6 +233,7 @@ private structure ObservationTerms where
   occurrence : Occurrence
   input : Std.HashSet String
   result : Std.HashSet String
+  outcome : String := ""
 
 private def observationTerms (source : DB.PageMap.Snapshot) : IO (Array ObservationTerms) := do
   let reader ← Persistence.Store.NodeReader.new source
@@ -247,8 +248,9 @@ private def observationTerms (source : DB.PageMap.Snapshot) : IO (Array Observat
     let actual := words decoded.text
     let effect := Std.HashSet.ofList (novel input actual)
     let condition := Std.HashSet.ofList input
+    let outcome := Index.contentKey (ObservationContext.originalSubject doc.work raw)
     for occurrence in doc.occurrences do
-      observations := observations.push ⟨occurrence, condition, effect⟩
+      observations := observations.push ⟨occurrence, condition, effect, outcome⟩
   return observations
 
 /-- Keep every maximal set of witnessed question cues. Two disjoint
@@ -270,16 +272,20 @@ private def anchors (query : List String) (observed : Array ObservationTerms)
 /-- Compare condition cues within each result's past. A stronger cue match
 in a disconnected investigation cannot suppress a valid condition here.
 Every projected read still carries both directed path proofs. -/
+private def scopedReadsTo (prepared : Prepared) (database : String) (query : List String)
+    (observed : Array ObservationTerms) (terminal : Occurrence) (limit : Nat) : Except String (Array Read) := do
+  let incoming ← visit prepared .reverse [terminal] limit
+  let conditions := anchors query observed (·.input) (fun key =>
+    prepared.forward.contains key && incoming.reached.contains key)
+  let connected ← joinWith prepared conditions [terminal] incoming limit
+  return (projectReads prepared database connected).map (·.original)
+
 private def resultScopedReads (prepared : Prepared) (database : String) (query : List String)
     (observed : Array ObservationTerms) (results : List Occurrence) (limit : Nat) : Except String (Array Read) := do
   let mut originals : Std.HashSet Read := {}
   for terminal in results do
-    let incoming ← visit prepared .reverse [terminal] limit
-    let conditions := anchors query observed (·.input) (fun key =>
-      prepared.forward.contains key && incoming.reached.contains key)
-    let connected ← joinWith prepared conditions [terminal] incoming limit
-    for read in projectReads prepared database connected do
-      originals := originals.insert read.original
+    for read in ← scopedReadsTo prepared database query observed terminal limit do
+      originals := originals.insert read
   return originals.toArray
 
 private def check (ok : Bool) (reason : String) : IO Unit :=
@@ -332,15 +338,15 @@ private def fixture : IO Unit := do
   check ((words "driver selects ToolChain").contains "Ptool" &&
     (words "ToolChain output_only").contains "Ponly") "identifier cues differ across representations"
   let observed : Array ObservationTerms := #[
-    ⟨result, {}, Std.HashSet.ofList (novel (words "echo frontend") (words "frontend JobCreated"))⟩,
-    ⟨unrelated, {}, Std.HashSet.ofList (novel (words "echo job created") (words "job created"))⟩,
-    ⟨accepted, {}, Std.HashSet.ofList (words "job")⟩]
+    ⟨result, {}, Std.HashSet.ofList (novel (words "echo frontend") (words "frontend JobCreated")), "result"⟩,
+    ⟨unrelated, {}, Std.HashSet.ofList (novel (words "echo job created") (words "job created")), "echo"⟩,
+    ⟨accepted, {}, Std.HashSet.ofList (words "job"), "partial"⟩]
   check (anchors (words "job created") observed (·.result) (fun _ => true) == [result])
     "echoed terms or strictly dominated interpretations became result anchors"
   let query := words "renew stale session"
   let conditionsFixture : Array ObservationTerms := #[
-    ⟨condition, Std.HashSet.ofList (words "renew"), {}⟩,
-    ⟨unrelated, Std.HashSet.ofList query, {}⟩]
+    ⟨condition, Std.HashSet.ofList (words "renew"), {}, "condition"⟩,
+    ⟨unrelated, Std.HashSet.ofList query, {}, "unrelated"⟩]
   let globallyRanked := anchors query conditionsFixture (·.input) prepared.forward.contains
   let global ← IO.ofExcept (reads prepared "project" globallyRanked [result] 64)
   let connectedReads ← IO.ofExcept (resultScopedReads prepared "project" query conditionsFixture [result] 64)
@@ -395,6 +401,212 @@ private def exportScoped (database questions wording output : System.FilePath) :
       ("resultAnchors", toJson results.length), ("reads", toJson reads.size), ("compactRanges", toJson footprint.size)]
   check ((← DB.PageMap.pin database).head == source.head) "source moved while exporting the footprint"
   IO.println (toJson results).compress
+
+private abbrev ResultWitnesses := Std.HashMap Range (Std.HashSet String)
+
+private def addOutcome (witnesses : ResultWitnesses) (range : Range) (outcome : String) : ResultWitnesses :=
+  witnesses.insert range ((witnesses[range]?.getD {}).insert outcome)
+
+private theorem addOutcome_is_idempotent (witnesses : ResultWitnesses) (range : Range) (outcome : String) :
+    ((addOutcome (addOutcome witnesses range outcome) range outcome)[range]?.getD {}).size =
+      ((addOutcome witnesses range outcome)[range]?.getD {}).size := by
+  simp [addOutcome, Std.HashSet.size_insert]
+
+/-- A scope common to more distinct results has lower specificity when its
+support for the query stays the same. Multiplication compares the ratios
+exactly, independent of the platform's floating-point operations. -/
+theorem additional_outcome_lowers_specificity (support outcomes : Nat) (positive : 0 < support) :
+    support * outcomes < support * (outcomes + 1) := by
+  rw [Nat.mul_succ]
+  omega
+
+private structure SpecificRange where
+  source : Range
+  matching : Nat
+  possible : Nat
+
+private def witnessesFor (prepared : Prepared) (database : String) (observed : Array ObservationTerms)
+    (limit : Nat) : Except String ResultWitnesses := do
+  let mut result : ResultWitnesses := {}
+  for observation in observed do
+    unless prepared.reverse.contains observation.occurrence do continue
+    let prior ← visit prepared .reverse [observation.occurrence] limit
+    for (key, _) in prior.reached.toArray do
+      for read in prepared.originals[key]?.getD #[] do
+        if read.binding.database == database then
+          result := addOutcome result read.source observation.outcome
+  return result
+
+private def querySpecificity (prepared : Prepared) (database : String) (observed : Array ObservationTerms)
+    (available : ResultWitnesses) (query : List String) (limit : Nat) : Except String (Array SpecificRange) := do
+  let accepted := Std.HashSet.ofList (anchors query observed (·.result) prepared.reverse.contains)
+  let mut matching : ResultWitnesses := {}
+  for observation in observed do
+    unless accepted.contains observation.occurrence do continue
+    for read in ← scopedReadsTo prepared database query observed observation.occurrence limit do
+      matching := addOutcome matching read.source observation.outcome
+  matching.toArray.mapM fun (source, outcomes) => do
+    let some available := available[source]? | throw "query range has no witnessed result"
+    unless outcomes.toArray.all available.contains do throw "query result differs from the captured result domain"
+    return ⟨source, outcomes.size, available.size⟩
+
+private def supportAt (before after : SpecificRange) : Ordering := compare before.matching after.matching
+
+private def specificityAt (before after : SpecificRange) : Ordering :=
+  compare (before.matching * after.possible) (after.matching * before.possible)
+
+private def dependencyOrder (prepared : Prepared) : Except String (Array Occurrence) := do
+  let mut counts : Std.HashMap Occurrence Nat := prepared.reverse.map (fun _ links => links.size)
+  for (key, _) in prepared.forward.toArray do
+    unless counts.contains key do counts := counts.insert key 0
+  let mut ready := counts.toArray.filterMap (fun (key, count) => if count == 0 then some key else none)
+  let mut cursor := 0
+  while cursor < ready.size do
+    let some key := ready[cursor]? | throw "invalid topological cursor"
+    cursor := cursor + 1
+    for edge in prepared.forward[key]?.getD #[] do
+      let next := edge.observed.consumer
+      let some (count + 1) := counts[next]? | throw "unexpected dependency endpoint"
+      counts := counts.insert next count
+      if count == 0 then ready := ready.push next
+  unless ready.size == counts.size do throw "cyclic provenance in the frozen graph"
+  return ready
+
+/-- A predecessor contributes only if a qualifying condition can reach it.
+The common prerequisites at a join are the intersection of those alternatives.
+The implicit entry to any condition makes all earlier visits optional there. -/
+private def allPathOccurrences (prepared : Prepared) (order : Array Occurrence)
+    (conditions : List Occurrence) (terminal : Occurrence) (relevant : Occurrence → Bool) :
+    Std.HashSet Occurrence := Id.run do
+  let roots := Std.HashSet.ofList conditions
+  let mut common : Std.HashMap Occurrence (Std.HashSet Occurrence) := {}
+  for key in order do
+    unless relevant key do continue
+    if roots.contains key then
+      common := common.insert key (Std.HashSet.ofList [key])
+    else
+      let preceding := (prepared.reverse[key]?.getD #[]).filterMap
+        (fun link => common[link.observed.producer]?)
+      if let some first := preceding[0]? then
+        let necessary := (preceding.extract 1 preceding.size).foldl
+          (fun shared parent => shared.filter parent.contains) first
+        common := common.insert key (necessary.insert key)
+  return (common[terminal]?.getD {}).erase terminal
+
+private def prerequisiteRanges (prepared : Prepared) (order : Array Occurrence) (database : String)
+    (observed : Array ObservationTerms) (query : List String) (limit : Nat) : Except String (Array Range) := do
+  let results := anchors query observed (·.result) prepared.reverse.contains
+  let mut ranges : Std.HashSet Range := {}
+  for terminal in results do
+    let incoming ← visit prepared .reverse [terminal] limit
+    let conditions := anchors query observed (·.input) (fun key =>
+      prepared.forward.contains key && incoming.reached.contains key)
+    let required := allPathOccurrences prepared order conditions terminal incoming.reached.contains
+    for key in required.toArray do
+      let whenRemoved ← visit prepared .reverse [terminal] limit (· != key)
+      unless !conditions.any whenRemoved.reached.contains do
+        throw "reported prerequisite has an independent alternate route"
+      for read in prepared.originals[key]?.getD #[] do
+        if read.binding.database == database then ranges := ranges.insert read.source
+  return ranges.toArray
+
+/-- The first whole tie group whose union covers any original alternative.
+The ordering is frozen before the grading coordinates are applied. -/
+private def firstComplete (ranges : Array SpecificRange) (order : SpecificRange → SpecificRange → Ordering)
+    (alternatives : Array Range) : Option Nat := Id.run do
+  let fits := fun count => alternatives.any fun source =>
+    covered source ((ranges.extract 0 count).map (·.source))
+  unless fits ranges.size do return none
+  let mut left := 1
+  let mut right := ranges.size
+  while left < right do
+    let middle := (left + right) / 2
+    if fits middle then right := middle else left := middle + 1
+  let some last := ranges[left-1]? | return none
+  while left < ranges.size && (ranges[left]?.any (fun range => order last range == .eq)) do
+    left := left + 1
+  return some left
+
+private def specificityFixture : IO Unit := do
+  let file : File := ⟨"observed", String.ofList (List.replicate 64 'a'), 1024⟩
+  let root := occurrence "input"
+  let first := occurrence "first alternative"
+  let second := occurrence "second alternative"
+  let converge := occurrence "common observation"
+  let terminal := occurrence "result"
+  let facts := #[transfer root first (.file file) 1, transfer root second (.file file) 2,
+    transfer first converge (.file file) 3, transfer second converge (.file file) 4,
+    transfer converge terminal (.file file) 5]
+  let prepared := facts.foldl Prepared.add {}
+  let order ← IO.ofExcept (dependencyOrder prepared)
+  let expected := Std.HashSet.ofList [root, converge]
+  let found := allPathOccurrences prepared order [root] terminal (fun _ => true)
+  check (found.size == expected.size && found.toArray.all expected.contains)
+    "alternative paths did not share the same prerequisites"
+  for key in order do
+    unless key == terminal do
+      let ignored ← IO.ofExcept (visit prepared .reverse [terminal] 64 (· != key))
+      check (found.contains key == !ignored.reached.contains root) "prerequisites diverged from deleting a vertex"
+  let cyclic := prepared.add (transfer converge root (.file file) 6)
+  check (!(dependencyOrder cyclic).isOk) "cyclic input supplied a topological order"
+  let lineRange := fun n => (⟨.file file, n, n⟩ : Range)
+  let ranks : Array SpecificRange := #[⟨lineRange 1, 1, 2⟩, ⟨lineRange 2, 2, 4⟩, ⟨lineRange 3, 1, 4⟩]
+  check (firstComplete ranks specificityAt #[lineRange 1] == some 2 &&
+    firstComplete ranks specificityAt #[lineRange 3] == some 3 &&
+    firstComplete ranks specificityAt #[lineRange 4] == none)
+    "changing arbitrary order inside one tie changed its first complete tier"
+  IO.println (Json.mkObj [("diamondMatchesVertexDeletion", toJson true),
+    ("cycleRejected", toJson true), ("rationalsKeepWholeTies", toJson true)]).compress
+
+private def reportSpecificity (database questions wording manifest historical : System.FilePath) : IO Unit := do
+  let source ← DB.PageMap.pin database
+  let some shared ← Index.openShared? source | throw (IO.userError "prepared shared index is unavailable")
+  let facts ← Index.allFacts shared.index
+  let prepared := facts.foldl Prepared.add {}
+  let edgeCount := prepared.forward.toArray.foldl (fun count (_, links) => count + links.size) 0
+  let observed ← observationTerms source
+  let available ← IO.ofExcept (witnessesFor prepared source.head.identity observed edgeCount)
+  let order ← IO.ofExcept (dependencyOrder prepared)
+  let questions ← frozenQuestions source questions wording
+  let ranked ← questions.mapM fun (topic, label, prompt) => do
+    let found ← IO.ofExcept (querySpecificity prepared source.head.identity observed available (words prompt) (2 * edgeCount))
+    let bySupport := found.qsort (fun a b => supportAt a b == .gt)
+    let bySpecificity := found.qsort (fun a b => specificityAt a b == .gt)
+    let prerequisites ← IO.ofExcept (prerequisiteRanges prepared order source.head.identity observed (words prompt) edgeCount)
+    return (topic, label, Sha256.hex prompt.toUTF8, bySupport, bySpecificity, prerequisites)
+  -- Only the auditor reads the delivery labels.
+  let frozen ← IO.ofExcept (Json.parse (← IO.FS.readFile manifest))
+  let stored : Json ← field frozen "storedOriginals"
+  check (stored.getObjValD "head" == toJson source.head) "original labels do not match the publication"
+  let topics : Array Json ← field stored "topics"
+  let previous ← IO.ofExcept (Json.parse (← IO.FS.readFile historical))
+  let baseline : Array Json ← field previous "probes"
+  let manifestSha ← Sha256.hex <$> IO.FS.readBinFile manifest
+  check (previous.getObjValD "frozenManifestSha256" == toJson manifestSha) "previous run used different labels"
+  let rows ← ranked.mapM fun (topic, label, prompt, bySupport, bySpecificity, prerequisites) => do
+    let #[prior] := baseline.filter (fun row => row.getObjValD "promptSha256" == toJson prompt &&
+        row.getObjValD "topic" == toJson topic) | throw (IO.userError "missing paired hook")
+    let #[frozenTopic] := topics.filter (fun row => row.getObjValD "topic" == toJson topic) |
+      throw (IO.userError "missing frozen topic")
+    let coverage : Json ← field prior "coverage"
+    let missing : Array (List String) ← field coverage "missing"
+    let items : Json ← field frozenTopic "items"
+    let units : Array Json ← field items "units"
+    let results ← units.mapM fun unit => do
+      let names : List String ← field unit "names"
+      let alternatives : Array Range ← field unit "alternatives"
+      check (!alternatives.isEmpty && alternatives.all Range.valid) "invalid frozen alternatives"
+      let support := firstComplete bySupport supportAt alternatives
+      let specificity := firstComplete bySpecificity specificityAt alternatives
+      check (support.isSome == specificity.isSome) "rank ordering changed the evidence domain"
+      return Json.mkObj [("names", toJson names), ("missingFromHook", toJson (missing.contains names)),
+        ("supportPrefix", toJson support), ("specificityPrefix", toJson specificity),
+        ("onAllPaths", toJson (alternatives.any fun range => covered range prerequisites))]
+    return Json.mkObj [("topic", toJson topic), ("wording", toJson label), ("promptSha256", toJson prompt),
+      ("ranges", toJson bySupport.size), ("prerequisiteRanges", toJson prerequisites.size), ("units", toJson results)]
+  check ((← DB.PageMap.pin database).head == source.head) "source changed during specificity audit"
+  IO.println (Json.mkObj [("source", toJson source.head), ("index", toJson shared.index.head),
+    ("sourceRangesWithResults", toJson available.size), ("facts", toJson facts.size), ("pairs", toJson rows)]).compress
 
 private def rangesAt (prepared : Prepared) (database : String) (occurrences : Array Occurrence) : Array Range :=
   (occurrences.flatMap fun key => (prepared.originals[key]?.getD #[]).filterMap fun read =>
@@ -590,6 +802,7 @@ open Eggshell.Research.EvidenceCorridor in
 def main (args : List String) : IO Unit :=
   match args with
   | [] => fixture
+  | ["check-specificity"] => specificityFixture
   | ["prepare-graph", database] => do
     let source ← DB.PageMap.pin (.mk database)
     let result ← Build.refresh source .database
@@ -598,6 +811,8 @@ def main (args : List String) : IO Unit :=
     measureResultAnchors (.mk database) (.mk questions) (.mk wording) (.mk manifest) (.mk historical)
   | ["export-result-scopes", database, questions, wording, output] =>
     exportScoped (.mk database) (.mk questions) (.mk wording) (.mk output)
+  | ["result-specificity", database, questions, wording, manifest, historical] =>
+    reportSpecificity (.mk database) (.mk questions) (.mk wording) (.mk manifest) (.mk historical)
   | [database, manifest] => measure (.mk database) (.mk manifest) none
   | [database, manifest, probes] => measure (.mk database) (.mk manifest) (some (.mk probes))
   | _ => throw (IO.userError "expected a fixture, prepare-graph DATABASE, or a frozen audit input")

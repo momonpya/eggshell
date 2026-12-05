@@ -1,0 +1,447 @@
+{
+  "facts": 19233,
+  "index": {
+    "authority": "advisory:ccf95d122efbf654cb1c5cc90e8e5951c5ecd05115c4c492f3908c3217e4172f:recommendations",
+    "bytes": 30733917,
+    "identity": "aea98f51cb4fa94c24cd1cb08bc305ff0fa235b383cd18d49b4e7422e86b9be8",
+    "revision": 1,
+    "root": {
+      "bytes": 1306,
+      "checksum": "0af2f09a659265777b2335c802082d3b98d0f8f0e80b8ae83f53e2270214f06b",
+      "first": "fact:000599898db384a1852e8bb78633aa48e49a5ba6ea20799edbab2c24c59df02c",
+      "height": 3,
+      "last": "provenance-replay-source",
+      "offset": 30732611,
+      "rows": 118410
+    }
+  },
+  "pairs": [
+    {
+      "prerequisiteRanges": 1975,
+      "promptSha256": "16ca09fc26a183ab45433d48f82fba8629f05c716cfd7d2eb0e245f501cabe9b",
+      "ranges": 4488,
+      "topic": 1,
+      "units": [
+        {
+          "missingFromHook": false,
+          "names": [
+            "toolchain-cache-key"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": 3091,
+          "supportPrefix": 1617
+        },
+        {
+          "missingFromHook": false,
+          "names": [
+            "tracked-input-language"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": null,
+          "supportPrefix": null
+        },
+        {
+          "missingFromHook": false,
+          "names": [
+            "complete-hlsl-branch-scope"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": 615,
+          "supportPrefix": 1617
+        },
+        {
+          "missingFromHook": false,
+          "names": [
+            "input-language-predicate"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": null,
+          "supportPrefix": null
+        },
+        {
+          "missingFromHook": false,
+          "names": [
+            "trailing-language-warning"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": null,
+          "supportPrefix": null
+        }
+      ],
+      "wording": "original"
+    },
+    {
+      "prerequisiteRanges": 1210,
+      "promptSha256": "447d7702230599234cca500c932e90255c5ef1f0707155dd977e4de5238029e6",
+      "ranges": 3885,
+      "topic": 1,
+      "units": [
+        {
+          "missingFromHook": false,
+          "names": [
+            "toolchain-cache-key"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": 2752,
+          "supportPrefix": 1617
+        },
+        {
+          "missingFromHook": false,
+          "names": [
+            "tracked-input-language"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": 1216,
+          "supportPrefix": 3885
+        },
+        {
+          "missingFromHook": true,
+          "names": [
+            "complete-hlsl-branch-scope"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": 628,
+          "supportPrefix": 1617
+        },
+        {
+          "missingFromHook": false,
+          "names": [
+            "input-language-predicate"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": null,
+          "supportPrefix": null
+        },
+        {
+          "missingFromHook": false,
+          "names": [
+            "trailing-language-warning"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": 1216,
+          "supportPrefix": 3885
+        }
+      ],
+      "wording": "paraphrase"
+    },
+    {
+      "prerequisiteRanges": 2080,
+      "promptSha256": "38a1591cc157b89e975f7d2f171c0f2163d3c50154d3adcec928473c58e9b61b",
+      "ranges": 4969,
+      "topic": 2,
+      "units": [
+        {
+          "missingFromHook": false,
+          "names": [
+            "toolchain-cache-key"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": 4009,
+          "supportPrefix": 1986
+        },
+        {
+          "missingFromHook": false,
+          "names": [
+            "tracked-input-language"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": 4969,
+          "supportPrefix": 4969
+        },
+        {
+          "missingFromHook": false,
+          "names": [
+            "complete-hlsl-branch-scope"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": 961,
+          "supportPrefix": 1986
+        },
+        {
+          "missingFromHook": false,
+          "names": [
+            "mode-before-parse-and-config"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": 4009,
+          "supportPrefix": 1986
+        },
+        {
+          "missingFromHook": false,
+          "names": [
+            "clang-cl-pass-through-reparse"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": 4009,
+          "supportPrefix": 1986
+        },
+        {
+          "missingFromHook": false,
+          "names": [
+            "dumpmachine-reports-toolchain-triple"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": 1602,
+          "supportPrefix": 1986
+        },
+        {
+          "missingFromHook": false,
+          "names": [
+            "default-toolchain-selection"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": 4009,
+          "supportPrefix": 1986
+        }
+      ],
+      "wording": "original"
+    },
+    {
+      "prerequisiteRanges": 2137,
+      "promptSha256": "59f5b86972a231e2126cdc06c1eb80d9a994d102bcfadb6b2218555b702aa42d",
+      "ranges": 4622,
+      "topic": 2,
+      "units": [
+        {
+          "missingFromHook": true,
+          "names": [
+            "toolchain-cache-key"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": 4622,
+          "supportPrefix": 3061
+        },
+        {
+          "missingFromHook": false,
+          "names": [
+            "tracked-input-language"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": 1320,
+          "supportPrefix": 3061
+        },
+        {
+          "missingFromHook": true,
+          "names": [
+            "complete-hlsl-branch-scope"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": 91,
+          "supportPrefix": 3061
+        },
+        {
+          "missingFromHook": false,
+          "names": [
+            "mode-before-parse-and-config"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": 4622,
+          "supportPrefix": 3061
+        },
+        {
+          "missingFromHook": false,
+          "names": [
+            "clang-cl-pass-through-reparse"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": 4622,
+          "supportPrefix": 3061
+        },
+        {
+          "missingFromHook": false,
+          "names": [
+            "dumpmachine-reports-toolchain-triple"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": 3084,
+          "supportPrefix": 3061
+        },
+        {
+          "missingFromHook": false,
+          "names": [
+            "default-toolchain-selection"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": 91,
+          "supportPrefix": 3061
+        }
+      ],
+      "wording": "paraphrase"
+    },
+    {
+      "prerequisiteRanges": 1457,
+      "promptSha256": "231e27df6de52d10fe33aa0a44b051177a9baa5c99afe3cce77e7d3a2a666147",
+      "ranges": 5195,
+      "topic": 3,
+      "units": [
+        {
+          "missingFromHook": false,
+          "names": [
+            "toolchain-cache-key"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": 2994,
+          "supportPrefix": 1617
+        },
+        {
+          "missingFromHook": false,
+          "names": [
+            "complete-hlsl-branch-scope"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": 931,
+          "supportPrefix": 1617
+        },
+        {
+          "missingFromHook": false,
+          "names": [
+            "default-toolchain-selection"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": 2994,
+          "supportPrefix": 1617
+        },
+        {
+          "missingFromHook": false,
+          "names": [
+            "syntax-only-compile-cutoff"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": 3370,
+          "supportPrefix": 2362
+        },
+        {
+          "missingFromHook": false,
+          "names": [
+            "trailing-language-warning"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": 4849,
+          "supportPrefix": 5195
+        },
+        {
+          "missingFromHook": false,
+          "names": [
+            "syntax-only-no-output-action"
+          ],
+          "onAllPaths": true,
+          "specificityPrefix": 4622,
+          "supportPrefix": 5195
+        },
+        {
+          "missingFromHook": false,
+          "names": [
+            "frontend-job-construction"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": null,
+          "supportPrefix": null
+        }
+      ],
+      "wording": "original"
+    },
+    {
+      "prerequisiteRanges": 1259,
+      "promptSha256": "750a86f0b66897ff46a2c2a509517a7e2a59524a29cd15eb5cfd910a2b78f095",
+      "ranges": 4323,
+      "topic": 3,
+      "units": [
+        {
+          "missingFromHook": true,
+          "names": [
+            "toolchain-cache-key"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": 3192,
+          "supportPrefix": 1536
+        },
+        {
+          "missingFromHook": true,
+          "names": [
+            "complete-hlsl-branch-scope"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": 1293,
+          "supportPrefix": 1536
+        },
+        {
+          "missingFromHook": false,
+          "names": [
+            "default-toolchain-selection"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": 3192,
+          "supportPrefix": 1536
+        },
+        {
+          "missingFromHook": true,
+          "names": [
+            "syntax-only-compile-cutoff"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": 4159,
+          "supportPrefix": 2283
+        },
+        {
+          "missingFromHook": false,
+          "names": [
+            "trailing-language-warning"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": null,
+          "supportPrefix": null
+        },
+        {
+          "missingFromHook": false,
+          "names": [
+            "syntax-only-no-output-action"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": null,
+          "supportPrefix": null
+        },
+        {
+          "missingFromHook": true,
+          "names": [
+            "frontend-job-construction"
+          ],
+          "onAllPaths": false,
+          "specificityPrefix": 1285,
+          "supportPrefix": 4323
+        }
+      ],
+      "wording": "paraphrase"
+    }
+  ],
+  "source": {
+    "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,100,101,97,50,101,100,98,99,55,99,57,55,99,54,56,98,99,102,101,49,102,54,56,48,98,98,98,97,98,52,49,97,48,57,49,100,52,56,49,56,57,54,48,49,52,52,48,57,49,48,102,97,50,57,98,48,53,100,97,101,98,97,48,57]]",
+    "bytes": 209107608,
+    "identity": "ccf95d122efbf654cb1c5cc90e8e5951c5ecd05115c4c492f3908c3217e4172f",
+    "revision": 144,
+    "root": {
+      "bytes": 772,
+      "checksum": "f4f60006d527dff89195348e93b3cef55d471c34b190306d241bf3fdc018c2b2",
+      "first": "all:0",
+      "height": 4,
+      "last": "workSurfaces:995:0",
+      "offset": 209106836,
+      "rows": 204825
+    }
+  },
+  "sourceRangesWithResults": 13585,
+  "analyzerSha256": "5687f1fbf5c8e67cd28260ff4d6bd027b58cd75b65309cb4f8c104f14c6f1a95",
+  "frozenManifestSha256": "e4eb2533a719439e8e39b163f1c0e3a99a62fb424e2be20161600959689271e6",
+  "wordingSha256": "d25801eecccc59cca00eb5e695183282998b7d48c0e25b2f95482601b635ccda",
+  "priorFirstHooks": "d9ae344038b5a52358605d850ef6e3f38c9f1306",
+  "fixture": {
+    "cycleRejected": true,
+    "diamondMatchesVertexDeletion": true,
+    "rationalsKeepWholeTies": true
+  },
+  "offlineWallSeconds": 3.62,
+  "offlinePeakRssBytes": 127041536,
+  "prepareGraphWallSeconds": 13.23,
+  "answerModelCalls": 0,
+  "newHookCalls": 0,
+  "adopted": false
+}
