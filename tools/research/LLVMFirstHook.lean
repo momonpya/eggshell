@@ -1180,6 +1180,7 @@ private def ProjectCase.hook (c : ProjectCase) (event : String) (fields : List (
 private def runProjectCases (root exe installation : FilePath) (people : Array FilePath)
     (projects : Array (DB.PageMap.Snapshot × TrafficWriter)) : IO Unit := do
   let registered ← IO.mkRef (#[] : Array ProjectCase)
+  let started ← IO.mkRef (#[] : Array ProjectCase)
   try
     for (privateDir,user) in people.zipIdx do
       for ((source,seed),project) in projects.zipIdx do
@@ -1195,7 +1196,12 @@ private def runProjectCases (root exe installation : FilePath) (people : Array F
           let (ready,_) ← c.hook "SessionStart"
           require (ready.compress.contains "memory read/write") s!"{session} has the wrong memory mode"
     let cases ← registered.get
+    let liveManagers ← cases.filterM fun c =>
+      (c.privateDir / "sessions" / c.session / "daemon.json").pathExists
+    IO.FS.writeFile (root / "registered.json") (Json.mkObj [
+      ("chats",toJson cases.size),("managerEndpoints",toJson liveManagers.size)]).compress
     let active := cases.extract 0 6
+    started.set active
     let tasks ← active.mapM fun c => IO.asTask (do
       let some (source,seed) := projects[c.project]? | throw (IO.userError "unknown case project")
       let (reply,elapsed) ← c.hook "UserPromptSubmit" [("prompt",toJson seed.query)]
@@ -1241,6 +1247,7 @@ private def runProjectCases (root exe installation : FilePath) (people : Array F
       for (record,i) in first.zipIdx do
         if i/2 != index && docs.any record.1.matches then misplaced := misplaced+1
     let result := Json.mkObj [("registered",toJson cases.size),("users",toJson people.size),
+      ("managerEndpointsBeforeUse",toJson liveManagers.size),
       ("projectIds",toJson (published.map (·.head.identity))),("writesVerified",toJson first.size),
       ("misplacedWrites",toJson misplaced),("first",toJson (first.map fun (_,rows,foreign,elapsed,semantic) =>
         Json.mkObj [("rows",toJson rows),("foreign",toJson foreign),("elapsedMs",toJson elapsed),("semantic",semantic)])),
@@ -1249,7 +1256,7 @@ private def runProjectCases (root exe installation : FilePath) (people : Array F
     IO.println result.compress
   finally
     let cases ← registered.get
-    for c in cases do discard <| c.hook "SessionEnd"
+    for c in ← started.get do discard <| c.hook "SessionEnd"
     for c in cases do retireStreamChat c.privateDir c.session
     for c in cases.filter (fun c => c.project == 0 && c.session.endsWith "-0") do
       if let some publisher ← Plugin.Publication.endpointAt? (c.privateDir / "publisher") then

@@ -1,0 +1,100 @@
+diff --git a/Eggshell/ContractAudit.lean b/Eggshell/ContractAudit.lean
+index 3d7fec12..101444d3 100644
+--- a/Eggshell/ContractAudit.lean
++++ b/Eggshell/ContractAudit.lean
+@@ -242 +242,2 @@ run_meta do
+-        #[``Eggshell.Plugin.captureTerminal, ``Eggshell.Plugin.Daemon.exchangeBefore],
++        #[``Eggshell.Plugin.captureTerminal, ``Eggshell.Plugin.Daemon.exchangeBefore,
++          ``Eggshell.Plugin.Daemon.isFreshStartup, ``Eggshell.Plugin.initializeSessionProfile],
+@@ -243,0 +245,4 @@ run_meta do
++      (``Eggshell.Plugin.initializeSessionProfile,
++        #[``Eggshell.Plugin.withHookSession, ``Eggshell.Config.resolve],
++        #[``Eggshell.Plugin.deliverForWork, ``Eggshell.Plugin.deferPending,
++          ``Eggshell.Plugin.Worker.cancel]),
+@@ -1561,0 +1567 @@ run_meta do
++    ``Eggshell.Plugin.Daemon.fresh_startup_only,
+diff --git a/Eggshell/Daemon.lean b/Eggshell/Daemon.lean
+index cd8e401c..378b3133 100644
+--- a/Eggshell/Daemon.lean
++++ b/Eggshell/Daemon.lean
+@@ -297,0 +298,10 @@ theorem invalid_hook_reply_is_incomplete (reply : Option Json) (text : String)
++/-- A plain startup initializes the profile and cannot publish a delivery
++offer. Existing chat directories may need the manager to recover a save. -/
++def isFreshStartup (event : String) (source : Option String) : Bool :=
++  decide (event = "SessionStart" ∧ (source = none ∨ source = some "startup"))
++
++theorem fresh_startup_only (event : String) (source : Option String)
++    (routed : isFreshStartup event source = true) :
++    event = "SessionStart" ∧ (source = none ∨ source = some "startup") :=
++  of_decide_eq_true routed
++
+@@ -310,0 +321,7 @@ def hookRequest (input : Json) (deadline : Nat) (receipt : String) : IO Json :=
++    if isFreshStartup event (optionalString input "source") then
++      let files ← sessionFiles session
++      unless ← files.directory.pathExists do
++        let output ← initializeSessionProfile input session
++        Receipt.observe (some receipt) "transport" (Json.mkObj [
++          ("captureMs", toJson captureMs), ("localStartup", toJson true)])
++        return Json.mkObj [("output", toJson output), ("ack", Json.null)]
+diff --git a/Eggshell/PluginHooks.lean b/Eggshell/PluginHooks.lean
+index cb7934f2..60d031ba 100644
+--- a/Eggshell/PluginHooks.lean
++++ b/Eggshell/PluginHooks.lean
+@@ -657,0 +658,23 @@ def deliverForWork (input : Json) (pending : PendingTurn) (work : String)
++/-- Profile setup only, sharing the session state lock in both callers. -/
++def initializeSessionProfile (input : Json) (session : String) : IO String := do
++  let cwd := System.FilePath.mk ((optionalString input "cwd").getD ".")
++  let config ← configFromHook input cwd
++  let state ← withHookSession input session fun files => do
++    let state ← readState? files
++    if state.isNone then
++      if let some config := config then
++        let state := defaultState config
++        writeJson files.state state
++        return some state
++    pure state
++  let some config := config |
++    return systemMessage "Eggshell memory is not configured for this project. Ask Codex: Set up Eggshell for this project."
++  let some state := state | return emptyHook
++  if !state.enabled then
++    return systemMessage "Eggshell memory is off for this chat. Use !egg on only if you want to enable it."
++  let selection ← IO.ofExcept (Config.resolve config state.profile)
++  let mode := if selection.read.isEmpty && selection.write.isNone then "off"
++    else if selection.write.isNone then "read-only" else "read/write"
++  return systemMessage (s!"Eggshell session hook connected: memory {mode}, profile {state.profile}. " ++
++    "Use !egg doctor to check setup; !egg graph shows context actually delivered.")
++
+@@ -684,20 +707 @@ def sessionStart (input : Json) : IO String := do
+-  let cwd := System.FilePath.mk ((optionalString input "cwd").getD ".")
+-  let config ← configFromHook input cwd
+-  let state ← withHookSession input session fun files => do
+-    let state ← readState? files
+-    if state.isNone then
+-      if let some config := config then
+-        let state := defaultState config
+-        writeJson files.state state
+-        return some state
+-    pure state
+-  let some config := config |
+-    return systemMessage "Eggshell memory is not configured for this project. Ask Codex: Set up Eggshell for this project."
+-  let some state := state | return emptyHook
+-  if !state.enabled then
+-    return systemMessage "Eggshell memory is off for this chat. Use !egg on only if you want to enable it."
+-  let selection ← IO.ofExcept (Config.resolve config state.profile)
+-  let mode := if selection.read.isEmpty && selection.write.isNone then "off"
+-    else if selection.write.isNone then "read-only" else "read/write"
+-  return systemMessage (s!"Eggshell session hook connected: memory {mode}, profile {state.profile}. " ++
+-    "Use !egg doctor to check setup; !egg graph shows context actually delivered.")
++  initializeSessionProfile input session
+diff --git a/tests/LifecycleTests.lean b/tests/LifecycleTests.lean
+index 997c7137..d0c4cc99 100644
+--- a/tests/LifecycleTests.lean
++++ b/tests/LifecycleTests.lean
+@@ -456 +456,6 @@ def deadlineTest (f : Fixture) : IO Unit := do
+-  let _ ← f.hook "SessionStart" "deadline"
++  let _ ← f.hook "SessionStart" "deadline" [("source", .str "startup")]
++  require ((← (f.files "deadline" / "state.json").pathExists) &&
++    !(← (f.files "deadline" / "daemon.json").pathExists))
++    "plain startup did not initialize the chat without a manager"
++  -- The deadline assertion sends its request directly to an existing manager.
++  let _ ← f.hook "SessionStart" "deadline" [("source", .str "resume")]
