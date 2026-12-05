@@ -348,6 +348,7 @@ private structure TrafficWriter where
   workspace : FilePath
   cell : FilePath
   session : String
+  turn : String
   file : File
   tool : Plugin.ToolEvent
   fields : List (String × Json)
@@ -356,7 +357,8 @@ private structure TrafficWriter where
   originalLine : String
 
 private def captureTraffic (process : IO.Process.SpawnArgs) (workspace cell : FilePath)
-    (session useId path : String) (optionParts : List String) (originalLine : String) : IO TrafficWriter := do
+    (session useId path : String) (optionParts : List String) (originalLine : String)
+    (turn := "first") : IO TrafficWriter := do
   let optionName := "OPT_" ++ "_".intercalate optionParts
   let source := "int publication_example() {\n  if (" ++ optionName ++ ") {\n" ++
     originalLine ++ "\n  }\n  return 0;\n}\n"
@@ -368,7 +370,7 @@ private def captureTraffic (process : IO.Process.SpawnArgs) (workspace cell : Fi
   let input := Json.mkObj [("cmd",toJson ("cat " ++ path))]
   let fields := [("tool_name",toJson "functions.exec_command"),("tool_use_id",toJson useId),
     ("tool_input",input)]
-  let call := nativeHook process workspace.toString session cell
+  let call := fun event fields => nativeHook process workspace.toString session cell event fields turn
   let (pre,_) ← call "PreToolUse" fields
   require ((pre.getObjValD "hookSpecificOutput").getObjValD "permissionDecision" != toJson "deny")
     "the new fixture unexpectedly reused an existing Work"
@@ -380,7 +382,7 @@ private def captureTraffic (process : IO.Process.SpawnArgs) (workspace cell : Fi
     useId
     input := input.compress
     response := response.compress }
-  return ⟨process,workspace,cell,session,⟨path,ObservedSourceImage.fingerprint source.toUTF8,source.utf8ByteSize⟩,
+  return ⟨process,workspace,cell,session,turn,⟨path,ObservedSourceImage.fingerprint source.toUTF8,source.utf8ByteSize⟩,
     tool,fields ++ [("tool_response",response)],optionParts,query,originalLine⟩
 
 private def trafficWriterSession (writer : FilePath) : String :=
@@ -408,14 +410,14 @@ private def stageWriter (root exe installation privateDir db : FilePath)
   captureTraffic process writer writer session "traffic-original" path optionParts originalLine
 
 private def TrafficWriter.occurrence (writer : TrafficWriter) : Occurrence :=
-  ⟨writer.session,"first",writer.tool.useId⟩
+  ⟨writer.session,writer.turn,writer.tool.useId⟩
 
 private def TrafficWriter.matches (writer : TrafficWriter) (doc : Document) : Bool :=
   doc.workText == some (Plugin.canonicalToolWork writer.tool) && doc.source == some writer.tool.response &&
     doc.occurrences.contains writer.occurrence
 
 private def TrafficWriter.post (writer : TrafficWriter) : IO (Json × Nat) :=
-  nativeHook writer.process writer.workspace.toString writer.session writer.cell "PostToolUse" writer.fields
+  nativeHook writer.process writer.workspace.toString writer.session writer.cell "PostToolUse" writer.fields writer.turn
 
 private def waitForView (db : FilePath) (deadline : Nat)
     (accept : DB.PageMap.Snapshot → IO Bool) : IO (Option DB.PageMap.Snapshot) := do
@@ -564,7 +566,7 @@ private def inspectWriteBurst (trial prefixPath digest output count : String) : 
     let query := s!"What does -{"-".intercalate parts} return in {path}? Use the checked source."
     let file : File := ⟨path,ObservedSourceImage.fingerprint display.toUTF8,display.utf8ByteSize⟩
     let client ← hookProcess workspace exe installation privateDir db workspace.toString
-    let writer : TrafficWriter := ⟨client,workspace,workspace,session,file,tool,[],parts,query,line⟩
+    let writer : TrafficWriter := ⟨client,workspace,workspace,session,"first",file,tool,[],parts,query,line⟩
     let result ← try readNewOriginal exe installation db writer privateDir "recovery"
       finally shutdownChats client
     results := results.push result
@@ -1026,13 +1028,19 @@ private structure StreamRead where
   elapsed : Nat
   reply : Json
 
+private def awaitStudyExit (endpoint : Plugin.Daemon.Endpoint) : IO Unit := do
+  let deadline := (← IO.monoMsNow)+10000
+  while ← Numerical.alive endpoint.pid do
+    require ((← IO.monoMsNow) < deadline) s!"test service {endpoint.session} did not exit"
+    IO.sleep 20
+
 private def retireStreamChat (privateDir : FilePath) (session : String) : IO Unit := do
   let safe ← IO.ofExcept (Plugin.safeSession session)
   let path := privateDir / "sessions" / safe / "daemon.json"
   if let some endpoint ← (Plugin.readJson? path Plugin.Daemon.endpointJsonDefaults : IO (Option Plugin.Daemon.Endpoint)) then
     require (endpoint.session == session) "retiring a different chat manager"
     let _ ← Plugin.Daemon.exchange endpoint "shutdown" (budget := 500)
-    Plugin.Daemon.awaitStopped endpoint
+    awaitStudyExit endpoint
 
 private def streamReader (root privateDir : FilePath) (process : IO.Process.SpawnArgs) (workspace : String)
     (questions : Array (Json × String)) (databases : List String)
@@ -1091,6 +1099,194 @@ private def streamReader (root privateDir : FilePath) (process : IO.Process.Spaw
       discard <| call "SessionEnd" []
       retireStreamChat privateDir chat
   return reads
+
+/-- One chat owns both sides of each turn. The tool observation is submitted
+after the prompt hook under the same session and turn IDs. -/
+private def teamChat (root privateDir workspace : FilePath) (process : IO.Process.SpawnArgs)
+    (questions : Array (Json × String)) (project : String) (databases : List String)
+    (companionSeed : Option TrafficWriter) (observer : IO.Ref StreamObservations)
+    (lane turns gap start : Nat) (posts : IO.Ref (Array StreamPost)) : IO (Array StreamRead) := do
+  let persistent := lane % 5 != 4
+  let session := s!"team-chat-{lane}"
+  let mut reads := #[]
+  for round in [:turns] do
+    let planned := start + 2*gap*round + gap*lane/10
+    waitForSlot planned
+    let cell := root / s!"read-{lane}-{round}"
+    IO.FS.createDir cell
+    let chat := if persistent then session else s!"{session}-{round}"
+    let turn := s!"turn-{round}"
+    let call := fun event fields => nativeHook process workspace.toString chat cell event fields turn
+    let resumed := persistent && round == 2
+    let compacted := persistent && round == 4
+    if !persistent || round == 0 then discard <| call "SessionStart" []
+    if resumed then discard <| call "SessionStart" [("source",toJson "resume")]
+    if compacted then discard <| call "PostCompact" []
+    let topic := (lane+round) % questions.size
+    let (observation,prompt) ← match companionSeed with
+      | none => pure (none,questions[topic]!.2)
+      | some seed =>
+        let durable ← observer.get
+        let number := (← posts.get).foldl (fun latest post =>
+          if post.database == project && (post.number-1)%10 != lane && durable.contains post.writer.occurrence then
+            max latest post.number else latest) 0
+        if number == 0 then pure (some 0,seed.query) else
+          pure (some number,
+            s!"What does -{"-".intercalate (continuousParts number)} return in {continuousFile number}? Use the checked source.")
+    let began ← IO.monoMsNow
+    let (reply,elapsed) ← call "UserPromptSubmit" [("prompt",toJson prompt)]
+    reads := reads.push ⟨cell,chat,turn,topic+1,observation,databases,persistent && round>0,
+      resumed,compacted,began,elapsed,reply⟩
+    let number := 10*round+lane+1
+    let writer ← captureTraffic process workspace cell chat s!"traffic-{number}" (continuousFile number)
+      (continuousParts number) s!"    return {7100+number};" turn
+    let submitted ← IO.monoMsNow
+    posts.modify (·.push ⟨writer,project,number,planned,submitted⟩)
+    discard <| writer.post
+    if persistent && round == 1 then
+      discard <| call "Interrupt" []
+      retireStreamChat privateDir chat
+    else
+      discard <| call "Stop" []
+    if !persistent || round+1 == turns then discard <| call "SessionEnd" []
+  return reads
+
+/-- Recreate the available file images referenced by the source publication.
+The frozen requirements are used by the audit, never to populate this checkout. -/
+private def copyObservedWorkspace (workspace output : FilePath) (documents : Array Document) : IO Unit := do
+  let files := Std.HashSet.ofArray (documents.flatMap (·.files))
+  IO.FS.createDirAll output
+  let mut copied : Std.HashSet String := {}
+  for file in files.toArray do
+    if copied.contains file.relative then continue
+    let some image ← (try some <$> OriginalEvidence.load workspace file catch _ => pure none) | continue
+    let destination := output / file.relative
+    IO.FS.createDirAll (destination.parent.getD output)
+    IO.FS.writeFile destination image.text
+    copied := copied.insert file.relative
+
+private structure ProjectCase where
+  process : IO.Process.SpawnArgs
+  cell : FilePath
+  workspace : FilePath
+  privateDir : FilePath
+  session : String
+  project : Nat
+
+private def ProjectCase.hook (c : ProjectCase) (event : String) (fields : List (String × Json) := [])
+    (turn := "first") : IO (Json × Nat) :=
+  nativeHook c.process c.workspace.toString c.session c.cell event fields turn
+
+private def runProjectCases (root exe installation : FilePath) (people : Array FilePath)
+    (projects : Array (DB.PageMap.Snapshot × TrafficWriter)) : IO Unit := do
+  let registered ← IO.mkRef (#[] : Array ProjectCase)
+  try
+    for (privateDir,user) in people.zipIdx do
+      for ((source,seed),project) in projects.zipIdx do
+        for caseNumber in [:2] do
+          let session := s!"case-{user}-{project}-{caseNumber}"
+          let cell := root / session
+          IO.FS.createDir cell
+          let config := "default = \"work\"\n[eggs]\nproject = " ++ (toJson source.directory.toString).compress ++
+            "\n[profiles.work]\nread = [\"project\"]\nwrite = \"project\"\n"
+          let process ← hookProcess cell exe installation privateDir source.directory seed.workspace.toString (some config)
+          let c : ProjectCase := ⟨process,cell,seed.workspace,privateDir,session,project⟩
+          registered.modify (·.push c)
+          let (ready,_) ← c.hook "SessionStart"
+          require (ready.compress.contains "memory read/write") s!"{session} has the wrong memory mode"
+    let cases ← registered.get
+    let active := cases.extract 0 6
+    let tasks ← active.mapM fun c => IO.asTask (do
+      let some (source,seed) := projects[c.project]? | throw (IO.userError "unknown case project")
+      let (reply,elapsed) ← c.hook "UserPromptSubmit" [("prompt",toJson seed.query)]
+      let trace ← checkedTrace c.privateDir c.session reply (some source.head.identity)
+      let body := context reply
+      let rows ← deliveredRows source seed body
+      let foreign := projects.any fun (other,original) =>
+        other.head.identity != source.head.identity && body.contains original.originalLine.trimAscii.toString
+      let writer ← captureTraffic c.process c.workspace c.cell c.session "case-write" s!"{c.session}.cpp"
+        (c.session.splitOn "-") s!"    return {7700+c.project};"
+      discard <| writer.post
+      discard <| c.hook "Stop"
+      return (writer,rows,foreign,elapsed,trace.getObjValD "semantic")) .dedicated
+    let first ← tasks.mapM fun task => do IO.ofExcept (← IO.wait task)
+    let published ← projects.zipIdx.mapM fun ((initial,_),project) => do
+      let expected := (first.extract (project*2) (project*2+2)).map (·.1)
+      let some ready ← waitForView initial.directory ((← IO.monoMsNow)+30000) (fun latest => do
+        let (docs,_) ← loadEvidence latest
+        return expected.all fun writer => docs.any writer.matches) |
+        throw (IO.userError s!"project {project} did not publish both cases")
+      return ready
+    let reruns ← active.zipIdx.mapM fun (c,i) => IO.asTask (do
+      let some (peer,_,_,_,_) := first[if i%2 == 0 then i+1 else i-1]? |
+        throw (IO.userError "missing peer case")
+      retireStreamChat c.privateDir c.session
+      let c := {c with cell := c.cell / "resume"}
+      IO.FS.createDir c.cell
+      discard <| c.hook "SessionStart" [("source",toJson "resume")] "second"
+      let (reply,elapsed) ← c.hook "UserPromptSubmit" [("prompt",toJson peer.query)] "second"
+      let some source := published[c.project]? | throw (IO.userError "missing case database")
+      let trace ← checkedTrace c.privateDir c.session reply (some source.head.identity) "second"
+      let body := context reply
+      let rows ← deliveredRows source peer body
+      let foreign := (sharedSpellings body).any fun row => row.origins.any fun (database,_,_,_) =>
+        database != source.head.identity
+      return Json.mkObj [("session",toJson c.session),("project",toJson c.project),
+        ("rows",toJson rows),("foreign",toJson foreign),("elapsedMs",toJson elapsed),
+        ("semantic",trace.getObjValD "semantic")]) .dedicated
+    let resumed ← reruns.mapM fun task => do IO.ofExcept (← IO.wait task)
+    let mut misplaced := 0
+    for (source,index) in published.zipIdx do
+      let (docs,_) ← loadEvidence source
+      for (record,i) in first.zipIdx do
+        if i/2 != index && docs.any record.1.matches then misplaced := misplaced+1
+    let result := Json.mkObj [("registered",toJson cases.size),("users",toJson people.size),
+      ("projectIds",toJson (published.map (·.head.identity))),("writesVerified",toJson first.size),
+      ("misplacedWrites",toJson misplaced),("first",toJson (first.map fun (_,rows,foreign,elapsed,semantic) =>
+        Json.mkObj [("rows",toJson rows),("foreign",toJson foreign),("elapsedMs",toJson elapsed),("semantic",semantic)])),
+      ("resumed",toJson resumed)]
+    IO.FS.writeFile (root / "result.json") result.compress
+    IO.println result.compress
+  finally
+    let cases ← registered.get
+    for c in cases do discard <| c.hook "SessionEnd"
+    for c in cases do retireStreamChat c.privateDir c.session
+    for c in cases.filter (fun c => c.project == 0 && c.session.endsWith "-0") do
+      if let some publisher ← Plugin.Publication.endpointAt? (c.privateDir / "publisher") then
+        let reply ← IO.Process.output {c.process with args := #["publication-control","shutdown"]}
+        require (reply.exitCode == 0) "could not close the test publisher"
+        awaitStudyExit publisher
+
+/-- Hold six project cases for each independent data root. Exercise read,
+write and resume for one user's six cases with the local encoder. -/
+private def projectCases (users : Nat) (prefixPath digest output : String) : IO Unit := do
+  require (0 < users && users ≤ 10) "expected one through ten case users"
+  let installation ← IO.FS.realPath (.mk prefixPath)
+  let exe := installation / "libexec/eggshell"
+  require ((← ArtifactHash.hex exe) == digest) "different native runtime"
+  let root := FilePath.mk output
+  require (!(← root.pathExists)) "use a fresh case fixture"
+  IO.FS.createDirAll root
+  let people := Array.range users |>.map fun n => root / s!"user-{n}"
+  let mut projects : Array (DB.PageMap.Snapshot × TrafficWriter) := #[]
+  for project in [:3] do
+    let directory := root / s!"project-{project}"
+    let database := directory / "work.egg"
+    IO.FS.createDir directory
+    discard <| Persistence.create database
+    let empty ← DB.PageMap.pin database
+    let seed ← stageWriter directory exe installation people[0]! database "seed" "SharedCase.cpp"
+      ["shared","case"] s!"    return {7600+project};"
+    let ready ← publishTraffic seed database installation empty.head
+    require (ready.getObjValD "prepared" != Json.null) "case seed did not become readable"
+    discard <| nativeHook seed.process seed.workspace.toString seed.session seed.cell "SessionEnd" []
+    retireStreamChat people[0]! seed.session
+    projects := projects.push ((← DB.PageMap.pin database),seed)
+  let some (_,first) := projects[0]? | throw (IO.userError "missing first case project")
+  let endpoint ← withPrimedModel first.process installation people[0]! fun endpoint _ => do
+    runProjectCases root exe installation people projects
+    return endpoint
+  awaitStudyExit endpoint
 
 private def streamReadResult (privateDir workspace : FilePath) (documents : Array Document) (reads : Array Read)
     (topics : Array Json) (initial current : DB.PageMap.Snapshot) (posts : Array StreamPost)
@@ -1159,7 +1355,8 @@ private def misroutedStreamWrites (initial current : DB.PageMap.Snapshot) (posts
   pure count
 
 private def continuous (trial workspace manifest prefixPath digest rounds gap output : String)
-    (twoProjects := false) (exerciseLifecycle := false) (probeDurable := false) : IO Unit := do
+    (twoProjects := false) (exerciseLifecycle := false) (probeDurable := false)
+    (paraphrases : Option (FilePath × String) := none) (conversations := false) : IO Unit := do
   let some rounds := rounds.toNat? | throw (IO.userError "invalid round count")
   let some gap := gap.toNat? | throw (IO.userError "invalid round interval")
   require (4 ≤ rounds && rounds ≤ 32 && rounds%2 == 0 && 4000 ≤ gap && gap ≤ 30000)
@@ -1179,6 +1376,7 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
     require (hashes[n-1]? == some (Sha256.hex prompt.toUTF8)) "different question"
     let #[topic] := topics.filter (fun item => item.getObjValD "topic" == toJson n) |
       throw (IO.userError "missing or ambiguous frozen question")
+    let (prompt,_) ← wording paraphrases initial n prompt
     questions := questions.push (topic,prompt)
   let installation ← IO.FS.realPath (.mk prefixPath)
   let exe := installation / "libexec/eggshell"
@@ -1187,6 +1385,9 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
   let target : Plugin.IndexTarget := ⟨DB.Sidecar.Owner.ofSnapshot initial,command,.database⟩
   let root := FilePath.mk output
   IO.FS.createDir root
+  let teamWorkspace := root / "team-workspace"
+  let (documents,reads) ← loadEvidence initial
+  if conversations then copyObservedWorkspace (.mk workspace) teamWorkspace documents
   let privateDir := root / "reader"
   let process ← hookProcess root exe installation privateDir initial.directory workspace
   let posts ← IO.mkRef #[]
@@ -1222,7 +1423,7 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
           "\n[profiles.work]\nread = [\"project\", \"companion\"]\nhandoff_chars = 120000\n"
         let multiple ← hookProcess both exe installation privateDir initial.directory workspace (some profile)
         pure (single,multiple)
-      let writers ← (Array.range 6).mapM fun lane => do
+      let writers ← (Array.range (if conversations then 0 else 6)).mapM fun lane => do
         let cell := root / s!"writer-{lane}"
         let source := if lane < 3 then initial else (companion.map Prod.fst).getD initial
         let (client,session) ← startTrafficWriter cell exe installation privateDir source.directory
@@ -1234,7 +1435,25 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
         IO.asTask (observeStream source target posts drainBy otherLive) .dedicated
       let liveSources := (live.map (fun ref => (initial.head.identity,ref))).toList ++
         (companion.bind fun (source,_) => otherLive.map (fun ref => (source.head.identity,ref))).toList
-      let readTasks ← (Array.range 4).mapM fun lane => do
+      let readTasks ← if conversations then do
+        let some (other,seed) := companion | throw (IO.userError "team conversations require two projects")
+        let some primaryObserver := live | throw (IO.userError "missing primary observation stream")
+        let some companionObserver := otherLive | throw (IO.userError "missing companion observation stream")
+        (Array.range 10).mapM fun lane => do
+          let isPrimary := lane < 5
+          let (active,secondary) := if isPrimary then (initial,other) else (other,initial)
+          let cross := lane % 5 == 1
+          let cell := root / s!"team-profile-{lane}"
+          IO.FS.createDir cell
+          let profile := "default = \"work\"\n[eggs]\nproject = " ++ (toJson active.directory.toString).compress ++
+            "\ncompanion = " ++ (toJson secondary.directory.toString).compress ++ "\n[profiles.work]\nread = " ++
+            (if cross then "[\"project\", \"companion\"]" else "[\"project\"]") ++ "\nwrite = \"project\"\n"
+          let databases := active.head.identity :: (if cross then [secondary.head.identity] else [])
+          let client ← hookProcess cell exe installation privateDir active.directory teamWorkspace.toString (some profile)
+          IO.asTask (teamChat root privateDir teamWorkspace client questions active.head.identity databases
+            (if isPrimary then none else some seed) (if isPrimary then primaryObserver else companionObserver)
+            lane (rounds/2) gap start posts) .dedicated
+      else (Array.range 4).mapM fun lane => do
         let primaryId := initial.head.identity
         let (client,databases) := match companion,companionReaders with
           | some (source,_),some (single,multiple) =>
@@ -1249,8 +1468,9 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
       let writeResults ← writeTasks.mapM fun task => do return ← IO.wait task
       for (cell,client,session,_) in writers do
         discard <| nativeHook client cell.toString session cell "SessionEnd" []
-      drainBy.set (some ((← IO.monoMsNow)+45000))
+      unless conversations do drainBy.set (some ((← IO.monoMsNow)+45000))
       let readResults ← readTasks.mapM fun task => do return ← IO.wait task
+      if conversations then drainBy.set (some ((← IO.monoMsNow)+45000))
       for result in writeResults do IO.ofExcept result
       let timed ← IO.ofExcept (← IO.wait observation)
       let timed ← if let some other := otherObservation then do
@@ -1258,7 +1478,6 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
           pure (witnessed.fold (fun all occurrence result => all.insert occurrence result) timed)
         else pure timed
       let ended ← IO.monoMsNow
-      let (documents,reads) ← loadEvidence initial
       let submitted ← posts.get
       let current ← DB.PageMap.pin initial.directory
       let companionCurrent ← companion.mapM fun (source,seed) =>
@@ -1275,6 +1494,7 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
       let writes := submitted.map fun post =>
         let time := timed[post.writer.occurrence]?
         Json.mkObj [("database",toJson post.database),("use",toJson post.writer.tool.useId),
+          ("occurrence",toJson post.writer.occurrence),
           ("plannedMs",toJson (post.planned-start)),("postMs",toJson (post.submitted-start)),
           ("durableMs",toJson (time.map (fun write => write.durable-start))),
           ("durableRevision",toJson (time.map (·.revision))),
@@ -1285,12 +1505,13 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
       let otherMisrouted ← match companion,companionCurrent with
         | some (before,_),some (after,_) => misroutedStreamWrites before after submitted
         | _,_ => pure 0
-      let report := Json.mkObj [("runtimeSha256",toJson digest),
+      let report := Json.mkObj [("runtimeSha256",toJson digest),("conversations",toJson conversations),
         ("initialRevision",toJson initial.head.revision),("initialRoot",toJson (initial.head.root.map (·.checksum))),
+        ("questionSha256",toJson (questions.map fun (_,prompt) => Sha256.hex prompt.toUTF8)),
         ("primary",toJson initial.head),("companion",toJson (companion.map (·.1.head))),
         ("misroutedWrites",toJson (misrouted+otherMisrouted)),
         ("rounds",toJson rounds),("roundMs",toJson gap),("elapsedMs",toJson (ended-start)),
-        ("expectedPosts",toJson (6*rounds)),("writes",toJson writes),("reads",toJson results)]
+        ("expectedPosts",toJson ((if conversations then 5 else 6)*rounds)),("writes",toJson writes),("reads",toJson results)]
       IO.FS.writeFile (root / "result.json") report.compress
       IO.println report.compress
     finally
@@ -1299,18 +1520,48 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
     return endpoint
   Plugin.Daemon.awaitStopped endpoint
 
-private def recordedObservation (privateDir writer : FilePath) (useId : String) :
+private def recordedOccurrence (privateDir : FilePath) (occurrence : Occurrence) :
     IO (Plugin.ToolEvent × Occurrence) := do
-  let occurrence : Occurrence := ⟨trafficWriterSession writer,"first",useId⟩
   let directory := privateDir / "sessions" / occurrence.session
   let files : Plugin.SessionFiles := ⟨directory,directory / "state.json",directory / "pending.json",directory / "state"⟩
-  let some (tool,_) ← Plugin.readNativeTool? (Plugin.toolReceiptPath files occurrence.turn useId) |
-    throw (IO.userError s!"missing native tool receipt for {useId}")
-  require (tool.useId == useId && tool.name == "functions.exec_command") "unrelated native tool receipt"
+  let some (tool,_) ← Plugin.readNativeTool? (Plugin.toolReceiptPath files occurrence.turn occurrence.useId) |
+    throw (IO.userError s!"missing native tool receipt for {occurrence.useId}")
+  require (tool.useId == occurrence.useId && tool.name == "functions.exec_command") "unrelated native tool receipt"
   return (tool,occurrence)
+
+private def recordedObservation (privateDir writer : FilePath) (useId : String) :
+    IO (Plugin.ToolEvent × Occurrence) :=
+  recordedOccurrence privateDir ⟨trafficWriterSession writer,"first",useId⟩
 
 private def recordedProbe (run : FilePath) (number : Nat) : IO (Plugin.ToolEvent × Occurrence) :=
   recordedObservation (run / "reader") (run / s!"writer-{(number-1)%6}") s!"traffic-{number}"
+
+/-- Recheck the final DBs after all hooks have exited. A missing observation
+in the timed sampler may still be present in the committed project. -/
+private def auditTeamWrites (run primaryPath : FilePath) : IO Unit := do
+  let report ← readJson (run / "result.json")
+  require (report.getObjValD "conversations" == toJson true) "expected a conversation workload"
+  let primary ← DB.PageMap.pin primaryPath
+  let companion ← DB.PageMap.pin (run / "companion" / "work.egg")
+  let snapshots := #[primary,companion]
+  let inventories ← snapshots.mapM fun snapshot => do
+    let (docs,_) ← loadEvidence snapshot
+    return (snapshot.head.identity,docs)
+  let writes ← IO.ofExcept (report.getObjValAs? (Array Json) "writes")
+  let mut rows := #[]
+  for write in writes do
+    let database ← IO.ofExcept (write.getObjValAs? String "database")
+    let occurrence ← IO.ofExcept (write.getObjValAs? Occurrence "occurrence")
+    let receipt ← try some <$> recordedOccurrence (run / "reader") occurrence catch _ => pure none
+    let stored := receipt.any fun (tool,_) => inventories.any fun (identity,docs) =>
+      identity == database && docs.any fun doc => doc.occurrences.contains occurrence &&
+        doc.workText == some (Plugin.canonicalToolWork tool) && doc.source == some tool.response
+    rows := rows.push (Json.mkObj [("database",toJson database),("occurrence",toJson occurrence),
+      ("receipt",toJson receipt.isSome),("stored",toJson stored),
+      ("observedDuringRun",toJson (write.getObjValD "durableMs" != Json.null))])
+  for snapshot in snapshots do
+    require ((← DB.PageMap.pin snapshot.directory).head == snapshot.head) "team DB moved during final audit"
+  IO.println (toJson rows).compress
 
 private def receiptCut (latest : DB.PageMap.Snapshot) (basis : DB.PageMap.Head)
     (roots : Array String) : IO DB.PageMap.Snapshot := do
@@ -1438,7 +1689,11 @@ private def auditDurableCuts (trial run : FilePath) : IO Unit := do
       throw (IO.userError "requested probe head is unavailable")
     let some change ← SourceDelta.read? requested.snapshot basis |
       throw (IO.userError "unverified probe lineage")
-    let (tool,occurrence) ← recordedProbe run number
+    let (tool,occurrence) ← if report.getObjValD "conversations" == toJson true then do
+      let occurrence ← IO.ofExcept (write.getObjValAs? Occurrence "occurrence")
+      require (occurrence.useId == s!"traffic-{number}") "different conversation occurrence"
+      recordedOccurrence (run / "reader") occurrence
+    else recordedProbe run number
     let work := Plugin.canonicalToolWork tool
     let reader ← Persistence.Store.NodeReader.new requested.snapshot
     let mut originals := #[]
@@ -1671,6 +1926,9 @@ private def auditProviderReplay (trial workspace manifest wave dataRoot : FilePa
   IO.println (toJson results).compress
 
 def main (args : List String) : IO Unit := do
+  if let ["project-cases",count,installation,digest,output] := args then
+    let some users := count.toNat? | throw (IO.userError "invalid case user count")
+    return ← projectCases users installation digest output
   if let ["audit-provider-replay",trial,workspace,manifest,wave,dataRoot] := args then
     return ← auditProviderReplay (.mk trial) (.mk workspace) (.mk manifest) (.mk wave) (.mk dataRoot)
   if let ["audit-original-append",trial,workspace,manifest,receipt,topic,name] := args then
@@ -1748,12 +2006,16 @@ def main (args : List String) : IO Unit := do
   if let ["stored-continuous-durable-probes",trial,workspace,manifest,installation,digest,rounds,gap,output] := args then
     require (!interrupted && paraphrases.isNone) "durable probes require frozen original prompts"
     return ← continuous trial workspace manifest installation digest rounds gap output (probeDurable := true)
-  if let ["stored-continuous-projects-durable",trial,workspace,manifest,installation,digest,rounds,gap,output] := args then
-    require (!interrupted && paraphrases.isNone) "durable probes require frozen original prompts"
-    return ← continuous trial workspace manifest installation digest rounds gap output
-      (twoProjects := true) (exerciseLifecycle := true) (probeDurable := true)
+  if let [mode,trial,workspace,manifest,installation,digest,rounds,gap,output] := args then
+    if ["stored-continuous-projects-durable","stored-team-chats"].contains mode then
+      require (!interrupted) "continuous durable probes require a stored-publication freeze"
+      return ← continuous trial workspace manifest installation digest rounds gap output
+        (twoProjects := true) (exerciseLifecycle := true) (probeDurable := true) (paraphrases := paraphrases)
+        (conversations := mode == "stored-team-chats")
   if let ["audit-durable-probe-cuts",trial,output] := args then
     return ← auditDurableCuts (.mk trial) (.mk output)
+  if let ["audit-team-writes",run,primary] := args then
+    return ← auditTeamWrites (.mk run) (.mk primary)
   if let ["audit-shared-probe-cuts",trial,output] := args then
     return ← auditSharedCuts (.mk trial) (.mk output)
   if let ["audit-recent-packet-loads",output] := args then
