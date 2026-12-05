@@ -1,0 +1,81 @@
+diff --git a/Main.lean b/Main.lean
+index 026ccaa3..bb995bc6 100644
+--- a/Main.lean
++++ b/Main.lean
+@@ -1,10 +1,8 @@
+-module
+-
+-public import Eggshell.Install
+-public import Eggshell.SearchProvider
+-public import Eggshell.KeyedSearchProvider
+-public import Eggshell.Numerical
+-public import Eggshell.Setup
+-public import Eggshell.PublicationService
+-
+-@[expose] public section
++import Eggshell.Install
++import Eggshell.SearchProvider
++import Eggshell.KeyedSearchProvider
++import Eggshell.Numerical
++import Eggshell.Setup
++import Eggshell.PublicationService
++import tools.research.LLVMFirstHook
++import tools.research.ResourceGuard
+@@ -16,0 +15,4 @@ def main (arguments : List String) : IO UInt32 := do
++  | "study-resource-guard" :: args => Eggshell.Research.ResourceGuard.cliMain args
++  | "study-llvm-first-hook" :: args => do
++      Eggshell.Research.runLLVMFirstHook args
++      pure 0
+diff --git a/lakefile.lean b/lakefile.lean
+index 64db9b3b..ee0f60ca 100644
+--- a/lakefile.lean
++++ b/lakefile.lean
+@@ -98 +98,2 @@ lean_lib StudyModules where
+-    `tools.research.StudyTransport, `tools.research.StudyAccounting, `tools.research.FederationOrderReference]
++    `tools.research.StudyTransport, `tools.research.StudyAccounting, `tools.research.FederationOrderReference,
++    `tools.research.LLVMFirstHook]
+@@ -137 +138 @@ lean_exe llvm_first_hook where
+-  root := `tools.research.LLVMFirstHook
++  root := `tools.research.LLVMFirstHookMain
+diff --git a/tools/research/LLVMFirstHook.lean b/tools/research/LLVMFirstHook.lean
+index 42b2af2f..33cc86bb 100644
+--- a/tools/research/LLVMFirstHook.lean
++++ b/tools/research/LLVMFirstHook.lean
+@@ -2291 +2291 @@ private def auditProviderReplay (trial workspace manifest wave dataRoot : FilePa
+-def main (args : List String) : IO Unit := do
++def Eggshell.Research.runLLVMFirstHook (args : List String) : IO Unit := do
+diff --git a/tools/research/LLVMFirstHookMain.lean b/tools/research/LLVMFirstHookMain.lean
+new file mode 100644
+index 00000000..a15aca91
+--- /dev/null
++++ b/tools/research/LLVMFirstHookMain.lean
+@@ -0,0 +1,3 @@
++import tools.research.LLVMFirstHook
++
++def main : List String → IO Unit := Eggshell.Research.runLLVMFirstHook
+diff --git a/tools/research/ResourceGuard.lean b/tools/research/ResourceGuard.lean
+index 33a6f148..3c854e92 100644
+--- a/tools/research/ResourceGuard.lean
++++ b/tools/research/ResourceGuard.lean
+@@ -171 +171,2 @@ def run (settings : Settings) : IO UInt32 := do
+-  unless settings.minFreeKiB ≤ (← diskFreeKiB directory) do
++  let initialFree ← diskFreeKiB directory
++  unless settings.minFreeKiB ≤ initialFree do
+@@ -194,0 +196 @@ def run (settings : Settings) : IO UInt32 := do
++  let mut minimumFree := initialFree
+@@ -197 +199 @@ def run (settings : Settings) : IO UInt32 := do
+-      (peakProcesses presentAtExit : Array Json) (naturalDrainMs : Option Nat) => Json.mkObj [
++      (peakProcesses presentAtExit : Array Json) (naturalDrainMs : Option Nat) (minimumFree : Nat) => Json.mkObj [
+@@ -200,0 +203 @@ def run (settings : Settings) : IO UInt32 := do
++    ("initialFreeKiB",toJson initialFree),("minimumFreeKiB",toJson minimumFree),
+@@ -228 +231,3 @@ def run (settings : Settings) : IO UInt32 := do
+-        if (← diskFreeKiB directory) < settings.minFreeKiB then reason := some "disk-space"
++        let available ← diskFreeKiB directory
++        minimumFree := min minimumFree available
++        if available < settings.minFreeKiB then reason := some "disk-space"
+@@ -267 +272 @@ def run (settings : Settings) : IO UInt32 := do
+-          peakProcesses presentAtExit naturalDrainMs)
++          peakProcesses presentAtExit naturalDrainMs minimumFree)
+@@ -321 +326 @@ def run (settings : Settings) : IO UInt32 := do
+-    peakProcesses presentAtExit naturalDrainMs)
++    peakProcesses presentAtExit naturalDrainMs minimumFree)
