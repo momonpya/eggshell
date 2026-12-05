@@ -31,7 +31,7 @@ theorem Checked.original_row {gap : Gap} (complete : Checked gap) {row : StoredR
 
 /-- Adjacent displayed observations of the same read define a candidate hole.
 The two anchors are retained separately from the proposed extra original. -/
-def locate (displayed : Array StoredRow) : Array Gap := Id.run do
+def locateWithin (displayed : Array StoredRow) (allow : Nat → Nat → Bool) : Array Gap := Id.run do
   let mut byRead : Std.HashMap (File × Packet.ReadOrigin) (Std.HashSet Nat) := {}
   for row in displayed do
     for origin in row.origins do
@@ -43,11 +43,14 @@ def locate (displayed : Array StoredRow) : Array Gap := Id.run do
     for index in [:ordered.size-1] do
       let before := ordered[index]!
       let after := ordered[index+1]!
-      if before+1 < after && Blocks.page after ≤ Blocks.page before+1 then
+      if before+1 < after && allow before after then
         result := result.push ⟨file,origin,before,after⟩
   let named := result.map fun gap => (gap, (toJson (gap.file,gap.before,gap.origin)).compress)
   return (named.qsort fun (a,first) (b,second) =>
     a.after-a.before < b.after-b.before || (a.after-a.before == b.after-b.before && first < second)).map Prod.fst
+
+def locate (displayed : Array StoredRow) : Array Gap :=
+  locateWithin displayed (fun before after => Blocks.page after ≤ Blocks.page before+1)
 
 def check (gap : Gap) (registry : Registry) : Option (Checked gap) := do
   let found ← registry.resolve? gap.range
@@ -105,14 +108,45 @@ def expand (displayed : Array StoredRow) (registry : Registry) (chars bytes : Na
   let gaps := locate displayed
   fit displayed gaps.size (offers gaps registry) chars bytes
 
-def readingPair (displayed : Array StoredRow) (offer : Offer) : String × String := Id.run do
-  let gap := offer.gap
+def renderRows (rows : Array StoredRow) : String :=
+  String.join (rows.toList.map fun row => row.code ++ "\n")
+
+def readingContext (displayed : Array StoredRow) (gap : Gap) : String × String := Id.run do
   let nearby := fun first last => orderFileRows <| displayed.filter (fun row => row.key.file == gap.file &&
     first ≤ row.key.line && row.key.line ≤ last && row.origins.any (fun origin => Packet.readOrigin origin == gap.origin))
-  let render := fun rows : Array StoredRow => String.join (rows.toList.map (fun row => row.code ++ "\n"))
-  let leading := gap.file.relative ++ "\n" ++ render (nearby (gap.before-3) gap.before)
-  let trailing := render (nearby gap.after (gap.after+3))
-  return (leading ++ render offer.originalRows.rows ++ trailing, leading ++ "…\n" ++ trailing)
+  return (gap.file.relative ++ "\n" ++ renderRows (nearby (gap.before-3) gap.before),
+    renderRows (nearby gap.after (gap.after+3)))
+
+def readingPair (displayed : Array StoredRow) (offer : Offer) : String × String :=
+  let (leading,trailing) := readingContext displayed offer.gap
+  (leading ++ renderRows offer.originalRows.rows ++ trailing, leading ++ "…\n" ++ trailing)
+
+/-- Break an oversized input into judge documents, keeping its full verified
+interval as the single delivery offer. Each document has both original anchors. -/
+def judgmentPieces (displayed : Array StoredRow) (offer : Offer) (byteLimit : Nat) :
+    Option (Array String) := do
+  let (leading,trailing) := readingContext displayed offer.gap
+  let original := renderRows offer.originalRows.rows
+  let whole := leading ++ original ++ trailing
+  if whole.utf8ByteSize ≤ byteLimit then return #[whole]
+  let room := byteLimit-leading.utf8ByteSize-trailing.utf8ByteSize
+  let mut pieces := #[]
+  let mut current := ""
+  let mut used := 0
+  for row in offer.originalRows.rows do
+    let line := row.code ++ "\n"
+    let bytes := line.utf8ByteSize
+    guard (bytes ≤ room)
+    if used+bytes > room then
+      pieces := pieces.push current
+      current := line
+      used := bytes
+    else
+      current := current ++ line
+      used := used+bytes
+  if used > 0 then pieces := pieces.push current
+  guard (!pieces.isEmpty && String.join pieces.toList == original)
+  return pieces.map fun piece => leading ++ piece ++ trailing
 
 def spellingValues (body : String) : Array (File × Nat × String × Array Packet.ReadOrigin) :=
   (sharedSpellings body).map fun row => (row.file,row.number,row.code,row.origins)

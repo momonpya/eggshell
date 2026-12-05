@@ -216,11 +216,10 @@ private def auditRoutedPackets (workspace database freeze choices : FilePath) : 
   check ((← PageMap.pin database).head == source.head) "route audit changed the source publication"
   IO.println (toJson measured).compress
 
-private def rankRepairs (offers : Array Research.EvidenceGaps.Offer) (body reply : Json) :
-    IO (Array Research.EvidenceGaps.Offer × Array Research.EvidenceGaps.Offer) := do
+private def judgmentScores (count : Nat) (body reply : Json) : IO (Array Float) := do
   check (reply.getObjValD "requestSha256" == toJson (Sha256.hex body.compress.toUTF8)) "changed judgment input"
   let rows ← IO.ofExcept ((reply.getObjValD "response").getObjValAs? (Array Json) "results")
-  check (rows.size == 2*offers.size) "incomplete gap judgment"
+  check (rows.size == count) "incomplete gap judgment"
   let mut scores := Array.replicate rows.size (0 : Float)
   let mut seen : Std.HashSet Nat := {}
   for row in rows do
@@ -229,14 +228,31 @@ private def rankRepairs (offers : Array Research.EvidenceGaps.Offer) (body reply
     check (index < rows.size && !seen.contains index && value.isFinite && 0 ≤ value && value ≤ 1) "invalid gap judgment"
     scores := scores.set! index value
     seen := seen.insert index
+  return scores
+
+private def rankRepairs (offers : Array Research.EvidenceGaps.Offer) (body reply : Json) :
+    IO (Array Research.EvidenceGaps.Offer × Array Research.EvidenceGaps.Offer) := do
+  let scores ← judgmentScores (2*offers.size) body reply
   let order := fun (weight : Nat → Float) (accept : Nat → Bool) =>
     ((offers.zipIdx.filter fun (_,i) => accept i).qsort fun (_,a) (_,b) =>
       weight a > weight b || (weight a == weight b && a < b)).map Prod.fst
   let marginal := fun i => scores[2*i]!-scores[2*i+1]!
   return (order (fun i => scores[2*i]!) (fun _ => true), order marginal (fun i => marginal i > 0))
 
+private def rankPieces (groups : Array (Research.EvidenceGaps.Offer × Array String))
+    (scores : Array Float) : Array Research.EvidenceGaps.Offer := Id.run do
+  let mut first := 0
+  let mut weighted := #[]
+  for (offer,documents) in groups do
+    let limit := first + documents.size
+    let best := (scores.extract first limit).foldl max 0
+    weighted := weighted.push (offer,best,first)
+    first := limit
+  return (weighted.qsort fun (_,a,i) (_,b,j) => a > b || (a == b && i < j)).map (·.1)
+
 private def auditEvidenceGaps (workspace database freeze : FilePath) (cells : List String)
-    (questions : Array Question := #[]) (judgments : Array Json := #[]) : IO Unit := do
+    (questions : Array Question := #[]) (judgments : Array Json := #[]) (reach : Bool := false)
+    (pieces : Bool := false) : IO Unit := do
   let source ← PageMap.pin database
   let frozen := (← load freeze).getObjValD "storedOriginals"
   check (frozen.getObjValD "head" == toJson source.head) "routing used another source publication"
@@ -270,6 +286,36 @@ private def auditEvidenceGaps (workspace database freeze : FilePath) (cells : Li
       return Research.RequiredDelivery.assess items (Research.OriginalEvidence.groundedRanges text documents reads ++ verified.ranges)
     let before ← inspect body
     check (toJson before == result.getObjValD "coverage") "baseline coverage differs from the captured audit"
+    if reach then do
+      let inspectRows := fun (rows : Array (Array CanonicalSource.StoredRow)) => do
+        let rows ← IO.ofExcept (CanonicalSource.Delivery.merge rows.flatten)
+        let part : CanonicalSource.Delivery.Part := ⟨rows,""⟩
+        inspect (body ++ "\n" ++ part.render)
+      let fullGaps := Research.EvidenceGaps.locateWithin anchors (fun _ _ => true)
+      let localGaps := Research.EvidenceGaps.locate anchors
+      let originals := Research.EvidenceGaps.offers (localGaps.extract 0 64) registry
+      let scorable := originals.filter fun offer =>
+        (Research.EvidenceGaps.readingPair anchors offer).1.utf8ByteSize ≤ 3400
+      let gapRows := fun (offers : Array Research.EvidenceGaps.Offer) => offers.map (·.originalRows.rows)
+      let fullOffers := Research.EvidenceGaps.offers fullGaps registry
+      let localOffers := Research.EvidenceGaps.offers localGaps registry
+      let seen := Std.HashSet.ofArray <| anchors.flatMap fun row => row.origins.map fun origin =>
+        (row.key.file,CanonicalSource.Packet.readOrigin origin)
+      let sameReads := registry.store.filterMap fun row =>
+        let origins := row.origins.filter fun origin =>
+          seen.contains (row.key.file,CanonicalSource.Packet.readOrigin origin)
+        if origins.isEmpty then none else some {row with origins}
+      let withScorable ← inspectRows (gapRows scorable)
+      let withLocal ← inspectRows (gapRows localOffers)
+      let withFull ← inspectRows (gapRows fullOffers)
+      let withRead ← inspectRows #[sameReads]
+      let withOwner ← inspectRows #[registry.store]
+      return Json.mkObj [("topic",result.getObjValD "topic"),("promptSha256",result.getObjValD "promptSha256"),
+        ("bodySha256",result.getObjValD "bodySha256"),("baseline",toJson before),
+        ("scorableCount",toJson scorable.size),("localCount",toJson localOffers.size),
+        ("twoAnchorCount",toJson fullOffers.size),("visibleReadRows",toJson sameReads.size),
+        ("scorable",toJson withScorable),("pageBounded",toJson withLocal),("allTwoAnchors",toJson withFull),
+        ("visibleReads",toJson withRead),("visibleOwners",toJson withOwner)]
     let after ← inspect (body ++ supplemental)
     let compact := Research.EvidenceGaps.compact body
     let compactCoverage ← inspect compact
@@ -293,21 +339,45 @@ private def auditEvidenceGaps (workspace database freeze : FilePath) (cells : Li
       let some question := prompts.find? (fun text => Sha256.hex text.toUTF8 == digest) |
         throw (IO.userError "unknown recorded question wording")
       check (question.utf8ByteSize ≤ 512) "question exceeds research judgment input"
-      let offers := Research.EvidenceGaps.offers (Research.EvidenceGaps.locate anchors) registry
-      let pairs := (offers.map fun offer => (offer,Research.EvidenceGaps.readingPair anchors offer)).filter fun (_,a,b) =>
-        a.utf8ByteSize ≤ 3400 && b.utf8ByteSize ≤ 3400
-      let originals := pairs.map Prod.fst
-      let candidates := pairs.flatMap fun (_,a,b) => #[a,b]
-      check (!candidates.isEmpty && candidates.size ≤ 128) "gap judgment candidate domain is out of bounds"
-      let request := Json.mkObj [("query",toJson question),("documents",toJson candidates), ("top_n",toJson candidates.size)]
-      if judgments.isEmpty then
-        pure [("request",Json.mkObj [("name",toJson digest),("body",request)])]
+      if pieces then do
+        let intervals := (Research.EvidenceGaps.locate anchors).extract 0 64
+        let offers := Research.EvidenceGaps.offers intervals registry
+        let groups := offers.filterMap fun offer =>
+          (Research.EvidenceGaps.judgmentPieces anchors offer 3400).map ((offer,·))
+        let candidates := groups.flatMap (·.2)
+        check (!candidates.isEmpty && candidates.size ≤ 64 &&
+          candidates.all (·.utf8ByteSize ≤ 3400)) "piece judgment candidate domain is out of bounds"
+        let request := Json.mkObj [("query",toJson question),("documents",toJson candidates),
+          ("top_n",toJson candidates.size)]
+        if judgments.isEmpty then
+          pure [("request",Json.mkObj [("name",toJson digest),("body",request),("wire",toJson request.compress)])]
+        else do
+          let #[result] := judgments.filter (fun row => row.getObjValD "name" == toJson digest) |
+            throw (IO.userError "missing numerical piece judgment")
+          let scores ← judgmentScores candidates.size request result
+          let ranked := rankPieces groups scores
+          let split := groups.filter (fun (_,docs) => docs.size > 1)
+          pure [("documents",toJson candidates.size),("intervals",toJson groups.size),
+            ("splitIntervals",toJson (split.map fun (offer,docs) =>
+              (offer.gap,docs.size,ranked.findIdx? (fun (candidate : Research.EvidenceGaps.Offer) =>
+                candidate.gap == offer.gap)))),
+            ("numericalMs",result.getObjValD "elapsedMs"),("joint",← grade ranked)]
       else do
-        let #[result] := judgments.filter (fun row => row.getObjValD "name" == toJson digest) |
-          throw (IO.userError "missing numerical gap judgment")
-        let (joint,marginal) ← rankRepairs originals request result
-        pure [("rankedGaps",toJson originals.size),("numericalMs",result.getObjValD "elapsedMs"),
-          ("joint",← grade joint),("marginal",← grade marginal)]
+        let offers := Research.EvidenceGaps.offers (Research.EvidenceGaps.locate anchors) registry
+        let pairs := (offers.map fun offer => (offer,Research.EvidenceGaps.readingPair anchors offer)).filter fun (_,a,b) =>
+          a.utf8ByteSize ≤ 3400 && b.utf8ByteSize ≤ 3400
+        let originals := pairs.map Prod.fst
+        let candidates := pairs.flatMap fun (_,a,b) => #[a,b]
+        check (!candidates.isEmpty && candidates.size ≤ 128) "gap judgment candidate domain is out of bounds"
+        let request := Json.mkObj [("query",toJson question),("documents",toJson candidates), ("top_n",toJson candidates.size)]
+        if judgments.isEmpty then
+          pure [("request",Json.mkObj [("name",toJson digest),("body",request)])]
+        else do
+          let #[result] := judgments.filter (fun row => row.getObjValD "name" == toJson digest) |
+            throw (IO.userError "missing numerical gap judgment")
+          let (joint,marginal) ← rankRepairs originals request result
+          pure [("rankedGaps",toJson originals.size),("numericalMs",result.getObjValD "elapsedMs"),
+            ("joint",← grade joint),("marginal",← grade marginal)]
     return Json.mkObj ([("topic",result.getObjValD "topic"),("promptSha256",result.getObjValD "promptSha256"),
       ("baselineSha256",result.getObjValD "bodySha256"),("considered",toJson repair.considered),
       ("checked",toJson repair.checked),("chosen",toJson repair.chosen),("rows",toJson repair.packet.rows.size),
@@ -330,6 +400,13 @@ def main (arguments : List String) : IO Unit := do
     auditRoutedPackets (.mk workspace) (.mk database) (.mk freeze) (.mk choices)
   | "audit-evidence-gaps" :: workspace :: database :: freeze :: cells =>
     auditEvidenceGaps (.mk workspace) (.mk database) (.mk freeze) cells
+  | "audit-evidence-gap-reach" :: workspace :: database :: freeze :: cells =>
+    auditEvidenceGaps (.mk workspace) (.mk database) (.mk freeze) cells (reach := true)
+  | "audit-evidence-gap-pieces" :: workspace :: database :: freeze :: fixture :: numerical :: cells => do
+    let questions ← IO.ofExcept ((← load (.mk fixture)).getObjValAs? (Array Question) "questions")
+    let replies ← if numerical == "-" then pure #[] else
+      IO.ofExcept ((← load (.mk numerical)).getObjValAs? (Array Json) "measurements")
+    auditEvidenceGaps (.mk workspace) (.mk database) (.mk freeze) cells questions replies (pieces := true)
   | "audit-evidence-gap-judgment" :: workspace :: database :: freeze :: fixture :: numerical :: cells =>
     let questions ← IO.ofExcept ((← load (.mk fixture)).getObjValAs? (Array Question) "questions")
     let replies ← if numerical == "-" then pure #[] else
