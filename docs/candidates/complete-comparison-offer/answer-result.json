@@ -1,0 +1,3283 @@
+{
+  "baseCommit": "d1ac492d47b36c63538bfd923faea4fa837b3d3d",
+  "runtimeSha256": "ececd7632eacab7994d64755422684567ed47526223282b9c700c5781bd556cd",
+  "controllerSha256": "a3a2e22afa18c01149ccb4457d1f4649e54f0c21647a3b257983b4e6685b0f7d",
+  "answerPlanSha256": "c50fad3f6645aff2bd9d35d059a2199c70c359c4731c229fd8c87c905e650eb6",
+  "manifestSha256": "cd3ae2befa9bb33865fea9e4f4c11eefd8109a5d7612e0d34c52539a8ed31281",
+  "model": "gpt-5.6-luna",
+  "effort": "xhigh",
+  "codexCLI": "0.145.0",
+  "trustedOwnedHooks": 8,
+  "notes": [
+    "Metadata-only preflights corrected the project table and native hook manifest before any answer dispatch.",
+    "The isolated diagnostic guard observed an overlapping local receipt validator and stopped it. Receipt validation was rerun sequentially; no model call was repeated."
+  ],
+  "sources": [
+    {
+      "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,49,56,51,49,54,98,100,99,101,100,52,55,53,102,56,102,99,52,57,49,55,99,102,57,49,57,49,57,97,100,99,50,100,55,48,51,51,101,55,51,48,49,53,57,100,101,57,52,49,56,101,99,50,49,57,98,99,100,50,100,53,49,99,51]]",
+      "bytes": 1235628,
+      "identity": "81b0dcdc11278de4c507ba805c16f25d5d2804a627993c6f1163471671c40812",
+      "revision": 22,
+      "root": {
+        "bytes": 2547,
+        "checksum": "58f201f063b2d2959d782c00d97ec85ba16c686206adea4027383d2b399c0d50",
+        "first": "all:0",
+        "height": 1,
+        "last": "workSurfaces:96:0",
+        "offset": 1233081,
+        "rows": 4155
+      }
+    },
+    {
+      "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,48,98,57,51,101,54,48,97,53,50,51,97,56,97,52,101,49,57,102,100,99,52,51,49,53,56,98,53,54,97,50,98,52,97,100,56,57,53,48,98,54,48,97,99,101,49,49,98,56,48,98,51,54,99,57,52,57,102,57,55,53,97,52,100]]",
+      "bytes": 190105,
+      "identity": "fa70622f6ad447f4fb12fe975f7588c8dd44009465d0256c9e5c0d621eacdda8",
+      "revision": 8,
+      "root": {
+        "bytes": 829,
+        "checksum": "0d8eb3f7f8b3691b688c3c17094267d1700574f1a08f58f2035eea873a21c13a",
+        "first": "all:0",
+        "height": 1,
+        "last": "workSurfaces:6:0",
+        "offset": 189276,
+        "rows": 1431
+      }
+    },
+    {
+      "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,54,52,101,98,56,99,55,55,102,49,54,52,57,49,101,49,97,98,101,52,52,55,54,98,55,52,99,53,53,49,54,102,49,99,50,102,102,49,102,52,52,100,53,49,98,50,100,55,98,56,52,51,98,51,52,48,55,101,98,100,49,102,52,97]]",
+      "bytes": 111101,
+      "identity": "020504872ecee96633f8e9b8be1cd493cf6673044c708df762b31ef4b6660a1a",
+      "revision": 6,
+      "root": {
+        "bytes": 525,
+        "checksum": "4ee14124ab78bb58cf244ed8a8109363d56046001900fe9e9886fbedc99af829",
+        "first": "all:0",
+        "height": 1,
+        "last": "workSurfaces:6:0",
+        "offset": 110576,
+        "rows": 1031
+      }
+    }
+  ],
+  "sourcesUnchanged": true,
+  "nextTurnCompactions": 0,
+  "modelCalls": 24,
+  "failedModelCalls": 0,
+  "seedModelCalls": 0,
+  "prerequisite": [
+    {
+      "arm": "control-answer",
+      "bodySha256": "cbae0a6a4e96298302ad80275a5ce4a3d0bd1b5c91ebc0e93605e04cccd4072d",
+      "bytes": 29129,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 1511,
+      "name": "NVMe",
+      "pairs": null,
+      "present": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "NVMe-v5.10",
+            "NVMe-v6.12"
+          ],
+          "source": 0
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1370,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-answer",
+      "bodySha256": "b4e8e6fd1060fd6001e6c26ce93fd3b2e5ef0733d43f3891e63239b64180dfa9",
+      "bytes": 29466,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 1503,
+      "name": "binaries",
+      "pairs": null,
+      "present": [
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "identification",
+            "mime-type",
+            "neighbor-identification",
+            "neighbor-mime-type"
+          ],
+          "source": 2
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1365,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-answer",
+      "bodySha256": "3328ba9d0fced5717eb09e52836bffe6a570ba10dfbda1dc1ca24367fd9ba765",
+      "bytes": 30109,
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 1525,
+      "name": "mixed",
+      "pairs": null,
+      "present": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "NVMe-v5.10",
+            "NVMe-v6.12"
+          ],
+          "source": 0
+        },
+        {
+          "ids": [
+            "libcurl-shared",
+            "libcurl-static"
+          ],
+          "source": 1
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1379,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-answer",
+      "bodySha256": "5a9625a421ec2e7ecef44341a95ce34d017a9cb140b9a0540c5404aa62bf69bb",
+      "bytes": 12014,
+      "delivered": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [],
+        []
+      ],
+      "hookMs": 1456,
+      "name": "NVMe",
+      "pairs": [
+        [
+          "v17150496958886820699",
+          "v9581651030749117547"
+        ],
+        [
+          "v15950143539082818356",
+          "v411510260115126835"
+        ],
+        [
+          "v18292240274441658749",
+          "v8601912899977331971"
+        ]
+      ],
+      "present": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "NVMe-v5.10",
+            "NVMe-v6.12"
+          ],
+          "source": 0
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1320,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-answer",
+      "bodySha256": "125bd0b9a431e6a24ad5cfbb76c4f8466d6bd9bda29ff39812c6ade2b2b3d1d9",
+      "bytes": 8863,
+      "delivered": [
+        [],
+        [],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "hookMs": 1472,
+      "name": "binaries",
+      "pairs": [
+        [
+          "v11499522126201494588",
+          "v9163726402764114558"
+        ],
+        [
+          "v7393365867443635445",
+          "v701394190318986556"
+        ]
+      ],
+      "present": [
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "identification",
+            "mime-type",
+            "neighbor-identification",
+            "neighbor-mime-type"
+          ],
+          "source": 2
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1345,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "contrast-answer",
+      "bodySha256": "1430f3cbc61d8ed68ae1138f19601469763239a27e83212ebd2baf67db2638d2",
+      "bytes": 8970,
+      "delivered": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static"
+        ],
+        []
+      ],
+      "hookMs": 1475,
+      "name": "mixed",
+      "pairs": [
+        [
+          "v9333696757398752586",
+          "v16277920937137047088"
+        ],
+        [
+          "v18292240274441658749",
+          "v8601912899977331971"
+        ]
+      ],
+      "present": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static"
+        ]
+      ],
+      "receiptMatched": true,
+      "required": [
+        {
+          "ids": [
+            "NVMe-v5.10",
+            "NVMe-v6.12"
+          ],
+          "source": 0
+        },
+        {
+          "ids": [
+            "libcurl-shared",
+            "libcurl-static"
+          ],
+          "source": 1
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1341,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    }
+  ],
+  "live": [
+    {
+      "arm": "control",
+      "compactionObserved": false,
+      "hooksStopped": {
+        "frontend": 0,
+        "publisher": 0
+      },
+      "id": "NVMe-control-1",
+      "packetSha256": null,
+      "rep": 1,
+      "required": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12"
+        ],
+        [],
+        []
+      ],
+      "runError": null,
+      "shutdown": null,
+      "topic": "NVMe",
+      "turns": [
+        {
+          "answerSha256": "057abc8cbc8cb58d3e644a6244278441ebef31888e3e4c04a748cffb3c7c3712",
+          "availableRequired": [
+            [
+              "NVMe-v5.10",
+              "NVMe-v6.12"
+            ],
+            [],
+            []
+          ],
+          "bodyBytes": 29129,
+          "bodySha256": "cbae0a6a4e96298302ad80275a5ce4a3d0bd1b5c91ebc0e93605e04cccd4072d",
+          "cumulative": {
+            "cachedInputTokens": 0,
+            "inputTokens": 15982,
+            "outputTokens": 83,
+            "reasoningOutputTokens": 56,
+            "totalTokens": 16065
+          },
+          "elapsedMs": 5860,
+          "errors": [],
+          "hookFailures": [],
+          "hookMs": 1425,
+          "hooks": 3,
+          "issues": [],
+          "originals": [
+            [
+              "libpng16-shared",
+              "libpng16-static",
+              "libtiff-4-shared",
+              "libtiff-4-static",
+              "freetype2-shared",
+              "freetype2-static",
+              "libwebp-shared",
+              "libwebp-static",
+              "NVMe-v5.10",
+              "NVMe-v6.12",
+              "SATA-v5.10",
+              "SATA-v6.12",
+              "Renesas-v5.10",
+              "Renesas-v6.12"
+            ],
+            [
+              "libcurl-shared",
+              "libcurl-static",
+              "liblzma-shared",
+              "liblzma-static",
+              "libpcre2-8-shared",
+              "libpcre2-8-static"
+            ],
+            [
+              "identification",
+              "mime-type",
+              "neighbor-identification",
+              "neighbor-mime-type"
+            ]
+          ],
+          "packets": [
+            {
+              "bytes": 29129,
+              "elapsedMs": 1425,
+              "event": "userPromptSubmit",
+              "sha256": "cbae0a6a4e96298302ad80275a5ce4a3d0bd1b5c91ebc0e93605e04cccd4072d",
+              "status": "completed"
+            }
+          ],
+          "pairs": null,
+          "promptHookMs": 1425,
+          "promptSha256": "15fcce8630ac4f79cb9212bfe9e1cea3c68813910e14cfbdea4f70dee5809ea2",
+          "protocolPassed": true,
+          "quality": {
+            "eligible": 2,
+            "fields": [
+              {
+                "field": "new_dependency",
+                "pass": true
+              },
+              {
+                "field": "old_dependency",
+                "pass": true
+              }
+            ],
+            "passed": 2
+          },
+          "receiptMatched": true,
+          "reroutes": [],
+          "semantic": "completed",
+          "status": "completed",
+          "tools": 0,
+          "usage": {
+            "cachedInputTokens": 0,
+            "inputTokens": 15982,
+            "outputTokens": 83,
+            "reasoningOutputTokens": 56,
+            "totalTokens": 16065
+          },
+          "usageEvents": 1,
+          "warmRequests": 0
+        },
+        {
+          "answerSha256": "b0c631d80f879c13480f2ae292e2108995440f04828cd3c38fcfa7ae3cec113e",
+          "availableRequired": [
+            [
+              "NVMe-v5.10",
+              "NVMe-v6.12"
+            ],
+            [],
+            []
+          ],
+          "bodyBytes": 0,
+          "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "cumulative": {
+            "cachedInputTokens": 0,
+            "inputTokens": 32084,
+            "outputTokens": 162,
+            "reasoningOutputTokens": 110,
+            "totalTokens": 32246
+          },
+          "elapsedMs": 2858,
+          "errors": [],
+          "hookFailures": [],
+          "hookMs": null,
+          "hooks": 2,
+          "issues": [],
+          "originals": [
+            [],
+            [],
+            []
+          ],
+          "packets": [],
+          "pairs": null,
+          "promptHookMs": 415,
+          "promptSha256": "aea2439803a0c53f497610f6758ee9537f307e436ad2c4f3b9d0ba3638fc15e4",
+          "protocolPassed": true,
+          "quality": {
+            "eligible": 1,
+            "fields": [
+              {
+                "field": "shared_crypto",
+                "pass": true
+              }
+            ],
+            "passed": 1
+          },
+          "receiptMatched": true,
+          "reroutes": [],
+          "semantic": "completed",
+          "status": "completed",
+          "tools": 0,
+          "usage": {
+            "cachedInputTokens": 0,
+            "inputTokens": 16102,
+            "outputTokens": 79,
+            "reasoningOutputTokens": 54,
+            "totalTokens": 16181
+          },
+          "usageEvents": 1,
+          "warmRequests": 0
+        }
+      ]
+    },
+    {
+      "arm": "contrast",
+      "compactionObserved": false,
+      "hooksStopped": {
+        "frontend": 0,
+        "publisher": 0
+      },
+      "id": "NVMe-contrast-1",
+      "packetSha256": null,
+      "rep": 1,
+      "required": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12"
+        ],
+        [],
+        []
+      ],
+      "runError": null,
+      "shutdown": null,
+      "topic": "NVMe",
+      "turns": [
+        {
+          "answerSha256": "057abc8cbc8cb58d3e644a6244278441ebef31888e3e4c04a748cffb3c7c3712",
+          "availableRequired": [
+            [
+              "NVMe-v5.10",
+              "NVMe-v6.12"
+            ],
+            [],
+            []
+          ],
+          "bodyBytes": 12014,
+          "bodySha256": "5a9625a421ec2e7ecef44341a95ce34d017a9cb140b9a0540c5404aa62bf69bb",
+          "cumulative": {
+            "cachedInputTokens": 0,
+            "inputTokens": 10965,
+            "outputTokens": 71,
+            "reasoningOutputTokens": 44,
+            "totalTokens": 11036
+          },
+          "elapsedMs": 5870,
+          "errors": [],
+          "hookFailures": [],
+          "hookMs": 1423,
+          "hooks": 3,
+          "issues": [],
+          "originals": [
+            [
+              "NVMe-v5.10",
+              "NVMe-v6.12",
+              "SATA-v5.10",
+              "SATA-v6.12",
+              "Renesas-v5.10",
+              "Renesas-v6.12"
+            ],
+            [],
+            []
+          ],
+          "packets": [
+            {
+              "bytes": 12014,
+              "elapsedMs": 1423,
+              "event": "userPromptSubmit",
+              "sha256": "5a9625a421ec2e7ecef44341a95ce34d017a9cb140b9a0540c5404aa62bf69bb",
+              "status": "completed"
+            }
+          ],
+          "pairs": [
+            [
+              "v17150496958886820699",
+              "v9581651030749117547"
+            ],
+            [
+              "v15950143539082818356",
+              "v411510260115126835"
+            ],
+            [
+              "v18292240274441658749",
+              "v8601912899977331971"
+            ]
+          ],
+          "promptHookMs": 1423,
+          "promptSha256": "15fcce8630ac4f79cb9212bfe9e1cea3c68813910e14cfbdea4f70dee5809ea2",
+          "protocolPassed": true,
+          "quality": {
+            "eligible": 2,
+            "fields": [
+              {
+                "field": "new_dependency",
+                "pass": true
+              },
+              {
+                "field": "old_dependency",
+                "pass": true
+              }
+            ],
+            "passed": 2
+          },
+          "receiptMatched": true,
+          "reroutes": [],
+          "semantic": "completed",
+          "status": "completed",
+          "tools": 0,
+          "usage": {
+            "cachedInputTokens": 0,
+            "inputTokens": 10965,
+            "outputTokens": 71,
+            "reasoningOutputTokens": 44,
+            "totalTokens": 11036
+          },
+          "usageEvents": 1,
+          "warmRequests": 0
+        },
+        {
+          "answerSha256": "b0c631d80f879c13480f2ae292e2108995440f04828cd3c38fcfa7ae3cec113e",
+          "availableRequired": [
+            [
+              "NVMe-v5.10",
+              "NVMe-v6.12"
+            ],
+            [],
+            []
+          ],
+          "bodyBytes": 0,
+          "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "cumulative": {
+            "cachedInputTokens": 0,
+            "inputTokens": 22038,
+            "outputTokens": 164,
+            "reasoningOutputTokens": 112,
+            "totalTokens": 22202
+          },
+          "elapsedMs": 3099,
+          "errors": [],
+          "hookFailures": [],
+          "hookMs": null,
+          "hooks": 2,
+          "issues": [],
+          "originals": [
+            [],
+            [],
+            []
+          ],
+          "packets": [],
+          "pairs": [
+            [
+              "v18292240274441658749",
+              "v8601912899977331971"
+            ]
+          ],
+          "promptHookMs": 409,
+          "promptSha256": "aea2439803a0c53f497610f6758ee9537f307e436ad2c4f3b9d0ba3638fc15e4",
+          "protocolPassed": true,
+          "quality": {
+            "eligible": 1,
+            "fields": [
+              {
+                "field": "shared_crypto",
+                "pass": true
+              }
+            ],
+            "passed": 1
+          },
+          "receiptMatched": true,
+          "reroutes": [],
+          "semantic": "completed",
+          "status": "completed",
+          "tools": 0,
+          "usage": {
+            "cachedInputTokens": 0,
+            "inputTokens": 11073,
+            "outputTokens": 93,
+            "reasoningOutputTokens": 68,
+            "totalTokens": 11166
+          },
+          "usageEvents": 1,
+          "warmRequests": 0
+        }
+      ]
+    },
+    {
+      "arm": "contrast",
+      "compactionObserved": false,
+      "hooksStopped": {
+        "frontend": 0,
+        "publisher": 0
+      },
+      "id": "binaries-contrast-1",
+      "packetSha256": null,
+      "rep": 1,
+      "required": [
+        [],
+        [],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "runError": null,
+      "shutdown": null,
+      "topic": "binaries",
+      "turns": [
+        {
+          "answerSha256": "5b2a6d9dd892919c8c3464160128c20c492b1736132580d801ea6a515ada8e85",
+          "availableRequired": [
+            [],
+            [],
+            [
+              "identification",
+              "mime-type",
+              "neighbor-identification",
+              "neighbor-mime-type"
+            ]
+          ],
+          "bodyBytes": 8863,
+          "bodySha256": "125bd0b9a431e6a24ad5cfbb76c4f8466d6bd9bda29ff39812c6ade2b2b3d1d9",
+          "cumulative": {
+            "cachedInputTokens": 0,
+            "inputTokens": 9969,
+            "outputTokens": 177,
+            "reasoningOutputTokens": 128,
+            "totalTokens": 10146
+          },
+          "elapsedMs": 7504,
+          "errors": [],
+          "hookFailures": [],
+          "hookMs": 1434,
+          "hooks": 3,
+          "issues": [],
+          "originals": [
+            [],
+            [],
+            [
+              "identification",
+              "mime-type",
+              "neighbor-identification",
+              "neighbor-mime-type"
+            ]
+          ],
+          "packets": [
+            {
+              "bytes": 8863,
+              "elapsedMs": 1434,
+              "event": "userPromptSubmit",
+              "sha256": "125bd0b9a431e6a24ad5cfbb76c4f8466d6bd9bda29ff39812c6ade2b2b3d1d9",
+              "status": "completed"
+            }
+          ],
+          "pairs": [
+            [
+              "v11499522126201494588",
+              "v9163726402764114558"
+            ],
+            [
+              "v7393365867443635445",
+              "v701394190318986556"
+            ]
+          ],
+          "promptHookMs": 1434,
+          "promptSha256": "3b74b2ece8b953a04fa2b0df87522fd787853cbd11da7dde93667bdcccaf32a8",
+          "protocolPassed": true,
+          "quality": {
+            "eligible": 4,
+            "fields": [
+              {
+                "field": "false_format",
+                "pass": false
+              },
+              {
+                "field": "false_mime",
+                "pass": true
+              },
+              {
+                "field": "true_format",
+                "pass": false
+              },
+              {
+                "field": "true_mime",
+                "pass": true
+              }
+            ],
+            "passed": 2
+          },
+          "receiptMatched": true,
+          "reroutes": [],
+          "semantic": "completed",
+          "status": "completed",
+          "tools": 0,
+          "usage": {
+            "cachedInputTokens": 0,
+            "inputTokens": 9969,
+            "outputTokens": 177,
+            "reasoningOutputTokens": 128,
+            "totalTokens": 10146
+          },
+          "usageEvents": 1,
+          "warmRequests": 0
+        },
+        {
+          "answerSha256": "26131267507fa5607ec2a3a7f098204565332f7d46a13392fbe2f9c199d1235b",
+          "availableRequired": [
+            [],
+            [],
+            [
+              "identification",
+              "mime-type",
+              "neighbor-identification",
+              "neighbor-mime-type"
+            ]
+          ],
+          "bodyBytes": 28915,
+          "bodySha256": "b4e84a5be37771ea44ed48e740d555a8567c2172bc830af1bee99f6c227b7ae7",
+          "cumulative": {
+            "cachedInputTokens": 0,
+            "inputTokens": 28280,
+            "outputTokens": 285,
+            "reasoningOutputTokens": 167,
+            "totalTokens": 28565
+          },
+          "elapsedMs": 3380,
+          "errors": [],
+          "hookFailures": [],
+          "hookMs": 429,
+          "hooks": 2,
+          "issues": [],
+          "originals": [
+            [
+              "libpng16-shared",
+              "libpng16-static",
+              "libtiff-4-shared",
+              "libtiff-4-static",
+              "freetype2-shared",
+              "freetype2-static",
+              "libwebp-shared",
+              "libwebp-static",
+              "NVMe-v5.10",
+              "NVMe-v6.12",
+              "SATA-v5.10",
+              "SATA-v6.12",
+              "Renesas-v5.10",
+              "Renesas-v6.12"
+            ],
+            [
+              "libcurl-shared",
+              "libcurl-static",
+              "liblzma-shared",
+              "liblzma-static",
+              "libpcre2-8-shared",
+              "libpcre2-8-static"
+            ],
+            [
+              "identification",
+              "mime-type",
+              "neighbor-identification"
+            ]
+          ],
+          "packets": [
+            {
+              "bytes": 28915,
+              "elapsedMs": 429,
+              "event": "userPromptSubmit",
+              "sha256": "b4e84a5be37771ea44ed48e740d555a8567c2172bc830af1bee99f6c227b7ae7",
+              "status": "completed"
+            }
+          ],
+          "pairs": [],
+          "promptHookMs": 429,
+          "promptSha256": "8369ae7a4f2d76af363a04a61814555de4f179d38982e3972b9378b37e870115",
+          "protocolPassed": true,
+          "quality": {
+            "eligible": 4,
+            "fields": [
+              {
+                "field": "false_architectures",
+                "pass": true
+              },
+              {
+                "field": "false_mime",
+                "pass": true
+              },
+              {
+                "field": "true_architectures",
+                "pass": true
+              },
+              {
+                "field": "true_mime",
+                "pass": true
+              }
+            ],
+            "passed": 4
+          },
+          "receiptMatched": true,
+          "reroutes": [],
+          "semantic": "completed",
+          "status": "completed",
+          "tools": 0,
+          "usage": {
+            "cachedInputTokens": 0,
+            "inputTokens": 18311,
+            "outputTokens": 108,
+            "reasoningOutputTokens": 39,
+            "totalTokens": 18419
+          },
+          "usageEvents": 1,
+          "warmRequests": 0
+        }
+      ]
+    },
+    {
+      "arm": "control",
+      "compactionObserved": false,
+      "hooksStopped": {
+        "frontend": 0,
+        "publisher": 0
+      },
+      "id": "binaries-control-1",
+      "packetSha256": null,
+      "rep": 1,
+      "required": [
+        [],
+        [],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "runError": null,
+      "shutdown": null,
+      "topic": "binaries",
+      "turns": [
+        {
+          "answerSha256": "5b2a6d9dd892919c8c3464160128c20c492b1736132580d801ea6a515ada8e85",
+          "availableRequired": [
+            [],
+            [],
+            [
+              "identification",
+              "mime-type",
+              "neighbor-identification",
+              "neighbor-mime-type"
+            ]
+          ],
+          "bodyBytes": 29466,
+          "bodySha256": "b4e8e6fd1060fd6001e6c26ce93fd3b2e5ef0733d43f3891e63239b64180dfa9",
+          "cumulative": {
+            "cachedInputTokens": 0,
+            "inputTokens": 16079,
+            "outputTokens": 126,
+            "reasoningOutputTokens": 77,
+            "totalTokens": 16205
+          },
+          "elapsedMs": 6580,
+          "errors": [],
+          "hookFailures": [],
+          "hookMs": 1445,
+          "hooks": 3,
+          "issues": [],
+          "originals": [
+            [
+              "libpng16-shared",
+              "libpng16-static",
+              "libtiff-4-shared",
+              "libtiff-4-static",
+              "freetype2-shared",
+              "freetype2-static",
+              "libwebp-shared",
+              "libwebp-static",
+              "NVMe-v5.10",
+              "NVMe-v6.12",
+              "SATA-v5.10",
+              "SATA-v6.12",
+              "Renesas-v5.10",
+              "Renesas-v6.12"
+            ],
+            [
+              "libcurl-shared",
+              "libcurl-static",
+              "liblzma-shared",
+              "liblzma-static",
+              "libpcre2-8-shared",
+              "libpcre2-8-static"
+            ],
+            [
+              "identification",
+              "mime-type",
+              "neighbor-identification",
+              "neighbor-mime-type"
+            ]
+          ],
+          "packets": [
+            {
+              "bytes": 29466,
+              "elapsedMs": 1445,
+              "event": "userPromptSubmit",
+              "sha256": "b4e8e6fd1060fd6001e6c26ce93fd3b2e5ef0733d43f3891e63239b64180dfa9",
+              "status": "completed"
+            }
+          ],
+          "pairs": null,
+          "promptHookMs": 1445,
+          "promptSha256": "3b74b2ece8b953a04fa2b0df87522fd787853cbd11da7dde93667bdcccaf32a8",
+          "protocolPassed": true,
+          "quality": {
+            "eligible": 4,
+            "fields": [
+              {
+                "field": "false_format",
+                "pass": false
+              },
+              {
+                "field": "false_mime",
+                "pass": true
+              },
+              {
+                "field": "true_format",
+                "pass": false
+              },
+              {
+                "field": "true_mime",
+                "pass": true
+              }
+            ],
+            "passed": 2
+          },
+          "receiptMatched": true,
+          "reroutes": [],
+          "semantic": "completed",
+          "status": "completed",
+          "tools": 0,
+          "usage": {
+            "cachedInputTokens": 0,
+            "inputTokens": 16079,
+            "outputTokens": 126,
+            "reasoningOutputTokens": 77,
+            "totalTokens": 16205
+          },
+          "usageEvents": 1,
+          "warmRequests": 0
+        },
+        {
+          "answerSha256": "26131267507fa5607ec2a3a7f098204565332f7d46a13392fbe2f9c199d1235b",
+          "availableRequired": [
+            [],
+            [],
+            [
+              "identification",
+              "mime-type",
+              "neighbor-identification",
+              "neighbor-mime-type"
+            ]
+          ],
+          "bodyBytes": 10096,
+          "bodySha256": "41540d288d1f0a76d2de028742675207dafbe4b07db8b48b3a37b3b10220a72d",
+          "cumulative": {
+            "cachedInputTokens": 0,
+            "inputTokens": 35030,
+            "outputTokens": 234,
+            "reasoningOutputTokens": 116,
+            "totalTokens": 35264
+          },
+          "elapsedMs": 3072,
+          "errors": [],
+          "hookFailures": [],
+          "hookMs": 419,
+          "hooks": 2,
+          "issues": [],
+          "originals": [
+            [
+              "SATA-v5.10"
+            ],
+            [],
+            []
+          ],
+          "packets": [
+            {
+              "bytes": 10096,
+              "elapsedMs": 419,
+              "event": "userPromptSubmit",
+              "sha256": "41540d288d1f0a76d2de028742675207dafbe4b07db8b48b3a37b3b10220a72d",
+              "status": "completed"
+            }
+          ],
+          "pairs": null,
+          "promptHookMs": 419,
+          "promptSha256": "8369ae7a4f2d76af363a04a61814555de4f179d38982e3972b9378b37e870115",
+          "protocolPassed": true,
+          "quality": {
+            "eligible": 4,
+            "fields": [
+              {
+                "field": "false_architectures",
+                "pass": true
+              },
+              {
+                "field": "false_mime",
+                "pass": true
+              },
+              {
+                "field": "true_architectures",
+                "pass": true
+              },
+              {
+                "field": "true_mime",
+                "pass": true
+              }
+            ],
+            "passed": 4
+          },
+          "receiptMatched": true,
+          "reroutes": [],
+          "semantic": "completed",
+          "status": "completed",
+          "tools": 0,
+          "usage": {
+            "cachedInputTokens": 0,
+            "inputTokens": 18951,
+            "outputTokens": 108,
+            "reasoningOutputTokens": 39,
+            "totalTokens": 19059
+          },
+          "usageEvents": 1,
+          "warmRequests": 0
+        }
+      ]
+    },
+    {
+      "arm": "control",
+      "compactionObserved": false,
+      "hooksStopped": {
+        "frontend": 0,
+        "publisher": 0
+      },
+      "id": "mixed-control-1",
+      "packetSha256": null,
+      "rep": 1,
+      "required": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static"
+        ],
+        []
+      ],
+      "runError": null,
+      "shutdown": null,
+      "topic": "mixed",
+      "turns": [
+        {
+          "answerSha256": "b81f1fa0386186f63760f4c90d0937d0f6262014448adb0d34e32bc64dd1c78c",
+          "availableRequired": [
+            [
+              "NVMe-v5.10",
+              "NVMe-v6.12"
+            ],
+            [
+              "libcurl-shared",
+              "libcurl-static"
+            ],
+            []
+          ],
+          "bodyBytes": 30109,
+          "bodySha256": "3328ba9d0fced5717eb09e52836bffe6a570ba10dfbda1dc1ca24367fd9ba765",
+          "cumulative": {
+            "cachedInputTokens": 0,
+            "inputTokens": 16204,
+            "outputTokens": 184,
+            "reasoningOutputTokens": 136,
+            "totalTokens": 16388
+          },
+          "elapsedMs": 9636,
+          "errors": [],
+          "hookFailures": [],
+          "hookMs": 1455,
+          "hooks": 3,
+          "issues": [],
+          "originals": [
+            [
+              "libpng16-shared",
+              "libpng16-static",
+              "libtiff-4-shared",
+              "libtiff-4-static",
+              "freetype2-shared",
+              "freetype2-static",
+              "libwebp-shared",
+              "libwebp-static",
+              "NVMe-v5.10",
+              "NVMe-v6.12",
+              "SATA-v5.10",
+              "SATA-v6.12",
+              "Renesas-v5.10",
+              "Renesas-v6.12"
+            ],
+            [
+              "libcurl-shared",
+              "libcurl-static",
+              "liblzma-shared",
+              "liblzma-static",
+              "libpcre2-8-shared",
+              "libpcre2-8-static"
+            ],
+            [
+              "identification",
+              "mime-type",
+              "neighbor-identification",
+              "neighbor-mime-type"
+            ]
+          ],
+          "packets": [
+            {
+              "bytes": 30109,
+              "elapsedMs": 1455,
+              "event": "userPromptSubmit",
+              "sha256": "3328ba9d0fced5717eb09e52836bffe6a570ba10dfbda1dc1ca24367fd9ba765",
+              "status": "completed"
+            }
+          ],
+          "pairs": null,
+          "promptHookMs": 1455,
+          "promptSha256": "3eab6958d057876ecaed2b300409ee90c163d978a4ee7249594b50e93be39cf2",
+          "protocolPassed": true,
+          "quality": {
+            "eligible": 4,
+            "fields": [
+              {
+                "field": "new_dependency",
+                "pass": true
+              },
+              {
+                "field": "old_dependency",
+                "pass": true
+              },
+              {
+                "field": "shared_line",
+                "pass": true
+              },
+              {
+                "field": "static_line",
+                "pass": true
+              }
+            ],
+            "passed": 4
+          },
+          "receiptMatched": true,
+          "reroutes": [],
+          "semantic": "completed",
+          "status": "completed",
+          "tools": 0,
+          "usage": {
+            "cachedInputTokens": 0,
+            "inputTokens": 16204,
+            "outputTokens": 184,
+            "reasoningOutputTokens": 136,
+            "totalTokens": 16388
+          },
+          "usageEvents": 1,
+          "warmRequests": 0
+        },
+        {
+          "answerSha256": "863cfefc5f3a12f28c4dd7ae1e09b4bf2c5ef8bfde9e13071841183e3eb359e4",
+          "availableRequired": [
+            [
+              "NVMe-v5.10",
+              "NVMe-v6.12"
+            ],
+            [
+              "libcurl-shared",
+              "libcurl-static"
+            ],
+            []
+          ],
+          "bodyBytes": 9848,
+          "bodySha256": "e9f545e033ea5e8cbafa86a60a5b12a5406e0e2b6cfc244e84c43d08b39521fc",
+          "cumulative": {
+            "cachedInputTokens": 0,
+            "inputTokens": 35260,
+            "outputTokens": 380,
+            "reasoningOutputTokens": 298,
+            "totalTokens": 35640
+          },
+          "elapsedMs": 4893,
+          "errors": [],
+          "hookFailures": [],
+          "hookMs": 416,
+          "hooks": 2,
+          "issues": [],
+          "originals": [
+            [
+              "SATA-v5.10"
+            ],
+            [],
+            []
+          ],
+          "packets": [
+            {
+              "bytes": 9848,
+              "elapsedMs": 416,
+              "event": "userPromptSubmit",
+              "sha256": "e9f545e033ea5e8cbafa86a60a5b12a5406e0e2b6cfc244e84c43d08b39521fc",
+              "status": "completed"
+            }
+          ],
+          "pairs": null,
+          "promptHookMs": 416,
+          "promptSha256": "75bf4e77a73bb939b44044faf01fa888d1fe725663d704f9457d399a53b71d79",
+          "protocolPassed": true,
+          "quality": {
+            "eligible": 2,
+            "fields": [
+              {
+                "field": "shared_crypto",
+                "pass": true
+              },
+              {
+                "field": "static_only",
+                "pass": true
+              }
+            ],
+            "passed": 2
+          },
+          "receiptMatched": true,
+          "reroutes": [],
+          "semantic": "completed",
+          "status": "completed",
+          "tools": 0,
+          "usage": {
+            "cachedInputTokens": 0,
+            "inputTokens": 19056,
+            "outputTokens": 196,
+            "reasoningOutputTokens": 162,
+            "totalTokens": 19252
+          },
+          "usageEvents": 1,
+          "warmRequests": 0
+        }
+      ]
+    },
+    {
+      "arm": "contrast",
+      "compactionObserved": false,
+      "hooksStopped": {
+        "frontend": 0,
+        "publisher": 0
+      },
+      "id": "mixed-contrast-1",
+      "packetSha256": null,
+      "rep": 1,
+      "required": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static"
+        ],
+        []
+      ],
+      "runError": null,
+      "shutdown": null,
+      "topic": "mixed",
+      "turns": [
+        {
+          "answerSha256": "9bec1c7db08d7bf8525b11ad6cd0188293640f885857285df6d75d6735f5bcd0",
+          "availableRequired": [
+            [
+              "NVMe-v5.10",
+              "NVMe-v6.12"
+            ],
+            [
+              "libcurl-shared",
+              "libcurl-static"
+            ],
+            []
+          ],
+          "bodyBytes": 8970,
+          "bodySha256": "1430f3cbc61d8ed68ae1138f19601469763239a27e83212ebd2baf67db2638d2",
+          "cumulative": {
+            "cachedInputTokens": 0,
+            "inputTokens": 9967,
+            "outputTokens": 120,
+            "reasoningOutputTokens": 74,
+            "totalTokens": 10087
+          },
+          "elapsedMs": 7606,
+          "errors": [],
+          "hookFailures": [],
+          "hookMs": 1427,
+          "hooks": 3,
+          "issues": [],
+          "originals": [
+            [
+              "NVMe-v5.10",
+              "NVMe-v6.12"
+            ],
+            [
+              "libcurl-shared",
+              "libcurl-static"
+            ],
+            []
+          ],
+          "packets": [
+            {
+              "bytes": 8970,
+              "elapsedMs": 1427,
+              "event": "userPromptSubmit",
+              "sha256": "1430f3cbc61d8ed68ae1138f19601469763239a27e83212ebd2baf67db2638d2",
+              "status": "completed"
+            }
+          ],
+          "pairs": [
+            [
+              "v9333696757398752586",
+              "v16277920937137047088"
+            ],
+            [
+              "v18292240274441658749",
+              "v8601912899977331971"
+            ]
+          ],
+          "promptHookMs": 1427,
+          "promptSha256": "3eab6958d057876ecaed2b300409ee90c163d978a4ee7249594b50e93be39cf2",
+          "protocolPassed": true,
+          "quality": {
+            "eligible": 4,
+            "fields": [
+              {
+                "field": "new_dependency",
+                "pass": true
+              },
+              {
+                "field": "old_dependency",
+                "pass": true
+              },
+              {
+                "field": "shared_line",
+                "pass": true
+              },
+              {
+                "field": "static_line",
+                "pass": true
+              }
+            ],
+            "passed": 4
+          },
+          "receiptMatched": true,
+          "reroutes": [],
+          "semantic": "completed",
+          "status": "completed",
+          "tools": 0,
+          "usage": {
+            "cachedInputTokens": 0,
+            "inputTokens": 9967,
+            "outputTokens": 120,
+            "reasoningOutputTokens": 74,
+            "totalTokens": 10087
+          },
+          "usageEvents": 1,
+          "warmRequests": 0
+        },
+        {
+          "answerSha256": "863cfefc5f3a12f28c4dd7ae1e09b4bf2c5ef8bfde9e13071841183e3eb359e4",
+          "availableRequired": [
+            [
+              "NVMe-v5.10",
+              "NVMe-v6.12"
+            ],
+            [
+              "libcurl-shared",
+              "libcurl-static"
+            ],
+            []
+          ],
+          "bodyBytes": 0,
+          "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "cumulative": {
+            "cachedInputTokens": 0,
+            "inputTokens": 20098,
+            "outputTokens": 285,
+            "reasoningOutputTokens": 205,
+            "totalTokens": 20383
+          },
+          "elapsedMs": 4399,
+          "errors": [],
+          "hookFailures": [],
+          "hookMs": null,
+          "hooks": 2,
+          "issues": [],
+          "originals": [
+            [],
+            [],
+            []
+          ],
+          "packets": [],
+          "pairs": [
+            [
+              "v9333696757398752586",
+              "v16277920937137047088"
+            ],
+            [
+              "v18292240274441658749",
+              "v8601912899977331971"
+            ]
+          ],
+          "promptHookMs": 414,
+          "promptSha256": "75bf4e77a73bb939b44044faf01fa888d1fe725663d704f9457d399a53b71d79",
+          "protocolPassed": true,
+          "quality": {
+            "eligible": 2,
+            "fields": [
+              {
+                "field": "shared_crypto",
+                "pass": true
+              },
+              {
+                "field": "static_only",
+                "pass": true
+              }
+            ],
+            "passed": 2
+          },
+          "receiptMatched": true,
+          "reroutes": [],
+          "semantic": "completed",
+          "status": "completed",
+          "tools": 0,
+          "usage": {
+            "cachedInputTokens": 0,
+            "inputTokens": 10131,
+            "outputTokens": 165,
+            "reasoningOutputTokens": 131,
+            "totalTokens": 10296
+          },
+          "usageEvents": 1,
+          "warmRequests": 0
+        }
+      ]
+    },
+    {
+      "arm": "contrast",
+      "compactionObserved": false,
+      "hooksStopped": {
+        "frontend": 0,
+        "publisher": 0
+      },
+      "id": "mixed-contrast-2",
+      "packetSha256": null,
+      "rep": 2,
+      "required": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static"
+        ],
+        []
+      ],
+      "runError": null,
+      "shutdown": null,
+      "topic": "mixed",
+      "turns": [
+        {
+          "answerSha256": "9bec1c7db08d7bf8525b11ad6cd0188293640f885857285df6d75d6735f5bcd0",
+          "availableRequired": [
+            [
+              "NVMe-v5.10",
+              "NVMe-v6.12"
+            ],
+            [
+              "libcurl-shared",
+              "libcurl-static"
+            ],
+            []
+          ],
+          "bodyBytes": 8970,
+          "bodySha256": "1430f3cbc61d8ed68ae1138f19601469763239a27e83212ebd2baf67db2638d2",
+          "cumulative": {
+            "cachedInputTokens": 0,
+            "inputTokens": 9967,
+            "outputTokens": 115,
+            "reasoningOutputTokens": 69,
+            "totalTokens": 10082
+          },
+          "elapsedMs": 6432,
+          "errors": [],
+          "hookFailures": [],
+          "hookMs": 1470,
+          "hooks": 3,
+          "issues": [],
+          "originals": [
+            [
+              "NVMe-v5.10",
+              "NVMe-v6.12"
+            ],
+            [
+              "libcurl-shared",
+              "libcurl-static"
+            ],
+            []
+          ],
+          "packets": [
+            {
+              "bytes": 8970,
+              "elapsedMs": 1470,
+              "event": "userPromptSubmit",
+              "sha256": "1430f3cbc61d8ed68ae1138f19601469763239a27e83212ebd2baf67db2638d2",
+              "status": "completed"
+            }
+          ],
+          "pairs": [
+            [
+              "v9333696757398752586",
+              "v16277920937137047088"
+            ],
+            [
+              "v18292240274441658749",
+              "v8601912899977331971"
+            ]
+          ],
+          "promptHookMs": 1470,
+          "promptSha256": "3eab6958d057876ecaed2b300409ee90c163d978a4ee7249594b50e93be39cf2",
+          "protocolPassed": true,
+          "quality": {
+            "eligible": 4,
+            "fields": [
+              {
+                "field": "new_dependency",
+                "pass": true
+              },
+              {
+                "field": "old_dependency",
+                "pass": true
+              },
+              {
+                "field": "shared_line",
+                "pass": true
+              },
+              {
+                "field": "static_line",
+                "pass": true
+              }
+            ],
+            "passed": 4
+          },
+          "receiptMatched": true,
+          "reroutes": [],
+          "semantic": "completed",
+          "status": "completed",
+          "tools": 0,
+          "usage": {
+            "cachedInputTokens": 0,
+            "inputTokens": 9967,
+            "outputTokens": 115,
+            "reasoningOutputTokens": 69,
+            "totalTokens": 10082
+          },
+          "usageEvents": 1,
+          "warmRequests": 0
+        },
+        {
+          "answerSha256": "863cfefc5f3a12f28c4dd7ae1e09b4bf2c5ef8bfde9e13071841183e3eb359e4",
+          "availableRequired": [
+            [
+              "NVMe-v5.10",
+              "NVMe-v6.12"
+            ],
+            [
+              "libcurl-shared",
+              "libcurl-static"
+            ],
+            []
+          ],
+          "bodyBytes": 0,
+          "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "cumulative": {
+            "cachedInputTokens": 0,
+            "inputTokens": 20093,
+            "outputTokens": 453,
+            "reasoningOutputTokens": 373,
+            "totalTokens": 20546
+          },
+          "elapsedMs": 7305,
+          "errors": [],
+          "hookFailures": [],
+          "hookMs": null,
+          "hooks": 2,
+          "issues": [],
+          "originals": [
+            [],
+            [],
+            []
+          ],
+          "packets": [],
+          "pairs": [
+            [
+              "v9333696757398752586",
+              "v16277920937137047088"
+            ],
+            [
+              "v18292240274441658749",
+              "v8601912899977331971"
+            ]
+          ],
+          "promptHookMs": 406,
+          "promptSha256": "75bf4e77a73bb939b44044faf01fa888d1fe725663d704f9457d399a53b71d79",
+          "protocolPassed": true,
+          "quality": {
+            "eligible": 2,
+            "fields": [
+              {
+                "field": "shared_crypto",
+                "pass": true
+              },
+              {
+                "field": "static_only",
+                "pass": true
+              }
+            ],
+            "passed": 2
+          },
+          "receiptMatched": true,
+          "reroutes": [],
+          "semantic": "completed",
+          "status": "completed",
+          "tools": 0,
+          "usage": {
+            "cachedInputTokens": 0,
+            "inputTokens": 10126,
+            "outputTokens": 338,
+            "reasoningOutputTokens": 304,
+            "totalTokens": 10464
+          },
+          "usageEvents": 1,
+          "warmRequests": 0
+        }
+      ]
+    },
+    {
+      "arm": "control",
+      "compactionObserved": false,
+      "hooksStopped": {
+        "frontend": 0,
+        "publisher": 0
+      },
+      "id": "mixed-control-2",
+      "packetSha256": null,
+      "rep": 2,
+      "required": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static"
+        ],
+        []
+      ],
+      "runError": null,
+      "shutdown": null,
+      "topic": "mixed",
+      "turns": [
+        {
+          "answerSha256": "b81f1fa0386186f63760f4c90d0937d0f6262014448adb0d34e32bc64dd1c78c",
+          "availableRequired": [
+            [
+              "NVMe-v5.10",
+              "NVMe-v6.12"
+            ],
+            [
+              "libcurl-shared",
+              "libcurl-static"
+            ],
+            []
+          ],
+          "bodyBytes": 30109,
+          "bodySha256": "3328ba9d0fced5717eb09e52836bffe6a570ba10dfbda1dc1ca24367fd9ba765",
+          "cumulative": {
+            "cachedInputTokens": 0,
+            "inputTokens": 16204,
+            "outputTokens": 162,
+            "reasoningOutputTokens": 114,
+            "totalTokens": 16366
+          },
+          "elapsedMs": 7109,
+          "errors": [],
+          "hookFailures": [],
+          "hookMs": 1421,
+          "hooks": 3,
+          "issues": [],
+          "originals": [
+            [
+              "libpng16-shared",
+              "libpng16-static",
+              "libtiff-4-shared",
+              "libtiff-4-static",
+              "freetype2-shared",
+              "freetype2-static",
+              "libwebp-shared",
+              "libwebp-static",
+              "NVMe-v5.10",
+              "NVMe-v6.12",
+              "SATA-v5.10",
+              "SATA-v6.12",
+              "Renesas-v5.10",
+              "Renesas-v6.12"
+            ],
+            [
+              "libcurl-shared",
+              "libcurl-static",
+              "liblzma-shared",
+              "liblzma-static",
+              "libpcre2-8-shared",
+              "libpcre2-8-static"
+            ],
+            [
+              "identification",
+              "mime-type",
+              "neighbor-identification",
+              "neighbor-mime-type"
+            ]
+          ],
+          "packets": [
+            {
+              "bytes": 30109,
+              "elapsedMs": 1421,
+              "event": "userPromptSubmit",
+              "sha256": "3328ba9d0fced5717eb09e52836bffe6a570ba10dfbda1dc1ca24367fd9ba765",
+              "status": "completed"
+            }
+          ],
+          "pairs": null,
+          "promptHookMs": 1421,
+          "promptSha256": "3eab6958d057876ecaed2b300409ee90c163d978a4ee7249594b50e93be39cf2",
+          "protocolPassed": true,
+          "quality": {
+            "eligible": 4,
+            "fields": [
+              {
+                "field": "new_dependency",
+                "pass": true
+              },
+              {
+                "field": "old_dependency",
+                "pass": true
+              },
+              {
+                "field": "shared_line",
+                "pass": true
+              },
+              {
+                "field": "static_line",
+                "pass": true
+              }
+            ],
+            "passed": 4
+          },
+          "receiptMatched": true,
+          "reroutes": [],
+          "semantic": "completed",
+          "status": "completed",
+          "tools": 0,
+          "usage": {
+            "cachedInputTokens": 0,
+            "inputTokens": 16204,
+            "outputTokens": 162,
+            "reasoningOutputTokens": 114,
+            "totalTokens": 16366
+          },
+          "usageEvents": 1,
+          "warmRequests": 0
+        },
+        {
+          "answerSha256": "863cfefc5f3a12f28c4dd7ae1e09b4bf2c5ef8bfde9e13071841183e3eb359e4",
+          "availableRequired": [
+            [
+              "NVMe-v5.10",
+              "NVMe-v6.12"
+            ],
+            [
+              "libcurl-shared",
+              "libcurl-static"
+            ],
+            []
+          ],
+          "bodyBytes": 9848,
+          "bodySha256": "e9f545e033ea5e8cbafa86a60a5b12a5406e0e2b6cfc244e84c43d08b39521fc",
+          "cumulative": {
+            "cachedInputTokens": 0,
+            "inputTokens": 35238,
+            "outputTokens": 378,
+            "reasoningOutputTokens": 296,
+            "totalTokens": 35616
+          },
+          "elapsedMs": 5138,
+          "errors": [],
+          "hookFailures": [],
+          "hookMs": 412,
+          "hooks": 2,
+          "issues": [],
+          "originals": [
+            [
+              "SATA-v5.10"
+            ],
+            [],
+            []
+          ],
+          "packets": [
+            {
+              "bytes": 9848,
+              "elapsedMs": 412,
+              "event": "userPromptSubmit",
+              "sha256": "e9f545e033ea5e8cbafa86a60a5b12a5406e0e2b6cfc244e84c43d08b39521fc",
+              "status": "completed"
+            }
+          ],
+          "pairs": null,
+          "promptHookMs": 412,
+          "promptSha256": "75bf4e77a73bb939b44044faf01fa888d1fe725663d704f9457d399a53b71d79",
+          "protocolPassed": true,
+          "quality": {
+            "eligible": 2,
+            "fields": [
+              {
+                "field": "shared_crypto",
+                "pass": true
+              },
+              {
+                "field": "static_only",
+                "pass": true
+              }
+            ],
+            "passed": 2
+          },
+          "receiptMatched": true,
+          "reroutes": [],
+          "semantic": "completed",
+          "status": "completed",
+          "tools": 0,
+          "usage": {
+            "cachedInputTokens": 0,
+            "inputTokens": 19034,
+            "outputTokens": 216,
+            "reasoningOutputTokens": 182,
+            "totalTokens": 19250
+          },
+          "usageEvents": 1,
+          "warmRequests": 0
+        }
+      ]
+    },
+    {
+      "arm": "control",
+      "compactionObserved": false,
+      "hooksStopped": {
+        "frontend": 0,
+        "publisher": 0
+      },
+      "id": "binaries-control-2",
+      "packetSha256": null,
+      "rep": 2,
+      "required": [
+        [],
+        [],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "runError": null,
+      "shutdown": null,
+      "topic": "binaries",
+      "turns": [
+        {
+          "answerSha256": "5b2a6d9dd892919c8c3464160128c20c492b1736132580d801ea6a515ada8e85",
+          "availableRequired": [
+            [],
+            [],
+            [
+              "identification",
+              "mime-type",
+              "neighbor-identification",
+              "neighbor-mime-type"
+            ]
+          ],
+          "bodyBytes": 29466,
+          "bodySha256": "b4e8e6fd1060fd6001e6c26ce93fd3b2e5ef0733d43f3891e63239b64180dfa9",
+          "cumulative": {
+            "cachedInputTokens": 0,
+            "inputTokens": 16079,
+            "outputTokens": 109,
+            "reasoningOutputTokens": 60,
+            "totalTokens": 16188
+          },
+          "elapsedMs": 6514,
+          "errors": [],
+          "hookFailures": [],
+          "hookMs": 1435,
+          "hooks": 3,
+          "issues": [],
+          "originals": [
+            [
+              "libpng16-shared",
+              "libpng16-static",
+              "libtiff-4-shared",
+              "libtiff-4-static",
+              "freetype2-shared",
+              "freetype2-static",
+              "libwebp-shared",
+              "libwebp-static",
+              "NVMe-v5.10",
+              "NVMe-v6.12",
+              "SATA-v5.10",
+              "SATA-v6.12",
+              "Renesas-v5.10",
+              "Renesas-v6.12"
+            ],
+            [
+              "libcurl-shared",
+              "libcurl-static",
+              "liblzma-shared",
+              "liblzma-static",
+              "libpcre2-8-shared",
+              "libpcre2-8-static"
+            ],
+            [
+              "identification",
+              "mime-type",
+              "neighbor-identification",
+              "neighbor-mime-type"
+            ]
+          ],
+          "packets": [
+            {
+              "bytes": 29466,
+              "elapsedMs": 1435,
+              "event": "userPromptSubmit",
+              "sha256": "b4e8e6fd1060fd6001e6c26ce93fd3b2e5ef0733d43f3891e63239b64180dfa9",
+              "status": "completed"
+            }
+          ],
+          "pairs": null,
+          "promptHookMs": 1435,
+          "promptSha256": "3b74b2ece8b953a04fa2b0df87522fd787853cbd11da7dde93667bdcccaf32a8",
+          "protocolPassed": true,
+          "quality": {
+            "eligible": 4,
+            "fields": [
+              {
+                "field": "false_format",
+                "pass": false
+              },
+              {
+                "field": "false_mime",
+                "pass": true
+              },
+              {
+                "field": "true_format",
+                "pass": false
+              },
+              {
+                "field": "true_mime",
+                "pass": true
+              }
+            ],
+            "passed": 2
+          },
+          "receiptMatched": true,
+          "reroutes": [],
+          "semantic": "completed",
+          "status": "completed",
+          "tools": 0,
+          "usage": {
+            "cachedInputTokens": 0,
+            "inputTokens": 16079,
+            "outputTokens": 109,
+            "reasoningOutputTokens": 60,
+            "totalTokens": 16188
+          },
+          "usageEvents": 1,
+          "warmRequests": 0
+        },
+        {
+          "answerSha256": "26131267507fa5607ec2a3a7f098204565332f7d46a13392fbe2f9c199d1235b",
+          "availableRequired": [
+            [],
+            [],
+            [
+              "identification",
+              "mime-type",
+              "neighbor-identification",
+              "neighbor-mime-type"
+            ]
+          ],
+          "bodyBytes": 10096,
+          "bodySha256": "41540d288d1f0a76d2de028742675207dafbe4b07db8b48b3a37b3b10220a72d",
+          "cumulative": {
+            "cachedInputTokens": 0,
+            "inputTokens": 35013,
+            "outputTokens": 241,
+            "reasoningOutputTokens": 123,
+            "totalTokens": 35254
+          },
+          "elapsedMs": 4067,
+          "errors": [],
+          "hookFailures": [],
+          "hookMs": 418,
+          "hooks": 2,
+          "issues": [],
+          "originals": [
+            [
+              "SATA-v5.10"
+            ],
+            [],
+            []
+          ],
+          "packets": [
+            {
+              "bytes": 10096,
+              "elapsedMs": 418,
+              "event": "userPromptSubmit",
+              "sha256": "41540d288d1f0a76d2de028742675207dafbe4b07db8b48b3a37b3b10220a72d",
+              "status": "completed"
+            }
+          ],
+          "pairs": null,
+          "promptHookMs": 418,
+          "promptSha256": "8369ae7a4f2d76af363a04a61814555de4f179d38982e3972b9378b37e870115",
+          "protocolPassed": true,
+          "quality": {
+            "eligible": 4,
+            "fields": [
+              {
+                "field": "false_architectures",
+                "pass": true
+              },
+              {
+                "field": "false_mime",
+                "pass": true
+              },
+              {
+                "field": "true_architectures",
+                "pass": true
+              },
+              {
+                "field": "true_mime",
+                "pass": true
+              }
+            ],
+            "passed": 4
+          },
+          "receiptMatched": true,
+          "reroutes": [],
+          "semantic": "completed",
+          "status": "completed",
+          "tools": 0,
+          "usage": {
+            "cachedInputTokens": 0,
+            "inputTokens": 18934,
+            "outputTokens": 132,
+            "reasoningOutputTokens": 63,
+            "totalTokens": 19066
+          },
+          "usageEvents": 1,
+          "warmRequests": 0
+        }
+      ]
+    },
+    {
+      "arm": "contrast",
+      "compactionObserved": false,
+      "hooksStopped": {
+        "frontend": 0,
+        "publisher": 0
+      },
+      "id": "binaries-contrast-2",
+      "packetSha256": null,
+      "rep": 2,
+      "required": [
+        [],
+        [],
+        [
+          "identification",
+          "mime-type",
+          "neighbor-identification",
+          "neighbor-mime-type"
+        ]
+      ],
+      "runError": null,
+      "shutdown": null,
+      "topic": "binaries",
+      "turns": [
+        {
+          "answerSha256": "5b2a6d9dd892919c8c3464160128c20c492b1736132580d801ea6a515ada8e85",
+          "availableRequired": [
+            [],
+            [],
+            [
+              "identification",
+              "mime-type",
+              "neighbor-identification",
+              "neighbor-mime-type"
+            ]
+          ],
+          "bodyBytes": 8863,
+          "bodySha256": "125bd0b9a431e6a24ad5cfbb76c4f8466d6bd9bda29ff39812c6ade2b2b3d1d9",
+          "cumulative": {
+            "cachedInputTokens": 0,
+            "inputTokens": 9969,
+            "outputTokens": 102,
+            "reasoningOutputTokens": 53,
+            "totalTokens": 10071
+          },
+          "elapsedMs": 6175,
+          "errors": [],
+          "hookFailures": [],
+          "hookMs": 1430,
+          "hooks": 3,
+          "issues": [],
+          "originals": [
+            [],
+            [],
+            [
+              "identification",
+              "mime-type",
+              "neighbor-identification",
+              "neighbor-mime-type"
+            ]
+          ],
+          "packets": [
+            {
+              "bytes": 8863,
+              "elapsedMs": 1430,
+              "event": "userPromptSubmit",
+              "sha256": "125bd0b9a431e6a24ad5cfbb76c4f8466d6bd9bda29ff39812c6ade2b2b3d1d9",
+              "status": "completed"
+            }
+          ],
+          "pairs": [
+            [
+              "v11499522126201494588",
+              "v9163726402764114558"
+            ],
+            [
+              "v7393365867443635445",
+              "v701394190318986556"
+            ]
+          ],
+          "promptHookMs": 1430,
+          "promptSha256": "3b74b2ece8b953a04fa2b0df87522fd787853cbd11da7dde93667bdcccaf32a8",
+          "protocolPassed": true,
+          "quality": {
+            "eligible": 4,
+            "fields": [
+              {
+                "field": "false_format",
+                "pass": false
+              },
+              {
+                "field": "false_mime",
+                "pass": true
+              },
+              {
+                "field": "true_format",
+                "pass": false
+              },
+              {
+                "field": "true_mime",
+                "pass": true
+              }
+            ],
+            "passed": 2
+          },
+          "receiptMatched": true,
+          "reroutes": [],
+          "semantic": "completed",
+          "status": "completed",
+          "tools": 0,
+          "usage": {
+            "cachedInputTokens": 0,
+            "inputTokens": 9969,
+            "outputTokens": 102,
+            "reasoningOutputTokens": 53,
+            "totalTokens": 10071
+          },
+          "usageEvents": 1,
+          "warmRequests": 0
+        },
+        {
+          "answerSha256": "26131267507fa5607ec2a3a7f098204565332f7d46a13392fbe2f9c199d1235b",
+          "availableRequired": [
+            [],
+            [],
+            [
+              "identification",
+              "mime-type",
+              "neighbor-identification",
+              "neighbor-mime-type"
+            ]
+          ],
+          "bodyBytes": 28915,
+          "bodySha256": "b4e84a5be37771ea44ed48e740d555a8567c2172bc830af1bee99f6c227b7ae7",
+          "cumulative": {
+            "cachedInputTokens": 0,
+            "inputTokens": 28205,
+            "outputTokens": 203,
+            "reasoningOutputTokens": 85,
+            "totalTokens": 28408
+          },
+          "elapsedMs": 3619,
+          "errors": [],
+          "hookFailures": [],
+          "hookMs": 425,
+          "hooks": 2,
+          "issues": [],
+          "originals": [
+            [
+              "libpng16-shared",
+              "libpng16-static",
+              "libtiff-4-shared",
+              "libtiff-4-static",
+              "freetype2-shared",
+              "freetype2-static",
+              "libwebp-shared",
+              "libwebp-static",
+              "NVMe-v5.10",
+              "NVMe-v6.12",
+              "SATA-v5.10",
+              "SATA-v6.12",
+              "Renesas-v5.10",
+              "Renesas-v6.12"
+            ],
+            [
+              "libcurl-shared",
+              "libcurl-static",
+              "liblzma-shared",
+              "liblzma-static",
+              "libpcre2-8-shared",
+              "libpcre2-8-static"
+            ],
+            [
+              "identification",
+              "mime-type",
+              "neighbor-identification"
+            ]
+          ],
+          "packets": [
+            {
+              "bytes": 28915,
+              "elapsedMs": 425,
+              "event": "userPromptSubmit",
+              "sha256": "b4e84a5be37771ea44ed48e740d555a8567c2172bc830af1bee99f6c227b7ae7",
+              "status": "completed"
+            }
+          ],
+          "pairs": [],
+          "promptHookMs": 425,
+          "promptSha256": "8369ae7a4f2d76af363a04a61814555de4f179d38982e3972b9378b37e870115",
+          "protocolPassed": true,
+          "quality": {
+            "eligible": 4,
+            "fields": [
+              {
+                "field": "false_architectures",
+                "pass": true
+              },
+              {
+                "field": "false_mime",
+                "pass": true
+              },
+              {
+                "field": "true_architectures",
+                "pass": true
+              },
+              {
+                "field": "true_mime",
+                "pass": true
+              }
+            ],
+            "passed": 4
+          },
+          "receiptMatched": true,
+          "reroutes": [],
+          "semantic": "completed",
+          "status": "completed",
+          "tools": 0,
+          "usage": {
+            "cachedInputTokens": 0,
+            "inputTokens": 18236,
+            "outputTokens": 101,
+            "reasoningOutputTokens": 32,
+            "totalTokens": 18337
+          },
+          "usageEvents": 1,
+          "warmRequests": 0
+        }
+      ]
+    },
+    {
+      "arm": "contrast",
+      "compactionObserved": false,
+      "hooksStopped": {
+        "frontend": 0,
+        "publisher": 0
+      },
+      "id": "NVMe-contrast-2",
+      "packetSha256": null,
+      "rep": 2,
+      "required": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12"
+        ],
+        [],
+        []
+      ],
+      "runError": null,
+      "shutdown": null,
+      "topic": "NVMe",
+      "turns": [
+        {
+          "answerSha256": "057abc8cbc8cb58d3e644a6244278441ebef31888e3e4c04a748cffb3c7c3712",
+          "availableRequired": [
+            [
+              "NVMe-v5.10",
+              "NVMe-v6.12"
+            ],
+            [],
+            []
+          ],
+          "bodyBytes": 12014,
+          "bodySha256": "5a9625a421ec2e7ecef44341a95ce34d017a9cb140b9a0540c5404aa62bf69bb",
+          "cumulative": {
+            "cachedInputTokens": 0,
+            "inputTokens": 10965,
+            "outputTokens": 66,
+            "reasoningOutputTokens": 39,
+            "totalTokens": 11031
+          },
+          "elapsedMs": 6191,
+          "errors": [],
+          "hookFailures": [],
+          "hookMs": 1409,
+          "hooks": 3,
+          "issues": [],
+          "originals": [
+            [
+              "NVMe-v5.10",
+              "NVMe-v6.12",
+              "SATA-v5.10",
+              "SATA-v6.12",
+              "Renesas-v5.10",
+              "Renesas-v6.12"
+            ],
+            [],
+            []
+          ],
+          "packets": [
+            {
+              "bytes": 12014,
+              "elapsedMs": 1409,
+              "event": "userPromptSubmit",
+              "sha256": "5a9625a421ec2e7ecef44341a95ce34d017a9cb140b9a0540c5404aa62bf69bb",
+              "status": "completed"
+            }
+          ],
+          "pairs": [
+            [
+              "v17150496958886820699",
+              "v9581651030749117547"
+            ],
+            [
+              "v15950143539082818356",
+              "v411510260115126835"
+            ],
+            [
+              "v18292240274441658749",
+              "v8601912899977331971"
+            ]
+          ],
+          "promptHookMs": 1409,
+          "promptSha256": "15fcce8630ac4f79cb9212bfe9e1cea3c68813910e14cfbdea4f70dee5809ea2",
+          "protocolPassed": true,
+          "quality": {
+            "eligible": 2,
+            "fields": [
+              {
+                "field": "new_dependency",
+                "pass": true
+              },
+              {
+                "field": "old_dependency",
+                "pass": true
+              }
+            ],
+            "passed": 2
+          },
+          "receiptMatched": true,
+          "reroutes": [],
+          "semantic": "completed",
+          "status": "completed",
+          "tools": 0,
+          "usage": {
+            "cachedInputTokens": 0,
+            "inputTokens": 10965,
+            "outputTokens": 66,
+            "reasoningOutputTokens": 39,
+            "totalTokens": 11031
+          },
+          "usageEvents": 1,
+          "warmRequests": 0
+        },
+        {
+          "answerSha256": "b0c631d80f879c13480f2ae292e2108995440f04828cd3c38fcfa7ae3cec113e",
+          "availableRequired": [
+            [
+              "NVMe-v5.10",
+              "NVMe-v6.12"
+            ],
+            [],
+            []
+          ],
+          "bodyBytes": 0,
+          "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "cumulative": {
+            "cachedInputTokens": 0,
+            "inputTokens": 22968,
+            "outputTokens": 173,
+            "reasoningOutputTokens": 121,
+            "totalTokens": 23141
+          },
+          "elapsedMs": 3399,
+          "errors": [],
+          "hookFailures": [],
+          "hookMs": null,
+          "hooks": 2,
+          "issues": [],
+          "originals": [
+            [],
+            [],
+            []
+          ],
+          "packets": [],
+          "pairs": [
+            [
+              "v18292240274441658749",
+              "v8601912899977331971"
+            ]
+          ],
+          "promptHookMs": 415,
+          "promptSha256": "aea2439803a0c53f497610f6758ee9537f307e436ad2c4f3b9d0ba3638fc15e4",
+          "protocolPassed": true,
+          "quality": {
+            "eligible": 1,
+            "fields": [
+              {
+                "field": "shared_crypto",
+                "pass": true
+              }
+            ],
+            "passed": 1
+          },
+          "receiptMatched": true,
+          "reroutes": [],
+          "semantic": "completed",
+          "status": "completed",
+          "tools": 0,
+          "usage": {
+            "cachedInputTokens": 0,
+            "inputTokens": 12003,
+            "outputTokens": 107,
+            "reasoningOutputTokens": 82,
+            "totalTokens": 12110
+          },
+          "usageEvents": 1,
+          "warmRequests": 0
+        }
+      ]
+    },
+    {
+      "arm": "control",
+      "compactionObserved": false,
+      "hooksStopped": {
+        "frontend": 0,
+        "publisher": 0
+      },
+      "id": "NVMe-control-2",
+      "packetSha256": null,
+      "rep": 2,
+      "required": [
+        [
+          "NVMe-v5.10",
+          "NVMe-v6.12"
+        ],
+        [],
+        []
+      ],
+      "runError": null,
+      "shutdown": null,
+      "topic": "NVMe",
+      "turns": [
+        {
+          "answerSha256": "057abc8cbc8cb58d3e644a6244278441ebef31888e3e4c04a748cffb3c7c3712",
+          "availableRequired": [
+            [
+              "NVMe-v5.10",
+              "NVMe-v6.12"
+            ],
+            [],
+            []
+          ],
+          "bodyBytes": 29129,
+          "bodySha256": "cbae0a6a4e96298302ad80275a5ce4a3d0bd1b5c91ebc0e93605e04cccd4072d",
+          "cumulative": {
+            "cachedInputTokens": 0,
+            "inputTokens": 15982,
+            "outputTokens": 88,
+            "reasoningOutputTokens": 61,
+            "totalTokens": 16070
+          },
+          "elapsedMs": 5866,
+          "errors": [],
+          "hookFailures": [],
+          "hookMs": 1416,
+          "hooks": 3,
+          "issues": [],
+          "originals": [
+            [
+              "libpng16-shared",
+              "libpng16-static",
+              "libtiff-4-shared",
+              "libtiff-4-static",
+              "freetype2-shared",
+              "freetype2-static",
+              "libwebp-shared",
+              "libwebp-static",
+              "NVMe-v5.10",
+              "NVMe-v6.12",
+              "SATA-v5.10",
+              "SATA-v6.12",
+              "Renesas-v5.10",
+              "Renesas-v6.12"
+            ],
+            [
+              "libcurl-shared",
+              "libcurl-static",
+              "liblzma-shared",
+              "liblzma-static",
+              "libpcre2-8-shared",
+              "libpcre2-8-static"
+            ],
+            [
+              "identification",
+              "mime-type",
+              "neighbor-identification",
+              "neighbor-mime-type"
+            ]
+          ],
+          "packets": [
+            {
+              "bytes": 29129,
+              "elapsedMs": 1416,
+              "event": "userPromptSubmit",
+              "sha256": "cbae0a6a4e96298302ad80275a5ce4a3d0bd1b5c91ebc0e93605e04cccd4072d",
+              "status": "completed"
+            }
+          ],
+          "pairs": null,
+          "promptHookMs": 1416,
+          "promptSha256": "15fcce8630ac4f79cb9212bfe9e1cea3c68813910e14cfbdea4f70dee5809ea2",
+          "protocolPassed": true,
+          "quality": {
+            "eligible": 2,
+            "fields": [
+              {
+                "field": "new_dependency",
+                "pass": true
+              },
+              {
+                "field": "old_dependency",
+                "pass": true
+              }
+            ],
+            "passed": 2
+          },
+          "receiptMatched": true,
+          "reroutes": [],
+          "semantic": "completed",
+          "status": "completed",
+          "tools": 0,
+          "usage": {
+            "cachedInputTokens": 0,
+            "inputTokens": 15982,
+            "outputTokens": 88,
+            "reasoningOutputTokens": 61,
+            "totalTokens": 16070
+          },
+          "usageEvents": 1,
+          "warmRequests": 0
+        },
+        {
+          "answerSha256": "b0c631d80f879c13480f2ae292e2108995440f04828cd3c38fcfa7ae3cec113e",
+          "availableRequired": [
+            [
+              "NVMe-v5.10",
+              "NVMe-v6.12"
+            ],
+            [],
+            []
+          ],
+          "bodyBytes": 0,
+          "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "cumulative": {
+            "cachedInputTokens": 0,
+            "inputTokens": 32089,
+            "outputTokens": 189,
+            "reasoningOutputTokens": 137,
+            "totalTokens": 32278
+          },
+          "elapsedMs": 3052,
+          "errors": [],
+          "hookFailures": [],
+          "hookMs": null,
+          "hooks": 2,
+          "issues": [],
+          "originals": [
+            [],
+            [],
+            []
+          ],
+          "packets": [],
+          "pairs": null,
+          "promptHookMs": 412,
+          "promptSha256": "aea2439803a0c53f497610f6758ee9537f307e436ad2c4f3b9d0ba3638fc15e4",
+          "protocolPassed": true,
+          "quality": {
+            "eligible": 1,
+            "fields": [
+              {
+                "field": "shared_crypto",
+                "pass": true
+              }
+            ],
+            "passed": 1
+          },
+          "receiptMatched": true,
+          "reroutes": [],
+          "semantic": "completed",
+          "status": "completed",
+          "tools": 0,
+          "usage": {
+            "cachedInputTokens": 0,
+            "inputTokens": 16107,
+            "outputTokens": 101,
+            "reasoningOutputTokens": 76,
+            "totalTokens": 16208
+          },
+          "usageEvents": 1,
+          "warmRequests": 0
+        }
+      ]
+    }
+  ],
+  "summary": [
+    {
+      "arm": "contrast",
+      "maximum": 1470,
+      "total": 143245,
+      "initial": 62453,
+      "next": 80792,
+      "cached": 0,
+      "initialBytes": 59694,
+      "nextBytes": 57830,
+      "early": 20,
+      "later": 20,
+      "quality": 30,
+      "fields": 34
+    },
+    {
+      "arm": "control",
+      "maximum": 1455,
+      "total": 206298,
+      "initial": 97282,
+      "next": 109016,
+      "cached": 0,
+      "initialBytes": 177408,
+      "nextBytes": 39888,
+      "early": 20,
+      "later": 20,
+      "quality": 30,
+      "fields": 34
+    }
+  ],
+  "diagnosticPaths": [
+    [
+      "/usr/bin/true",
+      "/usr/bin/false."
+    ],
+    [
+      "/usr/bin/true",
+      "/usr/bin/false"
+    ]
+  ],
+  "diagnostic": [
+    {
+      "session": "bare-2",
+      "turn": "first",
+      "pairs": 2,
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 281,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "bytes": 8863,
+      "bodySha256": "125bd0b9a431e6a24ad5cfbb76c4f8466d6bd9bda29ff39812c6ade2b2b3d1d9",
+      "originals": [
+        "identification",
+        "mime-type",
+        "neighbor-identification",
+        "neighbor-mime-type"
+      ],
+      "receiptMatched": true
+    },
+    {
+      "session": "literal-2",
+      "turn": "first",
+      "pairs": 2,
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 276,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "bytes": 8863,
+      "bodySha256": "125bd0b9a431e6a24ad5cfbb76c4f8466d6bd9bda29ff39812c6ade2b2b3d1d9",
+      "originals": [
+        "identification",
+        "mime-type",
+        "neighbor-identification",
+        "neighbor-mime-type"
+      ],
+      "receiptMatched": true
+    },
+    {
+      "session": "literal-1",
+      "turn": "second",
+      "pairs": 0,
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 294,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "bytes": 28915,
+      "bodySha256": "b4e84a5be37771ea44ed48e740d555a8567c2172bc830af1bee99f6c227b7ae7",
+      "originals": [
+        "identification",
+        "mime-type",
+        "neighbor-identification"
+      ],
+      "receiptMatched": true
+    },
+    {
+      "session": "literal-1",
+      "turn": "first",
+      "pairs": 2,
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1344,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "bytes": 8863,
+      "bodySha256": "125bd0b9a431e6a24ad5cfbb76c4f8466d6bd9bda29ff39812c6ade2b2b3d1d9",
+      "originals": [
+        "identification",
+        "mime-type",
+        "neighbor-identification",
+        "neighbor-mime-type"
+      ],
+      "receiptMatched": true
+    },
+    {
+      "session": "literal-2",
+      "turn": "second",
+      "pairs": 0,
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 278,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "bytes": 28915,
+      "bodySha256": "b4e84a5be37771ea44ed48e740d555a8567c2172bc830af1bee99f6c227b7ae7",
+      "originals": [
+        "identification",
+        "mime-type",
+        "neighbor-identification"
+      ],
+      "receiptMatched": true
+    },
+    {
+      "session": "bare-1",
+      "turn": "first",
+      "pairs": 2,
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 287,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "bytes": 8863,
+      "bodySha256": "125bd0b9a431e6a24ad5cfbb76c4f8466d6bd9bda29ff39812c6ade2b2b3d1d9",
+      "originals": [
+        "identification",
+        "mime-type",
+        "neighbor-identification",
+        "neighbor-mime-type"
+      ],
+      "receiptMatched": true
+    },
+    {
+      "session": "bare-2",
+      "turn": "second",
+      "pairs": 2,
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 279,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "bytes": 0,
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originals": [],
+      "receiptMatched": true
+    },
+    {
+      "session": "bare-1",
+      "turn": "second",
+      "pairs": 2,
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 301,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "bytes": 0,
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originals": [],
+      "receiptMatched": true
+    }
+  ],
+  "resources": [
+    {
+      "state": "finished",
+      "exitCode": 0,
+      "sampledPeakRssKiB": 3369840,
+      "guardTriggered": false,
+      "reason": null,
+      "remainingObserved": 0
+    },
+    {
+      "state": "finished",
+      "exitCode": 0,
+      "sampledPeakRssKiB": 1930640,
+      "guardTriggered": false,
+      "reason": null,
+      "remainingObserved": 0
+    },
+    {
+      "state": "finished",
+      "exitCode": 0,
+      "sampledPeakRssKiB": 1749296,
+      "guardTriggered": false,
+      "reason": null,
+      "remainingObserved": 0
+    },
+    {
+      "state": "finished",
+      "exitCode": 0,
+      "sampledPeakRssKiB": 206624,
+      "guardTriggered": false,
+      "reason": null,
+      "remainingObserved": 0
+    },
+    {
+      "state": "finished",
+      "exitCode": 0,
+      "sampledPeakRssKiB": 1727616,
+      "guardTriggered": false,
+      "reason": null,
+      "remainingObserved": 0
+    },
+    {
+      "state": "finished",
+      "exitCode": 0,
+      "sampledPeakRssKiB": 2171408,
+      "guardTriggered": true,
+      "reason": "leftover-processes",
+      "remainingObserved": 1
+    }
+  ],
+  "adopted": false,
+  "ramVolumeBytes": 1174405120,
+  "pairedUsage": [
+    {
+      "topic": "NVMe",
+      "rep": 1,
+      "row": [
+        {
+          "arm": "control",
+          "total": 32246,
+          "first": 16065,
+          "second": 16181
+        },
+        {
+          "arm": "contrast",
+          "total": 22202,
+          "first": 11036,
+          "second": 11166
+        }
+      ],
+      "maximumHook": 1425
+    },
+    {
+      "topic": "NVMe",
+      "rep": 2,
+      "row": [
+        {
+          "arm": "contrast",
+          "total": 23141,
+          "first": 11031,
+          "second": 12110
+        },
+        {
+          "arm": "control",
+          "total": 32278,
+          "first": 16070,
+          "second": 16208
+        }
+      ],
+      "maximumHook": 1416
+    },
+    {
+      "topic": "binaries",
+      "rep": 1,
+      "row": [
+        {
+          "arm": "contrast",
+          "total": 28565,
+          "first": 10146,
+          "second": 18419
+        },
+        {
+          "arm": "control",
+          "total": 35264,
+          "first": 16205,
+          "second": 19059
+        }
+      ],
+      "maximumHook": 1445
+    },
+    {
+      "topic": "binaries",
+      "rep": 2,
+      "row": [
+        {
+          "arm": "control",
+          "total": 35254,
+          "first": 16188,
+          "second": 19066
+        },
+        {
+          "arm": "contrast",
+          "total": 28408,
+          "first": 10071,
+          "second": 18337
+        }
+      ],
+      "maximumHook": 1435
+    },
+    {
+      "topic": "mixed",
+      "rep": 1,
+      "row": [
+        {
+          "arm": "control",
+          "total": 35640,
+          "first": 16388,
+          "second": 19252
+        },
+        {
+          "arm": "contrast",
+          "total": 20383,
+          "first": 10087,
+          "second": 10296
+        }
+      ],
+      "maximumHook": 1455
+    },
+    {
+      "topic": "mixed",
+      "rep": 2,
+      "row": [
+        {
+          "arm": "contrast",
+          "total": 20546,
+          "first": 10082,
+          "second": 10464
+        },
+        {
+          "arm": "control",
+          "total": 35616,
+          "first": 16366,
+          "second": 19250
+        }
+      ],
+      "maximumHook": 1470
+    }
+  ]
+}
