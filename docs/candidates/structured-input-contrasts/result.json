@@ -1,0 +1,2425 @@
+{
+  "sourceCommit": "fdb9b1bfddcb8f4ff6d6329b9543edf9b480a231",
+  "runtimeSha256": "29681473f83b7bf167cf089c90d2f65e07229ee12b9647c81d9022485ba3a306",
+  "driverSha256": "ce88f41c5a4e7ac651a01cf18dee29f3471f2718b49bc0330d392468d2e50855",
+  "frozenPlanSha256": "07b6250285c21a92de455903def59acdf8013fc0b652dddef4e635f626ca7a34",
+  "pkgConfigVersion": "2.5.1",
+  "modelFiles": {
+    "models--qdrant--paraphrase-multilingual-MiniLM-L12-v2-onnx-Q/refs/main": "f5719ccbb70b50cf31f07542d53c3f498e8ee4f420527130b74c666f8dd80860",
+    "models--qdrant--paraphrase-multilingual-MiniLM-L12-v2-onnx-Q/snapshots/faf4aa4225822f3bc6376869cb1164e8e3feedd0/config.json": "c8ec081fdad2df991bf5abbf18418fec7a5cdaa421f60ffb060a30040b8c376f",
+    "models--qdrant--paraphrase-multilingual-MiniLM-L12-v2-onnx-Q/snapshots/faf4aa4225822f3bc6376869cb1164e8e3feedd0/model_optimized.onnx": "634d0f66c29dc934c8fa72b8a4fe91dd4d420a22f1d82a241058d4316e659a99",
+    "models--qdrant--paraphrase-multilingual-MiniLM-L12-v2-onnx-Q/snapshots/faf4aa4225822f3bc6376869cb1164e8e3feedd0/special_tokens_map.json": "8c785abebea9ae3257b61681b4e6fd8365ceafde980c21970d001e834cf10835",
+    "models--qdrant--paraphrase-multilingual-MiniLM-L12-v2-onnx-Q/snapshots/faf4aa4225822f3bc6376869cb1164e8e3feedd0/tokenizer.json": "fa685fc160bbdbab64058d4fc91b60e62d207e8dc60b9af5c002c5ab946ded00",
+    "models--qdrant--paraphrase-multilingual-MiniLM-L12-v2-onnx-Q/snapshots/faf4aa4225822f3bc6376869cb1164e8e3feedd0/tokenizer_config.json": "0666eebf692422757e1dddf3c9fb1ded73ba3dc726c5828671fc89e45bf3609f"
+  },
+  "publication": {
+    "identity": "11e79aec82dc5f912a16c0c35e6e5659360c02117c7bbc29ddae1caa8e6155df",
+    "revision": 22,
+    "root": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac"
+  },
+  "witnessedOriginals": 14,
+  "preparedPairs": 6,
+  "sourceUnchanged": true,
+  "repetitionsPerArm": 2,
+  "novelSessionPerQuery": true,
+  "syntheticHookEnvelopeWithOriginalObservations": true,
+  "liveMcpServer": false,
+  "answerModelCalls": 0,
+  "adopted": false,
+  "contractAudit": true,
+  "resource": {
+    "buildMaxRssKiB": 3333456,
+    "buildRamDiskBytes": 872415232,
+    "trialMaxRssKiB": 2180624,
+    "trialElapsedMs": 135963,
+    "guardTriggered": false,
+    "remainingTrialPids": []
+  },
+  "totals": [
+    {
+      "budget": 6500,
+      "arm": "contrast",
+      "hooks": 14,
+      "complete": 14,
+      "evidence": 20,
+      "eligible": 24,
+      "evidenceAndDistractors": 20,
+      "bytes": 61748,
+      "maxHookMs": 1416
+    },
+    {
+      "budget": 6500,
+      "arm": "control",
+      "hooks": 14,
+      "complete": 14,
+      "evidence": 0,
+      "eligible": 24,
+      "evidenceAndDistractors": 0,
+      "bytes": 0,
+      "maxHookMs": 1469
+    },
+    {
+      "budget": 120000,
+      "arm": "contrast",
+      "hooks": 14,
+      "complete": 14,
+      "evidence": 24,
+      "eligible": 24,
+      "evidenceAndDistractors": 24,
+      "bytes": 75912,
+      "maxHookMs": 1482
+    },
+    {
+      "budget": 120000,
+      "arm": "control",
+      "hooks": 14,
+      "complete": 14,
+      "evidence": 24,
+      "eligible": 24,
+      "evidenceAndDistractors": 168,
+      "bytes": 242704,
+      "maxHookMs": 1418
+    }
+  ],
+  "cases": [
+    {
+      "allDelivered": [
+        "NVMe-v5.10",
+        "NVMe-v6.12"
+      ],
+      "arm": "contrast-120000-a",
+      "bodySha256": "88b74c42a0c6b28c15d5a2a8a49281a871909c4bc260e2f690a0c8e5e5588acc",
+      "budget": 120000,
+      "bytes": 6253,
+      "delivered": [
+        "NVMe-v5.10",
+        "NVMe-v6.12"
+      ],
+      "hookMs": 397,
+      "pairExpected": true,
+      "question": "NVMe",
+      "questionSha256": "a338db88d56494c07150ed7fd97db48d8ecd6d087c3396533061137f1a21a523",
+      "required": [
+        "NVMe-v5.10",
+        "NVMe-v6.12"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 247,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": {
+        "admittedOwners": 18,
+        "pair": [
+          "v18292240274441658749",
+          "v8601912899977331971"
+        ]
+      }
+    },
+    {
+      "allDelivered": [
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "arm": "contrast-120000-a",
+      "bodySha256": "329c9be750d234ccb49c5a9f6b584737e217c52d6c49c2e4364e0ebdbd743ea5",
+      "budget": 120000,
+      "bytes": 6467,
+      "delivered": [
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "hookMs": 399,
+      "pairExpected": true,
+      "question": "Renesas",
+      "questionSha256": "12622d4f6675440a5b88eee7004f974e144d45adaee0925c082bef68d7330d2d",
+      "required": [
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 248,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": {
+        "admittedOwners": 18,
+        "pair": [
+          "v15950143539082818356",
+          "v411510260115126835"
+        ]
+      }
+    },
+    {
+      "allDelivered": [
+        "SATA-v5.10",
+        "SATA-v6.12"
+      ],
+      "arm": "contrast-120000-a",
+      "bodySha256": "3fca078a0d88271c8b1c6457e3d2fca802b6c492650f931427a67c96b4e94ab2",
+      "budget": 120000,
+      "bytes": 7082,
+      "delivered": [
+        "SATA-v5.10",
+        "SATA-v6.12"
+      ],
+      "hookMs": 391,
+      "pairExpected": true,
+      "question": "SATA",
+      "questionSha256": "ddd779a1ada9ad8cc0ce07fe6866b6ae1d2f29a49572f1eefdc962bc31603515",
+      "required": [
+        "SATA-v5.10",
+        "SATA-v6.12"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 243,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": {
+        "admittedOwners": 18,
+        "pair": [
+          "v9581651030749117547",
+          "v17150496958886820699"
+        ]
+      }
+    },
+    {
+      "allDelivered": [
+        "freetype2-shared",
+        "freetype2-static"
+      ],
+      "arm": "contrast-120000-a",
+      "bodySha256": "984a0374311588e60f086a2fa6dad0a5791190da9020eca3fde65899340b0eca",
+      "budget": 120000,
+      "bytes": 6075,
+      "delivered": [
+        "freetype2-shared",
+        "freetype2-static"
+      ],
+      "hookMs": 389,
+      "pairExpected": true,
+      "question": "freetype2",
+      "questionSha256": "4a5a71f67944dc8cabe0599a664c2d2482798e3ad13c24e6673200e64eb6699a",
+      "required": [
+        "freetype2-shared",
+        "freetype2-static"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 240,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": {
+        "admittedOwners": 18,
+        "pair": [
+          "v12440619630826253775",
+          "v13778524367848502745"
+        ]
+      }
+    },
+    {
+      "allDelivered": [
+        "libpng16-shared",
+        "libpng16-static"
+      ],
+      "arm": "contrast-120000-a",
+      "bodySha256": "82dd5b42c81fd1d4c61fd8275bbe793b62c1c73873f0af4ddc537cda4aa1e200",
+      "budget": 120000,
+      "bytes": 6011,
+      "delivered": [
+        "libpng16-shared",
+        "libpng16-static"
+      ],
+      "hookMs": 1482,
+      "pairExpected": true,
+      "question": "libpng16",
+      "questionSha256": "fae45f625f82b8a4901956769fcde0b95d692d54fbe8eee54a9e8ecdb2ef3b66",
+      "required": [
+        "libpng16-shared",
+        "libpng16-static"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1328,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": {
+        "admittedOwners": 18,
+        "pair": [
+          "v872091151199746019",
+          "v4226121157757475045"
+        ]
+      }
+    },
+    {
+      "allDelivered": [
+        "libtiff-4-shared",
+        "libtiff-4-static"
+      ],
+      "arm": "contrast-120000-a",
+      "bodySha256": "d1ccbb9537550426bd6163414215fe4ef601f6ada7f6b844940d26e5a14a8025",
+      "budget": 120000,
+      "bytes": 6068,
+      "delivered": [
+        "libtiff-4-shared",
+        "libtiff-4-static"
+      ],
+      "hookMs": 390,
+      "pairExpected": true,
+      "question": "libtiff-4",
+      "questionSha256": "f5b7bf06d86023bdbf26c9122f6f19aeee20a789cd7acd7ee2caf8c3c2fdd475",
+      "required": [
+        "libtiff-4-shared",
+        "libtiff-4-static"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 244,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": {
+        "admittedOwners": 18,
+        "pair": [
+          "v2873571835491924024",
+          "v6297026668973690570"
+        ]
+      }
+    },
+    {
+      "allDelivered": [
+        "libpng16-shared",
+        "libpng16-static",
+        "libtiff-4-shared",
+        "libtiff-4-static",
+        "freetype2-shared",
+        "freetype2-static",
+        "libwebp-shared",
+        "libwebp-static",
+        "NVMe-v5.10",
+        "NVMe-v6.12",
+        "SATA-v5.10",
+        "SATA-v6.12",
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "arm": "contrast-120000-a",
+      "bodySha256": "f094620bd6218dfd5c9e9f072f8dbaf0e88a9cb9b395d08c6439d1d331387419",
+      "budget": 120000,
+      "bytes": 20504,
+      "delivered": [
+        "libwebp-shared",
+        "libwebp-static"
+      ],
+      "hookMs": 396,
+      "pairExpected": false,
+      "question": "libwebp",
+      "questionSha256": "09ffbc7ff6299cf1c47b6cbf79997423f7cfc1332b182ffae51793978f7dcc24",
+      "required": [
+        "libwebp-shared",
+        "libwebp-static"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 251,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": {
+        "admittedOwners": 18,
+        "pair": null
+      }
+    },
+    {
+      "allDelivered": [
+        "NVMe-v5.10",
+        "NVMe-v6.12"
+      ],
+      "arm": "contrast-120000-b",
+      "bodySha256": "88b74c42a0c6b28c15d5a2a8a49281a871909c4bc260e2f690a0c8e5e5588acc",
+      "budget": 120000,
+      "bytes": 6253,
+      "delivered": [
+        "NVMe-v5.10",
+        "NVMe-v6.12"
+      ],
+      "hookMs": 395,
+      "pairExpected": true,
+      "question": "NVMe",
+      "questionSha256": "a338db88d56494c07150ed7fd97db48d8ecd6d087c3396533061137f1a21a523",
+      "required": [
+        "NVMe-v5.10",
+        "NVMe-v6.12"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 250,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": {
+        "admittedOwners": 18,
+        "pair": [
+          "v18292240274441658749",
+          "v8601912899977331971"
+        ]
+      }
+    },
+    {
+      "allDelivered": [
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "arm": "contrast-120000-b",
+      "bodySha256": "329c9be750d234ccb49c5a9f6b584737e217c52d6c49c2e4364e0ebdbd743ea5",
+      "budget": 120000,
+      "bytes": 6467,
+      "delivered": [
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "hookMs": 1424,
+      "pairExpected": true,
+      "question": "Renesas",
+      "questionSha256": "12622d4f6675440a5b88eee7004f974e144d45adaee0925c082bef68d7330d2d",
+      "required": [
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1278,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": {
+        "admittedOwners": 18,
+        "pair": [
+          "v15950143539082818356",
+          "v411510260115126835"
+        ]
+      }
+    },
+    {
+      "allDelivered": [
+        "SATA-v5.10",
+        "SATA-v6.12"
+      ],
+      "arm": "contrast-120000-b",
+      "bodySha256": "3fca078a0d88271c8b1c6457e3d2fca802b6c492650f931427a67c96b4e94ab2",
+      "budget": 120000,
+      "bytes": 7082,
+      "delivered": [
+        "SATA-v5.10",
+        "SATA-v6.12"
+      ],
+      "hookMs": 392,
+      "pairExpected": true,
+      "question": "SATA",
+      "questionSha256": "ddd779a1ada9ad8cc0ce07fe6866b6ae1d2f29a49572f1eefdc962bc31603515",
+      "required": [
+        "SATA-v5.10",
+        "SATA-v6.12"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 250,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": {
+        "admittedOwners": 18,
+        "pair": [
+          "v9581651030749117547",
+          "v17150496958886820699"
+        ]
+      }
+    },
+    {
+      "allDelivered": [
+        "freetype2-shared",
+        "freetype2-static"
+      ],
+      "arm": "contrast-120000-b",
+      "bodySha256": "984a0374311588e60f086a2fa6dad0a5791190da9020eca3fde65899340b0eca",
+      "budget": 120000,
+      "bytes": 6075,
+      "delivered": [
+        "freetype2-shared",
+        "freetype2-static"
+      ],
+      "hookMs": 389,
+      "pairExpected": true,
+      "question": "freetype2",
+      "questionSha256": "4a5a71f67944dc8cabe0599a664c2d2482798e3ad13c24e6673200e64eb6699a",
+      "required": [
+        "freetype2-shared",
+        "freetype2-static"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 240,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": {
+        "admittedOwners": 18,
+        "pair": [
+          "v12440619630826253775",
+          "v13778524367848502745"
+        ]
+      }
+    },
+    {
+      "allDelivered": [
+        "libpng16-shared",
+        "libpng16-static"
+      ],
+      "arm": "contrast-120000-b",
+      "bodySha256": "82dd5b42c81fd1d4c61fd8275bbe793b62c1c73873f0af4ddc537cda4aa1e200",
+      "budget": 120000,
+      "bytes": 6011,
+      "delivered": [
+        "libpng16-shared",
+        "libpng16-static"
+      ],
+      "hookMs": 389,
+      "pairExpected": true,
+      "question": "libpng16",
+      "questionSha256": "fae45f625f82b8a4901956769fcde0b95d692d54fbe8eee54a9e8ecdb2ef3b66",
+      "required": [
+        "libpng16-shared",
+        "libpng16-static"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 242,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": {
+        "admittedOwners": 18,
+        "pair": [
+          "v872091151199746019",
+          "v4226121157757475045"
+        ]
+      }
+    },
+    {
+      "allDelivered": [
+        "libtiff-4-shared",
+        "libtiff-4-static"
+      ],
+      "arm": "contrast-120000-b",
+      "bodySha256": "d1ccbb9537550426bd6163414215fe4ef601f6ada7f6b844940d26e5a14a8025",
+      "budget": 120000,
+      "bytes": 6068,
+      "delivered": [
+        "libtiff-4-shared",
+        "libtiff-4-static"
+      ],
+      "hookMs": 391,
+      "pairExpected": true,
+      "question": "libtiff-4",
+      "questionSha256": "f5b7bf06d86023bdbf26c9122f6f19aeee20a789cd7acd7ee2caf8c3c2fdd475",
+      "required": [
+        "libtiff-4-shared",
+        "libtiff-4-static"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 246,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": {
+        "admittedOwners": 18,
+        "pair": [
+          "v2873571835491924024",
+          "v6297026668973690570"
+        ]
+      }
+    },
+    {
+      "allDelivered": [
+        "libpng16-shared",
+        "libpng16-static",
+        "libtiff-4-shared",
+        "libtiff-4-static",
+        "freetype2-shared",
+        "freetype2-static",
+        "libwebp-shared",
+        "libwebp-static",
+        "NVMe-v5.10",
+        "NVMe-v6.12",
+        "SATA-v5.10",
+        "SATA-v6.12",
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "arm": "contrast-120000-b",
+      "bodySha256": "f094620bd6218dfd5c9e9f072f8dbaf0e88a9cb9b395d08c6439d1d331387419",
+      "budget": 120000,
+      "bytes": 20504,
+      "delivered": [
+        "libwebp-shared",
+        "libwebp-static"
+      ],
+      "hookMs": 403,
+      "pairExpected": false,
+      "question": "libwebp",
+      "questionSha256": "09ffbc7ff6299cf1c47b6cbf79997423f7cfc1332b182ffae51793978f7dcc24",
+      "required": [
+        "libwebp-shared",
+        "libwebp-static"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 242,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": {
+        "admittedOwners": 18,
+        "pair": null
+      }
+    },
+    {
+      "allDelivered": [
+        "NVMe-v5.10",
+        "NVMe-v6.12"
+      ],
+      "arm": "contrast-6500-a",
+      "bodySha256": "88b74c42a0c6b28c15d5a2a8a49281a871909c4bc260e2f690a0c8e5e5588acc",
+      "budget": 6500,
+      "bytes": 6253,
+      "delivered": [
+        "NVMe-v5.10",
+        "NVMe-v6.12"
+      ],
+      "hookMs": 402,
+      "pairExpected": true,
+      "question": "NVMe",
+      "questionSha256": "a338db88d56494c07150ed7fd97db48d8ecd6d087c3396533061137f1a21a523",
+      "required": [
+        "NVMe-v5.10",
+        "NVMe-v6.12"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 251,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": {
+        "admittedOwners": 18,
+        "pair": [
+          "v18292240274441658749",
+          "v8601912899977331971"
+        ]
+      }
+    },
+    {
+      "allDelivered": [
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "arm": "contrast-6500-a",
+      "bodySha256": "329c9be750d234ccb49c5a9f6b584737e217c52d6c49c2e4364e0ebdbd743ea5",
+      "budget": 6500,
+      "bytes": 6467,
+      "delivered": [
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "hookMs": 389,
+      "pairExpected": true,
+      "question": "Renesas",
+      "questionSha256": "12622d4f6675440a5b88eee7004f974e144d45adaee0925c082bef68d7330d2d",
+      "required": [
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 244,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": {
+        "admittedOwners": 18,
+        "pair": [
+          "v15950143539082818356",
+          "v411510260115126835"
+        ]
+      }
+    },
+    {
+      "allDelivered": [],
+      "arm": "contrast-6500-a",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "budget": 6500,
+      "bytes": 0,
+      "delivered": [],
+      "hookMs": 394,
+      "pairExpected": true,
+      "question": "SATA",
+      "questionSha256": "ddd779a1ada9ad8cc0ce07fe6866b6ae1d2f29a49572f1eefdc962bc31603515",
+      "required": [
+        "SATA-v5.10",
+        "SATA-v6.12"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 249,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": {
+        "admittedOwners": 18,
+        "pair": [
+          "v9581651030749117547",
+          "v17150496958886820699"
+        ]
+      }
+    },
+    {
+      "allDelivered": [
+        "freetype2-shared",
+        "freetype2-static"
+      ],
+      "arm": "contrast-6500-a",
+      "bodySha256": "984a0374311588e60f086a2fa6dad0a5791190da9020eca3fde65899340b0eca",
+      "budget": 6500,
+      "bytes": 6075,
+      "delivered": [
+        "freetype2-shared",
+        "freetype2-static"
+      ],
+      "hookMs": 392,
+      "pairExpected": true,
+      "question": "freetype2",
+      "questionSha256": "4a5a71f67944dc8cabe0599a664c2d2482798e3ad13c24e6673200e64eb6699a",
+      "required": [
+        "freetype2-shared",
+        "freetype2-static"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 247,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": {
+        "admittedOwners": 18,
+        "pair": [
+          "v12440619630826253775",
+          "v13778524367848502745"
+        ]
+      }
+    },
+    {
+      "allDelivered": [
+        "libpng16-shared",
+        "libpng16-static"
+      ],
+      "arm": "contrast-6500-a",
+      "bodySha256": "82dd5b42c81fd1d4c61fd8275bbe793b62c1c73873f0af4ddc537cda4aa1e200",
+      "budget": 6500,
+      "bytes": 6011,
+      "delivered": [
+        "libpng16-shared",
+        "libpng16-static"
+      ],
+      "hookMs": 1416,
+      "pairExpected": true,
+      "question": "libpng16",
+      "questionSha256": "fae45f625f82b8a4901956769fcde0b95d692d54fbe8eee54a9e8ecdb2ef3b66",
+      "required": [
+        "libpng16-shared",
+        "libpng16-static"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1271,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": {
+        "admittedOwners": 18,
+        "pair": [
+          "v872091151199746019",
+          "v4226121157757475045"
+        ]
+      }
+    },
+    {
+      "allDelivered": [
+        "libtiff-4-shared",
+        "libtiff-4-static"
+      ],
+      "arm": "contrast-6500-a",
+      "bodySha256": "d1ccbb9537550426bd6163414215fe4ef601f6ada7f6b844940d26e5a14a8025",
+      "budget": 6500,
+      "bytes": 6068,
+      "delivered": [
+        "libtiff-4-shared",
+        "libtiff-4-static"
+      ],
+      "hookMs": 385,
+      "pairExpected": true,
+      "question": "libtiff-4",
+      "questionSha256": "f5b7bf06d86023bdbf26c9122f6f19aeee20a789cd7acd7ee2caf8c3c2fdd475",
+      "required": [
+        "libtiff-4-shared",
+        "libtiff-4-static"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 237,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": {
+        "admittedOwners": 18,
+        "pair": [
+          "v2873571835491924024",
+          "v6297026668973690570"
+        ]
+      }
+    },
+    {
+      "allDelivered": [],
+      "arm": "contrast-6500-a",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "budget": 6500,
+      "bytes": 0,
+      "delivered": [],
+      "hookMs": 384,
+      "pairExpected": false,
+      "question": "libwebp",
+      "questionSha256": "09ffbc7ff6299cf1c47b6cbf79997423f7cfc1332b182ffae51793978f7dcc24",
+      "required": [
+        "libwebp-shared",
+        "libwebp-static"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 245,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": {
+        "admittedOwners": 18,
+        "pair": null
+      }
+    },
+    {
+      "allDelivered": [
+        "NVMe-v5.10",
+        "NVMe-v6.12"
+      ],
+      "arm": "contrast-6500-b",
+      "bodySha256": "88b74c42a0c6b28c15d5a2a8a49281a871909c4bc260e2f690a0c8e5e5588acc",
+      "budget": 6500,
+      "bytes": 6253,
+      "delivered": [
+        "NVMe-v5.10",
+        "NVMe-v6.12"
+      ],
+      "hookMs": 393,
+      "pairExpected": true,
+      "question": "NVMe",
+      "questionSha256": "a338db88d56494c07150ed7fd97db48d8ecd6d087c3396533061137f1a21a523",
+      "required": [
+        "NVMe-v5.10",
+        "NVMe-v6.12"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 249,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": {
+        "admittedOwners": 18,
+        "pair": [
+          "v18292240274441658749",
+          "v8601912899977331971"
+        ]
+      }
+    },
+    {
+      "allDelivered": [
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "arm": "contrast-6500-b",
+      "bodySha256": "329c9be750d234ccb49c5a9f6b584737e217c52d6c49c2e4364e0ebdbd743ea5",
+      "budget": 6500,
+      "bytes": 6467,
+      "delivered": [
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "hookMs": 1412,
+      "pairExpected": true,
+      "question": "Renesas",
+      "questionSha256": "12622d4f6675440a5b88eee7004f974e144d45adaee0925c082bef68d7330d2d",
+      "required": [
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1267,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": {
+        "admittedOwners": 18,
+        "pair": [
+          "v15950143539082818356",
+          "v411510260115126835"
+        ]
+      }
+    },
+    {
+      "allDelivered": [],
+      "arm": "contrast-6500-b",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "budget": 6500,
+      "bytes": 0,
+      "delivered": [],
+      "hookMs": 389,
+      "pairExpected": true,
+      "question": "SATA",
+      "questionSha256": "ddd779a1ada9ad8cc0ce07fe6866b6ae1d2f29a49572f1eefdc962bc31603515",
+      "required": [
+        "SATA-v5.10",
+        "SATA-v6.12"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 250,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": {
+        "admittedOwners": 18,
+        "pair": [
+          "v9581651030749117547",
+          "v17150496958886820699"
+        ]
+      }
+    },
+    {
+      "allDelivered": [
+        "freetype2-shared",
+        "freetype2-static"
+      ],
+      "arm": "contrast-6500-b",
+      "bodySha256": "984a0374311588e60f086a2fa6dad0a5791190da9020eca3fde65899340b0eca",
+      "budget": 6500,
+      "bytes": 6075,
+      "delivered": [
+        "freetype2-shared",
+        "freetype2-static"
+      ],
+      "hookMs": 391,
+      "pairExpected": true,
+      "question": "freetype2",
+      "questionSha256": "4a5a71f67944dc8cabe0599a664c2d2482798e3ad13c24e6673200e64eb6699a",
+      "required": [
+        "freetype2-shared",
+        "freetype2-static"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 245,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": {
+        "admittedOwners": 18,
+        "pair": [
+          "v12440619630826253775",
+          "v13778524367848502745"
+        ]
+      }
+    },
+    {
+      "allDelivered": [
+        "libpng16-shared",
+        "libpng16-static"
+      ],
+      "arm": "contrast-6500-b",
+      "bodySha256": "82dd5b42c81fd1d4c61fd8275bbe793b62c1c73873f0af4ddc537cda4aa1e200",
+      "budget": 6500,
+      "bytes": 6011,
+      "delivered": [
+        "libpng16-shared",
+        "libpng16-static"
+      ],
+      "hookMs": 390,
+      "pairExpected": true,
+      "question": "libpng16",
+      "questionSha256": "fae45f625f82b8a4901956769fcde0b95d692d54fbe8eee54a9e8ecdb2ef3b66",
+      "required": [
+        "libpng16-shared",
+        "libpng16-static"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 246,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": {
+        "admittedOwners": 18,
+        "pair": [
+          "v872091151199746019",
+          "v4226121157757475045"
+        ]
+      }
+    },
+    {
+      "allDelivered": [
+        "libtiff-4-shared",
+        "libtiff-4-static"
+      ],
+      "arm": "contrast-6500-b",
+      "bodySha256": "d1ccbb9537550426bd6163414215fe4ef601f6ada7f6b844940d26e5a14a8025",
+      "budget": 6500,
+      "bytes": 6068,
+      "delivered": [
+        "libtiff-4-shared",
+        "libtiff-4-static"
+      ],
+      "hookMs": 387,
+      "pairExpected": true,
+      "question": "libtiff-4",
+      "questionSha256": "f5b7bf06d86023bdbf26c9122f6f19aeee20a789cd7acd7ee2caf8c3c2fdd475",
+      "required": [
+        "libtiff-4-shared",
+        "libtiff-4-static"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 240,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": {
+        "admittedOwners": 18,
+        "pair": [
+          "v2873571835491924024",
+          "v6297026668973690570"
+        ]
+      }
+    },
+    {
+      "allDelivered": [],
+      "arm": "contrast-6500-b",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "budget": 6500,
+      "bytes": 0,
+      "delivered": [],
+      "hookMs": 385,
+      "pairExpected": false,
+      "question": "libwebp",
+      "questionSha256": "09ffbc7ff6299cf1c47b6cbf79997423f7cfc1332b182ffae51793978f7dcc24",
+      "required": [
+        "libwebp-shared",
+        "libwebp-static"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 244,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": {
+        "admittedOwners": 18,
+        "pair": null
+      }
+    },
+    {
+      "allDelivered": [
+        "libpng16-shared",
+        "libpng16-static",
+        "libtiff-4-shared",
+        "libtiff-4-static",
+        "freetype2-shared",
+        "freetype2-static",
+        "libwebp-shared",
+        "libwebp-static",
+        "NVMe-v5.10",
+        "NVMe-v6.12",
+        "SATA-v5.10",
+        "SATA-v6.12",
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "arm": "control-120000-a",
+      "bodySha256": "23884f888b8418be1683c4422afd21f4148c9e36c460895b8d33e8d78fabce58",
+      "budget": 120000,
+      "bytes": 19920,
+      "delivered": [
+        "NVMe-v5.10",
+        "NVMe-v6.12"
+      ],
+      "hookMs": 397,
+      "pairExpected": true,
+      "question": "NVMe",
+      "questionSha256": "a338db88d56494c07150ed7fd97db48d8ecd6d087c3396533061137f1a21a523",
+      "required": [
+        "NVMe-v5.10",
+        "NVMe-v6.12"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 251,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": null
+    },
+    {
+      "allDelivered": [
+        "libpng16-shared",
+        "libpng16-static",
+        "libtiff-4-shared",
+        "libtiff-4-static",
+        "freetype2-shared",
+        "freetype2-static",
+        "libwebp-shared",
+        "libwebp-static",
+        "NVMe-v5.10",
+        "NVMe-v6.12",
+        "SATA-v5.10",
+        "SATA-v6.12",
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "arm": "control-120000-a",
+      "bodySha256": "42f440bf8aa3b03cf13e894ca237def88d08c49b9fe44c787111b62296f77c21",
+      "budget": 120000,
+      "bytes": 19950,
+      "delivered": [
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "hookMs": 397,
+      "pairExpected": true,
+      "question": "Renesas",
+      "questionSha256": "12622d4f6675440a5b88eee7004f974e144d45adaee0925c082bef68d7330d2d",
+      "required": [
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 250,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": null
+    },
+    {
+      "allDelivered": [
+        "libpng16-shared",
+        "libpng16-static",
+        "libtiff-4-shared",
+        "libtiff-4-static",
+        "freetype2-shared",
+        "freetype2-static",
+        "libwebp-shared",
+        "libwebp-static",
+        "NVMe-v5.10",
+        "NVMe-v6.12",
+        "SATA-v5.10",
+        "SATA-v6.12",
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "arm": "control-120000-a",
+      "bodySha256": "276472af1141e5801234db2de11031cfd0e6b491990d62dc7f701f9731fac938",
+      "budget": 120000,
+      "bytes": 19920,
+      "delivered": [
+        "SATA-v5.10",
+        "SATA-v6.12"
+      ],
+      "hookMs": 396,
+      "pairExpected": true,
+      "question": "SATA",
+      "questionSha256": "ddd779a1ada9ad8cc0ce07fe6866b6ae1d2f29a49572f1eefdc962bc31603515",
+      "required": [
+        "SATA-v5.10",
+        "SATA-v6.12"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 249,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": null
+    },
+    {
+      "allDelivered": [
+        "libpng16-shared",
+        "libpng16-static",
+        "libtiff-4-shared",
+        "libtiff-4-static",
+        "freetype2-shared",
+        "freetype2-static",
+        "libwebp-shared",
+        "libwebp-static",
+        "NVMe-v5.10",
+        "NVMe-v6.12",
+        "SATA-v5.10",
+        "SATA-v6.12",
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "arm": "control-120000-a",
+      "bodySha256": "0e94cf7df0e9b73ab0ff1e4cea9322a0a50e9ff355d67b87f639b6e8c06426fe",
+      "budget": 120000,
+      "bytes": 20524,
+      "delivered": [
+        "freetype2-shared",
+        "freetype2-static"
+      ],
+      "hookMs": 389,
+      "pairExpected": true,
+      "question": "freetype2",
+      "questionSha256": "4a5a71f67944dc8cabe0599a664c2d2482798e3ad13c24e6673200e64eb6699a",
+      "required": [
+        "freetype2-shared",
+        "freetype2-static"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 243,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": null
+    },
+    {
+      "allDelivered": [
+        "libpng16-shared",
+        "libpng16-static",
+        "libtiff-4-shared",
+        "libtiff-4-static",
+        "freetype2-shared",
+        "freetype2-static",
+        "libwebp-shared",
+        "libwebp-static",
+        "NVMe-v5.10",
+        "NVMe-v6.12",
+        "SATA-v5.10",
+        "SATA-v6.12",
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "arm": "control-120000-a",
+      "bodySha256": "6afd8ac9abfe31421d224cc86e00392d627b86d801ee5783c0ac276f2429f55b",
+      "budget": 120000,
+      "bytes": 20514,
+      "delivered": [
+        "libpng16-shared",
+        "libpng16-static"
+      ],
+      "hookMs": 1418,
+      "pairExpected": true,
+      "question": "libpng16",
+      "questionSha256": "fae45f625f82b8a4901956769fcde0b95d692d54fbe8eee54a9e8ecdb2ef3b66",
+      "required": [
+        "libpng16-shared",
+        "libpng16-static"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1270,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": null
+    },
+    {
+      "allDelivered": [
+        "libpng16-shared",
+        "libpng16-static",
+        "libtiff-4-shared",
+        "libtiff-4-static",
+        "freetype2-shared",
+        "freetype2-static",
+        "libwebp-shared",
+        "libwebp-static",
+        "NVMe-v5.10",
+        "NVMe-v6.12",
+        "SATA-v5.10",
+        "SATA-v6.12",
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "arm": "control-120000-a",
+      "bodySha256": "902b62e38e6fee7c019dc2646a20968443e363ee3a1bda12b05d4752f317fd25",
+      "budget": 120000,
+      "bytes": 20524,
+      "delivered": [
+        "libtiff-4-shared",
+        "libtiff-4-static"
+      ],
+      "hookMs": 395,
+      "pairExpected": true,
+      "question": "libtiff-4",
+      "questionSha256": "f5b7bf06d86023bdbf26c9122f6f19aeee20a789cd7acd7ee2caf8c3c2fdd475",
+      "required": [
+        "libtiff-4-shared",
+        "libtiff-4-static"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 243,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": null
+    },
+    {
+      "allDelivered": [
+        "libpng16-shared",
+        "libpng16-static",
+        "libtiff-4-shared",
+        "libtiff-4-static",
+        "freetype2-shared",
+        "freetype2-static",
+        "libwebp-shared",
+        "libwebp-static",
+        "NVMe-v5.10",
+        "NVMe-v6.12",
+        "SATA-v5.10",
+        "SATA-v6.12",
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "arm": "control-120000-a",
+      "bodySha256": "f094620bd6218dfd5c9e9f072f8dbaf0e88a9cb9b395d08c6439d1d331387419",
+      "budget": 120000,
+      "bytes": 20504,
+      "delivered": [
+        "libwebp-shared",
+        "libwebp-static"
+      ],
+      "hookMs": 382,
+      "pairExpected": false,
+      "question": "libwebp",
+      "questionSha256": "09ffbc7ff6299cf1c47b6cbf79997423f7cfc1332b182ffae51793978f7dcc24",
+      "required": [
+        "libwebp-shared",
+        "libwebp-static"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 240,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": null
+    },
+    {
+      "allDelivered": [
+        "libpng16-shared",
+        "libpng16-static",
+        "libtiff-4-shared",
+        "libtiff-4-static",
+        "freetype2-shared",
+        "freetype2-static",
+        "libwebp-shared",
+        "libwebp-static",
+        "NVMe-v5.10",
+        "NVMe-v6.12",
+        "SATA-v5.10",
+        "SATA-v6.12",
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "arm": "control-120000-b",
+      "bodySha256": "23884f888b8418be1683c4422afd21f4148c9e36c460895b8d33e8d78fabce58",
+      "budget": 120000,
+      "bytes": 19920,
+      "delivered": [
+        "NVMe-v5.10",
+        "NVMe-v6.12"
+      ],
+      "hookMs": 398,
+      "pairExpected": true,
+      "question": "NVMe",
+      "questionSha256": "a338db88d56494c07150ed7fd97db48d8ecd6d087c3396533061137f1a21a523",
+      "required": [
+        "NVMe-v5.10",
+        "NVMe-v6.12"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 246,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": null
+    },
+    {
+      "allDelivered": [
+        "libpng16-shared",
+        "libpng16-static",
+        "libtiff-4-shared",
+        "libtiff-4-static",
+        "freetype2-shared",
+        "freetype2-static",
+        "libwebp-shared",
+        "libwebp-static",
+        "NVMe-v5.10",
+        "NVMe-v6.12",
+        "SATA-v5.10",
+        "SATA-v6.12",
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "arm": "control-120000-b",
+      "bodySha256": "42f440bf8aa3b03cf13e894ca237def88d08c49b9fe44c787111b62296f77c21",
+      "budget": 120000,
+      "bytes": 19950,
+      "delivered": [
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "hookMs": 1407,
+      "pairExpected": true,
+      "question": "Renesas",
+      "questionSha256": "12622d4f6675440a5b88eee7004f974e144d45adaee0925c082bef68d7330d2d",
+      "required": [
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1259,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": null
+    },
+    {
+      "allDelivered": [
+        "libpng16-shared",
+        "libpng16-static",
+        "libtiff-4-shared",
+        "libtiff-4-static",
+        "freetype2-shared",
+        "freetype2-static",
+        "libwebp-shared",
+        "libwebp-static",
+        "NVMe-v5.10",
+        "NVMe-v6.12",
+        "SATA-v5.10",
+        "SATA-v6.12",
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "arm": "control-120000-b",
+      "bodySha256": "276472af1141e5801234db2de11031cfd0e6b491990d62dc7f701f9731fac938",
+      "budget": 120000,
+      "bytes": 19920,
+      "delivered": [
+        "SATA-v5.10",
+        "SATA-v6.12"
+      ],
+      "hookMs": 391,
+      "pairExpected": true,
+      "question": "SATA",
+      "questionSha256": "ddd779a1ada9ad8cc0ce07fe6866b6ae1d2f29a49572f1eefdc962bc31603515",
+      "required": [
+        "SATA-v5.10",
+        "SATA-v6.12"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 246,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": null
+    },
+    {
+      "allDelivered": [
+        "libpng16-shared",
+        "libpng16-static",
+        "libtiff-4-shared",
+        "libtiff-4-static",
+        "freetype2-shared",
+        "freetype2-static",
+        "libwebp-shared",
+        "libwebp-static",
+        "NVMe-v5.10",
+        "NVMe-v6.12",
+        "SATA-v5.10",
+        "SATA-v6.12",
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "arm": "control-120000-b",
+      "bodySha256": "0e94cf7df0e9b73ab0ff1e4cea9322a0a50e9ff355d67b87f639b6e8c06426fe",
+      "budget": 120000,
+      "bytes": 20524,
+      "delivered": [
+        "freetype2-shared",
+        "freetype2-static"
+      ],
+      "hookMs": 388,
+      "pairExpected": true,
+      "question": "freetype2",
+      "questionSha256": "4a5a71f67944dc8cabe0599a664c2d2482798e3ad13c24e6673200e64eb6699a",
+      "required": [
+        "freetype2-shared",
+        "freetype2-static"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 241,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": null
+    },
+    {
+      "allDelivered": [
+        "libpng16-shared",
+        "libpng16-static",
+        "libtiff-4-shared",
+        "libtiff-4-static",
+        "freetype2-shared",
+        "freetype2-static",
+        "libwebp-shared",
+        "libwebp-static",
+        "NVMe-v5.10",
+        "NVMe-v6.12",
+        "SATA-v5.10",
+        "SATA-v6.12",
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "arm": "control-120000-b",
+      "bodySha256": "6afd8ac9abfe31421d224cc86e00392d627b86d801ee5783c0ac276f2429f55b",
+      "budget": 120000,
+      "bytes": 20514,
+      "delivered": [
+        "libpng16-shared",
+        "libpng16-static"
+      ],
+      "hookMs": 392,
+      "pairExpected": true,
+      "question": "libpng16",
+      "questionSha256": "fae45f625f82b8a4901956769fcde0b95d692d54fbe8eee54a9e8ecdb2ef3b66",
+      "required": [
+        "libpng16-shared",
+        "libpng16-static"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 245,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": null
+    },
+    {
+      "allDelivered": [
+        "libpng16-shared",
+        "libpng16-static",
+        "libtiff-4-shared",
+        "libtiff-4-static",
+        "freetype2-shared",
+        "freetype2-static",
+        "libwebp-shared",
+        "libwebp-static",
+        "NVMe-v5.10",
+        "NVMe-v6.12",
+        "SATA-v5.10",
+        "SATA-v6.12",
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "arm": "control-120000-b",
+      "bodySha256": "902b62e38e6fee7c019dc2646a20968443e363ee3a1bda12b05d4752f317fd25",
+      "budget": 120000,
+      "bytes": 20524,
+      "delivered": [
+        "libtiff-4-shared",
+        "libtiff-4-static"
+      ],
+      "hookMs": 390,
+      "pairExpected": true,
+      "question": "libtiff-4",
+      "questionSha256": "f5b7bf06d86023bdbf26c9122f6f19aeee20a789cd7acd7ee2caf8c3c2fdd475",
+      "required": [
+        "libtiff-4-shared",
+        "libtiff-4-static"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 241,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": null
+    },
+    {
+      "allDelivered": [
+        "libpng16-shared",
+        "libpng16-static",
+        "libtiff-4-shared",
+        "libtiff-4-static",
+        "freetype2-shared",
+        "freetype2-static",
+        "libwebp-shared",
+        "libwebp-static",
+        "NVMe-v5.10",
+        "NVMe-v6.12",
+        "SATA-v5.10",
+        "SATA-v6.12",
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "arm": "control-120000-b",
+      "bodySha256": "f094620bd6218dfd5c9e9f072f8dbaf0e88a9cb9b395d08c6439d1d331387419",
+      "budget": 120000,
+      "bytes": 20504,
+      "delivered": [
+        "libwebp-shared",
+        "libwebp-static"
+      ],
+      "hookMs": 390,
+      "pairExpected": false,
+      "question": "libwebp",
+      "questionSha256": "09ffbc7ff6299cf1c47b6cbf79997423f7cfc1332b182ffae51793978f7dcc24",
+      "required": [
+        "libwebp-shared",
+        "libwebp-static"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 240,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": null
+    },
+    {
+      "allDelivered": [],
+      "arm": "control-6500-a",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "budget": 6500,
+      "bytes": 0,
+      "delivered": [],
+      "hookMs": 392,
+      "pairExpected": true,
+      "question": "NVMe",
+      "questionSha256": "a338db88d56494c07150ed7fd97db48d8ecd6d087c3396533061137f1a21a523",
+      "required": [
+        "NVMe-v5.10",
+        "NVMe-v6.12"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 250,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": null
+    },
+    {
+      "allDelivered": [],
+      "arm": "control-6500-a",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "budget": 6500,
+      "bytes": 0,
+      "delivered": [],
+      "hookMs": 385,
+      "pairExpected": true,
+      "question": "Renesas",
+      "questionSha256": "12622d4f6675440a5b88eee7004f974e144d45adaee0925c082bef68d7330d2d",
+      "required": [
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 242,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": null
+    },
+    {
+      "allDelivered": [],
+      "arm": "control-6500-a",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "budget": 6500,
+      "bytes": 0,
+      "delivered": [],
+      "hookMs": 390,
+      "pairExpected": true,
+      "question": "SATA",
+      "questionSha256": "ddd779a1ada9ad8cc0ce07fe6866b6ae1d2f29a49572f1eefdc962bc31603515",
+      "required": [
+        "SATA-v5.10",
+        "SATA-v6.12"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 249,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": null
+    },
+    {
+      "allDelivered": [],
+      "arm": "control-6500-a",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "budget": 6500,
+      "bytes": 0,
+      "delivered": [],
+      "hookMs": 389,
+      "pairExpected": true,
+      "question": "freetype2",
+      "questionSha256": "4a5a71f67944dc8cabe0599a664c2d2482798e3ad13c24e6673200e64eb6699a",
+      "required": [
+        "freetype2-shared",
+        "freetype2-static"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 242,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": null
+    },
+    {
+      "allDelivered": [],
+      "arm": "control-6500-a",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "budget": 6500,
+      "bytes": 0,
+      "delivered": [],
+      "hookMs": 1394,
+      "pairExpected": true,
+      "question": "libpng16",
+      "questionSha256": "fae45f625f82b8a4901956769fcde0b95d692d54fbe8eee54a9e8ecdb2ef3b66",
+      "required": [
+        "libpng16-shared",
+        "libpng16-static"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1259,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": null
+    },
+    {
+      "allDelivered": [],
+      "arm": "control-6500-a",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "budget": 6500,
+      "bytes": 0,
+      "delivered": [],
+      "hookMs": 386,
+      "pairExpected": true,
+      "question": "libtiff-4",
+      "questionSha256": "f5b7bf06d86023bdbf26c9122f6f19aeee20a789cd7acd7ee2caf8c3c2fdd475",
+      "required": [
+        "libtiff-4-shared",
+        "libtiff-4-static"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 244,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": null
+    },
+    {
+      "allDelivered": [],
+      "arm": "control-6500-a",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "budget": 6500,
+      "bytes": 0,
+      "delivered": [],
+      "hookMs": 377,
+      "pairExpected": false,
+      "question": "libwebp",
+      "questionSha256": "09ffbc7ff6299cf1c47b6cbf79997423f7cfc1332b182ffae51793978f7dcc24",
+      "required": [
+        "libwebp-shared",
+        "libwebp-static"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 240,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": null
+    },
+    {
+      "allDelivered": [],
+      "arm": "control-6500-b",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "budget": 6500,
+      "bytes": 0,
+      "delivered": [],
+      "hookMs": 387,
+      "pairExpected": true,
+      "question": "NVMe",
+      "questionSha256": "a338db88d56494c07150ed7fd97db48d8ecd6d087c3396533061137f1a21a523",
+      "required": [
+        "NVMe-v5.10",
+        "NVMe-v6.12"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 244,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": null
+    },
+    {
+      "allDelivered": [],
+      "arm": "control-6500-b",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "budget": 6500,
+      "bytes": 0,
+      "delivered": [],
+      "hookMs": 1469,
+      "pairExpected": true,
+      "question": "Renesas",
+      "questionSha256": "12622d4f6675440a5b88eee7004f974e144d45adaee0925c082bef68d7330d2d",
+      "required": [
+        "Renesas-v5.10",
+        "Renesas-v6.12"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1324,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": null
+    },
+    {
+      "allDelivered": [],
+      "arm": "control-6500-b",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "budget": 6500,
+      "bytes": 0,
+      "delivered": [],
+      "hookMs": 388,
+      "pairExpected": true,
+      "question": "SATA",
+      "questionSha256": "ddd779a1ada9ad8cc0ce07fe6866b6ae1d2f29a49572f1eefdc962bc31603515",
+      "required": [
+        "SATA-v5.10",
+        "SATA-v6.12"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 247,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": null
+    },
+    {
+      "allDelivered": [],
+      "arm": "control-6500-b",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "budget": 6500,
+      "bytes": 0,
+      "delivered": [],
+      "hookMs": 381,
+      "pairExpected": true,
+      "question": "freetype2",
+      "questionSha256": "4a5a71f67944dc8cabe0599a664c2d2482798e3ad13c24e6673200e64eb6699a",
+      "required": [
+        "freetype2-shared",
+        "freetype2-static"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 243,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": null
+    },
+    {
+      "allDelivered": [],
+      "arm": "control-6500-b",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "budget": 6500,
+      "bytes": 0,
+      "delivered": [],
+      "hookMs": 387,
+      "pairExpected": true,
+      "question": "libpng16",
+      "questionSha256": "fae45f625f82b8a4901956769fcde0b95d692d54fbe8eee54a9e8ecdb2ef3b66",
+      "required": [
+        "libpng16-shared",
+        "libpng16-static"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 245,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": null
+    },
+    {
+      "allDelivered": [],
+      "arm": "control-6500-b",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "budget": 6500,
+      "bytes": 0,
+      "delivered": [],
+      "hookMs": 390,
+      "pairExpected": true,
+      "question": "libtiff-4",
+      "questionSha256": "f5b7bf06d86023bdbf26c9122f6f19aeee20a789cd7acd7ee2caf8c3c2fdd475",
+      "required": [
+        "libtiff-4-shared",
+        "libtiff-4-static"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 247,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": null
+    },
+    {
+      "allDelivered": [],
+      "arm": "control-6500-b",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "budget": 6500,
+      "bytes": 0,
+      "delivered": [],
+      "hookMs": 386,
+      "pairExpected": false,
+      "question": "libwebp",
+      "questionSha256": "09ffbc7ff6299cf1c47b6cbf79997423f7cfc1332b182ffae51793978f7dcc24",
+      "required": [
+        "libwebp-shared",
+        "libwebp-static"
+      ],
+      "sourceRoot": "4808c87bf1dd1db0f9f0b736113bb59361f1d0af7c9bd22f8bce3a11730f55ac",
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 242,
+        "warmMs": 0,
+        "warmRequests": 0
+      },
+      "observed": null
+    }
+  ],
+  "concurrentReadTrial": {
+    "clients": 10,
+    "repetitionsPerArm": 2,
+    "comparisonToSequential": true,
+    "simultaneousWrites": false,
+    "sampledPeakRssKiB": 3294544,
+    "guardTriggered": false,
+    "remainingPids": [],
+    "semanticCompleted": 40,
+    "warmRequests": 0,
+    "totals": [
+      {
+        "arm": "contrast",
+        "hooks": 20,
+        "byteMatched": 20,
+        "maxMs": 953
+      },
+      {
+        "arm": "control",
+        "hooks": 20,
+        "byteMatched": 20,
+        "maxMs": 878
+      }
+    ],
+    "cases": [
+      {
+        "arm": "control-120000-a",
+        "question": "libpng16",
+        "session": "burst-control-a-0",
+        "matchesSequential": true,
+        "elapsedMs": 605
+      },
+      {
+        "arm": "control-120000-a",
+        "question": "libtiff-4",
+        "session": "burst-control-a-1",
+        "matchesSequential": true,
+        "elapsedMs": 836
+      },
+      {
+        "arm": "control-120000-a",
+        "question": "freetype2",
+        "session": "burst-control-a-2",
+        "matchesSequential": true,
+        "elapsedMs": 751
+      },
+      {
+        "arm": "control-120000-a",
+        "question": "libwebp",
+        "session": "burst-control-a-3",
+        "matchesSequential": true,
+        "elapsedMs": 818
+      },
+      {
+        "arm": "control-120000-a",
+        "question": "NVMe",
+        "session": "burst-control-a-4",
+        "matchesSequential": true,
+        "elapsedMs": 850
+      },
+      {
+        "arm": "control-120000-a",
+        "question": "SATA",
+        "session": "burst-control-a-5",
+        "matchesSequential": true,
+        "elapsedMs": 836
+      },
+      {
+        "arm": "control-120000-a",
+        "question": "Renesas",
+        "session": "burst-control-a-6",
+        "matchesSequential": true,
+        "elapsedMs": 779
+      },
+      {
+        "arm": "control-120000-a",
+        "question": "NVMe",
+        "session": "burst-control-a-7",
+        "matchesSequential": true,
+        "elapsedMs": 761
+      },
+      {
+        "arm": "control-120000-a",
+        "question": "libpng16",
+        "session": "burst-control-a-8",
+        "matchesSequential": true,
+        "elapsedMs": 829
+      },
+      {
+        "arm": "control-120000-a",
+        "question": "SATA",
+        "session": "burst-control-a-9",
+        "matchesSequential": true,
+        "elapsedMs": 840
+      },
+      {
+        "arm": "contrast-120000-a",
+        "question": "libpng16",
+        "session": "burst-contrast-a-0",
+        "matchesSequential": true,
+        "elapsedMs": 635
+      },
+      {
+        "arm": "contrast-120000-a",
+        "question": "libtiff-4",
+        "session": "burst-contrast-a-1",
+        "matchesSequential": true,
+        "elapsedMs": 682
+      },
+      {
+        "arm": "contrast-120000-a",
+        "question": "freetype2",
+        "session": "burst-contrast-a-2",
+        "matchesSequential": true,
+        "elapsedMs": 773
+      },
+      {
+        "arm": "contrast-120000-a",
+        "question": "libwebp",
+        "session": "burst-contrast-a-3",
+        "matchesSequential": true,
+        "elapsedMs": 727
+      },
+      {
+        "arm": "contrast-120000-a",
+        "question": "NVMe",
+        "session": "burst-contrast-a-4",
+        "matchesSequential": true,
+        "elapsedMs": 922
+      },
+      {
+        "arm": "contrast-120000-a",
+        "question": "SATA",
+        "session": "burst-contrast-a-5",
+        "matchesSequential": true,
+        "elapsedMs": 953
+      },
+      {
+        "arm": "contrast-120000-a",
+        "question": "Renesas",
+        "session": "burst-contrast-a-6",
+        "matchesSequential": true,
+        "elapsedMs": 865
+      },
+      {
+        "arm": "contrast-120000-a",
+        "question": "NVMe",
+        "session": "burst-contrast-a-7",
+        "matchesSequential": true,
+        "elapsedMs": 874
+      },
+      {
+        "arm": "contrast-120000-a",
+        "question": "libpng16",
+        "session": "burst-contrast-a-8",
+        "matchesSequential": true,
+        "elapsedMs": 791
+      },
+      {
+        "arm": "contrast-120000-a",
+        "question": "SATA",
+        "session": "burst-contrast-a-9",
+        "matchesSequential": true,
+        "elapsedMs": 869
+      },
+      {
+        "arm": "contrast-120000-b",
+        "question": "libpng16",
+        "session": "burst-contrast-b-0",
+        "matchesSequential": true,
+        "elapsedMs": 872
+      },
+      {
+        "arm": "contrast-120000-b",
+        "question": "libtiff-4",
+        "session": "burst-contrast-b-1",
+        "matchesSequential": true,
+        "elapsedMs": 822
+      },
+      {
+        "arm": "contrast-120000-b",
+        "question": "freetype2",
+        "session": "burst-contrast-b-2",
+        "matchesSequential": true,
+        "elapsedMs": 807
+      },
+      {
+        "arm": "contrast-120000-b",
+        "question": "libwebp",
+        "session": "burst-contrast-b-3",
+        "matchesSequential": true,
+        "elapsedMs": 673
+      },
+      {
+        "arm": "contrast-120000-b",
+        "question": "NVMe",
+        "session": "burst-contrast-b-4",
+        "matchesSequential": true,
+        "elapsedMs": 886
+      },
+      {
+        "arm": "contrast-120000-b",
+        "question": "SATA",
+        "session": "burst-contrast-b-5",
+        "matchesSequential": true,
+        "elapsedMs": 739
+      },
+      {
+        "arm": "contrast-120000-b",
+        "question": "Renesas",
+        "session": "burst-contrast-b-6",
+        "matchesSequential": true,
+        "elapsedMs": 711
+      },
+      {
+        "arm": "contrast-120000-b",
+        "question": "NVMe",
+        "session": "burst-contrast-b-7",
+        "matchesSequential": true,
+        "elapsedMs": 744
+      },
+      {
+        "arm": "contrast-120000-b",
+        "question": "libpng16",
+        "session": "burst-contrast-b-8",
+        "matchesSequential": true,
+        "elapsedMs": 867
+      },
+      {
+        "arm": "contrast-120000-b",
+        "question": "SATA",
+        "session": "burst-contrast-b-9",
+        "matchesSequential": true,
+        "elapsedMs": 793
+      },
+      {
+        "arm": "control-120000-b",
+        "question": "libpng16",
+        "session": "burst-control-b-0",
+        "matchesSequential": true,
+        "elapsedMs": 833
+      },
+      {
+        "arm": "control-120000-b",
+        "question": "libtiff-4",
+        "session": "burst-control-b-1",
+        "matchesSequential": true,
+        "elapsedMs": 703
+      },
+      {
+        "arm": "control-120000-b",
+        "question": "freetype2",
+        "session": "burst-control-b-2",
+        "matchesSequential": true,
+        "elapsedMs": 772
+      },
+      {
+        "arm": "control-120000-b",
+        "question": "libwebp",
+        "session": "burst-control-b-3",
+        "matchesSequential": true,
+        "elapsedMs": 692
+      },
+      {
+        "arm": "control-120000-b",
+        "question": "NVMe",
+        "session": "burst-control-b-4",
+        "matchesSequential": true,
+        "elapsedMs": 728
+      },
+      {
+        "arm": "control-120000-b",
+        "question": "SATA",
+        "session": "burst-control-b-5",
+        "matchesSequential": true,
+        "elapsedMs": 878
+      },
+      {
+        "arm": "control-120000-b",
+        "question": "Renesas",
+        "session": "burst-control-b-6",
+        "matchesSequential": true,
+        "elapsedMs": 806
+      },
+      {
+        "arm": "control-120000-b",
+        "question": "NVMe",
+        "session": "burst-control-b-7",
+        "matchesSequential": true,
+        "elapsedMs": 778
+      },
+      {
+        "arm": "control-120000-b",
+        "question": "libpng16",
+        "session": "burst-control-b-8",
+        "matchesSequential": true,
+        "elapsedMs": 713
+      },
+      {
+        "arm": "control-120000-b",
+        "question": "SATA",
+        "session": "burst-control-b-9",
+        "matchesSequential": true,
+        "elapsedMs": 845
+      }
+    ]
+  }
+}
