@@ -3411,6 +3411,43 @@ def contextStructureHeads (source : String) (layout : Option (DecodedLayout sour
     previousDelimiter := if numbered then delimiter else none
   return heads.reverse
 
+structure ContextLayout (source : String) where
+  decoded : Option (DecodedLayout source)
+  records : List (ContextSpan source)
+  heads : List (Nat × Option Nat)
+
+def ContextLayout.make (source : String) : ContextLayout source :=
+  let decoded := (decodedToolText? source).map DecodedLayout.make
+  ⟨decoded, contextRecordSpans source decoded, contextStructureHeads source decoded⟩
+
+/-- Demand and alternative rendering can share one layout of the identical
+original. Keep it lazy so whole observations do not trigger an extra scan. -/
+abbrev ContextLayoutCache := Option (Σ source : String,
+  {layout : Thunk (ContextLayout source) // layout.get = ContextLayout.make source})
+
+def ContextLayoutCache.forOwner (owner : OutcomeEdge) : ContextLayoutCache :=
+  (Matcher.atomText? owner.outcome).map fun source => ⟨source, ⟨⟨fun _ => ContextLayout.make source⟩,rfl⟩⟩
+
+def ContextLayoutCache.lookup (cache : ContextLayoutCache) (source : String) : ContextLayout source :=
+  match cache with
+  | none => ContextLayout.make source
+  | some ⟨stored, layout⟩ =>
+    if exact : source = stored then exact ▸ layout.val.get else ContextLayout.make source
+
+theorem ContextLayoutCache.lookup_exact (cache : ContextLayoutCache) (source : String) :
+    cache.lookup source = ContextLayout.make source := by
+  cases cache with
+  | none => rfl
+  | some entry =>
+    obtain ⟨stored,layout⟩ := entry
+    by_cases equal : source = stored
+    · subst source
+      simpa [lookup] using layout.property
+    · simp only [lookup, dif_neg equal]
+
+theorem ContextLayoutCache.lookup_fun_exact (cache : ContextLayoutCache) :
+    cache.lookup = ContextLayout.make := funext (cache.lookup_exact)
+
 /-- A locator in historical prose is only a hint into an already loaded
 observation with the same recorded dependency. It is never followed as a path. -/
 def citedLineNumbers (texts : List String) (relative : String) : List Nat :=
@@ -4349,11 +4386,15 @@ theorem minimum_context_cost_tail_independent (records : List (ContextSpan sourc
   | none => simp [found] at supporting
   | some other => simp [minimumContextCostFor, List.find?_cons, List.find?_append, found]
 
-def minimumContextCost (source : String) (workChars : Nat) (windows : List Nat) : Nat :=
-  let layout := (decodedToolText? source).map DecodedLayout.make
-  let records := contextRecordSpans source layout
-  let heads := contextStructureHeads source layout
-  minimumContextCostFor records heads (rankedContextRanges source workChars windows)
+def minimumContextCost (source : String) (workChars : Nat) (windows : List Nat)
+    (cache : ContextLayoutCache := none) : Nat :=
+  let layout := cache.lookup source
+  minimumContextCostFor layout.records layout.heads (rankedContextRanges source workChars windows)
+
+theorem minimum_context_cost_cache_exact (source : String) (workChars : Nat) (windows : List Nat)
+    (cache : ContextLayoutCache) :
+    minimumContextCost source workChars windows cache = minimumContextCost source workChars windows := by
+  simp only [minimumContextCost, ContextLayoutCache.lookup_exact]
 
 theorem minimum_context_cost_bounded (source : String) (workChars : Nat) (windows : List Nat) :
     minimumContextCost source workChars windows ≤ 4096 :=
@@ -4364,11 +4405,11 @@ theorem empty_context_has_no_demand (source : String) (workChars : Nat) :
   simp [minimumContextCost, minimumContextCostFor, rankedContextRanges]
 
 def ownerContextAllowances (owner : OutcomeEdge) (windows : List Nat)
-    (share limit : Nat) : List Nat :=
+    (share limit : Nat) (cache : ContextLayoutCache := none) : List Nat :=
   match Matcher.atomText? owner.outcome, Matcher.atomText? owner.work with
   | some source, some work =>
       let groups := meaningContextGroups source (work.length + 1) windows
-      let central := minimumContextCost source (work.length + 1) windows
+      let central := minimumContextCost source (work.length + 1) windows cache
       let limit := max central (min source.length limit)
       let coverage := groups.foldl (fun (state : Nat × List Nat) group =>
         let next := state.1 + group.span.stop - group.span.start
@@ -4377,6 +4418,14 @@ def ownerContextAllowances (owner : OutcomeEdge) (windows : List Nat)
         growContextAllowance central limit).filter (fun amount => central ≤ amount && amount ≤ limit)
         |>.eraseDups |>.mergeSort (· ≤ ·)
   | _, _ => [limit]
+
+theorem owner_context_allowance_cache_exact (owner : OutcomeEdge) (windows : List Nat)
+    (share limit : Nat) (cache : ContextLayoutCache) :
+    ownerContextAllowances owner windows share limit cache = ownerContextAllowances owner windows share limit := by
+  unfold ownerContextAllowances
+  split
+  · rw [minimum_context_cost_cache_exact]
+  · rfl
 
 theorem owner_context_allowance_reserves_observation (owner : OutcomeEdge)
     (source work : String) (windows : List Nat) (share limit amount : Nat)
@@ -4391,16 +4440,15 @@ theorem owner_context_allowance_reserves_observation (owner : OutcomeEdge)
 /-- A source-driven target covering the nominated meaning clusters, followed
 by a nearby-context allowance equal to the best connected cluster.
 The user/harness ceiling and exact frame costs are enforced separately. -/
-def ownerContextDemand (owner : OutcomeEdge) (windows : List Nat) : Nat :=
+def ownerContextDemand (owner : OutcomeEdge) (windows : List Nat) (cache : ContextLayoutCache := none) : Nat :=
   match Matcher.atomText? owner.outcome, Matcher.atomText? owner.work with
   | some source, some work =>
       if windows.isEmpty then source.length else
         let core := coherentContextRanges source (rankedContextRanges source (work.length + 1) windows)
         let central := core.head?.map (fun range => range.stop - range.start) |>.getD 0
-        let layout := (decodedToolText? source).map DecodedLayout.make
-        let headers := completeStructureContexts (contextRecordSpans source layout)
-          (structureContextRanges source (work.length + 1) windows
-            (contextStructureHeads source layout))
+        let layout := cache.lookup source
+        let headers := completeStructureContexts layout.records
+          (structureContextRanges source (work.length + 1) windows layout.heads)
         -- Structural prerequisites consume original source positions too.
         -- Count their union with the ranked cues; duplicate/overlapping
         -- headers cannot inflate demand or steal reserved cue coverage.
@@ -4409,6 +4457,12 @@ def ownerContextDemand (owner : OutcomeEdge) (windows : List Nat) : Nat :=
         let coverage := (coherent.map fun range => range.stop - range.start).sum
         min source.length (coverage + central)
   | _, _ => 0
+
+theorem owner_context_demand_cache_exact (owner : OutcomeEdge) (windows : List Nat)
+    (cache : ContextLayoutCache) :
+    ownerContextDemand owner windows cache = ownerContextDemand owner windows := by
+  unfold ownerContextDemand
+  rw [ContextLayoutCache.lookup_fun_exact cache, ContextLayoutCache.lookup_fun_exact none]
 
 def adaptivePacketBudget (ceiling demand : Nat × Nat) : Nat × Nat :=
   (min ceiling.1 demand.1, min ceiling.2 demand.2)
@@ -4475,13 +4529,19 @@ theorem context_allowance_levels_within_demand (wanted : Nat) (candidates : List
 /-- Only actual explicit anchors can increase a source's minimum. Empty
 anchor metadata yields exactly the existing ordinary context levels. -/
 def ownerContextLevels (owner : OutcomeEdge) (windows anchors : List Nat)
-    (share limit : Nat) : List Nat :=
-  let wanted := ownerContextDemand owner windows
-  let ordinary := ownerContextAllowances owner windows share limit
+    (share limit : Nat) (cache : ContextLayoutCache := none) : List Nat :=
+  let wanted := ownerContextDemand owner windows cache
+  let ordinary := ownerContextAllowances owner windows share limit cache
   if anchors.isEmpty then contextAllowanceLevels wanted ordinary else
     let minimum := max (ownerAnchorMinimum owner anchors) (ordinary.head?.getD 0)
     contextAllowanceLevels (max wanted minimum)
       ((minimum :: ordinary).filter (fun amount => minimum ≤ amount))
+
+theorem owner_context_levels_cache_exact (owner : OutcomeEdge) (windows anchors : List Nat)
+    (share limit : Nat) (cache : ContextLayoutCache) :
+    ownerContextLevels owner windows anchors share limit cache = ownerContextLevels owner windows anchors share limit := by
+  unfold ownerContextLevels
+  rw [owner_context_demand_cache_exact, owner_context_allowance_cache_exact]
 
 theorem ordinary_context_levels_preserved (owner : OutcomeEdge) (windows : List Nat)
     (share limit : Nat) : ownerContextLevels owner windows [] share limit =
@@ -5028,7 +5088,7 @@ def contextualSupportSlice (delivered : List String) (windows : List Nat)
 
 @[noinline] def prepareContextualOwnerPlan (delivered : List String) (windows : List Nat)
     (owner : OutcomeEdge) (connections : String) (sources : List SourceEvidence.Record)
-    (slice : TransportSlice) (anchors : List Nat := []) : BudgetPlan DeliveryPart :=
+    (slice : TransportSlice) (anchors : List Nat := []) (cache : ContextLayoutCache := none) : BudgetPlan DeliveryPart :=
   if windows.isEmpty then .constant (some {keys := slice.keys, text := slice.text}) else
     match Matcher.atomText? owner.outcome with
     | none => .constant none
@@ -5037,12 +5097,13 @@ def contextualSupportSlice (delivered : List String) (windows : List Nat)
         match Matcher.atomText? owner.work with
         | none => .constant none
         | some work =>
-          let decoded := (decodedToolText? source).map DecodedLayout.make
+          let layout := cache.lookup source
+          let decoded := layout.decoded
           let originalChars := match decoded with
             | some layout => layout.original
             | none => IndexedCharacters.make source
-          let records := contextRecordSpans source decoded
-          let heads := contextStructureHeads source decoded
+          let records := layout.records
+          let heads := layout.heads
           let structural := completeStructureContexts records
             (structureContextRanges source (work.length + 1) windows heads)
           let coherent := (rankedContextRanges source (work.length + 1) windows).map
@@ -5115,19 +5176,21 @@ def contextualSupportSlice (delivered : List String) (windows : List Nat)
 
 theorem prepareContextualOwnerPlan_exact (delivered : List String) (windows : List Nat)
     (owner : OutcomeEdge) (connections : String) (sources : List SourceEvidence.Record)
-    (slice : TransportSlice) (anchors : List Nat := []) :
-    (prepareContextualOwnerPlan delivered windows owner connections sources slice anchors).eval =
+    (slice : TransportSlice) (anchors : List Nat := []) (cache : ContextLayoutCache := none) :
+    (prepareContextualOwnerPlan delivered windows owner connections sources slice anchors cache).eval =
       prepareContextualOwnerPart delivered windows owner connections sources slice anchors := by
+  unfold prepareContextualOwnerPlan
+  rw [ContextLayoutCache.lookup_fun_exact cache]
   funext budget
   cases outcome : Matcher.atomText? owner.outcome <;>
     cases work : Matcher.atomText? owner.work <;>
-    simp only [prepareContextualOwnerPlan, prepareContextualOwnerPart, outcome, work,
+    simp only [prepareContextualOwnerPart, outcome, work, ContextLayout.make,
       IndexedCharacters.slice_exact, EvidenceRange.text]
   all_goals split <;> try rfl
   all_goals split <;> rfl
 
 @[noinline] def prepareContextualSlicePlan (delivered : List String) (windows : List Nat)
-    (slice : TransportSlice) (anchors : List Nat := []) : BudgetPlan TransportSlice :=
+    (slice : TransportSlice) (anchors : List Nat := []) (cache : ContextLayoutCache := none) : BudgetPlan TransportSlice :=
   match slice.members with
   | [] => .constant none
   | first :: _ =>
@@ -5138,12 +5201,12 @@ theorem prepareContextualOwnerPlan_exact (delivered : List String) (windows : Li
         "  PRIOR OUTCOME " ++ displayKey item.matched.projectedEdge.relation ++
           " -> EVIDENCE " ++ displayKey owner.outcome).eraseDups)
       let original := {slice with members := selected, visibleKeys := (selected.map graphKey).eraseDups}
-      (prepareContextualOwnerPlan delivered windows owner connections first.sources original anchors).map fun data =>
+      (prepareContextualOwnerPlan delivered windows owner connections first.sources original anchors cache).map fun data =>
         {original with keys := data.keys, text := data.text, context := data.context}
 
 theorem prepareContextualSlicePlan_exact (delivered : List String) (windows : List Nat)
-    (slice : TransportSlice) (anchors : List Nat := []) :
-    (prepareContextualSlicePlan delivered windows slice anchors).eval = prepareContextualSlice delivered windows slice anchors := by
+    (slice : TransportSlice) (anchors : List Nat := []) (cache : ContextLayoutCache := none) :
+    (prepareContextualSlicePlan delivered windows slice anchors cache).eval = prepareContextualSlice delivered windows slice anchors := by
   funext budget
   cases members : slice.members with
   | nil => simp [prepareContextualSlicePlan, prepareContextualSlice, members, BudgetPlan.eval]
@@ -5151,26 +5214,26 @@ theorem prepareContextualSlicePlan_exact (delivered : List String) (windows : Li
     simp only [prepareContextualSlicePlan, prepareContextualSlice, members]
     split
     · rfl
-    · rw [BudgetPlan.eval_map, prepareContextualOwnerPlan_exact (anchors := anchors)]
+    · rw [BudgetPlan.eval_map, prepareContextualOwnerPlan_exact (anchors := anchors) (cache := cache)]
       rfl
 
 @[noinline] def prepareContextualSupportPlan (delivered : List String) (windows : List Nat)
-    (support : SourceSupport roots all unions) (anchors : List Nat := []) : BudgetPlan TransportSlice :=
+    (support : SourceSupport roots all unions) (anchors : List Nat := []) (cache : ContextLayoutCache := none) : BudgetPlan TransportSlice :=
   let original := renderSourceSupport support
   (prepareContextualOwnerPlan delivered windows support.owner
     ("  SUPPORT OUTCOME " ++ displayKey support.owner.relation ++
       " -> EVIDENCE " ++ displayKey support.owner.outcome ++
       "\n  [Surrounding evidence reached through the saved graph, not a completion judgment.]")
-    support.provenance original anchors).map fun data =>
+    support.provenance original anchors cache).map fun data =>
       {original with keys := data.keys, text := data.text, context := data.context}
 
 theorem prepareContextualSupportPlan_exact (delivered : List String) (windows : List Nat)
-    (support : SourceSupport roots all unions) (anchors : List Nat := []) :
-    (prepareContextualSupportPlan delivered windows support anchors).eval =
+    (support : SourceSupport roots all unions) (anchors : List Nat := []) (cache : ContextLayoutCache := none) :
+    (prepareContextualSupportPlan delivered windows support anchors cache).eval =
       prepareContextualSupportSlice delivered windows support anchors := by
   funext budget
   unfold prepareContextualSupportPlan prepareContextualSupportSlice prepareContextualOwnerSlice
-  rw [BudgetPlan.eval_map, prepareContextualOwnerPlan_exact (anchors := anchors)]
+  rw [BudgetPlan.eval_map, prepareContextualOwnerPlan_exact (anchors := anchors) (cache := cache)]
 
 theorem contextual_support_has_no_control (delivered : List String) (windows : List Nat)
     (support : SourceSupport roots all unions) (contextBudget : Nat) (result : TransportSlice)
@@ -6771,6 +6834,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     (shareOffers : Bool := false) (minimumContextFirst := false)
     (controlOnly : Bool := false)
     (recordOffers : Bool := false)
+    (shareContextLayout : Bool := false)
     (literalSuffixes : Std.HashMap Value (List (List (List String))) := {}) : Option Handoff :=
   let extraction := prepared.val
   let attach := fun selected : Selected => {
@@ -6869,14 +6933,15 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
         if let some rows := canonicalRows[relationKey first.matched.edge.relation]? then
           let shared : Synapses.CanonicalSource.Delivery.Part := {rows}
           return ({slice with keys := [],text := "",context := none,shared := some shared},[])
-      let prepared := prepareContextualSlicePlan planningReceipts windows slice anchors
+      let cache := if shareContextLayout then ContextLayoutCache.forOwner first.matched.edge else none
+      let prepared := prepareContextualSlicePlan planningReceipts windows slice anchors cache
       let render := fun amount => (prepared.eval amount).map fun slice => {slice with anchors}
-      let levels := ownerContextLevels first.matched.edge windows anchors share allowance
+      let levels := ownerContextLevels first.matched.edge windows anchors share allowance cache
       let references := if referenced.isEmpty then none else some ⟨fun _ =>
-        let extra := (prepareContextualSlicePlan planningReceipts referenced slice).eval
-        let demand := ownerContextDemand first.matched.edge referenced
+        let extra := (prepareContextualSlicePlan planningReceipts referenced slice (cache := cache)).eval
+        let demand := ownerContextDemand first.matched.edge referenced cache
         (contextAllowanceLevels demand
-          (ownerContextAllowances first.matched.edge referenced share allowance)).filterMap extra⟩
+          (ownerContextAllowances first.matched.edge referenced share allowance cache)).filterMap extra⟩
       ownerContextPlan minimumOnly levels render references false
     let entries := slices.filterMap fun choice =>
       choice.1.members.head?.map fun first => (first.matched.edge.relation, choice)
@@ -6898,14 +6963,15 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
             owner := some source.owner.relation,keys := [],text := "",shared := some shared
             members := [],visibleKeys := []}
           return (source.owner.relation,(slice,[]))
-      let prepared := prepareContextualSupportPlan planningReceipts windows source anchors
+      let cache := if shareContextLayout then ContextLayoutCache.forOwner source.owner else none
+      let prepared := prepareContextualSupportPlan planningReceipts windows source anchors cache
       let render := fun amount => (prepared.eval amount).map fun slice => {slice with anchors}
-      let levels := ownerContextLevels source.owner windows anchors share allowance
+      let levels := ownerContextLevels source.owner windows anchors share allowance cache
       let references := if referenced.isEmpty then none else some ⟨fun _ =>
-        let extra := (prepareContextualSupportPlan planningReceipts referenced source).eval
-        let demand := ownerContextDemand source.owner referenced
+        let extra := (prepareContextualSupportPlan planningReceipts referenced source (cache := cache)).eval
+        let demand := ownerContextDemand source.owner referenced cache
         (contextAllowanceLevels demand
-          (ownerContextAllowances source.owner referenced share allowance)).filterMap extra⟩
+          (ownerContextAllowances source.owner referenced share allowance cache)).filterMap extra⟩
       let plan ← ownerContextPlan minimumOnly levels render references (!nominated.contains source.owner.relation)
       pure (source.owner.relation, plan)
     let choices := entries ++ neighbors
@@ -9913,6 +9979,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     else pure none
   let auditSelection := (← IO.getEnv "EGGSHELL_WINDOW_EVIDENCE_AUDIT") == some "1"
   let shareOffers := auditSelection && (← IO.getEnv "EGGSHELL_SHARE_FIT_OFFERS") == some "1"
+  let shareContextLayout := (← IO.getEnv "EGGSHELL_STUDY_SHARED_CONTEXT_LAYOUT") == some "1"
   let minimumContextFirst := (← IO.getEnv "EGGSHELL_MINIMUM_CONTEXT_FIRST") == some "1"
   let fastControlProbe := (← IO.getEnv "EGGSHELL_SKIP_ADVISORY_CONTROL_PROBE") != some "0"
   let agreement := mode == some "1" || scope.any (fun files => !files.isEmpty)
@@ -9950,6 +10017,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (minimumContextFirst := minimumContextFirst)
     (controlOnly := controlOnly)
     (recordOffers := recordOffers)
+    (shareContextLayout := shareContextLayout)
     (literalSuffixes := literalSuffixes)
   let render := renderWith false
   let answers := (synapticRoots nominationRanking nominatedOwners).map fun (owner,_) => relationKey owner
