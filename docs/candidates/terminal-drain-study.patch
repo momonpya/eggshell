@@ -1,0 +1,233 @@
+diff --git a/Eggshell/ContractAudit.lean b/Eggshell/ContractAudit.lean
+index d1840d2a..b91674b7 100644
+--- a/Eggshell/ContractAudit.lean
++++ b/Eggshell/ContractAudit.lean
+@@ -42,0 +43,3 @@ run_meta do
++      ``Eggshell.Plugin.Daemon.terminal_drain_requires_quiescence,
++      ``Eggshell.Plugin.Daemon.later_admission_keeps_manager,
++      ``Eggshell.Plugin.Daemon.unsuccessful_hook_cannot_end,
+diff --git a/Eggshell/Daemon.lean b/Eggshell/Daemon.lean
+index 378b3133..277e6b8c 100644
+--- a/Eggshell/Daemon.lean
++++ b/Eggshell/Daemon.lean
+@@ -15 +15,10 @@ open Lean Std Async TCP
+-def serveRequest (session secret : String) (json : Json) : IO (Json × Bool) := do
++inductive ClientDisposition where
++  | continueServing
++  | sessionEnded
++  | shutdown
++  deriving BEq
++
++def hookDisposition (event : Option String) (successful : Bool) : ClientDisposition :=
++  if successful && event == some "SessionEnd" then .sessionEnded else .continueServing
++
++def serveRequest (session secret : String) (json : Json) : IO (Json × ClientDisposition) := do
+@@ -17 +26 @@ def serveRequest (session secret : String) (json : Json) : IO (Json × Bool) :=
+-    pure (response (.error "unauthorized daemon request"), false)
++    pure (response (.error "unauthorized daemon request"), .continueServing)
+@@ -23 +32 @@ def serveRequest (session secret : String) (json : Json) : IO (Json × Bool) :=
+-          return (response (.error "wrong chat manager"), false)
++          return (response (.error "wrong chat manager"), .continueServing)
+@@ -31 +40 @@ def serveRequest (session secret : String) (json : Json) : IO (Json × Bool) :=
+-        pure (response dispatched, false)
++        pure (response dispatched, hookDisposition (optionalString input "hook_event_name") dispatched.isOk)
+@@ -36,5 +45,5 @@ def serveRequest (session secret : String) (json : Json) : IO (Json × Bool) :=
+-          pure (response (.ok (toJson accepted).compress), false)
+-        catch error => pure (response (.error error.toString), false)
+-    | some "ping" => pure (response (.ok (toString (← IO.monoMsNow))), false)
+-    | some "shutdown" => pure (response (.ok ""), true)
+-    | _ => pure (response (.error "unknown daemon request"), false)
++          pure (response (.ok (toJson accepted).compress), .continueServing)
++        catch error => pure (response (.error error.toString), .continueServing)
++    | some "ping" => pure (response (.ok (toString (← IO.monoMsNow))), .continueServing)
++    | some "shutdown" => pure (response (.ok ""), .shutdown)
++    | _ => pure (response (.error "unknown daemon request"), .continueServing)
+@@ -47,2 +56,2 @@ def serveClient (session secret : String) (stopping : IO.Ref Bool)
+-    (client : Socket.Client) : IO Unit := do
+-  let (reply, stop) ← try
++    (client : Socket.Client) : IO ClientDisposition := do
++  let (reply, disposition) ← try
+@@ -57 +66 @@ def serveClient (session secret : String) (stopping : IO.Ref Bool)
+-    catch error => pure (response (.error error.toString), false)
++    catch error => pure (response (.error error.toString), .continueServing)
+@@ -59 +68,2 @@ def serveClient (session secret : String) (stopping : IO.Ref Bool)
+-  if stop then stopping.set true
++  if disposition == .shutdown then stopping.set true
++  pure disposition
+@@ -78,0 +89,52 @@ def removeEndpointIfOwned (endpoint : Endpoint) : IO Unit := do
++/-- Only a successful terminal reply from the most recently admitted client
++can retire the manager. Any later connection invalidates that opportunity. -/
++def terminalDrainReady (endTicket : Option Nat) (admitted : Nat)
++    (idle saveDebt : Bool) : Bool :=
++  endTicket == some admitted && idle && !saveDebt
++
++theorem terminal_drain_requires_quiescence (endTicket : Option Nat) (admitted : Nat)
++    (idle saveDebt : Bool)
++    (ready : terminalDrainReady endTicket admitted idle saveDebt = true) :
++    endTicket = some admitted ∧ idle = true ∧ saveDebt = false := by
++  simpa [terminalDrainReady, Bool.and_eq_true, and_assoc] using ready
++
++theorem later_admission_keeps_manager (ended admitted : Nat) (later : ended < admitted)
++    (idle saveDebt : Bool) :
++    terminalDrainReady (some ended) admitted idle saveDebt = false := by
++  simp [terminalDrainReady, Nat.ne_of_lt later]
++
++theorem unsuccessful_hook_cannot_end (event : Option String) :
++    hookDisposition event false = .continueServing := by simp [hookDisposition]
++
++/-- The session retains its publisher until the durable save queues empty.
++Read failures conservatively keep the session alive. -/
++def terminalSaveDebt (files : SessionFiles) : IO Bool := do
++  try
++    if (← FileSystem.symlinkMetadata? files.pending).isSome then return true
++    for name in ["deferred","checkpoints"] do
++      let path := files.directory / name
++      if (← FileSystem.symlinkMetadata? path).isSome then
++        if (← path.readDir).any (·.fileName.endsWith ".json") then return true
++    return false
++  catch _ => return true
++
++def reapClients (clients : List (Nat × Task (Except IO.Error ClientDisposition)))
++    (lastEnd : Option Nat) :
++    IO (List (Nat × Task (Except IO.Error ClientDisposition)) × Option Nat) := do
++  let mut live := []
++  let mut lastEnd := lastEnd
++  for (ticket, task) in clients do
++    if ← IO.hasFinished task then
++      match ← IO.wait task with
++      | .ok .sessionEnded => lastEnd := some (max ticket (lastEnd.getD 0))
++      | .ok _ => pure ()
++      | .error error => IO.eprintln s!"eggshelld client: {error}"
++    else live := (ticket,task) :: live
++  return (live,lastEnd)
++
++def managerLock (session : String) : IO System.FilePath := do
++  pure ((← sessionFiles session).directory / "manager")
++
++def awaitPreviousManager (session : String) : IO Unit := do
++  Persistence.withLockWithin (← managerLock session) 500 (pure ())
++
+@@ -80,2 +142 @@ def run (session : String) : IO UInt32 := do
+-  let files ← sessionFiles session
+-  Persistence.withLockWithin (files.directory / "manager") 0 do
++  Persistence.withLockWithin (← managerLock session) 0 do
+@@ -103 +164,6 @@ where
+-  let mut clients : List (Task (Except IO.Error Unit)) := []
++  let retireEnded := (← IO.getEnv "EGGSHELL_STUDY_RETIRE_ENDED") == some "1"
++  let files ← sessionFiles session
++  let mut clients : List (Nat × Task (Except IO.Error ClientDisposition)) := []
++  let mut admitted : Nat := 0
++  let mut lastEnd : Option Nat := none
++  let mut nextClose : Nat := 0
+@@ -115,0 +182 @@ where
++          admitted := admitted + 1
+@@ -117,2 +184,4 @@ where
+-            clients := (← IO.asTask (serveClient session secret stopping client) .dedicated) :: clients
+-      clients ← retainRunning clients
++            clients := (admitted,← IO.asTask (serveClient session secret stopping client) .dedicated) :: clients
++      let (activeClients, ended) ← reapClients clients lastEnd
++      clients := activeClients
++      lastEnd := ended
+@@ -121,0 +191,6 @@ where
++      let idle := clients.isEmpty && saves.isEmpty && indexes.isEmpty
++      if retireEnded && now ≥ nextClose && terminalDrainReady lastEnd admitted idle false then
++        if !(← terminalSaveDebt files) then
++          stopping.set true
++          break
++        nextClose := now + 1000
+@@ -134 +209,2 @@ where
+-    for task in clients ++ saves ++ indexes do IO.cancel task
++    for (_, task) in clients do IO.cancel task
++    for task in saves ++ indexes do IO.cancel task
+@@ -176,0 +253,2 @@ def ensure (session : String) : IO Endpoint := do
++      -- A retiring manager still owns the session until every worker exits.
++      awaitPreviousManager session
+diff --git a/tools/research/LLVMFirstHook.lean b/tools/research/LLVMFirstHook.lean
+index ba8c2b2f..9a1e08a6 100644
+--- a/tools/research/LLVMFirstHook.lean
++++ b/tools/research/LLVMFirstHook.lean
+@@ -1234 +1234 @@ private def withProjectPublisher (root exe installation : FilePath) (host : Plug
+-    (run : Plugin.Daemon.Endpoint → IO Unit) : IO Unit := do
++    (run : Plugin.Daemon.Endpoint → IO α) : IO α := do
+@@ -1470,0 +1471,78 @@ private def routedPublicationTrial (prefixPath digest output : String) : IO Unit
++/-- A real SessionEnd while the project's publisher is offline must keep
++its manager available until an authenticated restart persists the journal. -/
++private def drainedSessionTrial (prefixPath digest output : String) : IO Unit := do
++  let installation ← IO.FS.realPath (.mk prefixPath)
++  let exe := installation / "libexec/eggshell"
++  require ((← ArtifactHash.hex exe) == digest) "different native runtime"
++  let root := FilePath.mk output
++  require (!(← root.pathExists)) "use a fresh drain fixture"
++  IO.FS.createDirAll root
++  let db := root / "work.egg"
++  let home := root / "writer-private"
++  discard <| Persistence.create db
++  let original ← DB.PageMap.pin db
++  let grant ← projectGrant original root
++  let routeFile := root / "route.json"
++  let port ← IO.mkRef 0
++  withProjectPublisher root exe installation ⟨0,#[grant]⟩ fun endpoint => do
++    port.set endpoint.port
++    Plugin.writeJson routeFile ({port := endpoint.port,project := grant.grant} : Plugin.Publication.Route)
++    let attached ← IO.Process.output {
++      cmd := exe.toString
++      args := #["publication-attach",db.toString,routeFile.toString]
++      env := #[("EGGSHELL_DATA_ROOT",some home.toString)]}
++    require (attached.exitCode == 0) "the fixture could not attach its project route"
++  let writer ← stageWriter root exe installation home db "draining" "PendingDrain.cpp"
++    ["pending","drain"] "    return 8754;"
++  let call := fun event fields =>
++    nativeHook writer.process writer.workspace.toString writer.session writer.cell event fields writer.turn
++  try
++    let (post,_) ← writer.post
++    require (post.compress == Plugin.emptyHook) "the original tool hook did not complete"
++    let some manager ← streamChatEndpoint? home writer.session |
++      throw (IO.userError "missing manager before SessionEnd")
++    let ending ← IO.monoMsNow
++    let (ended,_) ← call "SessionEnd" []
++    require (ended.compress == Plugin.emptyHook) "SessionEnd did not complete"
++    -- Wait past a drain attempt with no publication service. Check the
++    -- receipt on disk independently of the manager's lifetime decision.
++    IO.sleep 1100
++    let files := home / "sessions" / writer.session
++    let mut queued := false
++    for name in ["deferred","checkpoints"] do
++      let directory := files / name
++      if ← directory.pathExists then
++        for entry in ← directory.readDir do
++          if !entry.fileName.endsWith ".json" then continue
++          let pending ← IO.ofExcept (fromJson? (α := Plugin.PendingTurn) (← readJson entry.path))
++          if pending.sessionId == writer.session && pending.turnId == writer.turn &&
++              pending.tools.any (fun tool => tool.useId == writer.tool.useId) then queued := true
++    require queued "the offline tool original is missing from the native save journal"
++    let (offlineDocs,_) ← loadEvidence (← DB.PageMap.pin db)
++    require (!offlineDocs.any writer.matches) "the offline publisher unexpectedly committed the tool original"
++    require (← Numerical.alive manager.pid) "manager retired with durable save debt"
++    let bound ← port.get
++    let published ← withProjectPublisher root exe installation ⟨bound,#[grant]⟩ fun endpoint => do
++      require (endpoint.port == bound) "publisher moved before replay"
++      let saved ← waitForView db ((← IO.monoMsNow)+15000) fun latest => do
++        let (docs,_) ← loadEvidence latest
++        return (docs.filter writer.matches).size == 1
++      let some saved := saved | throw (IO.userError "native journal did not publish after restart")
++      awaitStudyExit manager
++      pure saved
++    let elapsed ← IO.monoMsNow
++    require ((← streamChatEndpoint? home writer.session).isNone) "retired manager left an endpoint"
++    let (resumed,_) ← call "SessionStart" [("source",toJson "resume")]
++    require (!(resumed.compress.contains "unconfirmed")) "same chat could not start a replacement"
++    let some replacement ← streamChatEndpoint? home writer.session |
++      throw (IO.userError "missing resumed manager")
++    require (replacement.pid != manager.pid) "resume did not obtain a new manager"
++    discard <| call "SessionEnd" []
++    awaitStudyExit replacement
++    require ((← DB.PageMap.pin db).head == published.head) "reopening the chat duplicated the original"
++    IO.println (Json.mkObj [("queuedWhileOffline",toJson queued),("durableOriginals",toJson (1 : Nat)),
++      ("publishedRevision",toJson published.head.revision),("retiredAfterEndMs",toJson (elapsed-ending)),
++      ("resumedWithReplacement",toJson true),("answerModelCalls",toJson (0 : Nat))]).compress
++  finally
++    shutdown writer.process
++
+@@ -2345,0 +2424,2 @@ def Eggshell.Research.runLLVMFirstHook (args : List String) : IO Unit := do
++  if let ["terminal-drain-trial",installation,digest,output] := args then
++    return ← drainedSessionTrial installation digest output
