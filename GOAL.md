@@ -16,7 +16,7 @@
 | --- | --- |
 | 途中で切れたツール出力と出版サービスの標準入出力 | 切り詰めを検知した結果は参考扱いにとどまる。出版サービス起動はstdin・stdout・stderrをすべて切り離す。[認定の判定](Eggshell/Matcher.lean) [サービスの起動](Eggshell/DaemonWire.lean) |
 | 原文の座標境界で探索を省く索引 | 参照外の `42b9d2c0` と同じ製品差分が `main` の祖先 `bc11272f` にある。[取り込み済みのコミット](https://github.com/momonpya/eggshell/commit/bc11272f) |
-| 出版で差し替わったDBのヘッドと索引メタデータの読み直し | 未反映。現行の `boundedBytes` は読取中に版が変わるとエラーにする。`91e44940` はこのケースに限って名前を開き直し、安定した版と全バイトを条件に最大3回で読み直す。実DBで読取途中に出版する検査があり、旧候補で168照会・504保存を確認した。[現行のヘッド読み出し](Eggshell/DB/PageMap.lean) [候補と検査](https://github.com/momonpya/eggshell/commit/91e44940) |
+| 出版で差し替わったDBのヘッドと索引メタデータの読み直し | `main` に反映。読取中に版が変わった場合だけ名前を開き直し、安定した版と全バイトを条件に最大3回で読み直す。同じDBに128回出版する試験を各3回実行し、従来は4件、修正後は0件が読み取り中の版の変化で失敗した。修正後に81,426回の固定読取が成功し、全384出版が完了。差し替えをページ読取中に起こす検査、新ヘッドの全バイト一致、短いページの即時拒否、連続差し替えによる3回での停止を検査した。[ヘッド読み出し](Eggshell/DB/PageMap.lean) [回帰試験](tests/KeyedSourceDeltaTests.lean) |
 | 束の識別子を1回計算して受領判定で共有 | `706aa465` に入っている。旧比較で本文と受領判定が一致し、区間中央値は6.333→0.997秒。[実装](https://github.com/momonpya/eggshell/commit/706aa465) [比較](https://github.com/momonpya/eggshell/commit/0a5c0435) |
 | 出版差分での来歴再利用と索引書き込み | 来歴を変わらないグループ単位で再利用する経路は現行にある。既存の定義索引をファイル単位でまとめて書く候補 `98f04894` は未反映。固定LLVMの定義索引の内容が一致し、約172 KB減った。チーム負荷で準備が速くなるかは未検証。[現行の来歴再利用](Eggshell/SynapseBuild.lean) [定義索引の比較](https://github.com/momonpya/eggshell/commit/98f04894) |
 | 初回描画の行索引と配送済み位置の索引 | 統合時に取り込んだ `552baf76` と `157c4938` を取り消した。前者は長い描画の中央値が3.978→4.044秒。後者は2反復とも最長フックが増え、本文は一致した。[描画比較](https://github.com/momonpya/eggshell/commit/3e6090eb) [位置照合の比較](https://github.com/momonpya/eggshell/commit/4f13999a) |

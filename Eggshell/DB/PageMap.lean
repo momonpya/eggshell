@@ -462,7 +462,7 @@ def open? (directory : System.FilePath) : IO (Option Snapshot) := do
   | none => pure none
   | some metadata =>
       unless metadata.type == .dir do throw (IO.userError "memory DB must be a directory")
-      let bytes ← FileSystem.boundedBytes (directory / "head") 16384
+      let bytes ← FileSystem.boundedPublishedBytes (directory / "head") 16384
       let some text := String.fromUTF8? bytes | throw (IO.userError "invalid DB head encoding")
       let head : Head ← IO.ofExcept (Json.parse text >>= fromJson?)
       unless validIdentity head.identity do throw (IO.userError "invalid DB file incarnation")

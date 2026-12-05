@@ -22,6 +22,85 @@ private def publish (source : Snapshot) (name : String) (removed : List Nat := [
     return owner
   return (← PageMap.pin source.directory,owner)
 
+private def countPublishedHeadReads (directory : System.FilePath) : IO Unit := do
+  let initial ← PageMap.create (directory / "head-race.egg") "concurrent head read fixture"
+  let writing ← IO.mkRef true
+  let ready ← IO.mkRef false
+  let writer ← IO.asTask (prio := .dedicated) do
+    try
+      repeat
+        if ← ready.get then break
+        IO.sleep 1
+      let mut source := initial
+      for revision in [:128] do
+        let (next,_) ← publish source s!"observation {revision}"
+        source := next
+      return source
+    finally
+      writing.set false
+  let counts ← (do
+    let mut opened := 0
+    let mut unstable := 0
+    ready.set true
+    while ← writing.get do
+      try
+        let observed ← PageMap.pin initial.directory
+        check (observed.head.identity == initial.head.identity && observed.head.revision ≤ 128)
+          "concurrent reader opened an unrelated head"
+        opened := opened + 1
+      catch error =>
+        unless error.toString.contains "storage object mutated during read" do throw error
+        unstable := unstable + 1
+    return (opened,unstable) : IO (Nat × Nat)).toBaseIO
+  let final ← IO.ofExcept (← IO.wait writer)
+  let (opened,unstable) ← IO.ofExcept counts
+  check (opened > 0 && final.head.revision == 128) "reader and writer did not complete the publication fixture"
+  IO.println s!"published-head fixture: {opened} successful pins, {unstable} unstable reads, {final.head.revision} publications"
+
+private def checkPublishedHead (directory : System.FilePath) : IO Unit := do
+  let db ← PageMap.create (directory / "replaced-head.egg") "atomic head read fixture"
+  let path := db.directory / "head"
+  let original ← FileSystem.boundedBytes path 16384
+  let opens ← IO.mkRef (0 : Nat)
+  let openFile := do
+    opens.modify (· + 1)
+    FileSystem.openRead path.toString
+  let actual ← FileSystem.boundedPublishedReadUsing openFile 16384 fun handle offset count => do
+    let first ← opens.get
+    if first == 1 then
+      IO.sleep 5
+      discard <| publish db "published during the read"
+    let bytes ← FileSystem.readPage handle offset count
+    if first == 1 then
+      check (bytes == original) "head replacement changed the bytes inside the old descriptor"
+    return bytes
+  let snapshot ← PageMap.pin db.directory
+  check ((← opens.get) == 2 && snapshot.head.revision == 1 &&
+    actual == (toJson snapshot.head).compress.toUTF8) "read did not reopen the current publication"
+
+  opens.set 0
+  let short ← try
+    discard <| FileSystem.boundedPublishedReadUsing openFile 16384 fun _ _ _ => pure ByteArray.empty
+    pure false
+  catch error => pure (error.toString.contains "truncated storage object")
+  check (short && (← opens.get) == 1) "a short page triggered a publication retry"
+
+  let churning := directory / "churning-checkpoint"
+  FileSystem.atomicBytes churning "a".toUTF8
+  opens.set 0
+  let unstable ← try
+    discard <| FileSystem.boundedPublishedReadUsing (do
+      opens.modify (· + 1)
+      FileSystem.openRead churning.toString) 1 fun handle offset count => do
+      let attempt ← opens.get
+      IO.sleep 5
+      FileSystem.atomicExistingBytes churning (if attempt % 2 == 0 then "a" else "b").toUTF8
+      FileSystem.readPage handle offset count
+    pure false
+  catch error => pure (error.toString.contains "storage object mutated during read")
+  check (unstable && (← opens.get) == 3) "publication retry was not bounded by three attempts"
+  IO.println "publication metadata passed: exact new head, short-read rejection, three attempts under continuous replacement"
+
 private def vector : String := "000000000000f03f0000000000000000"
 
 private def prepare (source : Snapshot) : IO VectorMatrix.Ready := do
@@ -38,10 +117,16 @@ private def prepare (source : Snapshot) : IO VectorMatrix.Ready := do
   return matrix
 
 def main (args : List String) : IO Unit := do
+  if let ["head-race",directory] := args then
+    let directory : System.FilePath := .mk directory
+    check (!(← directory.pathExists)) "fixture must be new"
+    IO.FS.createDirAll directory
+    return ← countPublishedHeadReads directory
   let [directory] := args | throw (IO.userError "expected a fresh fixture directory")
   let directory : System.FilePath := .mk directory
   check (!(← directory.pathExists)) "fixture must be new"
   IO.FS.createDirAll directory
+  checkPublishedHead directory
   let empty ← PageMap.create (directory / "source.egg") "keyed publication delta fixture"
   let (first,kept) ← publish empty "kept"
   let (base,removed) ← publish first "removed"

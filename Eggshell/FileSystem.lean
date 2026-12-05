@@ -297,34 +297,50 @@ opaque atomicBytesWith (path : System.FilePath) (bytes : ByteArray)
 def atomicBytes (path : System.FilePath) (bytes : ByteArray) : IO Unit :=
   atomicBytesWith path bytes (fun _ => pure ())
 
-def boundedBytes (path : System.FilePath) (limit : Nat) : IO ByteArray := do
-  let handle ← openRead path.toString
+def checkedReadImage (before after : ReadVersion) (bytes : ByteArray) : Option ByteArray :=
+  if before = after ∧ bytes.size = before.bytes then some bytes else none
+
+theorem checked_read_image_stable {before after : ReadVersion} {bytes result : ByteArray}
+    (accepted : checkedReadImage before after bytes = some result) :
+    before = after ∧ result = bytes ∧ result.size = before.bytes := by
+  unfold checkedReadImage at accepted
+  split at accepted <;> simp_all
+
+def boundedReadImage? (handle : ReadHandle) (limit : Nat)
+    (read : ReadHandle → UInt64 → ReadSize → IO ByteArray) : IO (Option ByteArray) := do
   let before ← readVersion handle
   if before.bytes > limit then throw (IO.userError "storage object exceeds byte budget")
   let mut bytes := ByteArray.empty
   while bytes.size < before.bytes do
     let count := min 4096 (before.bytes - bytes.size)
-    let part ← readPage handle bytes.size.toUInt64 ⟨count, Nat.min_le_left _ _⟩
+    let part ← read handle bytes.size.toUInt64 ⟨count, Nat.min_le_left _ _⟩
     unless part.size == count do throw (IO.userError "truncated storage object")
     bytes := bytes ++ part
-  unless (← readVersion handle) == before do throw (IO.userError "storage object mutated during read")
-  pure bytes
+  return checkedReadImage before (← readVersion handle) bytes
 
 def boundedRead (handle : ReadHandle) (limit : Nat) : IO ByteArray := do
-  let before ← readVersion handle
-  if before.bytes > limit then throw (IO.userError "storage object exceeds byte budget")
-  let mut bytes := ByteArray.empty
-  while bytes.size < before.bytes do
-    let count := min 4096 (before.bytes - bytes.size)
-    let part ← readPage handle bytes.size.toUInt64 ⟨count, Nat.min_le_left _ _⟩
-    unless part.size == count do throw (IO.userError "truncated storage object")
-    bytes := bytes ++ part
-  unless (← readVersion handle) == before do throw (IO.userError "storage object mutated during read")
-  pure bytes
+  let some bytes ← boundedReadImage? handle limit readPage |
+    throw (IO.userError "storage object mutated during read")
+  return bytes
+
+def boundedBytes (path : System.FilePath) (limit : Nat) : IO ByteArray := do
+  boundedRead (← openRead path.toString) limit
 
 theorem bounded_read_original (path : System.FilePath) (limit : Nat) :
     boundedBytes path limit = (do boundedRead (← openRead path.toString) limit) := by
   rfl
+
+/-- A publication can replace its name while an earlier descriptor is being
+read. Retry only an unstable image, opening the name afresh each time.
+Invalid sizes, short pages and other I/O failures propagate immediately. -/
+def boundedPublishedReadUsing (openFile : IO ReadHandle) (limit : Nat)
+    (read : ReadHandle → UInt64 → ReadSize → IO ByteArray) : IO ByteArray := do
+  for _ in [:3] do
+    if let some bytes ← boundedReadImage? (← openFile) limit read then return bytes
+  throw (IO.userError "storage object mutated during read")
+
+def boundedPublishedBytes (path : System.FilePath) (limit : Nat) : IO ByteArray :=
+  boundedPublishedReadUsing (openRead path.toString) limit readPage
 
 /-- Atomic create-if-absent: concurrent publishers can agree on existing bytes,
 but cannot overwrite them after a failed existence check. -/

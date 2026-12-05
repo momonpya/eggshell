@@ -175,8 +175,17 @@ run_meta do
     throwError "Hook ingress bypasses the standard input stream"
   for (root, required, forbidden) in #[
       (``Eggshell.DB.PageMap.open?,
-        #[``Eggshell.FileSystem.openRead, ``Eggshell.FileSystem.boundedBytes],
+        #[``Eggshell.FileSystem.openRead, ``Eggshell.FileSystem.boundedPublishedBytes],
         #[``IO.setAccessRights, ``Eggshell.FileSystem.privateDirectory, ``IO.FS.createDir]),
+      (``Eggshell.FileSystem.boundedPublishedBytes,
+        #[``Eggshell.FileSystem.openRead, ``Eggshell.FileSystem.boundedPublishedReadUsing],
+        #[``Eggshell.FileSystem.atomicExistingBytes, ``Eggshell.FileSystem.tryReadLock, ``IO.sleep]),
+      (``Eggshell.FileSystem.boundedPublishedReadUsing,
+        #[``Eggshell.FileSystem.boundedReadImage?],
+        #[``Eggshell.FileSystem.atomicExistingBytes, ``Eggshell.FileSystem.tryReadLock, ``IO.sleep]),
+      (``Eggshell.FileSystem.boundedReadImage?,
+        #[``Eggshell.FileSystem.readVersion, ``Eggshell.FileSystem.checkedReadImage],
+        #[``Eggshell.FileSystem.atomicExistingBytes, ``Eggshell.FileSystem.tryReadLock, ``IO.sleep]),
       (``Eggshell.Plugin.discoverySelectionReport,
         #[``Eggshell.SelectionDependency.report?, ``Eggshell.Matcher.extraction], #[]),
       (``Eggshell.Plugin.auditRenderedSelection,

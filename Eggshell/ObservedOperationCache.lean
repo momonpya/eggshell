@@ -43,7 +43,7 @@ def atSource? (index : PageMap.Snapshot) (source : PageMap.Snapshot) : IO (Optio
   if ← SourceDelta.sameSources source m.source then return some ⟨index,m⟩
   let file := index.directory / "views" / Index.contentKey source.head
   if !(← file.pathExists) then return none
-  let head ← decode (α := PageMap.Head) (← FileSystem.boundedBytes file 16384)
+  let head ← decode (α := PageMap.Head) (← FileSystem.boundedPublishedBytes file 16384)
   let some reader ← PageMap.HistoryReader.make? index head | return none
   let some old ← readManifest reader.snapshot | return none
   return if old.source == source.head then some ⟨reader.snapshot,old⟩ else none
