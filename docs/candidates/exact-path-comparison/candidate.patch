@@ -1,0 +1,216 @@
+diff --git a/Eggshell/Handoff.lean b/Eggshell/Handoff.lean
+index d3391f2e..29b5c01c 100644
+--- a/Eggshell/Handoff.lean
++++ b/Eggshell/Handoff.lean
+@@ -10095,7 +10095,9 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
+       ("owners",toJson scopes.size),("extents",toJson (scopes.toArray.foldl (fun n p => n+p.2.length) 0))])
+   let contrast ← if recommendation && evidence.isNone && !enforce &&
+       selected.all (·.applicability != .completed) && (← IO.getEnv "EGGSHELL_OBSERVED_INPUT_CONTRASTS") == some "1" then do
+-    let pair ← Synapses.ObservedInputContrast.lookup source.synaptic synapticOwners advisoryExcluded (meaningQuery.getD current)
++    let exactPaths := (← IO.getEnv "EGGSHELL_STUDY_PATH_COMPARISON") == some "1"
++    let pair ← Synapses.ObservedInputContrast.lookup source.synaptic synapticOwners advisoryExcluded
++      (meaningQuery.getD current) exactPaths
+     Receipt.observe source.receipt "observed-input-contrast" (Json.mkObj [
+       ("admittedOwners",toJson synapticOwners.size),("pair",toJson (pair.map fun (a,b) => (relationKey a,relationKey b)))])
+     if pair.isNone && (← IO.getEnv "EGGSHELL_CROSS_CASE") == some "1" then
+diff --git a/Eggshell/ObservedInputContrast.lean b/Eggshell/ObservedInputContrast.lean
+index c7f89c07..79585acb 100644
+--- a/Eggshell/ObservedInputContrast.lean
++++ b/Eggshell/ObservedInputContrast.lean
+@@ -53,6 +53,38 @@ def structuredLiteral (s : String) : Option String := do
+   guard (characters.all structuredWordChar && characters.any Char.isAlphanum)
+   return String.ofList characters
+
++/-- An observed absolute path is an opaque resource identifier. Keeping the
++spelling avoids equating paths on case-sensitive filesystems. -/
++def absolutePathLiteral (s : String) : Option String :=
++  if s.startsWith "/" && s.utf8ByteSize ≤ 1024 &&
++      ((s.splitOn "/").drop 1).all (fun segment =>
++        !segment.isEmpty && segment != "." && segment != ".." &&
++        segment.toList.all (fun c => structuredWordChar c || c == '+')) then some s
++  else none
++
++theorem absolutePathLiteral_exact {input path : String}
++    (saved : absolutePathLiteral input = some path) : input = path := by
++  unfold absolutePathLiteral at saved
++  split at saved
++  · exact Option.some.inj saved
++  · contradiction
++
++def questionPaths (question : String) : List String :=
++  ((question.splitToList fun c => c.isWhitespace || "`\"'()[]{},;<>".contains c)
++    |>.filterMap absolutePathLiteral).eraseDups
++
++/-- For a path-anchored pair, require the complete recorded variant name.
++A hyphenated label may also appear with a space between its components. -/
++def mentionsPathVariant (words : List String) (question variant : String) : Bool :=
++  words.contains variant ||
++    (variant.contains '-' &&
++      let chunks := question.splitOn (variant.replace "-" " ")
++      (chunks.zip chunks.tail).any fun (before, after) =>
++        !(before.toList.getLast?.any wordChar) && !(after.toList.head?.any wordChar))
++
++def structuredResource (s : String) : Option String :=
++  absolutePathLiteral s <|> structuredLiteral s
++
+ /-- Direct argv only. A pipeline, expansion, quoted string, or shell escape
+ cannot witness a single changed literal in this narrow experiment. -/
+ def axes (doc : Document) : List (Axis × Member) := Id.run do
+@@ -95,7 +127,7 @@ def replaceSlot : List Slot → Json → Json → Option Json
+
+ def literalLeaves (depth : Nat) (input : Json) : List (List Slot × Json) :=
+   match depth, input with
+-  | _, .str s => (structuredLiteral s).toList.map fun _ => ([], input)
++  | _, .str s => (structuredResource s).toList.map fun _ => ([], input)
+   | _, .bool _ | _, .num _ => [([], input)]
+   | d+1, .obj fields => fields.toList.flatMap fun (key, child) =>
+     (literalLeaves d child).map fun (path, value) => (.field key :: path, value)
+@@ -154,7 +186,7 @@ def structuredAxes (doc : Document) : List (((String × String) × StructuredAxi
+     | some checked, some cue =>
+       let resources := (leaves.filterMap fun (other, raw) => do
+         guard (other != path)
+-        let word ← raw.getStr?.toOption >>= structuredLiteral
++        let word ← raw.getStr?.toOption >>= structuredResource
+         guard (word != cue)
+         return word).eraseDups
+       if resources.isEmpty then [] else
+@@ -182,7 +214,7 @@ def witnessedStructuredPair (left right : Document)
+
+ def namesSubject (name : String) (resources : List String) : Bool :=
+   resources.any fun resource =>
+-    (resource.splitToList (!Char.isAlpha ·)).any (·.endsWith name)
++    !resource.startsWith "/" && (resource.splitToList (!Char.isAlpha ·)).any (·.endsWith name)
+
+ structure StructuredMember where
+   id : Nat
+@@ -285,7 +317,11 @@ def prepare (source : PageMap.Snapshot) (structured := false) : IO Nat := do
+   let table ← PageMap.create dst (authority source)
+   let _ ← PageMap.withWriter table fun w => do
+     for (resource,pairs) in records do
+-      if pairs.length ≤ 64 then w.put ("word:" ++ resource) (some (toJson pairs).compress.toUTF8)
++      if pairs.length ≤ 64 then
++        w.put ("word:" ++ resource) (some (toJson pairs).compress.toUTF8)
++      else if resource.startsWith "/" then
++        -- Preserve ambiguity instead of treating an overflowing path as absent.
++        w.put ("word:" ++ resource) (some "null".toUTF8)
+     for (owner,hints) in counterparts do
+       if hints.length ≤ 32 then
+         let bytes := (toJson hints).compress.toUTF8
+@@ -296,26 +332,43 @@ def prepare (source : PageMap.Snapshot) (structured := false) : IO Nat := do
+ /-- Only two already-admitted original graph owners from the same checked DB
+ may be offered. No Work, Union, Match, or synthetic observation is returned. -/
+ def lookup (sources : Array Recommend.Prepared) (owners : Array Transport.Owner) (excluded : List Value)
+-    (question : String) : IO (Option (Value × Value)) := do
++    (question : String) (useExactPaths : Bool := false) : IO (Option (Value × Value)) := do
++  if useExactPaths && question.utf8ByteSize > 4096 then return none
+   let words := (questionWords question ++
+     ((question.splitToList (!structuredWordChar ·)).filterMap structuredLiteral)).eraseDups
+-  if words.length > 96 then return none
++  let paths := if useExactPaths then questionPaths question else []
++  if words.length > 96 || paths.length > 1 then return none
++  let normalized := if paths.isEmpty then "" else question.toLower
+   let mut pairs : List (Value × Value) := []
++  let mut anchored := paths.isEmpty
++  let mut pathWitness : Option (String × Pair) := none
+   for db in sources do
+     let permitted := owners.foldl (fun found o =>
+       if o.database == db.source.head.identity && !excluded.contains o.original.relation then
+         found.insert (Persistence.selectionKey o.original.relation) o.original.relation else found)
+       ({} : Std.HashMap String Value)
+-    if permitted.isEmpty then continue
+-    let some table ← openAt? db.source | continue
+-    for word in words do
++    if permitted.isEmpty && paths.isEmpty then continue
++    let some table ← openAt? db.source |
++      if paths.isEmpty then continue else return none
++    for word in (if permitted.isEmpty then paths else words ++ paths) do
+       let some raw ← table.get ("word:" ++ word) | continue
++      let fromPath := paths.contains word
++      if fromPath && raw == "null".toUTF8 then return none
+       for pair in ← Index.decode (α := List Pair) raw do
+-        if !(words.contains pair.left && words.contains pair.right) then continue
++        if fromPath then
++          let left := pair.left.replace "-" " "
++          let right := pair.right.replace "-" " "
++          if (left.splitOn right).length > 1 || (right.splitOn left).length > 1 then continue
++          unless mentionsPathVariant words normalized pair.left && mentionsPathVariant words normalized pair.right do continue
++          let witnessed := (db.source.head.identity,pair)
++          if pathWitness.any (· != witnessed) then return none
++          pathWitness := some witnessed
++        else unless words.contains pair.left && words.contains pair.right do continue
+         let some left := permitted[pair.leftOwner]? | continue
+         let some right := permitted[pair.rightOwner]? | continue
++        anchored := anchored || fromPath
+         if !pairs.contains (left,right) && !pairs.contains (right,left) then pairs := (left,right) :: pairs
+         if pairs.length > 1 then return none
+-  return pairs.head?
++  return if anchored then pairs.head? else none
+
+ end Eggshell.Synapses.ObservedInputContrast
+diff --git a/tools/research/ObservedContrastTrial.lean b/tools/research/ObservedContrastTrial.lean
+index 16ef35e6..1bc6252b 100644
+--- a/tools/research/ObservedContrastTrial.lean
++++ b/tools/research/ObservedContrastTrial.lean
+@@ -333,15 +333,20 @@ private def structuredFrozen (t : Trial) : IO Json := do
+   let secondary := (← IO.getEnv "EGGSHELL_STUDY_SECONDARY_FIXTURE") == some "1"
+   let ambiguous := (← IO.getEnv "EGGSHELL_STUDY_AMBIGUOUS_FIXTURE") == some "1"
+   if (← IO.getEnv "EGGSHELL_STUDY_BINARY_FIXTURE") == some "1" then
+-    let artifact := "/usr/bin/true"
+-    for (kind,args) in #[("identification",#["-b"]),("mime-type",#["-b","--mime-type"])] do
+-      let answer ← IO.Process.output {cmd := "/usr/bin/file",args := args.push artifact}
+-      require (answer.exitCode == 0 && !answer.stdout.trimAscii.isEmpty) "binary observation failed"
+-      let input := Json.mkObj [("artifact",toJson artifact),("report",toJson kind)]
+-      let output := Json.mkObj [("report",toJson kind),("output",toJson answer.stdout)]
+-      operations := operations.push ⟨kind,"mcp__study_binary__file",input,output,"binary-survey"⟩
+-    let question := "For /usr/bin/true, give the recorded binary identification and the MIME type. Cite both file reports."
+-    questions := questions.push ⟨"binary",question,operations.map (·.id),true⟩
++    let artifacts := if (← IO.getEnv "EGGSHELL_STUDY_BINARY_NEIGHBOR") == some "1" then
++      #["/usr/bin/true","/usr/bin/false"] else #["/usr/bin/true"]
++    for (artifact,i) in artifacts.zipIdx do
++      let mut ids := #[]
++      for (kind,args) in #[("identification",#["-b"]),("mime-type",#["-b","--mime-type"])] do
++        let answer ← IO.Process.output {cmd := "/usr/bin/file",args := args.push artifact}
++        require (answer.exitCode == 0 && !answer.stdout.trimAscii.isEmpty) "binary observation failed"
++        let input := Json.mkObj [("artifact",toJson artifact),("report",toJson kind)]
++        let output := Json.mkObj [("report",toJson kind),("output",toJson answer.stdout)]
++        let id := if i == 0 then kind else "neighbor-" ++ kind
++        operations := operations.push ⟨id,"mcp__study_binary__file",input,output,"binary-survey"⟩
++        ids := ids.push id
++      let question := s!"For {artifact}, give the recorded binary identification and the MIME type. Cite both file reports."
++      questions := questions.push ⟨if i == 0 then "binary" else "binary-neighbor",question,ids,true⟩
+     return Json.mkObj [("operations",toJson operations),("questions",toJson questions)]
+   let packages := if ambiguous then ["libtiff-4"] else if secondary then ["libcurl","liblzma","libpcre2-8"]
+     else ["libpng16","libtiff-4","freetype2","libwebp"]
+diff --git a/tools/research/PacketAnswerTrial.lean b/tools/research/PacketAnswerTrial.lean
+index 2d04cef7..20f06226 100644
+--- a/tools/research/PacketAnswerTrial.lean
++++ b/tools/research/PacketAnswerTrial.lean
+@@ -31,6 +31,7 @@ structure NativeHooks where
+   profiles : Array (String × String)
+   indexedCounterpart : Option Bool := none
+   acknowledgedComparison : Bool := false
++  exactPathComparison : Bool := false
+   deriving FromJson
+
+ structure Settings where
+@@ -136,7 +137,8 @@ private def liveEnvironment (settings : Settings) (cell : Cell) (output : FilePa
+     Sha256.hex (← IO.FS.readBinFile (.mk expected)) == live.manifestSha256) "different live hook manifest"
+   let guards := #["EGGSHELL_CONFIG","EGGSHELL_PROFILE","EGGSHELL_DATA_ROOT","EGGSHELL_OBSERVED_INPUT_CONTRASTS",
+     "EGGSHELL_CROSS_CASE","EGGSHELL_STUDY_SPELLING_ADMISSION","EGGSHELL_STUDY_COMPACT_SPELLING_PAIR",
+-    "EGGSHELL_STUDY_INDEXED_COUNTERPART","EGGSHELL_STUDY_ACKNOWLEDGED_COMPARISON"]
++    "EGGSHELL_STUDY_INDEXED_COUNTERPART","EGGSHELL_STUDY_ACKNOWLEDGED_COMPARISON",
++    "EGGSHELL_STUDY_PATH_COMPARISON"]
+   check (transport.environment.all (fun (key,_) => !guards.contains key)) "ambiguous hook environment"
+   let privateRoot := settings.output ++ "/" ++ cell.id ++ "-hooks"
+   IO.FS.createDir (.mk privateRoot)
+@@ -149,7 +151,9 @@ private def liveEnvironment (settings : Settings) (cell : Cell) (output : FilePa
+   return {transport with environment := transport.environment ++ #[("EGGSHELL_CONFIG",some config),
+     ("EGGSHELL_DATA_ROOT",some privateRoot),("EGGSHELL_PROFILE",some "trial"),
+     ("EGGSHELL_OBSERVED_INPUT_CONTRASTS",some (if hand == "contrast" && !counterpart then "1" else "0")),
+-    ("EGGSHELL_CROSS_CASE",none)] ++ experiments}
++    ("EGGSHELL_CROSS_CASE",none),
++    ("EGGSHELL_STUDY_PATH_COMPARISON",some (if hand == "contrast" && live.exactPathComparison then "1" else "0"))]
++    ++ experiments}
+
+ private def verifyHooks (server : Client .generate) (transport : StudyTransport.Settings) (live : NativeHooks) : IO Unit := do
+   let list ← StudyTransport.request server (.read .hooks) (Json.mkObj [("cwds",toJson #[transport.cwd])])
