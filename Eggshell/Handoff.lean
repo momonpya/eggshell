@@ -3870,13 +3870,11 @@ cue remain alternatives until the actual allowance is known: rejecting a large
 context must not erase the cue. Only the fitted selection spends the budget. -/
 def prepareContextViews (records : List (ContextSpan source))
     (heads : List (Nat × Option Nat))
-    (decoded : Option (DecodedLayout source)) (ranges : List (EvidenceRange source))
-    (lookup : ContextRowLookup records := .linear records)
-    (headLookup : ContextHeadLookup heads := .linear heads) :
+    (decoded : Option (DecodedLayout source)) (ranges : List (EvidenceRange source)) :
     List (EvidenceView source) :=
   ranges.flatMap fun range =>
-    let part := prerequisiteContextRange records heads range lookup headLookup
-    let coherent := coherentRecordContext records heads part 2048 false lookup headLookup
+    let part := prerequisiteContextRange records heads range
+    let coherent := coherentRecordContext records heads part
     let alternatives := if coherent.start == part.start && coherent.stop == part.stop then [part]
       else [coherent, part]
     alternatives.filterMap fun candidate => match decoded with
@@ -3885,13 +3883,11 @@ def prepareContextViews (records : List (ContextSpan source))
 
 def prepareContextViewsFast (records : List (ContextSpan source))
     (heads : List (Nat × Option Nat))
-    (decoded : Option (DecodedLayout source)) (ranges : List (EvidenceRange source))
-    (lookup : ContextRowLookup records := .linear records)
-    (headLookup : ContextHeadLookup heads := .linear heads) :
+    (decoded : Option (DecodedLayout source)) (ranges : List (EvidenceRange source)) :
     List (EvidenceView source) :=
   let candidates := ranges.flatMap fun range =>
-    let part := prerequisiteContextRange records heads range lookup headLookup
-    let coherent := coherentRecordContext records heads part 2048 false lookup headLookup
+    let part := prerequisiteContextRange records heads range
+    let coherent := coherentRecordContext records heads part
     let alternatives := if coherent.start == part.start && coherent.stop == part.stop then [part]
       else [coherent, part]
     alternatives
@@ -3900,7 +3896,7 @@ def prepareContextViewsFast (records : List (ContextSpan source))
     | some value => (decodedEvidenceUsing? value candidate).map EvidenceView.decoded) candidates
 
 @[csimp] theorem prepareContextViews_compiled : @prepareContextViews = @prepareContextViewsFast := by
-  funext source records heads decoded ranges lookup headLookup
+  funext source records heads decoded ranges
   unfold prepareContextViews prepareContextViewsFast
   rw [ExactMemo.filterMap_exact]
   induction ranges with
@@ -4286,14 +4282,12 @@ theorem selected_anchor_cluster_retained (ranked : List (RankedContext source))
 retains the existing per-fragment limit; it cannot truncate the cluster. -/
 def prepareAnchorViews (records : List (ContextSpan source))
     (heads : List (Nat × Option Nat)) (decoded : Option (DecodedLayout source))
-    (ranked : List (EvidenceRange source))
-    (lookup : ContextRowLookup records := .linear records)
-    (headLookup : ContextHeadLookup heads := .linear heads) : List (EvidenceView source) :=
+    (ranked : List (EvidenceRange source)) : List (EvidenceView source) :=
   let original := ranked.zipIdx.map fun (range, priority) =>
     ({span := ⟨range.start, range.stop, range.ordered, range.within⟩,
       priority} : RankedContext source)
   (anchorCueRanges original).filterMap fun cue =>
-    let context := cueContextWithBalance true records heads cue lookup headLookup
+    let context := cueContextWithBalance true records heads cue
     match decoded with
     | none => some (.original context)
     | some layout => (decodedEvidenceUsing? layout context).map EvidenceView.decoded
@@ -5032,10 +5026,7 @@ def contextualSupportSlice (delivered : List String) (windows : List Nat)
     (support : SourceSupport roots all unions) (contextBudget : Nat) : Option TransportSlice :=
   prepareContextualSupportSlice delivered windows support [] contextBudget
 
-@[noinline] def prepareContextualOwnerPlanUsing
-    (indexRows : ∀ {source : String} (records : List (ContextSpan source)), ContextRowLookup records)
-    (indexHeads : (heads : List (Nat × Option Nat)) → ContextHeadLookup heads)
-    (delivered : List String) (windows : List Nat)
+@[noinline] def prepareContextualOwnerPlan (delivered : List String) (windows : List Nat)
     (owner : OutcomeEdge) (connections : String) (sources : List SourceEvidence.Record)
     (slice : TransportSlice) (anchors : List Nat := []) : BudgetPlan DeliveryPart :=
   if windows.isEmpty then .constant (some {keys := slice.keys, text := slice.text}) else
@@ -5052,25 +5043,21 @@ def contextualSupportSlice (delivered : List String) (windows : List Nat)
             | none => IndexedCharacters.make source
           let records := contextRecordSpans source decoded
           let heads := contextStructureHeads source decoded
-          let scopedHeads := contextStructureHeads source decoded true
-          let lookup := indexRows records
-          let headLookup := indexHeads heads
-          let scopeLookup := indexHeads scopedHeads
           let structural := completeStructureContexts records
-            (structureContextRanges source (work.length + 1) windows heads) lookup
+            (structureContextRanges source (work.length + 1) windows heads)
           let coherent := (rankedContextRanges source (work.length + 1) windows).map
-            (fun range => coherentRecordContext records heads range 2048 false lookup headLookup)
-          let required := prepareCueViewsUsing records heads scopedHeads decoded
-            (prerequisiteCueRanges source (work.length + 1) windows structural) lookup headLookup scopeLookup
+            (coherentRecordContext records heads)
+          let required := prepareCueViews records heads decoded
+            (prerequisiteCueRanges source (work.length + 1) windows structural)
           let anchorViews := prepareAnchorViews records heads decoded
-            (rankedContextRanges source (work.length + 1) anchors) lookup headLookup
+            (rankedContextRanges source (work.length + 1) anchors)
           let fixed := anchorViews ++ required ++ prepareContextViews records heads decoded
             -- Section entries were reserved above. Re-expanding a header
             -- here would cross its own paragraph/function boundary.
-            (contextRangesWithStructurePrepared source (work.length + 1) windows 0 [] coherent) lookup headLookup
+            (contextRangesWithStructurePrepared source (work.length + 1) windows 0 [] coherent)
           let previous := deliveredEvidenceRanges owner source delivered
           let cues := ((coreContextRanges source (work.length + 1) windows).map
-            (fun range => recordContextRange records range lookup)).filterMap fun range => match decoded with
+            (recordContextRange records)).filterMap fun range => match decoded with
               | none => some range
               | some value => (decodedEvidenceUsing? value range).map (·.original)
           let receipt : ContextDelivery := {
@@ -5084,7 +5071,7 @@ def contextualSupportSlice (delivered : List String) (windows : List Nat)
                   let offered := ((expandedContextRanges source (work.length + 1) windows
                     contextBudget).flatMap
                       (·.subtractAll (coreContextRanges source (work.length + 1) windows))).map
-                    (fun range => recordContextRange records range lookup)
+                    (recordContextRange records)
                   -- Canonical scalar data must contain complete encoded characters.
                   -- A residual JSON quote or half of an escape is not new tool data.
                   let selected := offered.foldl (fun selected range =>
@@ -5126,29 +5113,6 @@ def contextualSupportSlice (delivered : List String) (windows : List Nat)
                         decoded := match view with | .decoded _ => true | .original _ => false})}
                     some {keys, text := context.render, context := some context}
 
-def prepareContextualOwnerPlan (delivered : List String) (windows : List Nat)
-    (owner : OutcomeEdge) (connections : String) (sources : List SourceEvidence.Record)
-    (slice : TransportSlice) (anchors : List Nat := []) : BudgetPlan DeliveryPart :=
-  prepareContextualOwnerPlanUsing (@ContextRowLookup.linear) ContextHeadLookup.linear
-    delivered windows owner connections sources slice anchors
-
-def prepareContextualOwnerPlanIndexed (delivered : List String) (windows : List Nat)
-    (owner : OutcomeEdge) (connections : String) (sources : List SourceEvidence.Record)
-    (slice : TransportSlice) (anchors : List Nat := []) : BudgetPlan DeliveryPart :=
-  prepareContextualOwnerPlanUsing (@ContextRowLookup.indexed) ContextHeadLookup.indexed
-    delivered windows owner connections sources slice anchors
-
-@[csimp] theorem prepareContextualOwnerPlan_compiled :
-    @prepareContextualOwnerPlan = @prepareContextualOwnerPlanIndexed := by
-  have rows : @ContextRowLookup.indexed = @ContextRowLookup.linear := by
-    funext source records
-    exact (ContextRowLookup.indexed records).canonical
-  have heads : ContextHeadLookup.indexed = ContextHeadLookup.linear := by
-    funext heads
-    exact (ContextHeadLookup.indexed heads).canonical
-  unfold prepareContextualOwnerPlan prepareContextualOwnerPlanIndexed
-  rw [rows, heads]
-
 theorem prepareContextualOwnerPlan_exact (delivered : List String) (windows : List Nat)
     (owner : OutcomeEdge) (connections : String) (sources : List SourceEvidence.Record)
     (slice : TransportSlice) (anchors : List Nat := []) :
@@ -5157,8 +5121,7 @@ theorem prepareContextualOwnerPlan_exact (delivered : List String) (windows : Li
   funext budget
   cases outcome : Matcher.atomText? owner.outcome <;>
     cases work : Matcher.atomText? owner.work <;>
-    simp only [prepareContextualOwnerPlan, prepareContextualOwnerPlanUsing, prepareContextualOwnerPart,
-      prepareCueViews, outcome, work,
+    simp only [prepareContextualOwnerPlan, prepareContextualOwnerPart, outcome, work,
       IndexedCharacters.slice_exact, EvidenceRange.text]
   all_goals split <;> try rfl
   all_goals split <;> rfl
@@ -6571,51 +6534,6 @@ def bindingDelivered (fitted : List TransportSlice) (binding : Binding) : Bool :
 
 def remaining (entries : List Entry) (fitted : List TransportSlice) : List Entry :=
   entries.filter fun entry => !entry.bindings.any (bindingDelivered fitted)
-
-/-- A whole delivered observation covers all its locators. Keep each partial
-slice separate, since a binding must be covered by one slice to disappear. -/
-abbrev VisibleRanges := Option (List (Nat × Nat))
-
-def visibleBindings (fitted : List TransportSlice) :
-    Std.HashMap String (List VisibleRanges) :=
-  fitted.foldr (fun slice owners =>
-    match slice.owner with
-    | none => owners
-    | some owner =>
-      let key := relationKey owner
-      let ranges := slice.context.map (fun ctx => fragmentRanges ctx.fragments)
-      owners.insert key (ranges :: owners.getD key [])) {}
-
-def indexedBindingDelivered (owners : Std.HashMap String (List VisibleRanges))
-    (binding : Binding) : Bool :=
-  (owners.getD binding.owner []).any fun ranges => match ranges with
-    | none => true
-    | some ranges => binding.ranges.all fun (first,last) => covers ranges first last
-
-private theorem indexed_binding_exact (fitted : List TransportSlice) (binding : Binding) :
-    indexedBindingDelivered (visibleBindings fitted) binding = bindingDelivered fitted binding := by
-  induction fitted with
-  | nil => simp [indexedBindingDelivered, visibleBindings, bindingDelivered]
-  | cons head rest ih =>
-    cases owner : head.owner with
-    | none => simpa [visibleBindings, bindingDelivered, owner] using ih
-    | some ownerKey =>
-      simp only [visibleBindings, indexedBindingDelivered, bindingDelivered] at ih
-      by_cases same : relationKey ownerKey = binding.owner
-      · cases context : head.context <;>
-          simp [visibleBindings, indexedBindingDelivered, bindingDelivered, owner, same, context,
-            ih]
-      · simp [visibleBindings, indexedBindingDelivered, bindingDelivered, owner, same,
-          Std.HashMap.getD_insert, ih]
-
-def remainingIndexed (entries : List Entry) (fitted : List TransportSlice) : List Entry :=
-  let owners := visibleBindings fitted
-  entries.filter fun entry => !entry.bindings.any (indexedBindingDelivered owners)
-
-@[csimp] theorem remaining_indexed_exact : @remaining = @remainingIndexed := by
-  funext entries fitted
-  have same := funext (indexed_binding_exact fitted)
-  simp only [remaining, remainingIndexed, same]
 
 /-- In start order, earlier overlapping intervals already display the prefix
 through the previous high-water mark. Every emitted interval stays inside
