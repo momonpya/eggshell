@@ -1,0 +1,200 @@
+diff --git a/Eggshell/Handoff.lean b/Eggshell/Handoff.lean
+index 94b5012a..9dbd1856 100644
+--- a/Eggshell/Handoff.lean
++++ b/Eggshell/Handoff.lean
+@@ -8282,6 +8282,87 @@ def DeliveryPacket.observedFragments (packet : DeliveryPacket) : Array Synapses.
+ def DeliveryPacket.sharedRows (packet : DeliveryPacket) : Array Synapses.CanonicalSource.StoredRow :=
+   packet.parts.toArray.flatMap fun part => (part.shared.map (·.rows)).getD #[]
+ 
++namespace RecordedWorkspaces
++
++/-- The label is part of the recorded dependency, with the same path, size
++and fingerprint as the source frame. It carries no freshness or Work authority. -/
++def checkedLabel (file : Synapses.File) (record : SourceEvidence.Record) :
++    Option {label : String // label = record.workspace ∧
++      (⟨file.relative,some ⟨file.bytes,file.fingerprint⟩⟩ : SourceEvidence.File) ∈ record.files} := do
++  guard (record.valid && !record.workspace.isEmpty && record.workspace.length ≤ 64 &&
++    record.workspace.toList.all (fun c => c.isAlphanum || "._-".contains c))
++  let dependency : SourceEvidence.File := ⟨file.relative,some ⟨file.bytes,file.fingerprint⟩⟩
++  if present : record.files.any (fun observed => decide (observed = dependency)) = true then
++    some ⟨record.workspace, rfl, by
++      obtain ⟨observed, member, exactFile⟩ := List.any_eq_true.mp present
++      change dependency ∈ record.files
++      simpa only [of_decide_eq_true exactFile] using member⟩
++  else none
++
++def mentioned (question : String) (labels : List String) : List String :=
++  let names := question.splitToList (fun c => !(c.isAlphanum || "._-".contains c))
++  labels.filter (fun label => names.contains label || names.contains (label ++ "."))
++
++def frame (packet : DeliveryPacket) (owners : Synapses.ObservedBlocks.Owners)
++    (question : String) : Option DeliveryFrame := do
++  let groups := Id.run do
++    let mut groups : Std.HashMap String (Std.HashMap Synapses.File
++      (Std.HashSet (String × String × String))) := {}
++    for row in packet.sharedRows do
++      let file := row.key.file
++      let versions := groups.getD file.relative {}
++      let members := row.origins.foldl (fun known origin =>
++        let binding := origin.binding
++        known.insert (binding.database,binding.owner,binding.work)) (versions.getD file {})
++      groups := groups.insert file.relative (versions.insert file members)
++    return groups
++  let entries := groups.toArray.filterMap fun (path,versions) => do
++    guard (versions.size > 1)
++    let checked ← versions.toArray.mapM fun (file,origins) => do
++      let available ← origins.toArray.mapM fun (db,owner,work) => do
++        let original ← owners[(db,owner)]?
++        guard (original.work == work && original.files.contains file)
++        let [label] := (original.provenance.filterMap (fun record =>
++          (checkedLabel file record).map (·.val))).eraseDups | none
++        return (label,owner)
++      let [label] := (available.map Prod.fst).toList.eraseDups | none
++      return ((label,file.fingerprint),available.toList.map Prod.snd)
++    let labels := (checked.map (·.1.1)).toList
++    guard (HashDistinct.unique labels)
++    let target := match mentioned question labels with
++      | [only] => some only
++      | _ => none
++    let identities := (checked.map Prod.fst).qsort fun a b => a.1 < b.1
++    return (path,identities,target,checked.toList.flatMap Prod.snd)
++  guard (!entries.isEmpty)
++  let entries := entries.qsort fun a b => a.1 < b.1
++  let evidence := entries.map fun (path,identities,target,_) =>
++    Json.mkObj [("path",toJson path),("workspaces",toJson identities),("requestedWorkspace",toJson target)]
++  let text := "EGGSHELL RECORDED FILE WORKSPACES\n" ++
++    "Each pair gives the original workspace name and file fingerprint. Use the matching fingerprint for a requested workspace.\n" ++
++    String.join (evidence.toList.map (fun entry => entry.compress ++ "\n")) ++
++    "END EGGSHELL RECORDED FILE WORKSPACES\n\n"
++  let bound := (entries.toList.flatMap (fun (_,_,_,bound) => bound)).eraseDups
++  return ⟨"f:recorded-workspaces:" ++ Sha256.hex text.toUTF8,text,bound,#[]⟩
++
++def append (base : Handoff) (owners : Synapses.ObservedBlocks.Owners)
++    (question : String) (delivered : List String) (chars bytes : Nat) : Handoff := Id.run do
++  unless base.completed == 0 && !base.blocksCurrent && base.controlDeltaChars == 0 do return base
++  let some packet := base.packet | return base
++  let some addition := frame packet owners question | return base
++  if delivered.contains addition.key then return base
++  let reserve := ownerStatusReserve (base.sourceUses.map (·.owner)) base.ownerStatusFormat
++  let revised := {packet with frames := packet.frames ++ [addition]}
++  let text := revised.render
++  let some checked := sourceFrame? (chars-sourceStatusReserve-reserve.1)
++    (bytes-sourceStatusByteReserve-reserve.2) text | return base
++  return {base with
++    packet := some revised
++    text := checked.text
++    deliveredGraphs := base.deliveredGraphs ++ [addition.key]}
++
++end RecordedWorkspaces
++
+ def withAnchoredCitations (source : IndexedContext) (base : Handoff)
+     (originals : Array Synapses.Transport.Owner) (excluded : List Value) (answers delivered : List String)
+     (chars bytes : Nat) (postings : Synapses.ObservedBlocks.AnswerPostings) : IO Handoff := do
+@@ -10243,6 +10324,14 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
+         Receipt.observe source.receipt "closed-visible-definitions" (Json.mkObj [("error",toJson error.toString)])
+         return prior
+     else pure rendered
++  let rendered ← if advisoryOnly && (← IO.getEnv "EGGSHELL_STUDY_RECORDED_WORKSPACES") == some "1" then
++    let now ← IO.monoMsNow
++    if source.hookDeadline.all (fun deadline => now+Deadline.minimumDeliveryMs < deadline) then
++      let owners := Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded
++      pure (rendered.map fun prior => RecordedWorkspaces.append prior owners (meaningQuery.getD current)
++        delivered chars bytes)
++    else pure rendered
++    else pure rendered
+   if let some audit := rendered.bind (·.sourceSelectionAudit) then
+     Receipt.observe source.receipt "source-selection" audit
+   let rendered := rendered.map fun handoff => {handoff with synapticComplete := synaptic.complete,sourceSelectionAudit := none}
+diff --git a/tools/research/LLVMFirstHook.lean b/tools/research/LLVMFirstHook.lean
+index a5558e7c..57876beb 100644
+--- a/tools/research/LLVMFirstHook.lean
++++ b/tools/research/LLVMFirstHook.lean
+@@ -2063,7 +2063,88 @@ private def auditFrozenProbeOffers (trial manifest : FilePath) (cells : List Str
+   require ((← DB.PageMap.pin source.directory).head == source.head) "source moved during offer audit"
+   IO.println (toJson rows).compress
+ 
++private def recordedWorkspaceChecks : IO Unit := do
++  let fingerprint := String.ofList (List.replicate 64 'a')
++  let file : Synapses.File := ⟨"lib/entry",fingerprint,64⟩
++  let capture : SourceEvidence.Record :=
++    ⟨"board-2.1",[⟨file.relative,some ⟨file.bytes,file.fingerprint⟩⟩],[],true,false⟩
++  let check := Eggshell.Plugin.RecordedWorkspaces.checkedLabel file
++  require ((check capture).map (·.val) == some "board-2.1") "original workspace was lost"
++  require ((Eggshell.Plugin.RecordedWorkspaces.checkedLabel {file with fingerprint := String.ofList (List.replicate 64 'b')}
++    capture).isNone) "a different file fingerprint received the workspace label"
++  require ((check {capture with workspace := "nested/board-2.1"}).isNone &&
++    (check {capture with complete := false}).isNone) "unchecked workspace received a label"
++  let labels := ["board-2.1", "board-2.10"]
++  require (Eggshell.Plugin.RecordedWorkspaces.mentioned "Read board-2.1." labels == ["board-2.1"] &&
++    Eggshell.Plugin.RecordedWorkspaces.mentioned "Read board-2.10." labels == ["board-2.10"] &&
++    Eggshell.Plugin.RecordedWorkspaces.mentioned "Compare board-2.1 and board-2.10" labels == labels)
++    "workspace recognition lost whole-name boundaries"
++  IO.println "verified exact source identity, bounded workspace spelling, and whole-name requests"
++
++private def recordedWorkspaceFiles (old newer : FilePath) (verifiedRoot : Json) :
++    IO (List (String × (String × String))) := do
++  let versionFiles ← [(old,"v5.10"),(newer,"v6.12")].mapM fun (manifest,version) => do
++    let frozen ← storedAudit (← readJson manifest)
++    require (((frozen.getObjValD "head").getObjValD "root").getObjValD "checksum" == verifiedRoot)
++      "workspace ground truth is for another publication"
++    let topics ← IO.ofExcept (frozen.getObjValAs? (Array Json) "topics")
++    let mut files := []
++    for topic in topics do
++      for binding in ← IO.ofExcept (topic.getObjValAs? (Array Json) "bindings") do
++        let file ← IO.ofExcept (binding.getObjValAs? Synapses.File "file")
++        files := (file.relative,(version,file.fingerprint)) :: files
++    return files.eraseDups
++  return versionFiles.flatten
++
++private def verifyRecordedWorkspaceFrame (base annotated requested : String)
++    (known : List (String × (String × String))) : IO Json := do
++  let [header,after] := annotated.splitOn "END EGGSHELL RECORDED FILE WORKSPACES\n\n" |
++    throw (IO.userError "missing or repeated recorded workspace footer")
++  let [before,block] := header.splitOn "EGGSHELL RECORDED FILE WORKSPACES\n" |
++    throw (IO.userError "missing or repeated recorded workspace header")
++  require (before ++ after == base) "label frame changed the previously delivered body"
++  let mut checked := #[]
++  for line in (block.splitOn "\n").drop 1 do
++    if line.isEmpty then continue
++    let row ← IO.ofExcept (Json.parse line)
++    let path ← IO.ofExcept (row.getObjValAs? String "path")
++    let workspaces ← IO.ofExcept (row.getObjValAs? (Array (String × String)) "workspaces")
++    require (workspaces.size == 2 && decide workspaces.toList.Nodup &&
++      workspaces.all (fun entry => known.contains (path,entry)) &&
++      row.getObjValD "requestedWorkspace" == toJson requested)
++      "workspace frame disagrees with independently verified originals"
++    checked := checked.push path
++  require (checked.size == 3 && decide checked.toList.Nodup) "missing observed path in workspace frame"
++  return Json.mkObj [("unchangedWithoutFrame",toJson true),("paths",toJson checked),
++    ("addedBytes",toJson (annotated.utf8ByteSize-base.utf8ByteSize))]
++
++private def auditRecordedWorkspaces (control augmented old newer : FilePath)
++    (requested : String) : IO Unit := do
++  let controlResult ← readJson (control / "result.json")
++  let augmentedResult ← readJson (augmented / "result.json")
++  let verifiedRoot := controlResult.getObjValD "sourceRoot"
++  require (verifiedRoot != Json.null && augmentedResult.getObjValD "sourceRoot" == verifiedRoot &&
++    controlResult.getObjValD "runtimeSha256" == augmentedResult.getObjValD "runtimeSha256")
++    "workspace comparison changed the fixed source or runtime"
++  let promptKeys := fun result : Json => (result.getObjValD "results").getArr?.toOption.map
++    (·.map fun row => row.getObjValD "promptSha256")
++  require ((promptKeys controlResult).isSome && promptKeys controlResult == promptKeys augmentedResult)
++    "workspace comparison changed the questions"
++  let known ← recordedWorkspaceFiles old newer verifiedRoot
++  let mut records := #[]
++  for i in [:3] do
++    let file := FilePath.mk s!"llvm-client-{i}" / "UserPromptSubmit.json"
++    let base := context (← readJson (control / file))
++    let scope := context (← readJson (augmented / file))
++    let checked ← verifyRecordedWorkspaceFrame base scope requested known
++    records := records.push (checked.setObjVal! "topic" (toJson (i+1)))
++  IO.println (toJson records).compress
++
+ def main (args : List String) : IO Unit := do
++  if let ["recorded-workspace-check"] := args then return ← recordedWorkspaceChecks
++  if let ["audit-recorded-workspaces",control,augmented,old,newer,requested] := args then
++    return ← auditRecordedWorkspaces (.mk control) (.mk augmented) (.mk old) (.mk newer)
++      requested
+   if let "audit-frozen-probe-offers" :: trial :: manifest :: cells := args then
+     return ← auditFrozenProbeOffers (.mk trial) (.mk manifest) cells
+   if let [mode,trial,workspace,manifest,installation,digest,count,output] := args then

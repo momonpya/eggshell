@@ -20,3 +20,9 @@
 `lake build eggshell source_holdout llvm_first_hook Eggshell.ContractAudit` でビルドする。`source_holdout capture TREE_ROOT DB_DIR EGGSHELL capture.json` の `TREE_ROOT` には、入力ハッシュにある `v5.10` と `v6.12` の二つのディレクトリを作る。取得後のDBを複製し、`source_holdout freeze TARGET_TREE DB_COPY QUESTION_FILE` で対象版の固定質問と原文を検査する。各複製で通常のwarmとdoctorを通す。
 
 `llvm_first_hook stored-burst TRIAL RUNTIME_WORKSPACE FREEZE PREFIX DIGEST 3 OUTPUT` で固定出版を照会する。`EGGSHELL_STUDY_ORACLE_WORKSPACE` に指定版の参照ツリーを与えると、呼び出し時のディレクトリと監査対象を分けられる。これは監査実行体だけが使う設定で、フックには渡さない。言い換えは `paraphrase TRIAL/paraphrases.json PLAN_SHA256` を付ける。`audit-stored-burst` で同じstdoutを反対の版の原文とも照合する。`EGGSHELL_WINDOW_EVIDENCE_AUDIT=1` と `EGGSHELL_SHARE_FIT_OFFERS=1` を付けた診断波は `audit-stored-offers` で候補を検査できる。
+
+## 保存時の作業名を示す候補
+
+[隔離差分](recorded-workspaces.patch)は、同じパスに異なる指紋があるとき、元観測の出典記録にある作業ディレクトリ名を指紋に対応付ける。質問が名前を一つだけ明示した場合はその名前を示す。対応が曖昧なファイルの組は出力しない。既存の本文・出典・鮮度・認定はそのまま保ち、元の本文枠に対応表が入るときだけ配送する。
+
+同じ保存出版・実行体で、通常の照会と `EGGSHELL_STUDY_RECORDED_WORKSPACES=1` の照会を比較した。実行ディレクトリの版、質問の版、元の質問と言い換えを組み合わせ、両条件とも2反復、3チャット並行で各48初回フック。候補の対応表の144行は、両版の凍結済み原文の指紋と一致した。対応表を除いた本文は全48組で一致した。両版のSATAの質問で圧縮後も同じ原文と対応表を確認した。総トークンと回答品質は未計測。 [比較記録](recorded-workspaces.json)
