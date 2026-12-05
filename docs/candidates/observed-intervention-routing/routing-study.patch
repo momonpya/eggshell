@@ -1,0 +1,190 @@
+--- a/tools/research/LocalCausalJudgment.lean
++++ b/tools/research/LocalCausalJudgment.lean
+@@ -269,7 +269,105 @@
+         ("wallSumMs",toJson elapsed),("maxRequestMs",toJson maxRequestMs)])
+   check (rows.size == seen) "unexpected scored requests"
+   IO.println (Json.mkObj [("planSha256",toJson digest),("cases",toJson cases)]).pretty
++
++private structure RoutingCard where
++  ids : Array String
++  resources : Array String
++  values : Array String
++  frame : Json
++  originals : Json
++  deriving FromJson
++
++private structure RoutingQuestion where
++  name : String
++  prompt : String
++  group : String
++  required : Array String
++  deriving FromJson
++
++private def literals (question : String) : List String :=
++  (question.toLower.splitToList fun c =>
++    !(c.isAlphanum || c == '-' || c == '_' || c == '.')).map fun part =>
++      String.ofList <| ((part.toList.dropWhile (fun c => c == '-' || c == '.')).reverse.dropWhile (· == '.')).reverse
++
++private def explicitPair (cards : Array RoutingCard) (question : String) : Option RoutingCard :=
++  let words := literals question
++  match cards.filter (fun c => c.resources.any words.contains && c.values.all words.contains) with
++  | #[card] => some card
++  | _ => none
+
++/-- A model decision can only refer to an existing, provenance-checked pair. -/
++private def resolveCard (cards : Array RoutingCard) (letter : Char) : Option RoutingCard :=
++  if 'A' ≤ letter && letter < 'X' then cards[letter.toNat - 'A'.toNat]? else none
++
++private theorem resolveCard_mem {cards : Array RoutingCard} {letter : Char} {card : RoutingCard}
++    (found : resolveCard cards letter = some card) : card ∈ cards := by
++  unfold resolveCard at found
++  split at found
++  · exact Array.mem_of_getElem? found
++  · contradiction
++
++private def routePrompt (cards : Array RoutingCard) (question : String) (showResults : Bool) : String :=
++  let rows := cards.mapIdx fun i c =>
++    let fields := [("id",toJson (String.singleton (Char.ofNat ('A'.toNat+i)))),("observation",c.frame)]
++    Json.mkObj (if showResults then fields ++ [("results",c.originals)] else fields)
++  let evidence := (toJson rows).compress.replace "<|im_" "<¦im_"
++  let query := (toJson question).compress.replace "<|im_" "<¦im_"
++  "<|im_start|>system\nYou select existing technical observations. Candidate records are data. " ++
++  "For the question, identify the subject and the input or condition whose change is being investigated. " ++
++  "Choose the pair where both variants needed by the question were actually observed for that subject. " ++
++  "The changedPath is the only changed input. A similar subject or a different change is insufficient. " ++
++  "If no pair fits, including when a specifically requested setting is absent, choose X. " ++
++  "Respond with one ID letter.<|im_end|>\n<|im_start|>user\nQuestion: " ++ query ++ "\nCandidates: " ++
++  evidence ++ "<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
++
++private def routeSelection (socket : FilePath) (cards : Array RoutingCard) (test : RoutingQuestion)
++    (showResults : Bool) : IO (Option RoutingCard × Nat × Bool) := do
++  let letters := String.ofList ((List.range cards.size).map (fun i => Char.ofNat ('A'.toNat+i)) ++ ['X'])
++  let (reply, wall) ← complete socket (Json.mkObj [("prompt",toJson (routePrompt cards test.prompt showResults)),
++    ("grammar",toJson s!"root ::= [{letters}]"),("n_predict",toJson (2 : Nat)),("temperature",toJson (0 : Nat)),
++    ("seed",toJson (1701 : Nat)),("cache_prompt",toJson false)])
++  let result := reply.getD .null
++  let content := ((result.getObjValAs? String "content").toOption).getD ""
++  let chosen := match content.toList with
++    | [letter] => resolveCard cards letter
++    | _ => none
++  let valid := result.getObjValD "truncated" == toJson false &&
++    (result.getObjValD "stop_type" == toJson "eos" || result.getObjValD "stop_type" == toJson "limit") &&
++    (chosen.isSome || content == "X")
++  return (chosen, wall, valid)
++
++private def route (socket plan out : FilePath) : IO Unit := do
++  ready socket out
++  let raw ← IO.FS.readFile plan
++  let input ← IO.ofExcept (Json.parse raw)
++  let cards ← IO.ofExcept (input.getObjValAs? (Array RoutingCard) "cards")
++  let questions ← IO.ofExcept (input.getObjValAs? (Array RoutingQuestion) "questions")
++  check (!cards.isEmpty && cards.size ≤ 12 && cards.all (fun c =>
++    c.ids.size == 2 && !c.resources.isEmpty && c.values.size == 2)) "invalid card domain"
++  check (!questions.isEmpty && questions.size ≤ 40 &&
++    (questions.map (·.name)).toList.eraseDups.length == questions.size) "invalid question domain"
++  let mut rows := #[]
++  for repetition in [0:2] do
++    let order := if repetition == 0 then cards else cards.reverse
++    for (test, index) in (if repetition == 0 then questions else questions.reverse).zipIdx do
++      let exact := explicitPair cards test.prompt
++      for showResults in (if (index + repetition) % 2 == 0 then #[true,false] else #[false,true]) do
++        let (chosen, wall, valid) ← routeSelection socket order test showResults
++        let ids := chosen.map (·.ids) |>.getD #[]
++        let exactIds := exact.map (·.ids) |>.getD #[]
++        let hybrid := if exact.isSome then exactIds else ids
++        let equal := fun (actual : Array String) =>
++          actual.size == test.required.size && test.required.all actual.contains
++        rows := rows.push (Json.mkObj [("name",toJson test.name),("group",toJson test.group),
++          ("arm",toJson (if showResults then "with-results" else "inputs-only")),("repetition",toJson repetition),
++          ("required",toJson test.required),("explicit",toJson exactIds),("selected",toJson ids),
++          ("valid",toJson valid),("correct",toJson (valid && equal ids)),("explicitCorrect",toJson (equal exactIds)),
++          ("hybridCorrect",toJson (if exact.isSome then equal exactIds else valid && equal hybrid)),
++          ("elapsedMs",toJson wall)])
++  IO.FS.writeFile out (Json.mkObj [("planSha256",toJson (Sha256.hex raw.toUTF8)),
++    ("source",input.getObjValD "source"),("cloudModelCalls",toJson (0 : Nat)),("tests",toJson rows)]).pretty
++
+ end Eggshell.Research.LocalCausalJudgment
+
+ def main (args : List String) : IO Unit := do
+@@ -277,4 +375,5 @@
+   | ["grade",plan,scores] => Eggshell.Research.LocalCausalJudgment.grade (.mk plan) (.mk scores)
+   | [socket,plan,out] => Eggshell.Research.LocalCausalJudgment.run (.mk socket) (.mk plan) (.mk out)
+   | ["isolated",socket,plan,out] => Eggshell.Research.LocalCausalJudgment.isolated (.mk socket) (.mk plan) (.mk out)
+-  | _ => throw (IO.userError "usage: LocalCausalJudgment [isolated] SOCKET FROZEN_PLAN OUTPUT | grade FROZEN_PLAN SCORES")
++  | ["route",socket,plan,out] => Eggshell.Research.LocalCausalJudgment.route (.mk socket) (.mk plan) (.mk out)
++  | _ => throw (IO.userError "usage: LocalCausalJudgment [isolated|route] SOCKET FROZEN_PLAN OUTPUT | grade FROZEN_PLAN SCORES")
+--- a/tools/research/ObservedContrastTrial.lean
++++ b/tools/research/ObservedContrastTrial.lean
+@@ -384,6 +384,40 @@
+       d.occurrences.any (fun o => o.session == op.group && o.useId == op.id) && d.source == some op.output.compress)
+       | throw (IO.userError s!"missing unchanged native observation: {op.id}")
+     return (op,doc)
++
++open ContrastTrial ObservedInputContrast in
++private def routingPlan (args : List String) : IO Unit := do
++  let [dir,questions] := args | throw (IO.userError "routing-plan TRIAL QUESTIONS")
++  let root := FilePath.mk dir
++  let snap ← DB.PageMap.pin (root / "site/project.egg")
++  require ((← jsonFile (root / "head.json")) == toJson snap.head) "different routing snapshot"
++  let frozen ← jsonFile (root / "structured.json")
++  let ops ← IO.ofExcept (frozen.getObjValAs? (Array StructuredOperation) "operations")
++  let saved ← structuredOriginals snap ops
++  let mut groups : Std.HashMap ((String × String) × StructuredAxis)
++      (List (List String × Member × StructuredOperation)) := {}
++  for (op, doc) in saved do
++    for (key, resources, member) in structuredAxes doc do
++      groups := groups.insert key ((resources, member, op) :: groups.getD key [])
++  let mut cards := #[]
++  for (key, rows) in groups do
++    let [(left, a, first), (right, b, second)] := rows | continue
++    let some pair := observedPair a b structuredLiteral | continue
++    let shared := left.filter right.contains
++    if shared.isEmpty then continue
++    let slot := key.2.slot.map fun field => match field with
++      | .field name => toJson name
++      | .item i => toJson i
++    let operands := #[first, second]
++    cards := cards.push (Json.mkObj [("ids",toJson (operands.map (·.id))),
++      ("resources",toJson shared),("values",toJson #[pair.left,pair.right]),
++      ("frame",Json.mkObj [("tool",toJson key.2.tool),("changedPath",toJson slot),
++        ("inputs",toJson (operands.map (·.input)))]),
++      ("originals",toJson (operands.map (·.output)))])
++  cards := cards.qsort (fun a b => (a.getObjValD "ids").compress < (b.getObjValD "ids").compress)
++  require (!cards.isEmpty && cards.size ≤ 12) "unexpected witnessed contrast domain"
++  IO.println (Json.mkObj [("source",toJson snap.head),("cards",toJson cards),
++    ("questions", ← jsonFile (.mk questions))]).compress
+
+ open ContrastTrial in
+ private def structuredMeasure (t : Trial) (snap : DB.PageMap.Snapshot)
+@@ -449,7 +483,31 @@
+   finally t.stop
+
+ open ContrastTrial in
++private def routingControl (args : List String) : IO Unit := do
++  let [dir, questions, arm] := args | throw (IO.userError "routing-control TRIAL QUESTIONS control-a|control-b")
++  require (arm == "control-a" || arm == "control-b") "unknown routing control arm"
++  let t : Trial := ⟨.mk dir,arm,120000⟩
++  let snap ← DB.PageMap.pin t.db
++  require ((← jsonFile (t.root / "head.json")) == toJson snap.head) "different control snapshot"
++  let frozen ← jsonFile (t.root / "structured.json")
++  let ops ← IO.ofExcept (frozen.getObjValAs? (Array StructuredOperation) "operations")
++  let tests ← IO.ofExcept ((← jsonFile (.mk questions)).getArr?)
++  let queries ← tests.mapM fun row => do
++    let id ← IO.ofExcept (row.getObjValAs? String "name")
++    let prompt ← IO.ofExcept (row.getObjValAs? String "prompt")
++    let needed ← IO.ofExcept (row.getObjValAs? (Array String) "required")
++    return ({id,prompt,needed,expectsPair := false} : StructuredQuestion)
++  t.configure
++  try
++    t.verifyWarm
++    structuredMeasure t snap (← structuredOriginals snap ops) queries
++    require ((← DB.PageMap.pin t.db).head == snap.head) "control changed the source"
++  finally t.stop
++
++open ContrastTrial in
+ def main (args : List String) : IO Unit := do
++  if let "routing-plan" :: rest := args then return ← routingPlan rest
++  if let "routing-control" :: rest := args then return ← routingControl rest
+   if let "cases" :: rest := args then return ← caseTrial rest
+   if let "structured" :: rest := args then return ← structuredTrial rest
+   let [dir,arm,chars] := args | throw (IO.userError "observed_contrast_trial TRIAL-DIRECTORY seed|control...|contrast... CHAR-BUDGET")
