@@ -2,6 +2,12 @@
 
 ## 現在地
 
+### main への統合（2026-12-05）
+
+12月4日の単一Macの混合負荷と固定原文の検査を含む開発系列を `main` に反映し、開発をこのブランチに集約した。基準に使ったLLVM出版145のヘッドは `2afc9906c045433516371a4326b40e8ba69cc5998cc7042d17b9fd47ba91392a`。公開版から分岐した別のLLVM試験の5/11件は、この系列の退化を測る比較には使わない。既存の性能実験は、それぞれの実行体・出版・質問・負荷の範囲で扱う。
+
+旧開発ブランチの日誌準備では、同じ3ターンで55.5〜56.4秒から24.0〜24.3秒に短縮し、共有シナプス12,448件と私有利用52件が一致した。この測定の実装は別途現行の日誌経路と照合する。[比較と受領監査](https://github.com/momonpya/eggshell/commit/b00c91b6)
+
 ### 10人チームの常用判定（2026-12-04）
 
 **本番投入の条件は未達。** 単一Macで10クライアント（書き手6・読み手4）をLLVMと合成の2 DBに約96秒接続した隔離版では、フック24/24件が意味検索を完了し、p95 10.811秒・最長11.275秒。必要原文は各フックの本文で64/64件、保存72/72件が耐久化して索引に反映され、誤ったDBへの保存と許可外配送は0件だった。別の固定seedでは新しい候補でも14/16件で、題材1の必要原文が2件欠けた。[10クライアントの実測](https://github.com/momonpya/eggshell/blob/fb12998ec34d01d63d27fce64bf422a50eb11d8a/docs/candidates/published-observed-line-bindings/observed-record-terminators.json) [別seedの原文照合](https://github.com/momonpya/eggshell/blob/e170440d33d3e623df95ca5ef45e4f06d19de9d0/docs/candidates/published-observed-line-bindings/observed-multiline-definition-entries.json)
