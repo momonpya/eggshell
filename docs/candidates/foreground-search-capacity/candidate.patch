@@ -1,0 +1,329 @@
+diff --git a/Eggshell/ContractAudit.lean b/Eggshell/ContractAudit.lean
+index 3d7fec12..f82cf5a5 100644
+--- a/Eggshell/ContractAudit.lean
++++ b/Eggshell/ContractAudit.lean
+@@ -246,7 +246,7 @@ run_meta do
+       (``Eggshell.Plugin.Daemon.publishHookReceipt,
+         #[``Eggshell.Receipt.write, ``Eggshell.Plugin.Daemon.exchangeBefore], #[]),
+       (``Eggshell.Plugin.deliverForWork,
+-        #[``Eggshell.Receipt.observe], #[]),
++        #[``Eggshell.Receipt.observe, ``Eggshell.Plugin.SearchCapacity.within], #[]),
+       (``Eggshell.Plugin.recordTool,
+         #[``Eggshell.FileSystem.immutableBytes, ``Eggshell.Plugin.readNativeTool?],
+         #[]),
+@@ -266,7 +266,7 @@ run_meta do
+         #[``Eggshell.FileSystem.readPage, ``Eggshell.SourceEvidence.stepRoot,
+           ``Eggshell.SourceObservation.finish], #[]),
+       (``Eggshell.Plugin.Worker.run,
+-        #[``Eggshell.Plugin.observeRelatedFiles], #[]),
++        #[``Eggshell.Plugin.observeRelatedFiles, ``Eggshell.Plugin.SearchCapacity.execute], #[]),
+       (``Eggshell.Plugin.reconcileToolReceipts,
+         #[``Eggshell.Plugin.attachCertificate], #[]),
+       (``Eggshell.Persistence.Store.Intern.root,
+@@ -1548,6 +1548,8 @@ run_meta do
+     ``Eggshell.Plugin.Worker.completed_empty_gate_is_finished,
+     ``Eggshell.Plugin.Worker.read_admission_is_live,
+     ``Eggshell.Plugin.Worker.read_admission_is_bounded,
++    ``Eggshell.Plugin.SearchCapacity.slot_is_bounded,
++    ``Eggshell.Plugin.SearchCapacity.expired_never_admitted,
+     ``Eggshell.Plugin.Worker.Lifetime.release_match_clears_owner,
+     ``Eggshell.Plugin.Worker.stale_waiter_cannot_start,
+     ``Eggshell.Plugin.Worker.changed_waiter_context_cannot_start,
+diff --git a/Eggshell/PluginHooks.lean b/Eggshell/PluginHooks.lean
+index cb7934f2..3586281d 100644
+--- a/Eggshell/PluginHooks.lean
++++ b/Eggshell/PluginHooks.lean
+@@ -554,12 +554,10 @@ def requestBackgroundWarm (pending : PendingTurn) (deadline : Nat) : IO Nat := d
+   pure count
+
+ /-- Search results become offers only after checking the current turn and epoch. -/
+-def deliverForWork (input : Json) (pending : PendingTurn) (work : String)
+-    (enforce : Bool) (evidenceText : Option String := none) (staged : Bool := false)
+-    (expectedEpoch : Option Nat := none) :
+-    IO (Option Handoff) := do
++def deliverForWorkAt (input : Json) (pending : PendingTurn) (work : String)
++    (enforce : Bool) (evidenceText : Option String) (staged : Bool)
++    (expectedEpoch : Option Nat) (deadline : Nat) (slot : Option SearchCapacity.Slot) : IO (Option Handoff) := do
+   let session := pending.sessionId
+-  let deadline ← hookDeadline input
+   let snapshot ← withHookSession input session fun files => do
+     let some state ← readState? files | return none
+     let some current ← readPendingBase? files | return none
+@@ -574,7 +572,7 @@ def deliverForWork (input : Json) (pending : PendingTurn) (work : String)
+   let route : SearchRoute := if enforce && evidenceText.isNone then .operation else .configured
+   let query : Worker.Search := {
+     pending, state := initial, work, enforce, evidence := evidenceText, staged, deadline, route
+-    receipt := optionalString input "_eggshell_receipt" }
++    receipt := optionalString input "_eggshell_receipt", capacitySlot := slot.map Fin.val }
+   let semantic := route == .configured && pending.projection == .automatic &&
+     pending.semanticMatcher.isSome && evidenceText.isNone
+   let started ← IO.monoMsNow
+@@ -655,6 +653,25 @@ def deliverForWork (input : Json) (pending : PendingTurn) (work : String)
+       else Json.null)])
+   pure handoff
+
++def deliverForWork (input : Json) (pending : PendingTurn) (work : String)
++    (enforce : Bool) (evidenceText : Option String := none) (staged : Bool := false)
++    (expectedEpoch : Option Nat := none) : IO (Option Handoff) := do
++  let deadline ← hookDeadline input
++  let deliver := deliverForWorkAt input pending work enforce evidenceText staged expectedEpoch deadline
++  if (← IO.getEnv "EGGSHELL_STUDY_SEARCH_CAPACITY") != some "1" then return ← deliver none
++  let receipt := optionalString input "_eggshell_receipt"
++  let requested ← IO.monoMsNow
++  let result ← SearchCapacity.within (← SearchCapacity.localDirectory) deadline fun slot => do
++    Receipt.observe receipt "search-capacity" (Json.mkObj [
++      ("slot",toJson slot.val),("waitMs",toJson ((← IO.monoMsNow)-requested)),
++      ("limit",toJson SearchCapacity.count)])
++    deliver (some slot)
++  if let some answer := result then return answer
++  Receipt.observe receipt "search-capacity" (Json.mkObj [
++    ("expired",toJson true),("waitMs",toJson ((← IO.monoMsNow)-requested)),
++    ("limit",toJson SearchCapacity.count)])
++  return some pendingSearch
++
+ def sessionStart (input : Json) : IO String := do
+   let session ← IO.ofExcept (requiredString input "session_id")
+   let source := optionalString input "source"
+diff --git a/Eggshell/SearchCapacity.lean b/Eggshell/SearchCapacity.lean
+new file mode 100644
+index 00000000..d900614a
+--- /dev/null
++++ b/Eggshell/SearchCapacity.lean
+@@ -0,0 +1,79 @@
++module
++
++public import Eggshell.DB.Sidecar
++public import Eggshell.Paths
++
++@[expose] public section
++namespace Eggshell.Plugin.SearchCapacity
++
++def count : Nat := 8
++abbrev Slot := Fin count
++
++def slotOf? (index : Nat) : Option Slot :=
++  if bound : index < count then some ⟨index,bound⟩ else none
++
++theorem slot_is_bounded (index : Nat) (slot : Slot) (received : slotOf? index = some slot) :
++    index < count := by
++  by_cases bound : index < count
++  · exact bound
++  · simp [slotOf?,bound] at received
++
++def localDirectory : IO System.FilePath := do
++  let root ← Paths.dataRoot
++  FileSystem.rejectSymlinkAncestors root
++  FileSystem.privateDirectory root
++  DB.Sidecar.childDirectory root "foreground-search"
++
++def withClaim (path : System.FilePath) (action : IO α) : IO (Option α) := do
++  let guard ← try FileSystem.openRead path.toString catch _ => do
++    FileSystem.immutableExistingBytes path ByteArray.empty
++    FileSystem.openRead path.toString
++  unless ← FileSystem.tryReadLock guard true do return none
++  try some <$> action
++  finally FileSystem.unlockRead guard
++
++def pathFor (directory : System.FilePath) (slot : Slot) (execution : Bool) : System.FilePath :=
++  directory / ((if execution then "work-" else "request-") ++ toString slot.val)
++
++def startAllowed (now deadline : Nat) (cancelled : Bool) : Bool :=
++  !cancelled && decide (now < deadline)
++
++theorem expired_never_admitted (now deadline : Nat) (cancelled : Bool) (expired : deadline ≤ now) :
++    startAllowed now deadline cancelled = false := by
++  simp [startAllowed, Nat.not_lt.mpr expired]
++
++def openNow (deadline : Nat) : IO Bool := do
++  let cancelled ← IO.checkCanceled
++  return startAllowed (← IO.monoMsNow) deadline cancelled
++
++/-- A manager owns the request permit. A still-live worker from a dead
++manager can own the separate execution permit and must be allowed to exit
++before another manager performs work in the same slot. -/
++def probe (directory : System.FilePath) (deadline : Nat) (action : Slot → IO α) : IO (Option α) := do
++  for slot in List.finRange count do
++    unless ← openNow deadline do return none
++    let result ← withClaim (pathFor directory slot false) do
++      let activePath := pathFor directory slot true
++      unless (← withClaim activePath (pure ())).isSome do return none
++      unless ← openNow deadline do return none
++      some <$> action slot
++    if let some (some result) := result then return some result
++  return none
++
++partial def within (directory : System.FilePath) (deadline : Nat)
++    (action : Slot → IO α) : IO (Option α) := do
++  unless ← openNow deadline do return none
++  if let some result ← probe directory deadline action then return some result
++  -- Retry only when every independent permit is occupied. There is no
++  -- queued executable task to cancel after the original hook deadline.
++  IO.sleep 15
++  within directory deadline action
++
++def execute (directory : System.FilePath) (slot : Slot) (deadline : Nat) (action : IO α) : IO α := do
++  let result ← withClaim (pathFor directory slot true) do
++    unless ← openNow deadline do throw (IO.userError "search capacity expired before execution")
++    action
++  let some result := result | throw (IO.userError "search worker lost its execution permit")
++  pure result
++
++end Eggshell.Plugin.SearchCapacity
+diff --git a/Eggshell/Worker.lean b/Eggshell/Worker.lean
+index ee8a1a69..7bcb4d46 100644
+--- a/Eggshell/Worker.lean
++++ b/Eggshell/Worker.lean
+@@ -6,6 +6,7 @@ public import Std.Sync.Mutex
+ public import Eggshell.WorkerLifetime
+ public import Eggshell.PublicationClient
+ public import Eggshell.PublicationReadiness
++public import Eggshell.SearchCapacity
+
+ @[expose] public section
+
+@@ -111,6 +112,7 @@ structure Search where
+   deadline : Nat := 0
+   route : SearchRoute := .configured
+   receipt : Option String := none
++  capacitySlot : Option Nat := none
+   deriving ToJson, FromJson
+
+ /-- Every search frame belongs to one native invocation, including its original
+@@ -676,7 +678,13 @@ def run (role : String) : IO UInt32 := do
+         let focus : FocusSupervisor := {
+           beginSearch := fun endMs => send (.focus request.identity endMs)
+           endSearch := send (.focused request.identity) }
+-        pure (toJson (SearchFrame.reply request.identity (← search request ready supervised (some focus) cutoff)))
++        let retrieve := search request ready supervised (some focus) cutoff
++        let result ← match request.capacitySlot with
++          | none => retrieve
++          | some index => do
++            let some slot := SearchCapacity.slotOf? index | throw (IO.userError "foreign search capacity slot")
++            SearchCapacity.execute (← SearchCapacity.localDirectory) slot cutoff retrieve
++        pure (toJson (SearchFrame.reply request.identity result))
+       else if role == "save" then
+         let session ← IO.ofExcept (json.getObjValAs? String "session")
+         let path := System.FilePath.mk (← IO.ofExcept (json.getObjValAs? String "path"))
+diff --git a/lakefile.lean b/lakefile.lean
+index 4b20465a..a73cb719 100644
+--- a/lakefile.lean
++++ b/lakefile.lean
+@@ -301,3 +301,6 @@ lean_exe first_packet_timeline where
+
+ lean_exe read_only_preparation_checks where
+   root := `tools.research.ReadOnlyPreparationChecks
++
++lean_exe foreground_capacity_checks where
++  root := `tools.research.ForegroundCapacityChecks
+diff --git a/tools/research/ForegroundCapacityChecks.lean b/tools/research/ForegroundCapacityChecks.lean
+new file mode 100644
+index 00000000..ba4a38cf
+--- /dev/null
++++ b/tools/research/ForegroundCapacityChecks.lean
+@@ -0,0 +1,106 @@
++import Eggshell.SearchCapacity
++
++open Lean System Eggshell.Plugin.SearchCapacity
++
++def check (ok : Bool) (reason : String) : IO Unit :=
++  unless ok do throw (IO.userError reason)
++
++def waitUntil (test : IO Bool) (deadline : Nat) : IO Unit := do
++  repeat
++    if ← test then return
++    if (← IO.monoMsNow) ≥ deadline then throw (IO.userError "capacity test timed out")
++    IO.sleep 5
++
++def withoutSlots (dir : FilePath) (slots : List Slot) (action : IO Unit) : IO Unit := do
++  match slots with
++  | [] => action
++  | slot :: tail =>
++    let found ← withClaim (pathFor dir slot false) (withoutSlots dir tail action)
++    check found.isSome "could not reserve the other test slots"
++
++def hold (dir : FilePath) : IO UInt32 := do
++  let some slot := slotOf? 0 | throw (IO.userError "missing first test slot")
++  let deadline := (← IO.monoMsNow) + 6000
++  execute dir slot deadline do
++    IO.FS.writeFile (dir / "running") (toString (← IO.Process.getPID).toNat)
++    waitUntil (dir / "released").pathExists deadline
++  return 0
++
++def orphanOwner (dir : FilePath) : IO UInt32 := do
++  let some slot := slotOf? 0 | throw (IO.userError "missing first test slot")
++  let result ← withClaim (pathFor dir slot false) do
++    let _ ← IO.Process.spawn {
++      cmd := (← IO.appPath).toString
++      args := #["hold",dir.toString]
++      stdin := .null
++      stdout := .null
++      stderr := .null
++      setsid := true}
++    IO.sleep 7000
++  check result.isSome "test manager could not reserve a slot"
++  return 0
++
++def trial (dir : FilePath) : IO Unit := do
++  check (!(← dir.pathExists)) "new test directory required"
++  IO.FS.createDir dir
++  let slots := List.finRange count
++  let some first := slots.head? | throw (IO.userError "capacity count must be nonempty")
++  let now ← IO.monoMsNow
++  let expired ← within dir now (fun _ => throw (IO.userError "expired action started"))
++  check ((expired : Option Unit).isNone) "expired caller entered"
++  let second ← IO.mkRef none
++  let visits ← IO.mkRef 0
++  let firstResult ← within dir (now+3000) fun slot => do
++    check (slot == first) "first open slot was skipped"
++    let another ← within dir (now+3000) fun other => pure other.val
++    second.set another
++    return slot.val
++  check (firstResult == some 0 && (← second.get) == some 1) "independent capacity was serialized"
++  let child ← IO.Process.spawn {
++    cmd := (← IO.appPath).toString
++    args := #["orphan-owner",dir.toString]
++    stdin := .null
++    stdout := .null
++    stderr := .null
++    setsid := true}
++  let reaped ← IO.mkRef false
++  try
++    waitUntil (dir / "running").pathExists ((← IO.monoMsNow)+4000)
++    child.kill
++    let status ← child.wait
++    reaped.set true
++    check (status != 0) "manager did not exit via interruption"
++    withoutSlots dir slots.tail do
++      let next ← within dir ((← IO.monoMsNow)+140) fun _ => visits.modify (·+1)
++      check (next.isNone && (← visits.get) == 0) "released manager admitted work over a still-live worker"
++      IO.FS.writeFile (dir / "released") "released"
++      let recovered ← within dir ((← IO.monoMsNow)+3000) fun other => do
++        let result ← execute dir other ((← IO.monoMsNow)+500) (pure other.val)
++        visits.modify (·+1)
++        pure result
++      check (recovered == some 0 && (← visits.get) == 1) "slot was not recovered after the worker exited"
++    let pid ← IO.FS.readFile (dir / "running")
++    waitUntil (do
++      let result ← IO.Process.output {cmd := "/bin/kill",args := #["-0",pid]}
++      pure (result.exitCode != 0)) ((← IO.monoMsNow)+1500)
++  finally
++    IO.FS.writeFile (dir / "released") "released"
++    unless ← reaped.get do
++      child.kill
++      discard <| child.wait
++  IO.println "{\"parallelReservations\":2,\"expiredStarted\":false,\"orphanExcluded\":true,\"slotReused\":true}"
++
++/-- Hold all request permits without running any search, for the native
++compaction interleaving check. The worker leases remain available. -/
++def holdAll (dir : FilePath) : IO Unit := do
++  withoutSlots dir (List.finRange count) do
++    IO.FS.writeFile (dir / "saturated") "held"
++    waitUntil (dir / "released").pathExists ((← IO.monoMsNow)+12000)
++
++def main (args : List String) : IO UInt32 := do
++  match args with
++  | ["hold",dir] => hold (.mk dir)
++  | ["orphan-owner",dir] => orphanOwner (.mk dir)
++  | ["trial",dir] => trial (.mk dir); pure 0
++  | ["hold-all",dir] => holdAll (.mk dir); pure 0
++  | _ => throw (IO.userError "ForegroundCapacityChecks trial DIRECTORY")
