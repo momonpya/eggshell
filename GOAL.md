@@ -16,7 +16,9 @@
 | --- | --- |
 | 途中で切れたツール出力と出版サービスの標準入出力 | 切り詰めを検知した結果は参考扱いにとどまる。出版サービス起動はstdin・stdout・stderrをすべて切り離す。[認定の判定](Eggshell/Matcher.lean) [サービスの起動](Eggshell/DaemonWire.lean) |
 | 原文の座標境界で探索を省く索引 | 参照外の `42b9d2c0` と同じ製品差分が `main` の祖先 `bc11272f` にある。[取り込み済みのコミット](https://github.com/momonpya/eggshell/commit/bc11272f) |
+| 出版で差し替わったDBのヘッドと索引メタデータの読み直し | 未反映。現行の `boundedBytes` は読取中に版が変わるとエラーにする。`91e44940` はこのケースに限って名前を開き直し、安定した版と全バイトを条件に最大3回で読み直す。実DBで読取途中に出版する検査があり、旧候補で168照会・504保存を確認した。[現行のヘッド読み出し](Eggshell/DB/PageMap.lean) [候補と検査](https://github.com/momonpya/eggshell/commit/91e44940) |
 | 束の識別子を1回計算して受領判定で共有 | `706aa465` に入っている。旧比較で本文と受領判定が一致し、区間中央値は6.333→0.997秒。[実装](https://github.com/momonpya/eggshell/commit/706aa465) [比較](https://github.com/momonpya/eggshell/commit/0a5c0435) |
+| 出版差分での来歴再利用と索引書き込み | 来歴を変わらないグループ単位で再利用する経路は現行にある。既存の定義索引をファイル単位でまとめて書く候補 `98f04894` は未反映。固定LLVMの定義索引の内容が一致し、約172 KB減った。チーム負荷で準備が速くなるかは未検証。[現行の来歴再利用](Eggshell/SynapseBuild.lean) [定義索引の比較](https://github.com/momonpya/eggshell/commit/98f04894) |
 | 初回描画の行索引と配送済み位置の索引 | 統合時に取り込んだ `552baf76` と `157c4938` を取り消した。前者は長い描画の中央値が3.978→4.044秒。後者は2反復とも最長フックが増え、本文は一致した。[描画比較](https://github.com/momonpya/eggshell/commit/3e6090eb) [位置照合の比較](https://github.com/momonpya/eggshell/commit/4f13999a) |
 | 根拠の短い原文レコードを選択に加える | 通常経路に未反映。固定LLVMの初回と継続で30/32→32/32件、10並行の初回で48/52→52/52件。10並行の最長は14.221→16.280秒。総トークンと品質の確認が残る。[固定・継続・並行の比較](https://github.com/momonpya/eggshell/commit/86beec15) |
 | 構造と座標の解析を共有する二つの経路 | `01f7cd39` の候補は原文の描画範囲と費用の準備を共有し、3並行の最長が13.924→9.694秒で本文一致。`a210b9b7` の候補は受領判定へ原文解析を引き継ぎ、固定本文で範囲照合29.8〜36.0→0.66〜0.84 ms。双方とも現行の製品経路には未反映で、比較条件が異なる。[描画の共有](https://github.com/momonpya/eggshell/commit/01f7cd39) [受領判定の共有](https://github.com/momonpya/eggshell/commit/a210b9b7) |
