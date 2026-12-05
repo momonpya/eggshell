@@ -81,7 +81,11 @@ def delivers (body : String) (unit : EvidenceUnit) : Bool :=
 def missingChars (original : Original) (covered : List DeliveryInterval) : Nat :=
   ((original.interval.subtractAll covered).map (fun interval => interval.stop - interval.start)).sum
 
-def explainMissing (positions : List (String × List Nat)) (body : String)
+def traceIntervals (part : PacketRangeTrace) : List DeliveryInterval :=
+  part.intervals.filterMap fun (start, stop) =>
+    if ordered : start < stop then some ⟨start, stop, ordered⟩ else none
+
+def explainMissing (positions : List (String × List Nat)) (packing : Option PacketPlanTrace) (body : String)
     (unit : EvidenceUnit) : Json :=
   Json.mkObj [("names", toJson unit.names), ("originals", toJson (unit.originals.map fun original =>
     let windows := (positions.find? (·.1 == original.owner)).map Prod.snd
@@ -89,17 +93,24 @@ def explainMissing (positions : List (String × List Nat)) (body : String)
       (fun (range : EvidenceRange original.raw) =>
         (⟨range.start, range.stop, range.ordered⟩ : DeliveryInterval))
     let shipped := deliveredIntervals original body
+    let offers := (packing.bind fun plan => (plan.alternatives.find? (·.1 == original.owner)).map Prod.snd)
+    let fitted := packing.map fun plan => plan.fitted.filter (·.owner == original.owner)
     Json.mkObj [("owner", toJson original.owner),
       ("required_chars", toJson (original.interval.stop - original.interval.start)),
       ("owner_had_cues", toJson windows.isSome),
       ("chars_outside_ranked_cues", toJson (missingChars original cues)),
+      ("packing_offers", toJson (offers.map (·.map fun offer => Json.mkObj [
+        ("missing", toJson (missingChars original (traceIntervals offer))),
+        ("chars", toJson offer.chars), ("bytes", toJson offer.bytes)]))),
+      ("chars_outside_fit", toJson (fitted.map fun parts =>
+        missingChars original (parts.flatMap traceIntervals))),
       ("chars_outside_delivery", toJson (missingChars original shipped))]))]
 
-def readEvidencePositions (trace : System.FilePath) : IO (Option (List (String × List Nat))) := do
+def readTraceValue [FromJson α] (trace : System.FilePath) (event : String) : IO (Option α) := do
   if !(← trace.pathExists) then return none
   let lines := (← IO.FS.readFile trace).splitOn "\n"
   for line in lines do
-    if let [_, payload] := line.splitOn " evidence positions " then
+    if let [_, payload] := line.splitOn (" " ++ event ++ " ") then
       return some (← IO.ofExcept ((Json.parse payload).bind fromJson?))
   pure none
 
@@ -191,7 +202,9 @@ def probe (f : Fixture) (workspace db : System.FilePath) (topic : Topic)
       (row.getObjVal? "selected").isOk || (row.getObjVal? "evidence_windows").isOk
     let complete := !body.isEmpty && body != pendingSearch.text && !rankings.isEmpty && elapsed < 30000
     let missing := topic.units.filter fun unit => !delivers body unit
-    let positions ← readEvidencePositions (f.root / s!"{session}.trace")
+    let handoffTrace := f.root / s!"{session}.trace"
+    let positions ← readTraceValue handoffTrace "evidence positions"
+    let packing ← readTraceValue handoffTrace "evidence packing"
     return Json.mkObj [("topic", toJson topic.number), ("arm", toJson arm),
       ("repetition", toJson repetition), ("client", toJson client),
       ("scope", toJson (if repetition == 0 then "prepare" else
@@ -200,7 +213,7 @@ def probe (f : Fixture) (workspace db : System.FilePath) (topic : Topic)
       ("eligible", toJson topic.units.length), ("delivered", toJson (topic.units.length - missing.length)),
       ("missing", toJson (missing.flatMap (·.names))), ("unavailable", toJson topic.unavailable),
       ("missing_range_diagnostics", toJson (positions.map fun ranked =>
-        missing.map (explainMissing ranked body))),
+        missing.map (explainMissing ranked packing body))),
       ("body_sha256", toJson (Sha256.hex body.toUTF8)),
       ("ranking_sha256", toJson (Sha256.hex (toJson rankings).compress.toUTF8)),
       ("malformed_trace_rows", toJson malformed),

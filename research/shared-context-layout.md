@@ -92,3 +92,31 @@ encoder and made no answering-model calls. Whole-turn token savings and
 answer quality are still required to adopt the candidate.
 
 The flexible context, handoff delivery and source parts suites passed.
+
+## Locate the delivery loss after ranking
+
+The trace now records the original coordinates and cost of each rendered
+alternative and the coordinates chosen before receipt reconciliation. It
+records no fragment text. The frozen-range audit compares every alternative
+on its own against each eligible original occurrence. All six paired hooks
+on the same published LLVM head matched both the uninstrumented provider
+trace and the final body byte for byte.
+
+| Topic | Missing original | Required original characters | Cheapest full alternative |
+| --- | --- | ---: | ---: |
+| 1 | HLSL branch | 523 | 25,745 |
+| 2 | HLSL branch | 523 | 27,974 |
+| 2 | Default toolchain | 128 | 15,367 |
+| 3 | Toolchain cache key | 294 | 5,327 |
+| 3 | HLSL branch | 523 | 27,039 |
+| 3 | Default toolchain | 128 | 15,365 |
+| 3 | Compile cutoff | 935 | 28,041 |
+
+All seven omissions were present in at least one alternative before the
+fitter. For three of them, contextual expansion supplied the portion missing
+from the ranked windows. The fitted coordinates already lacked the same
+positions as the final body. The fitted packet included 21–22 of 25 owners,
+with most slices costing around 4,000–6,000 characters. The table measures
+whole alternatives per item, including their slice text and any other
+excerpts. It does not establish the feasibility or aggregate cost of fitting
+all originals together.

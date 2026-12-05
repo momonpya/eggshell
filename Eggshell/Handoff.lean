@@ -98,6 +98,18 @@ structure ContextDelivery where
   compactCaptions : Bool := false
   deriving ToJson, FromJson
 
+structure PacketRangeTrace where
+  owner : String
+  intervals : List (Nat × Nat)
+  chars : Nat
+  bytes : Nat
+  deriving ToJson, FromJson
+
+structure PacketPlanTrace where
+  alternatives : List (String × List PacketRangeTrace)
+  fitted : List PacketRangeTrace
+  deriving ToJson, FromJson
+
 structure DeliveryPart where
   keys : List String
   text : String
@@ -273,6 +285,8 @@ structure Handoff where
   packet : Option DeliveryPacket := none
   /-- Length of the separately framed control suffix, not another body copy. -/
   controlDeltaChars : Nat := 0
+  /-- Captured on explicit search tracing, then removed before publishing. -/
+  packetPlanTrace : Option PacketPlanTrace := none
   deriving Lean.ToJson, Lean.FromJson
 
 /-- A search status carries no authority to certify or suppress work. -/
@@ -1871,6 +1885,11 @@ structure TransportSlice where
   /-- A context excerpt is visible but is not complete-Outcome delivery. -/
   visibleKeys : List String
   context : Option ContextDelivery := none
+
+def TransportSlice.rangeTrace? (slice : TransportSlice) : Option PacketRangeTrace :=
+  slice.context.map fun context =>
+    ⟨context.owner, context.fragments.map fun part => (part.first, part.first + part.original.length),
+      slice.text.length, slice.text.utf8ByteSize⟩
 
 def rawSlice (staged : List Value) (whole : Bool := false) :
     (String × List Selected) → Option TransportSlice
@@ -4529,7 +4548,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     (support : List (SourceSupport entryWorks sourceAll sourceUnions) := [])
     (byteBudget : Option Nat := none) (evidenceRanking : List Value := [])
     (requestQuestion : Option String := none) (nativeObserved : Bool := false)
-    (advisoryExcluded : List Value := []) : Option Handoff :=
+    (advisoryExcluded : List Value := []) (capturePlan : Bool := false) : Option Handoff :=
   let extraction := prepared.val
   let attach := fun selected : Selected => {
     selected with
@@ -4854,6 +4873,11 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
             completed := false})
         sourceCheckpoints := newlyCovered.filterMap (·.sourceCheckpoint? records)
         controlDeltaChars := if deltaText.isEmpty then 0 else deltaText.length + (if fullText.isEmpty then 0 else 2)
+        packetPlanTrace := if capturePlan then some {
+          alternatives := choices.map fun (owner, first, rest) =>
+            (relationKey owner, (first :: rest).filterMap TransportSlice.rangeTrace?)
+          fitted := fittedSlices.filterMap TransportSlice.rangeTrace?
+        } else none
       }
       if meaningSelected then
         (result.reconcileDelivery deliveredGraphs budget (byteBudget.getD (budget * 4))).map (·.handoff)
@@ -5827,7 +5851,10 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (byteBudget := selection.handoffBytes)
     (evidenceRanking := (focusedRanking ++ evidenceRanking).eraseDups)
     (requestQuestion := meaningQuery) (nativeObserved := evidence.isSome)
-    (advisoryExcluded := advisoryExcluded)
+    (advisoryExcluded := advisoryExcluded) (capturePlan := tracePath.isSome)
+  if let some plan := rendered.bind (·.packetPlanTrace) then
+    trace ("evidence packing " ++ (toJson plan).compress)
+  let rendered := rendered.map fun handoff => {handoff with packetPlanTrace := none}
   let rendered := rendered.map fun handoff =>
     if evidence.isNone && selection.semanticMatcher.isSome && handoff.packet.isSome then
       {handoff with deliveredGraphs := (handoff.deliveredGraphs ++
