@@ -211,6 +211,49 @@ private def coverageOf (workspace : FilePath) (source : DB.PageMap.Snapshot) (to
   let reads ← bindings.mapM (fun binding => IO.ofExcept (binding.getObjValAs? Read "read"))
   return toJson (RequiredDelivery.assess targets (← verifiedRanges workspace source targets bindings documents (base ++ reads) body))
 
+/-- Separate availability in the selection input from verified coverage in the
+actual body. A file coordinate in the plan does not certify an original read. -/
+private def auditOfferCoverage (source : DB.PageMap.Snapshot) (topic trace : Json) : IO Json := do
+  let some root := source.head.root | throw (IO.userError "missing source root")
+  let publications := trace.getObjValD "sourcePublications"
+  require (publications != Json.null) "offer audit requires a source-publication receipt"
+  require (publications == toJson [root.checksum]) "offer receipt belongs to a different publication"
+  let targets ← IO.ofExcept (topic.getObjValAs? RequiredDelivery.Frozen "items")
+  let selection := trace.getObjValD "source-selection"
+  let offers ← IO.ofExcept (selection.getObjValAs? (Array Range) "offeredRanges")
+  require (offers.all (·.valid)) "invalid original range in the selector receipt"
+  let prices := selection.getObjValD "fitPricing"
+  let entries ← IO.ofExcept (prices.getObjValAs? (Array Json) "offers")
+  let mut planned := #[]
+  for entry in entries do
+    if ← IO.ofExcept (entry.getObjValAs? Bool "selected") then
+      let ranges ← IO.ofExcept (entry.getObjValAs? (Array Range) "files")
+      require (ranges.all (·.valid)) "invalid file range in the initial selection"
+      planned := planned ++ ranges
+  let bindings ← IO.ofExcept (topic.getObjValAs? (Array Json) "bindings")
+  let references ← bindings.mapM fun entry => do
+    let name ← IO.ofExcept (entry.getObjValAs? String "name")
+    let file ← IO.ofExcept (entry.getObjValAs? Synapses.File "file")
+    let first ← IO.ofExcept (entry.getObjValAs? Nat "referenceFirst")
+    let last ← IO.ofExcept (entry.getObjValAs? Nat "referenceLast")
+    let read ← IO.ofExcept (entry.getObjValAs? Read "read")
+    let coordinate := Range.mk (.file file) first last
+    require (coordinate.valid && read.valid && read.binding.database == source.head.identity)
+      "invalid source reference in the frozen original audit"
+    return (name, read.source, coordinate)
+  let rows := targets.units.map fun unit =>
+    let coordinates := (references.filterMap fun (name, original, coordinate) =>
+      if unit.names.contains name && unit.alternatives.contains original then some coordinate else none).toList.eraseDups
+    let details := coordinates.map fun coordinate =>
+      let lines := List.range (coordinate.last - coordinate.first + 1) |>.map (· + coordinate.first)
+      let absent := fun rows => lines.filter fun line => !covered (Range.mk coordinate.subject line line) rows
+      Json.mkObj [("range",toJson coordinate),("notOffered",toJson (absent offers)),
+        ("notInInitialSharedSelection",toJson (absent planned))]
+    Json.mkObj [("names",toJson unit.names),
+      ("originalAlternativeOffered",toJson (unit.alternatives.any fun r => r.file?.isNone && covered r offers)),
+      ("coordinateCoverage",toJson details)]
+  return Json.mkObj [("offered",toJson (RequiredDelivery.assess targets offers)),("units",toJson rows)]
+
 /-- Parse and verify each stdout body inside its own frame before combining
 history. An origin header from one hook cannot certify text from another. -/
 private def streamCoverage (workspace : FilePath) (source : DB.PageMap.Snapshot) (topic : Json) (documents : Array Document)
@@ -1537,19 +1580,22 @@ def main (args : List String) : IO Unit := do
   if let ["audit-original-append",trial,workspace,manifest,receipt,topic,name] := args then
     let some number := topic.toNat? | throw (IO.userError "invalid frozen topic number")
     return ← auditOriginalAppend (.mk trial) (.mk workspace) (.mk manifest) (.mk receipt) number name
-  if let [mode,trial,workspace,manifest,wave,count] := args then if mode == "audit-burst" || mode == "audit-stored-burst" then
+  if let [mode,trial,workspace,manifest,wave,count] := args then if
+      ["audit-burst","audit-stored-burst","audit-stored-offers"].contains mode then
     let some clients := count.toNat? | throw (IO.userError "invalid client count")
     require (0 < clients && clients ≤ 16) "invalid local wave size"
     let t := FilePath.mk trial
     let db := t / "work.egg"
     let snapshot ← DB.PageMap.pin db
     let frozen ← readJson (.mk manifest)
-    let audit ← if mode == "audit-stored-burst" then storedAudit frozen else frozenAudit frozen false
+    let audit ← if mode == "audit-burst" then frozenAudit frozen false else storedAudit frozen
+    let inspectOffers := mode == "audit-stored-offers"
     require (audit.getObjValD "head" == toJson snapshot.head) "different source publication"
     checkWarm t db snapshot
     let (documents,reads) ← loadEvidence snapshot
     let topics ← IO.ofExcept (audit.getObjValAs? (Array Json) "topics")
     let root := FilePath.mk wave
+    let stages := if inspectOffers then ["source-selection"] else []
     let mut rows := #[]
     for i in [:clients] do
       let session := s!"llvm-client-{i}"
@@ -1559,14 +1605,19 @@ def main (args : List String) : IO Unit := do
       let path := root / session / "UserPromptSubmit.json"
       let base := Json.mkObj [("client",toJson i),("topic",toJson n)]
       if !(← path.pathExists) then
+        require (!inspectOffers) "offer audit requires actual hook stdout"
         rows := rows.push (base.setObjVal! "stdout" (toJson false))
         continue
       let reply ← readJson path
-      let trace ← checkedTrace (root / "reader") session reply (some snapshot.head.identity)
+      let trace ← checkedTrace (root / "reader") session reply (some snapshot.head.identity) (stages := stages)
       let body ← IO.ofExcept ((reply.getObjValD "hookSpecificOutput").getObjValAs? String "additionalContext")
-      rows := rows.push <| Json.mergeObj base (Json.mkObj [("stdout",toJson true),
+      let report := Json.mergeObj base (Json.mkObj [("stdout",toJson true),
         ("semantic",trace.getObjValD "semantic"),("warmRequests",trace.getObjValD "warmRequests"),
         ("coverage",← coverageOf (.mk workspace) snapshot topic documents reads body),("bodySha256",toJson (Sha256.hex body.toUTF8))])
+      let report ← if inspectOffers then
+        pure (report.setObjVal! "offerCoverage" (← auditOfferCoverage snapshot topic trace))
+      else pure report
+      rows := rows.push report
     require ((← DB.PageMap.pin db).head == snapshot.head) "source changed during review"
     IO.println (toJson rows).compress
     return
