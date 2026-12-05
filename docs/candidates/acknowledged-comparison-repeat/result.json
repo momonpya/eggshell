@@ -1,0 +1,1874 @@
+{
+  "baseCommit": "90fb0524a21978d0c1a5dd89e4b70579bd4f990e",
+  "runtimeSha256": "c9091bfb3387c3dcdf906ee09bf04550436706b35d1a3d928020a3bcd1bfdebb",
+  "snapshotsUnchanged": true,
+  "plan": {
+    "first": "TIFFの画像ライブラリを実行ファイルに埋め込む場合と、実行時に読み込む場合で、リンク時のライブラリ一覧はどう変わったか。保存した両方のコマンド出力を使ってください。",
+    "changed": "同じ2回のTIFFの観測で、共通のフラグと共有リンクだけに現れたフラグは何ですか。common_flagsとshared_only_flagsに空白区切りで入れ、該当しない場合はnoneと記載してください。"
+  },
+  "native": [
+    {
+      "arm": "candidate-1",
+      "bodySha256": "51670fa693ea615539a674367972bfc6a0580b46383db430de97e31b31e432c9",
+      "bytes": 5734,
+      "case": "exact",
+      "delivered": [
+        [
+          "libtiff-4-shared",
+          "libtiff-4-static"
+        ],
+        []
+      ],
+      "hookMs": 1357,
+      "phase": "first",
+      "promptSha256": "790bd97a79e974143d63c34da30adfd8c213872c66ccb5d6a9721402dd517cfb",
+      "publication": [
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,50,97,56,57,98,56,57,51,50,49,50,97,53,48,99,48,49,102,52,53,99,50,51,101,98,102,102,97,57,102,99,52,48,102,102,51,55,56,99,51,98,53,98,55,99,97,52,98,57,97,100,55,100,56,54,50,97,101,48,56,48,50,49,55]]",
+          "bytes": 1263621,
+          "identity": "2aa8abc80bbd60efa2b28ab66ab1989ba9baa53b85266a96ff639ebafc573ec2",
+          "revision": 22,
+          "root": {
+            "bytes": 2597,
+            "checksum": "92d569e3402e571e94293f8cd1f3fc8ffeb0ea6372e2e5647be25ef0eac8ba35",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:96:0",
+            "offset": 1261024,
+            "rows": 4143
+          }
+        },
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,101,48,55,100,56,50,53,52,56,101,102,56,57,48,98,50,101,99,49,52,48,99,49,57,49,99,52,101,101,51,55,56,49,99,50,52,49,56,54,48,49,100,54,54,53,57,52,51,49,99,56,97,102,101,97,54,97,55,53,53,56,56,50,54]]",
+          "bytes": 188430,
+          "identity": "4c9e191b0e293409b16740379cfe7702414b1c2dd05a72c75ce3c9f533dce91d",
+          "revision": 8,
+          "root": {
+            "bytes": 829,
+            "checksum": "fc5d12da7c435680a2ff71a4d293f09032e8d2705da88be8b235e05afdc99021",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:6:0",
+            "offset": 187601,
+            "rows": 1431
+          }
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1214,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "candidate-1",
+      "bodySha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "bytes": 1,
+      "case": "exact",
+      "delivered": [
+        [],
+        []
+      ],
+      "hookMs": 350,
+      "phase": "next",
+      "promptSha256": "790bd97a79e974143d63c34da30adfd8c213872c66ccb5d6a9721402dd517cfb",
+      "publication": [
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,50,97,56,57,98,56,57,51,50,49,50,97,53,48,99,48,49,102,52,53,99,50,51,101,98,102,102,97,57,102,99,52,48,102,102,51,55,56,99,51,98,53,98,55,99,97,52,98,57,97,100,55,100,56,54,50,97,101,48,56,48,50,49,55]]",
+          "bytes": 1263621,
+          "identity": "2aa8abc80bbd60efa2b28ab66ab1989ba9baa53b85266a96ff639ebafc573ec2",
+          "revision": 22,
+          "root": {
+            "bytes": 2597,
+            "checksum": "92d569e3402e571e94293f8cd1f3fc8ffeb0ea6372e2e5647be25ef0eac8ba35",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:96:0",
+            "offset": 1261024,
+            "rows": 4143
+          }
+        },
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,101,48,55,100,56,50,53,52,56,101,102,56,57,48,98,50,101,99,49,52,48,99,49,57,49,99,52,101,101,51,55,56,49,99,50,52,49,56,54,48,49,100,54,54,53,57,52,51,49,99,56,97,102,101,97,54,97,55,53,53,56,56,50,54]]",
+          "bytes": 188430,
+          "identity": "4c9e191b0e293409b16740379cfe7702414b1c2dd05a72c75ce3c9f533dce91d",
+          "revision": 8,
+          "root": {
+            "bytes": 829,
+            "checksum": "fc5d12da7c435680a2ff71a4d293f09032e8d2705da88be8b235e05afdc99021",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:6:0",
+            "offset": 187601,
+            "rows": 1431
+          }
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 206,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "candidate-1",
+      "bodySha256": "51670fa693ea615539a674367972bfc6a0580b46383db430de97e31b31e432c9",
+      "bytes": 5734,
+      "case": "changed",
+      "delivered": [
+        [
+          "libtiff-4-shared",
+          "libtiff-4-static"
+        ],
+        []
+      ],
+      "hookMs": 352,
+      "phase": "first",
+      "promptSha256": "790bd97a79e974143d63c34da30adfd8c213872c66ccb5d6a9721402dd517cfb",
+      "publication": [
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,50,97,56,57,98,56,57,51,50,49,50,97,53,48,99,48,49,102,52,53,99,50,51,101,98,102,102,97,57,102,99,52,48,102,102,51,55,56,99,51,98,53,98,55,99,97,52,98,57,97,100,55,100,56,54,50,97,101,48,56,48,50,49,55]]",
+          "bytes": 1263621,
+          "identity": "2aa8abc80bbd60efa2b28ab66ab1989ba9baa53b85266a96ff639ebafc573ec2",
+          "revision": 22,
+          "root": {
+            "bytes": 2597,
+            "checksum": "92d569e3402e571e94293f8cd1f3fc8ffeb0ea6372e2e5647be25ef0eac8ba35",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:96:0",
+            "offset": 1261024,
+            "rows": 4143
+          }
+        },
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,101,48,55,100,56,50,53,52,56,101,102,56,57,48,98,50,101,99,49,52,48,99,49,57,49,99,52,101,101,51,55,56,49,99,50,52,49,56,54,48,49,100,54,54,53,57,52,51,49,99,56,97,102,101,97,54,97,55,53,53,56,56,50,54]]",
+          "bytes": 188430,
+          "identity": "4c9e191b0e293409b16740379cfe7702414b1c2dd05a72c75ce3c9f533dce91d",
+          "revision": 8,
+          "root": {
+            "bytes": 829,
+            "checksum": "fc5d12da7c435680a2ff71a4d293f09032e8d2705da88be8b235e05afdc99021",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:6:0",
+            "offset": 187601,
+            "rows": 1431
+          }
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 203,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "candidate-1",
+      "bodySha256": "7f1e3eda20f5b0e35c08de771602f177a03b7b967c78a4086379af7138ad1bd4",
+      "bytes": 21563,
+      "case": "changed",
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ]
+      ],
+      "hookMs": 426,
+      "phase": "next",
+      "promptSha256": "ce4e593cf6155e8c085673eb6c344f00f622e7542cadbfa1a8a7af95a68730f9",
+      "publication": [
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,50,97,56,57,98,56,57,51,50,49,50,97,53,48,99,48,49,102,52,53,99,50,51,101,98,102,102,97,57,102,99,52,48,102,102,51,55,56,99,51,98,53,98,55,99,97,52,98,57,97,100,55,100,56,54,50,97,101,48,56,48,50,49,55]]",
+          "bytes": 1263621,
+          "identity": "2aa8abc80bbd60efa2b28ab66ab1989ba9baa53b85266a96ff639ebafc573ec2",
+          "revision": 22,
+          "root": {
+            "bytes": 2597,
+            "checksum": "92d569e3402e571e94293f8cd1f3fc8ffeb0ea6372e2e5647be25ef0eac8ba35",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:96:0",
+            "offset": 1261024,
+            "rows": 4143
+          }
+        },
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,101,48,55,100,56,50,53,52,56,101,102,56,57,48,98,50,101,99,49,52,48,99,49,57,49,99,52,101,101,51,55,56,49,99,50,52,49,56,54,48,49,100,54,54,53,57,52,51,49,99,56,97,102,101,97,54,97,55,53,53,56,56,50,54]]",
+          "bytes": 188430,
+          "identity": "4c9e191b0e293409b16740379cfe7702414b1c2dd05a72c75ce3c9f533dce91d",
+          "revision": 8,
+          "root": {
+            "bytes": 829,
+            "checksum": "fc5d12da7c435680a2ff71a4d293f09032e8d2705da88be8b235e05afdc99021",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:6:0",
+            "offset": 187601,
+            "rows": 1431
+          }
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 279,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "candidate-1",
+      "bodySha256": "51670fa693ea615539a674367972bfc6a0580b46383db430de97e31b31e432c9",
+      "bytes": 5734,
+      "case": "compacted",
+      "delivered": [
+        [
+          "libtiff-4-shared",
+          "libtiff-4-static"
+        ],
+        []
+      ],
+      "hookMs": 351,
+      "phase": "first",
+      "promptSha256": "790bd97a79e974143d63c34da30adfd8c213872c66ccb5d6a9721402dd517cfb",
+      "publication": [
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,50,97,56,57,98,56,57,51,50,49,50,97,53,48,99,48,49,102,52,53,99,50,51,101,98,102,102,97,57,102,99,52,48,102,102,51,55,56,99,51,98,53,98,55,99,97,52,98,57,97,100,55,100,56,54,50,97,101,48,56,48,50,49,55]]",
+          "bytes": 1263621,
+          "identity": "2aa8abc80bbd60efa2b28ab66ab1989ba9baa53b85266a96ff639ebafc573ec2",
+          "revision": 22,
+          "root": {
+            "bytes": 2597,
+            "checksum": "92d569e3402e571e94293f8cd1f3fc8ffeb0ea6372e2e5647be25ef0eac8ba35",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:96:0",
+            "offset": 1261024,
+            "rows": 4143
+          }
+        },
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,101,48,55,100,56,50,53,52,56,101,102,56,57,48,98,50,101,99,49,52,48,99,49,57,49,99,52,101,101,51,55,56,49,99,50,52,49,56,54,48,49,100,54,54,53,57,52,51,49,99,56,97,102,101,97,54,97,55,53,53,56,56,50,54]]",
+          "bytes": 188430,
+          "identity": "4c9e191b0e293409b16740379cfe7702414b1c2dd05a72c75ce3c9f533dce91d",
+          "revision": 8,
+          "root": {
+            "bytes": 829,
+            "checksum": "fc5d12da7c435680a2ff71a4d293f09032e8d2705da88be8b235e05afdc99021",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:6:0",
+            "offset": 187601,
+            "rows": 1431
+          }
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 205,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "candidate-1",
+      "bodySha256": "51670fa693ea615539a674367972bfc6a0580b46383db430de97e31b31e432c9",
+      "bytes": 5734,
+      "case": "compacted",
+      "delivered": [
+        [
+          "libtiff-4-shared",
+          "libtiff-4-static"
+        ],
+        []
+      ],
+      "hookMs": 354,
+      "phase": "next",
+      "promptSha256": "790bd97a79e974143d63c34da30adfd8c213872c66ccb5d6a9721402dd517cfb",
+      "publication": [
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,50,97,56,57,98,56,57,51,50,49,50,97,53,48,99,48,49,102,52,53,99,50,51,101,98,102,102,97,57,102,99,52,48,102,102,51,55,56,99,51,98,53,98,55,99,97,52,98,57,97,100,55,100,56,54,50,97,101,48,56,48,50,49,55]]",
+          "bytes": 1263621,
+          "identity": "2aa8abc80bbd60efa2b28ab66ab1989ba9baa53b85266a96ff639ebafc573ec2",
+          "revision": 22,
+          "root": {
+            "bytes": 2597,
+            "checksum": "92d569e3402e571e94293f8cd1f3fc8ffeb0ea6372e2e5647be25ef0eac8ba35",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:96:0",
+            "offset": 1261024,
+            "rows": 4143
+          }
+        },
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,101,48,55,100,56,50,53,52,56,101,102,56,57,48,98,50,101,99,49,52,48,99,49,57,49,99,52,101,101,51,55,56,49,99,50,52,49,56,54,48,49,100,54,54,53,57,52,51,49,99,56,97,102,101,97,54,97,55,53,53,56,56,50,54]]",
+          "bytes": 188430,
+          "identity": "4c9e191b0e293409b16740379cfe7702414b1c2dd05a72c75ce3c9f533dce91d",
+          "revision": 8,
+          "root": {
+            "bytes": 829,
+            "checksum": "fc5d12da7c435680a2ff71a4d293f09032e8d2705da88be8b235e05afdc99021",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:6:0",
+            "offset": 187601,
+            "rows": 1431
+          }
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 209,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "candidate-2",
+      "bodySha256": "51670fa693ea615539a674367972bfc6a0580b46383db430de97e31b31e432c9",
+      "bytes": 5734,
+      "case": "exact",
+      "delivered": [
+        [
+          "libtiff-4-shared",
+          "libtiff-4-static"
+        ],
+        []
+      ],
+      "hookMs": 1377,
+      "phase": "first",
+      "promptSha256": "790bd97a79e974143d63c34da30adfd8c213872c66ccb5d6a9721402dd517cfb",
+      "publication": [
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,50,97,56,57,98,56,57,51,50,49,50,97,53,48,99,48,49,102,52,53,99,50,51,101,98,102,102,97,57,102,99,52,48,102,102,51,55,56,99,51,98,53,98,55,99,97,52,98,57,97,100,55,100,56,54,50,97,101,48,56,48,50,49,55]]",
+          "bytes": 1263621,
+          "identity": "2aa8abc80bbd60efa2b28ab66ab1989ba9baa53b85266a96ff639ebafc573ec2",
+          "revision": 22,
+          "root": {
+            "bytes": 2597,
+            "checksum": "92d569e3402e571e94293f8cd1f3fc8ffeb0ea6372e2e5647be25ef0eac8ba35",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:96:0",
+            "offset": 1261024,
+            "rows": 4143
+          }
+        },
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,101,48,55,100,56,50,53,52,56,101,102,56,57,48,98,50,101,99,49,52,48,99,49,57,49,99,52,101,101,51,55,56,49,99,50,52,49,56,54,48,49,100,54,54,53,57,52,51,49,99,56,97,102,101,97,54,97,55,53,53,56,56,50,54]]",
+          "bytes": 188430,
+          "identity": "4c9e191b0e293409b16740379cfe7702414b1c2dd05a72c75ce3c9f533dce91d",
+          "revision": 8,
+          "root": {
+            "bytes": 829,
+            "checksum": "fc5d12da7c435680a2ff71a4d293f09032e8d2705da88be8b235e05afdc99021",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:6:0",
+            "offset": 187601,
+            "rows": 1431
+          }
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1235,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "candidate-2",
+      "bodySha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "bytes": 1,
+      "case": "exact",
+      "delivered": [
+        [],
+        []
+      ],
+      "hookMs": 345,
+      "phase": "next",
+      "promptSha256": "790bd97a79e974143d63c34da30adfd8c213872c66ccb5d6a9721402dd517cfb",
+      "publication": [
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,50,97,56,57,98,56,57,51,50,49,50,97,53,48,99,48,49,102,52,53,99,50,51,101,98,102,102,97,57,102,99,52,48,102,102,51,55,56,99,51,98,53,98,55,99,97,52,98,57,97,100,55,100,56,54,50,97,101,48,56,48,50,49,55]]",
+          "bytes": 1263621,
+          "identity": "2aa8abc80bbd60efa2b28ab66ab1989ba9baa53b85266a96ff639ebafc573ec2",
+          "revision": 22,
+          "root": {
+            "bytes": 2597,
+            "checksum": "92d569e3402e571e94293f8cd1f3fc8ffeb0ea6372e2e5647be25ef0eac8ba35",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:96:0",
+            "offset": 1261024,
+            "rows": 4143
+          }
+        },
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,101,48,55,100,56,50,53,52,56,101,102,56,57,48,98,50,101,99,49,52,48,99,49,57,49,99,52,101,101,51,55,56,49,99,50,52,49,56,54,48,49,100,54,54,53,57,52,51,49,99,56,97,102,101,97,54,97,55,53,53,56,56,50,54]]",
+          "bytes": 188430,
+          "identity": "4c9e191b0e293409b16740379cfe7702414b1c2dd05a72c75ce3c9f533dce91d",
+          "revision": 8,
+          "root": {
+            "bytes": 829,
+            "checksum": "fc5d12da7c435680a2ff71a4d293f09032e8d2705da88be8b235e05afdc99021",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:6:0",
+            "offset": 187601,
+            "rows": 1431
+          }
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 199,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "candidate-2",
+      "bodySha256": "51670fa693ea615539a674367972bfc6a0580b46383db430de97e31b31e432c9",
+      "bytes": 5734,
+      "case": "changed",
+      "delivered": [
+        [
+          "libtiff-4-shared",
+          "libtiff-4-static"
+        ],
+        []
+      ],
+      "hookMs": 347,
+      "phase": "first",
+      "promptSha256": "790bd97a79e974143d63c34da30adfd8c213872c66ccb5d6a9721402dd517cfb",
+      "publication": [
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,50,97,56,57,98,56,57,51,50,49,50,97,53,48,99,48,49,102,52,53,99,50,51,101,98,102,102,97,57,102,99,52,48,102,102,51,55,56,99,51,98,53,98,55,99,97,52,98,57,97,100,55,100,56,54,50,97,101,48,56,48,50,49,55]]",
+          "bytes": 1263621,
+          "identity": "2aa8abc80bbd60efa2b28ab66ab1989ba9baa53b85266a96ff639ebafc573ec2",
+          "revision": 22,
+          "root": {
+            "bytes": 2597,
+            "checksum": "92d569e3402e571e94293f8cd1f3fc8ffeb0ea6372e2e5647be25ef0eac8ba35",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:96:0",
+            "offset": 1261024,
+            "rows": 4143
+          }
+        },
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,101,48,55,100,56,50,53,52,56,101,102,56,57,48,98,50,101,99,49,52,48,99,49,57,49,99,52,101,101,51,55,56,49,99,50,52,49,56,54,48,49,100,54,54,53,57,52,51,49,99,56,97,102,101,97,54,97,55,53,53,56,56,50,54]]",
+          "bytes": 188430,
+          "identity": "4c9e191b0e293409b16740379cfe7702414b1c2dd05a72c75ce3c9f533dce91d",
+          "revision": 8,
+          "root": {
+            "bytes": 829,
+            "checksum": "fc5d12da7c435680a2ff71a4d293f09032e8d2705da88be8b235e05afdc99021",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:6:0",
+            "offset": 187601,
+            "rows": 1431
+          }
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 203,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "candidate-2",
+      "bodySha256": "7f1e3eda20f5b0e35c08de771602f177a03b7b967c78a4086379af7138ad1bd4",
+      "bytes": 21563,
+      "case": "changed",
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ]
+      ],
+      "hookMs": 420,
+      "phase": "next",
+      "promptSha256": "ce4e593cf6155e8c085673eb6c344f00f622e7542cadbfa1a8a7af95a68730f9",
+      "publication": [
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,50,97,56,57,98,56,57,51,50,49,50,97,53,48,99,48,49,102,52,53,99,50,51,101,98,102,102,97,57,102,99,52,48,102,102,51,55,56,99,51,98,53,98,55,99,97,52,98,57,97,100,55,100,56,54,50,97,101,48,56,48,50,49,55]]",
+          "bytes": 1263621,
+          "identity": "2aa8abc80bbd60efa2b28ab66ab1989ba9baa53b85266a96ff639ebafc573ec2",
+          "revision": 22,
+          "root": {
+            "bytes": 2597,
+            "checksum": "92d569e3402e571e94293f8cd1f3fc8ffeb0ea6372e2e5647be25ef0eac8ba35",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:96:0",
+            "offset": 1261024,
+            "rows": 4143
+          }
+        },
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,101,48,55,100,56,50,53,52,56,101,102,56,57,48,98,50,101,99,49,52,48,99,49,57,49,99,52,101,101,51,55,56,49,99,50,52,49,56,54,48,49,100,54,54,53,57,52,51,49,99,56,97,102,101,97,54,97,55,53,53,56,56,50,54]]",
+          "bytes": 188430,
+          "identity": "4c9e191b0e293409b16740379cfe7702414b1c2dd05a72c75ce3c9f533dce91d",
+          "revision": 8,
+          "root": {
+            "bytes": 829,
+            "checksum": "fc5d12da7c435680a2ff71a4d293f09032e8d2705da88be8b235e05afdc99021",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:6:0",
+            "offset": 187601,
+            "rows": 1431
+          }
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 275,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "candidate-2",
+      "bodySha256": "51670fa693ea615539a674367972bfc6a0580b46383db430de97e31b31e432c9",
+      "bytes": 5734,
+      "case": "compacted",
+      "delivered": [
+        [
+          "libtiff-4-shared",
+          "libtiff-4-static"
+        ],
+        []
+      ],
+      "hookMs": 345,
+      "phase": "first",
+      "promptSha256": "790bd97a79e974143d63c34da30adfd8c213872c66ccb5d6a9721402dd517cfb",
+      "publication": [
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,50,97,56,57,98,56,57,51,50,49,50,97,53,48,99,48,49,102,52,53,99,50,51,101,98,102,102,97,57,102,99,52,48,102,102,51,55,56,99,51,98,53,98,55,99,97,52,98,57,97,100,55,100,56,54,50,97,101,48,56,48,50,49,55]]",
+          "bytes": 1263621,
+          "identity": "2aa8abc80bbd60efa2b28ab66ab1989ba9baa53b85266a96ff639ebafc573ec2",
+          "revision": 22,
+          "root": {
+            "bytes": 2597,
+            "checksum": "92d569e3402e571e94293f8cd1f3fc8ffeb0ea6372e2e5647be25ef0eac8ba35",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:96:0",
+            "offset": 1261024,
+            "rows": 4143
+          }
+        },
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,101,48,55,100,56,50,53,52,56,101,102,56,57,48,98,50,101,99,49,52,48,99,49,57,49,99,52,101,101,51,55,56,49,99,50,52,49,56,54,48,49,100,54,54,53,57,52,51,49,99,56,97,102,101,97,54,97,55,53,53,56,56,50,54]]",
+          "bytes": 188430,
+          "identity": "4c9e191b0e293409b16740379cfe7702414b1c2dd05a72c75ce3c9f533dce91d",
+          "revision": 8,
+          "root": {
+            "bytes": 829,
+            "checksum": "fc5d12da7c435680a2ff71a4d293f09032e8d2705da88be8b235e05afdc99021",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:6:0",
+            "offset": 187601,
+            "rows": 1431
+          }
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 200,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "candidate-2",
+      "bodySha256": "51670fa693ea615539a674367972bfc6a0580b46383db430de97e31b31e432c9",
+      "bytes": 5734,
+      "case": "compacted",
+      "delivered": [
+        [
+          "libtiff-4-shared",
+          "libtiff-4-static"
+        ],
+        []
+      ],
+      "hookMs": 351,
+      "phase": "next",
+      "promptSha256": "790bd97a79e974143d63c34da30adfd8c213872c66ccb5d6a9721402dd517cfb",
+      "publication": [
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,50,97,56,57,98,56,57,51,50,49,50,97,53,48,99,48,49,102,52,53,99,50,51,101,98,102,102,97,57,102,99,52,48,102,102,51,55,56,99,51,98,53,98,55,99,97,52,98,57,97,100,55,100,56,54,50,97,101,48,56,48,50,49,55]]",
+          "bytes": 1263621,
+          "identity": "2aa8abc80bbd60efa2b28ab66ab1989ba9baa53b85266a96ff639ebafc573ec2",
+          "revision": 22,
+          "root": {
+            "bytes": 2597,
+            "checksum": "92d569e3402e571e94293f8cd1f3fc8ffeb0ea6372e2e5647be25ef0eac8ba35",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:96:0",
+            "offset": 1261024,
+            "rows": 4143
+          }
+        },
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,101,48,55,100,56,50,53,52,56,101,102,56,57,48,98,50,101,99,49,52,48,99,49,57,49,99,52,101,101,51,55,56,49,99,50,52,49,56,54,48,49,100,54,54,53,57,52,51,49,99,56,97,102,101,97,54,97,55,53,53,56,56,50,54]]",
+          "bytes": 188430,
+          "identity": "4c9e191b0e293409b16740379cfe7702414b1c2dd05a72c75ce3c9f533dce91d",
+          "revision": 8,
+          "root": {
+            "bytes": 829,
+            "checksum": "fc5d12da7c435680a2ff71a4d293f09032e8d2705da88be8b235e05afdc99021",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:6:0",
+            "offset": 187601,
+            "rows": 1431
+          }
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 200,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-1",
+      "bodySha256": "51670fa693ea615539a674367972bfc6a0580b46383db430de97e31b31e432c9",
+      "bytes": 5734,
+      "case": "exact",
+      "delivered": [
+        [
+          "libtiff-4-shared",
+          "libtiff-4-static"
+        ],
+        []
+      ],
+      "hookMs": 1368,
+      "phase": "first",
+      "promptSha256": "790bd97a79e974143d63c34da30adfd8c213872c66ccb5d6a9721402dd517cfb",
+      "publication": [
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,50,97,56,57,98,56,57,51,50,49,50,97,53,48,99,48,49,102,52,53,99,50,51,101,98,102,102,97,57,102,99,52,48,102,102,51,55,56,99,51,98,53,98,55,99,97,52,98,57,97,100,55,100,56,54,50,97,101,48,56,48,50,49,55]]",
+          "bytes": 1263621,
+          "identity": "2aa8abc80bbd60efa2b28ab66ab1989ba9baa53b85266a96ff639ebafc573ec2",
+          "revision": 22,
+          "root": {
+            "bytes": 2597,
+            "checksum": "92d569e3402e571e94293f8cd1f3fc8ffeb0ea6372e2e5647be25ef0eac8ba35",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:96:0",
+            "offset": 1261024,
+            "rows": 4143
+          }
+        },
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,101,48,55,100,56,50,53,52,56,101,102,56,57,48,98,50,101,99,49,52,48,99,49,57,49,99,52,101,101,51,55,56,49,99,50,52,49,56,54,48,49,100,54,54,53,57,52,51,49,99,56,97,102,101,97,54,97,55,53,53,56,56,50,54]]",
+          "bytes": 188430,
+          "identity": "4c9e191b0e293409b16740379cfe7702414b1c2dd05a72c75ce3c9f533dce91d",
+          "revision": 8,
+          "root": {
+            "bytes": 829,
+            "checksum": "fc5d12da7c435680a2ff71a4d293f09032e8d2705da88be8b235e05afdc99021",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:6:0",
+            "offset": 187601,
+            "rows": 1431
+          }
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1224,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-1",
+      "bodySha256": "fd850236de8e75715ee0aea1a3d20b21edb0124d3492641c58c5f11d0f0f7752",
+      "bytes": 17877,
+      "case": "exact",
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ]
+      ],
+      "hookMs": 406,
+      "phase": "next",
+      "promptSha256": "790bd97a79e974143d63c34da30adfd8c213872c66ccb5d6a9721402dd517cfb",
+      "publication": [
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,50,97,56,57,98,56,57,51,50,49,50,97,53,48,99,48,49,102,52,53,99,50,51,101,98,102,102,97,57,102,99,52,48,102,102,51,55,56,99,51,98,53,98,55,99,97,52,98,57,97,100,55,100,56,54,50,97,101,48,56,48,50,49,55]]",
+          "bytes": 1263621,
+          "identity": "2aa8abc80bbd60efa2b28ab66ab1989ba9baa53b85266a96ff639ebafc573ec2",
+          "revision": 22,
+          "root": {
+            "bytes": 2597,
+            "checksum": "92d569e3402e571e94293f8cd1f3fc8ffeb0ea6372e2e5647be25ef0eac8ba35",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:96:0",
+            "offset": 1261024,
+            "rows": 4143
+          }
+        },
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,101,48,55,100,56,50,53,52,56,101,102,56,57,48,98,50,101,99,49,52,48,99,49,57,49,99,52,101,101,51,55,56,49,99,50,52,49,56,54,48,49,100,54,54,53,57,52,51,49,99,56,97,102,101,97,54,97,55,53,53,56,56,50,54]]",
+          "bytes": 188430,
+          "identity": "4c9e191b0e293409b16740379cfe7702414b1c2dd05a72c75ce3c9f533dce91d",
+          "revision": 8,
+          "root": {
+            "bytes": 829,
+            "checksum": "fc5d12da7c435680a2ff71a4d293f09032e8d2705da88be8b235e05afdc99021",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:6:0",
+            "offset": 187601,
+            "rows": 1431
+          }
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 260,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-1",
+      "bodySha256": "51670fa693ea615539a674367972bfc6a0580b46383db430de97e31b31e432c9",
+      "bytes": 5734,
+      "case": "changed",
+      "delivered": [
+        [
+          "libtiff-4-shared",
+          "libtiff-4-static"
+        ],
+        []
+      ],
+      "hookMs": 340,
+      "phase": "first",
+      "promptSha256": "790bd97a79e974143d63c34da30adfd8c213872c66ccb5d6a9721402dd517cfb",
+      "publication": [
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,50,97,56,57,98,56,57,51,50,49,50,97,53,48,99,48,49,102,52,53,99,50,51,101,98,102,102,97,57,102,99,52,48,102,102,51,55,56,99,51,98,53,98,55,99,97,52,98,57,97,100,55,100,56,54,50,97,101,48,56,48,50,49,55]]",
+          "bytes": 1263621,
+          "identity": "2aa8abc80bbd60efa2b28ab66ab1989ba9baa53b85266a96ff639ebafc573ec2",
+          "revision": 22,
+          "root": {
+            "bytes": 2597,
+            "checksum": "92d569e3402e571e94293f8cd1f3fc8ffeb0ea6372e2e5647be25ef0eac8ba35",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:96:0",
+            "offset": 1261024,
+            "rows": 4143
+          }
+        },
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,101,48,55,100,56,50,53,52,56,101,102,56,57,48,98,50,101,99,49,52,48,99,49,57,49,99,52,101,101,51,55,56,49,99,50,52,49,56,54,48,49,100,54,54,53,57,52,51,49,99,56,97,102,101,97,54,97,55,53,53,56,56,50,54]]",
+          "bytes": 188430,
+          "identity": "4c9e191b0e293409b16740379cfe7702414b1c2dd05a72c75ce3c9f533dce91d",
+          "revision": 8,
+          "root": {
+            "bytes": 829,
+            "checksum": "fc5d12da7c435680a2ff71a4d293f09032e8d2705da88be8b235e05afdc99021",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:6:0",
+            "offset": 187601,
+            "rows": 1431
+          }
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 199,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-1",
+      "bodySha256": "7f1e3eda20f5b0e35c08de771602f177a03b7b967c78a4086379af7138ad1bd4",
+      "bytes": 21563,
+      "case": "changed",
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ]
+      ],
+      "hookMs": 416,
+      "phase": "next",
+      "promptSha256": "ce4e593cf6155e8c085673eb6c344f00f622e7542cadbfa1a8a7af95a68730f9",
+      "publication": [
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,50,97,56,57,98,56,57,51,50,49,50,97,53,48,99,48,49,102,52,53,99,50,51,101,98,102,102,97,57,102,99,52,48,102,102,51,55,56,99,51,98,53,98,55,99,97,52,98,57,97,100,55,100,56,54,50,97,101,48,56,48,50,49,55]]",
+          "bytes": 1263621,
+          "identity": "2aa8abc80bbd60efa2b28ab66ab1989ba9baa53b85266a96ff639ebafc573ec2",
+          "revision": 22,
+          "root": {
+            "bytes": 2597,
+            "checksum": "92d569e3402e571e94293f8cd1f3fc8ffeb0ea6372e2e5647be25ef0eac8ba35",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:96:0",
+            "offset": 1261024,
+            "rows": 4143
+          }
+        },
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,101,48,55,100,56,50,53,52,56,101,102,56,57,48,98,50,101,99,49,52,48,99,49,57,49,99,52,101,101,51,55,56,49,99,50,52,49,56,54,48,49,100,54,54,53,57,52,51,49,99,56,97,102,101,97,54,97,55,53,53,56,56,50,54]]",
+          "bytes": 188430,
+          "identity": "4c9e191b0e293409b16740379cfe7702414b1c2dd05a72c75ce3c9f533dce91d",
+          "revision": 8,
+          "root": {
+            "bytes": 829,
+            "checksum": "fc5d12da7c435680a2ff71a4d293f09032e8d2705da88be8b235e05afdc99021",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:6:0",
+            "offset": 187601,
+            "rows": 1431
+          }
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 268,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-1",
+      "bodySha256": "51670fa693ea615539a674367972bfc6a0580b46383db430de97e31b31e432c9",
+      "bytes": 5734,
+      "case": "compacted",
+      "delivered": [
+        [
+          "libtiff-4-shared",
+          "libtiff-4-static"
+        ],
+        []
+      ],
+      "hookMs": 348,
+      "phase": "first",
+      "promptSha256": "790bd97a79e974143d63c34da30adfd8c213872c66ccb5d6a9721402dd517cfb",
+      "publication": [
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,50,97,56,57,98,56,57,51,50,49,50,97,53,48,99,48,49,102,52,53,99,50,51,101,98,102,102,97,57,102,99,52,48,102,102,51,55,56,99,51,98,53,98,55,99,97,52,98,57,97,100,55,100,56,54,50,97,101,48,56,48,50,49,55]]",
+          "bytes": 1263621,
+          "identity": "2aa8abc80bbd60efa2b28ab66ab1989ba9baa53b85266a96ff639ebafc573ec2",
+          "revision": 22,
+          "root": {
+            "bytes": 2597,
+            "checksum": "92d569e3402e571e94293f8cd1f3fc8ffeb0ea6372e2e5647be25ef0eac8ba35",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:96:0",
+            "offset": 1261024,
+            "rows": 4143
+          }
+        },
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,101,48,55,100,56,50,53,52,56,101,102,56,57,48,98,50,101,99,49,52,48,99,49,57,49,99,52,101,101,51,55,56,49,99,50,52,49,56,54,48,49,100,54,54,53,57,52,51,49,99,56,97,102,101,97,54,97,55,53,53,56,56,50,54]]",
+          "bytes": 188430,
+          "identity": "4c9e191b0e293409b16740379cfe7702414b1c2dd05a72c75ce3c9f533dce91d",
+          "revision": 8,
+          "root": {
+            "bytes": 829,
+            "checksum": "fc5d12da7c435680a2ff71a4d293f09032e8d2705da88be8b235e05afdc99021",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:6:0",
+            "offset": 187601,
+            "rows": 1431
+          }
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 204,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-1",
+      "bodySha256": "51670fa693ea615539a674367972bfc6a0580b46383db430de97e31b31e432c9",
+      "bytes": 5734,
+      "case": "compacted",
+      "delivered": [
+        [
+          "libtiff-4-shared",
+          "libtiff-4-static"
+        ],
+        []
+      ],
+      "hookMs": 356,
+      "phase": "next",
+      "promptSha256": "790bd97a79e974143d63c34da30adfd8c213872c66ccb5d6a9721402dd517cfb",
+      "publication": [
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,50,97,56,57,98,56,57,51,50,49,50,97,53,48,99,48,49,102,52,53,99,50,51,101,98,102,102,97,57,102,99,52,48,102,102,51,55,56,99,51,98,53,98,55,99,97,52,98,57,97,100,55,100,56,54,50,97,101,48,56,48,50,49,55]]",
+          "bytes": 1263621,
+          "identity": "2aa8abc80bbd60efa2b28ab66ab1989ba9baa53b85266a96ff639ebafc573ec2",
+          "revision": 22,
+          "root": {
+            "bytes": 2597,
+            "checksum": "92d569e3402e571e94293f8cd1f3fc8ffeb0ea6372e2e5647be25ef0eac8ba35",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:96:0",
+            "offset": 1261024,
+            "rows": 4143
+          }
+        },
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,101,48,55,100,56,50,53,52,56,101,102,56,57,48,98,50,101,99,49,52,48,99,49,57,49,99,52,101,101,51,55,56,49,99,50,52,49,56,54,48,49,100,54,54,53,57,52,51,49,99,56,97,102,101,97,54,97,55,53,53,56,56,50,54]]",
+          "bytes": 188430,
+          "identity": "4c9e191b0e293409b16740379cfe7702414b1c2dd05a72c75ce3c9f533dce91d",
+          "revision": 8,
+          "root": {
+            "bytes": 829,
+            "checksum": "fc5d12da7c435680a2ff71a4d293f09032e8d2705da88be8b235e05afdc99021",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:6:0",
+            "offset": 187601,
+            "rows": 1431
+          }
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 205,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-2",
+      "bodySha256": "51670fa693ea615539a674367972bfc6a0580b46383db430de97e31b31e432c9",
+      "bytes": 5734,
+      "case": "exact",
+      "delivered": [
+        [
+          "libtiff-4-shared",
+          "libtiff-4-static"
+        ],
+        []
+      ],
+      "hookMs": 1365,
+      "phase": "first",
+      "promptSha256": "790bd97a79e974143d63c34da30adfd8c213872c66ccb5d6a9721402dd517cfb",
+      "publication": [
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,50,97,56,57,98,56,57,51,50,49,50,97,53,48,99,48,49,102,52,53,99,50,51,101,98,102,102,97,57,102,99,52,48,102,102,51,55,56,99,51,98,53,98,55,99,97,52,98,57,97,100,55,100,56,54,50,97,101,48,56,48,50,49,55]]",
+          "bytes": 1263621,
+          "identity": "2aa8abc80bbd60efa2b28ab66ab1989ba9baa53b85266a96ff639ebafc573ec2",
+          "revision": 22,
+          "root": {
+            "bytes": 2597,
+            "checksum": "92d569e3402e571e94293f8cd1f3fc8ffeb0ea6372e2e5647be25ef0eac8ba35",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:96:0",
+            "offset": 1261024,
+            "rows": 4143
+          }
+        },
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,101,48,55,100,56,50,53,52,56,101,102,56,57,48,98,50,101,99,49,52,48,99,49,57,49,99,52,101,101,51,55,56,49,99,50,52,49,56,54,48,49,100,54,54,53,57,52,51,49,99,56,97,102,101,97,54,97,55,53,53,56,56,50,54]]",
+          "bytes": 188430,
+          "identity": "4c9e191b0e293409b16740379cfe7702414b1c2dd05a72c75ce3c9f533dce91d",
+          "revision": 8,
+          "root": {
+            "bytes": 829,
+            "checksum": "fc5d12da7c435680a2ff71a4d293f09032e8d2705da88be8b235e05afdc99021",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:6:0",
+            "offset": 187601,
+            "rows": 1431
+          }
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 1220,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-2",
+      "bodySha256": "fd850236de8e75715ee0aea1a3d20b21edb0124d3492641c58c5f11d0f0f7752",
+      "bytes": 17877,
+      "case": "exact",
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ]
+      ],
+      "hookMs": 402,
+      "phase": "next",
+      "promptSha256": "790bd97a79e974143d63c34da30adfd8c213872c66ccb5d6a9721402dd517cfb",
+      "publication": [
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,50,97,56,57,98,56,57,51,50,49,50,97,53,48,99,48,49,102,52,53,99,50,51,101,98,102,102,97,57,102,99,52,48,102,102,51,55,56,99,51,98,53,98,55,99,97,52,98,57,97,100,55,100,56,54,50,97,101,48,56,48,50,49,55]]",
+          "bytes": 1263621,
+          "identity": "2aa8abc80bbd60efa2b28ab66ab1989ba9baa53b85266a96ff639ebafc573ec2",
+          "revision": 22,
+          "root": {
+            "bytes": 2597,
+            "checksum": "92d569e3402e571e94293f8cd1f3fc8ffeb0ea6372e2e5647be25ef0eac8ba35",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:96:0",
+            "offset": 1261024,
+            "rows": 4143
+          }
+        },
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,101,48,55,100,56,50,53,52,56,101,102,56,57,48,98,50,101,99,49,52,48,99,49,57,49,99,52,101,101,51,55,56,49,99,50,52,49,56,54,48,49,100,54,54,53,57,52,51,49,99,56,97,102,101,97,54,97,55,53,53,56,56,50,54]]",
+          "bytes": 188430,
+          "identity": "4c9e191b0e293409b16740379cfe7702414b1c2dd05a72c75ce3c9f533dce91d",
+          "revision": 8,
+          "root": {
+            "bytes": 829,
+            "checksum": "fc5d12da7c435680a2ff71a4d293f09032e8d2705da88be8b235e05afdc99021",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:6:0",
+            "offset": 187601,
+            "rows": 1431
+          }
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 258,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-2",
+      "bodySha256": "51670fa693ea615539a674367972bfc6a0580b46383db430de97e31b31e432c9",
+      "bytes": 5734,
+      "case": "changed",
+      "delivered": [
+        [
+          "libtiff-4-shared",
+          "libtiff-4-static"
+        ],
+        []
+      ],
+      "hookMs": 351,
+      "phase": "first",
+      "promptSha256": "790bd97a79e974143d63c34da30adfd8c213872c66ccb5d6a9721402dd517cfb",
+      "publication": [
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,50,97,56,57,98,56,57,51,50,49,50,97,53,48,99,48,49,102,52,53,99,50,51,101,98,102,102,97,57,102,99,52,48,102,102,51,55,56,99,51,98,53,98,55,99,97,52,98,57,97,100,55,100,56,54,50,97,101,48,56,48,50,49,55]]",
+          "bytes": 1263621,
+          "identity": "2aa8abc80bbd60efa2b28ab66ab1989ba9baa53b85266a96ff639ebafc573ec2",
+          "revision": 22,
+          "root": {
+            "bytes": 2597,
+            "checksum": "92d569e3402e571e94293f8cd1f3fc8ffeb0ea6372e2e5647be25ef0eac8ba35",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:96:0",
+            "offset": 1261024,
+            "rows": 4143
+          }
+        },
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,101,48,55,100,56,50,53,52,56,101,102,56,57,48,98,50,101,99,49,52,48,99,49,57,49,99,52,101,101,51,55,56,49,99,50,52,49,56,54,48,49,100,54,54,53,57,52,51,49,99,56,97,102,101,97,54,97,55,53,53,56,56,50,54]]",
+          "bytes": 188430,
+          "identity": "4c9e191b0e293409b16740379cfe7702414b1c2dd05a72c75ce3c9f533dce91d",
+          "revision": 8,
+          "root": {
+            "bytes": 829,
+            "checksum": "fc5d12da7c435680a2ff71a4d293f09032e8d2705da88be8b235e05afdc99021",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:6:0",
+            "offset": 187601,
+            "rows": 1431
+          }
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 203,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-2",
+      "bodySha256": "7f1e3eda20f5b0e35c08de771602f177a03b7b967c78a4086379af7138ad1bd4",
+      "bytes": 21563,
+      "case": "changed",
+      "delivered": [
+        [
+          "libpng16-shared",
+          "libpng16-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ]
+      ],
+      "hookMs": 410,
+      "phase": "next",
+      "promptSha256": "ce4e593cf6155e8c085673eb6c344f00f622e7542cadbfa1a8a7af95a68730f9",
+      "publication": [
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,50,97,56,57,98,56,57,51,50,49,50,97,53,48,99,48,49,102,52,53,99,50,51,101,98,102,102,97,57,102,99,52,48,102,102,51,55,56,99,51,98,53,98,55,99,97,52,98,57,97,100,55,100,56,54,50,97,101,48,56,48,50,49,55]]",
+          "bytes": 1263621,
+          "identity": "2aa8abc80bbd60efa2b28ab66ab1989ba9baa53b85266a96ff639ebafc573ec2",
+          "revision": 22,
+          "root": {
+            "bytes": 2597,
+            "checksum": "92d569e3402e571e94293f8cd1f3fc8ffeb0ea6372e2e5647be25ef0eac8ba35",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:96:0",
+            "offset": 1261024,
+            "rows": 4143
+          }
+        },
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,101,48,55,100,56,50,53,52,56,101,102,56,57,48,98,50,101,99,49,52,48,99,49,57,49,99,52,101,101,51,55,56,49,99,50,52,49,56,54,48,49,100,54,54,53,57,52,51,49,99,56,97,102,101,97,54,97,55,53,53,56,56,50,54]]",
+          "bytes": 188430,
+          "identity": "4c9e191b0e293409b16740379cfe7702414b1c2dd05a72c75ce3c9f533dce91d",
+          "revision": 8,
+          "root": {
+            "bytes": 829,
+            "checksum": "fc5d12da7c435680a2ff71a4d293f09032e8d2705da88be8b235e05afdc99021",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:6:0",
+            "offset": 187601,
+            "rows": 1431
+          }
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 266,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-2",
+      "bodySha256": "51670fa693ea615539a674367972bfc6a0580b46383db430de97e31b31e432c9",
+      "bytes": 5734,
+      "case": "compacted",
+      "delivered": [
+        [
+          "libtiff-4-shared",
+          "libtiff-4-static"
+        ],
+        []
+      ],
+      "hookMs": 356,
+      "phase": "first",
+      "promptSha256": "790bd97a79e974143d63c34da30adfd8c213872c66ccb5d6a9721402dd517cfb",
+      "publication": [
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,50,97,56,57,98,56,57,51,50,49,50,97,53,48,99,48,49,102,52,53,99,50,51,101,98,102,102,97,57,102,99,52,48,102,102,51,55,56,99,51,98,53,98,55,99,97,52,98,57,97,100,55,100,56,54,50,97,101,48,56,48,50,49,55]]",
+          "bytes": 1263621,
+          "identity": "2aa8abc80bbd60efa2b28ab66ab1989ba9baa53b85266a96ff639ebafc573ec2",
+          "revision": 22,
+          "root": {
+            "bytes": 2597,
+            "checksum": "92d569e3402e571e94293f8cd1f3fc8ffeb0ea6372e2e5647be25ef0eac8ba35",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:96:0",
+            "offset": 1261024,
+            "rows": 4143
+          }
+        },
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,101,48,55,100,56,50,53,52,56,101,102,56,57,48,98,50,101,99,49,52,48,99,49,57,49,99,52,101,101,51,55,56,49,99,50,52,49,56,54,48,49,100,54,54,53,57,52,51,49,99,56,97,102,101,97,54,97,55,53,53,56,56,50,54]]",
+          "bytes": 188430,
+          "identity": "4c9e191b0e293409b16740379cfe7702414b1c2dd05a72c75ce3c9f533dce91d",
+          "revision": 8,
+          "root": {
+            "bytes": 829,
+            "checksum": "fc5d12da7c435680a2ff71a4d293f09032e8d2705da88be8b235e05afdc99021",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:6:0",
+            "offset": 187601,
+            "rows": 1431
+          }
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 207,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    },
+    {
+      "arm": "control-2",
+      "bodySha256": "51670fa693ea615539a674367972bfc6a0580b46383db430de97e31b31e432c9",
+      "bytes": 5734,
+      "case": "compacted",
+      "delivered": [
+        [
+          "libtiff-4-shared",
+          "libtiff-4-static"
+        ],
+        []
+      ],
+      "hookMs": 356,
+      "phase": "next",
+      "promptSha256": "790bd97a79e974143d63c34da30adfd8c213872c66ccb5d6a9721402dd517cfb",
+      "publication": [
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,50,97,56,57,98,56,57,51,50,49,50,97,53,48,99,48,49,102,52,53,99,50,51,101,98,102,102,97,57,102,99,52,48,102,102,51,55,56,99,51,98,53,98,55,99,97,52,98,57,97,100,55,100,56,54,50,97,101,48,56,48,50,49,55]]",
+          "bytes": 1263621,
+          "identity": "2aa8abc80bbd60efa2b28ab66ab1989ba9baa53b85266a96ff639ebafc573ec2",
+          "revision": 22,
+          "root": {
+            "bytes": 2597,
+            "checksum": "92d569e3402e571e94293f8cd1f3fc8ffeb0ea6372e2e5647be25ef0eac8ba35",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:96:0",
+            "offset": 1261024,
+            "rows": 4143
+          }
+        },
+        {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,101,48,55,100,56,50,53,52,56,101,102,56,57,48,98,50,101,99,49,52,48,99,49,57,49,99,52,101,101,51,55,56,49,99,50,52,49,56,54,48,49,100,54,54,53,57,52,51,49,99,56,97,102,101,97,54,97,55,53,53,56,56,50,54]]",
+          "bytes": 188430,
+          "identity": "4c9e191b0e293409b16740379cfe7702414b1c2dd05a72c75ce3c9f533dce91d",
+          "revision": 8,
+          "root": {
+            "bytes": 829,
+            "checksum": "fc5d12da7c435680a2ff71a4d293f09032e8d2705da88be8b235e05afdc99021",
+            "first": "all:0",
+            "height": 1,
+            "last": "workSurfaces:6:0",
+            "offset": 187601,
+            "rows": 1431
+          }
+        }
+      ],
+      "trace": {
+        "lexicalMs": 0,
+        "route": "configured",
+        "semantic": "completed",
+        "semanticMs": 208,
+        "warmMs": 0,
+        "warmRequests": 0
+      }
+    }
+  ],
+  "scopeChange": true,
+  "answer": {
+    "model": "gpt-5.6-luna",
+    "effort": "xhigh",
+    "rows": [
+      {
+        "arm": "contrast",
+        "rep": 1,
+        "turn": 1,
+        "status": "completed",
+        "protocolPassed": true,
+        "tools": 0,
+        "usage": {
+          "totalTokens": 15248,
+          "reasoningOutputTokens": 261,
+          "outputTokens": 342,
+          "inputTokens": 14906,
+          "cachedInputTokens": 0
+        },
+        "quality": {
+          "passed": 3,
+          "fields": [
+            {
+              "pass": true,
+              "field": "added_flags"
+            },
+            {
+              "pass": true,
+              "field": "shared_line"
+            },
+            {
+              "pass": true,
+              "field": "static_line"
+            }
+          ],
+          "eligible": 3
+        },
+        "answerSha256": "b00ee2d196f20abdc2a3c1d4d54fe80d7bd9636fd8540ce3eb305005610afb73",
+        "promptSha256": "790bd97a79e974143d63c34da30adfd8c213872c66ccb5d6a9721402dd517cfb",
+        "hookMs": 1455,
+        "primary": [
+          "libtiff-4-shared",
+          "libtiff-4-static"
+        ],
+        "secondary": [],
+        "bytes": 5734,
+        "bodySha256": "51670fa693ea615539a674367972bfc6a0580b46383db430de97e31b31e432c9",
+        "repeatAcknowledged": false,
+        "receiptMatched": true
+      },
+      {
+        "arm": "contrast",
+        "rep": 1,
+        "turn": 2,
+        "status": "completed",
+        "protocolPassed": true,
+        "tools": 0,
+        "usage": {
+          "totalTokens": 19147,
+          "reasoningOutputTokens": 42,
+          "outputTokens": 123,
+          "inputTokens": 19024,
+          "cachedInputTokens": 14720
+        },
+        "quality": {
+          "passed": 3,
+          "fields": [
+            {
+              "pass": true,
+              "field": "added_flags"
+            },
+            {
+              "pass": true,
+              "field": "shared_line"
+            },
+            {
+              "pass": true,
+              "field": "static_line"
+            }
+          ],
+          "eligible": 3
+        },
+        "answerSha256": "b00ee2d196f20abdc2a3c1d4d54fe80d7bd9636fd8540ce3eb305005610afb73",
+        "promptSha256": "790bd97a79e974143d63c34da30adfd8c213872c66ccb5d6a9721402dd517cfb",
+        "hookMs": 363,
+        "primary": [],
+        "secondary": [],
+        "bytes": 1,
+        "bodySha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "repeatAcknowledged": true,
+        "receiptMatched": true
+      },
+      {
+        "arm": "contrast",
+        "rep": 2,
+        "turn": 1,
+        "status": "completed",
+        "protocolPassed": true,
+        "tools": 0,
+        "usage": {
+          "totalTokens": 15165,
+          "reasoningOutputTokens": 170,
+          "outputTokens": 259,
+          "inputTokens": 14906,
+          "cachedInputTokens": 13056
+        },
+        "quality": {
+          "passed": 2,
+          "fields": [
+            {
+              "pass": false,
+              "field": "added_flags"
+            },
+            {
+              "pass": true,
+              "field": "shared_line"
+            },
+            {
+              "pass": true,
+              "field": "static_line"
+            }
+          ],
+          "eligible": 3
+        },
+        "answerSha256": "ab2a832d56d65dcd571da515290340cc3ef2e5755ce54892ad0e035f42e31b06",
+        "promptSha256": "790bd97a79e974143d63c34da30adfd8c213872c66ccb5d6a9721402dd517cfb",
+        "hookMs": 1426,
+        "primary": [
+          "libtiff-4-shared",
+          "libtiff-4-static"
+        ],
+        "secondary": [],
+        "bytes": 5734,
+        "bodySha256": "51670fa693ea615539a674367972bfc6a0580b46383db430de97e31b31e432c9",
+        "repeatAcknowledged": false,
+        "receiptMatched": true
+      },
+      {
+        "arm": "contrast",
+        "rep": 2,
+        "turn": 2,
+        "status": "completed",
+        "protocolPassed": true,
+        "tools": 0,
+        "usage": {
+          "totalTokens": 19073,
+          "reasoningOutputTokens": 43,
+          "outputTokens": 132,
+          "inputTokens": 18941,
+          "cachedInputTokens": 14720
+        },
+        "quality": {
+          "passed": 2,
+          "fields": [
+            {
+              "pass": false,
+              "field": "added_flags"
+            },
+            {
+              "pass": true,
+              "field": "shared_line"
+            },
+            {
+              "pass": true,
+              "field": "static_line"
+            }
+          ],
+          "eligible": 3
+        },
+        "answerSha256": "ab2a832d56d65dcd571da515290340cc3ef2e5755ce54892ad0e035f42e31b06",
+        "promptSha256": "790bd97a79e974143d63c34da30adfd8c213872c66ccb5d6a9721402dd517cfb",
+        "hookMs": 366,
+        "primary": [],
+        "secondary": [],
+        "bytes": 1,
+        "bodySha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "repeatAcknowledged": true,
+        "receiptMatched": true
+      },
+      {
+        "arm": "control",
+        "rep": 1,
+        "turn": 1,
+        "status": "completed",
+        "protocolPassed": true,
+        "tools": 0,
+        "usage": {
+          "totalTokens": 13215,
+          "reasoningOutputTokens": 223,
+          "outputTokens": 328,
+          "inputTokens": 12887,
+          "cachedInputTokens": 0
+        },
+        "quality": {
+          "passed": 2,
+          "fields": [
+            {
+              "pass": false,
+              "field": "added_flags"
+            },
+            {
+              "pass": true,
+              "field": "shared_line"
+            },
+            {
+              "pass": true,
+              "field": "static_line"
+            }
+          ],
+          "eligible": 3
+        },
+        "answerSha256": "ef2626a424d8b0693484fd9734e55ed125f12d6f6a04cb604f0e6cf141261dec",
+        "promptSha256": "790bd97a79e974143d63c34da30adfd8c213872c66ccb5d6a9721402dd517cfb",
+        "hookMs": 1427,
+        "primary": [
+          "libtiff-4-shared",
+          "libtiff-4-static"
+        ],
+        "secondary": [],
+        "bytes": 5734,
+        "bodySha256": "51670fa693ea615539a674367972bfc6a0580b46383db430de97e31b31e432c9",
+        "repeatAcknowledged": false,
+        "receiptMatched": true
+      },
+      {
+        "arm": "control",
+        "rep": 1,
+        "turn": 2,
+        "status": "completed",
+        "protocolPassed": true,
+        "tools": 0,
+        "usage": {
+          "totalTokens": 22530,
+          "reasoningOutputTokens": 108,
+          "outputTokens": 213,
+          "inputTokens": 22317,
+          "cachedInputTokens": 12672
+        },
+        "quality": {
+          "passed": 2,
+          "fields": [
+            {
+              "pass": false,
+              "field": "added_flags"
+            },
+            {
+              "pass": true,
+              "field": "shared_line"
+            },
+            {
+              "pass": true,
+              "field": "static_line"
+            }
+          ],
+          "eligible": 3
+        },
+        "answerSha256": "2cdf41129a49a090195f08289afa98000732671e017ca8b59cb101e65abb759b",
+        "promptSha256": "790bd97a79e974143d63c34da30adfd8c213872c66ccb5d6a9721402dd517cfb",
+        "hookMs": 413,
+        "primary": [
+          "libpng16-shared",
+          "libpng16-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        "secondary": [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        "bytes": 17877,
+        "bodySha256": "fd850236de8e75715ee0aea1a3d20b21edb0124d3492641c58c5f11d0f0f7752",
+        "repeatAcknowledged": false,
+        "receiptMatched": true
+      },
+      {
+        "arm": "control",
+        "rep": 2,
+        "turn": 1,
+        "status": "completed",
+        "protocolPassed": true,
+        "tools": 0,
+        "usage": {
+          "totalTokens": 15315,
+          "reasoningOutputTokens": 308,
+          "outputTokens": 409,
+          "inputTokens": 14906,
+          "cachedInputTokens": 14720
+        },
+        "quality": {
+          "passed": 2,
+          "fields": [
+            {
+              "pass": false,
+              "field": "added_flags"
+            },
+            {
+              "pass": true,
+              "field": "shared_line"
+            },
+            {
+              "pass": true,
+              "field": "static_line"
+            }
+          ],
+          "eligible": 3
+        },
+        "answerSha256": "1b943499e20d4dd0ede7474c968cbba3749717d38bbfa33e7ade0ef1356e0012",
+        "promptSha256": "790bd97a79e974143d63c34da30adfd8c213872c66ccb5d6a9721402dd517cfb",
+        "hookMs": 1445,
+        "primary": [
+          "libtiff-4-shared",
+          "libtiff-4-static"
+        ],
+        "secondary": [],
+        "bytes": 5734,
+        "bodySha256": "51670fa693ea615539a674367972bfc6a0580b46383db430de97e31b31e432c9",
+        "repeatAcknowledged": false,
+        "receiptMatched": true
+      },
+      {
+        "arm": "control",
+        "rep": 2,
+        "turn": 2,
+        "status": "completed",
+        "protocolPassed": true,
+        "tools": 0,
+        "usage": {
+          "totalTokens": 24601,
+          "reasoningOutputTokens": 83,
+          "outputTokens": 184,
+          "inputTokens": 24417,
+          "cachedInputTokens": 14720
+        },
+        "quality": {
+          "passed": 2,
+          "fields": [
+            {
+              "pass": false,
+              "field": "added_flags"
+            },
+            {
+              "pass": true,
+              "field": "shared_line"
+            },
+            {
+              "pass": true,
+              "field": "static_line"
+            }
+          ],
+          "eligible": 3
+        },
+        "answerSha256": "1b943499e20d4dd0ede7474c968cbba3749717d38bbfa33e7ade0ef1356e0012",
+        "promptSha256": "790bd97a79e974143d63c34da30adfd8c213872c66ccb5d6a9721402dd517cfb",
+        "hookMs": 423,
+        "primary": [
+          "libpng16-shared",
+          "libpng16-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        "secondary": [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        "bytes": 17877,
+        "bodySha256": "fd850236de8e75715ee0aea1a3d20b21edb0124d3492641c58c5f11d0f0f7752",
+        "repeatAcknowledged": false,
+        "receiptMatched": true
+      }
+    ]
+  },
+  "enabledByDefault": false,
+  "adopted": false,
+  "resources": [
+    {
+      "exitCode": 0,
+      "reason": null,
+      "sampledPeakRssKiB": 3313456,
+      "presentAtExit": []
+    },
+    {
+      "exitCode": 0,
+      "reason": null,
+      "sampledPeakRssKiB": 2153712,
+      "presentAtExit": []
+    },
+    {
+      "exitCode": 0,
+      "reason": null,
+      "sampledPeakRssKiB": 1439824,
+      "presentAtExit": []
+    },
+    {
+      "exitCode": 0,
+      "reason": null,
+      "sampledPeakRssKiB": 1914624,
+      "presentAtExit": []
+    }
+  ]
+}
