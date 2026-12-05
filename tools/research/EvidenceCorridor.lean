@@ -1,4 +1,5 @@
-import Eggshell.SynapseIndex
+import Eggshell.SynapseBuild
+import Eggshell.SearchRank
 
 open Lean Eggshell Eggshell.Synapses
 
@@ -147,9 +148,8 @@ theorem Member.on_directed_path (member : Member conditions results) :
   obtain ⟨stop, endAt, suffix⟩ := to_result member.result
   exact ⟨start, beginAt, stop, endAt, prefixPath, suffix⟩
 
-def join (prepared : Prepared) (conditions results : List Occurrence)
-    (limit : Nat) : Except String (Array (Member conditions results)) := do
-  let incoming ← visit prepared .reverse results limit
+private def joinWith (prepared : Prepared) (conditions results : List Occurrence)
+    (incoming : Visit .reverse results) (limit : Nat) : Except String (Array (Member conditions results)) := do
   let outgoing ← visit prepared .forward conditions (limit - incoming.edges) incoming.reached.contains
   let mut members := #[]
   for (_, start) in outgoing.reached.toArray do
@@ -161,6 +161,10 @@ def join (prepared : Prepared) (conditions results : List Occurrence)
           else throw "reverse traversal returned a foreign occurrence"
       else throw "forward adjacency returned a foreign edge"
   return members
+
+def join (prepared : Prepared) (conditions results : List Occurrence)
+    (limit : Nat) : Except String (Array (Member conditions results)) := do
+  joinWith prepared conditions results (← visit prepared .reverse results limit) limit
 
 /-- Bind an original read at an interior step. It must have arrived at the
 step from a condition and left it toward a result under this same query.
@@ -183,9 +187,8 @@ theorem SupportingRead.connects (read : SupportingRead database conditions resul
     read.atArrival ▸ prefixPath.append (.prepend read.arrival.edge (.done _)),
     read.atDeparture ▸ .prepend read.departure.edge suffix⟩
 
-def reads (prepared : Prepared) (database : String) (conditions results : List Occurrence)
-    (limit : Nat) : Except String (Array (SupportingRead database conditions results)) := do
-  let members ← join prepared conditions results limit
+private def projectReads (prepared : Prepared) (database : String)
+    (members : Array (Member conditions results)) : Array (SupportingRead database conditions results) := Id.run do
   let arrived := members.foldl (fun all member => all.insert member.edge.observed.consumer member)
     ({} : Std.HashMap Occurrence (Member conditions results))
   let departed := members.foldl (fun all member => all.insert member.edge.observed.producer member)
@@ -200,6 +203,83 @@ def reads (prepared : Prepared) (database : String) (conditions results : List O
             if exits : departure.edge.observed.producer = original.occurrence then
               found := found.push ⟨original, checked, scope, arrival, departure, enters, exits⟩
   return found
+
+def reads (prepared : Prepared) (database : String) (conditions results : List Occurrence)
+    (limit : Nat) : Except String (Array (SupportingRead database conditions results)) := do
+  return projectReads prepared database (← join prepared conditions results limit)
+
+/-- Segment generic identifiers in both the original output and the query.
+Preserve the ordinary spelling too, since an upper-case token can be a name
+in its own right. No command, language or project has a dedicated rule. -/
+private def words (text : String) : List String := Id.run do
+  let ordinary := SearchRank.terms text
+  let mut chars := []
+  let mut previous := ' '
+  for c in text.toList do
+    if previous.isLower && c.isUpper then chars := ' ' :: chars
+    chars := (if c == '_' then ' ' else c) :: chars
+    previous := c
+  return (ordinary ++ SearchRank.terms (String.ofList chars.reverse)).eraseDups
+
+def novel (input output : List String) : List String :=
+  output.filter (!input.contains ·)
+
+theorem novel_not_echoed (input output : List String) (term : String)
+    (accepted : term ∈ novel input output) : term ∈ output ∧ term ∉ input := by
+  simpa [novel] using accepted
+
+private structure ObservationTerms where
+  occurrence : Occurrence
+  input : Std.HashSet String
+  result : Std.HashSet String
+
+private def observationTerms (source : DB.PageMap.Snapshot) : IO (Array ObservationTerms) := do
+  let reader ← Persistence.Store.NodeReader.new source
+  let mut observations := #[]
+  for entry in ← Build.entries source do
+    let doc ← Build.document reader entry.id
+    unless doc.native && !doc.occurrences.isEmpty do continue
+    let some request := doc.workText | continue
+    let some raw := doc.source | continue
+    let .ok decoded := Extraction.layout raw | continue
+    let input := words request
+    let actual := words decoded.text
+    let effect := Std.HashSet.ofList (novel input actual)
+    let condition := Std.HashSet.ofList input
+    for occurrence in doc.occurrences do
+      observations := observations.push ⟨occurrence, condition, effect⟩
+  return observations
+
+/-- Keep every maximal set of witnessed question cues. Two disjoint
+interpretations cannot delete each other by accumulating different scores.
+Rows without a directed posting in the requested role cannot be anchors. -/
+private def anchors (query : List String) (observed : Array ObservationTerms)
+    (terms : ObservationTerms → Std.HashSet String) (eligible : Occurrence → Bool) : List Occurrence := Id.run do
+  let mut byCues : Std.HashMap (List String) (List Occurrence) := {}
+  for observation in observed do
+    unless eligible observation.occurrence do continue
+    let cues := query.filter (terms observation |>.contains)
+    unless cues.isEmpty do
+      byCues := byCues.insert cues (observation.occurrence :: byCues[cues]?.getD [])
+  let groups := byCues.toArray
+  return (groups.toList.flatMap fun (cues, occurrences) =>
+    if groups.any (fun (s, _) => cues.length < s.length && cues.all s.contains) then []
+    else occurrences).eraseDups
+
+/-- Compare condition cues within each result's past. A stronger cue match
+in a disconnected investigation cannot suppress a valid condition here.
+Every projected read still carries both directed path proofs. -/
+private def resultScopedReads (prepared : Prepared) (database : String) (query : List String)
+    (observed : Array ObservationTerms) (results : List Occurrence) (limit : Nat) : Except String (Array Read) := do
+  let mut originals : Std.HashSet Read := {}
+  for terminal in results do
+    let incoming ← visit prepared .reverse [terminal] limit
+    let conditions := anchors query observed (·.input) (fun key =>
+      prepared.forward.contains key && incoming.reached.contains key)
+    let connected ← joinWith prepared conditions [terminal] incoming limit
+    for read in projectReads prepared database connected do
+      originals := originals.insert read.original
+  return originals.toArray
 
 private def check (ok : Bool) (reason : String) : IO Unit :=
   unless ok do throw (IO.userError reason)
@@ -248,13 +328,140 @@ private def fixture : IO Unit := do
   let firstStarts := firstRead.map (·.original.source.first)
   let secondStarts := secondRead.map (·.original.source.first)
   check (firstStarts == #[5] && secondStarts == #[30]) "path supplied an unrelated original read"
+  check ((words "driver selects ToolChain").contains "Ptool" &&
+    (words "ToolChain output_only").contains "Ponly") "identifier cues differ across representations"
+  let observed : Array ObservationTerms := #[
+    ⟨result, {}, Std.HashSet.ofList (novel (words "echo frontend") (words "frontend JobCreated"))⟩,
+    ⟨unrelated, {}, Std.HashSet.ofList (novel (words "echo job created") (words "job created"))⟩,
+    ⟨accepted, {}, Std.HashSet.ofList (words "job")⟩]
+  check (anchors (words "job created") observed (·.result) (fun _ => true) == [result])
+    "echoed terms or strictly dominated interpretations became result anchors"
+  let query := words "renew stale session"
+  let conditionsFixture : Array ObservationTerms := #[
+    ⟨condition, Std.HashSet.ofList (words "renew"), {}⟩,
+    ⟨unrelated, Std.HashSet.ofList query, {}⟩]
+  let globallyRanked := anchors query conditionsFixture (·.input) prepared.forward.contains
+  let global ← IO.ofExcept (reads prepared "project" globallyRanked [result] 64)
+  let connectedReads ← IO.ofExcept (resultScopedReads prepared "project" query conditionsFixture [result] 64)
+  check (global.isEmpty && connectedReads.map (·.source.first) == #[5])
+    "a condition in an unrelated graph suppressed the connected original"
   IO.println (Json.mkObj [("first", toJson (numbers first)), ("second", toJson (numbers second)),
     ("both", toJson (numbers both)), ("reverse", toJson noPath.size),
     ("disconnected", toJson disconnected.size), ("overLimitRejected", toJson true),
-    ("firstRead", toJson firstStarts), ("secondRead", toJson secondStarts)]).compress
+    ("firstRead", toJson firstStarts), ("secondRead", toJson secondStarts),
+    ("resultEchoRejected", toJson true), ("unrelatedConditionCannotSuppress", toJson true)]).compress
 
 private def field [FromJson α] (doc : Json) (key : String) : IO α :=
   IO.ofExcept (doc.getObjValAs? α key)
+
+private def rangesAt (prepared : Prepared) (database : String) (occurrences : Array Occurrence) : Array Range :=
+  (occurrences.flatMap fun key => (prepared.originals[key]?.getD #[]).filterMap fun read =>
+    if read.binding.database == database then some read.source else none).toList.eraseDups.toArray
+
+private structure AnchorTrial where
+  topic : Nat
+  wording : String
+  prompt : String
+  conditions : Nat
+  results : Nat
+  interior : Array Range
+  conditionReach : Array Range
+  resultReach : Array Range
+  terminals : Array Range
+  resultScoped : Array Range
+
+/-- Run the paired anchor trial on one prepared snapshot. Original questions
+and their fixed wording variants both use the same graph and query rule. -/
+private def measureResultAnchors (database questions wording manifest historical : System.FilePath) : IO Unit := do
+  let source ← DB.PageMap.pin database
+  let some shared ← Index.openShared? source | throw (IO.userError "prepared shared index is unavailable")
+  let facts ← Index.allFacts shared.index
+  let prepared := facts.foldl Prepared.add {}
+  let transfers := prepared.forward.toArray.foldl (fun count (_, links) => count + links.size) 0
+  let terms ← observationTerms source
+  let plan ← IO.ofExcept (Json.parse (← IO.FS.readFile wording))
+  let keyedRoot := toJson (source.head.root.map (·.checksum))
+  check (plan.getObjValD "sourceRoot" == keyedRoot) "wording plan differs from the graph source"
+  let prompts : Array Json ← field plan "prompts"
+  check (prompts.size == 3) "expected three fixed prompts"
+  let mut cases : Array AnchorTrial := #[]
+  for i in [:prompts.size] do
+    let original ← IO.FS.readFile (questions / s!"{i+1}.txt")
+    let row := prompts[i]!
+    check (row.getObjValD "baseSha256" == toJson (Sha256.hex original.toUTF8)) "different original prompt"
+    let variant : String ← field row "prompt"
+    check (!variant.trimAscii.isEmpty && variant != original) "missing different wording"
+    for (label, prompt) in [("original", original), ("paraphrase", variant)] do
+      let input := words prompt
+      let conditions := anchors input terms (·.input) prepared.forward.contains
+      let results := anchors input terms (·.result) prepared.reverse.contains
+      let found ← IO.ofExcept (reads prepared source.head.identity conditions results (2*transfers))
+      let members ← IO.ofExcept (join prepared conditions results (2*transfers))
+      let forward ← IO.ofExcept (visit prepared .forward conditions transfers)
+      let backward ← IO.ofExcept (visit prepared .reverse results transfers)
+      let perResult ← IO.ofExcept (resultScopedReads prepared source.head.identity input terms results (2*transfers))
+      let ranges := rangesAt prepared source.head.identity
+      let terminalKeys := members.filterMap fun member =>
+        let key := member.edge.observed.consumer
+        if results.contains key then some key else none
+      cases := cases.push {
+        topic := i+1, wording := label, prompt := Sha256.hex prompt.toUTF8
+        conditions := conditions.length, results := results.length
+        interior := (found.map (·.original.source)).toList.eraseDups.toArray
+        conditionReach := ranges (forward.reached.toArray.map Prod.fst)
+        resultReach := ranges (backward.reached.toArray.map Prod.fst)
+        terminals := ranges terminalKeys
+        resultScoped := (perResult.map (·.source)).toList.eraseDups.toArray }
+  -- Labels and the earlier hook outcome cannot affect retrieval.
+  let manifestSha ← Sha256.hex <$> IO.FS.readBinFile manifest
+  let spec ← IO.ofExcept (Json.parse (← IO.FS.readFile manifest))
+  let frozen : Json ← field spec "storedOriginals"
+  check (frozen.getObjValD "head" == toJson source.head) "grading source differs from the pinned source"
+  let topics : Array Json ← field frozen "topics"
+  let comparison ← IO.ofExcept (Json.parse (← IO.FS.readFile historical))
+  let baseline : Array Json ← field comparison "probes"
+  let priorGraph : Json ← field comparison "graph"
+  let priorManifest : String ← field comparison "frozenManifestSha256"
+  check (priorManifest == manifestSha &&
+    priorGraph.getObjValD "root" == keyedRoot && priorGraph.getObjValD "facts" == toJson facts.size)
+    "historical comparison used a different grading manifest or graph"
+  let rows ← cases.mapM fun item => do
+    let #[prior] := baseline.filter (fun row => row.getObjValD "promptSha256" == toJson item.prompt) |
+      throw (IO.userError "prior hook does not match the frozen prompt")
+    let #[spec] := topics.filter (fun row => row.getObjValD "topic" == toJson item.topic) |
+      throw (IO.userError "frozen topic is missing")
+    check (prior.getObjValD "topic" == toJson item.topic) "prior topic differs"
+    let items : Json ← field spec "items"
+    let units : Array Json ← field items "units"
+    let coverage : Json ← field prior "coverage"
+    let missing : Array (List String) ← field coverage "missing"
+    let witnesses ← units.mapM fun unit => do
+      let names : List String ← field unit "names"
+      let alternatives : Array Range ← field unit "alternatives"
+      check (!alternatives.isEmpty && alternatives.all Range.valid) "invalid grading alternatives"
+      return (names, alternatives)
+    let covers := fun ranges alternatives => alternatives.any (fun target => covered target ranges)
+    let reached := fun ranges => witnesses.filterMap fun (names, alternatives) =>
+      if covers ranges alternatives then some names else none
+    let matched := reached item.interior
+    let missed := witnesses.filterMap fun (names, alternatives) =>
+      if missing.contains names then
+        some <| Json.mkObj [("names", toJson names), ("conditionSide", toJson (covers item.conditionReach alternatives)),
+          ("resultSide", toJson (covers item.resultReach alternatives)),
+          ("interior", toJson (covers item.interior alternatives)),
+          ("resultScoped", toJson (covers item.resultScoped alternatives)),
+          ("withResultEndpoints", toJson (covers (item.interior ++ item.terminals) alternatives))]
+      else none
+    return Json.mkObj [("topic", toJson item.topic), ("wording", toJson item.wording), ("promptSha256", toJson item.prompt),
+      ("conditionAnchors", toJson item.conditions), ("resultAnchors", toJson item.results),
+      ("readRanges", toJson item.interior.size), ("terminalRanges", toJson item.terminals.size),
+      ("resultScopedRanges", toJson item.resultScoped.size),
+      ("reached", toJson matched), ("historicalBodyMisses", toJson missing),
+      ("reachedHistoricalMisses", toJson (missing.filter matched.contains)),
+      ("resultScopedHistoricalMisses", toJson (missing.filter (reached item.resultScoped).contains)), ("missed", toJson missed)]
+  check ((← DB.PageMap.pin database).head == source.head) "source moved during result-anchor trial"
+  IO.println (Json.mkObj [("source", toJson source.head), ("index", toJson shared.index.head),
+    ("facts", toJson facts.size), ("observationTerms", toJson terms.size), ("pairs", toJson rows)]).compress
 
 /-- A ceiling before retrieval or selection. The union of every recorded
 transfer range is a superset of every corridor's output. Only after forming
@@ -350,6 +557,12 @@ open Eggshell.Research.EvidenceCorridor in
 def main (args : List String) : IO Unit :=
   match args with
   | [] => fixture
+  | ["prepare-graph", database] => do
+    let source ← DB.PageMap.pin (.mk database)
+    let result ← Build.refresh source .database
+    IO.println (toJson result).compress
+  | ["result-anchors", database, questions, wording, manifest, historical] =>
+    measureResultAnchors (.mk database) (.mk questions) (.mk wording) (.mk manifest) (.mk historical)
   | [database, manifest] => measure (.mk database) (.mk manifest) none
   | [database, manifest, probes] => measure (.mk database) (.mk manifest) (some (.mk probes))
-  | _ => throw (IO.userError "usage: EvidenceCorridor [DB FROZEN-MANIFEST [PROBE-OFFERS]]")
+  | _ => throw (IO.userError "expected a fixture, prepare-graph DATABASE, or a frozen audit input")
