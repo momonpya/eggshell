@@ -995,9 +995,10 @@ private def streamReader (root privateDir : FilePath) (process : IO.Process.Spaw
     (questions : Array (Json × String)) (databases : List String)
     (seed : Option TrafficWriter) (lane rounds gap start : Nat)
     (exerciseLifecycle : Bool) (posts : IO.Ref (Array StreamPost))
-    (live : Option (IO.Ref StreamObservations)) : IO (Array StreamRead) := do
+    (live : List (String × IO.Ref StreamObservations)) : IO (Array StreamRead) := do
   let continued := lane < 2
   let session := s!"continuous-reader-{lane}"
+  let observed := live.filter (fun (database,_) => databases.contains database)
   let mut reads := #[]
   let mut lastProbe := 0
   for round in [:rounds/2] do
@@ -1014,13 +1015,16 @@ private def streamReader (root privateDir : FilePath) (process : IO.Process.Spaw
     if compacted then discard <| call "PostCompact" []
     let topic := (lane+round)%questions.size
     let prior := 6*(2*round-2)
-    let observation ← if let some observer := live then
-        if lane == 3 && round > 0 then
+    let observation ← if lane == 3 && round == 0 && seed.isSome then pure (some 0)
+      else if !live.isEmpty then
+        if (lane == 3 || lane == 1 && seed.isSome) && round > 0 then do
+          let some (_,observer) := observed[(round-1)%observed.length]? |
+            throw (IO.userError "durable probe has no authorized project observer")
           let remaining := rounds/2-(round+1)
           some <$> awaitStreamWrite posts observer (max (12*round) (lastProbe+1)) (6*rounds-remaining)
         else pure none
       else if seed.isSome then
-        pure (if lane == 3 then some (if round == 0 then 0 else prior+4)
+        pure (if lane == 3 then some (prior+4)
           else if lane == 1 && round%2 == 1 then some (prior+4)
           else if lane == 2 && round > 0 then some (prior+1)
           else none)
@@ -1062,6 +1066,7 @@ private def streamReadResult (privateDir workspace : FilePath) (documents : Arra
       body.contains seed.originalLine.trimAscii.toString)
   let (coverage, visibleCoverage, earlierOnly) ← match sample.observation with
     | none => do
+      require (sample.databases.contains initial.head.identity) "frozen question has no authorized source project"
       let #[topic] := topics.filter (fun item => item.getObjValD "topic" == toJson sample.topic) |
         throw (IO.userError "missing or ambiguous frozen question")
       streamCoverage workspace initial topic documents reads earlier body
@@ -1117,7 +1122,6 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
   require (4 ≤ rounds && rounds ≤ 32 && rounds%2 == 0 && 4000 ≤ gap && gap ≤ 30000)
     "expected four through thirty-two even rounds and a 4 to 30 second interval"
   require (!exerciseLifecycle || rounds ≥ 10) "lifecycle traffic must reach the post-compaction question"
-  require (!probeDurable || !twoProjects) "durable probes use the shared source of all writers"
   let t ← IO.FS.realPath (.mk trial)
   let initial ← DB.PageMap.pin (t / "work.egg")
   let frozen ← readJson (.mk manifest)
@@ -1144,6 +1148,7 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
   let process ← hookProcess root exe installation privateDir initial.directory workspace
   let posts ← IO.mkRef #[]
   let live ← if probeDurable then some <$> IO.mkRef ({} : StreamObservations) else pure none
+  let otherLive ← if probeDurable && twoProjects then some <$> IO.mkRef ({} : StreamObservations) else pure none
   let drainBy ← IO.mkRef none
   let endpoint ← withPrimedModel process installation privateDir fun endpoint pid => do
     try
@@ -1183,7 +1188,9 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
       let observation ← IO.asTask (observeStream initial target posts drainBy live) .dedicated
       let otherObservation ← companion.mapM fun (source,_) => do
         let target : Plugin.IndexTarget := ⟨DB.Sidecar.Owner.ofSnapshot source,command,.database⟩
-        IO.asTask (observeStream source target posts drainBy) .dedicated
+        IO.asTask (observeStream source target posts drainBy otherLive) .dedicated
+      let liveSources := (live.map (fun ref => (initial.head.identity,ref))).toList ++
+        (companion.bind fun (source,_) => otherLive.map (fun ref => (source.head.identity,ref))).toList
       let readTasks ← (Array.range 4).mapM fun lane => do
         let primaryId := initial.head.identity
         let (client,databases) := match companion,companionReaders with
@@ -1193,7 +1200,7 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
             else (process,[primaryId])
           | _,_ => (process,[primaryId])
         IO.asTask (streamReader root privateDir client workspace questions databases
-          (companion.map Prod.snd) lane rounds gap start exerciseLifecycle posts live) .dedicated
+          (companion.map Prod.snd) lane rounds gap start exerciseLifecycle posts liveSources) .dedicated
       let writeTasks ← writers.zipIdx.mapM fun ((cell,client,session,database),lane) =>
         IO.asTask (streamWriter cell client session database lane rounds gap start posts) .dedicated
       let writeResults ← writeTasks.mapM fun task => do return ← IO.wait task
@@ -1343,21 +1350,45 @@ the exact prepared cut supplied by the provider. A sampling timestamp alone
 does not establish absence from a publication. -/
 private def auditDurableCuts (trial run : FilePath) : IO Unit := do
   let report ← readJson (run / "result.json")
-  let extent ← DB.PageMap.pin (trial / "work.egg")
+  let primary ← DB.PageMap.pin (trial / "work.egg")
+  let companion ← if report.getObjValD "companion" != Json.null then
+    some <$> DB.PageMap.pin (run / "companion" / "work.egg") else pure none
+  let writes ← IO.ofExcept (report.getObjValAs? (Array Json) "writes")
   let requests ← IO.ofExcept (report.getObjValAs? (Array Json) "reads")
   let mut checked := #[]
-  for request in requests do
+  for cell in (← run.readDir).filter (·.fileName.startsWith "read-") do
+    let request ← readJson (cell.path / "result.json")
     let .ok number := request.getObjValAs? Nat "observation" | continue
-    let #[view] ← IO.ofExcept (request.getObjValAs? (Array Json) "keyedViews") |
-      throw (IO.userError "durable probe must have one source view")
+    if number == 0 then continue
+    require (requests.contains request) "unknown durable probe"
+    let #[write] := writes.filter (fun row => row.getObjValD "use" == toJson s!"traffic-{number}") |
+      throw (IO.userError "durable probe must identify one recorded write")
+    let database ← IO.ofExcept (write.getObjValAs? String "database")
+    let allowed ← IO.ofExcept (request.getObjValAs? (List String) "allowedDatabases")
+    let some extent := (primary :: companion.toList).find? (fun source => source.head.identity == database) |
+      throw (IO.userError "durable probe refers to another project")
+    require (allowed.contains database) "durable probe used an unauthorized project"
+    let reply ← readJson (cell.path / "UserPromptSubmit.json")
+    let session ← IO.ofExcept (request.getObjValAs? String "session")
+    let turn ← IO.ofExcept (request.getObjValAs? String "turn")
+    let trace ← checkedTrace (run / "reader") session reply none turn
+      (keyedSources := [database]) (publicationSources := [database])
+    let #[view] ← IO.ofExcept (trace.getObjValAs? (Array Json) "keyedViews") |
+      throw (IO.userError "missing durable probe source view")
     let delta := view.getObjValD "publicationDelta"
     if delta == Json.null then continue
     let basis ← IO.ofExcept (delta.getObjValAs? DB.PageMap.Head "preparedSource")
     let cut ← IO.ofExcept (delta.getObjValAs? DB.PageMap.Head "source")
+    let roots ← IO.ofExcept (trace.getObjValAs? (Array String) "sourcePublications")
+    let body := context reply
+    require (trace.getObjValD "semantic" == toJson "completed" && basis.identity == database &&
+      cut.identity == database && cut.root.any (fun root => roots.contains root.checksum) &&
+      request.getObjValD "bodySha256" == toJson (Sha256.hex body.toUTF8)) "inconsistent durable probe receipt"
     let readView := view.getObjValD "readView"
-    require (readView.getObjValD "numerical" == toJson true &&
-      readView.getObjValD "selectedRevision" == toJson basis.revision &&
-      readView.getObjValD "sourceRevision" == toJson cut.revision) "inconsistent numerical receipt"
+    if readView != Json.null then
+      require (readView.getObjValD "numerical" == toJson true &&
+        readView.getObjValD "selectedRevision" == toJson basis.revision &&
+        readView.getObjValD "sourceRevision" == toJson cut.revision) "inconsistent numerical receipt"
     let some old ← DB.PageMap.HistoryReader.make? extent basis |
       throw (IO.userError "prepared probe head is unavailable")
     let some requested ← DB.PageMap.HistoryReader.make? extent cut |
@@ -1373,7 +1404,8 @@ private def auditDurableCuts (trial run : FilePath) : IO Unit := do
       if doc.occurrences.contains occurrence && doc.workText == some work && doc.source == some tool.response then
         if (← old.snapshot.get (Persistence.Store.key "candidate" candidate.owner)).isNone then
           originals := originals.push candidate.owner
-    checked := checked.push (Json.mkObj [("number",toJson number),("basis",toJson basis.revision),
+    checked := checked.push (Json.mkObj [("number",toJson number),("database",toJson database),
+      ("crossProject",toJson (decide (allowed.length > 1))),("basis",toJson basis.revision),
       ("source",toJson cut.revision),("newOwners",toJson originals),
       ("rows",request.getObjValD "coverage" |>.getObjValD "verifiedRows")])
   IO.println (toJson checked).compress
@@ -1564,6 +1596,10 @@ def main (args : List String) : IO Unit := do
   if let ["stored-continuous-durable-probes",trial,workspace,manifest,installation,digest,rounds,gap,output] := args then
     require (!interrupted && paraphrases.isNone) "durable probes require frozen original prompts"
     return ← continuous trial workspace manifest installation digest rounds gap output (probeDurable := true)
+  if let ["stored-continuous-projects-durable",trial,workspace,manifest,installation,digest,rounds,gap,output] := args then
+    require (!interrupted && paraphrases.isNone) "durable probes require frozen original prompts"
+    return ← continuous trial workspace manifest installation digest rounds gap output
+      (twoProjects := true) (exerciseLifecycle := true) (probeDurable := true)
   if let ["audit-durable-probe-cuts",trial,output] := args then
     return ← auditDurableCuts (.mk trial) (.mk output)
   if let ["audit-shared-probe-cuts",trial,output] := args then
