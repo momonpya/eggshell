@@ -1,0 +1,17 @@
+{
+  "topic": "tiff-ja",
+  "prompt": {
+    "prompt": "TIFFの画像ライブラリを実行ファイルに埋め込む場合と、実行時に読み込む場合で、リンク時のライブラリ一覧はどう変わったか。保存した両方のコマンド出力を使ってください。共有リンクの元のフラグ列をshared_line、静的リンクの元のフラグ列をstatic_line、静的リンクで追加されたフラグを空白区切りでadded_flagsに入れてください。",
+    "expected": {
+      "shared_line": "-ltiff",
+      "static_line": "-ltiff -lwebp -lsharpyuv -lzstd -llzma -lpthread -ljpeg -lz",
+      "added_flags": "-lwebp -lsharpyuv -lzstd -llzma -lpthread -ljpeg -lz"
+    },
+    "unordered": ["added_flags"]
+  },
+  "followup": {
+    "prompt": "同じ2回のTIFFの観測で、共通のフラグと共有リンクだけに現れたフラグは何ですか。common_flagsとshared_only_flagsに空白区切りで入れ、該当しない場合はnoneと記載してください。",
+    "expected": {"common_flags":"-ltiff","shared_only_flags":"none"},
+    "unordered": ["common_flags","shared_only_flags"]
+  }
+}

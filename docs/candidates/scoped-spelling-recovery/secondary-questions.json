@@ -1,0 +1,5 @@
+[
+ {"name":"curl-ja","prompt":"CURLの依存ライブラリを動的に読み込む構成から、実行ファイルに組み込む構成にすると、リンク時のライブラリ一覧はどう変わった？保存した両方のコマンド出力を比較して。","required":["libcurl-shared","libcurl-static"]},
+ {"name":"lzma-ja","prompt":"LZMAの圧縮ライブラリを実行ファイルに組み込む場合と、実行時に読み込む場合で、リンク時の依存ライブラリはどう違った？以前に記録した二つの出力を見せて。","required":["liblzma-shared","liblzma-static"]},
+ {"name":"pcre-ja","prompt":"PCREの正規表現ライブラリを実行ファイルに埋め込む場合と、実行時に読み込む場合では、リンク時のライブラリ一覧はどう変わった？保存した二つの出力を比べて。","required":["libpcre2-8-shared","libpcre2-8-static"]}
+]

@@ -1,0 +1,1051 @@
+{
+  "base": "6210bb6d06a1f57394940caf898415719a6753bf",
+  "runtimeSha256": "cb18ad3950064c463a156f2ee090dcb133a3a59ba8cd8feca33c65f64eadcd56",
+  "singleDbQuestionPlanSha256": "a364c829b2fe6d868b4614981d0b7cd8a89713210e3080e2e00575bbed893cf5",
+  "answerHarnessSha256": "42a179c78560e03f0459edfef6570fb12a70e56cb545a6c494139a3e360be734",
+  "sources": {
+    "primary": {
+      "revision": 22,
+      "root": "cff22ff55cda5c361aefea6a8277d08032e6abe7516b6afb0eab2d49bb45ca13",
+      "observations": 14
+    },
+    "secondary": {
+      "revision": 8,
+      "root": "0dc6e4850eb24d072fb0459f864c21d17d2eebd56bf8d77041f9431ceb9c5c54",
+      "observations": 6
+    }
+  },
+  "leanContractAudit": true,
+  "unchangedSourceHeads": true,
+  "pairedProvenanceChecks": 8,
+  "singleDb": {
+    "broad": {
+      "hooks": 56,
+      "required": 72,
+      "delivered": 72,
+      "complete": 56,
+      "warmRequests": 0,
+      "maxMs": 1421,
+      "bytes": 1096282,
+      "exactReplications": 28
+    },
+    "scoped": {
+      "hooks": 56,
+      "required": 72,
+      "delivered": 72,
+      "complete": 56,
+      "warmRequests": 0,
+      "maxMs": 1465,
+      "bytes": 1070722,
+      "exactReplications": 28
+    },
+    "byteIdentical": 54,
+    "changed": [
+      {
+        "arm": "control-a",
+        "question": "tiff-ja",
+        "required": [
+          "libtiff-4-shared",
+          "libtiff-4-static"
+        ],
+        "samePlan": true,
+        "changed": true,
+        "broad": {
+          "allDelivered": [
+            "libpng16-shared",
+            "libpng16-static",
+            "libtiff-4-shared",
+            "libtiff-4-static",
+            "freetype2-shared",
+            "freetype2-static",
+            "libwebp-shared",
+            "libwebp-static",
+            "NVMe-v5.10",
+            "NVMe-v6.12",
+            "SATA-v5.10",
+            "SATA-v6.12",
+            "Renesas-v5.10",
+            "Renesas-v6.12"
+          ],
+          "delivered": [
+            "libtiff-4-shared",
+            "libtiff-4-static"
+          ],
+          "bytes": 18865,
+          "hookMs": 396,
+          "bodySha256": "49d2265d37779f259dd357ac0a4401e7dd515cb79d746cf0388a9b403ab7cba1"
+        },
+        "scoped": {
+          "allDelivered": [
+            "libtiff-4-shared",
+            "libtiff-4-static"
+          ],
+          "delivered": [
+            "libtiff-4-shared",
+            "libtiff-4-static"
+          ],
+          "bytes": 6085,
+          "hookMs": 356,
+          "bodySha256": "f39375dadf90568fcf5014692a7a88d6ab217424af596b01443c064fffb182ae"
+        }
+      },
+      {
+        "arm": "control-b",
+        "question": "tiff-ja",
+        "required": [
+          "libtiff-4-shared",
+          "libtiff-4-static"
+        ],
+        "samePlan": true,
+        "changed": true,
+        "broad": {
+          "allDelivered": [
+            "libpng16-shared",
+            "libpng16-static",
+            "libtiff-4-shared",
+            "libtiff-4-static",
+            "freetype2-shared",
+            "freetype2-static",
+            "libwebp-shared",
+            "libwebp-static",
+            "NVMe-v5.10",
+            "NVMe-v6.12",
+            "SATA-v5.10",
+            "SATA-v6.12",
+            "Renesas-v5.10",
+            "Renesas-v6.12"
+          ],
+          "delivered": [
+            "libtiff-4-shared",
+            "libtiff-4-static"
+          ],
+          "bytes": 18865,
+          "hookMs": 398,
+          "bodySha256": "49d2265d37779f259dd357ac0a4401e7dd515cb79d746cf0388a9b403ab7cba1"
+        },
+        "scoped": {
+          "allDelivered": [
+            "libtiff-4-shared",
+            "libtiff-4-static"
+          ],
+          "delivered": [
+            "libtiff-4-shared",
+            "libtiff-4-static"
+          ],
+          "bytes": 6085,
+          "hookMs": 342,
+          "bodySha256": "f39375dadf90568fcf5014692a7a88d6ab217424af596b01443c064fffb182ae"
+        }
+      }
+    ]
+  },
+  "pairedDatabases": {
+    "rows": [
+      {
+        "arm": "broad",
+        "rep": "first",
+        "question": "tiff-ja",
+        "required": [
+          "libtiff-4-shared",
+          "libtiff-4-static"
+        ],
+        "delivered": [
+          "libtiff-4-shared",
+          "libtiff-4-static"
+        ],
+        "primary": [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        "secondary": [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        "bytes": 22955,
+        "bodySha256": "ffc666cc38a41259f44d788f24b0fdacd9a4e5b6d3e2b7a58d73599d75fb616f",
+        "narrowed": false,
+        "trace": {
+          "semantic": "completed",
+          "warmRequests": 0
+        }
+      },
+      {
+        "arm": "broad",
+        "rep": "first",
+        "question": "curl-ja",
+        "required": [
+          "libcurl-shared",
+          "libcurl-static"
+        ],
+        "delivered": [
+          "libcurl-shared",
+          "libcurl-static"
+        ],
+        "primary": [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        "secondary": [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        "bytes": 25586,
+        "bodySha256": "6c50439c7aea6ad073904bfd0df87aef175cfc2f8157ede20893f0bb06331b5a",
+        "narrowed": false,
+        "trace": {
+          "semantic": "completed",
+          "warmRequests": 0
+        }
+      },
+      {
+        "arm": "broad",
+        "rep": "first",
+        "question": "lzma-ja",
+        "required": [
+          "liblzma-shared",
+          "liblzma-static"
+        ],
+        "delivered": [
+          "liblzma-shared",
+          "liblzma-static"
+        ],
+        "primary": [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        "secondary": [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        "bytes": 25403,
+        "bodySha256": "abe73aa33bd5e0a7d7d091d0ab86af63193b0b45320435b66448cee82aaa977d",
+        "narrowed": false,
+        "trace": {
+          "semantic": "completed",
+          "warmRequests": 0
+        }
+      },
+      {
+        "arm": "broad",
+        "rep": "first",
+        "question": "pcre-ja",
+        "required": [
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        "delivered": [
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        "primary": [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        "secondary": [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        "bytes": 25436,
+        "bodySha256": "acad6b97669163f1e6e98c514faa1ff9a40e6990f2cd10beb80c2f933b759fc7",
+        "narrowed": false,
+        "trace": {
+          "semantic": "completed",
+          "warmRequests": 0
+        }
+      },
+      {
+        "arm": "broad",
+        "rep": "second",
+        "question": "tiff-ja",
+        "required": [
+          "libtiff-4-shared",
+          "libtiff-4-static"
+        ],
+        "delivered": [
+          "libtiff-4-shared",
+          "libtiff-4-static"
+        ],
+        "primary": [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        "secondary": [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        "bytes": 22955,
+        "bodySha256": "ffc666cc38a41259f44d788f24b0fdacd9a4e5b6d3e2b7a58d73599d75fb616f",
+        "narrowed": false,
+        "trace": {
+          "semantic": "completed",
+          "warmRequests": 0
+        }
+      },
+      {
+        "arm": "broad",
+        "rep": "second",
+        "question": "curl-ja",
+        "required": [
+          "libcurl-shared",
+          "libcurl-static"
+        ],
+        "delivered": [
+          "libcurl-shared",
+          "libcurl-static"
+        ],
+        "primary": [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        "secondary": [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        "bytes": 25586,
+        "bodySha256": "6c50439c7aea6ad073904bfd0df87aef175cfc2f8157ede20893f0bb06331b5a",
+        "narrowed": false,
+        "trace": {
+          "semantic": "completed",
+          "warmRequests": 0
+        }
+      },
+      {
+        "arm": "broad",
+        "rep": "second",
+        "question": "lzma-ja",
+        "required": [
+          "liblzma-shared",
+          "liblzma-static"
+        ],
+        "delivered": [
+          "liblzma-shared",
+          "liblzma-static"
+        ],
+        "primary": [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        "secondary": [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        "bytes": 25403,
+        "bodySha256": "abe73aa33bd5e0a7d7d091d0ab86af63193b0b45320435b66448cee82aaa977d",
+        "narrowed": false,
+        "trace": {
+          "semantic": "completed",
+          "warmRequests": 0
+        }
+      },
+      {
+        "arm": "broad",
+        "rep": "second",
+        "question": "pcre-ja",
+        "required": [
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        "delivered": [
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        "primary": [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        "secondary": [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        "bytes": 25436,
+        "bodySha256": "acad6b97669163f1e6e98c514faa1ff9a40e6990f2cd10beb80c2f933b759fc7",
+        "narrowed": false,
+        "trace": {
+          "semantic": "completed",
+          "warmRequests": 0
+        }
+      },
+      {
+        "arm": "scoped",
+        "rep": "first",
+        "question": "tiff-ja",
+        "required": [
+          "libtiff-4-shared",
+          "libtiff-4-static"
+        ],
+        "delivered": [
+          "libtiff-4-shared",
+          "libtiff-4-static"
+        ],
+        "primary": [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        "secondary": [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        "bytes": 22955,
+        "bodySha256": "ffc666cc38a41259f44d788f24b0fdacd9a4e5b6d3e2b7a58d73599d75fb616f",
+        "narrowed": false,
+        "trace": {
+          "semantic": "completed",
+          "warmRequests": 0
+        }
+      },
+      {
+        "arm": "scoped",
+        "rep": "first",
+        "question": "curl-ja",
+        "required": [
+          "libcurl-shared",
+          "libcurl-static"
+        ],
+        "delivered": [
+          "libcurl-shared",
+          "libcurl-static"
+        ],
+        "primary": [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        "secondary": [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        "bytes": 25586,
+        "bodySha256": "6c50439c7aea6ad073904bfd0df87aef175cfc2f8157ede20893f0bb06331b5a",
+        "narrowed": false,
+        "trace": {
+          "semantic": "completed",
+          "warmRequests": 0
+        }
+      },
+      {
+        "arm": "scoped",
+        "rep": "first",
+        "question": "lzma-ja",
+        "required": [
+          "liblzma-shared",
+          "liblzma-static"
+        ],
+        "delivered": [
+          "liblzma-shared",
+          "liblzma-static"
+        ],
+        "primary": [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        "secondary": [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        "bytes": 25403,
+        "bodySha256": "abe73aa33bd5e0a7d7d091d0ab86af63193b0b45320435b66448cee82aaa977d",
+        "narrowed": false,
+        "trace": {
+          "semantic": "completed",
+          "warmRequests": 0
+        }
+      },
+      {
+        "arm": "scoped",
+        "rep": "first",
+        "question": "pcre-ja",
+        "required": [
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        "delivered": [
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        "primary": [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        "secondary": [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        "bytes": 25436,
+        "bodySha256": "acad6b97669163f1e6e98c514faa1ff9a40e6990f2cd10beb80c2f933b759fc7",
+        "narrowed": false,
+        "trace": {
+          "semantic": "completed",
+          "warmRequests": 0
+        }
+      },
+      {
+        "arm": "scoped",
+        "rep": "second",
+        "question": "tiff-ja",
+        "required": [
+          "libtiff-4-shared",
+          "libtiff-4-static"
+        ],
+        "delivered": [
+          "libtiff-4-shared",
+          "libtiff-4-static"
+        ],
+        "primary": [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        "secondary": [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        "bytes": 22955,
+        "bodySha256": "ffc666cc38a41259f44d788f24b0fdacd9a4e5b6d3e2b7a58d73599d75fb616f",
+        "narrowed": false,
+        "trace": {
+          "semantic": "completed",
+          "warmRequests": 0
+        }
+      },
+      {
+        "arm": "scoped",
+        "rep": "second",
+        "question": "curl-ja",
+        "required": [
+          "libcurl-shared",
+          "libcurl-static"
+        ],
+        "delivered": [
+          "libcurl-shared",
+          "libcurl-static"
+        ],
+        "primary": [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        "secondary": [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        "bytes": 25586,
+        "bodySha256": "6c50439c7aea6ad073904bfd0df87aef175cfc2f8157ede20893f0bb06331b5a",
+        "narrowed": false,
+        "trace": {
+          "semantic": "completed",
+          "warmRequests": 0
+        }
+      },
+      {
+        "arm": "scoped",
+        "rep": "second",
+        "question": "lzma-ja",
+        "required": [
+          "liblzma-shared",
+          "liblzma-static"
+        ],
+        "delivered": [
+          "liblzma-shared",
+          "liblzma-static"
+        ],
+        "primary": [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        "secondary": [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        "bytes": 25403,
+        "bodySha256": "abe73aa33bd5e0a7d7d091d0ab86af63193b0b45320435b66448cee82aaa977d",
+        "narrowed": false,
+        "trace": {
+          "semantic": "completed",
+          "warmRequests": 0
+        }
+      },
+      {
+        "arm": "scoped",
+        "rep": "second",
+        "question": "pcre-ja",
+        "required": [
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        "delivered": [
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        "primary": [
+          "libpng16-shared",
+          "libpng16-static",
+          "libtiff-4-shared",
+          "libtiff-4-static",
+          "freetype2-shared",
+          "freetype2-static",
+          "libwebp-shared",
+          "libwebp-static",
+          "NVMe-v5.10",
+          "NVMe-v6.12",
+          "SATA-v5.10",
+          "SATA-v6.12",
+          "Renesas-v5.10",
+          "Renesas-v6.12"
+        ],
+        "secondary": [
+          "libcurl-shared",
+          "libcurl-static",
+          "liblzma-shared",
+          "liblzma-static",
+          "libpcre2-8-shared",
+          "libpcre2-8-static"
+        ],
+        "bytes": 25436,
+        "bodySha256": "acad6b97669163f1e6e98c514faa1ff9a40e6990f2cd10beb80c2f933b759fc7",
+        "narrowed": false,
+        "trace": {
+          "semantic": "completed",
+          "warmRequests": 0
+        }
+      }
+    ],
+    "byteIdentical": 8,
+    "tiffRecoveredOwners": 1,
+    "scopedPackets": 0
+  },
+  "answerReplay": {
+    "cells": [
+      {
+        "arm": "contrast",
+        "rep": 1,
+        "id": "contrast-1",
+        "runError": null,
+        "turns": 2
+      },
+      {
+        "arm": "contrast",
+        "rep": 2,
+        "id": "contrast-2",
+        "runError": null,
+        "turns": 2
+      },
+      {
+        "arm": "control",
+        "rep": 1,
+        "id": "control-1",
+        "runError": null,
+        "turns": 2
+      },
+      {
+        "arm": "control",
+        "rep": 2,
+        "id": "control-2",
+        "runError": null,
+        "turns": 2
+      }
+    ],
+    "turns": [
+      {
+        "id": "contrast-1",
+        "arm": "contrast",
+        "rep": 1,
+        "turn": 1,
+        "tokens": 15302,
+        "cached": 0,
+        "passed": 3,
+        "eligible": 3,
+        "tools": 0,
+        "status": "completed",
+        "protocolPassed": true
+      },
+      {
+        "id": "contrast-1",
+        "arm": "contrast",
+        "rep": 1,
+        "turn": 2,
+        "tokens": 19162,
+        "cached": 0,
+        "passed": 2,
+        "eligible": 2,
+        "tools": 0,
+        "status": "completed",
+        "protocolPassed": true
+      },
+      {
+        "id": "contrast-2",
+        "arm": "contrast",
+        "rep": 2,
+        "turn": 1,
+        "tokens": 15256,
+        "cached": 0,
+        "passed": 3,
+        "eligible": 3,
+        "tools": 0,
+        "status": "completed",
+        "protocolPassed": true
+      },
+      {
+        "id": "contrast-2",
+        "arm": "contrast",
+        "rep": 2,
+        "turn": 2,
+        "tokens": 19094,
+        "cached": 0,
+        "passed": 2,
+        "eligible": 2,
+        "tools": 0,
+        "status": "completed",
+        "protocolPassed": true
+      },
+      {
+        "id": "control-1",
+        "arm": "control",
+        "rep": 1,
+        "turn": 1,
+        "tokens": 19108,
+        "cached": 0,
+        "passed": 3,
+        "eligible": 3,
+        "tools": 0,
+        "status": "completed",
+        "protocolPassed": true
+      },
+      {
+        "id": "control-1",
+        "arm": "control",
+        "rep": 1,
+        "turn": 2,
+        "tokens": 22954,
+        "cached": 0,
+        "passed": 2,
+        "eligible": 2,
+        "tools": 0,
+        "status": "completed",
+        "protocolPassed": true
+      },
+      {
+        "id": "control-2",
+        "arm": "control",
+        "rep": 2,
+        "turn": 1,
+        "tokens": 19102,
+        "cached": 0,
+        "passed": 3,
+        "eligible": 3,
+        "tools": 0,
+        "status": "completed",
+        "protocolPassed": true
+      },
+      {
+        "id": "control-2",
+        "arm": "control",
+        "rep": 2,
+        "turn": 2,
+        "tokens": 22946,
+        "cached": 0,
+        "passed": 2,
+        "eligible": 2,
+        "tools": 0,
+        "status": "completed",
+        "protocolPassed": true
+      }
+    ],
+    "totals": [
+      {
+        "turns": 4,
+        "tokens": 68814,
+        "cached": 0,
+        "qualityPassed": 10,
+        "qualityEligible": 10,
+        "tools": 0,
+        "protocolPasses": 4,
+        "arm": "contrast"
+      },
+      {
+        "turns": 4,
+        "tokens": 84110,
+        "cached": 0,
+        "qualityPassed": 10,
+        "qualityEligible": 10,
+        "tools": 0,
+        "protocolPasses": 4,
+        "arm": "control"
+      }
+    ],
+    "model": "gpt-5.6-luna",
+    "effort": "xhigh",
+    "codex": "codex-cli 0.145.0",
+    "generationDuringCapture": 0,
+    "liveHookDuringAnswer": false,
+    "percentReduction": 18.185709190345975,
+    "perRep": [
+      {
+        "rep": 1,
+        "turn": 1,
+        "broad": 19108,
+        "scoped": 15302
+      },
+      {
+        "rep": 1,
+        "turn": 2,
+        "broad": 22954,
+        "scoped": 19162
+      },
+      {
+        "rep": 2,
+        "turn": 1,
+        "broad": 19102,
+        "scoped": 15256
+      },
+      {
+        "rep": 2,
+        "turn": 2,
+        "broad": 22946,
+        "scoped": 19094
+      }
+    ]
+  },
+  "resources": {
+    "ramVolumeMiB": 854,
+    "peakRssKiB": 3344800,
+    "residualProcesses": 0
+  },
+  "adopted": false
+}
