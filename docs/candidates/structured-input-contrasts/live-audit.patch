@@ -1,0 +1,50 @@
+--- a/tools/research/ObservedContrastTrial.lean
++++ b/tools/research/ObservedContrastTrial.lean
+@@ -386,6 +386,27 @@
+     return (op,doc)
+
+ open ContrastTrial in
++private def structuredDelivery (saved : Array (StructuredOperation × Document)) (body : String) : Array String :=
++  let packet := presented body (saved.map (·.2)) #[]
++  let seen := saved.filter fun (op,doc) => !packet.uncertainOwners.contains doc.owner &&
++    packet.bindings.any (fun (id,lo,hi) => id == doc.owner && lo == 0 && op.output.compress.length ≤ hi)
++  seen.map (·.1.id)
++
++open ContrastTrial in
++private def structuredAudit (args : List String) : IO Unit := do
++  let [dir,bodyFile] := args | throw (IO.userError "structured-audit TRIAL BODY")
++  let root := FilePath.mk dir
++  let snap ← DB.PageMap.pin (root / "site/project.egg")
++  require ((← jsonFile (root / "head.json")) == toJson snap.head) "different audit snapshot"
++  let plan ← jsonFile (root / "structured.json")
++  let ops ← IO.ofExcept (plan.getObjValAs? (Array StructuredOperation) "operations")
++  let saved ← structuredOriginals snap ops
++  let body ← IO.FS.readFile (.mk bodyFile)
++  let received := structuredDelivery saved body
++  IO.println (Json.mkObj [("bodySha256",toJson (Sha256.hex body.toUTF8)),("bytes",toJson body.utf8ByteSize),
++    ("received",toJson received),("source",toJson snap.head)]).compress
++
++open ContrastTrial in
+ private def structuredMeasure (t : Trial) (snap : DB.PageMap.Snapshot)
+     (saved : Array (StructuredOperation × Document)) (questions : Array StructuredQuestion) : IO Unit := do
+   let order := if t.arm.endsWith "-b" then questions.reverse else questions
+@@ -397,10 +418,7 @@
+     let elapsed := (← IO.monoMsNow)-start
+     let trace ← t.receipt session reply
+     let body := ((reply.getObjValD "hookSpecificOutput").getObjValAs? String "additionalContext").toOption.getD ""
+-    let packet := presented body (saved.map (·.2)) #[]
+-    let seen := saved.filter fun (op,doc) => !packet.uncertainOwners.contains doc.owner &&
+-      packet.bindings.any (fun (id,lo,hi) => id == doc.owner && lo == 0 && op.output.compress.length ≤ hi)
+-    let received := seen.map (·.1.id)
++    let received := structuredDelivery saved body
+     let required := query.needed.filter received.contains
+     let report := Json.mkObj [("arm",toJson t.arm),("budget",toJson t.chars),("question",toJson query.id),
+       ("required",toJson query.needed),("delivered",toJson required),("allDelivered",toJson received),
+@@ -451,6 +469,7 @@
+ open ContrastTrial in
+ def main (args : List String) : IO Unit := do
+   if let "cases" :: rest := args then return ← caseTrial rest
++  if let "structured-audit" :: rest := args then return ← structuredAudit rest
+   if let "structured" :: rest := args then return ← structuredTrial rest
+   let [dir,arm,chars] := args | throw (IO.userError "observed_contrast_trial TRIAL-DIRECTORY seed|control...|contrast... CHAR-BUDGET")
+   let root := FilePath.mk dir
