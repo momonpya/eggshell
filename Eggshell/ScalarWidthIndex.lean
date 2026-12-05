@@ -92,4 +92,78 @@ def certify? (pages : Pages widths) (raw index : Nat) : Option (PLift (Boundary 
     else certifyFrom? widths widths 1 raw index .start
   | none => certifyFrom? widths widths 1 raw index .start
 
+structure Window where
+  first : Option Nat
+  last : Nat
+  rawStart : Nat
+  rawStop : Nat
+
+def scanWindowFrom (lower upper : Nat) (widths : List Width) (pos : Nat)
+    (initial : Window) : Window := Id.run do
+  let mut position := pos
+  let mut first := initial.first
+  let mut last := initial.last
+  let mut rawStart := initial.rawStart
+  let mut rawStop := initial.rawStop
+  for (index, width) in widths do
+    if position ≥ upper then break
+    let next := position + width
+    if lower ≤ position && next ≤ upper then
+      if first.isNone then
+        first := some index
+        rawStart := position
+      last := index + 1
+      rawStop := next
+    position := next
+  return ⟨first, last, rawStart, rawStop⟩
+
+/-- Carry the selected endpoints as tail-call arguments. No loop-state
+products are allocated for each interior scalar character. -/
+def windowEndpoints (lower upper : Nat) : List Width → Nat → Option Nat → Nat → Nat → Nat → Window
+  | [], _, first, last, rawStart, rawStop => ⟨first, last, rawStart, rawStop⟩
+  | (index, width) :: rest, pos, first, last, rawStart, rawStop =>
+      if upper ≤ pos then ⟨first, last, rawStart, rawStop⟩ else
+        let next := pos + width
+        if lower ≤ pos && next ≤ upper then
+          if first.isNone then
+            windowEndpoints lower upper rest next (some index) (index + 1) pos next
+          else windowEndpoints lower upper rest next first (index + 1) rawStart next
+        else windowEndpoints lower upper rest next first last rawStart rawStop
+
+theorem window_endpoints_exact (lower upper : Nat) (widths : List Width) (pos : Nat)
+    (initial : Window) :
+    windowEndpoints lower upper widths pos initial.first initial.last initial.rawStart initial.rawStop =
+      scanWindowFrom lower upper widths pos initial := by
+  induction widths generalizing pos initial with
+  | nil => cases initial <;> rfl
+  | cons entry rest ih =>
+      obtain ⟨index, width⟩ := entry
+      by_cases finished : upper ≤ pos
+      · cases initial
+        simp [windowEndpoints, scanWindowFrom, List.forIn_cons, finished]
+      · simp only [windowEndpoints, scanWindowFrom, List.forIn_cons, if_neg finished,
+          Id.run_bind, bind_pure_comp, Id.run_map] at *
+        split <;> rename_i contained
+        · split <;> rename_i first
+          · exact ih (pos + width) ⟨some index, index + 1, pos, pos + width⟩
+          · exact ih (pos + width) ⟨initial.first, index + 1, initial.rawStart, pos + width⟩
+        · exact ih (pos + width) initial
+
+def scanWindow (lower upper : Nat) (widths : List Width) (pos : Nat) : Window :=
+  scanWindowFrom lower upper widths pos ⟨none, 0, 0, 0⟩
+
+theorem scanWindow_skip (lower upper pos index width : Nat) (rest : List Width)
+    (before : pos < lower) (ordered : lower < upper) :
+    scanWindow lower upper ((index, width) :: rest) pos =
+      scanWindow lower upper rest (pos + width) := by
+  simp only [scanWindow, ← window_endpoints_exact]
+  simp [windowEndpoints, Nat.not_le_of_lt before, Nat.not_le_of_lt (Nat.lt_trans before ordered)]
+
+def scanWindowTail (lower upper : Nat) (widths : List Width) (pos : Nat) : Window :=
+  windowEndpoints lower upper widths pos none 0 0 0
+
+@[csimp] theorem scan_window_compiled : @scanWindow = @scanWindowTail := by
+  funext lower upper widths pos
+  exact (window_endpoints_exact lower upper widths pos ⟨none, 0, 0, 0⟩).symm
+
 end Eggshell.ScalarWidthIndex

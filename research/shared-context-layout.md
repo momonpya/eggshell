@@ -38,3 +38,57 @@ token-savings adoption gate, retained-memory rounds and 80-user
 sustained workloads remain open.
 
 See the [paired and load records](shared-context-layout-result.json).
+
+## Reusing checked positions through packet assembly
+
+The next isolated candidate uses the UTF-8 position table to copy original
+fragments at their final coordinates. Its scalar-window scan carries the
+same endpoints in tail-call arguments. The fitter adds exact character and
+byte counts including separators instead of allocating a packet for each
+proposal. An empty receipt list also bypasses original-range key creation.
+Lean proves these transformations for arbitrary input lengths, scalar widths,
+Unicode content and receipt lists. ContractAudit checks the four equalities.
+
+The same read-only LLVM head
+`d6e48543272c289b889630b10c560ee48a87d0f0d342a35489d2a40525bf0c16`
+served both arms. Each wave started three new chats. The second repetition
+reversed the arm order. Both provider ranking passes and the final body
+matched in all six pairs. Times below measure UserPromptSubmit in seconds.
+
+| Repetition | Topic | Shared layout | Exact rendering |
+| --- | --- | ---: | ---: |
+| 1 | 1 | 9.898 | 9.294 |
+| 1 | 2 | 9.901 | 9.149 |
+| 1 | 3 | 9.791 | 9.263 |
+| 2 | 1 | 9.715 | 9.403 |
+| 2 | 2 | 9.728 | 9.362 |
+| 2 | 3 | 9.676 | 9.271 |
+
+The same trace interval, from `source focus` to `render complete`, fell
+from 3.813–4.167 s to 3.347–3.609 s. Arithmetic-only fitting did not
+show an end-to-end improvement in its standalone trial.
+
+Four further waves opened ten new chats each. All 40 hooks returned a body,
+and both traces and body bytes matched in all 20 pairs. This run sampled
+a peak of 2,721,376 KiB of RSS with normal memory pressure.
+
+| Repetition | Shared layout hook range | Exact rendering hook range |
+| --- | ---: | ---: |
+| 1 | 18.089–18.678 s | 17.284–17.645 s |
+| 2 | 9.200–16.877 s | 17.017–17.533 s |
+
+Each chat starts its prompt hook after its own SessionStart returns.
+The ten-chat waves show mixed latency under concurrent startup. The
+three-chat comparison observed a speedup in all six pairs.
+
+Delivery stayed at 1/2, 3/5 and 0/4 frozen items. The probe now compares
+each missing item against the actual ranked windows and the delivered
+original. For four of the seven missing items, at least one verified
+original occurrence was fully inside the renderer's ranked windows. The
+other three already lacked part of the necessary interval in those windows.
+The probe computes both counts on original coordinates and records the
+uncovered character counts per occurrence. Experiments used the same local
+encoder and made no answering-model calls. Whole-turn token savings and
+answer quality are still required to adopt the candidate.
+
+The flexible context, handoff delivery and source parts suites passed.

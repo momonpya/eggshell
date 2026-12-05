@@ -598,6 +598,50 @@ theorem identical_alternatives_preserve_whole_fitting (allowance : Nat) (render 
 def assemble (header footer : String) (slices : List String) : String :=
   header ++ "\n" ++ "\n".intercalate slices ++ footer
 
+private theorem intercalated_size (separator : String) (pieces : List String) :
+    (separator.intercalate pieces).length =
+      (pieces.map String.length).sum + separator.length * (pieces.length - 1) ∧
+    (separator.intercalate pieces).utf8ByteSize =
+      (pieces.map String.utf8ByteSize).sum + separator.utf8ByteSize * (pieces.length - 1) := by
+  induction pieces with
+  | nil => simp [String.intercalate_nil]
+  | cons first rest ih =>
+      cases rest with
+      | nil => simp [String.intercalate_singleton]
+      | cons next tail =>
+          rw [String.intercalate_cons_cons]
+          simp only [String.length_append, String.utf8ByteSize_append, List.map_cons,
+            List.sum_cons, ih.1, ih.2, List.length_cons, Nat.add_sub_cancel,
+            Nat.mul_succ]
+          constructor <;> omega
+
+/-- Fitting measures the exact serialized packet without allocating it. -/
+def assembledPacketSize (frames : List String) (footer : String) (slices : List String) :
+    Nat × Nat :=
+  let separators := max 1 slices.length
+  ((frames.map String.length).sum + footer.length + (slices.map String.length).sum + separators,
+   (frames.map String.utf8ByteSize).sum + footer.utf8ByteSize +
+     (slices.map String.utf8ByteSize).sum + separators)
+
+theorem assembled_packet_size_exact (frames : List String) (footer : String) (slices : List String) :
+    assembledPacketSize frames footer slices =
+      ((assemble ("".intercalate frames) footer slices).length,
+       (assemble ("".intercalate frames) footer slices).utf8ByteSize) := by
+  have framesSize := intercalated_size "" frames
+  have slicesSize := intercalated_size "\n" slices
+  have emptyChars : "".length = 0 := by decide
+  have newlineChars : "\n".length = 1 := by decide
+  have emptyBytes : "".utf8ByteSize = 0 := by decide
+  have newlineBytes : "\n".utf8ByteSize = 1 := by decide
+  have separators : max 1 slices.length = 1 + (slices.length - 1) := by omega
+  apply Prod.ext
+  · simp only [assembledPacketSize, assemble, String.length_append, framesSize.1, slicesSize.1,
+      separators, emptyChars, newlineChars, Nat.zero_mul, Nat.one_mul, Nat.add_zero]
+    omega
+  · simp only [assembledPacketSize, assemble, String.utf8ByteSize_append, framesSize.2, slicesSize.2,
+      separators, emptyBytes, newlineBytes, Nat.zero_mul, Nat.one_mul, Nat.add_zero]
+    omega
+
 structure Selected where
   applicability : Applicability
   matched : Matcher.Match
@@ -2287,6 +2331,14 @@ structure EvidenceRange (source : String) where
 def EvidenceRange.text (range : EvidenceRange source) : String :=
   ((source.drop range.start).take (range.stop - range.start)).copy
 
+def EvidenceRange.indexedText (range : EvidenceRange source)
+    (positions : IndexedCharacters source) : String :=
+  positions.slice range.start (range.stop - range.start)
+
+theorem EvidenceRange.indexedText_exact (range : EvidenceRange source)
+    (positions : IndexedCharacters source) : range.indexedText positions = range.text :=
+  positions.slice_exact _ _
+
 theorem EvidenceRange.source_exact (range : EvidenceRange source) :
     range.text.toList = (source.toList.drop range.start).take (range.stop - range.start) := by
   simp [text]
@@ -2870,21 +2922,8 @@ theorem record_context_retains_original (records : List (ContextSpan source))
 def decodedEvidenceUsing? (layout : DecodedLayout source) (requested : EvidenceRange source) :
     Option (DecodedEvidence source) := do
   let decoded := layout.decoded
-  let mut position := 1
-  let mut first := none
-  let mut last := 0
-  let mut rawStart := 0
-  let mut rawStop := 0
-  for (index, width) in layout.widths do
-    if position ≥ requested.stop then break
-    let next := position + width
-    if requested.start ≤ position && next ≤ requested.stop then
-      if first.isNone then
-        first := some index
-        rawStart := position
-      last := index + 1
-      rawStop := next
-    position := next
+  let ⟨first, last, rawStart, rawStop⟩ :=
+    ScalarWidthIndex.scanWindow requested.start requested.stop layout.widths 1
   let start ← first
   if bounds : start < last ∧ last ≤ decoded.text.length ∧ last - start ≤ 2048 then
     let content : EvidenceRange decoded.text := ⟨start, last, bounds.1, bounds.2.1, bounds.2.2⟩
@@ -2901,25 +2940,11 @@ def decodedEvidenceUsing? (layout : DecodedLayout source) (requested : EvidenceR
     else none
   else none
 
-def decodedEvidenceFrom? (layout : DecodedLayout source) (requested : EvidenceRange source)
-    (pos : Nat) (widths : List ScalarWidthIndex.Width) :
+def decodedEvidenceFromWindow? (layout : DecodedLayout source) (requested : EvidenceRange source)
+    (window : ScalarWidthIndex.Window) :
     Option (DecodedEvidence source) := do
   let decoded := layout.decoded
-  let mut position := pos
-  let mut first := none
-  let mut last := 0
-  let mut rawStart := 0
-  let mut rawStop := 0
-  for (index, width) in widths do
-    if position ≥ requested.stop then break
-    let next := position + width
-    if requested.start ≤ position && next ≤ requested.stop then
-      if first.isNone then
-        first := some index
-        rawStart := position
-      last := index + 1
-      rawStop := next
-    position := next
+  let ⟨first, last, rawStart, rawStop⟩ := window
   let start ← first
   if bounds : start < last ∧ last ≤ decoded.text.length ∧ last - start ≤ 2048 then
     let content : EvidenceRange decoded.text := ⟨start, last, bounds.1, bounds.2.1, bounds.2.2⟩
@@ -2939,13 +2964,17 @@ def decodedEvidenceFrom? (layout : DecodedLayout source) (requested : EvidenceRa
     else none
   else none
 
+def decodedEvidenceFrom? (layout : DecodedLayout source) (requested : EvidenceRange source)
+    (pos : Nat) (widths : List ScalarWidthIndex.Width) : Option (DecodedEvidence source) :=
+  decodedEvidenceFromWindow? layout requested
+    (ScalarWidthIndex.scanWindow requested.start requested.stop widths pos)
+
 theorem decodedEvidenceFrom_skip (layout : DecodedLayout source) (requested : EvidenceRange source)
     (pos i w : Nat) (rest : List ScalarWidthIndex.Width) (before : pos < requested.start) :
     decodedEvidenceFrom? layout requested pos ((i,w)::rest) =
       decodedEvidenceFrom? layout requested (pos+w) rest := by
-  have inside := Nat.lt_trans before requested.ordered
-  simp [decodedEvidenceFrom?, List.forIn_cons, Nat.not_le_of_lt inside,
-    Nat.not_le_of_lt before]
+  simp only [decodedEvidenceFrom?,
+    ScalarWidthIndex.scanWindow_skip _ _ _ _ _ _ before requested.ordered]
 
 def decodedEvidenceUsingIndexed? (layout : DecodedLayout source) (requested : EvidenceRange source) :
     Option (DecodedEvidence source) :=
@@ -2956,7 +2985,7 @@ def decodedEvidenceUsingIndexed? (layout : DecodedLayout source) (requested : Ev
   funext source layout requested
   unfold decodedEvidenceUsingIndexed?
   rw [ScalarWidthIndex.lookup_exact _ _ _ (decodedEvidenceFrom_skip layout requested)]
-  simp only [decodedEvidenceUsing?, decodedEvidenceFrom?,
+  simp only [decodedEvidenceUsing?, decodedEvidenceFrom?, decodedEvidenceFromWindow?,
     IndexedCharacters.branch₂_exact, EvidenceRange.text]
   rfl
 
@@ -3249,6 +3278,17 @@ def evidenceRangeKey (owner : OutcomeEdge) (range : EvidenceRange source) : Stri
   "e:" ++ relationKey owner.relation ++ ":" ++ relationKey owner.outcome ++
     s!":{range.start}:{range.stop}"
 
+def deliveredRange (delivered : List String) (owner : OutcomeEdge)
+    (range : EvidenceRange source) : Bool :=
+  match delivered with
+  | [] => false
+  | _ :: _ => delivered.contains (evidenceRangeKey owner range)
+
+theorem delivered_range_exact (delivered : List String) (owner : OutcomeEdge)
+    (range : EvidenceRange source) :
+    deliveredRange delivered owner range = delivered.contains (evidenceRangeKey owner range) := by
+  cases delivered <;> rfl
+
 /-- Only acknowledged intervals for this exact original owner/result can
 remove data. Invalid, foreign and out-of-source receipts have no effect. -/
 def deliveredEvidenceRanges (owner : OutcomeEdge) (source : String)
@@ -3279,7 +3319,7 @@ def ContextSelection.offer (selected : ContextSelection source budget)
     ContextSelection source budget :=
   let size := view.range.stop - view.range.start
   if room : selected.used + size ≤ budget then
-    if delivered.contains (evidenceRangeKey owner view.range) || selected.views.any (fun prior =>
+    if deliveredRange delivered owner view.range || selected.views.any (fun prior =>
         decide (view.range.start < prior.range.stop ∧ prior.range.start < view.range.stop)) then
       selected
     else
@@ -4046,6 +4086,9 @@ def prepareContextualOwnerPart (delivered : List String) (windows : List Nat)
         | some work =>
           let layout := (cache.lookup source).val
           let decoded := layout.decoded
+          let positions := match decoded with
+            | none => IndexedCharacters.make source
+            | some value => value.original
           let records := layout.records
           let heads := layout.heads
           let structural := completeStructureContexts records
@@ -4112,7 +4155,8 @@ def prepareContextualOwnerPart (delivered : List String) (windows : List Nat)
                       trailing := "\n  TRACE\n" ++ "\n".intercalate (owner.observations.map renderObservation) ++
                       provenance ++ "\nEND WORK GRAPH\n"
                       fragments := ranges.map (fun view => {
-                        first := view.range.start, original := view.range.text
+                        first := view.range.start
+                        original := view.range.indexedText positions
                         decoded := match view with | .decoded _ => true | .original _ => false})}
                     some {keys, text := context.render, context := some context}
 
@@ -4638,11 +4682,11 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
       let visible := visibleFor fitted
       let support := supportFor fitted
       let frames := framesFor fitted
-      let text := assemble ("".intercalate (frames.map (·.text))) footer (fitted.map (·.text))
+      let size := assembledPacketSize (frames.map (·.text)) footer (fitted.map (·.text))
       let status := if refreshSources then ownerStatusReserve
         ((visible.map ownerKey ++ support.map (fun item => relationKey item.owner.relation)).eraseDups)
         else (0, 0)
-      policyPacketCost policy (text.length + status.1, text.utf8ByteSize + status.2)
+      policyPacketCost policy (size.1 + status.1, size.2 + status.2)
     /-
     Reserve the structural shell before evidence. Only whole projections may
     control native Work; contextual tool ranges remain advisory and retain
@@ -5770,10 +5814,14 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
         support.map (·.owner.relation)).eraseDups.filterM fun owner => do
         pure (!advisoryOwnerAllowed referenceQuery delivered (← source.advisoryPositions owner))
     else pure []
+  let rankedEvidence := prioritizedEvidence originalEvidence focusedWindows
+  if tracePath.isSome then
+    trace ("evidence positions " ++ (toJson (rankedEvidence.map fun (relation, windows) =>
+      (relationKey relation, windows))).compress)
   let rendered := renderAutomatic staged selection.handoffChars current delivered enforce stagedVisible discovery
     (provenance := provenance) (refreshSources := refreshSources)
     (nominated := nominated.map (·.relation) ++ semanticOwners.staged)
-    (semanticEvidence := prioritizedEvidence originalEvidence focusedWindows)
+    (semanticEvidence := rankedEvidence)
     (meaningSelected := evidence.isNone && selection.semanticMatcher.isSome)
     (sourceAll := sourceAll) (sourceUnions := persistent) (entryWorks := entryWorks) (support := support)
     (byteBudget := selection.handoffBytes)

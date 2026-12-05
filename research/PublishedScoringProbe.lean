@@ -16,6 +16,7 @@ def require (condition : Bool) (message : String) : IO Unit :=
 structure Original where
   owner : String
   raw : String
+  workChars : Nat
   presented : String
   interval : DeliveryInterval
 
@@ -77,6 +78,31 @@ def delivers (body : String) (unit : EvidenceUnit) : Bool :=
   unit.originals.any fun original =>
     (original.interval.subtractAll (deliveredIntervals original body)).isEmpty
 
+def missingChars (original : Original) (covered : List DeliveryInterval) : Nat :=
+  ((original.interval.subtractAll covered).map (fun interval => interval.stop - interval.start)).sum
+
+def explainMissing (positions : List (String × List Nat)) (body : String)
+    (unit : EvidenceUnit) : Json :=
+  Json.mkObj [("names", toJson unit.names), ("originals", toJson (unit.originals.map fun original =>
+    let windows := (positions.find? (·.1 == original.owner)).map Prod.snd
+    let cues := (rankedContextRanges original.raw original.workChars (windows.getD [])).map
+      (fun (range : EvidenceRange original.raw) =>
+        (⟨range.start, range.stop, range.ordered⟩ : DeliveryInterval))
+    let shipped := deliveredIntervals original body
+    Json.mkObj [("owner", toJson original.owner),
+      ("required_chars", toJson (original.interval.stop - original.interval.start)),
+      ("owner_had_cues", toJson windows.isSome),
+      ("chars_outside_ranked_cues", toJson (missingChars original cues)),
+      ("chars_outside_delivery", toJson (missingChars original shipped))]))]
+
+def readEvidencePositions (trace : System.FilePath) : IO (Option (List (String × List Nat))) := do
+  if !(← trace.pathExists) then return none
+  let lines := (← IO.FS.readFile trace).splitOn "\n"
+  for line in lines do
+    if let [_, payload] := line.splitOn " evidence positions " then
+      return some (← IO.ofExcept ((Json.parse payload).bind fromJson?))
+  pure none
+
 def proofOwner (snapshot : Persistence.Store.Snapshot)
     (owners : List OutcomeEdge) (unit binding : Json) : IO (Option Original) := do
   let read := binding.getObjValD "read"
@@ -99,7 +125,8 @@ def proofOwner (snapshot : Persistence.Store.Snapshot)
     source.getObjValD "first" == toJson (first + 1) && source.getObjValD "last" == toJson last &&
     last ≤ raw.length) "frozen original differs from the pinned owner or recorded range"
   if ordered : first < last then
-    return some ⟨spelling, raw, readableEvidence owner owner.outcome, ⟨first, last, ordered⟩⟩
+    let workChars := ((Persistence.Store.text? owner.work).getD "").length + 1
+    return some ⟨spelling, raw, workChars, readableEvidence owner owner.outcome, ⟨first, last, ordered⟩⟩
   else throw (IO.userError "invalid original interval")
 
 def prepareTopics (snapshot : Persistence.Store.Snapshot) (seed : System.FilePath)
@@ -164,6 +191,7 @@ def probe (f : Fixture) (workspace db : System.FilePath) (topic : Topic)
       (row.getObjVal? "selected").isOk || (row.getObjVal? "evidence_windows").isOk
     let complete := !body.isEmpty && body != pendingSearch.text && !rankings.isEmpty && elapsed < 30000
     let missing := topic.units.filter fun unit => !delivers body unit
+    let positions ← readEvidencePositions (f.root / s!"{session}.trace")
     return Json.mkObj [("topic", toJson topic.number), ("arm", toJson arm),
       ("repetition", toJson repetition), ("client", toJson client),
       ("scope", toJson (if repetition == 0 then "prepare" else
@@ -171,6 +199,8 @@ def probe (f : Fixture) (workspace db : System.FilePath) (topic : Topic)
       ("elapsed_ms", toJson elapsed), ("complete", toJson complete),
       ("eligible", toJson topic.units.length), ("delivered", toJson (topic.units.length - missing.length)),
       ("missing", toJson (missing.flatMap (·.names))), ("unavailable", toJson topic.unavailable),
+      ("missing_range_diagnostics", toJson (positions.map fun ranked =>
+        missing.map (explainMissing ranked body))),
       ("body_sha256", toJson (Sha256.hex body.toUTF8)),
       ("ranking_sha256", toJson (Sha256.hex (toJson rankings).compress.toUTF8)),
       ("malformed_trace_rows", toJson malformed),
