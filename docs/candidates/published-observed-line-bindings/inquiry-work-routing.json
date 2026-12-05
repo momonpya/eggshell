@@ -1366,5 +1366,949 @@
   "advisoryOnly": true,
   "nativeHooksWithRouting": 0,
   "answerModelCalls": 0,
-  "adopted": false
+  "adopted": false,
+  "nativeTrial": {
+    "baseCommit": "b6bcb7f6044757a1e40dcc26f240c39fd6550768",
+    "candidateRuntimeSha256": "e1273f5533a0f9000c217b252a991bc4b024540f471a7246ab7db5870a83a6a4",
+    "proposalSha256": "8031af13ecdcdb04a4326391b307e0f284e1f5f5629df823a8c704aa39177ca5",
+    "proposalSource": "retained top-ranked prior inquiry, exact source head and live owner ids",
+    "packetAdmission": {
+      "maximumOwners": 8,
+      "reservedFraction": 0.05,
+      "minimumRemainingDeadlineMs": 2000
+    },
+    "pairCount": 12,
+    "firstHooks": 25,
+    "compactionRestarts": 25,
+    "answerModelCalls": 0,
+    "adopted": false,
+    "rejectedPublication": {
+      "bodySha256": "b54b0c9664e49ccf93129ff52520f6a4d4100559c730a72ff99691e68606f853",
+      "sameFirst": true,
+      "sameAfterCompaction": true
+    },
+    "resources": {
+      "firstExitReason": "disk-space",
+      "completedBeforeRestart": 4,
+      "firstPeakRssKiB": 1472672,
+      "resumePeakRssKiB": 1470880,
+      "remainingProcesses": 0
+    },
+    "cases": [
+      {
+        "family": "compression",
+        "topic": 1,
+        "wording": "original",
+        "promptSha256": "c71f9dba26cb1a13c1b608722aee808a079f7a191eef5c2d461206bdc9e86288",
+        "control": {
+          "elapsedMs": 3297,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 119679,
+          "bodySha256": "b54b0c9664e49ccf93129ff52520f6a4d4100559c730a72ff99691e68606f853",
+          "coverage": {
+            "delivered": 0,
+            "eligible": 2,
+            "missing": [
+              [
+                "output end initialization"
+              ],
+              [
+                "final capacity check and failure"
+              ]
+            ],
+            "targetMet": false
+          },
+          "afterCompaction": {
+            "elapsedMs": 1657,
+            "bodySha256": "b54b0c9664e49ccf93129ff52520f6a4d4100559c730a72ff99691e68606f853",
+            "coverage": {
+              "delivered": 0,
+              "eligible": 2,
+              "missing": [
+                [
+                  "output end initialization"
+                ],
+                [
+                  "final capacity check and failure"
+                ]
+              ],
+              "targetMet": false
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "routed": {
+          "elapsedMs": 3182,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 119069,
+          "bodySha256": "e4b2cd1a87a784c176ebe374a3e393a347670416eaff232d7a1e9cd0f0a41b0d",
+          "coverage": {
+            "delivered": 2,
+            "eligible": 2,
+            "missing": [],
+            "targetMet": true
+          },
+          "afterCompaction": {
+            "elapsedMs": 2029,
+            "bodySha256": "e4b2cd1a87a784c176ebe374a3e393a347670416eaff232d7a1e9cd0f0a41b0d",
+            "coverage": {
+              "delivered": 2,
+              "eligible": 2,
+              "missing": [],
+              "targetMet": true
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "sameBody": false,
+        "newlyMissing": []
+      },
+      {
+        "family": "compression",
+        "topic": 1,
+        "wording": "paraphrase",
+        "promptSha256": "6a3a0a6905bd7bdbdb0e9f94780c51a43502248f28e0b2dcc7fe226fecf1a7b1",
+        "control": {
+          "elapsedMs": 2792,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 119904,
+          "bodySha256": "92b22987d4573a4f15ba5149791ab351aea50ac5013ab29ca9a32e94dbec3bca",
+          "coverage": {
+            "delivered": 0,
+            "eligible": 2,
+            "missing": [
+              [
+                "output end initialization"
+              ],
+              [
+                "final capacity check and failure"
+              ]
+            ],
+            "targetMet": false
+          },
+          "afterCompaction": {
+            "elapsedMs": 1645,
+            "bodySha256": "92b22987d4573a4f15ba5149791ab351aea50ac5013ab29ca9a32e94dbec3bca",
+            "coverage": {
+              "delivered": 0,
+              "eligible": 2,
+              "missing": [
+                [
+                  "output end initialization"
+                ],
+                [
+                  "final capacity check and failure"
+                ]
+              ],
+              "targetMet": false
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "routed": {
+          "elapsedMs": 3203,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 119895,
+          "bodySha256": "3c9a8a0f215e88beac8e64578ed0cde5268278dfadad655acff6a9c1c38edfc5",
+          "coverage": {
+            "delivered": 2,
+            "eligible": 2,
+            "missing": [],
+            "targetMet": true
+          },
+          "afterCompaction": {
+            "elapsedMs": 2060,
+            "bodySha256": "3c9a8a0f215e88beac8e64578ed0cde5268278dfadad655acff6a9c1c38edfc5",
+            "coverage": {
+              "delivered": 2,
+              "eligible": 2,
+              "missing": [],
+              "targetMet": true
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "sameBody": false,
+        "newlyMissing": []
+      },
+      {
+        "family": "compression",
+        "topic": 2,
+        "wording": "original",
+        "promptSha256": "8af9c08d3c65b0189e87fd5666c532c3ad3a369aafeb4f3e388102aca644746c",
+        "control": {
+          "elapsedMs": 2803,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 119909,
+          "bodySha256": "9e47340f328a45d4a942417f6a41b14b22d2bf4d7fffab395898d7e21c8faabc",
+          "coverage": {
+            "delivered": 0,
+            "eligible": 2,
+            "missing": [
+              [
+                "match length bound and cap"
+              ],
+              [
+                "entry to the unrolled comparisons"
+              ]
+            ],
+            "targetMet": false
+          },
+          "afterCompaction": {
+            "elapsedMs": 1662,
+            "bodySha256": "9e47340f328a45d4a942417f6a41b14b22d2bf4d7fffab395898d7e21c8faabc",
+            "coverage": {
+              "delivered": 0,
+              "eligible": 2,
+              "missing": [
+                [
+                  "match length bound and cap"
+                ],
+                [
+                  "entry to the unrolled comparisons"
+                ]
+              ],
+              "targetMet": false
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "routed": {
+          "elapsedMs": 2841,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 119910,
+          "bodySha256": "c322b5e35b05484a2993fcfd269852625732757222b38e91eff1de6eaa27ca73",
+          "coverage": {
+            "delivered": 2,
+            "eligible": 2,
+            "missing": [],
+            "targetMet": true
+          },
+          "afterCompaction": {
+            "elapsedMs": 1691,
+            "bodySha256": "c322b5e35b05484a2993fcfd269852625732757222b38e91eff1de6eaa27ca73",
+            "coverage": {
+              "delivered": 2,
+              "eligible": 2,
+              "missing": [],
+              "targetMet": true
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "sameBody": false,
+        "newlyMissing": []
+      },
+      {
+        "family": "compression",
+        "topic": 2,
+        "wording": "paraphrase",
+        "promptSha256": "46082b13c2120bad580f144385f360cb3a9c66fbc5e4fa25a4c2180169e4bcca",
+        "control": {
+          "elapsedMs": 2586,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 119044,
+          "bodySha256": "21fd1c4dc50772ee82dff8661ad5cafbe7f84d531a42d194d5a4e0fff54b63ed",
+          "coverage": {
+            "delivered": 0,
+            "eligible": 2,
+            "missing": [
+              [
+                "match length bound and cap"
+              ],
+              [
+                "entry to the unrolled comparisons"
+              ]
+            ],
+            "targetMet": false
+          },
+          "afterCompaction": {
+            "elapsedMs": 1445,
+            "bodySha256": "21fd1c4dc50772ee82dff8661ad5cafbe7f84d531a42d194d5a4e0fff54b63ed",
+            "coverage": {
+              "delivered": 0,
+              "eligible": 2,
+              "missing": [
+                [
+                  "match length bound and cap"
+                ],
+                [
+                  "entry to the unrolled comparisons"
+                ]
+              ],
+              "targetMet": false
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "routed": {
+          "elapsedMs": 2957,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 119929,
+          "bodySha256": "1da1c9c5ace11b26cb980347bef77b79789d6efad624b95939828f0ab75d82d2",
+          "coverage": {
+            "delivered": 2,
+            "eligible": 2,
+            "missing": [],
+            "targetMet": true
+          },
+          "afterCompaction": {
+            "elapsedMs": 1816,
+            "bodySha256": "1da1c9c5ace11b26cb980347bef77b79789d6efad624b95939828f0ab75d82d2",
+            "coverage": {
+              "delivered": 2,
+              "eligible": 2,
+              "missing": [],
+              "targetMet": true
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "sameBody": false,
+        "newlyMissing": []
+      },
+      {
+        "family": "compression",
+        "topic": 3,
+        "wording": "original",
+        "promptSha256": "0aab5f607955f96dda41722aa53e508fea7281be654403a0bf2ae373f31133f0",
+        "control": {
+          "elapsedMs": 2804,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 119959,
+          "bodySha256": "3a18d63d9175d6bbefdda79b11db2714b347be3c7488887531f7efa7c4e7d32a",
+          "coverage": {
+            "delivered": 0,
+            "eligible": 2,
+            "missing": [
+              [
+                "match output end pointer"
+              ],
+              [
+                "conservative and exact match checks"
+              ]
+            ],
+            "targetMet": false
+          },
+          "afterCompaction": {
+            "elapsedMs": 1663,
+            "bodySha256": "3a18d63d9175d6bbefdda79b11db2714b347be3c7488887531f7efa7c4e7d32a",
+            "coverage": {
+              "delivered": 0,
+              "eligible": 2,
+              "missing": [
+                [
+                  "match output end pointer"
+                ],
+                [
+                  "conservative and exact match checks"
+                ]
+              ],
+              "targetMet": false
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "routed": {
+          "elapsedMs": 3221,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 119019,
+          "bodySha256": "3064260b4844fd182d5135cc5534be1c2239ff25fb97dcec9bbb63fe1610df7d",
+          "coverage": {
+            "delivered": 2,
+            "eligible": 2,
+            "missing": [],
+            "targetMet": true
+          },
+          "afterCompaction": {
+            "elapsedMs": 2065,
+            "bodySha256": "3064260b4844fd182d5135cc5534be1c2239ff25fb97dcec9bbb63fe1610df7d",
+            "coverage": {
+              "delivered": 2,
+              "eligible": 2,
+              "missing": [],
+              "targetMet": true
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "sameBody": false,
+        "newlyMissing": []
+      },
+      {
+        "family": "compression",
+        "topic": 3,
+        "wording": "paraphrase",
+        "promptSha256": "e113683ae5d053ae772aa2834d898c525891a5e22591dfc1c51677277e290e66",
+        "control": {
+          "elapsedMs": 2675,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 119921,
+          "bodySha256": "dfb520a459a612313576f19796bdd9655d1fcc687ef93fd383dfdf62d2d8197b",
+          "coverage": {
+            "delivered": 1,
+            "eligible": 2,
+            "missing": [
+              [
+                "match output end pointer"
+              ]
+            ],
+            "targetMet": false
+          },
+          "afterCompaction": {
+            "elapsedMs": 1509,
+            "bodySha256": "dfb520a459a612313576f19796bdd9655d1fcc687ef93fd383dfdf62d2d8197b",
+            "coverage": {
+              "delivered": 1,
+              "eligible": 2,
+              "missing": [
+                [
+                  "match output end pointer"
+                ]
+              ],
+              "targetMet": false
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "routed": {
+          "elapsedMs": 2696,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 119851,
+          "bodySha256": "e6befd3243a1941e3e389f3abbdd93a82d5f574be260fa4eace1ca663122990f",
+          "coverage": {
+            "delivered": 2,
+            "eligible": 2,
+            "missing": [],
+            "targetMet": true
+          },
+          "afterCompaction": {
+            "elapsedMs": 1505,
+            "bodySha256": "e6befd3243a1941e3e389f3abbdd93a82d5f574be260fa4eace1ca663122990f",
+            "coverage": {
+              "delivered": 2,
+              "eligible": 2,
+              "missing": [],
+              "targetMet": true
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "sameBody": false,
+        "newlyMissing": []
+      },
+      {
+        "family": "persistence",
+        "topic": 1,
+        "wording": "original",
+        "promptSha256": "408a9f81a8059d46d1b6a141937dd4b1e9b879cb0e6558a3874a41db5596e860",
+        "control": {
+          "elapsedMs": 2976,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 119923,
+          "bodySha256": "76e589094ca70903d8361d112b5c2f0a8317d3b7e3b051feadc227d7dd9c1b49",
+          "coverage": {
+            "delivered": 2,
+            "eligible": 4,
+            "missing": [
+              [
+                "remove the new files and keep the old manifest on failure"
+              ],
+              [
+                "update the live manifest and only then remove history"
+              ]
+            ],
+            "targetMet": false
+          },
+          "afterCompaction": {
+            "elapsedMs": 1662,
+            "bodySha256": "76e589094ca70903d8361d112b5c2f0a8317d3b7e3b051feadc227d7dd9c1b49",
+            "coverage": {
+              "delivered": 2,
+              "eligible": 4,
+              "missing": [
+                [
+                  "remove the new files and keep the old manifest on failure"
+                ],
+                [
+                  "update the live manifest and only then remove history"
+                ]
+              ],
+              "targetMet": false
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "routed": {
+          "elapsedMs": 2800,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 119923,
+          "bodySha256": "76e589094ca70903d8361d112b5c2f0a8317d3b7e3b051feadc227d7dd9c1b49",
+          "coverage": {
+            "delivered": 2,
+            "eligible": 4,
+            "missing": [
+              [
+                "remove the new files and keep the old manifest on failure"
+              ],
+              [
+                "update the live manifest and only then remove history"
+              ]
+            ],
+            "targetMet": false
+          },
+          "afterCompaction": {
+            "elapsedMs": 1656,
+            "bodySha256": "76e589094ca70903d8361d112b5c2f0a8317d3b7e3b051feadc227d7dd9c1b49",
+            "coverage": {
+              "delivered": 2,
+              "eligible": 4,
+              "missing": [
+                [
+                  "remove the new files and keep the old manifest on failure"
+                ],
+                [
+                  "update the live manifest and only then remove history"
+                ]
+              ],
+              "targetMet": false
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "sameBody": true,
+        "newlyMissing": []
+      },
+      {
+        "family": "persistence",
+        "topic": 1,
+        "wording": "paraphrase",
+        "promptSha256": "aa725c3a42dec7f7e6ec4f2f9c1bcff48127255829df00b18feb3aa8d4e85261",
+        "control": {
+          "elapsedMs": 2772,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 119932,
+          "bodySha256": "1edcfe49696fdaa2bfa85e453c36cf80f44d10374bcbd7639d9f2bd529346415",
+          "coverage": {
+            "delivered": 1,
+            "eligible": 4,
+            "missing": [
+              [
+                "rename the generated base and reject a failed rename"
+              ],
+              [
+                "remove the new files and keep the old manifest on failure"
+              ],
+              [
+                "update the live manifest and only then remove history"
+              ]
+            ],
+            "targetMet": false
+          },
+          "afterCompaction": {
+            "elapsedMs": 1659,
+            "bodySha256": "1edcfe49696fdaa2bfa85e453c36cf80f44d10374bcbd7639d9f2bd529346415",
+            "coverage": {
+              "delivered": 1,
+              "eligible": 4,
+              "missing": [
+                [
+                  "rename the generated base and reject a failed rename"
+                ],
+                [
+                  "remove the new files and keep the old manifest on failure"
+                ],
+                [
+                  "update the live manifest and only then remove history"
+                ]
+              ],
+              "targetMet": false
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "routed": {
+          "elapsedMs": 2776,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 119932,
+          "bodySha256": "1edcfe49696fdaa2bfa85e453c36cf80f44d10374bcbd7639d9f2bd529346415",
+          "coverage": {
+            "delivered": 1,
+            "eligible": 4,
+            "missing": [
+              [
+                "rename the generated base and reject a failed rename"
+              ],
+              [
+                "remove the new files and keep the old manifest on failure"
+              ],
+              [
+                "update the live manifest and only then remove history"
+              ]
+            ],
+            "targetMet": false
+          },
+          "afterCompaction": {
+            "elapsedMs": 1642,
+            "bodySha256": "1edcfe49696fdaa2bfa85e453c36cf80f44d10374bcbd7639d9f2bd529346415",
+            "coverage": {
+              "delivered": 1,
+              "eligible": 4,
+              "missing": [
+                [
+                  "rename the generated base and reject a failed rename"
+                ],
+                [
+                  "remove the new files and keep the old manifest on failure"
+                ],
+                [
+                  "update the live manifest and only then remove history"
+                ]
+              ],
+              "targetMet": false
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "sameBody": true,
+        "newlyMissing": []
+      },
+      {
+        "family": "persistence",
+        "topic": 2,
+        "wording": "original",
+        "promptSha256": "28ac2031037cc2e5fb5d6763a3d6c0af8d93ba00e47c442c5dd17690e2a72091",
+        "control": {
+          "elapsedMs": 2742,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 119987,
+          "bodySha256": "d4526706d8748ed07c96eca410f6436d3ea2a7f8981fcd4eaa60a55d5d81e8fb",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "missing": [],
+            "targetMet": true
+          },
+          "afterCompaction": {
+            "elapsedMs": 1566,
+            "bodySha256": "d4526706d8748ed07c96eca410f6436d3ea2a7f8981fcd4eaa60a55d5d81e8fb",
+            "coverage": {
+              "delivered": 4,
+              "eligible": 4,
+              "missing": [],
+              "targetMet": true
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "routed": {
+          "elapsedMs": 2799,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 119987,
+          "bodySha256": "d4526706d8748ed07c96eca410f6436d3ea2a7f8981fcd4eaa60a55d5d81e8fb",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "missing": [],
+            "targetMet": true
+          },
+          "afterCompaction": {
+            "elapsedMs": 1544,
+            "bodySha256": "d4526706d8748ed07c96eca410f6436d3ea2a7f8981fcd4eaa60a55d5d81e8fb",
+            "coverage": {
+              "delivered": 4,
+              "eligible": 4,
+              "missing": [],
+              "targetMet": true
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "sameBody": true,
+        "newlyMissing": []
+      },
+      {
+        "family": "persistence",
+        "topic": 2,
+        "wording": "paraphrase",
+        "promptSha256": "7ad6fb01e94d422a739767007f0682912d2ad79350fe14c28e88f7bb2136637e",
+        "control": {
+          "elapsedMs": 2917,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 119878,
+          "bodySha256": "a7a224a4aade16a13787fbb8a9abc035538bd028f9347c68feb1b2e77fe9bf57",
+          "coverage": {
+            "delivered": 1,
+            "eligible": 4,
+            "missing": [
+              [
+                "write a separate file and return if generation fails"
+              ],
+              [
+                "rename into place and unlink only the temporary file on failed rename"
+              ],
+              [
+                "require directory synchronization before reporting success"
+              ]
+            ],
+            "targetMet": false
+          },
+          "afterCompaction": {
+            "elapsedMs": 1653,
+            "bodySha256": "a7a224a4aade16a13787fbb8a9abc035538bd028f9347c68feb1b2e77fe9bf57",
+            "coverage": {
+              "delivered": 1,
+              "eligible": 4,
+              "missing": [
+                [
+                  "write a separate file and return if generation fails"
+                ],
+                [
+                  "rename into place and unlink only the temporary file on failed rename"
+                ],
+                [
+                  "require directory synchronization before reporting success"
+                ]
+              ],
+              "targetMet": false
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "routed": {
+          "elapsedMs": 2849,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 119878,
+          "bodySha256": "a7a224a4aade16a13787fbb8a9abc035538bd028f9347c68feb1b2e77fe9bf57",
+          "coverage": {
+            "delivered": 1,
+            "eligible": 4,
+            "missing": [
+              [
+                "write a separate file and return if generation fails"
+              ],
+              [
+                "rename into place and unlink only the temporary file on failed rename"
+              ],
+              [
+                "require directory synchronization before reporting success"
+              ]
+            ],
+            "targetMet": false
+          },
+          "afterCompaction": {
+            "elapsedMs": 1664,
+            "bodySha256": "a7a224a4aade16a13787fbb8a9abc035538bd028f9347c68feb1b2e77fe9bf57",
+            "coverage": {
+              "delivered": 1,
+              "eligible": 4,
+              "missing": [
+                [
+                  "write a separate file and return if generation fails"
+                ],
+                [
+                  "rename into place and unlink only the temporary file on failed rename"
+                ],
+                [
+                  "require directory synchronization before reporting success"
+                ]
+              ],
+              "targetMet": false
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "sameBody": true,
+        "newlyMissing": []
+      },
+      {
+        "family": "persistence",
+        "topic": 3,
+        "wording": "original",
+        "promptSha256": "8a3ebd7d8b5e0ed7fd153b306fe6c6c8b52bbbe1f7ed9c7daef257f69697ac2e",
+        "control": {
+          "elapsedMs": 2855,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 119928,
+          "bodySha256": "de4acb79e9e6681096a7f69c6a60e20d7b890685573e2069bb7b73402d225bf9",
+          "coverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "missing": [
+              [
+                "start the wait for an in-flight synchronization"
+              ]
+            ],
+            "targetMet": false
+          },
+          "afterCompaction": {
+            "elapsedMs": 1641,
+            "bodySha256": "de4acb79e9e6681096a7f69c6a60e20d7b890685573e2069bb7b73402d225bf9",
+            "coverage": {
+              "delivered": 3,
+              "eligible": 4,
+              "missing": [
+                [
+                  "start the wait for an in-flight synchronization"
+                ]
+              ],
+              "targetMet": false
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "routed": {
+          "elapsedMs": 2843,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 119928,
+          "bodySha256": "de4acb79e9e6681096a7f69c6a60e20d7b890685573e2069bb7b73402d225bf9",
+          "coverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "missing": [
+              [
+                "start the wait for an in-flight synchronization"
+              ]
+            ],
+            "targetMet": false
+          },
+          "afterCompaction": {
+            "elapsedMs": 1632,
+            "bodySha256": "de4acb79e9e6681096a7f69c6a60e20d7b890685573e2069bb7b73402d225bf9",
+            "coverage": {
+              "delivered": 3,
+              "eligible": 4,
+              "missing": [
+                [
+                  "start the wait for an in-flight synchronization"
+                ]
+              ],
+              "targetMet": false
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "sameBody": true,
+        "newlyMissing": []
+      },
+      {
+        "family": "persistence",
+        "topic": 3,
+        "wording": "paraphrase",
+        "promptSha256": "927a08c291367f38ee1109153c341cfc521a6805d35ae1dcede813def890b551",
+        "control": {
+          "elapsedMs": 2804,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 119929,
+          "bodySha256": "46cabd0e3af9df8b78c19ff2f3b810bf8f040deacc046cf1bc2da86d4c6d787f",
+          "coverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "missing": [
+              [
+                "start the wait for an in-flight synchronization"
+              ]
+            ],
+            "targetMet": false
+          },
+          "afterCompaction": {
+            "elapsedMs": 1649,
+            "bodySha256": "46cabd0e3af9df8b78c19ff2f3b810bf8f040deacc046cf1bc2da86d4c6d787f",
+            "coverage": {
+              "delivered": 3,
+              "eligible": 4,
+              "missing": [
+                [
+                  "start the wait for an in-flight synchronization"
+                ]
+              ],
+              "targetMet": false
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "routed": {
+          "elapsedMs": 2827,
+          "semantic": "completed",
+          "withinDeadline": true,
+          "bytes": 119929,
+          "bodySha256": "46cabd0e3af9df8b78c19ff2f3b810bf8f040deacc046cf1bc2da86d4c6d787f",
+          "coverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "missing": [
+              [
+                "start the wait for an in-flight synchronization"
+              ]
+            ],
+            "targetMet": false
+          },
+          "afterCompaction": {
+            "elapsedMs": 1649,
+            "bodySha256": "46cabd0e3af9df8b78c19ff2f3b810bf8f040deacc046cf1bc2da86d4c6d787f",
+            "coverage": {
+              "delivered": 3,
+              "eligible": 4,
+              "missing": [
+                [
+                  "start the wait for an in-flight synchronization"
+                ]
+              ],
+              "targetMet": false
+            },
+            "completed": 0,
+            "localUnions": 0
+          }
+        },
+        "sameBody": true,
+        "newlyMissing": []
+      }
+    ]
+  }
 }
