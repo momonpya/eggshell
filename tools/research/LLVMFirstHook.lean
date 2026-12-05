@@ -107,7 +107,8 @@ private def hookProcess (cell exe installation privateDir db : FilePath) (worksp
     cmd := exe.toString, cwd := some (.mk workspace),
     env := #[("EGGSHELL_PREFIX",some installation.toString),("EGGSHELL_CONFIG",some config.toString),
       ("EGGSHELL_DATA_ROOT",some privateDir.toString),("EGGSHELL_PROFILE",some "work"),
-      ("HF_HUB_OFFLINE",some "1"),("PLUGIN_ROOT",none),("CODEX_THREAD_ID",none),("CODEX_TURN_ID",none)] }
+      ("HF_HUB_OFFLINE",some "1"),("PLUGIN_ROOT",none),("CODEX_THREAD_ID",none),("CODEX_TURN_ID",none),
+      ("EGGSHELL_STUDY_ORACLE_WORKSPACE",none)] }
 
 private def nativeHook (process : IO.Process.SpawnArgs) (workspace session : String) (cell : FilePath)
     (event : String) (fields : List (String × Json)) (turn : String := "first")
@@ -592,10 +593,10 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
   let snapshot ← DB.PageMap.pin db
   let frozen ← readJson (.mk manifest)
   let audit ← if stored then storedAudit frozen else frozenAudit frozen interrupted
+  let oracle := (← IO.getEnv "EGGSHELL_STUDY_ORACLE_WORKSPACE").getD workspace
   if interrupted || stored then
     -- The independent oracle can inspect the frozen checkout even when the
     -- native client deliberately runs from an empty workspace.
-    let oracle := (← IO.getEnv "EGGSHELL_STUDY_ORACLE_WORKSPACE").getD workspace
     let mut files : Std.HashSet File := {}
     for topic in ← IO.ofExcept (audit.getObjValAs? (Array Json) "topics") do
       for binding in ← IO.ofExcept (topic.getObjValAs? (Array Json) "bindings") do
@@ -762,8 +763,10 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
           let body := context reply
           let identity := if mixed then none else warmReceipts.map (fun _ => snapshot.head.identity)
           let resumed := mixed && i == 0
+          let publications := if stored && !mixed then [snapshot.head.identity] else []
           let trace ← checkedTrace privateDir session reply identity (if resumed then "after-prelude" else "first")
-          let (covered,visible,_) ← streamCoverage (.mk workspace) snapshot topic documents reads
+            (publicationSources := publications)
+          let (covered,visible,_) ← streamCoverage (.mk oracle) snapshot topic documents reads
             (if resumed then #[previous] else #[]) body
           pure <| Json.mergeObj info (Json.mkObj [("elapsedMs",toJson ms),("semantic",trace.getObjValD "semantic"),
             ("warmRequests",trace.getObjValD "warmRequests"),("bytes",toJson body.utf8ByteSize),
@@ -2106,7 +2109,9 @@ def main (args : List String) : IO Unit := do
         continue
       let reply ← readJson path
       let trace ← checkedTrace (root / "reader") session reply (some snapshot.head.identity) (stages := stages)
-      let body ← IO.ofExcept ((reply.getObjValD "hookSpecificOutput").getObjValAs? String "additionalContext")
+      let body ← if inspectOffers then
+        IO.ofExcept ((reply.getObjValD "hookSpecificOutput").getObjValAs? String "additionalContext")
+        else pure (context reply)
       let report := Json.mergeObj base (Json.mkObj [("stdout",toJson true),
         ("semantic",trace.getObjValD "semantic"),("warmRequests",trace.getObjValD "warmRequests"),
         ("coverage",← coverageOf (.mk workspace) snapshot topic documents reads body),("bodySha256",toJson (Sha256.hex body.toUTF8))])

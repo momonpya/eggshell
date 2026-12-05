@@ -17,6 +17,7 @@ private structure ReadSpec where
 private structure Capture where
   topic : String
   reads : Array ReadSpec
+  checkout : Option String := none
   deriving FromJson
 
 private structure Question where
@@ -35,6 +36,15 @@ private def checked (process : IO.Process.SpawnArgs) (input : Option String := n
   let reply ← IO.Process.output process input
   check (reply.exitCode == 0) s!"{process.cmd} {process.args} failed: {reply.stderr} {reply.stdout}"
   return reply.stdout
+
+private def surveyWorkspace (root : FilePath) (subdirectory : Option String) : IO FilePath := do
+  let some relative := subdirectory | return root
+  check (safeRelative relative) "invalid survey checkout directory"
+  let root ← IO.FS.realPath root
+  let workspace ← IO.FS.realPath (root / relative)
+  check (workspace.toString.startsWith (root.toString ++ "/"))
+    "survey checkout leaves the supplied source directory"
+  return workspace
 
 private def capture (workspace root executable : FilePath) (plan : Array Capture) : IO Unit := do
   check (!plan.isEmpty && plan.all fun session => !session.topic.trimAscii.isEmpty && !session.reads.isEmpty)
@@ -56,6 +66,8 @@ private def capture (workspace root executable : FilePath) (plan : Array Capture
   let mut occurrences : Array Occurrence := #[]
   try
     for (session, index) in plan.zipIdx do
+      let workspace ← surveyWorkspace workspace session.checkout
+      let process := { process with cwd := some workspace }
       let chat := s!"capture-{index}"
       let turn := "source-survey"
       let event := fun name fields => do

@@ -1,0 +1,52 @@
+{
+  "sessions": [
+    {
+      "checkout": "v5.10",
+      "topic": "Support review for Linux v5.10: NVMe fabrics and the TCP host declaration.",
+      "reads": [
+        {"path":"drivers/nvme/host/Kconfig","first":25,"last":65},
+        {"path":"drivers/nvme/host/Kconfig","first":71,"last":86,"anchor":"config NVME_TCP"}
+      ]
+    },
+    {
+      "checkout": "v5.10",
+      "topic": "Support review for Linux v5.10: SATA link power policy and platform AHCI choices.",
+      "reads": [
+        {"path":"drivers/ata/Kconfig","first":87,"last":116},
+        {"path":"drivers/ata/Kconfig","first":118,"last":148,"anchor":"config SATA_MOBILE_LPM_POLICY"}
+      ]
+    },
+    {
+      "checkout": "v5.10",
+      "topic": "Support review for Linux v5.10: generic USB xHCI platform and Renesas SoC support.",
+      "reads": [
+        {"path":"drivers/usb/host/Kconfig","first":40,"last":83},
+        {"path":"drivers/usb/host/Kconfig","first":87,"last":116}
+      ]
+    },
+    {
+      "checkout": "v6.12",
+      "topic": "Support review for Linux v6.12: NVMe fabrics and the TCP host declaration.",
+      "reads": [
+        {"path":"drivers/nvme/host/Kconfig","first":25,"last":65},
+        {"path":"drivers/nvme/host/Kconfig","first":78,"last":110,"anchor":"config NVME_TCP"}
+      ]
+    },
+    {
+      "checkout": "v6.12",
+      "topic": "Support review for Linux v6.12: SATA link power policy and platform AHCI choices.",
+      "reads": [
+        {"path":"drivers/ata/Kconfig","first":87,"last":116},
+        {"path":"drivers/ata/Kconfig","first":118,"last":148,"anchor":"config SATA_MOBILE_LPM_POLICY"}
+      ]
+    },
+    {
+      "checkout": "v6.12",
+      "topic": "Support review for Linux v6.12: generic USB xHCI platform and Renesas SoC support.",
+      "reads": [
+        {"path":"drivers/usb/host/Kconfig","first":40,"last":83},
+        {"path":"drivers/usb/host/Kconfig","first":87,"last":116}
+      ]
+    }
+  ]
+}

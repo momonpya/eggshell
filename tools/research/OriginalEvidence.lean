@@ -87,40 +87,44 @@ structure Resolved where
   requirements : Array RequiredDelivery.Requirement
   bindings : Array Json
 
+/-- Resolve a survey reference against the bytes of its named checkout once.
+Several saved file dependencies can legally have the same relative path. -/
+private def referenceImage (workspace : System.FilePath) (path : String) : IO Image := do
+  let bytes ← Eggshell.FileSystem.boundedBytes (workspace / path) (16*1024*1024)
+  let file : File := ⟨path, fingerprint bytes, bytes.size⟩
+  let some image := image? file bytes | throw (IO.userError s!"invalid reference image: {path}")
+  return image
+
 /-- Resolve all alternatives before opening a handoff. Unknown command syntax
 cannot remove literal DB evidence from the denominator. No source bytes are
 copied into a candidate, DB, index or delivery packet by this function. -/
 def resolve (workspace : System.FilePath) (database : String)
     (docs : Array Document) (rows : Array Read) (required : Array Reference) : IO Resolved := do
-  let mut images : Std.HashMap File Image := {}
+  let mut images : Std.HashMap String Image := {}
   let mut result : Resolved := ⟨rows,#[],#[]⟩
   for item in required do
     unless safeRelative item.path && 0 < item.first && item.first ≤ item.last do
       throw (IO.userError "invalid original reference range")
-    let files := rows.foldl (fun files row => match row.source.file? with
-      | some file => if file.relative == item.path then files.insert file else files
-      | none => files) ({} : Std.HashSet File)
-    let mut alternatives := files.toArray.map (fun file => Range.mk (.file file) item.first item.last)
+    let image ← match images[item.path]? with
+      | some known => pure known
+      | none => do
+        let loaded ← referenceImage workspace item.path
+        images := images.insert item.path loaded
+        pure loaded
+    let file := image.file
+    let lines := (image.text.splitOn "\n").toArray
+    unless item.last ≤ lines.size do throw (IO.userError "reference extends beyond source file")
+    let expected := lines.extract (item.first-1) item.last
+    let mut alternatives := if rows.any (fun row => row.source.file? == some file)
+      then #[Range.mk (.file file) item.first item.last] else #[]
     for doc in docs do
-      if !doc.native then continue
-      for file in doc.files do
-        if file.relative != item.path then continue
-        let image ← match images[file]? with
-          | some image => pure image
-          | none => do
-            let image ← load workspace file
-            images := images.insert file image
-            pure image
-        let lines := (image.text.splitOn "\n").toArray
-        unless item.last ≤ lines.size do throw (IO.userError "reference extends beyond source file")
-        let expected := lines.extract (item.first-1) item.last
-        for witness in locate database doc image expected do
-          result := {result with
-            reads := result.reads.push witness.read
-            bindings := result.bindings.push (Json.mkObj [("name",toJson item.name),
-              ("file",toJson file),("read",toJson witness.read),
-              ("referenceFirst",toJson item.first),("referenceLast",toJson item.last)])}
-          alternatives := alternatives.push witness.read.source
+      for witness in locate database doc image expected do
+        result := {result with
+          reads := result.reads.push witness.read
+          bindings := result.bindings.push (Json.mkObj [("name",toJson item.name),
+            ("file",toJson file),("read",toJson witness.read),
+            ("referenceFirst",toJson item.first),("referenceLast",toJson item.last)])}
+        alternatives := alternatives.push witness.read.source
     result := {result with requirements := result.requirements.push ⟨item.name,alternatives⟩}
   return result
 

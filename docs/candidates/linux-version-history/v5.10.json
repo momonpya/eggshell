@@ -1,0 +1,28 @@
+{
+  "questions": [
+    {
+      "prompt":"For Linux v5.10, what does the NVMe TCP host driver depend on, what does it select, and what is declared by the fabrics option it enables?",
+      "paraphrase":"Check the older v5.10 kernel's configuration for an NVMe drive over a TCP connection. Cite the prerequisites, pulled-in features, and the supporting fabrics declaration.",
+      "required":[
+        {"name":"TCP dependency and selection declarations","path":"drivers/nvme/host/Kconfig","first":71,"last":77},
+        {"name":"fabrics option declaration","path":"drivers/nvme/host/Kconfig","first":35,"last":36}
+      ]
+    },
+    {
+      "prompt":"On Linux v5.10, what is the default SATA link power management policy, which driver option is required, and what does the default number mean?",
+      "paraphrase":"For the v5.10 SATA build, find the link power policy chosen when no override is set. Show the controller prerequisite and the documented interpretation of the numeric setting.",
+      "required":[
+        {"name":"policy default and driver prerequisite","path":"drivers/ata/Kconfig","first":118,"last":125},
+        {"name":"numeric policy meanings","path":"drivers/ata/Kconfig","first":127,"last":132}
+      ]
+    },
+    {
+      "prompt":"In Linux v5.10 how do generic platform xHCI support and the Renesas R-Car driver enable or depend on each other? Cite both option declarations.",
+      "paraphrase":"For a Renesas USB 3 board on v5.10, inspect the configuration connection between the general platform host and the board's own driver, including architecture gating.",
+      "required":[
+        {"name":"generic xHCI platform declaration","path":"drivers/usb/host/Kconfig","first":54,"last":61},
+        {"name":"Renesas R-Car driver declaration","path":"drivers/usb/host/Kconfig","first":90,"last":96}
+      ]
+    }
+  ]
+}
