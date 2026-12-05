@@ -1,5 +1,6 @@
 import Eggshell.SynapseBuild
 import Eggshell.SearchRank
+import Eggshell.SynapseUsage
 
 open Lean Eggshell Eggshell.Synapses
 
@@ -354,6 +355,47 @@ private def fixture : IO Unit := do
 private def field [FromJson α] (doc : Json) (key : String) : IO α :=
   IO.ofExcept (doc.getObjValAs? α key)
 
+private def frozenQuestions (source : DB.PageMap.Snapshot) (questions wording : System.FilePath) :
+    IO (Array (Nat × String × String)) := do
+  let plan ← IO.ofExcept (Json.parse (← IO.FS.readFile wording))
+  check (plan.getObjValD "sourceRoot" == toJson (source.head.root.map (·.checksum)))
+    "wording plan differs from the graph source"
+  let prompts : Array Json ← field plan "prompts"
+  check (prompts.size == 3) "expected three fixed prompts"
+  let mut cases := #[]
+  for i in [:prompts.size] do
+    let original ← IO.FS.readFile (questions / s!"{i+1}.txt")
+    let row := prompts[i]!
+    check (row.getObjValD "baseSha256" == toJson (Sha256.hex original.toUTF8)) "different original prompt"
+    let variant : String ← field row "prompt"
+    check (!variant.trimAscii.isEmpty && variant != original) "missing different wording"
+    cases := cases.push (i+1, "original", original) |>.push (i+1, "paraphrase", variant)
+  return cases
+
+/-- Export only advisory original-scope membership for a matched hook trial.
+This entry point never opens the scoring manifest or an earlier answer body. -/
+private def exportScoped (database questions wording output : System.FilePath) : IO Unit := do
+  let source ← DB.PageMap.pin database
+  let some shared ← Index.openShared? source | throw (IO.userError "prepared shared index is unavailable")
+  let facts ← Index.allFacts shared.index
+  let prepared := facts.foldl Prepared.add {}
+  let transfers := prepared.forward.toArray.foldl (fun count (_, links) => count + links.size) 0
+  let observed ← observationTerms source
+  let prompts ← frozenQuestions source questions wording
+  IO.FS.createDir output
+  let results ← prompts.mapM fun (topic, label, prompt) => do
+    let query := words prompt
+    let results := anchors query observed (·.result) prepared.reverse.contains
+    let reads ← IO.ofExcept (resultScopedReads prepared source.head.identity query observed results (2*transfers))
+    let footprint := Synapses.Extraction.compactRanges (reads.map (·.source))
+    let digest := Sha256.hex prompt.toUTF8
+    IO.FS.writeFile (output / (digest ++ ".json")) (Json.mkObj [
+      ("source", toJson source.head), ("promptSha256", toJson digest), ("ranges", toJson footprint)]).compress
+    return Json.mkObj [("topic", toJson topic), ("wording", toJson label), ("promptSha256", toJson digest),
+      ("resultAnchors", toJson results.length), ("reads", toJson reads.size), ("compactRanges", toJson footprint.size)]
+  check ((← DB.PageMap.pin database).head == source.head) "source moved while exporting the footprint"
+  IO.println (toJson results).compress
+
 private def rangesAt (prepared : Prepared) (database : String) (occurrences : Array Occurrence) : Array Range :=
   (occurrences.flatMap fun key => (prepared.originals[key]?.getD #[]).filterMap fun read =>
     if read.binding.database == database then some read.source else none).toList.eraseDups.toArray
@@ -379,39 +421,30 @@ private def measureResultAnchors (database questions wording manifest historical
   let prepared := facts.foldl Prepared.add {}
   let transfers := prepared.forward.toArray.foldl (fun count (_, links) => count + links.size) 0
   let terms ← observationTerms source
-  let plan ← IO.ofExcept (Json.parse (← IO.FS.readFile wording))
   let keyedRoot := toJson (source.head.root.map (·.checksum))
-  check (plan.getObjValD "sourceRoot" == keyedRoot) "wording plan differs from the graph source"
-  let prompts : Array Json ← field plan "prompts"
-  check (prompts.size == 3) "expected three fixed prompts"
+  let prompts ← frozenQuestions source questions wording
   let mut cases : Array AnchorTrial := #[]
-  for i in [:prompts.size] do
-    let original ← IO.FS.readFile (questions / s!"{i+1}.txt")
-    let row := prompts[i]!
-    check (row.getObjValD "baseSha256" == toJson (Sha256.hex original.toUTF8)) "different original prompt"
-    let variant : String ← field row "prompt"
-    check (!variant.trimAscii.isEmpty && variant != original) "missing different wording"
-    for (label, prompt) in [("original", original), ("paraphrase", variant)] do
-      let input := words prompt
-      let conditions := anchors input terms (·.input) prepared.forward.contains
-      let results := anchors input terms (·.result) prepared.reverse.contains
-      let found ← IO.ofExcept (reads prepared source.head.identity conditions results (2*transfers))
-      let members ← IO.ofExcept (join prepared conditions results (2*transfers))
-      let forward ← IO.ofExcept (visit prepared .forward conditions transfers)
-      let backward ← IO.ofExcept (visit prepared .reverse results transfers)
-      let perResult ← IO.ofExcept (resultScopedReads prepared source.head.identity input terms results (2*transfers))
-      let ranges := rangesAt prepared source.head.identity
-      let terminalKeys := members.filterMap fun member =>
-        let key := member.edge.observed.consumer
-        if results.contains key then some key else none
-      cases := cases.push {
-        topic := i+1, wording := label, prompt := Sha256.hex prompt.toUTF8
-        conditions := conditions.length, results := results.length
-        interior := (found.map (·.original.source)).toList.eraseDups.toArray
-        conditionReach := ranges (forward.reached.toArray.map Prod.fst)
-        resultReach := ranges (backward.reached.toArray.map Prod.fst)
-        terminals := ranges terminalKeys
-        resultScoped := (perResult.map (·.source)).toList.eraseDups.toArray }
+  for (topic, label, prompt) in prompts do
+    let input := words prompt
+    let conditions := anchors input terms (·.input) prepared.forward.contains
+    let results := anchors input terms (·.result) prepared.reverse.contains
+    let found ← IO.ofExcept (reads prepared source.head.identity conditions results (2*transfers))
+    let members ← IO.ofExcept (join prepared conditions results (2*transfers))
+    let forward ← IO.ofExcept (visit prepared .forward conditions transfers)
+    let backward ← IO.ofExcept (visit prepared .reverse results transfers)
+    let perResult ← IO.ofExcept (resultScopedReads prepared source.head.identity input terms results (2*transfers))
+    let ranges := rangesAt prepared source.head.identity
+    let terminalKeys := members.filterMap fun member =>
+      let key := member.edge.observed.consumer
+      if results.contains key then some key else none
+    cases := cases.push {
+      topic, wording := label, prompt := Sha256.hex prompt.toUTF8
+      conditions := conditions.length, results := results.length
+      interior := (found.map (·.original.source)).toList.eraseDups.toArray
+      conditionReach := ranges (forward.reached.toArray.map Prod.fst)
+      resultReach := ranges (backward.reached.toArray.map Prod.fst)
+      terminals := ranges terminalKeys
+      resultScoped := (perResult.map (·.source)).toList.eraseDups.toArray }
   -- Labels and the earlier hook outcome cannot affect retrieval.
   let manifestSha ← Sha256.hex <$> IO.FS.readBinFile manifest
   let spec ← IO.ofExcept (Json.parse (← IO.FS.readFile manifest))
@@ -563,6 +596,8 @@ def main (args : List String) : IO Unit :=
     IO.println (toJson result).compress
   | ["result-anchors", database, questions, wording, manifest, historical] =>
     measureResultAnchors (.mk database) (.mk questions) (.mk wording) (.mk manifest) (.mk historical)
+  | ["export-result-scopes", database, questions, wording, output] =>
+    exportScoped (.mk database) (.mk questions) (.mk wording) (.mk output)
   | [database, manifest] => measure (.mk database) (.mk manifest) none
   | [database, manifest, probes] => measure (.mk database) (.mk manifest) (some (.mk probes))
   | _ => throw (IO.userError "expected a fixture, prepare-graph DATABASE, or a frozen audit input")
