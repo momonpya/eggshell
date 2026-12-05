@@ -1,0 +1,361 @@
+diff --git a/Eggshell/Handoff.lean b/Eggshell/Handoff.lean
+index c370f888..d3391f2e 100644
+--- a/Eggshell/Handoff.lean
++++ b/Eggshell/Handoff.lean
+@@ -941,6 +941,7 @@ structure SourceContext where
+   targets : Option (List String) := none
+   native : Bool := false
+   delivered : List String := []
++  confirmedDelivery : ConfirmedDelivery := {}
+   handoffChars : Nat := 160000
+   handoffBytes : Option Nat := none
+   /-- Scheduling only: complete checked nominations are not a delivered body. -/
+@@ -8041,6 +8042,7 @@ theorem synaptic_roots_are_nominated (ranking : List Value) (nominated : List Ou
+
+ structure IndexedContext where
+   hookDeadline : Option Nat := none
++  confirmedDelivery : ConfirmedDelivery := {}
+   synaptic : Array Synapses.Recommend.Prepared := #[]
+   receipt : Option String := none
+   onSemanticReady : IO Unit := pure ()
+@@ -8093,12 +8095,17 @@ theorem pairReceiptReady_delivered (keys delivered : List String) (key : String)
+     (ready : pairReceiptReady keys delivered = true) (needed : key ∈ keys) : key ∈ delivered := by
+   exact List.contains_iff_mem.mp (List.all_eq_true.mp (Bool.and_eq_true_iff.mp ready).2 key needed)
+
+-def pairAlreadyReceived (receiptPrefix : String) (delivered : List String) : Bool :=
+-  delivered.any fun receipt => Id.run do
++def pairAlreadyReceived (receiptPrefix : String) (confirmed : ConfirmedDelivery) : Bool :=
++  confirmed.keys.any fun receipt => Id.run do
+     unless receipt.startsWith receiptPrefix && receipt.utf8ByteSize ≤ 4096 do return false
+     let some json := (Json.parse (receipt.drop receiptPrefix.length).toString).toOption | return false
+     let some keys := (fromJson? (α := List String) json).toOption | return false
+-    return pairReceiptReady keys delivered
++    return pairReceiptReady keys confirmed.keys
++
++theorem pairConfirmationIgnoresReservations (receiptPrefix : String) (state : ThreadState)
++    (offers : List DeliveryOffer) :
++    pairAlreadyReceived receiptPrefix ({state with offers}.confirmedDelivery) =
++      pairAlreadyReceived receiptPrefix state.confirmedDelivery := rfl
+
+ def recordPairReceipt (receiptPrefix : String) (handoff : Handoff) : Handoff :=
+   match handoff.packet with
+@@ -9745,7 +9752,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
+       (← IO.getEnv "EGGSHELL_STUDY_ACKNOWLEDGED_COMPARISON") == some "1" then
+     pure (some (pairReceiptPrefix source selection referenceQuery))
+     else pure none
+-  if compactRepeat.any (pairAlreadyReceived · delivered) then
++  if compactRepeat.any (pairAlreadyReceived · source.confirmedDelivery) then
+     -- Both original packet parts are in this chat's accepted delivery ledger.
+     -- A new request or published view still goes through ordinary selection.
+     Receipt.observe source.receipt "comparison-repeat" (Json.mkObj [("acknowledged",toJson true)])
+@@ -10417,7 +10424,8 @@ def indexedDiscovery (selection : Config.Selection)
+     (reuseSemantic : SemanticReuse := fun _ => pure none) (meaningQuery : Option String := none)
+     (receipt : Option String := none) (onSemanticReady : IO Unit := pure ()) (synaptic : Array Synapses.Recommend.Prepared := #[])
+     (supervisedNomination : IO Bool := pure false) (focusSupervisor : Option FocusSupervisor := none)
+-    (hookDeadline : Option Nat := none) : IO (Option (Option Handoff)) := do
++    (hookDeadline : Option Nat := none) (confirmedDelivery : ConfirmedDelivery := {}) :
++    IO (Option (Option Handoff)) := do
+   let some single := SingleSource.find? snapshots | return none
+   let snapshot := single.snapshot
+   let reader ← Persistence.Store.NodeReader.new snapshot
+@@ -10448,7 +10456,7 @@ def indexedDiscovery (selection : Config.Selection)
+   let allCount := some (← Persistence.Store.getNat snapshot.get "alls")
+   let unions ← reader.unions (← Persistence.Store.authority snapshot)
+   let source : IndexedContext := {
+-    hookDeadline, synaptic
++    hookDeadline, confirmedDelivery, synaptic
+     receipt, onSemanticReady
+     all := [], persistent := unions.map (·.edge), outcomeCount
+     identityOwners := some fun _ prepared query => reader.classOwners prepared query
+@@ -10680,7 +10688,8 @@ def federatedDiscovery (selection : Config.Selection)
+     (reuseSemantic : SemanticReuse := fun _ => pure none) (meaningQuery : Option String := none)
+     (receipt : Option String := none) (onSemanticReady : IO Unit := pure ()) (synaptic : Array Synapses.Recommend.Prepared := #[])
+     (focusSupervisor : Option FocusSupervisor := none)
+-    (hookDeadline : Option Nat := none) (supervisedNomination : IO Bool := pure false) : IO (Option Handoff) := do
++    (hookDeadline : Option Nat := none) (supervisedNomination : IO Bool := pure false)
++    (confirmedDelivery : ConfirmedDelivery := {}) : IO (Option Handoff) := do
+   let sources := (snapshots.filterMap id).toArray
+   let started ← IO.monoMsNow
+   let catalogue ← Persistence.Store.Federated.prepare sources
+@@ -10703,7 +10712,7 @@ def federatedDiscovery (selection : Config.Selection)
+     let nextRoot ← Persistence.Store.getNat snapshot.get "roots"
+     pure ({identity := snapshot.head.identity, nextRoot} : AdvisoryFrontier)
+   let source : IndexedContext := {
+-    hookDeadline, synaptic
++    hookDeadline, confirmedDelivery, synaptic
+     receipt, onSemanticReady
+     all := catalogue.all
+     advisoryFrontiers := frontiers
+@@ -10839,7 +10848,8 @@ def computeAutomaticHandoff (selection : Config.Selection)
+     (reuseSemantic : SemanticReuse := fun _ => pure none) (meaningQuery : Option String := none)
+     (receipt : Option String := none) (onSemanticReady : IO Unit := pure ()) (synaptic : Array Synapses.Recommend.Prepared := #[])
+     (supervisedNomination : IO Bool := pure false) (focusSupervisor : Option FocusSupervisor := none)
+-    (hookDeadline : Option Nat := none) : IO (Option Handoff) := do
++    (hookDeadline : Option Nat := none) (confirmedDelivery : ConfirmedDelivery := {}) :
++    IO (Option Handoff) := do
+   if selection.read.isEmpty then return none
+   unless selection.read.length == snapshots.length do
+     throw (IO.userError "source snapshot arity mismatch")
+@@ -10854,10 +10864,10 @@ def computeAutomaticHandoff (selection : Config.Selection)
+           enforce evidenceText enableLocalUnion refreshSources receipt then return result
+     if let some result ← indexedDiscovery selection snapshots current deliveredGraphs
+         enforce evidenceText enableLocalUnion savedRanks staged stagedVisible savedSaturation rankReader refreshSources reuseSemantic meaningQuery receipt onSemanticReady
+-        synaptic supervisedNomination focusSupervisor hookDeadline then return result
++        synaptic supervisedNomination focusSupervisor hookDeadline confirmedDelivery then return result
+     return ← federatedDiscovery selection snapshots current deliveredGraphs
+         enforce evidenceText enableLocalUnion savedRanks staged stagedVisible savedSaturation rankReader refreshSources reuseSemantic meaningQuery receipt onSemanticReady
+-        synaptic focusSupervisor hookDeadline supervisedNomination
++        synaptic focusSupervisor hookDeadline supervisedNomination confirmedDelivery
+   catch error =>
+     Receipt.observe receipt "discovery-unavailable" (Json.mkObj [("error",toJson error.toString)])
+     IO.eprintln s!"eggshell: indexed search unavailable: {error}"
+@@ -11009,6 +11019,7 @@ def automaticHandoff (selection : Config.Selection) (current : String)
+     (supervisedNomination := sourceContext.map (·.supervisedNomination) |>.getD (pure false))
+     (focusSupervisor := sourceContext.bind (·.focusSupervisor))
+     (hookDeadline := sourceContext.map (·.deadline))
++    (confirmedDelivery := (sourceContext.map (·.confirmedDelivery)).getD {})
+   -- Only a genuinely overflowing complete rendering needs a reduced graph
+   -- budget. Both passes retain the same immutable source capabilities; the
+   -- dependency trace conservatively includes every read from either pass.
+@@ -11022,6 +11033,7 @@ def automaticHandoff (selection : Config.Selection) (current : String)
+       (supervisedNomination := sourceContext.map (·.supervisedNomination) |>.getD (pure false))
+       (focusSupervisor := sourceContext.bind (·.focusSupervisor))
+       (hookDeadline := sourceContext.map (·.deadline))
++      (confirmedDelivery := (sourceContext.map (·.confirmedDelivery)).getD {})
+   if let some request := request then
+     if let some writable := writable then
+       if !(← reused.get) && (← publishable.get) &&
+diff --git a/Eggshell/PluginModel.lean b/Eggshell/PluginModel.lean
+index c2ce5b8a..91ca6385 100644
+--- a/Eggshell/PluginModel.lean
++++ b/Eggshell/PluginModel.lean
+@@ -47,6 +47,12 @@ structure DeliveryOffer where
+   search : Option SearchTrace := none
+   deriving Repr, ToJson, FromJson
+
++/-- Keys retained after delivery acknowledgement. Reservation keys do not enter
++this view while an offer is in flight. -/
++structure ConfirmedDelivery where
++  keys : List String := []
++  deriving Inhabited
++
+ structure ThreadState where
+   profile : String
+   /-- When false, hooks neither stage work nor read or send graph context. -/
+@@ -69,6 +75,9 @@ structure ThreadState where
+   offers : List DeliveryOffer := []
+   deriving Repr, ToJson, FromJson
+
++def ThreadState.confirmedDelivery (state : ThreadState) : ConfirmedDelivery :=
++  ⟨state.deliveredGraphs⟩
++
+ /-- Temporary claims expire; only client acknowledgements persist delivery. -/
+ def ThreadState.deliveryClaims (state : ThreadState) (turn : String) (now : Nat) : List String :=
+   (state.deliveredGraphs ++ (state.offers.filter (fun offer =>
+diff --git a/Eggshell/Worker.lean b/Eggshell/Worker.lean
+index ee8a1a69..1b11109f 100644
+--- a/Eggshell/Worker.lean
++++ b/Eggshell/Worker.lean
+@@ -591,6 +591,7 @@ def search (request : Search) (onSemanticReady : IO Unit := pure ())
+           question := request.pending.prompt
+           targets := SourceEvidence.workTargets? (System.FilePath.mk request.pending.cwd) request.work
+           native := request.enforce || request.evidence.isSome
++          confirmedDelivery := current.state.confirmedDelivery
+           receipt := request.receipt
+           onSemanticReady, awaitPrepared, supervisedNomination, focusSupervisor
+           onDependencies := fun sources =>
+diff --git a/tools/research/ObservedContrastTrial.lean b/tools/research/ObservedContrastTrial.lean
+index 62f33dff..16ef35e6 100644
+--- a/tools/research/ObservedContrastTrial.lean
++++ b/tools/research/ObservedContrastTrial.lean
+@@ -3,6 +3,7 @@ import Eggshell.SynapseUsage
+ import Eggshell.ObservedInputContrast
+ import Eggshell.CrossCaseContrast
+ import Eggshell.Persistence
++import Eggshell.PluginHooks
+
+ open Lean System Eggshell Eggshell.Synapses Eggshell.Synapses.Extraction
+
+@@ -331,6 +332,17 @@ private def structuredFrozen (t : Trial) : IO Json := do
+   let mut questions : Array StructuredQuestion := #[]
+   let secondary := (← IO.getEnv "EGGSHELL_STUDY_SECONDARY_FIXTURE") == some "1"
+   let ambiguous := (← IO.getEnv "EGGSHELL_STUDY_AMBIGUOUS_FIXTURE") == some "1"
++  if (← IO.getEnv "EGGSHELL_STUDY_BINARY_FIXTURE") == some "1" then
++    let artifact := "/usr/bin/true"
++    for (kind,args) in #[("identification",#["-b"]),("mime-type",#["-b","--mime-type"])] do
++      let answer ← IO.Process.output {cmd := "/usr/bin/file",args := args.push artifact}
++      require (answer.exitCode == 0 && !answer.stdout.trimAscii.isEmpty) "binary observation failed"
++      let input := Json.mkObj [("artifact",toJson artifact),("report",toJson kind)]
++      let output := Json.mkObj [("report",toJson kind),("output",toJson answer.stdout)]
++      operations := operations.push ⟨kind,"mcp__study_binary__file",input,output,"binary-survey"⟩
++    let question := "For /usr/bin/true, give the recorded binary identification and the MIME type. Cite both file reports."
++    questions := questions.push ⟨"binary",question,operations.map (·.id),true⟩
++    return Json.mkObj [("operations",toJson operations),("questions",toJson questions)]
+   let packages := if ambiguous then ["libtiff-4"] else if secondary then ["libcurl","liblzma","libpcre2-8"]
+     else ["libpng16","libtiff-4","freetype2","libwebp"]
+   for pkg in packages do
+@@ -392,6 +404,20 @@ private def structuredOriginals (snap : DB.PageMap.Snapshot) (ops : Array Struct
+       | throw (IO.userError s!"missing unchanged native observation: {op.id}")
+     return (op,doc)
+
++open ContrastTrial in
++private def awaitStructuredOriginals (trial : Trial) (ops : Array StructuredOperation) : IO Unit := do
++  let deadline := (← IO.monoMsNow) + 30000
++  repeat
++    let checked ← try
++      let snap ← DB.PageMap.pin trial.db
++      discard <| structuredOriginals snap ops
++      pure (none : Option String)
++    catch error => pure (some error.toString)
++    let some missing := checked | return
++    if (← IO.monoMsNow) ≥ deadline then
++      throw (IO.userError s!"structured observations have not reached durable publication: {missing}")
++    IO.sleep 100
++
+ open ContrastTrial ObservedInputContrast in
+ private def routingPlan (args : List String) : IO Unit := do
+   let [dir,questions] := args | throw (IO.userError "routing-plan TRIAL QUESTIONS")
+@@ -517,7 +543,7 @@ open ContrastTrial in
+ private def structuredTrial (args : List String) : IO Unit := do
+   let [dir,arm,chars] := args | throw (IO.userError "structured TRIAL ARM CHAR-BUDGET")
+   let some chars := chars.toNat? | throw (IO.userError "invalid typed budget")
+-  let t : Trial := ⟨.mk dir,arm,chars⟩
++  let t : Trial := ⟨.mk dir,if arm == "recover" then "seed" else arm,chars⟩
+   let plan := t.root / "structured.json"
+   if arm == "seed" then
+     require (!(← plan.pathExists)) "typed history already exists"
+@@ -536,11 +562,17 @@ private def structuredTrial (args : List String) : IO Unit := do
+     if arm == "seed" then
+       discard <| Persistence.ensureSnapshot t.db
+       captureStructured t ops
++      awaitStructuredOriginals t ops
++      t.stop
++    if arm == "recover" then
++      for group in (ops.map (·.group)).toList.eraseDups do
++        discard <| t.hook group "SessionStart"
++      awaitStructuredOriginals t ops
+       t.stop
+     t.verifyWarm
+     let snap ← DB.PageMap.pin t.db
+     let saved ← structuredOriginals snap ops
+-    if arm == "seed" then
++    if arm == "seed" || arm == "recover" then
+       IO.FS.writeFile (t.root / "head.json") (toJson snap.head).compress
+       IO.println s!"audited {saved.size} unchanged structured observations"
+     else
+@@ -631,8 +663,115 @@ private def repeatComparisons (args : List String) : IO Unit := do
+       require ((← DB.PageMap.pin (dir / "site/project.egg")).head == snapshot.head) "assessment changed a source"
+   finally trial.stop
+
++private structure ProjectProbe where
++  name : String
++  prompt : String
++  source : Nat
++  required : Array String
++  deriving FromJson
++
++open ContrastTrial Eggshell.Plugin in
++private def checkComparisonConfirmation (args : List String) : IO Unit := do
++  let [dir,arm,plan] := args | throw (IO.userError "comparison-confirmation TRIAL ARM PLAN")
++  let root := FilePath.mk dir
++  let trial : Trial := ⟨root,arm,120000⟩
++  let activeRoot ← Paths.dataRoot
++  require (activeRoot == trial.dataDir) "confirmation trial must use its own state directory"
++  let spec ← jsonFile (.mk plan)
++  let first ← IO.ofExcept (spec.getObjValAs? String "first")
++  let required ← IO.ofExcept (spec.getObjValAs? (Array String) "required")
++  let probes ← IO.ofExcept (spec.getObjValAs? (Array ProjectProbe) "probes")
++  let slots := #[root,root/"secondary",root/"binary"]
++  let snapshots ← slots.mapM fun path => do
++    let snapshot ← DB.PageMap.pin (path / "site/project.egg")
++    require ((← jsonFile (path / "head.json")) == toJson snapshot.head) "unexpected source head"
++    let frozen ← jsonFile (path / "structured.json")
++    let ops ← IO.ofExcept (frozen.getObjValAs? (Array StructuredOperation) "operations")
++    return (snapshot, ← structuredOriginals snapshot ops)
++  trial.configure
++  let declarations := slots.toList.zipIdx.map fun (path,i) =>
++    s!"db{i} = " ++ (toJson (path / "site/project.egg").toString).compress
++  IO.FS.writeFile (trial.localDir / "config.toml")
++    ("default = \"trial\"\n[eggs]\n" ++ "\n".intercalate declarations ++
++      "\n[profiles.trial]\nread = [\"db0\",\"db1\",\"db2\"]\nhandoff_chars = 120000\n")
++  let received := fun body => snapshots.map fun (_,docs) => structuredDelivery docs body
++  try
++    for i in [0:slots.size] do discard <| trial.call #["egg","warm",s!"db{i}"]
++    for i in [0:2] do
++      let session := s!"{arm}-{i}"
++      let files ← sessionFiles session
++      discard <| trial.hook session "SessionStart"
++      let result ← trial.hook session "UserPromptSubmit" [("prompt",toJson first)]
++      let initialBody := (result.getObjValD "hookSpecificOutput").getObjValD "additionalContext"
++      let initial ← IO.ofExcept (fromJson? (α := String) initialBody)
++      let originals := received initial
++      require (originals[0]? == some required && originals[1]?.any (·.isEmpty) && originals[2]?.any (·.isEmpty))
++        "initial comparison does not contain exactly the two required originals"
++      let some state ← readState? files | throw (IO.userError "missing acknowledged state")
++      let some pending ← readPendingBase? files | throw (IO.userError "missing active turn")
++      let [marker] := state.deliveredGraphs.filter (·.startsWith "a:pair:") |
++        throw (IO.userError "missing unambiguous comparison receipt")
++      let scopePrefix := (marker.take ("a:pair:".length + 64 + 1)).toString
++      let keys ← IO.ofExcept (Json.parse (marker.drop scopePrefix.length).toString >>= fromJson? (α := List String))
++      let firstKey :: _ := keys | throw (IO.userError "empty comparison receipt")
++      let offer : DeliveryOffer := {
++        id := "test-reservation", stamp := ⟨pending.turnId,state.epoch,(← IO.monoMsNow)+300000⟩,
++        graphs := state.deliveredGraphs, text := initial, reason := "paired-originals" }
++      let reserved := {state with deliveredGraphs := [], offers := [offer]}
++      let partiallyAcknowledged := {reserved with deliveredGraphs := [marker,firstKey]}
++      require (pairAlreadyReceived scopePrefix ⟨reserved.deliveryClaims pending.turnId (← IO.monoMsNow)⟩ &&
++        !pairAlreadyReceived scopePrefix reserved.confirmedDelivery &&
++        !pairAlreadyReceived scopePrefix partiallyAcknowledged.confirmedDelivery) "reservation and confirmation test do not distinguish the two inputs"
++      let afterAccept := acceptOffer {reserved with offers := []} pending.turnId (← IO.monoMsNow) offer
++      let expired := {offer with stamp := {offer.stamp with deadline := 1}}
++      let afterReject := acceptOffer {reserved with offers := []} pending.turnId (← IO.monoMsNow) expired
++      let scenarios := #[("reserved",reserved,false,false),("partial",partiallyAcknowledged,false,false),
++        ("accepted",afterAccept,true,false),("expired",afterReject,false,true),
++        ("compacted",compactState afterAccept,false,true)]
++      for (label,state,closed,resend) in scenarios do
++        writeJson files.state state
++        let started ← IO.monoMsNow
++        let request : Worker.Search := {pending,state,work := first,enforce := false,deadline := started+30000}
++        let some reply ← Worker.search request (nominationDeadline := started+27000) |
++          throw (IO.userError s!"search returned no handoff in {label}")
++        let elapsed := (← IO.monoMsNow)-started
++        let recognized := reply.reason.startsWith "comparison-already-received"
++        let delivered := received reply.text
++        require (recognized == closed && reply.reason != "search-incomplete" && elapsed < 30000 &&
++          reply.completed == 0 && reply.localUnions == 0 && !reply.blocksCurrent) s!"incorrect comparison status in {label}"
++        if closed then
++          require reply.text.trimAscii.isEmpty "confirmed comparison still refilled the packet"
++        if resend then
++          require (delivered == originals) s!"comparison originals were lost after {label}"
++        IO.println (Json.mkObj [("state",toJson label),("repeat",toJson i),("comparisonClosed",toJson recognized),
++          ("delivered",toJson delivered),("bytes",toJson reply.text.utf8ByteSize),("hookMs",toJson elapsed),
++          ("authority",toJson reply.completed),("sourceHeads",toJson (snapshots.map (·.1.head))) ]).compress
++      writeJson files.state state
++      discard <| trial.hook session "Stop" [("last_assistant_message",toJson "The two reports were checked.")]
++      discard <| trial.hook session "SessionEnd"
++    for probe in probes do
++      let session := s!"{arm}-project-{probe.name}"
++      discard <| trial.hook session "SessionStart"
++      let began ← IO.monoMsNow
++      let reply ← trial.hook session "UserPromptSubmit" [("prompt",toJson probe.prompt)]
++      let elapsed := (← IO.monoMsNow)-began
++      let trace ← trial.receipt session reply
++      let body ← IO.ofExcept ((reply.getObjValD "hookSpecificOutput").getObjValAs? String "additionalContext")
++      let domains := received body
++      let present := (domains[probe.source]?.getD #[]).filter probe.required.contains
++      require ((trace.getObjValD "trace").getObjValD "semantic" == toJson "completed") "project semantic status"
++      IO.println (Json.mkObj [("project",toJson probe.name),("required",toJson probe.required),
++        ("present",toJson present),("delivered",toJson domains),("bytes",toJson body.utf8ByteSize),
++        ("hookMs",toJson elapsed),("sourceHeads",toJson (snapshots.map (·.1.head))) ]).compress
++      discard <| trial.hook session "Stop" [("last_assistant_message",toJson "The original reports were checked.")]
++      discard <| trial.hook session "SessionEnd"
++    for (dir,(snapshot,_)) in slots.zip snapshots do
++      require ((← DB.PageMap.pin (dir / "site/project.egg")).head == snapshot.head) "reader changed a source head"
++  finally trial.stop
++
+ open ContrastTrial in
+ def main (args : List String) : IO Unit := do
++  if let "comparison-confirmation" :: rest := args then return ← checkComparisonConfirmation rest
+   if let "structured-repeat" :: rest := args then return ← repeatComparisons rest
+   if let "structured-counterpart" :: rest := args then return ← checkIndexedCounterpart rest
+   if let "structured-pair" :: rest := args then return ← checkObservedPair rest
