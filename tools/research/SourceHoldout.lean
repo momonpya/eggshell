@@ -1,6 +1,8 @@
 import tools.research.OriginalEvidence
 import Eggshell.SynapseIndex
 import Eggshell.SynapseProvenance
+import Eggshell.CanonicalSourceDelivery
+import Eggshell.CanonicalSourceCache
 
 open Lean System Eggshell DB Synapses
 
@@ -170,6 +172,49 @@ private def auditLocators (root : FilePath) (plan : Array Capture) : IO Unit := 
   check ((← PageMap.pin source.directory).head == source.head) "the source publication changed"
   IO.println ((Json.mkObj [("source", toJson source.head), ("pairs", toJson pairs)]).compress)
 
+private structure RouteSample where
+  name : String
+  topic : Nat
+  owners : Array String
+  deriving FromJson
+
+/-- Render only previously chosen owners, then inspect that packet against the
+frozen originals. No frozen range is an input to the renderer. -/
+private def auditRoutedPackets (workspace database freeze choices : FilePath) : IO Unit := do
+  let source ← PageMap.pin database
+  let frozen := (← load freeze).getObjValD "storedOriginals"
+  check (frozen.getObjValD "head" == toJson source.head) "routing used another source publication"
+  let topics ← IO.ofExcept (frozen.getObjValAs? (Array Json) "topics")
+  let routes ← IO.ofExcept (fromJson? (α := Array RouteSample) (← load choices))
+  let some cache ← CanonicalSource.Cache.pinShared? source |
+    throw (IO.userError "missing checked original rows for this publication")
+  let (documents,_) ← Research.OriginalEvidence.loadEvidence source
+  let known := Std.HashSet.ofArray (documents.filter (·.native) |>.map (·.owner))
+  let measured ← routes.mapM fun route => do
+    let started ← IO.monoMsNow
+    check (route.owners.all known.contains) "routing proposed a foreign or non-native owner"
+    let registry ← cache.registryForOwners (Std.HashSet.ofArray route.owners)
+    let allowed := Std.HashSet.ofArray (route.owners.map (source.head.identity, ·))
+    let picked := CanonicalSource.Delivery.byOwner registry allowed
+    let rows ← IO.ofExcept (CanonicalSource.Delivery.merge (picked.toArray.flatMap (·.2)))
+    let part : CanonicalSource.Delivery.Part := ⟨rows,""⟩
+    let text := if rows.isEmpty then "" else part.render
+    let fits := text.length ≤ 120000 && text.utf8ByteSize ≤ 480000
+    let body := if fits then text else ""
+    let renderMs := (← IO.monoMsNow) - started
+    let #[topic] := topics.filter (fun item => item.getObjValD "topic" == toJson route.topic) |
+      throw (IO.userError "unknown frozen routing question")
+    let items ← IO.ofExcept (topic.getObjValAs? Research.RequiredDelivery.Frozen "items")
+    let bindings ← IO.ofExcept (topic.getObjValAs? (Array Json) "bindings")
+    let seen ← Research.OriginalEvidence.displayedOriginals workspace source.head.identity documents
+      items bindings body
+    let result := Research.RequiredDelivery.assess items seen.ranges
+    return Json.mkObj [("name",toJson route.name),("owners",toJson route.owners),
+      ("chars",toJson body.length),("bytes",toJson body.utf8ByteSize),("bodySha256",toJson (Sha256.hex body.toUTF8)),
+      ("rows",toJson rows.size),("fits",toJson fits),("renderMs",toJson renderMs),("coverage",toJson result)]
+  check ((← PageMap.pin database).head == source.head) "route audit changed the source publication"
+  IO.println (toJson measured).compress
+
 def main (arguments : List String) : IO Unit := do
   match arguments with
   | ["capture", workspace, trial, executable, plan] =>
@@ -178,5 +223,7 @@ def main (arguments : List String) : IO Unit := do
   | ["freeze", workspace, trial, questions] => freeze (.mk workspace) (.mk trial) (.mk questions)
   | ["audit-locators", trial, plan] =>
     auditLocators (.mk trial) (← IO.ofExcept ((← load (.mk plan)).getObjValAs? (Array Capture) "sessions"))
+  | ["audit-routed-packets", workspace, database, freeze, choices] =>
+    auditRoutedPackets (.mk workspace) (.mk database) (.mk freeze) (.mk choices)
   | _ => throw (IO.userError
-    "capture WORKSPACE TRIAL EXECUTABLE PLAN, freeze WORKSPACE TRIAL QUESTIONS, or audit-locators TRIAL PLAN")
+    "capture WORKSPACE TRIAL EXECUTABLE PLAN, freeze WORKSPACE TRIAL QUESTIONS, audit-locators TRIAL PLAN, or audit-routed-packets WORKSPACE DB FREEZE CHOICES")

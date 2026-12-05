@@ -148,6 +148,9 @@ lean_exe local_judgment_probe where
 lean_exe paired_judgment where
   root := `tools.research.PairedJudgment
 
+lean_exe inquiry_routing where
+  root := `tools.research.InquiryRouting
+
 lean_exe federation_order_checks where
   root := `tools.research.FederationOrderChecks
 

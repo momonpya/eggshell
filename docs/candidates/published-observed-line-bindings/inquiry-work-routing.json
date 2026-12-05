@@ -1,0 +1,1370 @@
+{
+  "sourceHead": {
+    "authority": "[\"atom\",[115,111,117,114,99,101,32,115,117,114,118,101,121]]",
+    "bytes": 23043070,
+    "identity": "2f7c907f7bf015c89daaacc73085e54734d8bdfc10f6d02a0662553e7603c5bb",
+    "revision": 37,
+    "root": {
+      "bytes": 1073,
+      "checksum": "61bbae572c903c9efafb066c558bdcb9b49db60457215a23bce2c669e71b7425",
+      "first": "all:0",
+      "height": 3,
+      "last": "workSurfaces:93:0",
+      "offset": 23041997,
+      "rows": 64869
+    }
+  },
+  "observations": 28,
+  "originalRuntimeSha256": "683c8f7725666c51fac7ee136c389e43416d9544b4d0a17802e3c58a0427966c",
+  "turnGroups": [
+    {
+      "prompt": "Append-only persistence file management",
+      "owners": 6
+    },
+    {
+      "prompt": "Periodic writer and background I/O",
+      "owners": 6
+    },
+    {
+      "prompt": "Snapshot file creation and reporting",
+      "owners": 6
+    },
+    {
+      "prompt": "Replication and shutdown persistence",
+      "owners": 7
+    },
+    {
+      "prompt": "Inspect the Redis LZF compression input limits, output bounds, and match extension.",
+      "owners": 3
+    }
+  ],
+  "encoder": {
+    "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "vectors": 17,
+    "timing": {
+      "leaseUs": 3,
+      "initializeUs": 1022608,
+      "encodeUs": 103595,
+      "scoreUs": 0,
+      "startupUs": 73122,
+      "requestUs": 1126276,
+      "modelLoaded": true
+    }
+  },
+  "persistenceHooks": {
+    "maxRssKiB": 1468944,
+    "wallMs": 57417,
+    "remainingProcesses": 0
+  },
+  "cases": [
+    {
+      "kind": "compression",
+      "topic": 1,
+      "wording": "original",
+      "promptSha256": "c71f9dba26cb1a13c1b608722aee808a079f7a191eef5c2d461206bdc9e86288",
+      "originalHook": {
+        "elapsedMs": 2805,
+        "bytes": 119679,
+        "bodySha256": "b54b0c9664e49ccf93129ff52520f6a4d4100559c730a72ff99691e68606f853",
+        "coverage": {
+          "delivered": 0,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "output end initialization"
+            ],
+            [
+              "final capacity check and failure"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "withinDeadline": true
+      },
+      "lexicalPacket": {
+        "bytes": 2522,
+        "chars": 2522,
+        "rows": 49,
+        "renderMs": 10,
+        "fits": true,
+        "bodySha256": "025fbdbc45ccead777a656cbdde18e460b1368c031d1bf0c3ac12712938a30f7",
+        "coverage": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      "vectorPacket": {
+        "bytes": 2522,
+        "chars": 2522,
+        "rows": 49,
+        "renderMs": 1,
+        "fits": true,
+        "bodySha256": "025fbdbc45ccead777a656cbdde18e460b1368c031d1bf0c3ac12712938a30f7",
+        "coverage": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      "vectorRanking": [
+        [
+          0.760427,
+          4
+        ],
+        [
+          0.261227,
+          3
+        ],
+        [
+          0.152155,
+          0
+        ],
+        [
+          0.097556,
+          2
+        ],
+        [
+          0.093815,
+          1
+        ]
+      ],
+      "coverageIfBothVisible": 2
+    },
+    {
+      "kind": "compression",
+      "topic": 1,
+      "wording": "paraphrase",
+      "promptSha256": "6a3a0a6905bd7bdbdb0e9f94780c51a43502248f28e0b2dcc7fe226fecf1a7b1",
+      "originalHook": {
+        "elapsedMs": 2876,
+        "bytes": 119904,
+        "bodySha256": "92b22987d4573a4f15ba5149791ab351aea50ac5013ab29ca9a32e94dbec3bca",
+        "coverage": {
+          "delivered": 0,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "output end initialization"
+            ],
+            [
+              "final capacity check and failure"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "withinDeadline": true
+      },
+      "lexicalPacket": {
+        "bytes": 2522,
+        "chars": 2522,
+        "rows": 49,
+        "renderMs": 0,
+        "fits": true,
+        "bodySha256": "025fbdbc45ccead777a656cbdde18e460b1368c031d1bf0c3ac12712938a30f7",
+        "coverage": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      "vectorPacket": {
+        "bytes": 2522,
+        "chars": 2522,
+        "rows": 49,
+        "renderMs": 1,
+        "fits": true,
+        "bodySha256": "025fbdbc45ccead777a656cbdde18e460b1368c031d1bf0c3ac12712938a30f7",
+        "coverage": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      "vectorRanking": [
+        [
+          0.409343,
+          4
+        ],
+        [
+          0.238513,
+          3
+        ],
+        [
+          0.161271,
+          0
+        ],
+        [
+          0.148902,
+          2
+        ],
+        [
+          0.098875,
+          1
+        ]
+      ],
+      "coverageIfBothVisible": 2
+    },
+    {
+      "kind": "compression",
+      "topic": 2,
+      "wording": "original",
+      "promptSha256": "8af9c08d3c65b0189e87fd5666c532c3ad3a369aafeb4f3e388102aca644746c",
+      "originalHook": {
+        "elapsedMs": 2888,
+        "bytes": 119909,
+        "bodySha256": "9e47340f328a45d4a942417f6a41b14b22d2bf4d7fffab395898d7e21c8faabc",
+        "coverage": {
+          "delivered": 0,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "match length bound and cap"
+            ],
+            [
+              "entry to the unrolled comparisons"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "withinDeadline": true
+      },
+      "lexicalPacket": {
+        "bytes": 2522,
+        "chars": 2522,
+        "rows": 49,
+        "renderMs": 0,
+        "fits": true,
+        "bodySha256": "025fbdbc45ccead777a656cbdde18e460b1368c031d1bf0c3ac12712938a30f7",
+        "coverage": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      "vectorPacket": {
+        "bytes": 2522,
+        "chars": 2522,
+        "rows": 49,
+        "renderMs": 0,
+        "fits": true,
+        "bodySha256": "025fbdbc45ccead777a656cbdde18e460b1368c031d1bf0c3ac12712938a30f7",
+        "coverage": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      "vectorRanking": [
+        [
+          0.624539,
+          4
+        ],
+        [
+          0.211858,
+          3
+        ],
+        [
+          0.091589,
+          0
+        ],
+        [
+          0.05506,
+          1
+        ],
+        [
+          0.020456,
+          2
+        ]
+      ],
+      "coverageIfBothVisible": 2
+    },
+    {
+      "kind": "compression",
+      "topic": 2,
+      "wording": "paraphrase",
+      "promptSha256": "46082b13c2120bad580f144385f360cb3a9c66fbc5e4fa25a4c2180169e4bcca",
+      "originalHook": {
+        "elapsedMs": 2656,
+        "bytes": 119044,
+        "bodySha256": "21fd1c4dc50772ee82dff8661ad5cafbe7f84d531a42d194d5a4e0fff54b63ed",
+        "coverage": {
+          "delivered": 0,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "match length bound and cap"
+            ],
+            [
+              "entry to the unrolled comparisons"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "withinDeadline": true
+      },
+      "lexicalPacket": {
+        "bytes": 2522,
+        "chars": 2522,
+        "rows": 49,
+        "renderMs": 0,
+        "fits": true,
+        "bodySha256": "025fbdbc45ccead777a656cbdde18e460b1368c031d1bf0c3ac12712938a30f7",
+        "coverage": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      "vectorPacket": {
+        "bytes": 2522,
+        "chars": 2522,
+        "rows": 49,
+        "renderMs": 1,
+        "fits": true,
+        "bodySha256": "025fbdbc45ccead777a656cbdde18e460b1368c031d1bf0c3ac12712938a30f7",
+        "coverage": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      "vectorRanking": [
+        [
+          0.506339,
+          4
+        ],
+        [
+          0.276626,
+          3
+        ],
+        [
+          0.179874,
+          1
+        ],
+        [
+          0.147965,
+          0
+        ],
+        [
+          0.124352,
+          2
+        ]
+      ],
+      "coverageIfBothVisible": 2
+    },
+    {
+      "kind": "compression",
+      "topic": 3,
+      "wording": "original",
+      "promptSha256": "0aab5f607955f96dda41722aa53e508fea7281be654403a0bf2ae373f31133f0",
+      "originalHook": {
+        "elapsedMs": 2766,
+        "bytes": 119959,
+        "bodySha256": "3a18d63d9175d6bbefdda79b11db2714b347be3c7488887531f7efa7c4e7d32a",
+        "coverage": {
+          "delivered": 0,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "match output end pointer"
+            ],
+            [
+              "conservative and exact match checks"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "withinDeadline": true
+      },
+      "lexicalPacket": {
+        "bytes": 2522,
+        "chars": 2522,
+        "rows": 49,
+        "renderMs": 0,
+        "fits": true,
+        "bodySha256": "025fbdbc45ccead777a656cbdde18e460b1368c031d1bf0c3ac12712938a30f7",
+        "coverage": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      "vectorPacket": {
+        "bytes": 2522,
+        "chars": 2522,
+        "rows": 49,
+        "renderMs": 0,
+        "fits": true,
+        "bodySha256": "025fbdbc45ccead777a656cbdde18e460b1368c031d1bf0c3ac12712938a30f7",
+        "coverage": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      "vectorRanking": [
+        [
+          0.624737,
+          4
+        ],
+        [
+          0.237166,
+          3
+        ],
+        [
+          0.10749,
+          1
+        ],
+        [
+          0.074898,
+          0
+        ],
+        [
+          0.064254,
+          2
+        ]
+      ],
+      "coverageIfBothVisible": 2
+    },
+    {
+      "kind": "compression",
+      "topic": 3,
+      "wording": "paraphrase",
+      "promptSha256": "e113683ae5d053ae772aa2834d898c525891a5e22591dfc1c51677277e290e66",
+      "originalHook": {
+        "elapsedMs": 2619,
+        "bytes": 119921,
+        "bodySha256": "dfb520a459a612313576f19796bdd9655d1fcc687ef93fd383dfdf62d2d8197b",
+        "coverage": {
+          "delivered": 1,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "match output end pointer"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "withinDeadline": true
+      },
+      "lexicalPacket": {
+        "bytes": 2522,
+        "chars": 2522,
+        "rows": 49,
+        "renderMs": 1,
+        "fits": true,
+        "bodySha256": "025fbdbc45ccead777a656cbdde18e460b1368c031d1bf0c3ac12712938a30f7",
+        "coverage": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      "vectorPacket": {
+        "bytes": 2522,
+        "chars": 2522,
+        "rows": 49,
+        "renderMs": 0,
+        "fits": true,
+        "bodySha256": "025fbdbc45ccead777a656cbdde18e460b1368c031d1bf0c3ac12712938a30f7",
+        "coverage": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      "vectorRanking": [
+        [
+          0.441816,
+          4
+        ],
+        [
+          0.332238,
+          3
+        ],
+        [
+          0.131037,
+          0
+        ],
+        [
+          0.124582,
+          1
+        ],
+        [
+          0.032708,
+          2
+        ]
+      ],
+      "coverageIfBothVisible": 2
+    },
+    {
+      "kind": "persistence",
+      "topic": 1,
+      "wording": "original",
+      "promptSha256": "408a9f81a8059d46d1b6a141937dd4b1e9b879cb0e6558a3874a41db5596e860",
+      "originalHook": {
+        "elapsedMs": 3313,
+        "bytes": 119923,
+        "bodySha256": "76e589094ca70903d8361d112b5c2f0a8317d3b7e3b051feadc227d7dd9c1b49",
+        "coverage": {
+          "delivered": 2,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "remove the new files and keep the old manifest on failure"
+            ],
+            [
+              "update the live manifest and only then remove history"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "withinDeadline": true
+      },
+      "lexicalPacket": {
+        "bytes": 2522,
+        "chars": 2522,
+        "rows": 49,
+        "renderMs": 6,
+        "fits": true,
+        "bodySha256": "025fbdbc45ccead777a656cbdde18e460b1368c031d1bf0c3ac12712938a30f7",
+        "coverage": {
+          "delivered": 0,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "rename the generated base and reject a failed rename"
+            ],
+            [
+              "synchronize and rename the temporary manifest itself"
+            ],
+            [
+              "remove the new files and keep the old manifest on failure"
+            ],
+            [
+              "update the live manifest and only then remove history"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        }
+      },
+      "vectorPacket": {
+        "bytes": 64094,
+        "chars": 64094,
+        "rows": 1308,
+        "renderMs": 107,
+        "fits": true,
+        "bodySha256": "da069617678b0b38f359a490fdd58eb49ddeb54d6653805a79a1740f17fa6fa2",
+        "coverage": {
+          "delivered": 0,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "rename the generated base and reject a failed rename"
+            ],
+            [
+              "synchronize and rename the temporary manifest itself"
+            ],
+            [
+              "remove the new files and keep the old manifest on failure"
+            ],
+            [
+              "update the live manifest and only then remove history"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        }
+      },
+      "vectorRanking": [
+        [
+          0.321401,
+          3
+        ],
+        [
+          0.301415,
+          0
+        ],
+        [
+          0.283428,
+          2
+        ],
+        [
+          0.256441,
+          4
+        ],
+        [
+          0.150229,
+          1
+        ]
+      ],
+      "coverageIfBothVisible": 2
+    },
+    {
+      "kind": "persistence",
+      "topic": 1,
+      "wording": "paraphrase",
+      "promptSha256": "aa725c3a42dec7f7e6ec4f2f9c1bcff48127255829df00b18feb3aa8d4e85261",
+      "originalHook": {
+        "elapsedMs": 2784,
+        "bytes": 119932,
+        "bodySha256": "1edcfe49696fdaa2bfa85e453c36cf80f44d10374bcbd7639d9f2bd529346415",
+        "coverage": {
+          "delivered": 1,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "rename the generated base and reject a failed rename"
+            ],
+            [
+              "remove the new files and keep the old manifest on failure"
+            ],
+            [
+              "update the live manifest and only then remove history"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "withinDeadline": true
+      },
+      "lexicalPacket": {
+        "bytes": 2522,
+        "chars": 2522,
+        "rows": 49,
+        "renderMs": 0,
+        "fits": true,
+        "bodySha256": "025fbdbc45ccead777a656cbdde18e460b1368c031d1bf0c3ac12712938a30f7",
+        "coverage": {
+          "delivered": 0,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "rename the generated base and reject a failed rename"
+            ],
+            [
+              "synchronize and rename the temporary manifest itself"
+            ],
+            [
+              "remove the new files and keep the old manifest on failure"
+            ],
+            [
+              "update the live manifest and only then remove history"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        }
+      },
+      "vectorPacket": {
+        "bytes": 64094,
+        "chars": 64094,
+        "rows": 1308,
+        "renderMs": 7,
+        "fits": true,
+        "bodySha256": "da069617678b0b38f359a490fdd58eb49ddeb54d6653805a79a1740f17fa6fa2",
+        "coverage": {
+          "delivered": 0,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "rename the generated base and reject a failed rename"
+            ],
+            [
+              "synchronize and rename the temporary manifest itself"
+            ],
+            [
+              "remove the new files and keep the old manifest on failure"
+            ],
+            [
+              "update the live manifest and only then remove history"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        }
+      },
+      "vectorRanking": [
+        [
+          0.373187,
+          3
+        ],
+        [
+          0.278119,
+          4
+        ],
+        [
+          0.248416,
+          0
+        ],
+        [
+          0.243086,
+          2
+        ],
+        [
+          0.210786,
+          1
+        ]
+      ],
+      "coverageIfBothVisible": 1
+    },
+    {
+      "kind": "persistence",
+      "topic": 2,
+      "wording": "original",
+      "promptSha256": "28ac2031037cc2e5fb5d6763a3d6c0af8d93ba00e47c442c5dd17690e2a72091",
+      "originalHook": {
+        "elapsedMs": 2707,
+        "bytes": 119987,
+        "bodySha256": "d4526706d8748ed07c96eca410f6436d3ea2a7f8981fcd4eaa60a55d5d81e8fb",
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "withinDeadline": true
+      },
+      "lexicalPacket": {
+        "bytes": 2522,
+        "chars": 2522,
+        "rows": 49,
+        "renderMs": 1,
+        "fits": true,
+        "bodySha256": "025fbdbc45ccead777a656cbdde18e460b1368c031d1bf0c3ac12712938a30f7",
+        "coverage": {
+          "delivered": 0,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "write a separate file and return if generation fails"
+            ],
+            [
+              "rename into place and unlink only the temporary file on failed rename"
+            ],
+            [
+              "require directory synchronization before reporting success"
+            ],
+            [
+              "report the child's result to the parent"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        }
+      },
+      "vectorPacket": {
+        "bytes": 39305,
+        "chars": 39305,
+        "rows": 894,
+        "renderMs": 43,
+        "fits": true,
+        "bodySha256": "93f5fafea365aeca9f07bd957b2def8c7a3cacea5e2fd38218ab284a660aa601",
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      "vectorRanking": [
+        [
+          0.521615,
+          2
+        ],
+        [
+          0.342464,
+          0
+        ],
+        [
+          0.341096,
+          3
+        ],
+        [
+          0.255612,
+          4
+        ],
+        [
+          0.149357,
+          1
+        ]
+      ],
+      "coverageIfBothVisible": 4
+    },
+    {
+      "kind": "persistence",
+      "topic": 2,
+      "wording": "paraphrase",
+      "promptSha256": "7ad6fb01e94d422a739767007f0682912d2ad79350fe14c28e88f7bb2136637e",
+      "originalHook": {
+        "elapsedMs": 2778,
+        "bytes": 119878,
+        "bodySha256": "a7a224a4aade16a13787fbb8a9abc035538bd028f9347c68feb1b2e77fe9bf57",
+        "coverage": {
+          "delivered": 1,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "write a separate file and return if generation fails"
+            ],
+            [
+              "rename into place and unlink only the temporary file on failed rename"
+            ],
+            [
+              "require directory synchronization before reporting success"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "withinDeadline": true
+      },
+      "lexicalPacket": {
+        "bytes": 2522,
+        "chars": 2522,
+        "rows": 49,
+        "renderMs": 0,
+        "fits": true,
+        "bodySha256": "025fbdbc45ccead777a656cbdde18e460b1368c031d1bf0c3ac12712938a30f7",
+        "coverage": {
+          "delivered": 0,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "write a separate file and return if generation fails"
+            ],
+            [
+              "rename into place and unlink only the temporary file on failed rename"
+            ],
+            [
+              "require directory synchronization before reporting success"
+            ],
+            [
+              "report the child's result to the parent"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        }
+      },
+      "vectorPacket": {
+        "bytes": 39305,
+        "chars": 39305,
+        "rows": 894,
+        "renderMs": 5,
+        "fits": true,
+        "bodySha256": "93f5fafea365aeca9f07bd957b2def8c7a3cacea5e2fd38218ab284a660aa601",
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      "vectorRanking": [
+        [
+          0.393876,
+          2
+        ],
+        [
+          0.342421,
+          3
+        ],
+        [
+          0.324263,
+          4
+        ],
+        [
+          0.264683,
+          0
+        ],
+        [
+          0.164867,
+          1
+        ]
+      ],
+      "coverageIfBothVisible": 4
+    },
+    {
+      "kind": "persistence",
+      "topic": 3,
+      "wording": "original",
+      "promptSha256": "8a3ebd7d8b5e0ed7fd153b306fe6c6c8b52bbbe1f7ed9c7daef257f69697ac2e",
+      "originalHook": {
+        "elapsedMs": 2834,
+        "bytes": 119928,
+        "bodySha256": "de4acb79e9e6681096a7f69c6a60e20d7b890685573e2069bb7b73402d225bf9",
+        "coverage": {
+          "delivered": 3,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "start the wait for an in-flight synchronization"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "withinDeadline": true
+      },
+      "lexicalPacket": {
+        "bytes": 2522,
+        "chars": 2522,
+        "rows": 49,
+        "renderMs": 0,
+        "fits": true,
+        "bodySha256": "025fbdbc45ccead777a656cbdde18e460b1368c031d1bf0c3ac12712938a30f7",
+        "coverage": {
+          "delivered": 0,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "start the wait for an in-flight synchronization"
+            ],
+            [
+              "write after the bounded delay"
+            ],
+            [
+              "reset the postponed state after writing"
+            ],
+            [
+              "retry from the periodic callback"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        }
+      },
+      "vectorPacket": {
+        "bytes": 64094,
+        "chars": 64094,
+        "rows": 1308,
+        "renderMs": 8,
+        "fits": true,
+        "bodySha256": "da069617678b0b38f359a490fdd58eb49ddeb54d6653805a79a1740f17fa6fa2",
+        "coverage": {
+          "delivered": 0,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "start the wait for an in-flight synchronization"
+            ],
+            [
+              "write after the bounded delay"
+            ],
+            [
+              "reset the postponed state after writing"
+            ],
+            [
+              "retry from the periodic callback"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        }
+      },
+      "vectorRanking": [
+        [
+          0.424275,
+          3
+        ],
+        [
+          0.37917,
+          4
+        ],
+        [
+          0.308085,
+          1
+        ],
+        [
+          0.288171,
+          0
+        ],
+        [
+          0.26942,
+          2
+        ]
+      ],
+      "coverageIfBothVisible": 3
+    },
+    {
+      "kind": "persistence",
+      "topic": 3,
+      "wording": "paraphrase",
+      "promptSha256": "927a08c291367f38ee1109153c341cfc521a6805d35ae1dcede813def890b551",
+      "originalHook": {
+        "elapsedMs": 2809,
+        "bytes": 119929,
+        "bodySha256": "46cabd0e3af9df8b78c19ff2f3b810bf8f040deacc046cf1bc2da86d4c6d787f",
+        "coverage": {
+          "delivered": 3,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "start the wait for an in-flight synchronization"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "semantic": "completed",
+        "withinDeadline": true
+      },
+      "lexicalPacket": {
+        "bytes": 2522,
+        "chars": 2522,
+        "rows": 49,
+        "renderMs": 1,
+        "fits": true,
+        "bodySha256": "025fbdbc45ccead777a656cbdde18e460b1368c031d1bf0c3ac12712938a30f7",
+        "coverage": {
+          "delivered": 0,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "start the wait for an in-flight synchronization"
+            ],
+            [
+              "write after the bounded delay"
+            ],
+            [
+              "reset the postponed state after writing"
+            ],
+            [
+              "retry from the periodic callback"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        }
+      },
+      "vectorPacket": {
+        "bytes": 64094,
+        "chars": 64094,
+        "rows": 1308,
+        "renderMs": 8,
+        "fits": true,
+        "bodySha256": "da069617678b0b38f359a490fdd58eb49ddeb54d6653805a79a1740f17fa6fa2",
+        "coverage": {
+          "delivered": 0,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "start the wait for an in-flight synchronization"
+            ],
+            [
+              "write after the bounded delay"
+            ],
+            [
+              "reset the postponed state after writing"
+            ],
+            [
+              "retry from the periodic callback"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        }
+      },
+      "vectorRanking": [
+        [
+          0.601989,
+          3
+        ],
+        [
+          0.546329,
+          0
+        ],
+        [
+          0.354135,
+          4
+        ],
+        [
+          0.312543,
+          1
+        ],
+        [
+          0.305727,
+          2
+        ]
+      ],
+      "coverageIfBothVisible": 3
+    }
+  ],
+  "persistenceDiagnostics": {
+    "topTwo": [
+      {
+        "name": "top-two-0",
+        "chars": 115091,
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "name": "top-two-1",
+        "chars": 66490,
+        "coverage": {
+          "delivered": 0,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "rename the generated base and reject a failed rename"
+            ],
+            [
+              "synchronize and rename the temporary manifest itself"
+            ],
+            [
+              "remove the new files and keep the old manifest on failure"
+            ],
+            [
+              "update the live manifest and only then remove history"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        }
+      },
+      {
+        "name": "top-two-2",
+        "chars": 90463,
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "name": "top-two-3",
+        "chars": 100920,
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "name": "top-two-4",
+        "chars": 66490,
+        "coverage": {
+          "delivered": 0,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "start the wait for an in-flight synchronization"
+            ],
+            [
+              "write after the bounded delay"
+            ],
+            [
+              "reset the postponed state after writing"
+            ],
+            [
+              "retry from the periodic callback"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        }
+      },
+      {
+        "name": "top-two-5",
+        "chars": 115091,
+        "coverage": {
+          "delivered": 0,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "start the wait for an in-flight synchronization"
+            ],
+            [
+              "write after the bounded delay"
+            ],
+            [
+              "reset the postponed state after writing"
+            ],
+            [
+              "retry from the periodic callback"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        }
+      }
+    ],
+    "bestSingleGroup": [
+      {
+        "name": "individual-0-0",
+        "chars": 51284,
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "name": "individual-1-0",
+        "chars": 51284,
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "name": "individual-2-2",
+        "chars": 39305,
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "name": "individual-3-2",
+        "chars": 39305,
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "name": "individual-4-1",
+        "chars": 53412,
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      {
+        "name": "individual-5-1",
+        "chars": 53412,
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      }
+    ]
+  },
+  "advisoryOnly": true,
+  "nativeHooksWithRouting": 0,
+  "answerModelCalls": 0,
+  "adopted": false
+}
