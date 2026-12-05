@@ -1,0 +1,226 @@
+diff --git a/Eggshell/ContractAudit.lean b/Eggshell/ContractAudit.lean
+index d1840d2a..9774e43b 100644
+--- a/Eggshell/ContractAudit.lean
++++ b/Eggshell/ContractAudit.lean
+@@ -54,0 +55 @@ run_meta do
++      ``Eggshell.Plugin.SharedRangeAdapter.sharedRefill_within_budget,
+diff --git a/Eggshell/Handoff.lean b/Eggshell/Handoff.lean
+index c0a46424..2b64bc4a 100644
+--- a/Eggshell/Handoff.lean
++++ b/Eggshell/Handoff.lean
+@@ -6463,0 +6464,70 @@ def fitPricing (p : SharedCoverage.Problem) (recipes : Array (ClosedCoverage.Rec
++/-- Reprice only original-row recipes after the existing packet is rendered.
++Every chosen recipe is still delivered with all of its declared parts. -/
++def sharedRefill (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
++    (mandatory base : List TransportSlice) (units : Array UnitPlan)
++    (p : SharedCoverage.Problem) (recipes : Array (ClosedCoverage.Recipe p))
++    (chosen : SharedCoverage.Selection (ClosedCoverage.compile p recipes))
++    (spent : Nat × Nat) : Option {selected : List TransportSlice //
++      (cost (mandatory ++ selected)).1 ≤ ceiling.1 ∧
++      (cost (mandatory ++ selected)).2 ≤ ceiling.2} := do
++  let remaining := (ceiling.1-spent.1,ceiling.2-spent.2)
++  guard (remaining.1 > 0 && remaining.2 > 0)
++  let oldRows := base.toArray.flatMap fun slice => (slice.shared.map (·.rows)).getD #[]
++  let shown := oldRows.foldl (fun set row => set.insert row.key)
++    ({} : Std.HashSet Synapses.CanonicalSource.Key)
++  let compiled := ClosedCoverage.compile p recipes
++  let paid := Std.HashSet.ofList (SharedCoverage.nodes compiled chosen.selected)
++  let credited := Std.HashSet.ofList (SharedCoverage.cues compiled chosen.selected)
++  let mut candidates : Array (ClosedCoverage.Recipe p) := #[]
++  for recipe in recipes do
++    let mut novel := false
++    let mut shared := true
++    for index in recipe.parts do
++      if let some part := (units[index.val]?.bind (·.slice.shared)) then
++        novel := novel || part.rows.any (fun row => !shown.contains row.key)
++      else shared := false
++    if shared && novel && recipe.offer.covers.any (fun cue => !credited.contains cue) then
++      candidates := candidates.push recipe
++  guard (!candidates.isEmpty)
++  let residual : SharedCoverage.Problem := {
++    costs := p.costs
++    weights := p.weights
++    offers := candidates.map fun recipe =>
++      let offer := recipe.offer
++      {closure := offer.closure.filter (!paid.contains ·)
++       covers := offer.covers.filter (!credited.contains ·)}
++    limit := remaining}
++  let refill ← SharedCoverage.Deferred.VerifiedWinner.choose? residual
++  let ordered ← refill.selected.mapM fun index => candidates[index.val]?
++  guard (!ordered.isEmpty)
++  let attempt := fun (batch : List (ClosedCoverage.Recipe p)) => do
++    guard (!batch.isEmpty)
++    let extra ← (hashDistinct (batch.flatMap (·.parts))).mapM fun index =>
++      units[index.val]?.bind (·.slice.shared)
++    let rows ← (Synapses.CanonicalSource.Delivery.merge
++      (oldRows ++ extra.toArray.flatMap (·.rows))).toOption
++    let part : Synapses.CanonicalSource.Delivery.Part := {rows}
++    let slice : TransportSlice := {
++      owner := none
++      keys := part.keys
++      text := part.render
++      shared := some part
++      members := []
++      visibleKeys := []}
++    -- Canonical rows are already equivalent by file identity, line and code.
++    -- The merge retains their exact origins and leaves each legacy slice intact.
++    let selected := (base.filter (·.shared.isNone)) ++ [slice]
++    let charge := cost (mandatory ++ selected)
++    if fits : charge.1 ≤ ceiling.1 ∧ charge.2 ≤ ceiling.2 then
++      some (⟨selected,fits⟩ : {selected : List TransportSlice //
++        (cost (mandatory ++ selected)).1 ≤ ceiling.1 ∧
++        (cost (mandatory ++ selected)).2 ≤ ceiling.2})
++    else none
++  attempt ordered <|> (if ordered.length > 1 then attempt (ordered.take (ordered.length/2)) else none)
++
++theorem sharedRefill_within_budget (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
++    (mandatory : List TransportSlice) (result : {selected : List TransportSlice //
++    (cost (mandatory ++ selected)).1 ≤ ceiling.1 ∧ (cost (mandatory ++ selected)).2 ≤ ceiling.2}) :
++    (cost (mandatory ++ result.val)).1 ≤ ceiling.1 ∧
++      (cost (mandatory ++ result.val)).2 ≤ ceiling.2 := result.property
++
+@@ -6468 +6538 @@ def finishFit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
+-    (capturePricing : Bool) : Option (FittedPacket ceiling cost mandatory) := do
++    (capturePricing : Bool) (refillShared := false) : Option (FittedPacket ceiling cost mandatory) := do
+@@ -6476,6 +6546,15 @@ def finishFit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
+-  let result := mandatory ++ selected
+-  let rendered := cost result
+-  if fits : rendered.1 ≤ ceiling.1 ∧ rendered.2 ≤ ceiling.2 then
+-    some ⟨result,⟨fits.1,fits.2,⟨selected,rfl⟩⟩,
+-      if capturePricing then some ⟨fun _ => fitPricing p recipes chosen units expanded spent rendered⟩ else none⟩
+-  else none
++  let beforeRefill := cost (mandatory ++ selected)
++  let pricing := fun packet => if capturePricing then some ⟨fun _ =>
++    (fitPricing p recipes chosen units expanded spent beforeRefill).setObjVal!
++      "afterSharedRefill" (toJson (cost packet))⟩ else none
++  let extra := if refillShared then
++    sharedRefill ceiling cost mandatory selected units p recipes chosen beforeRefill else none
++  match extra with
++  | some next =>
++    let packet := mandatory ++ next.val
++    some ⟨packet,⟨next.property.1,next.property.2,⟨next.val,rfl⟩⟩,pricing packet⟩
++  | none =>
++    if fits : beforeRefill.1 ≤ ceiling.1 ∧ beforeRefill.2 ≤ ceiling.2 then
++      let packet := mandatory ++ selected
++      some ⟨packet,⟨fits.1,fits.2,⟨selected,rfl⟩⟩,pricing packet⟩
++    else none
+@@ -6486,3 +6565,3 @@ theorem finishFit_pricing_exact (ceiling : Nat × Nat) (cost : List TransportSli
+-    (chosen : SharedCoverage.Selection (ClosedCoverage.compile p recipes)) :
+-    (finishFit ceiling cost families mandatory units p recipes chosen true).map (·.val) =
+-      (finishFit ceiling cost families mandatory units p recipes chosen false).map (·.val) := by
++    (chosen : SharedCoverage.Selection (ClosedCoverage.compile p recipes)) (refillShared : Bool) :
++    (finishFit ceiling cost families mandatory units p recipes chosen true refillShared).map (·.val) =
++      (finishFit ceiling cost families mandatory units p recipes chosen false refillShared).map (·.val) := by
+@@ -6492 +6571,3 @@ theorem finishFit_pricing_exact (ceiling : Nat × Nat) (cost : List TransportSli
+-  split <;> simp_all
++  split
++  · rfl
++  · split <;> simp_all
+@@ -6505 +6586 @@ def fit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
+-    (capturePricing := false) : Option (FittedPacket ceiling cost mandatory) := do
++    (capturePricing := false) (refillShared := false) : Option (FittedPacket ceiling cost mandatory) := do
+@@ -6536 +6617 @@ def fit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
+-    finishFit ceiling cost families mandatory units.toArray p recipes chosen capturePricing
++    finishFit ceiling cost families mandatory units.toArray p recipes chosen capturePricing refillShared
+@@ -6544 +6625 @@ def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat
+-    (capturePricing := false) : Option (FittedPacket ceiling cost mandatory) := do
++    (capturePricing := false) (refillShared := false) : Option (FittedPacket ceiling cost mandatory) := do
+@@ -6580 +6661 @@ def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat
+-    finishFit ceiling cost families mandatory unitArray p recipes chosen capturePricing
++    finishFit ceiling cost families mandatory unitArray p recipes chosen capturePricing refillShared
+@@ -6583 +6664 @@ def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat
+-  funext ceiling cost families mandatory bundles planningCost agreement scope offers capturePricing
++  funext ceiling cost families mandatory bundles planningCost agreement scope offers capturePricing refillShared
+@@ -6842 +6923 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
+-    (recordOffers : Bool := false)
++    (recordOffers : Bool := false) (refillShared := false)
+@@ -7126 +7207 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
+-        mandatory synapticBundles (some packetCost) agreement scope offers auditSelection
++        mandatory synapticBundles (some packetCost) agreement scope offers auditSelection refillShared
+@@ -9994,0 +10076 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
++  let refillShared := (← IO.getEnv "EGGSHELL_STUDY_SHARED_REFILL") == some "1"
+@@ -10026 +10108 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
+-    (recordOffers := recordOffers)
++    (recordOffers := recordOffers) (refillShared := refillShared)
+@@ -10868,0 +10951 @@ def automaticHandoff (selection : Config.Selection) (current : String)
++      let refillShared := (← IO.getEnv "EGGSHELL_STUDY_SHARED_REFILL") == some "1"
+@@ -10871 +10954,2 @@ def automaticHandoff (selection : Config.Selection) (current : String)
+-        (if recordOffers then "\nrecord-offers=1" else "")))
++        (if recordOffers then "\nrecord-offers=1" else "") ++
++        (if refillShared then "\nshared-refill=1" else "")))
+diff --git a/tools/research/SharedRefillCheck.lean b/tools/research/SharedRefillCheck.lean
+new file mode 100644
+index 00000000..b74392c9
+--- /dev/null
++++ b/tools/research/SharedRefillCheck.lean
+@@ -0,0 +1,70 @@
++import Eggshell.Handoff
++
++open Eggshell Eggshell.Plugin Eggshell.Plugin.SharedRangeAdapter
++
++private def row (line : Nat) (owner text : String) : Synapses.CanonicalSource.StoredRow := {
++  key := {file := {relative := "fixture.txt",fingerprint := String.ofList (List.replicate 64 'a'),bytes := 100},line}
++  code := text
++  origins := #[{occurrence := {session := owner,turn := "t",useId := "read"},binding := {database := "db",owner,work := "work",first := 0,limit := text.length}}]}
++
++private def shared (rows : Array Synapses.CanonicalSource.StoredRow) : TransportSlice :=
++  let part : Synapses.CanonicalSource.Delivery.Part := {rows}
++  {owner := none,keys := part.keys,text := part.render,shared := some part,members := [],visibleKeys := []}
++
++private def plain (text : String) : TransportSlice :=
++  {owner := none,keys := [],text,members := [],visibleKeys := []}
++
++private def packetCost (slices : List TransportSlice) : Nat × Nat :=
++  let text := String.intercalate "\n" (slices.map (·.text))
++  (text.length,text.utf8ByteSize)
++
++private def fixtureProblem : SharedCoverage.Problem := {
++  costs := #[(1,1),(1,1),(1,1),(1,1)]
++  weights := #[10,20,100,500]
++  offers := #[
++    {closure := [⟨0,by decide⟩],covers := [⟨0,by decide⟩]},
++    {closure := [⟨1,by decide⟩],covers := [⟨1,by decide⟩]},
++    {closure := [⟨2,by decide⟩],covers := [⟨2,by decide⟩]},
++    {closure := [⟨3,by decide⟩],covers := [⟨3,by decide⟩]}]
++  limit := (1,1)}
++
++private def mixed : ClosedCoverage.Recipe fixtureProblem :=
++  {parts := [⟨1,by decide⟩,⟨2,by decide⟩],bonus := [⟨3,by decide⟩]}
++
++private def recipes : Array (ClosedCoverage.Recipe fixtureProblem) := ClosedCoverage.original fixtureProblem ++ #[mixed]
++
++private def check (ok : Bool) (why : String) : IO Unit :=
++  unless ok do throw (IO.userError why)
++
++def main : IO Unit := do
++  let mandatory := [plain "mandatory"]
++  let kept := plain "existing advisory"
++  let original := row 1 "a" "元の行"
++  let alternate := row 1 "b" "元の行"
++  let novel := row 2 "b" "必要な行"
++  let base := [kept,shared #[original]]
++  let units : Array UnitPlan := #[
++    {family := 0,slice := shared #[original],ranges := []},
++    {family := 1,slice := shared #[alternate,novel],ranges := []},
++    {family := 2,slice := plain "ineligible raw",ranges := []},
++    {family := 3,slice := shared #[original],ranges := []}]
++  let p := ClosedCoverage.compile fixtureProblem recipes
++  have starts : 0 < p.offers.size := by
++    simp [p, ClosedCoverage.compile, recipes]
++  let some old := (SharedCoverage.empty? p).bind (SharedCoverage.extend? · ⟨0,starts⟩) |
++    throw (IO.userError "missing initial selection")
++  let merged ← IO.ofExcept (Synapses.CanonicalSource.Delivery.merge #[original,alternate,novel])
++  let ceiling := packetCost (mandatory ++ [kept,shared merged])
++  let before := packetCost (mandatory ++ base)
++  let some accepted := sharedRefill ceiling packetCost mandatory base units fixtureProblem recipes old before |
++    throw (IO.userError "exact budget rejected new original row")
++  check (accepted.val.map (·.text) == [kept.text,(shared merged).text])
++    "retained material or original provenance changed"
++  check ((sharedRefill (ceiling.1,ceiling.2-1) packetCost mandatory base units fixtureProblem recipes old before).isNone)
++    "overflow in UTF-8 was accepted"
++  check ((sharedRefill (ceiling.1-1,ceiling.2) packetCost mandatory base units fixtureProblem recipes old before).isNone)
++    "overflow in characters was accepted"
++  let units := units.set! 1 {family := 1,slice := shared #[alternate],ranges := []}
++  check ((sharedRefill ceiling packetCost mandatory base units fixtureProblem recipes old before).isNone)
++    "a raw or duplicate-only recipe was accepted"
++  IO.println "shared refill checked both limits, closed recipe eligibility, retained excerpts and provenance"
