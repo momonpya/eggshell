@@ -217,7 +217,43 @@ private def runQuestion (socket : FilePath) (pairs : Array ObservationPair) (que
       ("staged",choice staged stagedPair sc),
       ("stagedMs",toJson (request.elapsedMs + sc.elapsedMs))]).compress
 
-private def run (socket plans extras : FilePath) : IO Unit := do
+private def boundJudge (socket : FilePath) (question : String) (p : ObservationPair) (view : View) :
+    IO (Bool × Completion) := do
+  let instruction :=
+    "Verify whether a question can be answered from a pair of archived tool runs. " ++
+    "Compare the exact subject and conditions in the question to the recorded inputs. " ++
+    "Identify the requested attribute and check that both recorded outputs supply their part of it. " ++
+    "A different version, a missing output or the wrong measurement makes the pair insufficient. " ++
+    "Use the output bytes as evidence; do not infer measured results from a command or a declaration. " ++
+    "Return JSON with a reason of at most 12 words, then set sufficient to true or false."
+  let data := Json.mkObj [("question",toJson question),("archived_pair", cardData p view)]
+  let grammar := r#"root ::= "{\"reason\":" text ",\"sufficient\":" ("true" | "false") "}"
+text ::= "\"" ([^\"\\\x00-\x1F] | "\\" [\"\\/bfnrt]){1,120} "\""
+"#
+  let completion ← ask socket (prompt instruction data) 128 (some grammar)
+  let verdict ← IO.ofExcept (Json.parse completion.content)
+  let sufficient ← IO.ofExcept (verdict.getObjValAs? Bool "sufficient")
+  return (sufficient, completion)
+
+private def runBound (socket : FilePath) (pairs : Array ObservationPair) (question : Question)
+    (domain : String) (source : Json) : IO Unit := do
+  check (!question.prompt.isEmpty && (question.required.isEmpty ||
+    pairs.any (correct question.required ∘ some))) "invalid sealed question"
+  for (reversed, view) in #[(false,View.both),(true,.both),(false,.hideFirst),(true,.hideSecond)] do
+    let available := if reversed then pairs.reverse.map ObservationPair.reversed else pairs
+    let nominated := literalReference question.prompt available
+    let required := if view == .both then question.required else #[]
+    let decision ← nominated.mapM fun p => boundJudge socket question.prompt p view
+    let modelAccepted := decision.any (·.1)
+    let baseline := if view == .both then nominated else none
+    let selected := if modelAccepted then baseline else none
+    IO.println (Json.mkObj [("domain",toJson domain),("source",source),("id",toJson question.id),
+      ("reversed",toJson reversed),("view",toJson view.label),("required",toJson required),
+      ("literal",toJson (baseline.map (·.ids))),("literalCorrect",toJson (correct required baseline)),
+      ("staged",toJson (selected.map (·.ids))),("stagedCorrect",toJson (correct required selected)),
+      ("localAccepted",toJson modelAccepted),("completion",toJson (decision.map (·.2)))]).compress
+
+private def run (socket plans extras : FilePath) (bound : Bool := false) : IO Unit := do
   check (socket.isAbsolute && socket.toString.endsWith ".sock") "use a private Unix socket"
   let rows ← (← IO.FS.readFile plans).splitOn "\n" |>.filter (!·.isEmpty) |>.mapM fun line =>
     IO.ofExcept (Json.parse line >>= fromJson? (α := Plan))
@@ -231,9 +267,11 @@ private def run (socket plans extras : FilePath) : IO Unit := do
     let source := Json.mkObj [("identity",plan.source.getObjValD "identity"),
       ("revision",plan.source.getObjValD "revision")]
     for question in plan.questions ++ added do
-      runQuestion socket pairs question plan.domain source
+      if bound then runBound socket pairs question plan.domain source
+      else runQuestion socket pairs question plan.domain source
 
 def main : List String → IO Unit
+  | ["bound", socket, plans, extras] => run (.mk socket) (.mk plans) (.mk extras) true
   | [socket, plans, extras] => run (.mk socket) (.mk plans) (.mk extras)
   | _ => throw (IO.userError "usage: Judge SOCKET FROZEN_SOURCE_PLANS_JSONL EXTRA_QUESTIONS_JSON")
 
