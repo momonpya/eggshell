@@ -73,6 +73,8 @@ LLVM出版145、固定3問、同じMiniLM・本文上限・ネイティブ実行
 
 ユーザーの追指示に従い、検証できた末尾補完と本文同値の解析共有を標準経路に統合し、両方の試験フラグを実装から削除した。Leanの契約検査、実行体のビルド、MCPの原文・出典・予算・認定の回帰テストは通過した。上の比較はフラグで制御していた当時の記録で、総トークンと回答品質は未測定。[通常の描画と原文補完](Eggshell/Handoff.lean)
 
+標準設定のLLVM再試験は、2 GiBの空き容量保護に達して複製DBのwarm中に停止した。中間の派生索引から再開したが、LLVMの質問フックを開始する前に再び停止した。統合後のLLVM実本文の測定は未完了。元の出版145は変更していない。
+
 ### 10人チームの常用判定（2026-12-04）
 
 **本番投入の条件は未達。** 単一Macで10クライアント（書き手6・読み手4）をLLVMと合成の2 DBに約96秒接続した隔離版では、フック24/24件が意味検索を完了し、p95 10.811秒・最長11.275秒。必要原文は各フックの本文で64/64件、保存72/72件が耐久化して索引に反映され、誤ったDBへの保存と許可外配送は0件だった。別の固定seedでは新しい候補でも14/16件で、題材1の必要原文が2件欠けた。[10クライアントの実測](https://github.com/momonpya/eggshell/blob/fb12998ec34d01d63d27fce64bf422a50eb11d8a/docs/candidates/published-observed-line-bindings/observed-record-terminators.json) [別seedの原文照合](https://github.com/momonpya/eggshell/blob/e170440d33d3e623df95ca5ef45e4f06d19de9d0/docs/candidates/published-observed-line-bindings/observed-multiline-definition-entries.json)
