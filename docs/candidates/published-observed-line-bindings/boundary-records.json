@@ -1,0 +1,1233 @@
+{
+  "sourceCommit": "e8cf4332748dd8852afaf43df10dd00ecb2d8bdb",
+  "sourceRoot": "61bbae572c903c9efafb066c558bdcb9b49db60457215a23bce2c669e71b7425",
+  "nativeRuntimeSha256": "db6cc46d679aec6de4d5dffc9c8a75ee88d5564b6fec6d1874f2e8a1cd534a6f",
+  "frozenEvidenceSha256": "0b20a9934b9239090f66d66a87999f1d8e2ec161ccc8d6f30d3a7c9e549da0a2",
+  "inquiryRoutesSha256": "8031af13ecdcdb04a4326391b307e0f284e1f5f5629df823a8c704aa39177ca5",
+  "repetitionsPerArm": 1,
+  "answerModelCalls": 0,
+  "adopted": false,
+  "contractAudit": true,
+  "model": {
+    "name": "Qwen3-Reranker-0.6B",
+    "quantization": "Q4_K_M",
+    "weightsSha256": "31170171a0700c1a790c2ae3fcd3f189c75d2f6bffd19806feba782a12c0b3f0",
+    "executableSha256": "e7e3c60a5e612460d095bfd219047040d6bb9d0b56466aae30a480980b676959",
+    "truncatedPrompts": 0
+  },
+  "baseline": {
+    "first": 23,
+    "afterCompaction": 23,
+    "eligible": 24,
+    "maxFirstMs": 11891,
+    "maxAfterCompactionMs": 10806,
+    "allWarm": true
+  },
+  "boundary": {
+    "first": 23,
+    "afterCompaction": 23,
+    "eligible": 24,
+    "maxFirstMs": 11992,
+    "maxAfterCompactionMs": 10925,
+    "allWarm": true
+  },
+  "allInputsMatched": true,
+  "allScoresReceived": true,
+  "baselineMatchesPrior": true,
+  "lostOriginalsFirst": 0,
+  "lostOriginalsAfterCompaction": 0,
+  "resources": {
+    "buildPeakRssKiB": 3338848,
+    "hookPeakRssKiB": 2891328,
+    "hostDiskStopKiB": 524288,
+    "remainingProcesses": 0,
+    "clients": 1
+  },
+  "missingFirstQuestion": {
+    "exactNeeded": [
+      "src/aof.c",
+      2674,
+      2675
+    ],
+    "appendix": [
+      {
+        "event": "SessionStart",
+        "candidate": [
+          [
+            "src/aof.c",
+            2672,
+            2675
+          ]
+        ],
+        "selected": [
+          [
+            "src/aof.c",
+            479,
+            481
+          ],
+          [
+            "src/aof.c",
+            305,
+            307
+          ],
+          [
+            "src/server.c",
+            1470,
+            1472
+          ],
+          [
+            "src/server.c",
+            1411,
+            1415
+          ]
+        ],
+        "boundaryIncluded": true
+      },
+      {
+        "event": "UserPromptSubmit",
+        "candidate": [
+          [
+            "src/aof.c",
+            2672,
+            2675
+          ]
+        ],
+        "selected": [
+          [
+            "src/aof.c",
+            479,
+            481
+          ],
+          [
+            "src/aof.c",
+            305,
+            307
+          ],
+          [
+            "src/server.c",
+            1470,
+            1472
+          ],
+          [
+            "src/server.c",
+            1411,
+            1415
+          ]
+        ],
+        "boundaryIncluded": true
+      }
+    ]
+  },
+  "pairs": [
+    {
+      "topic": 1,
+      "wording": "original",
+      "promptSha256": "408a9f81a8059d46d1b6a141937dd4b1e9b879cb0e6558a3874a41db5596e860",
+      "nativeRuntimeSha256": "db6cc46d679aec6de4d5dffc9c8a75ee88d5564b6fec6d1874f2e8a1cd534a6f",
+      "sourceRoot": "61bbae572c903c9efafb066c558bdcb9b49db60457215a23bce2c669e71b7425",
+      "paired": true,
+      "baseline": {
+        "elapsedMs": 11207,
+        "bytes": 118658,
+        "bodySha256": "aeb1aa39148b55c6467f2f22d5e30603396c4ce1aeef8dcc445008e310ebec78",
+        "coverage": {
+          "delivered": 3,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "remove the new files and keep the old manifest on failure"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "warmRequests": 0,
+        "semantic": "completed",
+        "afterCompaction": {
+          "elapsedMs": 9545,
+          "bytes": 118658,
+          "bodySha256": "aeb1aa39148b55c6467f2f22d5e30603396c4ce1aeef8dcc445008e310ebec78",
+          "coverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "remove the new files and keep the old manifest on failure"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          }
+        }
+      },
+      "boundary": {
+        "elapsedMs": 10845,
+        "bytes": 119977,
+        "bodySha256": "bf9bb3bca5d798d5787e714a052080329ae7e745952173ee569d348adff8a39f",
+        "coverage": {
+          "delivered": 3,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "remove the new files and keep the old manifest on failure"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "warmRequests": 0,
+        "semantic": "completed",
+        "afterCompaction": {
+          "elapsedMs": 9934,
+          "bytes": 119977,
+          "bodySha256": "bf9bb3bca5d798d5787e714a052080329ae7e745952173ee569d348adff8a39f",
+          "coverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "remove the new files and keep the old manifest on failure"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          }
+        }
+      },
+      "originalSubset": {
+        "first": {
+          "added": 14,
+          "afterRows": 2395,
+          "beforeRows": 2381,
+          "lost": 0
+        },
+        "afterCompaction": {
+          "added": 14,
+          "afterRows": 2395,
+          "beforeRows": 2381,
+          "lost": 0
+        }
+      },
+      "baseTrace": [
+        {
+          "boundaryChosen": [],
+          "boundaryIncluded": false,
+          "candidates": 46,
+          "chargedBytes": 5846,
+          "chargedChars": 5846,
+          "documents": 47,
+          "elapsedMs": 7813,
+          "encodedCost": true,
+          "included": true,
+          "judgeMs": 7733,
+          "prepareMs": 5,
+          "ranked": 47,
+          "event": "SessionStart",
+          "offered": 0
+        },
+        {
+          "boundaryChosen": [],
+          "boundaryIncluded": false,
+          "candidates": 46,
+          "chargedBytes": 5846,
+          "chargedChars": 5846,
+          "documents": 47,
+          "elapsedMs": 7821,
+          "encodedCost": true,
+          "included": true,
+          "judgeMs": 7737,
+          "prepareMs": 5,
+          "ranked": 47,
+          "event": "UserPromptSubmit",
+          "offered": 0
+        }
+      ],
+      "boundaryTrace": [
+        {
+          "boundaryChosen": [
+            [
+              "src/aof.c",
+              479,
+              481
+            ],
+            [
+              "src/aof.c",
+              305,
+              307
+            ],
+            [
+              "src/server.c",
+              1470,
+              1472
+            ],
+            [
+              "src/server.c",
+              1411,
+              1415
+            ]
+          ],
+          "boundaryIncluded": true,
+          "candidates": 46,
+          "chargedBytes": 5846,
+          "chargedChars": 5846,
+          "documents": 47,
+          "elapsedMs": 8185,
+          "encodedCost": true,
+          "included": true,
+          "judgeMs": 8053,
+          "prepareMs": 5,
+          "ranked": 47,
+          "event": "SessionStart",
+          "offered": 58
+        },
+        {
+          "boundaryChosen": [
+            [
+              "src/aof.c",
+              479,
+              481
+            ],
+            [
+              "src/aof.c",
+              305,
+              307
+            ],
+            [
+              "src/server.c",
+              1470,
+              1472
+            ],
+            [
+              "src/server.c",
+              1411,
+              1415
+            ]
+          ],
+          "boundaryIncluded": true,
+          "candidates": 46,
+          "chargedBytes": 5846,
+          "chargedChars": 5846,
+          "documents": 47,
+          "elapsedMs": 7964,
+          "encodedCost": true,
+          "included": true,
+          "judgeMs": 7820,
+          "prepareMs": 5,
+          "ranked": 47,
+          "event": "UserPromptSubmit",
+          "offered": 58
+        }
+      ],
+      "baselineIdentical": true
+    },
+    {
+      "topic": 1,
+      "wording": "paraphrase",
+      "promptSha256": "aa725c3a42dec7f7e6ec4f2f9c1bcff48127255829df00b18feb3aa8d4e85261",
+      "nativeRuntimeSha256": "db6cc46d679aec6de4d5dffc9c8a75ee88d5564b6fec6d1874f2e8a1cd534a6f",
+      "sourceRoot": "61bbae572c903c9efafb066c558bdcb9b49db60457215a23bce2c669e71b7425",
+      "paired": true,
+      "baseline": {
+        "elapsedMs": 11784,
+        "bytes": 118772,
+        "bodySha256": "6999cedaca824c11eeaf222bf64b34bc51e69eed1a7205c32454333c2f3ef3dc",
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "warmRequests": 0,
+        "semantic": "completed",
+        "afterCompaction": {
+          "elapsedMs": 10725,
+          "bytes": 118772,
+          "bodySha256": "6999cedaca824c11eeaf222bf64b34bc51e69eed1a7205c32454333c2f3ef3dc",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        }
+      },
+      "boundary": {
+        "elapsedMs": 11673,
+        "bytes": 119834,
+        "bodySha256": "8df6cb27bd91e685af20017c4602d30cc102ad4f01db0cd3c57e71ff194847ee",
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "warmRequests": 0,
+        "semantic": "completed",
+        "afterCompaction": {
+          "elapsedMs": 10664,
+          "bytes": 119834,
+          "bodySha256": "8df6cb27bd91e685af20017c4602d30cc102ad4f01db0cd3c57e71ff194847ee",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        }
+      },
+      "originalSubset": {
+        "first": {
+          "added": 17,
+          "afterRows": 2337,
+          "beforeRows": 2320,
+          "lost": 0
+        },
+        "afterCompaction": {
+          "added": 17,
+          "afterRows": 2337,
+          "beforeRows": 2320,
+          "lost": 0
+        }
+      },
+      "baseTrace": [
+        {
+          "boundaryChosen": [],
+          "boundaryIncluded": false,
+          "candidates": 43,
+          "chargedBytes": 5961,
+          "chargedChars": 5961,
+          "documents": 47,
+          "elapsedMs": 8946,
+          "encodedCost": true,
+          "included": true,
+          "judgeMs": 8863,
+          "prepareMs": 5,
+          "ranked": 47,
+          "event": "SessionStart",
+          "offered": 0
+        },
+        {
+          "boundaryChosen": [],
+          "boundaryIncluded": false,
+          "candidates": 43,
+          "chargedBytes": 5961,
+          "chargedChars": 5961,
+          "documents": 47,
+          "elapsedMs": 8821,
+          "encodedCost": true,
+          "included": true,
+          "judgeMs": 8730,
+          "prepareMs": 5,
+          "ranked": 47,
+          "event": "UserPromptSubmit",
+          "offered": 0
+        }
+      ],
+      "boundaryTrace": [
+        {
+          "boundaryChosen": [
+            [
+              "src/aof.c",
+              929,
+              940
+            ],
+            [
+              "src/aof.c",
+              955,
+              959
+            ]
+          ],
+          "boundaryIncluded": true,
+          "candidates": 43,
+          "chargedBytes": 5961,
+          "chargedChars": 5961,
+          "documents": 47,
+          "elapsedMs": 8869,
+          "encodedCost": true,
+          "included": true,
+          "judgeMs": 8719,
+          "prepareMs": 5,
+          "ranked": 47,
+          "event": "SessionStart",
+          "offered": 79
+        },
+        {
+          "boundaryChosen": [
+            [
+              "src/aof.c",
+              929,
+              940
+            ],
+            [
+              "src/aof.c",
+              955,
+              959
+            ]
+          ],
+          "boundaryIncluded": true,
+          "candidates": 43,
+          "chargedBytes": 5961,
+          "chargedChars": 5961,
+          "documents": 47,
+          "elapsedMs": 8748,
+          "encodedCost": true,
+          "included": true,
+          "judgeMs": 8614,
+          "prepareMs": 5,
+          "ranked": 47,
+          "event": "UserPromptSubmit",
+          "offered": 79
+        }
+      ],
+      "baselineIdentical": true
+    },
+    {
+      "topic": 2,
+      "wording": "original",
+      "promptSha256": "28ac2031037cc2e5fb5d6763a3d6c0af8d93ba00e47c442c5dd17690e2a72091",
+      "nativeRuntimeSha256": "db6cc46d679aec6de4d5dffc9c8a75ee88d5564b6fec6d1874f2e8a1cd534a6f",
+      "sourceRoot": "61bbae572c903c9efafb066c558bdcb9b49db60457215a23bce2c669e71b7425",
+      "paired": true,
+      "baseline": {
+        "elapsedMs": 9883,
+        "bytes": 118634,
+        "bodySha256": "28ca2b8de58c754f661ef95402a79f057f32cb2f40cc261ebcf6264242e0f063",
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "warmRequests": 0,
+        "semantic": "completed",
+        "afterCompaction": {
+          "elapsedMs": 8802,
+          "bytes": 118634,
+          "bodySha256": "28ca2b8de58c754f661ef95402a79f057f32cb2f40cc261ebcf6264242e0f063",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        }
+      },
+      "boundary": {
+        "elapsedMs": 9905,
+        "bytes": 119943,
+        "bodySha256": "d52d17c12550fd4b2ec4cfbe7ec69efcca02a7b33b7297a45c434234b73cda99",
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "warmRequests": 0,
+        "semantic": "completed",
+        "afterCompaction": {
+          "elapsedMs": 8846,
+          "bytes": 119943,
+          "bodySha256": "d52d17c12550fd4b2ec4cfbe7ec69efcca02a7b33b7297a45c434234b73cda99",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        }
+      },
+      "originalSubset": {
+        "first": {
+          "added": 17,
+          "afterRows": 2425,
+          "beforeRows": 2408,
+          "lost": 0
+        },
+        "afterCompaction": {
+          "added": 17,
+          "afterRows": 2425,
+          "beforeRows": 2408,
+          "lost": 0
+        }
+      },
+      "baseTrace": [
+        {
+          "boundaryChosen": [],
+          "boundaryIncluded": false,
+          "candidates": 40,
+          "chargedBytes": 5947,
+          "chargedChars": 5947,
+          "documents": 43,
+          "elapsedMs": 7170,
+          "encodedCost": true,
+          "included": true,
+          "judgeMs": 7092,
+          "prepareMs": 5,
+          "ranked": 43,
+          "event": "SessionStart",
+          "offered": 0
+        },
+        {
+          "boundaryChosen": [],
+          "boundaryIncluded": false,
+          "candidates": 40,
+          "chargedBytes": 5947,
+          "chargedChars": 5947,
+          "documents": 43,
+          "elapsedMs": 7073,
+          "encodedCost": true,
+          "included": true,
+          "judgeMs": 7001,
+          "prepareMs": 4,
+          "ranked": 43,
+          "event": "UserPromptSubmit",
+          "offered": 0
+        }
+      ],
+      "boundaryTrace": [
+        {
+          "boundaryChosen": [
+            [
+              "src/replication.c",
+              661,
+              663
+            ],
+            [
+              "src/replication.c",
+              799,
+              800
+            ],
+            [
+              "src/aof.c",
+              811,
+              819
+            ],
+            [
+              "src/aof.c",
+              740,
+              742
+            ]
+          ],
+          "boundaryIncluded": true,
+          "candidates": 40,
+          "chargedBytes": 5947,
+          "chargedChars": 5947,
+          "documents": 43,
+          "elapsedMs": 7224,
+          "encodedCost": true,
+          "included": true,
+          "judgeMs": 7107,
+          "prepareMs": 5,
+          "ranked": 43,
+          "event": "SessionStart",
+          "offered": 38
+        },
+        {
+          "boundaryChosen": [
+            [
+              "src/replication.c",
+              661,
+              663
+            ],
+            [
+              "src/replication.c",
+              799,
+              800
+            ],
+            [
+              "src/aof.c",
+              811,
+              819
+            ],
+            [
+              "src/aof.c",
+              740,
+              742
+            ]
+          ],
+          "boundaryIncluded": true,
+          "candidates": 40,
+          "chargedBytes": 5947,
+          "chargedChars": 5947,
+          "documents": 43,
+          "elapsedMs": 7118,
+          "encodedCost": true,
+          "included": true,
+          "judgeMs": 7004,
+          "prepareMs": 4,
+          "ranked": 43,
+          "event": "UserPromptSubmit",
+          "offered": 38
+        }
+      ],
+      "baselineIdentical": true
+    },
+    {
+      "topic": 2,
+      "wording": "paraphrase",
+      "promptSha256": "7ad6fb01e94d422a739767007f0682912d2ad79350fe14c28e88f7bb2136637e",
+      "nativeRuntimeSha256": "db6cc46d679aec6de4d5dffc9c8a75ee88d5564b6fec6d1874f2e8a1cd534a6f",
+      "sourceRoot": "61bbae572c903c9efafb066c558bdcb9b49db60457215a23bce2c669e71b7425",
+      "paired": true,
+      "baseline": {
+        "elapsedMs": 11891,
+        "bytes": 118258,
+        "bodySha256": "b6faced1d4daae1d54103e1850c359a22edcbd664f341e5936513bf40afb97a9",
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "warmRequests": 0,
+        "semantic": "completed",
+        "afterCompaction": {
+          "elapsedMs": 10806,
+          "bytes": 118258,
+          "bodySha256": "b6faced1d4daae1d54103e1850c359a22edcbd664f341e5936513bf40afb97a9",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        }
+      },
+      "boundary": {
+        "elapsedMs": 11992,
+        "bytes": 119897,
+        "bodySha256": "8cc27b05f1206c12796b269c3ffe8c5f9a307e547648d32d024ca7a7b283dfd3",
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "warmRequests": 0,
+        "semantic": "completed",
+        "afterCompaction": {
+          "elapsedMs": 10925,
+          "bytes": 119897,
+          "bodySha256": "8cc27b05f1206c12796b269c3ffe8c5f9a307e547648d32d024ca7a7b283dfd3",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        }
+      },
+      "originalSubset": {
+        "first": {
+          "added": 30,
+          "afterRows": 2347,
+          "beforeRows": 2317,
+          "lost": 0
+        },
+        "afterCompaction": {
+          "added": 30,
+          "afterRows": 2347,
+          "beforeRows": 2317,
+          "lost": 0
+        }
+      },
+      "baseTrace": [
+        {
+          "boundaryChosen": [],
+          "boundaryIncluded": false,
+          "candidates": 47,
+          "chargedBytes": 5663,
+          "chargedChars": 5663,
+          "documents": 51,
+          "elapsedMs": 9078,
+          "encodedCost": true,
+          "included": true,
+          "judgeMs": 8994,
+          "prepareMs": 5,
+          "ranked": 51,
+          "event": "SessionStart",
+          "offered": 0
+        },
+        {
+          "boundaryChosen": [],
+          "boundaryIncluded": false,
+          "candidates": 47,
+          "chargedBytes": 5663,
+          "chargedChars": 5663,
+          "documents": 51,
+          "elapsedMs": 8995,
+          "encodedCost": true,
+          "included": true,
+          "judgeMs": 8910,
+          "prepareMs": 5,
+          "ranked": 51,
+          "event": "UserPromptSubmit",
+          "offered": 0
+        }
+      ],
+      "boundaryTrace": [
+        {
+          "boundaryChosen": [
+            [
+              "src/aof.c",
+              2380,
+              2389
+            ],
+            [
+              "src/aof.c",
+              2439,
+              2440
+            ],
+            [
+              "src/aof.c",
+              2449,
+              2457
+            ],
+            [
+              "src/bio.c",
+              129,
+              135
+            ],
+            [
+              "src/aof.c",
+              2409,
+              2410
+            ]
+          ],
+          "boundaryIncluded": true,
+          "candidates": 47,
+          "chargedBytes": 5663,
+          "chargedChars": 5663,
+          "documents": 51,
+          "elapsedMs": 9178,
+          "encodedCost": true,
+          "included": true,
+          "judgeMs": 9048,
+          "prepareMs": 5,
+          "ranked": 51,
+          "event": "SessionStart",
+          "offered": 63
+        },
+        {
+          "boundaryChosen": [
+            [
+              "src/aof.c",
+              2380,
+              2389
+            ],
+            [
+              "src/aof.c",
+              2439,
+              2440
+            ],
+            [
+              "src/aof.c",
+              2449,
+              2457
+            ],
+            [
+              "src/bio.c",
+              129,
+              135
+            ],
+            [
+              "src/aof.c",
+              2409,
+              2410
+            ]
+          ],
+          "boundaryIncluded": true,
+          "candidates": 47,
+          "chargedBytes": 5663,
+          "chargedChars": 5663,
+          "documents": 51,
+          "elapsedMs": 9077,
+          "encodedCost": true,
+          "included": true,
+          "judgeMs": 8944,
+          "prepareMs": 5,
+          "ranked": 51,
+          "event": "UserPromptSubmit",
+          "offered": 63
+        }
+      ],
+      "baselineIdentical": true
+    },
+    {
+      "topic": 3,
+      "wording": "original",
+      "promptSha256": "8a3ebd7d8b5e0ed7fd153b306fe6c6c8b52bbbe1f7ed9c7daef257f69697ac2e",
+      "nativeRuntimeSha256": "db6cc46d679aec6de4d5dffc9c8a75ee88d5564b6fec6d1874f2e8a1cd534a6f",
+      "sourceRoot": "61bbae572c903c9efafb066c558bdcb9b49db60457215a23bce2c669e71b7425",
+      "paired": true,
+      "baseline": {
+        "elapsedMs": 10936,
+        "bytes": 118493,
+        "bodySha256": "8579af2fb33eb2b24f203965e89d8bd8f3796a84aeaae780304b9cf7e790b81b",
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "warmRequests": 0,
+        "semantic": "completed",
+        "afterCompaction": {
+          "elapsedMs": 9815,
+          "bytes": 118493,
+          "bodySha256": "8579af2fb33eb2b24f203965e89d8bd8f3796a84aeaae780304b9cf7e790b81b",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        }
+      },
+      "boundary": {
+        "elapsedMs": 11008,
+        "bytes": 119916,
+        "bodySha256": "372e0e86a3121fd3c221e2ec5e7f5670d262cba67b719bfeb455d72d1a136450",
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "warmRequests": 0,
+        "semantic": "completed",
+        "afterCompaction": {
+          "elapsedMs": 9867,
+          "bytes": 119916,
+          "bodySha256": "372e0e86a3121fd3c221e2ec5e7f5670d262cba67b719bfeb455d72d1a136450",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        }
+      },
+      "originalSubset": {
+        "first": {
+          "added": 14,
+          "afterRows": 2326,
+          "beforeRows": 2312,
+          "lost": 0
+        },
+        "afterCompaction": {
+          "added": 14,
+          "afterRows": 2326,
+          "beforeRows": 2312,
+          "lost": 0
+        }
+      },
+      "baseTrace": [
+        {
+          "boundaryChosen": [],
+          "boundaryIncluded": false,
+          "candidates": 49,
+          "chargedBytes": 5835,
+          "chargedChars": 5835,
+          "documents": 52,
+          "elapsedMs": 8096,
+          "encodedCost": true,
+          "included": true,
+          "judgeMs": 8013,
+          "prepareMs": 5,
+          "ranked": 52,
+          "event": "SessionStart",
+          "offered": 0
+        },
+        {
+          "boundaryChosen": [],
+          "boundaryIncluded": false,
+          "candidates": 49,
+          "chargedBytes": 5835,
+          "chargedChars": 5835,
+          "documents": 52,
+          "elapsedMs": 8061,
+          "encodedCost": true,
+          "included": true,
+          "judgeMs": 7978,
+          "prepareMs": 5,
+          "ranked": 52,
+          "event": "UserPromptSubmit",
+          "offered": 0
+        }
+      ],
+      "boundaryTrace": [
+        {
+          "boundaryChosen": [
+            [
+              "src/server.c",
+              4454,
+              4456
+            ],
+            [
+              "src/aof.c",
+              954,
+              956
+            ],
+            [
+              "src/aof.c",
+              957,
+              959
+            ],
+            [
+              "src/server.c",
+              1685,
+              1689
+            ]
+          ],
+          "boundaryIncluded": true,
+          "candidates": 49,
+          "chargedBytes": 5835,
+          "chargedChars": 5835,
+          "documents": 52,
+          "elapsedMs": 8169,
+          "encodedCost": true,
+          "included": true,
+          "judgeMs": 8043,
+          "prepareMs": 5,
+          "ranked": 52,
+          "event": "SessionStart",
+          "offered": 67
+        },
+        {
+          "boundaryChosen": [
+            [
+              "src/server.c",
+              4454,
+              4456
+            ],
+            [
+              "src/aof.c",
+              954,
+              956
+            ],
+            [
+              "src/aof.c",
+              957,
+              959
+            ],
+            [
+              "src/server.c",
+              1685,
+              1689
+            ]
+          ],
+          "boundaryIncluded": true,
+          "candidates": 49,
+          "chargedBytes": 5835,
+          "chargedChars": 5835,
+          "documents": 52,
+          "elapsedMs": 8136,
+          "encodedCost": true,
+          "included": true,
+          "judgeMs": 8011,
+          "prepareMs": 5,
+          "ranked": 52,
+          "event": "UserPromptSubmit",
+          "offered": 67
+        }
+      ],
+      "baselineIdentical": true
+    },
+    {
+      "topic": 3,
+      "wording": "paraphrase",
+      "promptSha256": "927a08c291367f38ee1109153c341cfc521a6805d35ae1dcede813def890b551",
+      "nativeRuntimeSha256": "db6cc46d679aec6de4d5dffc9c8a75ee88d5564b6fec6d1874f2e8a1cd534a6f",
+      "sourceRoot": "61bbae572c903c9efafb066c558bdcb9b49db60457215a23bce2c669e71b7425",
+      "paired": true,
+      "baseline": {
+        "elapsedMs": 10185,
+        "bytes": 118737,
+        "bodySha256": "82252910423f844b2195fe4650641e190ccbe76ab120f2d82728f8b2b367ab40",
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "warmRequests": 0,
+        "semantic": "completed",
+        "afterCompaction": {
+          "elapsedMs": 9058,
+          "bytes": 118737,
+          "bodySha256": "82252910423f844b2195fe4650641e190ccbe76ab120f2d82728f8b2b367ab40",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        }
+      },
+      "boundary": {
+        "elapsedMs": 10249,
+        "bytes": 119893,
+        "bodySha256": "72c7acd28f1b668f3dbd48ec4f94ca2f6f632db6bbbc59dea9fc0a6d58601119",
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "warmRequests": 0,
+        "semantic": "completed",
+        "afterCompaction": {
+          "elapsedMs": 9122,
+          "bytes": 119893,
+          "bodySha256": "72c7acd28f1b668f3dbd48ec4f94ca2f6f632db6bbbc59dea9fc0a6d58601119",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        }
+      },
+      "originalSubset": {
+        "first": {
+          "added": 19,
+          "afterRows": 2327,
+          "beforeRows": 2308,
+          "lost": 0
+        },
+        "afterCompaction": {
+          "added": 19,
+          "afterRows": 2327,
+          "beforeRows": 2308,
+          "lost": 0
+        }
+      },
+      "baseTrace": [
+        {
+          "boundaryChosen": [],
+          "boundaryIncluded": false,
+          "candidates": 43,
+          "chargedBytes": 5950,
+          "chargedChars": 5950,
+          "documents": 45,
+          "elapsedMs": 7339,
+          "encodedCost": true,
+          "included": true,
+          "judgeMs": 7264,
+          "prepareMs": 4,
+          "ranked": 45,
+          "event": "SessionStart",
+          "offered": 0
+        },
+        {
+          "boundaryChosen": [],
+          "boundaryIncluded": false,
+          "candidates": 43,
+          "chargedBytes": 5950,
+          "chargedChars": 5950,
+          "documents": 45,
+          "elapsedMs": 7296,
+          "encodedCost": true,
+          "included": true,
+          "judgeMs": 7219,
+          "prepareMs": 4,
+          "ranked": 45,
+          "event": "UserPromptSubmit",
+          "offered": 0
+        }
+      ],
+      "boundaryTrace": [
+        {
+          "boundaryChosen": [
+            [
+              "src/server.c",
+              1431,
+              1449
+            ]
+          ],
+          "boundaryIncluded": true,
+          "candidates": 43,
+          "chargedBytes": 5950,
+          "chargedChars": 5950,
+          "documents": 45,
+          "elapsedMs": 7401,
+          "encodedCost": true,
+          "included": true,
+          "judgeMs": 7277,
+          "prepareMs": 4,
+          "ranked": 45,
+          "event": "SessionStart",
+          "offered": 55
+        },
+        {
+          "boundaryChosen": [
+            [
+              "src/server.c",
+              1431,
+              1449
+            ]
+          ],
+          "boundaryIncluded": true,
+          "candidates": 43,
+          "chargedBytes": 5950,
+          "chargedChars": 5950,
+          "documents": 45,
+          "elapsedMs": 7361,
+          "encodedCost": true,
+          "included": true,
+          "judgeMs": 7238,
+          "prepareMs": 4,
+          "ranked": 45,
+          "event": "UserPromptSubmit",
+          "offered": 55
+        }
+      ],
+      "baselineIdentical": true
+    }
+  ]
+}

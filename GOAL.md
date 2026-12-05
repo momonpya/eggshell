@@ -758,6 +758,14 @@ Redis出版37の同一6問・同一実行体・同一MiniLMとQwenで、従来�
 
 単一クライアント、通常ディスクで計測した。集計RSSはビルド最大3,443,072 KiB、試験最大2,829,536 KiB。残存プロセス0。Leanの契約監査を通過した。回答モデル呼び出し0件。総トークン・回答品質・並行負荷は未計測。元の質問で欠ける根拠はこの採点で回復せず、言い換え2問で配送が減ったため、この方式は不採用とした。[実フックの比較記録](docs/candidates/published-observed-line-bindings/contribution-judge.json) [隔離差分](docs/candidates/published-observed-line-bindings/contribution-judge.patch)
 
+#### 同じ読み取りの短い原文を追加する試験（2026-12-06）
+
+両端が既に届いている原文の隙間から、端に接する段落やインデントで閉じたまとまりを候補にした。切り出した各行が、同じ指紋・同じ読み取りで確認済みの長い区間に実在することをLeanで証明した。既存の配送と長い区間の採点・採用を確定してから、同じ順位で短い区間を残りの実本文枠に追加した。枠と出典確認は通常の配送器で再確認した。原文と候補の作成にコンパイラや追加のモデル照会は要らない。
+
+Redis出版37・同じ6問・同じ実行体・同じMiniLMとQwenで各1反復。対照の初回と圧縮直後の全本文は前回の23/24件をバイト一致で再現した。候補も両段階23/24件。各段階の6本文に合計111行を足し、以前の原文行とその出典の脱落は0。初回本文の増加は1問あたり1,062〜1,639バイト。欠落した `src/aof.c:2674–2675` を含む38行を `2672–2675` の4行へ切り出せた。題材1の実フックでは、この候補より先に別の4区間を選び、必要な原文は配送されなかった。区間を短くするだけでは、採点順の問題は解消しなかった。
+
+全24採点で同じ候補数の全スコアを受領し、フックからのwarm要求は0。候補のフックは初回最長11.992秒、圧縮直後最長10.925秒。Leanの契約監査を通過した。単一クライアントで集計RSSの標本最大2,891,328 KiB、残存プロセス0。回答モデル呼び出し0件。原文配送の改善がなく本文量が増えたため、この候補は未採用。総トークン・回答品質・並行負荷は未計測。[比較記録](docs/candidates/published-observed-line-bindings/boundary-records.json) [隔離差分](docs/candidates/published-observed-line-bindings/boundary-records.patch)
+
 ## 次の順序と停止規則
 
 1. 履歴へのアクセス不足と、判断・最終選択の不足を分ける。保存済みの実選択入力/原文と過去の棄却記録を先に確認し、同じ骨格を新案として作らない。重み、k、予算を同じ6セルへ合わせない。
@@ -774,6 +782,7 @@ Redis出版37の同一6問・同一実行体・同一MiniLMとQwenで、従来�
 | 範囲/関数のscopeを任意の選択肢にする | [scope-alternatives](docs/scope-alternatives.md) に既存実装と実フック結果がある。新規実装の前に確認する。別seedの100%を現seedの成功値にしない。 |
 | 点別の小型reranker | [grounded-judgment](docs/candidates/grounded-judgment/README.md) は13/18→10/18で不採用。判断対象の和集合にも必要原文が欠けていた。 |
 | 前後の原文を置いた根拠除去の指示で小型rerankerを採点 | [contribution-judge](docs/candidates/published-observed-line-bindings/contribution-judge.json) では候補集合が同じでも23/24→19/24。閾値をこの6問に合わせ直さない。 |
+| 長い候補を短い原文に分けて、同じ順序で空きに追記する | [boundary-records](docs/candidates/published-observed-line-bindings/boundary-records.json) は23/24のまま。欠落範囲の4行候補は作れたが選ばれず、既出原文を保って他の部分だけ111行増えた。 |
 | 全原文を同じ小型rerankerで採点する | [complete-judgment-domain](docs/candidates/complete-judgment-domain/README.md) は入力に18/18を保持したが、12万文字の本文案12/18、採点115〜119秒で不採用。全5枠を報告済み。原文が見えることを選択能力と読み替えず、同じ3問へ合わせ直さない。 |
 | 現在のoffer/束の原文接続を拡散する | [advisory-diffusion](docs/candidates/advisory-diffusion/README.md) は固定0.5/32反復で、選択は変わるが15/18のまま。予算や係数を調整せず終了。完全なFactグラフのPPRと混同しない。 |
 | 0.8B自律読取 | [history-navigator](docs/candidates/history-navigator/README.md) は読取反復の末、全3問で未選択。同じ3問の再調整を止めた。 |
