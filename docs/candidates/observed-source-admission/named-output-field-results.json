@@ -225,5 +225,177 @@
     "exitCode": 0,
     "sampledPeakRssKiB": 2174512,
     "presentAtExit": []
+  },
+  "llvmRegression": {
+    "cases": [
+      {
+        "mode": "first-1",
+        "body": {
+          "bodyBytes": 109472,
+          "bodySha256": "194eb59a0fa14f5a75f45e2f8e78ea217099adc4453b6a2ff88aa08d98d939b8",
+          "coverage": {
+            "delivered": 3,
+            "eligible": 3,
+            "initiallyUnavailable": [
+              "dumpmachine-selected-triple"
+            ],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        "semantic": "completed",
+        "hookMs": 4987,
+        "producer": {
+          "accepted": 35,
+          "added": true,
+          "blocks": 186,
+          "complete": true,
+          "facts": 1937,
+          "queries": 13,
+          "rows": 63,
+          "elapsedBetweenTracesMs": 567
+        },
+        "matchedCompleteRecordedPacket": true
+      },
+      {
+        "mode": "first-2",
+        "body": {
+          "bodyBytes": 107982,
+          "bodySha256": "9b0498210aecce29144a8525e7732871724e4007e43b3f4404e2a809945647eb",
+          "coverage": {
+            "delivered": 2,
+            "eligible": 2,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        "semantic": "completed",
+        "hookMs": 4628,
+        "producer": {
+          "accepted": 40,
+          "added": true,
+          "blocks": 193,
+          "complete": true,
+          "facts": 1937,
+          "queries": 13,
+          "rows": 62,
+          "elapsedBetweenTracesMs": 542
+        },
+        "matchedCompleteRecordedPacket": true
+      },
+      {
+        "mode": "first-3",
+        "body": {
+          "bodyBytes": 108307,
+          "bodySha256": "9d77188e1150517ba0be31c08d78fccbb8f91cd572b47ffacf4f16739f537c41",
+          "coverage": {
+            "delivered": 2,
+            "eligible": 2,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        "semantic": "completed",
+        "hookMs": 4591,
+        "producer": {
+          "accepted": 52,
+          "added": true,
+          "blocks": 198,
+          "complete": true,
+          "facts": 1937,
+          "queries": 13,
+          "rows": 103,
+          "elapsedBetweenTracesMs": 611
+        },
+        "matchedCompleteRecordedPacket": true
+      },
+      {
+        "mode": "history-1",
+        "body": {
+          "bodyBytes": 108178,
+          "bodySha256": "40485ba13e57641e556024ed224523a4faac54d5ed80f1d742122da141508047",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        "semantic": "completed",
+        "hookMs": 7558,
+        "producer": {
+          "accepted": 0,
+          "added": false,
+          "blocks": 264,
+          "complete": false,
+          "facts": 2632,
+          "queries": 20,
+          "rows": 0,
+          "elapsedBetweenTracesMs": 1501
+        },
+        "matchedCompleteRecordedPacket": false
+      },
+      {
+        "mode": "history-2",
+        "body": {
+          "bodyBytes": 102106,
+          "bodySha256": "d8c3d32fa761f968f80cf5f0e3b0b32cfba683b87346b16cf01bb967facdee43",
+          "coverage": {
+            "delivered": 2,
+            "eligible": 2,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        "semantic": "completed",
+        "hookMs": 4422,
+        "producer": null,
+        "matchedCompleteRecordedPacket": true
+      },
+      {
+        "mode": "history-3",
+        "body": {
+          "bodyBytes": 118350,
+          "bodySha256": "7f95e45c544f08a761b1f43bcef2feb52860b9d6467bd02c7c2c4738e190f2c2",
+          "coverage": {
+            "delivered": 2,
+            "eligible": 2,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        "semantic": "completed",
+        "hookMs": 7968,
+        "producer": {
+          "accepted": 63,
+          "added": true,
+          "blocks": 308,
+          "complete": true,
+          "facts": 2300,
+          "queries": 19,
+          "rows": 102,
+          "elapsedBetweenTracesMs": 1031
+        },
+        "matchedCompleteRecordedPacket": true
+      }
+    ],
+    "allBodiesMatched": false,
+    "eligible": 15,
+    "delivered": 15,
+    "maxHookMs": 7968,
+    "bodyMismatches": 1,
+    "historyFirstTopicOwnerWindowsMatchPreviousRuntime": true,
+    "excludedFromCurrentTokenCampaign": true
   }
 }
