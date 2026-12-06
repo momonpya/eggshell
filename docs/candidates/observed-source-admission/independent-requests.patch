@@ -1,0 +1,135 @@
+--- a/Eggshell/KeyedSearchProvider.lean
++++ b/Eggshell/KeyedSearchProvider.lean
+@@ -389,10 +389,8 @@
+
+ /-- The wire carries source scopes, not a document catalogue. Vector keys and
+ postings nominate a bounded score domain. Coverage remains advisory. -/
+-def handle (options : SearchProvider.Options) (child : Option Encoder) (request : KeyedProtocol.Request) : IO Json := do
+-  unless request.keys ≤ 4096 && request.rows ≤ 8192 && options.topK ≤ 128 && options.anchorK ≤ 128 do
+-    throw (IO.userError "excess keyed request allowance")
+-  let sources ← request.sources.mapM KeyedProtocol.Scope.pin
++def searchPinned (options : SearchProvider.Options) (child : Option Encoder)
++    (request : KeyedProtocol.Request) (sources : Array Snapshot) : IO KeyedProtocol.Response := do
+   let queries : Array Json ← match child with
+     | none => pure #[]
+     | some child => do
+@@ -435,9 +433,117 @@
+     else pure related
+   let output : KeyedProtocol.Response := ⟨ranked,related,plans.toList.map (·.coverage)⟩
+   let _ ← IO.ofExcept (KeyedProtocol.check sources output)
+-  Receipt.observe request.receipt "keyed-coverage" (toJson output.coverage)
+-  return toJson output
++  return output
++
++/-- Separate sentences at actual boundaries. A period inside a path, a
++decimal, or a version string is part of the original request. -/
++def requestSentences : List Char → List Char → List String
++  | [], pending => [String.ofList pending.reverse]
++  | char :: rest, pending =>
++    let next := char :: pending
++    let boundary := (char == '。' || char == '？' || char == '！') ||
++      ((char == '.' || char == '?' || char == '!') && (rest.head?.any Char.isWhitespace))
++    if boundary then String.ofList next.reverse :: requestSentences rest []
++    else requestSentences rest next
++
++def substantialRequest (text : String) : Bool :=
++  text.length ≥ 24 &&
++    ((text.splitToList Char.isWhitespace).countP (! ·.isEmpty) ≥ 6 ||
++     text.toList.any (fun char => char == '。' || char == '？' || char == '！'))
++
++/-- A substantial trailing request without an explicit reference can have a
++separate recommendation list. Keep intervening short sentences in the first
++request so citations and other constraints still travel with their subject. -/
++def independentRequests (query : String) : Option (String × String) := do
++  if query.length > 8192 then none else
++    let sentences := ((requestSentences query.toList []).map (·.trimAscii.toString)).filter (! ·.isEmpty)
++    let tail ← sentences.getLast?
++    let leading := sentences.dropLast
++    let first := String.intercalate " " leading
++    if leading.any substantialRequest && substantialRequest tail && (literalReferences tail).isEmpty
++      then some (first,tail) else none
++
++example : requestSentences "Read src/main.rs at v1.2. Continue.".toList [] =
++    ["Read src/main.rs at v1.2.", " Continue."] := by decide
++
++/-- Both independent requests spend parts of the original posting budgets. -/
++def splitRequest (request : KeyedProtocol.Request) (first second : String) :
++    KeyedProtocol.Request × KeyedProtocol.Request :=
++  let keys := request.keys / 4
++  let rows := request.rows / 4
++  ({request with query := first, keys := request.keys - keys, rows := request.rows - rows},
++   {request with query := second, keys, rows, receipt := none})
++
++theorem split_request_budget (request : KeyedProtocol.Request) (first second : String) :
++    (splitRequest request first second).1.keys + (splitRequest request first second).2.keys = request.keys ∧
++    (splitRequest request first second).1.rows + (splitRequest request first second).2.rows = request.rows := by
++  change request.keys - request.keys / 4 + request.keys / 4 = request.keys ∧
++    request.rows - request.rows / 4 + request.rows / 4 = request.rows
++  constructor <;> omega
++
++def choiceKey (choice : KeyedProtocol.Choice) : Nat × Nat := (choice.source,choice.owner)
++
++def relatedChoices (response : KeyedProtocol.Response) : List KeyedProtocol.Choice :=
++  let ranked := response.ranked.toArray
++  response.related.filterMap (fun index => ranked[index]?)
+
++def keepOriginalChoices (size : Nat) (choices : List KeyedProtocol.Choice) :
++    Array KeyedProtocol.Choice × Std.HashMap (Nat × Nat) Nat := Id.run do
++  let mut ordered := #[]
++  let mut directory := {}
++  for choice in choices do
++    if ordered.size == size then break
++    let key := choiceKey choice
++    if directory.contains key then continue
++    directory := directory.insert key ordered.size
++    ordered := ordered.push choice
++  return (ordered, directory)
++
++def combineRequests (limit : Nat) (primary extra : KeyedProtocol.Response) :
++    KeyedProtocol.Response :=
++  let original := relatedChoices primary
++  let quota := limit / 2
++  let keep := original.take (limit - quota)
++  let primaryKeys := Std.HashSet.ofList (keep.map choiceKey)
++  let added := (relatedChoices extra).filter (fun choice => !primaryKeys.contains (choiceKey choice))
++  let wanted := keep ++ added.take quota ++ original
++  let (ranked, directory) := keepOriginalChoices 8192 (wanted ++ primary.ranked ++ extra.ranked)
++  let related := wanted.filterMap (fun choice => directory[choiceKey choice]?)
++  ⟨ranked.toList, SearchRank.select ranked.size limit related [], primary.coverage⟩
++
++theorem combine_requests_bounded (limit : Nat) (primary extra : KeyedProtocol.Response) :
++    (combineRequests limit primary extra).related.length ≤ limit := by
++  unfold combineRequests
++  exact SearchRank.selected_within_budget _ _ _ _
++
++theorem combined_related_is_ranked (limit : Nat) (primary extra : KeyedProtocol.Response)
++    (index : Nat) (member : index ∈ (combineRequests limit primary extra).related) :
++    index < (combineRequests limit primary extra).ranked.length := by
++  unfold combineRequests at *
++  simp only [Array.length_toList]
++  exact SearchRank.selected_is_existing _ _ _ _ _ member
++
++def handle (options : SearchProvider.Options) (child : Option Encoder) (request : KeyedProtocol.Request) : IO Json := do
++  unless request.keys ≤ 4096 && request.rows ≤ 8192 && options.topK ≤ 128 && options.anchorK ≤ 128 do
++    throw (IO.userError "excess keyed request allowance")
++  let sources ← request.sources.mapM KeyedProtocol.Scope.pin
++  let extra := if child.isSome && options.topK ≥ 4 then independentRequests request.query else none
++  let answer ← match extra with
++    | none => searchPinned options child request sources
++    | some (first, second) => do
++      let (primaryRequest, additional) := splitRequest request first second
++      let primary ← searchPinned options child primaryRequest sources
++      let trailing ← try some <$> searchPinned options child additional sources catch _ => pure none
++      let some trailing := trailing | pure primary
++      let combined := combineRequests options.topK primary trailing
++      let _ ← IO.ofExcept (KeyedProtocol.check sources combined)
++      Receipt.observe request.receipt "keyed-additional-request" (Json.mkObj [
++        ("coverage",toJson trailing.coverage),("nominated",toJson trailing.related.length),
++        ("retained",toJson combined.related.length)])
++      pure combined
++  Receipt.observe request.receipt "keyed-coverage" (toJson answer.coverage)
++  return toJson answer
++
+ def run (arguments : List String) : IO UInt32 := SearchProvider.withProvider arguments fun options child => do
+     let stdin ← IO.getStdin
+     let stdout ← IO.getStdout
