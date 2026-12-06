@@ -1,0 +1,127 @@
+{
+  "answeringModelCalls": 0,
+  "deliberateLaunchDelayMs": 1300,
+  "baseline": [
+    {
+      "bodyBytes": 356,
+      "bodySha256": "e7713916afd55e7c72540e7c7b4067a83044d83b697957802585b6cc626466da",
+      "coverage": {
+        "delivered": 0,
+        "eligible": 4,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "durable header write"
+          ],
+          [
+            "commit write ordering"
+          ],
+          [
+            "restart replay and clear"
+          ],
+          [
+            "replay writes to home blocks"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "topic": 1,
+      "wallMs": 1090
+    },
+    {
+      "bodyBytes": 356,
+      "bodySha256": "e7713916afd55e7c72540e7c7b4067a83044d83b697957802585b6cc626466da",
+      "coverage": {
+        "delivered": 0,
+        "eligible": 4,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "duplicate block and first pin"
+          ],
+          [
+            "reference count pin and unpin"
+          ],
+          [
+            "recycle requires zero references"
+          ],
+          [
+            "write home and release log pin"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "topic": 2,
+      "wallMs": 1080
+    }
+  ],
+  "candidate": [
+    {
+      "bodyBytes": 117651,
+      "bodySha256": "6bc26e7f6821022258574aacc17203ea697330745fc636540d55a0de20c3604b",
+      "coverage": {
+        "delivered": 4,
+        "eligible": 4,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "topic": 1,
+      "wallMs": 6940
+    },
+    {
+      "bodyBytes": 116261,
+      "bodySha256": "1d57cdbf069e943833592f99a3b84f6ea29b60286f54232e509ab88191ca3296",
+      "coverage": {
+        "delivered": 4,
+        "eligible": 4,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "topic": 2,
+      "wallMs": 6630
+    }
+  ],
+  "headFileSha256": "33d977dae135a21157bfcdbbf04c17e81f57bd5a1c91d1d05e6da2df9252e706",
+  "baselineRuntimeSha256": "e6ee39e5bb539a24d8eef25fad712328b65839ef4b07a555927f87e7bc432106",
+  "candidateRuntimeSha256": "c3a750586e8d464e326f07726bad140dbfce58b09448e5251ae52d67d089e599",
+  "peakSampledRssKiB": 1676704,
+  "remainingProcesses": 0,
+  "ordinaryHostRetry": [
+    {
+      "bodyBytes": 117651,
+      "bodySha256": "6bc26e7f6821022258574aacc17203ea697330745fc636540d55a0de20c3604b",
+      "coverage": {
+        "delivered": 4,
+        "eligible": 4,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "hostHookMs": 5335,
+      "hostHookStatus": "completed",
+      "topic": 1
+    },
+    {
+      "bodyBytes": 116261,
+      "bodySha256": "1d57cdbf069e943833592f99a3b84f6ea29b60286f54232e509ab88191ca3296",
+      "coverage": {
+        "delivered": 4,
+        "eligible": 4,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "hostHookMs": 5153,
+      "hostHookStatus": "completed",
+      "topic": 2
+    }
+  ]
+}
