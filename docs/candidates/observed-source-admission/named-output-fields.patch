@@ -1,0 +1,46 @@
+--- a/Eggshell/Handoff.lean
++++ b/Eggshell/Handoff.lean
+@@ -5506,0 +5507,3 @@
++
++def outputFieldWords (text : String) : List String :=
++  (text.toLower.splitToList fun char => !LogicalText.asciiWordCharacter char).filter (!·.isEmpty)
+@@ -5507,0 +5511,30 @@
++def namesOutputField (terms : Std.HashSet String) (path : List JsonScalars.Segment) : Bool :=
++  match path.getLast? with
++  | some (.key name) =>
++    let words := outputFieldWords name
++    !words.isEmpty && words.all terms.contains
++  | _ => false
++
++/-- An explicit field query can use checked scalar offers in place of broad
++window context. If any named scalar lacks its own original range, keep the
++window offers so an unindexed field remains discoverable. -/
++def Family.hasNamedFieldCoverage (family : Family) (terms : Std.HashSet String) : Bool := Id.run do
++  if family.windows.isEmpty || !family.cached.isEmpty || !Matcher.nativeOutcome family.owner ||
++      !family.template.members.all (·.applicability == .advisory) then return false
++  if !family.outputRanges.any (fun range => range.path.any (namesOutputField terms)) then return false
++  let some raw := Matcher.atomText? family.owner.outcome | return false
++  let some index := JsonScalars.prepare? raw | return false
++  let named := index.leaves.filter fun leaf => namesOutputField terms leaf.scalar.pathRev.reverse
++  return !named.isEmpty && named.all fun leaf =>
++    family.outputRanges.any fun range =>
++      range.path == some leaf.scalar.pathRev.reverse &&
++        range.first ≤ leaf.scalar.first && leaf.scalar.limit ≤ range.limit
++
++def Family.scopeNamedOutputFields (family : Family) (terms : Std.HashSet String) : Family :=
++  if family.hasNamedFieldCoverage terms then {family with windows := []} else family
++
++theorem scoped_output_preserves_all_other_inputs (family : Family) (terms : Std.HashSet String) :
++    {family.scopeNamedOutputFields terms with windows := family.windows} = family := by
++  unfold Family.scopeNamedOutputFields
++  split <;> cases family <;> rfl
++
+@@ -6954,0 +6988 @@
++    let outputTerms := Std.HashSet.ofList (SharedRangeAdapter.outputFieldWords (requestQuestion.getD current))
+@@ -6965 +6999 @@
+-          pure ({
++          let family : SharedRangeAdapter.Family := {
+@@ -6979 +7013,2 @@
+-            cached := canonicalRows[originalKey]?.getD #[]} : SharedRangeAdapter.Family) else []
++            cached := canonicalRows[originalKey]?.getD #[]}
++          pure (family.scopeNamedOutputFields outputTerms) else []
