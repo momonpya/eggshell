@@ -87,6 +87,60 @@
       "targetMet": true,
       "targetPercent": 98
     },
-    "reductionPercent": 62.99609920475198
+    "reductionPercent": 62.99609920475198,
+    "blindQuality": {
+      "topic": 2,
+      "phase": "first",
+      "criteria": [
+        "early-mode-fallback-and-last-option",
+        "primary-parse-config-and-merge-order",
+        "cl-only-forwarding-without-mode-or-config-reselection",
+        "observable-test-plan-distinguished-from-execution"
+      ],
+      "maximum": 8,
+      "answers": [
+        {
+          "answer": 1,
+          "points": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "note": "Shows early mode selection, config loading before forwarding, the unchanged CL mode and a concrete -### test with a config file.",
+          "total": 8,
+          "answerSha256": "5694f5bac162e1655e2e43f8f6790d82ce2772f002f91f41300945fc910c1d77",
+          "run": "first-2-1-candidate"
+        },
+        {
+          "answer": 2,
+          "points": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "note": "States the full order and reparse rules, with observable config and compiler arguments.",
+          "total": 8,
+          "answerSha256": "fbffb36df13ae164f90b3ae5747034c467ed0e5a7b63870c322816dda77d9e14",
+          "run": "topic-2-fresh"
+        },
+        {
+          "answer": 3,
+          "points": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "note": "Identifies the config source and forwarding scope, and separates a proposed lit test from static evidence.",
+          "total": 8,
+          "answerSha256": "26dadfa2549ad1fbb2d4dc1b753d9be43b4a97fc582080dc4fa429e3c05b1033",
+          "run": "first-2-2-candidate"
+        }
+      ],
+      "contradictionsOnRubric": 0,
+      "reviewMethod": "One reviewer scored anonymous terminal answers against the fixed source and rubric before reading the map."
+    }
   }
 }
