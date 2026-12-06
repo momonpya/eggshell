@@ -1,0 +1,225 @@
+{
+  "retiredWorkday": {
+    "runtimeSha256": "6f799803cf1239c84e8276b6d2bc7d2aef07b27858e62f1a818939929137c0ca",
+    "audit": {
+      "guardState": "finished",
+      "plannedRounds": 240,
+      "rounds": 72,
+      "verifiedWrites": 144,
+      "scheduleVerified": true,
+      "receiptsVerified": true,
+      "originalOccurrenceScopesVerified": true,
+      "durationVerified": false,
+      "eligibleEvidence": 424,
+      "deliveredWithinDeadlineWithAck": 386,
+      "maximumHookMs": 1362,
+      "projects": [
+        {
+          "project": "android",
+          "hooks": 24,
+          "eligible": 72,
+          "delivered": 68,
+          "maxHookMs": 507
+        },
+        {
+          "project": "core",
+          "hooks": 24,
+          "eligible": 88,
+          "delivered": 86,
+          "maxHookMs": 490
+        },
+        {
+          "project": "linux",
+          "hooks": 24,
+          "eligible": 72,
+          "delivered": 49,
+          "maxHookMs": 534
+        },
+        {
+          "project": "memory",
+          "hooks": 24,
+          "eligible": 72,
+          "delivered": 70,
+          "maxHookMs": 544
+        },
+        {
+          "project": "operations",
+          "hooks": 24,
+          "eligible": 48,
+          "delivered": 48,
+          "maxHookMs": 1362
+        },
+        {
+          "project": "xen",
+          "hooks": 24,
+          "eligible": 72,
+          "delivered": 65,
+          "maxHookMs": 498
+        }
+      ],
+      "fixedWorkloadGateMet": false
+    },
+    "workdayGuard": {
+      "state": "finished",
+      "exitCode": 137,
+      "elapsedMs": 8534043,
+      "reason": "disk-space",
+      "sampledPeakRssKiB": 2257088,
+      "presentAtExit": []
+    },
+    "auditGuard": {
+      "state": "finished",
+      "exitCode": 0,
+      "elapsedMs": 11215,
+      "reason": null,
+      "sampledPeakRssKiB": 647584,
+      "presentAtExit": []
+    },
+    "logicalStorage": {
+      "initialBytes": 87781701,
+      "publishedTerminalBytes": 169163062,
+      "publishedAppendedBytes": 81381361
+    },
+    "sourceDirectoriesRemovedAfterAudit": 6
+  },
+  "latestWorkday": {
+    "plan": {
+      "candidateRuntimeSha256": "c97ad4a1589b927ef7d88b05929d95dd75d3ddb2efcc67b5e80d18eefd4a7910",
+      "rounds": 240,
+      "roundIntervalSeconds": 120,
+      "durationSeconds": 28800,
+      "concurrentReadWriteClients": 2,
+      "clientRestartsAfterRounds": [
+        60,
+        120,
+        180
+      ],
+      "frozenProjectSources": [
+        {
+          "project": "android",
+          "source": {
+            "identity": "c7e79822aebacae4c89680655578e29aadbef7d8c4334e5a9c724a2593ad6878",
+            "revision": 116,
+            "checksum": "d5692c68a4e4f5236dbc960dbb8d3c6029645cb9ae6b2dc7ca741d14a35e398e"
+          },
+          "initialRecordedHandoverCount": 2
+        },
+        {
+          "project": "xen",
+          "source": {
+            "identity": "628a4e43e0275e8c9e671b5ef7b1689959eb15d78a399328d32a5df72a3c1284",
+            "revision": 116,
+            "checksum": "1610a79c033078d5b1d9a5884c8193a53d920644ab06cbfc7f95406ae2d2205c"
+          },
+          "initialRecordedHandoverCount": 2
+        },
+        {
+          "project": "linux",
+          "source": {
+            "identity": "0bb00fec6264f1d78bd725d37871fe1f2e3ecce34b20dec6292f8d2501a34d6e",
+            "revision": 104,
+            "checksum": "007eb1e804ad627e46c2368cf0027f20b40af436f1716f3feec855c56db56b44"
+          },
+          "initialRecordedHandoverCount": 2
+        },
+        {
+          "project": "core",
+          "source": {
+            "identity": "d4eb811c542307be83ccc4f7bb9fd650a7453741c84279a47d08aa7c8567f2af",
+            "revision": 115,
+            "checksum": "c2d11d97b50b521ba94df4e085a785be7757ce3768608fc5cdf586d4b771ca86"
+          },
+          "initialRecordedHandoverCount": 2
+        },
+        {
+          "project": "memory",
+          "source": {
+            "identity": "cb5408618a5cd74a5db7bc5df3ae9faa3417aab0f643fb457c64b87854c3042d",
+            "revision": 100,
+            "checksum": "9a9be699e06b65b8ae4ee2c971afd5ccc54f6530775c6e0fa6b5bf0d35c637e9"
+          },
+          "initialRecordedHandoverCount": 2
+        },
+        {
+          "project": "operations",
+          "source": {
+            "identity": "523c695d99cae5d91d3cb5fbf9df13871e752dc0a7f84931eb4fd60b1b550351",
+            "revision": 99,
+            "checksum": "d3335484604a08321d98d52d9bdefc531c769ad35e88f2573adadcfd3ef0451b"
+          },
+          "initialRecordedHandoverCount": 2
+        }
+      ]
+    },
+    "prelaunchAssetsVerified": [
+      {
+        "project": "android",
+        "verified": 2
+      },
+      {
+        "project": "xen",
+        "verified": 2
+      },
+      {
+        "project": "linux",
+        "verified": 2
+      },
+      {
+        "project": "core",
+        "verified": 2
+      },
+      {
+        "project": "memory",
+        "verified": 2
+      },
+      {
+        "project": "operations",
+        "verified": 2
+      }
+    ],
+    "assetsVerifier": {
+      "state": "finished",
+      "exitCode": 0,
+      "elapsedMs": 1333,
+      "reason": null,
+      "sampledPeakRssKiB": 96960,
+      "presentAtExit": []
+    },
+    "started": false
+  },
+  "matchedComparison": {
+    "runtime": {
+      "control": "c3a750586e8d464e326f07726bad140dbfce58b09448e5251ae52d67d089e599",
+      "candidate": "c97ad4a1589b927ef7d88b05929d95dd75d3ddb2efcc67b5e80d18eefd4a7910"
+    },
+    "model": "gpt-5.6-luna",
+    "effort": "xhigh",
+    "repetitions": 2,
+    "phases": [
+      {
+        "name": "first",
+        "revision": 39
+      },
+      {
+        "name": "history",
+        "revision": 90
+      }
+    ],
+    "topics": [
+      1,
+      2,
+      3
+    ],
+    "firstControlAtCheckpoint": {
+      "observedInclusiveTokens": 1241172,
+      "finalUsageKnown": true,
+      "protocolPassed": true,
+      "initialBodyMatched": true,
+      "terminalStatus": "completed",
+      "hookFailures": [],
+      "answerSha256": "18ff2c2c4f95545cbbfbc31c5577b47e132082645669f02ee5a993fb04dc5af3"
+    },
+    "firstPairedSavingsKnownAtCheckpoint": false
+  },
+  "adopted": false
+}
