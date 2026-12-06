@@ -25,16 +25,81 @@
         },
         "verifiedNativeStopCount": 0
       },
-      "frozenSeedHead": null,
-      "latestObservedHead": {
+      "frozenSeedHead": {
         "revision": 39,
         "root": "d69ac8cfb80270a8c885b162c37fe8f2aad6eb457591a7c6835571e6802e4e63"
       },
-      "frozenComparisonHead": null,
-      "actualDelivery": null,
-      "memory": null,
-      "fresh": null,
-      "freshRelativeReductionPercent": null
+      "latestObservedHead": {
+        "revision": 62,
+        "root": "c90a8a929ea4bff968463375b278b34cc72670903145609661b952247594fdec"
+      },
+      "frozenComparisonHead": {
+        "revision": 39,
+        "root": "d69ac8cfb80270a8c885b162c37fe8f2aad6eb457591a7c6835571e6802e4e63"
+      },
+      "actualDelivery": {
+        "bodyBytes": 109393,
+        "bodySha256": "9195d2dbd95daa0915d78dd6050b095f6ce98fb277abde6e3393e95ce2a89134",
+        "coverage": {
+          "delivered": 3,
+          "eligible": 3,
+          "initiallyUnavailable": [
+            "dumpmachine-selected-triple"
+          ],
+          "missing": []
+        }
+      },
+      "memory": {
+        "answerSha256": "890751e7ee5d8e88e626e0e66e990bad0dba500ad9242dc69fabf0c7790a1af4",
+        "errors": [],
+        "finalUsageKnown": true,
+        "hookCount": 47,
+        "hookFailures": [],
+        "initialBodyMatched": true,
+        "issues": [],
+        "observedInclusiveTokens": 969621,
+        "packets": [
+          {
+            "bytes": 109393,
+            "elapsedMs": 6330,
+            "event": "userPromptSubmit",
+            "sha256": "9195d2dbd95daa0915d78dd6050b095f6ce98fb277abde6e3393e95ce2a89134",
+            "status": "completed"
+          }
+        ],
+        "protocolPassed": true,
+        "terminalStatus": "completed",
+        "total": {
+          "cachedInputTokens": 875520,
+          "inputTokens": 955879,
+          "outputTokens": 13742,
+          "reasoningOutputTokens": 8934,
+          "totalTokens": 969621
+        },
+        "verifiedNativeStopCount": 0
+      },
+      "fresh": {
+        "answerSha256": "7f036399a1c8d3bee633a27d5abf005a10078b1e1e758074f641485b40adc00a",
+        "errors": [],
+        "finalUsageKnown": true,
+        "hookCount": 0,
+        "hookFailures": [],
+        "initialBodyMatched": true,
+        "issues": [],
+        "observedInclusiveTokens": 1888065,
+        "packets": [],
+        "protocolPassed": true,
+        "terminalStatus": "completed",
+        "total": {
+          "cachedInputTokens": 1762432,
+          "inputTokens": 1873209,
+          "outputTokens": 14856,
+          "reasoningOutputTokens": 8255,
+          "totalTokens": 1888065
+        },
+        "verifiedNativeStopCount": 0
+      },
+      "freshRelativeReductionPercent": 48.644723566190784
     },
     {
       "project": "linux",
@@ -79,9 +144,7 @@
           "delivered": 4,
           "eligible": 4,
           "initiallyUnavailable": [],
-          "missing": [],
-          "targetMet": true,
-          "targetPercent": 98
+          "missing": []
         }
       },
       "memory": {
@@ -139,13 +202,39 @@
     {
       "project": "redis",
       "topic": 1,
-      "seed": null,
-      "frozenSeedHead": null,
-      "latestObservedHead": {
-        "revision": 30,
-        "root": "542400ac5173ab1df5c39484c96c576d5ff9723732b7cb44e379d2907db70bda"
+      "seed": {
+        "answerSha256": "f1ca12305ceb9e8e6cab1b9fcfa52efd58d6d29ed54e11341d1bc59464148372",
+        "errors": [],
+        "finalUsageKnown": true,
+        "hookCount": 149,
+        "hookFailures": [],
+        "initialBodyMatched": true,
+        "issues": [],
+        "observedInclusiveTokens": 4559036,
+        "packets": [],
+        "protocolPassed": true,
+        "terminalStatus": "completed",
+        "total": {
+          "cachedInputTokens": 4331904,
+          "inputTokens": 4535836,
+          "outputTokens": 23200,
+          "reasoningOutputTokens": 12003,
+          "totalTokens": 4559036
+        },
+        "verifiedNativeStopCount": 0
       },
-      "frozenComparisonHead": null,
+      "frozenSeedHead": {
+        "revision": 75,
+        "root": "44fe6fa427876aebf1b03f137aea67d32c61a81f6011df6705eb6e4d4a2e2303"
+      },
+      "latestObservedHead": {
+        "revision": 75,
+        "root": "44fe6fa427876aebf1b03f137aea67d32c61a81f6011df6705eb6e4d4a2e2303"
+      },
+      "frozenComparisonHead": {
+        "revision": 75,
+        "root": "44fe6fa427876aebf1b03f137aea67d32c61a81f6011df6705eb6e4d4a2e2303"
+      },
       "actualDelivery": null,
       "memory": null,
       "fresh": null,
@@ -194,9 +283,7 @@
           "delivered": 4,
           "eligible": 4,
           "initiallyUnavailable": [],
-          "missing": [],
-          "targetMet": true,
-          "targetPercent": 98
+          "missing": []
         }
       },
       "memory": {

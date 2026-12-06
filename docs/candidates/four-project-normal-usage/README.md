@@ -12,9 +12,11 @@ Each fresh control uses the same question, source, harness, and gpt-5.6-luna at 
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Linux Kconfig | 293,475 | 4/4 | 3.212 s | 128,558 | 49,433 | 61.5% |
 | xv6 AArch64 | 284,929 | 4/4 | 5.457 s | 180,975 | 49,869 | 72.4% |
-| LLVM | 4,191,195 | Pending | Pending | Pending | Pending | Pending |
-| Redis | Pending | Pending | Pending | Pending | Pending | Pending |
+| LLVM | 4,191,195 | 3/3 | 6.330 s | 1,888,065 | 969,621 | 48.6% |
+| Redis | 4,559,036 | Pending | Pending | Pending | Pending | Pending |
 
 Linux advanced from revision 19 to 20 and xv6 advanced from revision 31 to 32 after the normal memory turns. The xv6 seed's two stopped tool calls were verified as native reuse of stored observations. Its reviewed receipt matches the host's whitespace-trimmed message to the native receipt for each stop. The Linux answers were manually checked against the pinned Kconfig sources for the SCSI dependency, separate USB storage and SCSI disk roles, lack of automatic BLK_DEV_SD selection, and UAS dependencies.
 
-These are first-question observations on one machine. A shared-project trial with both clients, second-pass interactions, additional matched repetitions, and full-day use remain to be verified. The results do not establish a production change's token or quality benefit over the current implementation. [Fixed sources, questions, and evidence ranges](plan.json) · [Usage and delivery receipts](results.json)
+LLVM advanced from revision 39 to 62. The seed did not contain the required range for `-dumpmachine` in Driver.cpp. The memory answer read that range from the live source and cited it. The other three required ranges were in the seed and were all present in the actual first hook. Vector search completed in the three observed initial deliveries.
+
+These are first-question observations on one machine. A shared-project trial with both clients, second-pass interactions, additional matched repetitions, and full-day use remain to be verified. Production adoption still requires a matched comparison against the current implementation, including answer quality. [Fixed sources, questions, and evidence ranges](plan.json) · [Usage and delivery receipts](results.json)
