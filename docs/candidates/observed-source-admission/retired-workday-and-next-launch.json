@@ -80,7 +80,13 @@
       "publishedTerminalBytes": 169163062,
       "publishedAppendedBytes": 81381361
     },
-    "sourceDirectoriesRemovedAfterAudit": 6
+    "sourceDirectoriesRemovedAfterAudit": 6,
+    "releasedArtifacts": {
+      "oldBinaries": 3,
+      "derivedDirectories": 8,
+      "generatedCFiles": 202,
+      "allocatedKiBRemoved": 533340
+    }
   },
   "latestWorkday": {
     "plan": {
@@ -185,7 +191,12 @@
       "sampledPeakRssKiB": 96960,
       "presentAtExit": []
     },
-    "started": false
+    "started": false,
+    "capacitySample": {
+      "availableKiB": 2799996,
+      "minFreeGuardKiB": 2097152,
+      "workingSpaceKiB": 702844
+    }
   },
   "matchedComparison": {
     "runtime": {
