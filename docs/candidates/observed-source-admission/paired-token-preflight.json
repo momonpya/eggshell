@@ -532,5 +532,18 @@
     "promptSha256": "a1d2b7b2c10bc729b22d05f735ee873aa83b948d4ffc8e7b485144a40b846c49",
     "bodySha256": "194eb59a0fa14f5a75f45e2f8e78ea217099adc4453b6a2ff88aa08d98d939b8",
     "transcriptSha256": "bc783655f30807814ea43c1ca44cbf5b34bb05a6cae18b776773eb908a442633"
+  },
+  "firstPairedModelPath": {
+    "phase": "first",
+    "topic": 1,
+    "repetition": 1,
+    "beforeFirstCommandContextsSha256": {
+      "control": "8dd727e84d59d5a52a783ca480c237808dc7d38110f91a1c9a06eac703e989ba",
+      "candidate": "8dd727e84d59d5a52a783ca480c237808dc7d38110f91a1c9a06eac703e989ba"
+    },
+    "firstCommandSha256": {
+      "control": "b0748b8635918724249496b38bcc45a9f53f74ef2868668da16a271134dd329a",
+      "candidate": "e5ea5d51225ed710c909546f57ae2fe2a721be275a2009b9c8727b98daf617d8"
+    }
   }
 }
