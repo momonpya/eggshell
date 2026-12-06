@@ -18,24 +18,24 @@
      let header := "".intercalate (frames.map (·.text))
      let deliveredNow :=
        (fittedKeys ++ newlyCovered.map deliveryKey).eraseDups
-@@ -8514,6 +8516,73 @@
+@@ -8514,6 +8516,99 @@
        (owners[(database,binding.owner)]?).any (fun owner => owner.work == binding.work && owner.files.contains file) &&
        inRead (Packet.readOrigin origin) rows
    return Packet.readOrigin witness
 +
-+def shortFileLocation (range : Range) : Bool :=
++def shortFileLocation (range : Synapses.Range) : Bool :=
 +  range.file?.isSome && range.valid && range.last + 1 - range.first ≤ 16
 +
 +/-- A position can nominate a complete short original even when the packet
 +has no frame for that file. Its rows must all belong to an admitted read. -/
-+def witnessedLocation? (owners : ObservedBlocks.Owners) (database : String)
-+    (file : File) (rows : Array StoredRow) : Option (Array StoredRow) := do
++def witnessedLocation? (owners : Synapses.ObservedBlocks.Owners) (database : String)
++    (file : Synapses.File) (rows : Array StoredRow) : Option (Array StoredRow) := do
 +  let origin ← admittedWitness? owners database file rows
 +  return rows.map fun row => {row with origins := row.origins.filter (fun witness =>
 +    Packet.readOrigin witness == origin)}
 +
-+theorem witnessed_location_keeps_rows (owners : ObservedBlocks.Owners) (database : String)
-+    (file : File) (rows result : Array StoredRow)
++theorem witnessed_location_keeps_rows (owners : Synapses.ObservedBlocks.Owners) (database : String)
++    (file : Synapses.File) (rows result : Array StoredRow)
 +    (found : witnessedLocation? owners database file rows = some result) :
 +    result.map (fun row => (row.key,row.code)) = rows.map (fun row => (row.key,row.code)) := by
 +  unfold witnessedLocation? at found
@@ -46,19 +46,22 @@
 +/-- Fill spare packet capacity from complete short locations of admitted
 +files. Charge whole source frames before a single final reconciliation. -/
 +def deliverShortLocations (source : IndexedContext) (base : Handoff)
-+    (owners : ObservedBlocks.Owners) (delivered : List String)
-+    (chars bytes : Nat) (locations : Array Range) : IO Handoff := do
++    (owners : Synapses.ObservedBlocks.Owners) (delivered : List String)
++    (chars bytes : Nat) (locations : Array Synapses.Range) : IO Handoff := do
 +  let some packet := base.packet | return base
 +  if base.completed != 0 || base.blocksCurrent || base.controlDeltaChars != 0 ||
 +      locations.isEmpty then return base
 +  let now ← IO.monoMsNow
 +  let deadline := min (now+100) (source.hookDeadline.getD (now+600)-500)
 +  let available := (chars-sourceStatusReserve,bytes-sourceStatusByteReserve)
++  let format : OwnerStatusFormat := .table
 +  let acknowledged := Std.HashSet.ofList delivered
 +  let mut files := Std.HashSet.ofArray (packet.sharedRows.map (·.key.file))
 +  let mut printed := base.sourceUses.map (·.owner)
 +  let mut used := (base.text.length,base.text.utf8ByteSize)
 +  let mut reads := 0
++  let mut found := 0
++  let mut witnessed := 0
 +  let mut groups : Array (Array StoredRow) := #[]
 +  for range in locations do
 +    unless shortFileLocation range do continue
@@ -69,14 +72,16 @@
 +      let some cache := db.canonical | continue
 +      reads := reads + 1
 +      let some block ← cache.resolve? range | continue
++      found := found + 1
 +      let some original := witnessedLocation? owners db.source.head.identity file block.rows | continue
++      witnessed := witnessed + 1
 +      let rows := original.filter fun row => !acknowledged.contains (Delivery.rowKey row.key)
 +      if rows.isEmpty then continue
 +      let part : Delivery.Part := {rows}
 +      let text := "\n" ++ part.render
 +      let next := (used.1+text.length,used.2+text.utf8ByteSize)
 +      let nextOwners := printed ++ part.owners
-+      let reserve := ownerStatusReserve nextOwners base.ownerStatusFormat
++      let reserve := ownerStatusReserve nextOwners format
 +      if next.1+reserve.1 > available.1 || next.2+reserve.2 > available.2 then continue
 +      groups := groups.push rows
 +      files := files.insert file
@@ -84,28 +89,41 @@
 +      used := next
 +      break
 +    if reads ≥ 8 || (← IO.monoMsNow) ≥ deadline then break
-+  if groups.isEmpty then return base
-+  let some result := fitObservedBlockPart base packet owners groups delivered available.1 available.2
-+    base.ownerStatusFormat | return base
-+  return result.handoff
++  let result := if groups.isEmpty then none else
++    fitObservedBlockPart {base with ownerStatusFormat := format} packet owners groups delivered available.1
++      available.2 format
++  Receipt.observe source.receipt "short-recorded-fit" (Json.mkObj [
++    ("positions",toJson locations.size),("reads",toJson reads),("found",toJson found),
++    ("witnessed",toJson witnessed),("groups",toJson groups.size),("fitted",toJson result.isSome),
++    ("elapsedMs",toJson ((← IO.monoMsNow)-now)),("baseChars",toJson base.text.length),
++    ("characterLimit",toJson available.1)])
++  return (result.map (·.handoff)).getD base
 +
++
++def finishShortLocations (source : IndexedContext) (rendered : Option Handoff)
++    (synapticOwners : Array Synapses.Transport.Owner) (excluded : List Value)
++    (delivered : List String) (chars bytes : Nat) : IO (Option Handoff) :=
++  rendered.mapM fun prior => do
++    let positions := (prior.packet.toList.flatMap (·.frames)).flatMap (·.canonicalPositions.toList)
++    Receipt.observe source.receipt "short-recorded-input" (Json.mkObj [
++      ("positions",toJson positions.length),("completed",toJson prior.completed),
++      ("blocksCurrent",toJson prior.blocksCurrent),("controlChars",toJson prior.controlDeltaChars)])
++    if positions.isEmpty then return prior
++    try
++      let owners := Synapses.ObservedBlocks.admittedOwners synapticOwners excluded
++      deliverShortLocations source prior owners delivered chars bytes positions.toArray
++    catch error =>
++      Receipt.observe source.receipt "short-recorded-locations" (Json.mkObj [("error",toJson error.toString)])
++      return prior
 
  def propose (spans : Array Synapses.Range) (packet : DeliveryPacket) (source : IndexedContext)
      (owners : Synapses.ObservedBlocks.Owners) (delivered : List String) (deadline : Nat) : IO (Array Offer) := do
-@@ -10296,6 +10365,17 @@
+@@ -10296,6 +10391,9 @@
          Receipt.observe source.receipt "closed-visible-definitions" (Json.mkObj [("error",toJson error.toString)])
          return prior
      else pure rendered
 +  let rendered ← if advisoryOnly && independentSourceRows then
-+    rendered.mapM fun prior => do
-+      let positions := (prior.packet.toList.flatMap (·.frames)).flatMap (·.canonicalPositions.toList)
-+      if positions.isEmpty then return prior
-+      try
-+        let owners := Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded
-+        SelectedLocationEvidence.deliverShortLocations source prior owners delivered chars bytes positions.toArray
-+      catch error =>
-+        Receipt.observe source.receipt "short-recorded-locations" (Json.mkObj [("error",toJson error.toString)])
-+        return prior
++    SelectedLocationEvidence.finishShortLocations source rendered synapticOwners advisoryExcluded delivered chars bytes
 +    else pure rendered
    if let some audit := rendered.bind (·.sourceSelectionAudit) then
      Receipt.observe source.receipt "source-selection" audit
