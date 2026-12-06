@@ -1,0 +1,475 @@
+{
+  "olderPublishedHandover": [
+    {
+      "project": "android",
+      "actor": "user-a",
+      "arm": "control",
+      "olderSamePeerRounds": [
+        0,
+        12,
+        18,
+        24
+      ]
+    },
+    {
+      "project": "android",
+      "actor": "user-a",
+      "arm": "candidate",
+      "olderSamePeerRounds": [
+        0
+      ]
+    },
+    {
+      "project": "android",
+      "actor": "user-b",
+      "arm": "control",
+      "olderSamePeerRounds": [
+        0,
+        6,
+        12,
+        24,
+        30
+      ]
+    },
+    {
+      "project": "android",
+      "actor": "user-b",
+      "arm": "candidate",
+      "olderSamePeerRounds": [
+        0
+      ]
+    },
+    {
+      "project": "core",
+      "actor": "user-a",
+      "arm": "control",
+      "olderSamePeerRounds": [
+        3,
+        15,
+        21
+      ]
+    },
+    {
+      "project": "core",
+      "actor": "user-a",
+      "arm": "candidate",
+      "olderSamePeerRounds": [
+        3,
+        9,
+        21
+      ]
+    },
+    {
+      "project": "core",
+      "actor": "user-b",
+      "arm": "control",
+      "olderSamePeerRounds": [
+        15,
+        33
+      ]
+    },
+    {
+      "project": "core",
+      "actor": "user-b",
+      "arm": "candidate",
+      "olderSamePeerRounds": [
+        9,
+        21
+      ]
+    },
+    {
+      "project": "linux",
+      "actor": "user-a",
+      "arm": "control",
+      "olderSamePeerRounds": [
+        2,
+        14,
+        20,
+        32
+      ]
+    },
+    {
+      "project": "linux",
+      "actor": "user-a",
+      "arm": "candidate",
+      "olderSamePeerRounds": [
+        2
+      ]
+    },
+    {
+      "project": "linux",
+      "actor": "user-b",
+      "arm": "control",
+      "olderSamePeerRounds": [
+        14,
+        32
+      ]
+    },
+    {
+      "project": "linux",
+      "actor": "user-b",
+      "arm": "candidate",
+      "olderSamePeerRounds": []
+    },
+    {
+      "project": "memory",
+      "actor": "user-a",
+      "arm": "control",
+      "olderSamePeerRounds": [
+        4,
+        10,
+        16,
+        22,
+        28,
+        34
+      ]
+    },
+    {
+      "project": "memory",
+      "actor": "user-a",
+      "arm": "candidate",
+      "olderSamePeerRounds": [
+        4,
+        10,
+        16,
+        22,
+        28,
+        34
+      ]
+    },
+    {
+      "project": "memory",
+      "actor": "user-b",
+      "arm": "control",
+      "olderSamePeerRounds": [
+        4,
+        16
+      ]
+    },
+    {
+      "project": "memory",
+      "actor": "user-b",
+      "arm": "candidate",
+      "olderSamePeerRounds": [
+        4,
+        16
+      ]
+    },
+    {
+      "project": "operations",
+      "actor": "user-a",
+      "arm": "control",
+      "olderSamePeerRounds": [
+        11,
+        17,
+        35
+      ]
+    },
+    {
+      "project": "operations",
+      "actor": "user-a",
+      "arm": "candidate",
+      "olderSamePeerRounds": [
+        5,
+        17,
+        23,
+        29
+      ]
+    },
+    {
+      "project": "operations",
+      "actor": "user-b",
+      "arm": "control",
+      "olderSamePeerRounds": [
+        5,
+        11,
+        17,
+        23,
+        29
+      ]
+    },
+    {
+      "project": "operations",
+      "actor": "user-b",
+      "arm": "candidate",
+      "olderSamePeerRounds": [
+        5,
+        11,
+        17
+      ]
+    },
+    {
+      "project": "xen",
+      "actor": "user-a",
+      "arm": "control",
+      "olderSamePeerRounds": [
+        1,
+        7,
+        19,
+        25
+      ]
+    },
+    {
+      "project": "xen",
+      "actor": "user-a",
+      "arm": "candidate",
+      "olderSamePeerRounds": [
+        1,
+        13
+      ]
+    },
+    {
+      "project": "xen",
+      "actor": "user-b",
+      "arm": "control",
+      "olderSamePeerRounds": [
+        1,
+        7,
+        13,
+        31
+      ]
+    },
+    {
+      "project": "xen",
+      "actor": "user-b",
+      "arm": "candidate",
+      "olderSamePeerRounds": [
+        1
+      ]
+    }
+  ],
+  "singleIntent": [
+    {
+      "project": "android",
+      "actor": "user-a",
+      "arm": "control",
+      "question": "Quote the latest handover recorded by user-b for this project.",
+      "snapshot": "31e71a6da1c77597bb7a880b9cf7a040b32381ab810dcd96a2456616388e5316",
+      "semantic": "completed",
+      "hookMs": 1351,
+      "peer": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "bodySha256": "3fdbf8965dfa062e6b578f7885746c7f9f272f8fc2a60db0f25bc847ef493c07"
+    },
+    {
+      "project": "android",
+      "actor": "user-a",
+      "arm": "candidate",
+      "question": "Quote the latest handover recorded by user-b for this project.",
+      "snapshot": "31e71a6da1c77597bb7a880b9cf7a040b32381ab810dcd96a2456616388e5316",
+      "semantic": "completed",
+      "hookMs": 1383,
+      "peer": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "bodySha256": "870213ea8e3f51a1dcd924435f68a06b8df24883c6b47dcbe727478cd0ec6b7a"
+    },
+    {
+      "project": "core",
+      "actor": "user-a",
+      "arm": "control",
+      "question": "Quote the latest handover recorded by user-b for this project.",
+      "snapshot": "a8fe11021e8aeb3bcb155f8d794872775885aef8f92891f8e16b591bc34518d4",
+      "semantic": "completed",
+      "hookMs": 1340,
+      "peer": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "bodySha256": "742c94fd86a44671c6305b9584f46a44e88ea8dfc885a287788dfc6bcfbd837f"
+    },
+    {
+      "project": "core",
+      "actor": "user-a",
+      "arm": "candidate",
+      "question": "Quote the latest handover recorded by user-b for this project.",
+      "snapshot": "a8fe11021e8aeb3bcb155f8d794872775885aef8f92891f8e16b591bc34518d4",
+      "semantic": "completed",
+      "hookMs": 1348,
+      "peer": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "bodySha256": "742c94fd86a44671c6305b9584f46a44e88ea8dfc885a287788dfc6bcfbd837f"
+    },
+    {
+      "project": "linux",
+      "actor": "user-b",
+      "arm": "control",
+      "question": "Quote the latest handover recorded by user-a for this project.",
+      "snapshot": "27b582afaee4471ad8400ab6b6e958cfd693157cbf558c0c4fe4f8682f978ca6",
+      "semantic": "completed",
+      "hookMs": 1362,
+      "peer": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "bodySha256": "1fc736237922b2c734adfb4b7196917074faba261bee195f0cfcafe50092c92f"
+    },
+    {
+      "project": "linux",
+      "actor": "user-b",
+      "arm": "candidate",
+      "question": "Quote the latest handover recorded by user-a for this project.",
+      "snapshot": "27b582afaee4471ad8400ab6b6e958cfd693157cbf558c0c4fe4f8682f978ca6",
+      "semantic": "completed",
+      "hookMs": 1451,
+      "peer": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "bodySha256": "4a71dc949228f22023eede1e051df719a1088c38c3e449893103f2045ae427f9"
+    },
+    {
+      "project": "memory",
+      "actor": "user-b",
+      "arm": "control",
+      "question": "Quote the latest handover recorded by user-a for this project.",
+      "snapshot": "5967da70d98e98fa663eef2bc33fc3aec81043fd3fb3a7f78d0093af18cb9dbd",
+      "semantic": "completed",
+      "hookMs": 1345,
+      "peer": {
+        "delivered": 0,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "HANDOVER-memory-40-user-a"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "bodySha256": "c584f8bea9aff34aec559a874e6fdb63c6cb1575c91c37ba944d9e59a93fac5e"
+    },
+    {
+      "project": "memory",
+      "actor": "user-b",
+      "arm": "candidate",
+      "question": "Quote the latest handover recorded by user-a for this project.",
+      "snapshot": "5967da70d98e98fa663eef2bc33fc3aec81043fd3fb3a7f78d0093af18cb9dbd",
+      "semantic": "completed",
+      "hookMs": 1332,
+      "peer": {
+        "delivered": 0,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "HANDOVER-memory-40-user-a"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "bodySha256": "c584f8bea9aff34aec559a874e6fdb63c6cb1575c91c37ba944d9e59a93fac5e"
+    },
+    {
+      "project": "operations",
+      "actor": "user-a",
+      "arm": "control",
+      "question": "Quote the latest handover recorded by user-b for this project.",
+      "snapshot": "cc998ed2f73f349de06bde068b36956db4991c53d975a8f66a7cd4666fe40916",
+      "semantic": "completed",
+      "hookMs": 1344,
+      "peer": {
+        "delivered": 0,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "HANDOVER-operations-41-user-b"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "bodySha256": "c1644ba995fb1571ceff726496e80453c0e3fb13a74db91156a346e40d38e0d1"
+    },
+    {
+      "project": "operations",
+      "actor": "user-a",
+      "arm": "candidate",
+      "question": "Quote the latest handover recorded by user-b for this project.",
+      "snapshot": "cc998ed2f73f349de06bde068b36956db4991c53d975a8f66a7cd4666fe40916",
+      "semantic": "completed",
+      "hookMs": 1345,
+      "peer": {
+        "delivered": 0,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "HANDOVER-operations-41-user-b"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "bodySha256": "c1644ba995fb1571ceff726496e80453c0e3fb13a74db91156a346e40d38e0d1"
+    },
+    {
+      "project": "xen",
+      "actor": "user-b",
+      "arm": "control",
+      "question": "Quote the latest handover recorded by user-a for this project.",
+      "snapshot": "a5e2ca4b71d6954ff41185547821a0490d5d13e7f24fc3a79aa48db4ab294490",
+      "semantic": "completed",
+      "hookMs": 1354,
+      "peer": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "bodySha256": "efc551490f5fb86b642e4fce2cce32ff566622a0c06ef418321836b69fff0245"
+    },
+    {
+      "project": "xen",
+      "actor": "user-b",
+      "arm": "candidate",
+      "question": "Quote the latest handover recorded by user-a for this project.",
+      "snapshot": "a5e2ca4b71d6954ff41185547821a0490d5d13e7f24fc3a79aa48db4ab294490",
+      "semantic": "completed",
+      "hookMs": 1361,
+      "peer": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "bodySha256": "efc551490f5fb86b642e4fce2cce32ff566622a0c06ef418321836b69fff0245"
+    }
+  ]
+}

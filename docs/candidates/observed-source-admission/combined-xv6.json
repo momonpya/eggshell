@@ -1,0 +1,110 @@
+[
+  {
+    "answerModelCalls": 0,
+    "bodySha256": "eb9c48da2572b5d15ce3e11882b06df6911156e3a05613111fc2fe8f5f7cffa9",
+    "bytes": 117212,
+    "coverage": {
+      "delivered": 3,
+      "eligible": 4,
+      "initiallyUnavailable": [],
+      "missing": [
+        [
+          "transaction and log capacity constants"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "elapsedMs": 5689,
+    "handoffChars": 120000,
+    "promptSha256": "48da4ec1d8bdf6c898687242e190d787cbed6bd0f6ba0600b1f8ef866ce69e32",
+    "rep": "1",
+    "runtimeSha256": "c3a750586e8d464e326f07726bad140dbfce58b09448e5251ae52d67d089e599",
+    "semantic": "completed",
+    "sourceRoot": "7343166ea32d7cd49dfb1fcdf39d31319de708b8b43abbfa2892bbfcb8ff193b",
+    "storageInspectionOnly": true,
+    "topic": 3,
+    "warmRequests": 0,
+    "withinDeadline": true,
+    "arm": "control"
+  },
+  {
+    "answerModelCalls": 0,
+    "bodySha256": "12c578ea49134a9351220b5e2da24b337869069da9b2798856b6686c6cde4184",
+    "bytes": 119008,
+    "coverage": {
+      "delivered": 4,
+      "eligible": 4,
+      "initiallyUnavailable": [],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "elapsedMs": 5739,
+    "handoffChars": 120000,
+    "promptSha256": "48da4ec1d8bdf6c898687242e190d787cbed6bd0f6ba0600b1f8ef866ce69e32",
+    "rep": "1",
+    "runtimeSha256": "cedb3c09a55aee099146c116b85fa11e396cbfcfbcc23b77973e4e96f0698deb",
+    "semantic": "completed",
+    "sourceRoot": "7343166ea32d7cd49dfb1fcdf39d31319de708b8b43abbfa2892bbfcb8ff193b",
+    "storageInspectionOnly": true,
+    "topic": 3,
+    "warmRequests": 0,
+    "withinDeadline": true,
+    "arm": "location"
+  },
+  {
+    "answerModelCalls": 0,
+    "bodySha256": "f5187ce0518a1b2327272780dabb77910abbdbb390bb8beb3c701c393062aa6e",
+    "bytes": 117168,
+    "coverage": {
+      "delivered": 3,
+      "eligible": 4,
+      "initiallyUnavailable": [],
+      "missing": [
+        [
+          "transaction and log capacity constants"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "elapsedMs": 5685,
+    "handoffChars": 120000,
+    "promptSha256": "48da4ec1d8bdf6c898687242e190d787cbed6bd0f6ba0600b1f8ef866ce69e32",
+    "rep": "1",
+    "runtimeSha256": "a9b38d93350b77baa4c3c84872de8dadf6d68bce573d58833f679b4bb90631bc",
+    "semantic": "completed",
+    "sourceRoot": "7343166ea32d7cd49dfb1fcdf39d31319de708b8b43abbfa2892bbfcb8ff193b",
+    "storageInspectionOnly": true,
+    "topic": 3,
+    "warmRequests": 0,
+    "withinDeadline": true,
+    "arm": "observation"
+  },
+  {
+    "answerModelCalls": 0,
+    "bodySha256": "1e2501b02d84e2372f1e5719e225e9b39192a493727c5fbb09a31875bbe209f8",
+    "bytes": 118964,
+    "coverage": {
+      "delivered": 4,
+      "eligible": 4,
+      "initiallyUnavailable": [],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "elapsedMs": 5749,
+    "handoffChars": 120000,
+    "promptSha256": "48da4ec1d8bdf6c898687242e190d787cbed6bd0f6ba0600b1f8ef866ce69e32",
+    "rep": "1",
+    "runtimeSha256": "a61e5854e9494f40f81795361d8071a21981863863aa24b9499c6f0380b1e8bd",
+    "semantic": "completed",
+    "sourceRoot": "7343166ea32d7cd49dfb1fcdf39d31319de708b8b43abbfa2892bbfcb8ff193b",
+    "storageInspectionOnly": true,
+    "topic": 3,
+    "warmRequests": 0,
+    "withinDeadline": true,
+    "arm": "combined"
+  }
+]
