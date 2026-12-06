@@ -1,0 +1,101 @@
+{
+  "scope": "two interrupted native-hook clients, one isolated shared DB, fixture MCP responses",
+  "runtimeSha256": "307d99d25b53dc0f39e169b7b2d70a24233f9c70dab5fb02d1c0e1f39faeaf9f",
+  "publisherStoppedBeforeToolOutputs": true,
+  "stopHooks": 0,
+  "scopes": [
+    "alice received an outcome",
+    "bob received an outcome",
+    "bob started a separate tool without a result"
+  ],
+  "whileStopped": {
+    "counts": [
+      0,
+      0,
+      0
+    ],
+    "revision": 1,
+    "root": "9872c6ea976baa9a49f18200b784fcf3c69ed1be4a7c8bb4cc86f4856816cb8b"
+  },
+  "afterRestart": {
+    "counts": [
+      1,
+      1,
+      0
+    ],
+    "revision": 3,
+    "root": "6c927fd099971697e915aff3e0aeae0ef40541861f597e1abb5f0921713aef45"
+  },
+  "afterDuplicateEvents": {
+    "counts": [
+      1,
+      1,
+      0
+    ],
+    "revision": 3,
+    "root": "6c927fd099971697e915aff3e0aeae0ef40541861f597e1abb5f0921713aef45"
+  },
+  "verificationAfterReadout": {
+    "stableHead": true,
+    "reads": [
+      {
+        "actor": "alice",
+        "peer": "bob",
+        "stdoutSha256": "64464d603a56a4de1002c2bc7d0068ae978a019afa98ff06938c6f3e6597aeea",
+        "body": {
+          "bodySha256": "9b5db00c12b70d4977bff2e5117f5f700b6017fa2dd9ad7e1c1b508b7f921d99",
+          "coverage": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        "ms": 1281,
+        "semantic": "completed",
+        "acknowledged": true,
+        "revisionChecked": true
+      },
+      {
+        "actor": "bob",
+        "peer": "alice",
+        "stdoutSha256": "f24a37308ece4d47603921c92373b68ae1d1ce12122dc7d20f7b573fc46be5dc",
+        "body": {
+          "bodySha256": "ffa27d6682ac9a855c76b0ef9a434bdc661e81ea03e598a01ae0b04242c96ca7",
+          "coverage": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        "ms": 1288,
+        "semantic": "completed",
+        "acknowledged": true,
+        "revisionChecked": true
+      }
+    ]
+  },
+  "readoutMaxMs": 1288,
+  "resources": {
+    "recovery": {
+      "state": "finished",
+      "exitCode": 1,
+      "elapsedMs": 7595,
+      "sampledPeakRssKiB": 848656,
+      "presentAtExit": []
+    },
+    "readout": {
+      "state": "finished",
+      "exitCode": 0,
+      "elapsedMs": 8333,
+      "sampledPeakRssKiB": 1400352,
+      "presentAtExit": []
+    }
+  },
+  "setupCorrection": "explicit warm required enabling the local numerical provider; the recovered publication was reused for the readout"
+}
