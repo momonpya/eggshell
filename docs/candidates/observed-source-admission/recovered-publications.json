@@ -1,0 +1,584 @@
+{
+  "runtimeSha256": "79c22c9a7d03686f31fe569822388fafcbd5a6aa17666015a883c64406c77558",
+  "interruption": {
+    "publisherSignal": "SIGKILL",
+    "sessionManagerSignal": "SIGKILL",
+    "publisherPortUnchanged": true,
+    "publisherPidChanged": true,
+    "interruptedSessions": [
+      "xen-user-a",
+      "xen-user-b",
+      "memory-user-a",
+      "memory-user-b",
+      "operations-user-a",
+      "operations-user-b"
+    ],
+    "clientReattached": false,
+    "firstWriterReplayedPostToolUse": true,
+    "secondWriterReturnedPostToolUseAfterRestart": true
+  },
+  "elapsedMs": 33146,
+  "peakOwnedRssKiB": 2117280,
+  "processesPresentAtExit": [],
+  "publications": [
+    {
+      "project": "xen",
+      "identity": "628a4e43e0275e8c9e671b5ef7b1689959eb15d78a399328d32a5df72a3c1284",
+      "snapshots": [
+        {
+          "stage": "initial",
+          "revision": 46,
+          "root": "485504d5c0bcd7035b27bad462eaaf00743c8e05f43e5cc7f56853ddc5930ed2"
+        },
+        {
+          "stage": "before-interruption",
+          "revision": 47,
+          "root": "36700b5089665fb351aafaeb40a8bef4eb479a7de759f3bfde0cd67df86bc15d"
+        },
+        {
+          "stage": "after-replay",
+          "revision": 48,
+          "root": "9e7aae3abf3a8ae366c963bacbd063532606939b2f8f18d8a5d0abd78daf7821"
+        }
+      ],
+      "originalReads": [
+        {
+          "binding": {
+            "database": "628a4e43e0275e8c9e671b5ef7b1689959eb15d78a399328d32a5df72a3c1284",
+            "first": 25,
+            "limit": 125,
+            "owner": "v7710753586019356989",
+            "work": "v7728945056938345391"
+          },
+          "occurrence": {
+            "session": "xen-user-a",
+            "turn": "interrupted",
+            "useId": "observation"
+          },
+          "quotations": [],
+          "source": {
+            "first": 26,
+            "last": 125,
+            "subject": {
+              "original": {
+                "original": {
+                  "chars": 127,
+                  "content": "f303ad17e137b3ec44e7c5c3a2ceed4e22c5f65fd7df766802e88611840b37dd",
+                  "work": "v7728945056938345391"
+                }
+              }
+            }
+          }
+        },
+        {
+          "binding": {
+            "database": "628a4e43e0275e8c9e671b5ef7b1689959eb15d78a399328d32a5df72a3c1284",
+            "first": 25,
+            "limit": 125,
+            "owner": "v4844879584116137512",
+            "work": "v2730816788001771324"
+          },
+          "occurrence": {
+            "session": "xen-user-b",
+            "turn": "interrupted",
+            "useId": "observation"
+          },
+          "quotations": [],
+          "source": {
+            "first": 26,
+            "last": 125,
+            "subject": {
+              "original": {
+                "original": {
+                  "chars": 127,
+                  "content": "6b0e889749763b2a3740b22643622da293816df9fd4511b986ee9ae48f5a9281",
+                  "work": "v2730816788001771324"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "committedOriginalKept": true,
+      "pendingOriginalWasAbsent": true,
+      "indexesReadyAfterReplay": true
+    },
+    {
+      "project": "memory",
+      "identity": "cb5408618a5cd74a5db7bc5df3ae9faa3417aab0f643fb457c64b87854c3042d",
+      "snapshots": [
+        {
+          "stage": "initial",
+          "revision": 38,
+          "root": "0052d1a2fca0dc56f284f557006ae08fc8f38bbbd01febf41d274d253bd2f2c7"
+        },
+        {
+          "stage": "before-interruption",
+          "revision": 39,
+          "root": "8a89a951298d40aeb8bc1b34a65ef2eaba998bdf5253e466ee0475667c42ebef"
+        },
+        {
+          "stage": "after-replay",
+          "revision": 40,
+          "root": "4fa9eb713f384ecbd4f64a09a69cb584eceecc84a6a9ff2240b39dc0a8e9592e"
+        }
+      ],
+      "originalReads": [
+        {
+          "binding": {
+            "database": "cb5408618a5cd74a5db7bc5df3ae9faa3417aab0f643fb457c64b87854c3042d",
+            "first": 25,
+            "limit": 131,
+            "owner": "v742653211318928023",
+            "work": "v6357808846331476536"
+          },
+          "occurrence": {
+            "session": "memory-user-a",
+            "turn": "interrupted",
+            "useId": "observation"
+          },
+          "quotations": [],
+          "source": {
+            "first": 26,
+            "last": 131,
+            "subject": {
+              "original": {
+                "original": {
+                  "chars": 133,
+                  "content": "78ef4d91cea254ea898586474fe5eae48579b130eadcf230945734fdab744f89",
+                  "work": "v6357808846331476536"
+                }
+              }
+            }
+          }
+        },
+        {
+          "binding": {
+            "database": "cb5408618a5cd74a5db7bc5df3ae9faa3417aab0f643fb457c64b87854c3042d",
+            "first": 25,
+            "limit": 131,
+            "owner": "v3940059391099329002",
+            "work": "v896369954066149318"
+          },
+          "occurrence": {
+            "session": "memory-user-b",
+            "turn": "interrupted",
+            "useId": "observation"
+          },
+          "quotations": [],
+          "source": {
+            "first": 26,
+            "last": 131,
+            "subject": {
+              "original": {
+                "original": {
+                  "chars": 133,
+                  "content": "fca68628f64872abe2f751d9dd1a4aab8830049ad7e041e13bf097f785a621ec",
+                  "work": "v896369954066149318"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "committedOriginalKept": true,
+      "pendingOriginalWasAbsent": true,
+      "indexesReadyAfterReplay": true
+    },
+    {
+      "project": "operations",
+      "identity": "523c695d99cae5d91d3cb5fbf9df13871e752dc0a7f84931eb4fd60b1b550351",
+      "snapshots": [
+        {
+          "stage": "initial",
+          "revision": 39,
+          "root": "9b2e50ff4b4df10cec0c762bd191f77c9b5eb76d39495d69e3362960c7e68091"
+        },
+        {
+          "stage": "before-interruption",
+          "revision": 40,
+          "root": "b5eaf3464ab29f5f200222622fba835afa5b8a4f2b6e2b28e288b99ccd214501"
+        },
+        {
+          "stage": "after-replay",
+          "revision": 41,
+          "root": "3c7b7b5f7ea8458f9aa8aff8ae3aa6a948be1ad8706fe00725c2a06101db8f60"
+        }
+      ],
+      "originalReads": [
+        {
+          "binding": {
+            "database": "523c695d99cae5d91d3cb5fbf9df13871e752dc0a7f84931eb4fd60b1b550351",
+            "first": 25,
+            "limit": 139,
+            "owner": "v9043047245549070361",
+            "work": "v2991677720132916741"
+          },
+          "occurrence": {
+            "session": "operations-user-a",
+            "turn": "interrupted",
+            "useId": "observation"
+          },
+          "quotations": [],
+          "source": {
+            "first": 26,
+            "last": 139,
+            "subject": {
+              "original": {
+                "original": {
+                  "chars": 141,
+                  "content": "5043eaee72f8cfee84f4799cf015a1be9e52843d8017c9a3c6b73044e0581fcf",
+                  "work": "v2991677720132916741"
+                }
+              }
+            }
+          }
+        },
+        {
+          "binding": {
+            "database": "523c695d99cae5d91d3cb5fbf9df13871e752dc0a7f84931eb4fd60b1b550351",
+            "first": 25,
+            "limit": 139,
+            "owner": "v12757023594908366311",
+            "work": "v11386849052859790965"
+          },
+          "occurrence": {
+            "session": "operations-user-b",
+            "turn": "interrupted",
+            "useId": "observation"
+          },
+          "quotations": [],
+          "source": {
+            "first": 26,
+            "last": 139,
+            "subject": {
+              "original": {
+                "original": {
+                  "chars": 141,
+                  "content": "c4ecc3fb871cad318a7857ff1f56ce1e44cd206d639e99240a04d02876a01c22",
+                  "work": "v11386849052859790965"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "committedOriginalKept": true,
+      "pendingOriginalWasAbsent": true,
+      "indexesReadyAfterReplay": true
+    }
+  ],
+  "nativeOccurrenceCounts": [
+    {
+      "counts": [
+        [
+          {
+            "project": "memory",
+            "session": "memory-user-a",
+            "turn": "interrupted",
+            "useId": "observation"
+          },
+          0
+        ],
+        [
+          {
+            "project": "memory",
+            "session": "memory-user-b",
+            "turn": "interrupted",
+            "useId": "observation"
+          },
+          0
+        ],
+        [
+          {
+            "project": "operations",
+            "session": "operations-user-a",
+            "turn": "interrupted",
+            "useId": "observation"
+          },
+          0
+        ],
+        [
+          {
+            "project": "operations",
+            "session": "operations-user-b",
+            "turn": "interrupted",
+            "useId": "observation"
+          },
+          0
+        ],
+        [
+          {
+            "project": "xen",
+            "session": "xen-user-a",
+            "turn": "interrupted",
+            "useId": "observation"
+          },
+          1
+        ],
+        [
+          {
+            "project": "xen",
+            "session": "xen-user-b",
+            "turn": "interrupted",
+            "useId": "observation"
+          },
+          1
+        ]
+      ],
+      "head": {
+        "bytes": 1531,
+        "checksum": "e9b2d8f1e6ca07a9462e2d033fa14ae9df0c8395b83a19b3290dc3b606c73d04",
+        "first": "all:0",
+        "height": 2,
+        "last": "workSurfaces:99:0",
+        "offset": 7318225,
+        "rows": 11814
+      },
+      "lineageVerified": true,
+      "project": "xen"
+    },
+    {
+      "counts": [
+        [
+          {
+            "project": "memory",
+            "session": "memory-user-a",
+            "turn": "interrupted",
+            "useId": "observation"
+          },
+          1
+        ],
+        [
+          {
+            "project": "memory",
+            "session": "memory-user-b",
+            "turn": "interrupted",
+            "useId": "observation"
+          },
+          1
+        ],
+        [
+          {
+            "project": "operations",
+            "session": "operations-user-a",
+            "turn": "interrupted",
+            "useId": "observation"
+          },
+          0
+        ],
+        [
+          {
+            "project": "operations",
+            "session": "operations-user-b",
+            "turn": "interrupted",
+            "useId": "observation"
+          },
+          0
+        ],
+        [
+          {
+            "project": "xen",
+            "session": "xen-user-a",
+            "turn": "interrupted",
+            "useId": "observation"
+          },
+          0
+        ],
+        [
+          {
+            "project": "xen",
+            "session": "xen-user-b",
+            "turn": "interrupted",
+            "useId": "observation"
+          },
+          0
+        ]
+      ],
+      "head": {
+        "bytes": 997,
+        "checksum": "7cc96f4eab099c25bcc29b7e24d59f923f277b7c6c8305a4981fffcb904306ae",
+        "first": "all:0",
+        "height": 2,
+        "last": "workSurfaces:97:0",
+        "offset": 4876477,
+        "rows": 8221
+      },
+      "lineageVerified": true,
+      "project": "memory"
+    },
+    {
+      "counts": [
+        [
+          {
+            "project": "memory",
+            "session": "memory-user-a",
+            "turn": "interrupted",
+            "useId": "observation"
+          },
+          0
+        ],
+        [
+          {
+            "project": "memory",
+            "session": "memory-user-b",
+            "turn": "interrupted",
+            "useId": "observation"
+          },
+          0
+        ],
+        [
+          {
+            "project": "operations",
+            "session": "operations-user-a",
+            "turn": "interrupted",
+            "useId": "observation"
+          },
+          1
+        ],
+        [
+          {
+            "project": "operations",
+            "session": "operations-user-b",
+            "turn": "interrupted",
+            "useId": "observation"
+          },
+          1
+        ],
+        [
+          {
+            "project": "xen",
+            "session": "xen-user-a",
+            "turn": "interrupted",
+            "useId": "observation"
+          },
+          0
+        ],
+        [
+          {
+            "project": "xen",
+            "session": "xen-user-b",
+            "turn": "interrupted",
+            "useId": "observation"
+          },
+          0
+        ]
+      ],
+      "head": {
+        "bytes": 990,
+        "checksum": "5062d1519d6af0622f9197e8077f3f4caa638c77a328aa65a45b6f1bf8470d50",
+        "first": "all:0",
+        "height": 2,
+        "last": "workSurfaces:95:0",
+        "offset": 5015957,
+        "rows": 8550
+      },
+      "lineageVerified": true,
+      "project": "operations"
+    }
+  ],
+  "resumedPeerReads": [
+    {
+      "actor": "user-a",
+      "project": "memory",
+      "runtimeSha256": "79c22c9a7d03686f31fe569822388fafcbd5a6aa17666015a883c64406c77558",
+      "stdoutSha256": "61b143ac258b9216128298579bf4aeb38289683f11fb701f9ec78c45928efe71",
+      "coverage": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "bodySha256": "6639350ec3b26b0f81272ba71e601a79a7dca0002660f29bdec67c423c2a5fbb",
+      "hookMs": 264,
+      "semantic": "completed"
+    },
+    {
+      "actor": "user-b",
+      "project": "memory",
+      "runtimeSha256": "79c22c9a7d03686f31fe569822388fafcbd5a6aa17666015a883c64406c77558",
+      "stdoutSha256": "d8eb864830a09fe14ce68ce3c896a8daf64b1e074d32e2481cc889d61d199fd6",
+      "coverage": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "bodySha256": "3ee14b050e08f81f9b7258e3213887a465712213a2a48b164430e732716fd500",
+      "hookMs": 265,
+      "semantic": "completed"
+    },
+    {
+      "actor": "user-a",
+      "project": "operations",
+      "runtimeSha256": "79c22c9a7d03686f31fe569822388fafcbd5a6aa17666015a883c64406c77558",
+      "stdoutSha256": "935eddc92fee8975e110507247b5571e07cd12c1cf9459754c8dcddcdbd89867",
+      "coverage": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "bodySha256": "8adeb21f69a7f1e5d766498169a9c3d159e1de1a4e48dc3229f3872070d71642",
+      "hookMs": 266,
+      "semantic": "completed"
+    },
+    {
+      "actor": "user-b",
+      "project": "operations",
+      "runtimeSha256": "79c22c9a7d03686f31fe569822388fafcbd5a6aa17666015a883c64406c77558",
+      "stdoutSha256": "907d1bc3ba8425a300bc2ef75edc8fc05714430e8e764fc0e1691294b5ee16bd",
+      "coverage": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "bodySha256": "8eabcef27d01f4f397bf328b34ff0dfa072b134ca2db2c72437d152f46fa9f54",
+      "hookMs": 264,
+      "semantic": "completed"
+    },
+    {
+      "actor": "user-a",
+      "project": "xen",
+      "runtimeSha256": "79c22c9a7d03686f31fe569822388fafcbd5a6aa17666015a883c64406c77558",
+      "stdoutSha256": "50605f4f3b9900bc7130be0aad0c70f202b15ec314a819abc5f117fd12b311ab",
+      "coverage": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "bodySha256": "e68c9db13845b24f426cc4e970c584ca42b69bd536a9aeb9a5ed13f69a0165b5",
+      "hookMs": 312,
+      "semantic": "completed"
+    },
+    {
+      "actor": "user-b",
+      "project": "xen",
+      "runtimeSha256": "79c22c9a7d03686f31fe569822388fafcbd5a6aa17666015a883c64406c77558",
+      "stdoutSha256": "4a21908bc44a1f0857dfe324a784af603509ed919db63a1c5ce76cf1e02e294c",
+      "coverage": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "bodySha256": "06911ba220e91c937fe4607511fa67b6595fdc5c248cc87bec78b3efba71ef76",
+      "hookMs": 321,
+      "semantic": "completed"
+    }
+  ]
+}
