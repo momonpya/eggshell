@@ -35,6 +35,8 @@ The xv6 packet scored 3/4 under the strict provenance audit. The apparent miss w
 
 The Redis packet scored 0/3 under the same audit. For `src/rdb.c:449–463` and `522–537`, the canonical packet printed every nonblank line and omitted the empty lines 455 and 524. The 11 substantive lines at `539–549` were absent from the actual body even though the selector offered `525–551`. The memory response made no source tool calls and consumed 50,428 tokens, versus 568,578 fresh. That saving accompanies an evidence failure.
 
+A model-free Redis replay verified the storage and provenance for that offered range. The actual packet contained lines 525–537 from the same original read. The omitted tail 538–551 was present in the fixed DB and could be rendered with its recorded origins. Appending that verified tail to an offline copy grew it from 108,448 to 109,504 bytes and moved the strict audit from 0/3 to 1/3 by restoring the loader. The two blank-line gaps remained. This isolates a feasible repair to the delivery of the offered unit. Live ranking, deadlines, answer quality and token usage still require the matched replay.
+
 An offline rendering diagnostic removed the detailed `WORK GRAPH v…` sections from eight already captured replies while retaining shared source data, the selected and related graphs, and source locations. The same original-byte audit returned the same counts in all eight. For Linux NVMe, the diagnostic reduced the body from 121,937 to 36,495 bytes and retained 6/6 verified originals. This identifies substantial advisory context to inspect in the Linux packet. The reduced body was neither shipped nor used for a token or answer-quality comparison.
 
 These are observations on one machine. Sustained concurrent writes, second-pass interactions, additional matched repetitions, and full-day use remain to be verified. Production adoption still requires a matched comparison against the current implementation, including answer quality. [Fixed sources, questions, and evidence ranges](plan.json) · [Usage and delivery receipts](results.json)
@@ -42,3 +44,5 @@ These are observations on one machine. Sustained concurrent writes, second-pass 
 ## Durable answer verification
 
 The Lean publication audit pins the initial and resulting heads. For each completed answering receipt it verifies the exact session, turn, answer hash, live Outcome and its original occurrence. Linux, Redis and xv6 each contain all three answers in the intended DB. The audit rejected a changed answer hash, a receipt from a different project, duplicate inputs, an unchanged head and a turn already present at the initial head. [Publication audit](../../../tools/research/TurnPublicationChecks.lean)
+
+The second LLVM question delivered 2/2 originals in 6.765 seconds. Usage was 1,232,105 tokens with memory and 2,551,531 fresh, a 51.7% reduction.

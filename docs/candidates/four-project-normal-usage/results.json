@@ -30,8 +30,8 @@
         "root": "d69ac8cfb80270a8c885b162c37fe8f2aad6eb457591a7c6835571e6802e4e63"
       },
       "latestObservedHead": {
-        "revision": 75,
-        "root": "1305e4466123cbb7ddf13e0cbbc2b0ddd6b675c03df7a3aed78b723e1a61640d"
+        "revision": 89,
+        "root": "fcebc8ee9d544999bf7d66fbc2d95603bbb6e68965f536148a37c76a8f98e0f5"
       },
       "frozenComparisonHead": {
         "revision": 39,
@@ -131,8 +131,8 @@
         "root": "d69ac8cfb80270a8c885b162c37fe8f2aad6eb457591a7c6835571e6802e4e63"
       },
       "latestObservedHead": {
-        "revision": 75,
-        "root": "1305e4466123cbb7ddf13e0cbbc2b0ddd6b675c03df7a3aed78b723e1a61640d"
+        "revision": 89,
+        "root": "fcebc8ee9d544999bf7d66fbc2d95603bbb6e68965f536148a37c76a8f98e0f5"
       },
       "frozenComparisonHead": {
         "revision": 62,
@@ -178,8 +178,28 @@
         },
         "verifiedNativeStopCount": 0
       },
-      "fresh": null,
-      "freshRelativeReductionPercent": null
+      "fresh": {
+        "answerSha256": "fbffb36df13ae164f90b3ae5747034c467ed0e5a7b63870c322816dda77d9e14",
+        "errors": [],
+        "finalUsageKnown": true,
+        "hookCount": 0,
+        "hookFailures": [],
+        "initialBodyMatched": true,
+        "issues": [],
+        "observedInclusiveTokens": 2551531,
+        "packets": [],
+        "protocolPassed": true,
+        "terminalStatus": "completed",
+        "total": {
+          "cachedInputTokens": 2386304,
+          "inputTokens": 2530410,
+          "outputTokens": 21121,
+          "reasoningOutputTokens": 14254,
+          "totalTokens": 2551531
+        },
+        "verifiedNativeStopCount": 0
+      },
+      "freshRelativeReductionPercent": 51.71114911008332
     },
     {
       "project": "linux",
