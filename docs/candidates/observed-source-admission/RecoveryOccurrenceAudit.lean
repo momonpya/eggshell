@@ -35,7 +35,47 @@ def counts (snapshot : PageMap.Snapshot) (expected : Array ExpectedObservation) 
           found := found.modify index (·+1)
   return found
 
-def main (arguments : List String) : IO Unit := do
+structure RequestedPublication where
+  project : String
+  databaseIdentity : String
+  headBefore : Nat
+  rootBefore : String
+  deriving FromJson, ToJson
+
+def sourceAt (snapshot : PageMap.Snapshot) (revision : Nat) : IO PageMap.Head := do
+  if revision == snapshot.head.revision then return snapshot.head
+  unless revision < snapshot.head.revision do throw (IO.userError "requested revision was not published")
+  let record ← readPublication snapshot (revision+1)
+  let some history ← PageMap.HistoryReader.make? snapshot record.parent |
+    throw (IO.userError "recorded publication no longer available")
+  return history.snapshot.head
+
+def auditWorkday (args : List String) : IO Unit := do
+  let [project,database,seedFile,occurrencesFile,readsFile] := args |
+    throw (IO.userError "expected project, database, seed, expected observations, and recorded reads")
+  let snapshot ← PageMap.pin (.mk database)
+  let seed ← load (α := PageMap.Head) (.mk seedFile)
+  unless (← sourceAt snapshot seed.revision) == seed do
+    throw (IO.userError s!"seed publication differs for {project}")
+  let allReads ← load (α := Array RequestedPublication) (.mk readsFile)
+  let reads := allReads.filter (·.project == project)
+  for request in reads do
+    let source ← sourceAt snapshot request.headBefore
+    unless source.identity == request.databaseIdentity &&
+        source.root.any (·.checksum == request.rootBefore) do
+      throw (IO.userError s!"read receipt is not tied to its original publication in {project}")
+  let expected ← load (α := Array ExpectedObservation) (.mk occurrencesFile)
+  let actual ← counts snapshot expected
+  let slots := expected.zip actual
+  unless slots.size == expected.size &&
+      slots.all (fun (item,count) => count == (if item.project == project then 1 else 0)) do
+    throw (IO.userError s!"missing, duplicated or foreign native occurrence in {project}: {toJson slots}")
+  IO.println (Json.mkObj [("project",toJson project),("identity",toJson snapshot.head.identity),
+    ("root",toJson (snapshot.head.root.map (·.checksum))),("revision",toJson snapshot.head.revision),
+    ("seedVerified",toJson true),("recordedReadsVerified",toJson reads.size),
+    ("scopes",toJson slots)]).compress
+
+def auditRecovery (arguments : List String) : IO Unit := do
   let [project,database,initial,prior,matrix] := arguments |
     throw (IO.userError "expected project, live DB, initial and pre-kill heads, and the occurrence matrix")
   let snapshot ← PageMap.pin (.mk database)
@@ -53,3 +93,8 @@ def main (arguments : List String) : IO Unit := do
     throw (IO.userError s!"missing, duplicated or foreign native occurrence in {project}: {toJson slots}")
   IO.println (Json.mkObj [("project",toJson project),("head",toJson snapshot.head.root),
     ("lineageVerified",toJson true),("counts",toJson slots)]).compress
+
+def main (arguments : List String) : IO Unit :=
+  match arguments with
+  | "workday" :: rest => auditWorkday rest
+  | other => auditRecovery other
