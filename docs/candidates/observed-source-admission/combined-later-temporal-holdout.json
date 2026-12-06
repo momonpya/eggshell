@@ -1,0 +1,401 @@
+{
+  "scope": "later two-client Xen and Linux rounds on immutable published roots, both participants included",
+  "questionsReconstructedFromOriginalHarness": true,
+  "originalRepliesVerifiedAgainstPublishedDigests": true,
+  "frozenEvidenceAuditedInOriginalAndReplayedHooks": true,
+  "controlRuntimeSha256": "307d99d25b53dc0f39e169b7b2d70a24233f9c70dab5fb02d1c0e1f39faeaf9f",
+  "candidateRuntimeSha256": "5985ba83f5352ba08f30f6463b9e82b9339197049d337a5a0af91fef500bfb21",
+  "cases": [
+    {
+      "project": "xen",
+      "round": 169,
+      "actor": "user-a",
+      "tag": "RELEASE-4.14.0",
+      "topic": "2",
+      "revision": 110,
+      "identity": "628a4e43e0275e8c9e671b5ef7b1689959eb15d78a399328d32a5df72a3c1284",
+      "root": "88ab71938e88cc8bcd5aed50cc838742c24a567fac71d77085647fac13ba98a2",
+      "sustainedRun": {
+        "source": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "peer": {
+          "delivered": 1,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "323a4099a8900485806236ad1f3aa0032966707f2cb3dd91e3af866f68c263ed",
+        "replySha256": "60b5beacf5cbaf20df388d248b4ede650372da8d7f52498747398522661d73bb"
+      },
+      "caseId": "169-user-a",
+      "questionSha256": "d66f940db5955e99e5180ad29f06dfded1373104d5808d742f89b6c4b634ea15",
+      "control": {
+        "source": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "peer": {
+          "delivered": 1,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "162f7938cc0d4ef616eadb0ccd8a8f1be6f39932530247fea8fca30981dbbd64",
+        "semantic": "completed",
+        "hookMs": 1430,
+        "peerNominated": true,
+        "peerShown": true,
+        "supplementaryNomination": null,
+        "bodyBytes": 23285
+      },
+      "candidate": {
+        "source": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "peer": {
+          "delivered": 1,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "35a1a9691ebaaa20a26bfc904e566bbfc28d5738e82d7dca6c9366382165b494",
+        "semantic": "completed",
+        "hookMs": 1499,
+        "peerNominated": true,
+        "peerShown": true,
+        "supplementaryNomination": {
+          "combined": 9,
+          "primary": 8,
+          "supplement": 1
+        },
+        "bodyBytes": 21884
+      }
+    },
+    {
+      "project": "xen",
+      "round": 169,
+      "actor": "user-b",
+      "tag": "RELEASE-4.19.0",
+      "topic": "3",
+      "revision": 110,
+      "identity": "628a4e43e0275e8c9e671b5ef7b1689959eb15d78a399328d32a5df72a3c1284",
+      "root": "88ab71938e88cc8bcd5aed50cc838742c24a567fac71d77085647fac13ba98a2",
+      "sustainedRun": {
+        "source": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "peer": {
+          "delivered": 0,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "HANDOVER-xen-163-user-a"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "bodySha256": "12925abf306ccb4415bab2ef338935213484ae33226fb990bbba8ed893983f8c",
+        "replySha256": "dfeebf29ccc2d585017b948b2f6b6869b4d3c0605cc05ba016989b668eafeb74"
+      },
+      "caseId": "169-user-b",
+      "questionSha256": "01222add4db43908c8ee37383ec04cd10a9f07a711cb81eb61e7b50c08984144",
+      "control": {
+        "source": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "peer": {
+          "delivered": 0,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "HANDOVER-xen-163-user-a"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "bodySha256": "915f5d3305ce81da3dc6d05db785d8a8fe78b09ffff3889458673b1601c0ebd8",
+        "semantic": "completed",
+        "hookMs": 1434,
+        "peerNominated": false,
+        "peerShown": false,
+        "supplementaryNomination": null,
+        "bodyBytes": 16961
+      },
+      "candidate": {
+        "source": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "peer": {
+          "delivered": 1,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "de61fc776a25dd5f6618a0a1f999e3d258332958e15b1214efe08118f3040818",
+        "semantic": "completed",
+        "hookMs": 1503,
+        "peerNominated": true,
+        "peerShown": true,
+        "supplementaryNomination": {
+          "combined": 9,
+          "primary": 8,
+          "supplement": 1
+        },
+        "bodyBytes": 23487
+      }
+    },
+    {
+      "project": "linux",
+      "round": 170,
+      "actor": "user-a",
+      "tag": "v5.10",
+      "topic": "2",
+      "revision": 96,
+      "identity": "0bb00fec6264f1d78bd725d37871fe1f2e3ecce34b20dec6292f8d2501a34d6e",
+      "root": "4f1dd6ea69839ead634ba0ed0dc5d0e98567b43dd8444c6f4454515050493761",
+      "sustainedRun": {
+        "source": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "peer": {
+          "delivered": 0,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "HANDOVER-linux-164-user-b"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "bodySha256": "ed92fb3a770f5e2d41374f5169751b9319f58b0f5d697d46d4fdf361ae41acea",
+        "replySha256": "aca211b38410370653b75dfd809caa4c9d5177dd5d6466ee1e2b344de568cacc"
+      },
+      "caseId": "170-user-a",
+      "questionSha256": "615790bef76372c9d62d8ee77d72bd87cc605bd0855456448800ff1c813034ff",
+      "control": {
+        "source": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "peer": {
+          "delivered": 0,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "HANDOVER-linux-164-user-b"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "bodySha256": "c7842a6a76860f022b54a19ae0bb3c1997647e884f168e09ed6f9b19aad0db7c",
+        "semantic": "completed",
+        "hookMs": 1484,
+        "peerNominated": false,
+        "peerShown": false,
+        "supplementaryNomination": null,
+        "bodyBytes": 22697
+      },
+      "candidate": {
+        "source": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "peer": {
+          "delivered": 1,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "3ca381ce82a45f5d9549f4f2583dc727cfc6e99dccbbe43bdb720568bc529b14",
+        "semantic": "completed",
+        "hookMs": 1550,
+        "peerNominated": true,
+        "peerShown": true,
+        "supplementaryNomination": {
+          "combined": 9,
+          "primary": 8,
+          "supplement": 1
+        },
+        "bodyBytes": 20172
+      }
+    },
+    {
+      "project": "linux",
+      "round": 170,
+      "actor": "user-b",
+      "tag": "v6.12",
+      "topic": "3",
+      "revision": 96,
+      "identity": "0bb00fec6264f1d78bd725d37871fe1f2e3ecce34b20dec6292f8d2501a34d6e",
+      "root": "4f1dd6ea69839ead634ba0ed0dc5d0e98567b43dd8444c6f4454515050493761",
+      "sustainedRun": {
+        "source": {
+          "delivered": 0,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "generic xHCI platform declaration"
+            ],
+            [
+              "Renesas R-Car driver declaration"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "peer": {
+          "delivered": 0,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "HANDOVER-linux-164-user-a"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "bodySha256": "566295d8b49ed8d9057ee9df7f8c108a4f07e8b8647e366bebd9a1ff0480fc69",
+        "replySha256": "9456071ddd44821ce7e983d34b60cf5874ba4b0576c9150896dd8cb0331be9bc"
+      },
+      "caseId": "170-user-b",
+      "questionSha256": "df33ba73c16f19cad496a5bb4405a5bccc48d02c66884d9a508041506987ee87",
+      "control": {
+        "source": {
+          "delivered": 0,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "generic xHCI platform declaration"
+            ],
+            [
+              "Renesas R-Car driver declaration"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "peer": {
+          "delivered": 0,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "HANDOVER-linux-164-user-a"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "bodySha256": "cda35f7fe6cb38fb0a57a748639b7ade95f66a7c9cc84337648c10acb77bd4c6",
+        "semantic": "completed",
+        "hookMs": 1440,
+        "peerNominated": false,
+        "peerShown": false,
+        "supplementaryNomination": null,
+        "bodyBytes": 17703
+      },
+      "candidate": {
+        "source": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "peer": {
+          "delivered": 1,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "12d8ed074b89ce5977b4e0ef91c3213d800bf66ecb78f96dc006bd5d73705689",
+        "semantic": "completed",
+        "hookMs": 1561,
+        "peerNominated": true,
+        "peerShown": true,
+        "supplementaryNomination": {
+          "combined": 9,
+          "primary": 8,
+          "supplement": 1
+        },
+        "bodyBytes": 21331
+      }
+    }
+  ],
+  "peakRssKiBIncludingConcurrentWorkday": 3073280,
+  "total": {
+    "eligible": 12,
+    "controlDelivered": 7,
+    "candidateDelivered": 12,
+    "candidateMaxMs": 1561
+  },
+  "modelComparisonCompleted": false,
+  "adopted": false
+}
