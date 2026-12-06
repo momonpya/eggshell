@@ -78,6 +78,152 @@
     "exactRowsAndBindingsChecked": true,
     "pinnedSourceReuse": true,
     "buildSucceeded": true,
-    "wholeHookReplayVerified": false
+    "wholeHookReplayVerified": false,
+    "fullHookReplayVerified": true,
+    "historyTopicOneFullHookReplays": {
+      "order": [
+        "control",
+        "candidate",
+        "candidate-repeat",
+        "control-repeat"
+      ],
+      "arms": [
+        {
+          "mode": "control",
+          "body": {
+            "bodyBytes": 108178,
+            "bodySha256": "40485ba13e57641e556024ed224523a4faac54d5ed80f1d742122da141508047",
+            "coverage": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            }
+          },
+          "semantic": "completed",
+          "hookMs": 8440,
+          "producer": {
+            "accepted": 0,
+            "added": false,
+            "blocks": 319,
+            "complete": false,
+            "facts": 2694,
+            "queries": 30,
+            "rows": 0,
+            "elapsedBetweenTracesMs": 1500
+          },
+          "matchedCompleteRecordedPacket": false,
+          "runtimeSha256": "fbcdb9172e1f774459313dc0781eb5ca649d1690a2d641d2ae1355c238c54ded",
+          "publicationRoot": "f62bad150e9f7276414c199d233c3b3edd0d172b47c7b31d9fa58a84487a777a",
+          "acknowledged": true,
+          "sharedMachineSampledPeakRssKiB": 2379984,
+          "replayRssKiB": 376576
+        },
+        {
+          "mode": "candidate",
+          "body": {
+            "bodyBytes": 117398,
+            "bodySha256": "1dff6602e401caef1b6c923c8611705cf20e96135cb99c26e927b75be7c3e540",
+            "coverage": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            }
+          },
+          "semantic": "completed",
+          "hookMs": 6879,
+          "producer": {
+            "accepted": 64,
+            "added": true,
+            "blocks": 319,
+            "complete": true,
+            "facts": 2694,
+            "queries": 31,
+            "rows": 115,
+            "elapsedBetweenTracesMs": 1231
+          },
+          "matchedCompleteRecordedPacket": true,
+          "runtimeSha256": "307d99d25b53dc0f39e169b7b2d70a24233f9c70dab5fb02d1c0e1f39faeaf9f",
+          "publicationRoot": "f62bad150e9f7276414c199d233c3b3edd0d172b47c7b31d9fa58a84487a777a",
+          "acknowledged": true,
+          "sharedMachineSampledPeakRssKiB": 2381744,
+          "replayRssKiB": 381008
+        },
+        {
+          "mode": "candidate-repeat",
+          "body": {
+            "bodyBytes": 117398,
+            "bodySha256": "1dff6602e401caef1b6c923c8611705cf20e96135cb99c26e927b75be7c3e540",
+            "coverage": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            }
+          },
+          "semantic": "completed",
+          "hookMs": 6824,
+          "producer": {
+            "accepted": 64,
+            "added": true,
+            "blocks": 319,
+            "complete": true,
+            "facts": 2694,
+            "queries": 31,
+            "rows": 115,
+            "elapsedBetweenTracesMs": 1216
+          },
+          "matchedCompleteRecordedPacket": true,
+          "runtimeSha256": "307d99d25b53dc0f39e169b7b2d70a24233f9c70dab5fb02d1c0e1f39faeaf9f",
+          "publicationRoot": "f62bad150e9f7276414c199d233c3b3edd0d172b47c7b31d9fa58a84487a777a",
+          "acknowledged": true,
+          "sharedMachineSampledPeakRssKiB": 2388352,
+          "replayRssKiB": 376608
+        },
+        {
+          "mode": "control-repeat",
+          "body": {
+            "bodyBytes": 117398,
+            "bodySha256": "1dff6602e401caef1b6c923c8611705cf20e96135cb99c26e927b75be7c3e540",
+            "coverage": {
+              "delivered": 4,
+              "eligible": 4,
+              "initiallyUnavailable": [],
+              "missing": [],
+              "targetMet": true,
+              "targetPercent": 98
+            }
+          },
+          "semantic": "completed",
+          "hookMs": 6875,
+          "producer": {
+            "accepted": 64,
+            "added": true,
+            "blocks": 319,
+            "complete": true,
+            "facts": 2694,
+            "queries": 31,
+            "rows": 115,
+            "elapsedBetweenTracesMs": 1214
+          },
+          "matchedCompleteRecordedPacket": true,
+          "runtimeSha256": "fbcdb9172e1f774459313dc0781eb5ca649d1690a2d641d2ae1355c238c54ded",
+          "publicationRoot": "f62bad150e9f7276414c199d233c3b3edd0d172b47c7b31d9fa58a84487a777a",
+          "acknowledged": true,
+          "sharedMachineSampledPeakRssKiB": 2387424,
+          "replayRssKiB": 375696
+        }
+      ],
+      "originalQueryAndPublicationFixed": true,
+      "bothCandidateReplaysMatchedCompleteRecordedPacket": true,
+      "includesAnswerModel": false
+    }
   }
 }
