@@ -99,6 +99,27 @@ wait_pair() {
   wait "$b" || failure=1
   return "$failure"
 }
+summarize_workday() {
+  jq -s --argjson elapsed "$1" '
+    def sum: add // 0;
+    def timely: .stdoutComplete and .hookMs <= 30000;
+    def coverage:
+      {eligible:(map(.static.eligible+.peer.eligible)|sum),
+       deliveredWithin30s:(map(select(timely)|.static.delivered+.peer.delivered)|sum),
+       maxHookMs:(map(.hookMs)|max),overDeadline:(map(select(.hookMs>30000))|length)} |
+      .+{deliveredPercent:(if .eligible>0 then 100*.deliveredWithin30s/.eligible else null end)};
+    [.[].deliveries[]] as $deliveries |
+    [.[].verifiedWrites[]] as $writes |
+    ($deliveries|coverage) +
+    {elapsedSeconds:$elapsed,rounds:length,verifiedOriginalWrites:($writes|length),
+     maxLatenessSeconds:(map(.latenessSeconds)|max),hooks:($deliveries|length),
+     users:($deliveries|group_by(.actor)|map(
+       .[0].actor as $actor | coverage +
+       {actor:$actor, hooks:length, verifiedOriginalWrites:($writes|map(select(.actor==$actor))|length),
+        peerEvidence:{eligible:(map(.peer.eligible)|sum),
+                      deliveredWithin30s:(map(select(timely)|.peer.delivered)|sum)}}
+     ))}' "$2"
+}
 record_tool() {
   local actor=$1 project=$2 workspace=$3 session=$4 turn=$5 folder=$6 name=$7 id=$8 params=$9 raw=${10}
   local details
@@ -231,7 +252,7 @@ round_score() (
   fi
   peer=${actors[$((1-index))]}
   prior="$output/projects/$project/latest-$peer.json"
-  if [[ -s "$prior" ]]; then
+  if (( round_cycle>0 )); then
     "$output_audit" freeze "$cut/work.egg" "$prior" "$work/peer-frozen.json"
     caseRef=$(jq -er '.[0].name' "$prior")
     question="$question Also quote the latest attached handover for $caseRef."
@@ -313,24 +334,29 @@ for ((round=0; round<rounds; round++)); do
   jq -s add "$round_dir"/user-{a,b}/new-references.json > "$round_dir/new-references.json"
   db="$output/projects/$round_project/work.egg"
   wait_originals "$db" "$round_dir/new-references.json" "$round_dir/new-frozen.json" "$round_dir/publication.log"
+  jq -c --arg project "$round_project" --argjson actors "$(printf '%s\n' "${actors[@]}" | jq -R . | jq -s .)" '
+    .reads as $reads | .head.identity as $database |
+    [$actors[] as $actor |
+      ($reads | map(select(.occurrence.session==($project+"-"+$actor)))) as $matches |
+      if ($matches|length)==1 and $matches[0].binding.database==$database then
+        {actor:$actor, occurrence:$matches[0].occurrence, owner:$matches[0].binding.owner}
+      else error("missing or ambiguous saved occurrence for " + $actor) end]' \
+    "$round_dir/new-frozen.json" > "$round_dir/verified-writes.json"
   for actor in "${actors[@]}"; do
     cp "$round_dir/$actor/new-references.json" "$output/projects/$round_project/latest-$actor.json"
   done
   round_ended=$(date +%s)
-  jq -s -c --argjson late "$((round_began-target))" --argjson elapsed "$((round_ended-round_began))"     --argjson revision "$(jq -er .head.revision "$round_dir/new-frozen.json")"     '{latenessSeconds:$late,elapsedSeconds:$elapsed,verifiedWriteCount:2,afterRevision:$revision,deliveries:.}'     "$round_dir"/user-{a,b}/delivery.json | tee "$output/events/$round.json" >> "$output/progress.jsonl"
+  jq -s -c --argjson late "$((round_began-target))" --argjson elapsed "$((round_ended-round_began))" \
+    --argjson revision "$(jq -er .head.revision "$round_dir/new-frozen.json")" \
+    --slurpfile writes "$round_dir/verified-writes.json" '
+      {latenessSeconds:$late,elapsedSeconds:$elapsed,verifiedWrites:$writes[0],
+       verifiedWriteCount:($writes[0]|length),afterRevision:$revision,deliveries:.}' \
+    "$round_dir"/user-{a,b}/delivery.json | tee "$output/events/$round.json" >> "$output/progress.jsonl"
   find "$round_dir" -depth -delete
 done
 now=$(date +%s)
 finish=$((start+rounds*cadence))
 if (( now<finish )); then sleep "$((finish-now))"; fi
 env_for host operations "$host_workspace" publication-control stats > "$output/final-publisher.json"
-jq -s --argjson elapsed "$(($(date +%s)-start))" '
-  def sum: add // 0;
-  (map(.deliveries[]) ) as $d |
-  {elapsedSeconds:$elapsed,rounds:length,verifiedOriginalWrites:(map(.verifiedWriteCount)|sum),
-   maxLatenessSeconds:(map(.latenessSeconds)|max),hooks:($d|length),
-   eligible:($d|map(.static.eligible+.peer.eligible)|sum),
-   deliveredWithin30s:($d|map(select(.stdoutComplete and .hookMs<=30000)|.static.delivered+.peer.delivered)|sum),
-   maxHookMs:($d|map(.hookMs)|max),overDeadline:($d|map(select(.hookMs>30000))|length)} |
-  .+{deliveredPercent:(100*.deliveredWithin30s/.eligible)}' "$output/progress.jsonl" > "$output/report.json"
+summarize_workday "$(($(date +%s)-start))" "$output/progress.jsonl" > "$output/report.json"
 cat "$output/report.json"
