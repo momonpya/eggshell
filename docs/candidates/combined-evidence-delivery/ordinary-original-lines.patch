@@ -1,0 +1,104 @@
+diff --git a/Eggshell/ContractAudit.lean b/Eggshell/ContractAudit.lean
+index 2dc4b95e45eeed01d162a1417f8af146e439ef90..80d425632d364d9a01729797d220fa1ee7294b9a 100644
+--- a/Eggshell/ContractAudit.lean
++++ b/Eggshell/ContractAudit.lean
+@@ -286,8 +286,13 @@ run_meta do
+           ``Eggshell.Plugin.sourcePositionQuery, ``Eggshell.Plugin.refineSourcePositions,
+           ``Eggshell.Plugin.entrySourceFocus,
+           ``Eggshell.Plugin.prioritizedEvidence,
++          ``Eggshell.Plugin.directWorkPacket,
+           ``Eggshell.Synapses.ObservedLineIndex.savedRows,
+           ``Eggshell.SemanticMatcher.nominateIndexed], #[]),
++      (``Eggshell.Plugin.directWorkPacket,
++        #[``Eggshell.Plugin.SelectedLocationEvidence.publishedOptions,
++          ``Eggshell.Plugin.SelectedLocationEvidence.publishedCalls,
++          ``Eggshell.Plugin.originalAdvisoryDelivery], #[]),
+       (``Eggshell.Synapses.PreparedEvidence.appended?,
+         #[``Eggshell.SourceDelta.candidateOwners, ``Eggshell.Persistence.Store.readPublication], #[]),
+       (``Eggshell.KeyedSearchProvider.handle,
+diff --git a/Eggshell/Handoff.lean b/Eggshell/Handoff.lean
+index 8eda673f193b937715de9940dc98b6692f064868..6fb6d7b63a04587fc66cae5a87bfdccba6fad952 100644
+--- a/Eggshell/Handoff.lean
++++ b/Eggshell/Handoff.lean
+@@ -9339,18 +9339,16 @@ citation before spending the packet allowance on graph neighbors. -/
+       ("requestedFiles",toJson requested.size),("reason",toJson "no explicit query term")])
+     return none
+   try
+-    let original ← if (← IO.getEnv "EGGSHELL_PUBLISHED_OPTION_BLOCKS") == some "1" then
+-      try
+-        let options ← SelectedLocationEvidence.publishedOptions source owners requested rows query
+-          ((← IO.monoMsNow)+1000) recent
+-        let calls ← SelectedLocationEvidence.publishedCalls source owners requested rows query
+-        Receipt.observe source.receipt "original-query-postings" (Json.mkObj [
+-          ("options",toJson options.size),("calls",toJson calls.size)])
+-        IO.ofExcept (Synapses.CanonicalSource.Delivery.merge (options ++ calls))
+-      catch error =>
+-        Receipt.observe source.receipt "original-option-error" (toJson error.toString)
+-        pure #[]
+-    else pure #[]
++    let original ← try
++      let options ← SelectedLocationEvidence.publishedOptions source owners requested rows query
++        ((← IO.monoMsNow)+1000) recent
++      let calls ← SelectedLocationEvidence.publishedCalls source owners requested rows query
++      Receipt.observe source.receipt "original-query-postings" (Json.mkObj [
++        ("options",toJson options.size),("calls",toJson calls.size)])
++      IO.ofExcept (Synapses.CanonicalSource.Delivery.merge (options ++ calls))
++    catch error =>
++      Receipt.observe source.receipt "original-option-error" (toJson error.toString)
++      pure #[]
+     let acknowledged := Std.HashSet.ofList delivered
+     let original := original.filter fun row =>
+       !acknowledged.contains (Synapses.CanonicalSource.Delivery.rowKey row.key)
+@@ -10873,7 +10871,7 @@ def automaticHandoff (selection : Config.Selection) (current : String)
+       spellingRoots := spellingRoots.push (table.map (·.head))
+   let synapticIdentity := (toJson (synaptic.map Synapses.Recommend.Prepared.identity,agreementMode,
+     alternatives,bridgeMode,dependencyMode,spellingRoots,(← IO.getEnv "EGGSHELL_ANCHORED_CITATIONS"),
+-    (← IO.getEnv "EGGSHELL_PUBLISHED_PEERS"),(← IO.getEnv "EGGSHELL_PUBLISHED_OPTION_BLOCKS"))).compress
++    (← IO.getEnv "EGGSHELL_PUBLISHED_PEERS"))).compress
+   let cacheable := demandCacheable staged
+   let externalSemantic := evidenceText.isNone && selection.semanticMatcher.isSome
+   -- The human request defines advisory relevance. A proposed probe is not a
+diff --git a/Eggshell/SynapseRecommend.lean b/Eggshell/SynapseRecommend.lean
+index 90faa46d85a66f5fbda04a1e28cd92348e71b910..9bafefa0b75fb3c82d731e68fac61f32bb086500 100644
+--- a/Eggshell/SynapseRecommend.lean
++++ b/Eggshell/SynapseRecommend.lean
+@@ -259,7 +259,6 @@ structure Prepared where
+   failure : Option String := none
+   canonical : Option CanonicalSource.Cache.Pinned := none
+   canonicalFailure : Option String := none
+-  observedLines : Option PageMap.Snapshot := none
+   operations : Option ObservedOperationCache.Ready := none
+   receivers : Option PageMap.Snapshot := none
+   controls : Option PageMap.Snapshot := none
+@@ -268,6 +267,10 @@ structure Prepared where
+   evidenceBasis : Option PageMap.Head := none
+   appendedOwners : Std.HashSet Nat := {}
+
++/-- Line lookups use the same checked publication as operation lookups. -/
++def Prepared.observedLines (prepared : Prepared) : Option PageMap.Snapshot :=
++  prepared.operations.map (·.index)
++
+ def prepare (source : PageMap.Snapshot) : IO Prepared := do
+   try
+     let (operations,operationFailure) ← try pure (← ObservedOperationCache.shared? source,none)
+@@ -297,11 +300,9 @@ def prepare (source : PageMap.Snapshot) : IO Prepared := do
+     let canonical := canonical <|> history.map (·.canonical)
+     let shared := shared <|> history.map (·.graph)
+     let operations := operations <|> history.bind (·.operations)
+-    let observedLines := if (← IO.getEnv "EGGSHELL_OBSERVED_LINE_BINDINGS") == some "1" then
+-      operations.map (·.index) else none
+     return {
+       source,shared
+-      usage := ← Index.open? source .user .usage,canonical,canonicalFailure,observedLines,
++      usage := ← Index.open? source .user .usage,canonical,canonicalFailure,
+       operations,receivers,controls,controlFailure,operationFailure,
+       evidenceBasis := history.map (·.basis),
+       appendedOwners := (history.map (·.appended.owners)).getD {}}
+@@ -312,6 +313,6 @@ def Prepared.identity (prepared : Prepared) : Json :=
+   toJson (implementation,prepared.source.head.identity, prepared.source.head.authority,
+     prepared.shared.map (·.index.head), prepared.usage.map (·.index.head), prepared.failure,
+     prepared.canonical.map (·.metadata),prepared.canonicalFailure,CanonicalSource.Delivery.implementation,
+-    prepared.observedLines.map (·.head),prepared.operations.map (·.index.head),prepared.operationFailure,
++    prepared.operations.map (·.index.head),prepared.operationFailure,
+     prepared.receivers.map (·.head),prepared.controls.map (·.head),prepared.controlFailure,
+     prepared.evidenceBasis)

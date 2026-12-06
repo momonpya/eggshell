@@ -1,0 +1,82 @@
+{
+  "candidateOnly": true,
+  "controlSha256": "2a7feb32d91d097f557d22b20dc1312be7b767fe4066cc4b964b9c0e20ba9f43",
+  "candidateSha256": "e6e30665eb829eb479b556dd714c810ed5ecc242bd1eedb0e804e5076f2d5a59",
+  "patchSha256": "313844ac5e54ebeb8c3686470c3020a46fc9382b6791c0c98b9a8ffeb90e5693",
+  "lean": "4.33.0",
+  "contractAudit": true,
+  "answerModelCalls": 0,
+  "frozenProbe": {
+    "databaseRevision": 150,
+    "promptSha256": "9e6df2b324b33ba811c81e1c615ac98d6a67d3cab13f4d66f6fa7bfb78873b10",
+    "sourceCheckout": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+    "expectedLines": 2
+  },
+  "cases": [
+    {
+      "case": "Off-first",
+      "bodySha256": "393896cac29c615f1bcd8150e82b068af020c1ef2abc68266621a5d4e78e95c8",
+      "roots": [
+        "378fe51d91e5eb4d2f1406491149a38822371aa46b39a8ebda1d3a6f47879f3a"
+      ],
+      "verifiedOriginalLines": 0,
+      "provenancePresent": false,
+      "options": 0,
+      "observedLines": 0,
+      "elapsedMs": 11114,
+      "semantic": "completed"
+    },
+    {
+      "case": "On-first",
+      "bodySha256": "f88e8f8a1e9c54339494b1f3e94d6f953a44a3faf162c6ad6a5c980c6d87db0b",
+      "roots": [
+        "378fe51d91e5eb4d2f1406491149a38822371aa46b39a8ebda1d3a6f47879f3a"
+      ],
+      "verifiedOriginalLines": 2,
+      "provenancePresent": true,
+      "options": 3,
+      "observedLines": 10648,
+      "elapsedMs": 11608,
+      "semantic": "completed"
+    },
+    {
+      "case": "On-second",
+      "bodySha256": "f88e8f8a1e9c54339494b1f3e94d6f953a44a3faf162c6ad6a5c980c6d87db0b",
+      "roots": [
+        "378fe51d91e5eb4d2f1406491149a38822371aa46b39a8ebda1d3a6f47879f3a"
+      ],
+      "verifiedOriginalLines": 2,
+      "provenancePresent": true,
+      "options": 3,
+      "observedLines": 10648,
+      "elapsedMs": 11889,
+      "semantic": "completed"
+    },
+    {
+      "case": "Off-second",
+      "bodySha256": "393896cac29c615f1bcd8150e82b068af020c1ef2abc68266621a5d4e78e95c8",
+      "roots": [
+        "378fe51d91e5eb4d2f1406491149a38822371aa46b39a8ebda1d3a6f47879f3a"
+      ],
+      "verifiedOriginalLines": 0,
+      "provenancePresent": false,
+      "options": 0,
+      "observedLines": 0,
+      "elapsedMs": 11721,
+      "semantic": "completed"
+    },
+    {
+      "case": "Ordinary-first",
+      "bodySha256": "f88e8f8a1e9c54339494b1f3e94d6f953a44a3faf162c6ad6a5c980c6d87db0b",
+      "roots": [
+        "378fe51d91e5eb4d2f1406491149a38822371aa46b39a8ebda1d3a6f47879f3a"
+      ],
+      "verifiedOriginalLines": 2,
+      "provenancePresent": true,
+      "options": 3,
+      "observedLines": 10648,
+      "elapsedMs": 13082,
+      "semantic": "completed"
+    }
+  ]
+}
