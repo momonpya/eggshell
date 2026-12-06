@@ -214,5 +214,68 @@
         ]
       }
     ]
+  },
+  "stoppedSoakAudit": {
+    "stopReason": "disk-space",
+    "exitCode": 137,
+    "remainingProcesses": 0,
+    "verified": {
+      "guardState": "finished",
+      "plannedRounds": 240,
+      "rounds": 29,
+      "verifiedWrites": 58,
+      "scheduleVerified": true,
+      "receiptsVerified": true,
+      "originalOccurrenceScopesVerified": true,
+      "durationVerified": false,
+      "eligibleEvidence": 170,
+      "deliveredWithinDeadlineWithAck": 170,
+      "maximumHookMs": 1586,
+      "projects": [
+        {
+          "project": "android",
+          "hooks": 10,
+          "eligible": 30,
+          "delivered": 30,
+          "maxHookMs": 502
+        },
+        {
+          "project": "core",
+          "hooks": 10,
+          "eligible": 36,
+          "delivered": 36,
+          "maxHookMs": 460
+        },
+        {
+          "project": "linux",
+          "hooks": 10,
+          "eligible": 30,
+          "delivered": 30,
+          "maxHookMs": 517
+        },
+        {
+          "project": "memory",
+          "hooks": 8,
+          "eligible": 24,
+          "delivered": 24,
+          "maxHookMs": 454
+        },
+        {
+          "project": "operations",
+          "hooks": 10,
+          "eligible": 20,
+          "delivered": 20,
+          "maxHookMs": 1586
+        },
+        {
+          "project": "xen",
+          "hooks": 10,
+          "eligible": 30,
+          "delivered": 30,
+          "maxHookMs": 470
+        }
+      ],
+      "fixedWorkloadGateMet": false
+    }
   }
 }
