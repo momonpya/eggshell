@@ -1,0 +1,162 @@
+{
+  "topic": 1,
+  "sourceCheckout": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+  "matchedAppServerRequestsSha256": "dd671930f7d1202323d88c26ed28118d21d66907f98fd27b3c90331e5bb28fee",
+  "comparison": [
+    {
+      "topic": 1,
+      "phase": "first",
+      "fresh": {
+        "replications": 1,
+        "inclusiveTokens": 1888065,
+        "rawExchangeSha256": "fc07ca38cda9164c6cbde51c634484ab7e4a2c1aab5329e148810f4f8b3c30c7",
+        "promptSha256": "a1d2b7b2c10bc729b22d05f735ee873aa83b948d4ffc8e7b485144a40b846c49",
+        "model": "gpt-5.6-luna",
+        "effort": "xhigh"
+      },
+      "candidate": {
+        "runtimeSha256": "c97ad4a1589b927ef7d88b05929d95dd75d3ddb2efcc67b5e80d18eefd4a7910",
+        "publication": 39,
+        "totalInclusive": 2504124,
+        "repetitions": [
+          {
+            "repeat": 1,
+            "tokens": 1350971,
+            "reductionPercent": 28.446796058398416
+          },
+          {
+            "repeat": 2,
+            "tokens": 1153153,
+            "reductionPercent": 38.92408365178106
+          }
+        ]
+      },
+      "reductionPercent": 33.68543985508974
+    },
+    {
+      "topic": 1,
+      "phase": "history",
+      "fresh": {
+        "replications": 1,
+        "inclusiveTokens": 1888065,
+        "rawExchangeSha256": "fc07ca38cda9164c6cbde51c634484ab7e4a2c1aab5329e148810f4f8b3c30c7",
+        "promptSha256": "a1d2b7b2c10bc729b22d05f735ee873aa83b948d4ffc8e7b485144a40b846c49",
+        "model": "gpt-5.6-luna",
+        "effort": "xhigh"
+      },
+      "candidate": {
+        "runtimeSha256": "c97ad4a1589b927ef7d88b05929d95dd75d3ddb2efcc67b5e80d18eefd4a7910",
+        "publication": 90,
+        "totalInclusive": 1513884,
+        "repetitions": [
+          {
+            "repeat": 1,
+            "tokens": 643901,
+            "reductionPercent": 65.89624827535069
+          },
+          {
+            "repeat": 2,
+            "tokens": 869983,
+            "reductionPercent": 53.92197832172092
+          }
+        ]
+      },
+      "reductionPercent": 59.90911329853581
+    }
+  ],
+  "quality": {
+    "topic": 1,
+    "criteria": [
+      "mode-scan-parse-config",
+      "computed-triple-before-default-toolchain",
+      "target-string-cache-key",
+      "dumpmachine-uses-default-toolchain-triple"
+    ],
+    "points": {
+      "absent": 0,
+      "partially-qualified": 1,
+      "supported": 2
+    },
+    "answers": [
+      {
+        "answer": 1,
+        "points": [
+          1,
+          2,
+          2,
+          2
+        ],
+        "note": "Describes the early mode scan and mode-dependent parsing, but omits configuration loading.",
+        "total": 7,
+        "answerSha256": "6f942205fd46807c087dea169a5d6db0399ff966c1ad824cd28175f9f86cb9d3",
+        "run": "first-1-2-candidate"
+      },
+      {
+        "answer": 2,
+        "points": [
+          2,
+          2,
+          2,
+          2
+        ],
+        "note": "Covers all four checkpoints and distinguishes the static test expectations.",
+        "total": 8,
+        "answerSha256": "c8518cedef8e8a5e5371a755fd90926884c162aa9ce23852257c59396c4bdd4a",
+        "run": "history-1-2-candidate"
+      },
+      {
+        "answer": 3,
+        "points": [
+          2,
+          2,
+          2,
+          1
+        ],
+        "note": "Gives the default ToolChain getter and equivalent -print-target-triple behavior, but omits the rubric's explicit -dumpmachine path.",
+        "total": 7,
+        "answerSha256": "7f036399a1c8d3bee633a27d5abf005a10078b1e1e758074f641485b40adc00a",
+        "run": "topic-1-fresh"
+      },
+      {
+        "answer": 4,
+        "points": [
+          2,
+          2,
+          2,
+          2
+        ],
+        "note": "Covers all four checkpoints and separates the effective triple from the default ToolChain triple.",
+        "total": 8,
+        "answerSha256": "16486a995774e8140da1ffe2621c6b25f00a06b4bdf7d65490d5f30f64c92acf",
+        "run": "first-1-1-candidate"
+      },
+      {
+        "answer": 5,
+        "points": [
+          1,
+          2,
+          2,
+          2
+        ],
+        "note": "Distinguishes configuration lookup from the final triple and mentions the config tail, but does not place configuration loading explicitly after primary parsing.",
+        "total": 7,
+        "answerSha256": "c2071fe70a6a624c77c45ea1a579cadcc629ca39bdc96a203574147b5bd44745",
+        "run": "history-1-1-candidate"
+      }
+    ],
+    "contradictionsOnRubric": 0,
+    "reviewMethod": "Single reviewer scored the anonymized terminal answers against the fixed topic rubric and checkout before reading the answer-to-arm map."
+  },
+  "evidence": {
+    "fixedWorkspaceUnmodified": true,
+    "allCandidateOpeningsUnder30Seconds": true,
+    "allCandidateInitialBodyMatched": true,
+    "freshReferencesPerTopic": 1,
+    "candidateRepetitionsPerPhase": 2
+  },
+  "limitations": [
+    "One historical fresh run",
+    "One blind reviewer",
+    "Topic one only"
+  ]
+}

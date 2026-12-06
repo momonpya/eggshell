@@ -1,7 +1,7 @@
 {
   "sourceCheckout": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
   "scope": "same question in the first and history phases, one prior fresh run per topic",
-  "adoptionMetric": "fixed-snapshot paired candidate versus control",
+  "adoptionMetric": "candidate inclusive total tokens versus verified no-memory fresh",
   "uncappedFreshModelTurn": true,
   "historicalFresh": [
     {
