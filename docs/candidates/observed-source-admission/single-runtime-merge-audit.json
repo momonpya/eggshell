@@ -1,0 +1,92 @@
+{
+  "mainBeforeRehearsal": "6a16d9b9f8e3dd8b790da8fd6e3eb280427f2a0e",
+  "recoveredCandidateTree": "9de3eb59d8d144365a155eefae2fc996bfacf5b8",
+  "resolvedIntegrationTree": "08fad2495bf48f5453f36e399c1b4161d74a6319",
+  "linkedObjects": 186,
+  "lakeSourceAndObjectTracesMatched": 178,
+  "otherObjectsFromExplicitOverlayBuilds": 8,
+  "startupSourcesRecovered": [
+    "Eggshell/DaemonWire.lean",
+    "Eggshell/Daemon.lean"
+  ],
+  "pinnedRuntimeSha256": "c97ad4a1589b927ef7d88b05929d95dd75d3ddb2efcc67b5e80d18eefd4a7910",
+  "linkComparison": {
+    "uuidBytesDifferent": 8,
+    "signatureBytesDifferent": 46,
+    "otherBytesDifferent": 0
+  },
+  "conflicts": [
+    "Eggshell/Handoff.lean",
+    "Eggshell/SynapseBundles.lean",
+    "Eggshell/SynapseRecommend.lean",
+    "tests/SourceBlockPublicationTests.lean",
+    "tools/research/LLVMFirstHook.lean"
+  ],
+  "retained": [
+    "the current packet budget and pricing proof",
+    "the current indexed receipt coverage",
+    "the candidate checked citation refill and recorded inquiry retrieval",
+    "the candidate named-output-field selection and startup deadline"
+  ],
+  "researchHarnessResolution": "Keep the existing main LLVM harness. Keep the separate experiment receipts for audit.",
+  "concurrentBuild": {
+    "reason": "aggregate-rss",
+    "sampledPeakRssKiB": 1227856,
+    "limitRssKiB": 1150000
+  },
+  "integrationRuntimeBuilt": false,
+  "topicTwoFirst": {
+    "fresh": {
+      "inclusiveTokens": 2551531,
+      "replications": 1,
+      "promptSha256": "69cd83358641e83e87a8dcca475450eb309c649aa89fc0e6a2e65bac8fdb7163",
+      "rawExchangeSha256": "2c37af295ec1ab1bfa69ed42a4a6fda271da1185090cd4592806000c6e0f7180"
+    },
+    "candidate": [
+      {
+        "observedInclusiveTokens": 846534,
+        "answerSha256": "5694f5bac162e1655e2e43f8f6790d82ce2772f002f91f41300945fc910c1d77",
+        "packets": [
+          {
+            "bytes": 107982,
+            "elapsedMs": 6259,
+            "event": "userPromptSubmit",
+            "sha256": "9b0498210aecce29144a8525e7732871724e4007e43b3f4404e2a809945647eb",
+            "status": "completed"
+          }
+        ],
+        "verifiedNativeStops": [
+          {
+            "controllingBranches": 1,
+            "elapsedMs": 361,
+            "outputSha256": "b4b24206bae950010bc65ec4c7436b56cb8e2e7854673dbec1bd32b93e002b10",
+            "receipt": "33a000256a07051a9718b489599d00619d030003db767f02a2e6afce45643d94"
+          }
+        ]
+      },
+      {
+        "observedInclusiveTokens": 1041798,
+        "answerSha256": "26dadfa2549ad1fbb2d4dc1b753d9be43b4a97fc582080dc4fa429e3c05b1033",
+        "packets": [
+          {
+            "bytes": 107982,
+            "elapsedMs": 6855,
+            "event": "userPromptSubmit",
+            "sha256": "9b0498210aecce29144a8525e7732871724e4007e43b3f4404e2a809945647eb",
+            "status": "completed"
+          }
+        ],
+        "verifiedNativeStops": []
+      }
+    ],
+    "coverage": {
+      "delivered": 2,
+      "eligible": 2,
+      "initiallyUnavailable": [],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "reductionPercent": 62.99609920475198
+  }
+}
