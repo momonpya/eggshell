@@ -1,0 +1,111 @@
+{
+  "scope": "two active writers with a terminated local publication service, recovered without a Stop hook",
+  "runtimeSha256": "c97ad4a1589b927ef7d88b05929d95dd75d3ddb2efcc67b5e80d18eefd4a7910",
+  "beforeServiceRecovery": {
+    "first": [
+      0,
+      0,
+      0
+    ],
+    "second": [
+      0,
+      0,
+      0
+    ]
+  },
+  "immediateReplay": {
+    "recovered": [
+      1,
+      1
+    ],
+    "unexecuted": 0,
+    "replay": [
+      1,
+      1
+    ],
+    "sameHeadAfterReplay": false,
+    "revision": 4,
+    "sourceObservedWithoutStop": true
+  },
+  "replayAfterWaitingUpToFourSeconds": {
+    "recovered": [
+      1,
+      1
+    ],
+    "unexecuted": 0,
+    "replay": [
+      1,
+      1
+    ],
+    "sameHeadAfterReplay": true,
+    "revision": 3,
+    "sourceObservedWithoutStop": true,
+    "settledBeforeReplayRevision": 3,
+    "headAdvancedDuringWait": false
+  },
+  "immediateReplayDelta": {
+    "fromRevision": 3,
+    "toRevision": 4,
+    "fromSourceChange": 3,
+    "toSourceChange": 4,
+    "publications": [
+      {
+        "addedRoots": [
+          {
+            "id": 19,
+            "operator": "receipt"
+          },
+          {
+            "id": 20,
+            "operator": "receipt"
+          }
+        ],
+        "removedRoots": [],
+        "revision": 4,
+        "unionsChanged": false
+      }
+    ],
+    "addedRootReceipts": [
+      {
+        "id": 19,
+        "session": "outage-alice",
+        "turn": "turn-1",
+        "marker": "interrupted before final response"
+      },
+      {
+        "id": 20,
+        "session": "outage-bob",
+        "turn": "turn-1",
+        "marker": "interrupted before final response"
+      }
+    ],
+    "priorReceiptRoots": 0,
+    "additionalKeys": 49,
+    "changedKeys": 13
+  },
+  "resources": {
+    "immediate": {
+      "state": "finished",
+      "exitCode": 0,
+      "elapsedMs": 6358,
+      "sampledPeakRssKiB": 856736,
+      "presentAtExit": []
+    },
+    "quiescent": {
+      "state": "finished",
+      "exitCode": 0,
+      "elapsedMs": 10631,
+      "sampledPeakRssKiB": 860032,
+      "presentAtExit": []
+    },
+    "deltaAudit": {
+      "state": "finished",
+      "exitCode": 0,
+      "elapsedMs": 2645,
+      "sampledPeakRssKiB": 677184,
+      "presentAtExit": []
+    }
+  },
+  "paidModelRuns": 0,
+  "adopted": false
+}
