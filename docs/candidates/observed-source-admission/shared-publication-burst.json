@@ -53,5 +53,24 @@
     "remainingProcesses": 0,
     "sampledPeakRssKiB": 832496
   },
-  "reportRebuiltFromReceipts": true
+  "reportRebuiltFromReceipts": true,
+  "overlappingReadWrite": {
+    "scope": "two active chats and one shared isolated DB, with the numerical matcher disabled",
+    "deadlineAudit": {
+      "writeHooks": 24,
+      "readCertificationHooks": 8,
+      "exactReadDenials": 8,
+      "exactReadDenialsDuringWriteBurst": 8,
+      "allDeadlinesMet": true,
+      "firstOriginalDelivered": true,
+      "maxReadMs": 142,
+      "maxWriteMs": 202
+    },
+    "persistedOriginals": 24,
+    "verifiedSeed": true,
+    "pendingAtSnapshot": 0,
+    "peakRssKiB": 808704,
+    "resourceExitCode": 0,
+    "remainingProcesses": 0
+  }
 }
