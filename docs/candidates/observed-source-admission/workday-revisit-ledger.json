@@ -1,0 +1,96 @@
+{
+  "runtimeSha256": "6f799803cf1239c84e8276b6d2bc7d2aef07b27858e62f1a818939929137c0ca",
+  "workday": {
+    "startEpoch": 1796548499,
+    "cadenceSeconds": 120,
+    "rounds": 240,
+    "plannedSeconds": 28800,
+    "simulatedModelClients": 2
+  },
+  "snapshot": {
+    "rounds": 9,
+    "firstRound": 119,
+    "lastRound": 127,
+    "requiredEvidence": 51,
+    "deliveredWithin30s": 51,
+    "maxHookMs": 1586,
+    "verifiedNativeWrites": 18,
+    "auditedDatabases": 6,
+    "occurrenceLocationChecks": 108,
+    "acknowledgedHooks": 18,
+    "hooksWithVerifiedSearchPublication": 18,
+    "historicalReadPublicationsVerified": 18
+  },
+  "revisits": [
+    {
+      "project": "android",
+      "actor": "user-a",
+      "peer": "user-b",
+      "round": 126,
+      "originalRound": 120,
+      "searchedRevision": 90,
+      "publicationAfterOriginal": 90,
+      "originalLineDelivered": true,
+      "acknowledged": true
+    },
+    {
+      "project": "android",
+      "actor": "user-b",
+      "peer": "user-a",
+      "round": 126,
+      "originalRound": 120,
+      "searchedRevision": 90,
+      "publicationAfterOriginal": 90,
+      "originalLineDelivered": true,
+      "acknowledged": true
+    },
+    {
+      "project": "operations",
+      "actor": "user-a",
+      "peer": "user-b",
+      "round": 125,
+      "originalRound": 119,
+      "searchedRevision": 64,
+      "publicationAfterOriginal": 63,
+      "originalLineDelivered": true,
+      "acknowledged": true
+    },
+    {
+      "project": "operations",
+      "actor": "user-b",
+      "peer": "user-a",
+      "round": 125,
+      "originalRound": 119,
+      "searchedRevision": 64,
+      "publicationAfterOriginal": 63,
+      "originalLineDelivered": true,
+      "acknowledged": true
+    },
+    {
+      "project": "xen",
+      "actor": "user-a",
+      "peer": "user-b",
+      "round": 127,
+      "originalRound": 121,
+      "searchedRevision": 86,
+      "publicationAfterOriginal": 84,
+      "originalLineDelivered": true,
+      "acknowledged": true
+    },
+    {
+      "project": "xen",
+      "actor": "user-b",
+      "peer": "user-a",
+      "round": 127,
+      "originalRound": 121,
+      "searchedRevision": 86,
+      "publicationAfterOriginal": 84,
+      "originalLineDelivered": true,
+      "acknowledged": true
+    }
+  ],
+  "audit": {
+    "exitCode": 0,
+    "sampledPeakRssKiB": 809440
+  }
+}
