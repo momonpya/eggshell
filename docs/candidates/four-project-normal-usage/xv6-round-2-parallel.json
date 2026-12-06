@@ -68,5 +68,86 @@
       "verifiedBody": true,
       "inclusiveTokens": 53496
     }
-  ]
+  ],
+  "thirdTopic": {
+    "normalUser": "user-a",
+    "topic": 3,
+    "hook": {
+      "bytes": 117212,
+      "elapsedMs": 4753,
+      "event": "userPromptSubmit",
+      "sha256": "eb9c48da2572b5d15ce3e11882b06df6911156e3a05613111fc2fe8f5f7cffa9",
+      "status": "completed"
+    },
+    "coverage": {
+      "delivered": 3,
+      "eligible": 4,
+      "initiallyUnavailable": [],
+      "missing": [
+        [
+          "transaction and log capacity constants"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "verifiedBody": true,
+    "inclusiveTokens": 55891
+  },
+  "pairedUsage": [
+    {
+      "topic": 1,
+      "inclusiveTokens": 50518,
+      "hookMs": 5335,
+      "delivered": 4,
+      "eligible": 4,
+      "freshInclusiveTokens": 151692,
+      "freshRelativeReductionPercent": 66.69699127178757
+    },
+    {
+      "topic": 2,
+      "inclusiveTokens": 53496,
+      "hookMs": 5153,
+      "delivered": 4,
+      "eligible": 4,
+      "freshInclusiveTokens": 122235,
+      "freshRelativeReductionPercent": 56.23512087372684
+    },
+    {
+      "topic": 3,
+      "inclusiveTokens": 55891,
+      "hookMs": 4753,
+      "delivered": 3,
+      "eligible": 4,
+      "freshInclusiveTokens": 185064,
+      "freshRelativeReductionPercent": 69.79909652876843
+    }
+  ],
+  "totalPublications": {
+    "fromRevision": 34,
+    "toRevision": 37,
+    "verifiedAnswers": 3
+  },
+  "thirdTopicOmittedOffer": {
+    "required": {
+      "first": 9,
+      "last": 10
+    },
+    "offered": [
+      {
+        "first": 1,
+        "last": 13,
+        "subject": {
+          "file": {
+            "file": {
+              "bytes": 751,
+              "fingerprint": "acb640840098975fe14c0db8ae8247b7181bdf2afe58eebaaed1a2488424a6ee",
+              "relative": "kernel/param.h"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "comparisonIncludesUnknownFailedAttempt": false
 }

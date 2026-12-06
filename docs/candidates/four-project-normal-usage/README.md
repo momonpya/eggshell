@@ -83,3 +83,13 @@ The trial runtime still used a fixed 80-iteration readiness wait for its chat ma
 A replay of both first prompts used the same xv6 publication and imposed a 1,300 ms delay on each cold manager launch. The baseline reproduced the original incomplete notice twice, delivering 0/8 stored originals in 1.090 and 1.080 seconds. The candidate delivered 8/8 in 6.940 and 6.630 seconds, with bodies matching the successful preflight. The subsequent actual Codex retry, without the added launch delay, delivered the same 8/8 originals in 5.335 and 5.153 seconds. These checks validate delivery through cold startup. Matched token and quality evidence is still required for adoption. [Controlled replay receipts](xv6-startup-deadline-replay.json)
 
 With both clients attached to the shared publisher from the start, the actual Codex turns overlapped for 58.382 seconds. Both used the same ordinary work profile with read and write access to xv6. Both original answers were already present exactly once when the turns closed, at revision 36 from revision 34. There was no journal recovery step. Their successful runs used 50,518 and 53,496 tokens. The first attempt's terminal usage remains unknown. [Durable answer and overlap receipts](xv6-round-2-parallel.json)
+
+The third question brought the second pass to 11/12 delivered originals and three verified answers in revision 37. Its 4.753-second packet listed `kernel/param.h:1–13` as an available location. The frozen requirement was lines 9–10, which neither appeared as attributed source nor as literal lines in the packet. The selector had offered the complete source interval. Delivery of the missing item still requires an actual excerpt.
+
+| Topic | Originals delivered | Fresh total | Memory total | Fresh-relative reduction |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 4/4 | 151,692 | 50,518 | 66.7% |
+| 2 | 4/4 | 122,235 | 53,496 | 56.2% |
+| 3 | 3/4 | 185,064 | 55,891 | 69.8% |
+
+These paired totals describe the successful turns. The two interrupted cold starts had unknown terminal usage, so an inclusive aggregate across attempts is unavailable. [Second-pass receipts](xv6-round-2-parallel.json)
