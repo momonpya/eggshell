@@ -172,5 +172,83 @@
       "A": "control",
       "B": "candidate"
     }
+  },
+  "repeat2": {
+    "control": {
+      "total": {
+        "cachedInputTokens": 905984,
+        "inputTokens": 1013089,
+        "outputTokens": 13651,
+        "reasoningOutputTokens": 9309,
+        "totalTokens": 1026740
+      },
+      "finalUsageKnown": true,
+      "protocolPassed": true,
+      "terminalStatus": "completed",
+      "initialBodyMatched": true,
+      "hookCount": 49,
+      "hookFailures": [],
+      "verifiedNativeStops": [],
+      "packets": [
+        {
+          "bytes": 109472,
+          "elapsedMs": 7266,
+          "event": "userPromptSubmit",
+          "sha256": "194eb59a0fa14f5a75f45e2f8e78ea217099adc4453b6a2ff88aa08d98d939b8",
+          "status": "completed"
+        }
+      ],
+      "answerSha256": "eed4a4813b1d1c501bb915c4318cb4efb21ab63b8d6da73d085337fa9ed2e661"
+    },
+    "candidate": {
+      "total": {
+        "cachedInputTokens": 839552,
+        "inputTokens": 930532,
+        "outputTokens": 16865,
+        "reasoningOutputTokens": 11618,
+        "totalTokens": 947397
+      },
+      "finalUsageKnown": true,
+      "protocolPassed": true,
+      "terminalStatus": "completed",
+      "initialBodyMatched": true,
+      "hookCount": 65,
+      "hookFailures": [],
+      "verifiedNativeStops": [],
+      "packets": [
+        {
+          "bytes": 109472,
+          "elapsedMs": 6256,
+          "event": "userPromptSubmit",
+          "sha256": "194eb59a0fa14f5a75f45e2f8e78ea217099adc4453b6a2ff88aa08d98d939b8",
+          "status": "completed"
+        }
+      ],
+      "answerSha256": "8c2195ec51287e1071bae5521dcea8e9ba86ce5f2ad82b09f9f3b17b6dcf5947"
+    },
+    "revision": 39,
+    "promptSha256": "a1d2b7b2c10bc729b22d05f735ee873aa83b948d4ffc8e7b485144a40b846c49",
+    "initialBodySha256": "194eb59a0fa14f5a75f45e2f8e78ea217099adc4453b6a2ff88aa08d98d939b8",
+    "sharedSnapshotAndPrompt": true,
+    "initialBodyByteIdentical": true,
+    "laterPackets": 0,
+    "matchedCompletedRunsSavingsPercent": 7.727662309835015,
+    "interruptedControlAttempt": {
+      "knownAtLeast": 405157,
+      "finalUsageKnown": false
+    },
+    "validatedByReplayingUsage": true,
+    "tools": [
+      {
+        "arm": "control",
+        "commands": 23,
+        "toolOutputBytes": 204268
+      },
+      {
+        "arm": "candidate",
+        "commands": 31,
+        "toolOutputBytes": 176870
+      }
+    ]
   }
 }
