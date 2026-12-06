@@ -18,10 +18,6 @@
     "peakRssKiB": 3416480,
     "guardReason": "leftover-processes"
   },
-  "controls": {
-    "firstFreshPending": true,
-    "secondFreshPending": true
-  },
   "arms": [
     {
       "topic": 1,
@@ -42,7 +38,9 @@
         "targetMet": true,
         "targetPercent": 98
       },
-      "verifiedBody": true
+      "verifiedBody": true,
+      "freshInclusiveTokens": 219962,
+      "freshRelativeReductionPercent": 78.16577408825161
     },
     {
       "topic": 2,
@@ -63,7 +61,32 @@
         "targetMet": true,
         "targetPercent": 98
       },
-      "verifiedBody": true
+      "verifiedBody": true,
+      "freshInclusiveTokens": 72846,
+      "freshRelativeReductionPercent": 39.664497707492515
+    },
+    {
+      "topic": 3,
+      "normalUser": "user-a",
+      "inclusiveTokens": 47481,
+      "hook": {
+        "bytes": 121333,
+        "elapsedMs": 2607,
+        "event": "userPromptSubmit",
+        "sha256": "468dd47419b84d1c1b64056779d2a55cf6ad2f216f8ec69226df05c00055f6d0",
+        "status": "completed"
+      },
+      "coverage": {
+        "delivered": 6,
+        "eligible": 6,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "verifiedBody": true,
+      "freshInclusiveTokens": 67913,
+      "freshRelativeReductionPercent": 30.08555063095431
     }
   ],
   "recovery": {
@@ -73,5 +96,10 @@
     "totalAnswersVerified": 2,
     "peakRssKiB": 884304,
     "remainingProcesses": 0
+  },
+  "allPublications": {
+    "fromRevision": 22,
+    "toRevision": 25,
+    "durableAnswers": 3
   }
 }

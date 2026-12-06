@@ -65,3 +65,17 @@ The third LLVM question delivered 2/2 originals in 8.135 seconds. It used 1,201,
 Two ordinary writable chats started on Linux revision 22, with isolated client data roots and the same project DB. Their model turns overlapped for 23.890 seconds. Each first hook delivered 4/4 required original ranges, in 2.629 and 2.551 seconds. Each received the body from its pinned input. The two answers cost 48,027 and 43,952 inclusive tokens.
 
 Only one answer was present when the clients first exited. Each private data root had started its own local publisher, and the database lease rejected the second publisher. The Stop hook returned successfully while retaining the uncommitted answer in its journal. In recovery, both clients attached to one authenticated project publisher. Restarting the affected chat's save manager replayed its journal, advanced revision 23 to 24, and left both original answers present exactly once. Recovery made no model calls. The original run exposed a publication configuration failure. Validate both clients writing concurrently through the shared endpoint before treating it as a pass. [Overlap, actual delivery, and recovery receipts](linux-round-2-parallel.json)
+
+The third question ran after recovery on revision 24. It delivered all six required originals in 2.607 seconds and saved the answer at revision 25. The audit verified all three second-pass answers and all 14 source items. Each fresh control used the same prompt, source and model configuration without a history DB. [Usage and delivery for all three second-pass questions](linux-round-2-parallel.json)
+
+| Topic | Fresh total | Memory total | Fresh-relative reduction |
+| --- | ---: | ---: | ---: |
+| 1 | 219,962 | 48,027 | 78.2% |
+| 2 | 72,846 | 43,952 | 39.7% |
+| 3 | 67,913 | 47,481 | 30.1% |
+
+## Simultaneous xv6 cold open
+
+Both normal clients were attached to the same project publisher. At first prompt, each received a 356-byte incomplete-search notice in about 1.1 seconds. Both native receipts say the chat manager did not become ready. The failure occurred before search or publication. The harness interrupted both turns before accepting an answer. There were zero usage notifications and the terminal usage was unknown. This attempt has no usable token comparison.
+
+The trial runtime still used a fixed 80-iteration readiness wait for its chat manager. The archived startup experiment at `e6e9e2e5` already demonstrated waiting within the request's absolute deadline. It is being reapplied to the combined trial runtime with the current authenticated readiness handshake. [Interrupted hook receipts](xv6-round-2-cold-start.json)
