@@ -112,5 +112,65 @@
         "largestOutputBytes": 55944
       }
     }
-  ]
+  ],
+  "trajectory": {
+    "firstCommandsMatch": false,
+    "commonStartedCommandPrefix": 0,
+    "distinctControlCommands": 36,
+    "distinctCandidateCommands": 47,
+    "sharedCommands": 0,
+    "sameFirstActualToolOutput": null
+  },
+  "answerReview": {
+    "independentBlindReview": false,
+    "review": "same operator, labels withheld during source check",
+    "rubricSha256": "da816b83bb320bdcacfafe7655eaf2082191cae6af5cdc9d861d017397aeac74",
+    "checks": [
+      "mode before parsing and config",
+      "effective triple before ToolChain",
+      "cache key and constructor arguments",
+      "dumpmachine observed triple"
+    ],
+    "A": {
+      "answerSha256": "9e360f971ad07f3cc2ec23037f9a216930ee871ab0d72e21b91a3c2e2ab43455",
+      "checks": [
+        "supported",
+        "supported",
+        "partial",
+        "absent"
+      ],
+      "qualification": "Cache key is correct. The answer omits the constructor use of ArgList and omits the specific -dumpmachine observation. It explains -print-target-triple and -print-effective-triple.",
+      "sourceWitnesses": [
+        "clang/lib/Driver/Driver.cpp:1449–1466",
+        "clang/lib/Driver/Driver.cpp:1695–1700",
+        "clang/lib/Driver/Driver.cpp:7101–7106",
+        "clang/lib/Driver/ToolChain.cpp:91–96",
+        "clang/lib/Driver/Driver.cpp:2570–2573",
+        "clang/lib/Driver/Driver.cpp:2781–2789"
+      ],
+      "claimedTestsRun": false
+    },
+    "B": {
+      "answerSha256": "fffc751f3558c4b519df74421c94c3d34b1c343d779e13ecfb9fe83b0622a097",
+      "checks": [
+        "supported",
+        "supported",
+        "supported",
+        "supported"
+      ],
+      "qualification": "Includes constructor use of ArgList and the -dumpmachine observation with the pinned source witnesses.",
+      "sourceWitnesses": [
+        "clang/lib/Driver/Driver.cpp:1449–1466",
+        "clang/lib/Driver/Driver.cpp:1695–1700",
+        "clang/lib/Driver/Driver.cpp:7101–7106",
+        "clang/lib/Driver/ToolChain.cpp:91–96",
+        "clang/lib/Driver/Driver.cpp:2570–2573"
+      ],
+      "claimedTestsRun": false
+    },
+    "revealedAfterScoring": {
+      "A": "control",
+      "B": "candidate"
+    }
+  }
 }
