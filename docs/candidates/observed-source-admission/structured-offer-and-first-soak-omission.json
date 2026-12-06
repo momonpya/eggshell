@@ -1,0 +1,140 @@
+{
+  "structuredFixture": {
+    "sameBodyAsUninstrumentedRuntime": true,
+    "bodyBytes": 17355,
+    "requiredFields": [
+      {
+        "literalDelivered": true,
+        "name": "FR-R72B.decision",
+        "pathDelivered": false
+      },
+      {
+        "literalDelivered": true,
+        "name": "FR-R72B.status",
+        "pathDelivered": false
+      }
+    ],
+    "families": [
+      {
+        "owner": "v740021404208220240",
+        "addressedFieldOffers": 3,
+        "totalRangeOffers": 24,
+        "fitted": {
+          "bytes": 4978,
+          "context": true,
+          "owner": "v740021404208220240",
+          "ranges": [
+            [
+              0,
+              1476
+            ],
+            [
+              1476,
+              1988
+            ],
+            [
+              1988,
+              2244
+            ],
+            [
+              2244,
+              2756
+            ],
+            [
+              2756,
+              3012
+            ],
+            [
+              3012,
+              3524
+            ],
+            [
+              3524,
+              3780
+            ],
+            [
+              3780,
+              4440
+            ]
+          ]
+        }
+      },
+      {
+        "owner": "v2254707400132186042",
+        "addressedFieldOffers": 3,
+        "totalRangeOffers": 24,
+        "fitted": {
+          "bytes": 5001,
+          "context": true,
+          "owner": "v2254707400132186042",
+          "ranges": [
+            [
+              0,
+              1467
+            ],
+            [
+              1467,
+              1979
+            ],
+            [
+              1979,
+              2235
+            ],
+            [
+              2235,
+              2747
+            ],
+            [
+              2747,
+              3003
+            ],
+            [
+              3003,
+              3515
+            ],
+            [
+              3515,
+              3771
+            ],
+            [
+              3771,
+              4458
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  "firstWorkdayOmission": {
+    "round": 152,
+    "project": "linux",
+    "sourceVersion": "v5.10",
+    "readPublication": 91,
+    "readRootChecksum": "df6b50b67fe4a10afbf83c7175ddf454829bbe35cad9725f37f89ce0aaec7e3e",
+    "confirmedOriginalOwner": "v2548815072787877440",
+    "priorObservedDeliveriesToSameChatThroughTurn": 0,
+    "sourceEvidence": {
+      "delivered": 2,
+      "eligible": 2,
+      "initiallyUnavailable": [],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "missingHandover": {
+      "delivered": 0,
+      "eligible": 1,
+      "initiallyUnavailable": [],
+      "missing": [
+        [
+          "HANDOVER-linux-146-user-a"
+        ]
+      ],
+      "targetMet": false,
+      "targetPercent": 98
+    },
+    "semantic": "completed",
+    "hookMs": 498,
+    "relatedOwners": 8
+  }
+}
