@@ -1,0 +1,565 @@
+{
+  "replays": [
+    {
+      "arm": "parent",
+      "runtimeSha256": "8dd88e1a057043b2018d374a6a0fad715c07617bd5caba8e7fa1af48d057e594",
+      "stdoutSha256": "7196ae833328199d7d7d4fc4e06ea553c028c56dc11ea2be618f235d49bbc214",
+      "promptSha256": "2fd9a98672aaf5414462bf787fae228191057441bf67f83d466725e1c582e680",
+      "root": "bfb1afb1cefa61bb5bc487e3a876805cd0551ed5a206a4569fd819633e8fee03",
+      "revision": 69,
+      "live": {
+        "round": 97,
+        "tag": "RELEASE-4.14.0",
+        "actor": "user-a",
+        "topic": "2",
+        "semantic": "completed",
+        "hookMs": 412,
+        "static": {
+          "delivered": 0,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "Null scheduler build declaration"
+            ],
+            [
+              "default scheduler choice"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "peer": {
+          "delivered": 1,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "43d05a7df817a69e2c15848a086791c52f5bb4ead4f9824165d773cf4a52eb3e"
+      },
+      "hookMs": 1375,
+      "semantic": "completed",
+      "bodySha256": "0c4a557c79aafa30fef965dea965a4694a8f9cc468f198b750a88f19154f721a",
+      "source": {
+        "delivered": 0,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "Null scheduler build declaration"
+          ],
+          [
+            "default scheduler choice"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "peer": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "route": null
+    },
+    {
+      "arm": "candidate",
+      "runtimeSha256": "2c0b606ed566d9d5a1e40ca75d58282c60d150b26e20903bbfee9425a49ca47b",
+      "stdoutSha256": "7196ae833328199d7d7d4fc4e06ea553c028c56dc11ea2be618f235d49bbc214",
+      "promptSha256": "2fd9a98672aaf5414462bf787fae228191057441bf67f83d466725e1c582e680",
+      "root": "bfb1afb1cefa61bb5bc487e3a876805cd0551ed5a206a4569fd819633e8fee03",
+      "revision": 69,
+      "live": {
+        "round": 97,
+        "tag": "RELEASE-4.14.0",
+        "actor": "user-a",
+        "topic": "2",
+        "semantic": "completed",
+        "hookMs": 412,
+        "static": {
+          "delivered": 0,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "Null scheduler build declaration"
+            ],
+            [
+              "default scheduler choice"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "peer": {
+          "delivered": 1,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "43d05a7df817a69e2c15848a086791c52f5bb4ead4f9824165d773cf4a52eb3e"
+      },
+      "hookMs": 1373,
+      "semantic": "completed",
+      "bodySha256": "0c4a557c79aafa30fef965dea965a4694a8f9cc468f198b750a88f19154f721a",
+      "source": {
+        "delivered": 0,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "Null scheduler build declaration"
+          ],
+          [
+            "default scheduler choice"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "peer": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "route": null
+    },
+    {
+      "arm": "parent",
+      "runtimeSha256": "8dd88e1a057043b2018d374a6a0fad715c07617bd5caba8e7fa1af48d057e594",
+      "stdoutSha256": "82c4da894d6f46afd42d51b4205921755cc393b59114ab1a645885a979fbe222",
+      "promptSha256": "ef856d25c17860f2fbdb7dc143b97e423bad0b579016a13348b8c083d0b977e1",
+      "root": "bfb1afb1cefa61bb5bc487e3a876805cd0551ed5a206a4569fd819633e8fee03",
+      "revision": 69,
+      "live": {
+        "round": 97,
+        "tag": "RELEASE-4.19.0",
+        "actor": "user-b",
+        "topic": "3",
+        "semantic": "completed",
+        "hookMs": 407,
+        "static": {
+          "delivered": 0,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "choice entries"
+            ],
+            [
+              "scheduler name mapping"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "peer": {
+          "delivered": 1,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "ad7690322cf876b5daedf1d66c140ac3a84e8d87faed80d0e603fa844ba136a8"
+      },
+      "hookMs": 1375,
+      "semantic": "completed",
+      "bodySha256": "32b7cfe0394adb27fee6c2f9b01286b232a49d02508ed13f4f715507d04fec6d",
+      "source": {
+        "delivered": 0,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "choice entries"
+          ],
+          [
+            "scheduler name mapping"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "peer": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "route": null
+    },
+    {
+      "arm": "candidate",
+      "runtimeSha256": "2c0b606ed566d9d5a1e40ca75d58282c60d150b26e20903bbfee9425a49ca47b",
+      "stdoutSha256": "82c4da894d6f46afd42d51b4205921755cc393b59114ab1a645885a979fbe222",
+      "promptSha256": "ef856d25c17860f2fbdb7dc143b97e423bad0b579016a13348b8c083d0b977e1",
+      "root": "bfb1afb1cefa61bb5bc487e3a876805cd0551ed5a206a4569fd819633e8fee03",
+      "revision": 69,
+      "live": {
+        "round": 97,
+        "tag": "RELEASE-4.19.0",
+        "actor": "user-b",
+        "topic": "3",
+        "semantic": "completed",
+        "hookMs": 407,
+        "static": {
+          "delivered": 0,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "choice entries"
+            ],
+            [
+              "scheduler name mapping"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "peer": {
+          "delivered": 1,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "ad7690322cf876b5daedf1d66c140ac3a84e8d87faed80d0e603fa844ba136a8"
+      },
+      "hookMs": 1367,
+      "semantic": "completed",
+      "bodySha256": "32b7cfe0394adb27fee6c2f9b01286b232a49d02508ed13f4f715507d04fec6d",
+      "source": {
+        "delivered": 0,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "choice entries"
+          ],
+          [
+            "scheduler name mapping"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "peer": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "route": null
+    },
+    {
+      "arm": "parent",
+      "runtimeSha256": "8dd88e1a057043b2018d374a6a0fad715c07617bd5caba8e7fa1af48d057e594",
+      "stdoutSha256": "a4d86afb094c8702fd8403639385b4142894803c8c937a26906560d4c2967cea",
+      "promptSha256": "a31db65722b216f9acb941ee599cf8f90f90b69556ca3f8d19fc261b0b9b1728",
+      "root": "48c863fc16cb316c6043c576e50e965af3731f1147959c68009101a88d7a6a3b",
+      "revision": 72,
+      "live": {
+        "round": 103,
+        "tag": "RELEASE-4.19.0",
+        "actor": "user-a",
+        "topic": "3",
+        "semantic": "completed",
+        "hookMs": 495,
+        "static": {
+          "delivered": 0,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "choice entries"
+            ],
+            [
+              "scheduler name mapping"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "peer": {
+          "delivered": 1,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "8f1cb2cc723473e6212bd09e1e6d7f64bb1aef8d2be349426a4b1869414ff6ea"
+      },
+      "hookMs": 1379,
+      "semantic": "completed",
+      "bodySha256": "9e4d949d18f0898c827444daf4203a664e5b8503dd85208ecb8fa34aae87817b",
+      "source": {
+        "delivered": 0,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "choice entries"
+          ],
+          [
+            "scheduler name mapping"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "peer": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "route": null
+    },
+    {
+      "arm": "candidate",
+      "runtimeSha256": "2c0b606ed566d9d5a1e40ca75d58282c60d150b26e20903bbfee9425a49ca47b",
+      "stdoutSha256": "a4d86afb094c8702fd8403639385b4142894803c8c937a26906560d4c2967cea",
+      "promptSha256": "a31db65722b216f9acb941ee599cf8f90f90b69556ca3f8d19fc261b0b9b1728",
+      "root": "48c863fc16cb316c6043c576e50e965af3731f1147959c68009101a88d7a6a3b",
+      "revision": 72,
+      "live": {
+        "round": 103,
+        "tag": "RELEASE-4.19.0",
+        "actor": "user-a",
+        "topic": "3",
+        "semantic": "completed",
+        "hookMs": 495,
+        "static": {
+          "delivered": 0,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "choice entries"
+            ],
+            [
+              "scheduler name mapping"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "peer": {
+          "delivered": 1,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "bodySha256": "8f1cb2cc723473e6212bd09e1e6d7f64bb1aef8d2be349426a4b1869414ff6ea"
+      },
+      "hookMs": 1394,
+      "semantic": "completed",
+      "bodySha256": "9e4d949d18f0898c827444daf4203a664e5b8503dd85208ecb8fa34aae87817b",
+      "source": {
+        "delivered": 0,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "choice entries"
+          ],
+          [
+            "scheduler name mapping"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "peer": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "route": null
+    }
+  ],
+  "admission": [
+    {
+      "actor": "user-a",
+      "topic": 3,
+      "revision": 72,
+      "root": "48c863fc16cb316c6043c576e50e965af3731f1147959c68009101a88d7a6a3b",
+      "indexReady": true,
+      "cacheReady": true,
+      "frozen": [
+        {
+          "name": "choice entries",
+          "first": 45,
+          "last": 54,
+          "file": {
+            "bytes": 2118,
+            "fingerprint": "96328d94057f54b28ddbd213c0178c5f63f7bb3ac63dcb9d823af9122803dfe9",
+            "relative": "xen/common/sched/Kconfig"
+          },
+          "owner": "v9611139016839221902"
+        },
+        {
+          "name": "scheduler name mapping",
+          "first": 57,
+          "last": 64,
+          "file": {
+            "bytes": 2118,
+            "fingerprint": "96328d94057f54b28ddbd213c0178c5f63f7bb3ac63dcb9d823af9122803dfe9",
+            "relative": "xen/common/sched/Kconfig"
+          },
+          "owner": "v9611139016839221902"
+        }
+      ],
+      "selectedSource": {
+        "independent": true,
+        "owners": 0,
+        "rows": 0
+      },
+      "relevantChoices": [
+        {
+          "rank": 2,
+          "receipt": 68,
+          "occurrenceSession": "capture-5",
+          "owners": [
+            {
+              "owner": "v9611139016839221902",
+              "canonicalRows": 24
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "actor": "user-a",
+      "topic": 2,
+      "revision": 69,
+      "root": "bfb1afb1cefa61bb5bc487e3a876805cd0551ed5a206a4569fd819633e8fee03",
+      "indexReady": true,
+      "cacheReady": true,
+      "frozen": [
+        {
+          "name": "Null scheduler build declaration",
+          "first": 32,
+          "last": 38,
+          "file": {
+            "bytes": 1820,
+            "fingerprint": "116baf7467ac7f322e22e755707d78d17c770ee9e8dc6f018df42ef30ee6bf5c",
+            "relative": "xen/common/sched/Kconfig"
+          },
+          "owner": "v3746819092583156353"
+        },
+        {
+          "name": "default scheduler choice",
+          "first": 40,
+          "last": 42,
+          "file": {
+            "bytes": 1820,
+            "fingerprint": "116baf7467ac7f322e22e755707d78d17c770ee9e8dc6f018df42ef30ee6bf5c",
+            "relative": "xen/common/sched/Kconfig"
+          },
+          "owner": "v3746819092583156353"
+        }
+      ],
+      "selectedSource": {
+        "independent": true,
+        "owners": 0,
+        "rows": 0
+      },
+      "relevantChoices": [
+        {
+          "rank": 1,
+          "receipt": 26,
+          "occurrenceSession": "capture-1",
+          "owners": [
+            {
+              "owner": "v3746819092583156353",
+              "canonicalRows": 15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "actor": "user-b",
+      "topic": 3,
+      "revision": 69,
+      "root": "bfb1afb1cefa61bb5bc487e3a876805cd0551ed5a206a4569fd819633e8fee03",
+      "indexReady": true,
+      "cacheReady": true,
+      "frozen": [
+        {
+          "name": "choice entries",
+          "first": 45,
+          "last": 54,
+          "file": {
+            "bytes": 2118,
+            "fingerprint": "96328d94057f54b28ddbd213c0178c5f63f7bb3ac63dcb9d823af9122803dfe9",
+            "relative": "xen/common/sched/Kconfig"
+          },
+          "owner": "v9611139016839221902"
+        },
+        {
+          "name": "scheduler name mapping",
+          "first": 57,
+          "last": 64,
+          "file": {
+            "bytes": 2118,
+            "fingerprint": "96328d94057f54b28ddbd213c0178c5f63f7bb3ac63dcb9d823af9122803dfe9",
+            "relative": "xen/common/sched/Kconfig"
+          },
+          "owner": "v9611139016839221902"
+        }
+      ],
+      "selectedSource": {
+        "independent": true,
+        "owners": 0,
+        "rows": 0
+      },
+      "relevantChoices": [
+        {
+          "rank": 2,
+          "receipt": 68,
+          "occurrenceSession": "capture-5",
+          "owners": [
+            {
+              "owner": "v9611139016839221902",
+              "canonicalRows": 24
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "resources": {
+    "state": "finished",
+    "exitCode": 0,
+    "elapsedMs": 32620,
+    "sampledPeakRssKiB": 1533360,
+    "presentAtExit": []
+  }
+}
