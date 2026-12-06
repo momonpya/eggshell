@@ -1,0 +1,60 @@
+{
+  "phase": "history",
+  "topic": 1,
+  "repeat": 1,
+  "arm": "candidate",
+  "sameSourcePublication": true,
+  "expected": {
+    "revision": 90,
+    "runtimeSha256": "6f799803cf1239c84e8276b6d2bc7d2aef07b27858e62f1a818939929137c0ca",
+    "bodySha256": "40485ba13e57641e556024ed224523a4faac54d5ed80f1d742122da141508047",
+    "hookMs": 9373,
+    "coverage": {
+      "delivered": 4,
+      "eligible": 4,
+      "initiallyUnavailable": [],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    }
+  },
+  "actual": {
+    "bodyBytes": 117398,
+    "bodySha256": "1dff6602e401caef1b6c923c8611705cf20e96135cb99c26e927b75be7c3e540",
+    "coverage": {
+      "delivered": 4,
+      "eligible": 4,
+      "initiallyUnavailable": [],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "hookMs": 9278,
+    "acknowledged": true
+  },
+  "producerSupplement": {
+    "budgetMs": 1500,
+    "expected": {
+      "accepted": 0,
+      "added": false,
+      "blocks": 306,
+      "complete": false,
+      "facts": 2692,
+      "queries": 29,
+      "rows": 0,
+      "elapsedFromPreviousTraceMs": 1501
+    },
+    "actual": {
+      "accepted": 64,
+      "added": true,
+      "blocks": 319,
+      "complete": true,
+      "facts": 2694,
+      "queries": 31,
+      "rows": 115,
+      "elapsedFromPreviousTraceMs": 1238
+    }
+  },
+  "comparisonInterrupted": true,
+  "finalUsageKnown": false
+}
