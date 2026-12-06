@@ -1,7 +1,7 @@
 {
   "mainBeforeRehearsal": "6a16d9b9f8e3dd8b790da8fd6e3eb280427f2a0e",
   "recoveredCandidateTree": "9de3eb59d8d144365a155eefae2fc996bfacf5b8",
-  "resolvedIntegrationTree": "08fad2495bf48f5453f36e399c1b4161d74a6319",
+  "resolvedIntegrationTree": "54fe9e7905a6220c75512b763c5833dcc63050fc",
   "linkedObjects": 186,
   "lakeSourceAndObjectTracesMatched": 178,
   "otherObjectsFromExplicitOverlayBuilds": 8,
@@ -142,5 +142,36 @@
       "contradictionsOnRubric": 0,
       "reviewMethod": "One reviewer scored anonymous terminal answers against the fixed source and rubric before reading the map."
     }
+  },
+  "integrationPreflight": {
+    "duplicateResolved": "CanonicalSource.Records.Record.payload",
+    "handoffLeanTypecheck": {
+      "exitCode": 0,
+      "sampledPeakRssKiB": 2152848
+    },
+    "sourceBlockPublicationNative": {
+      "exitCode": 0,
+      "sampledPeakRssKiB": 2159472
+    },
+    "passedChecks": [
+      "source-block publication",
+      "exact ranges",
+      "delta publication",
+      "pinned readers"
+    ]
+  },
+  "topicTwoHistoryFirst": {
+    "observedInclusiveTokens": 718130,
+    "answerSha256": "4f2c4bb656c54c67d20ff4c9f7c5340c3669c762f3d6163b8ec6ff7bdea7292b",
+    "opening": {
+      "bytes": 102106,
+      "elapsedMs": 7333,
+      "event": "userPromptSubmit",
+      "sha256": "d8c3d32fa761f968f80cf5f0e3b0b32cfba683b87346b16cf01bb967facdee43",
+      "status": "completed"
+    },
+    "freshReductionPercent": 71.85493729059141,
+    "sourceEvidenceDelivered": 2,
+    "sourceEvidenceEligible": 2
   }
 }
