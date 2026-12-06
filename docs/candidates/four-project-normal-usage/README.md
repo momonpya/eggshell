@@ -25,4 +25,8 @@ Redis uncovered two preparation failures before the answering model ran. Its tri
 
 A second new Linux chat ran from the other client with the same read/write profile. All four required originals were present in its 2.457-second first hook. The normal answer advanced the same project DB from revision 20 to 21. The matched fresh used 54,884 tokens and the memory answer used 42,960, a 21.7% reduction. Both first-wave clients have now read and written that project DB through the ordinary hooks.
 
+The other client also read and wrote the Redis DB. The RDB LZF question received 4/4 originals in 7.300 seconds, and the write advanced the same DB from revision 76 to 77. The matched fresh used 167,971 tokens and the memory answer used 50,577, a 69.9% reduction.
+
+For the Linux NVMe question, the actual reply delivered 6/6 originals in 2.485 seconds. The memory answer made zero source tool calls and the fresh answer made three. The 121,937-byte memory reply accompanied a 5,139-token input increase. Output fell by 153 tokens, and total usage rose from 42,971 to 47,957, an 11.6% increase. Both answers cited the same TCP TLS and RDMA dependency declarations for the facts checked. This pair demonstrates that delivery and tool-call avoidance can coexist with higher model input cost. It supplies no evidence for adopting a larger memory reply.
+
 These are observations on one machine. Sustained concurrent writes, second-pass interactions, additional matched repetitions, and full-day use remain to be verified. Production adoption still requires a matched comparison against the current implementation, including answer quality. [Fixed sources, questions, and evidence ranges](plan.json) · [Usage and delivery receipts](results.json)
