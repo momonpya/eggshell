@@ -18,7 +18,7 @@
      let header := "".intercalate (frames.map (·.text))
      let deliveredNow :=
        (fittedKeys ++ newlyCovered.map deliveryKey).eraseDups
-@@ -8514,6 +8516,99 @@
+@@ -8514,7 +8516,125 @@
        (owners[(database,binding.owner)]?).any (fun owner => owner.work == binding.work && owner.files.contains file) &&
        inRead (Packet.readOrigin origin) rows
    return Packet.readOrigin witness
@@ -43,8 +43,46 @@
 +  subst result
 +  simp
 +
++def locationInRows (keys : Std.HashSet Key) (range : Synapses.Range) : Bool :=
++  match range.file? with
++  | none => false
++  | some file =>
++    let count := range.last+1-range.first
++    (range.valid && count ≤ keys.size) && (List.range count).all
++      (fun offset => keys.contains ⟨file,range.first+offset⟩)
+
++theorem location_in_rows_has_each_line (keys : Std.HashSet Key) (range : Synapses.Range)
++    (file : Synapses.File) (identified : range.file? = some file)
++    (covered : locationInRows keys range = true) (offset : Nat)
++    (within : offset < range.last+1-range.first) :
++    keys.contains ⟨file,range.first+offset⟩ = true := by
++  rw [locationInRows,identified] at covered
++  exact List.all_eq_true.mp (Bool.and_eq_true_iff.mp covered).2 offset (List.mem_range.mpr within)
++
++/-- Remove positions made redundant by the code in this packet. Verify the
++canonical suffix before changing it so other frame text is retained. -/
++def replaceCoveredPositions (keys : Std.HashSet Key) (frame : DeliveryFrame) : DeliveryFrame := Id.run do
++  let remaining := frame.canonicalPositions.filter (!locationInRows keys ·)
++  if remaining.size == frame.canonicalPositions.size then return frame
++  let suffix := Delivery.renderLocators frame.canonicalPositions true
++  let some leading := frame.text.dropSuffix? suffix | return frame
++  return {frame with canonicalPositions := remaining, text := leading.toString ++ Delivery.renderLocators remaining true}
++
++def fitShortLocations (base : Handoff) (packet : DeliveryPacket) (owners : Synapses.ObservedBlocks.Owners)
++    (groups : Array (Array StoredRow)) (delivered : List String) (chars bytes : Nat) :
++    Option (BoundedDelivery chars bytes) := do
++  guard (!groups.isEmpty)
++  let rows := groups.flatten
++  let keys := Std.HashSet.ofArray ((packet.sharedRows ++ rows).map (·.key))
++  let packet := {packet with
++    frames := packet.frames.map (replaceCoveredPositions keys)
++    continueRows := packet.joinShared || packet.continueRows
++    groupReads := packet.joinShared || packet.groupReads}
++  let format : OwnerStatusFormat := .table
++  fitObservedBlockPart {base with ownerStatusFormat := format} packet owners #[rows] delivered chars bytes format
++
 +/-- Fill spare packet capacity from complete short locations of admitted
-+files. Charge whole source frames before a single final reconciliation. -/
++files. Fit the whole addition with the positions it makes redundant removed. -/
 +def deliverShortLocations (source : IndexedContext) (base : Handoff)
 +    (owners : Synapses.ObservedBlocks.Owners) (delivered : List String)
 +    (chars bytes : Nat) (locations : Array Synapses.Range) : IO Handoff := do
@@ -54,11 +92,8 @@
 +  let now ← IO.monoMsNow
 +  let deadline := min (now+100) (source.hookDeadline.getD (now+600)-500)
 +  let available := (chars-sourceStatusReserve,bytes-sourceStatusByteReserve)
-+  let format : OwnerStatusFormat := .table
 +  let acknowledged := Std.HashSet.ofList delivered
 +  let mut files := Std.HashSet.ofArray (packet.sharedRows.map (·.key.file))
-+  let mut printed := base.sourceUses.map (·.owner)
-+  let mut used := (base.text.length,base.text.utf8ByteSize)
 +  let mut reads := 0
 +  let mut found := 0
 +  let mut witnessed := 0
@@ -77,21 +112,11 @@
 +      witnessed := witnessed + 1
 +      let rows := original.filter fun row => !acknowledged.contains (Delivery.rowKey row.key)
 +      if rows.isEmpty then continue
-+      let part : Delivery.Part := {rows}
-+      let text := "\n" ++ part.render
-+      let next := (used.1+text.length,used.2+text.utf8ByteSize)
-+      let nextOwners := printed ++ part.owners
-+      let reserve := ownerStatusReserve nextOwners format
-+      if next.1+reserve.1 > available.1 || next.2+reserve.2 > available.2 then continue
 +      groups := groups.push rows
 +      files := files.insert file
-+      printed := nextOwners
-+      used := next
 +      break
 +    if reads ≥ 8 || (← IO.monoMsNow) ≥ deadline then break
-+  let result := if groups.isEmpty then none else
-+    fitObservedBlockPart {base with ownerStatusFormat := format} packet owners groups delivered available.1
-+      available.2 format
++  let result := fitShortLocations base packet owners groups delivered available.1 available.2
 +  Receipt.observe source.receipt "short-recorded-fit" (Json.mkObj [
 +    ("positions",toJson locations.size),("reads",toJson reads),("found",toJson found),
 +    ("witnessed",toJson witnessed),("groups",toJson groups.size),("fitted",toJson result.isSome),
@@ -115,10 +140,11 @@
 +    catch error =>
 +      Receipt.observe source.receipt "short-recorded-locations" (Json.mkObj [("error",toJson error.toString)])
 +      return prior
-
++
  def propose (spans : Array Synapses.Range) (packet : DeliveryPacket) (source : IndexedContext)
      (owners : Synapses.ObservedBlocks.Owners) (delivered : List String) (deadline : Nat) : IO (Array Offer) := do
-@@ -10296,6 +10391,9 @@
+   let parts := packet.parts.toArray
+@@ -10296,6 +10416,9 @@
          Receipt.observe source.receipt "closed-visible-definitions" (Json.mkObj [("error",toJson error.toString)])
          return prior
      else pure rendered

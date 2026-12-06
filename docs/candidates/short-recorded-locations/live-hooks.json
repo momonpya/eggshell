@@ -257,5 +257,178 @@
       }
     ],
     "guardExitCode": 0
+  },
+  "newPositionsOnly": {
+    "runtimeSha256": "2c878167df20ad234c86f9298760ceff5b1966eeb5e6536eceae8f4d7cadba6d",
+    "arms": [
+      {
+        "hook": {
+          "answerModelCalls": 0,
+          "bodySha256": "eb9c48da2572b5d15ce3e11882b06df6911156e3a05613111fc2fe8f5f7cffa9",
+          "bytes": 117212,
+          "coverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "transaction and log capacity constants"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "elapsedMs": 5801,
+          "handoffChars": 120000,
+          "promptSha256": "48da4ec1d8bdf6c898687242e190d787cbed6bd0f6ba0600b1f8ef866ce69e32",
+          "rep": "1",
+          "runtimeSha256": "2c878167df20ad234c86f9298760ceff5b1966eeb5e6536eceae8f4d7cadba6d",
+          "semantic": "completed",
+          "sourceRoot": "7343166ea32d7cd49dfb1fcdf39d31319de708b8b43abbfa2892bbfcb8ff193b",
+          "storageInspectionOnly": true,
+          "topic": 3,
+          "warmRequests": 0,
+          "withinDeadline": true
+        },
+        "fit": {
+          "baseChars": 117297,
+          "characterLimit": 119733,
+          "elapsedMs": 1,
+          "fitted": false,
+          "found": 2,
+          "groups": 2,
+          "positions": 17,
+          "reads": 2,
+          "witnessed": 2
+        }
+      },
+      {
+        "hook": {
+          "answerModelCalls": 0,
+          "bodySha256": "eb9c48da2572b5d15ce3e11882b06df6911156e3a05613111fc2fe8f5f7cffa9",
+          "bytes": 117212,
+          "coverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "transaction and log capacity constants"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "elapsedMs": 5673,
+          "handoffChars": 120000,
+          "promptSha256": "48da4ec1d8bdf6c898687242e190d787cbed6bd0f6ba0600b1f8ef866ce69e32",
+          "rep": "2",
+          "runtimeSha256": "2c878167df20ad234c86f9298760ceff5b1966eeb5e6536eceae8f4d7cadba6d",
+          "semantic": "completed",
+          "sourceRoot": "7343166ea32d7cd49dfb1fcdf39d31319de708b8b43abbfa2892bbfcb8ff193b",
+          "storageInspectionOnly": true,
+          "topic": 3,
+          "warmRequests": 0,
+          "withinDeadline": true
+        },
+        "fit": {
+          "baseChars": 117297,
+          "characterLimit": 119733,
+          "elapsedMs": 0,
+          "fitted": false,
+          "found": 2,
+          "groups": 2,
+          "positions": 17,
+          "reads": 2,
+          "witnessed": 2
+        }
+      }
+    ],
+    "guardExitCode": 0
+  },
+  "finalLayout": {
+    "runtimeSha256": "cedb3c09a55aee099146c116b85fa11e396cbfcfbcc23b77973e4e96f0698deb",
+    "arms": [
+      {
+        "hook": {
+          "answerModelCalls": 0,
+          "bodySha256": "12c578ea49134a9351220b5e2da24b337869069da9b2798856b6686c6cde4184",
+          "bytes": 119008,
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "elapsedMs": 5870,
+          "handoffChars": 120000,
+          "promptSha256": "48da4ec1d8bdf6c898687242e190d787cbed6bd0f6ba0600b1f8ef866ce69e32",
+          "rep": "1",
+          "runtimeSha256": "cedb3c09a55aee099146c116b85fa11e396cbfcfbcc23b77973e4e96f0698deb",
+          "semantic": "completed",
+          "sourceRoot": "7343166ea32d7cd49dfb1fcdf39d31319de708b8b43abbfa2892bbfcb8ff193b",
+          "storageInspectionOnly": true,
+          "topic": 3,
+          "warmRequests": 0,
+          "withinDeadline": true
+        },
+        "fit": {
+          "baseChars": 117297,
+          "characterLimit": 119733,
+          "elapsedMs": 0,
+          "fitted": true,
+          "found": 2,
+          "groups": 2,
+          "positions": 17,
+          "reads": 2,
+          "witnessed": 2
+        }
+      },
+      {
+        "hook": {
+          "answerModelCalls": 0,
+          "bodySha256": "12c578ea49134a9351220b5e2da24b337869069da9b2798856b6686c6cde4184",
+          "bytes": 119008,
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "elapsedMs": 5768,
+          "handoffChars": 120000,
+          "promptSha256": "48da4ec1d8bdf6c898687242e190d787cbed6bd0f6ba0600b1f8ef866ce69e32",
+          "rep": "2",
+          "runtimeSha256": "cedb3c09a55aee099146c116b85fa11e396cbfcfbcc23b77973e4e96f0698deb",
+          "semantic": "completed",
+          "sourceRoot": "7343166ea32d7cd49dfb1fcdf39d31319de708b8b43abbfa2892bbfcb8ff193b",
+          "storageInspectionOnly": true,
+          "topic": 3,
+          "warmRequests": 0,
+          "withinDeadline": true
+        },
+        "fit": {
+          "baseChars": 117297,
+          "characterLimit": 119733,
+          "elapsedMs": 1,
+          "fitted": true,
+          "found": 2,
+          "groups": 2,
+          "positions": 17,
+          "reads": 2,
+          "witnessed": 2
+        }
+      }
+    ],
+    "guardExitCode": 0
+  },
+  "retainedEvidence": {
+    "groundedRangesRetained": 2236,
+    "rowOriginBindingsRetained": 5067,
+    "additionalRowOriginBindings": 25
   }
 }
