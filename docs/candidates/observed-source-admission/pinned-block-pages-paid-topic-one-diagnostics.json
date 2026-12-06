@@ -5,10 +5,61 @@
   "harnessSha256": "66c3b805172851996dbc398a5647649ffd0b9dd83f36ac2ff27dd1b18fb141eb",
   "checkout": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
   "history": {
-    "inProgressAtThisAudit": true,
+    "inProgressAtThisAudit": false,
     "terminalUsageReplayed": true,
     "openingCoverageVerifiedAgainstNativeReceipts": true,
     "attempts": [
+      {
+        "arm": "candidate",
+        "repeat": 1,
+        "commands": {
+          "executions": 10,
+          "toolOutputBytes": 58352
+        },
+        "expected": {
+          "snapshot": {
+            "identity": "a9463759071672419d50656184ee76ef5fff3c24bd63de94c0ea2a3d3ab613fa",
+            "revision": 90,
+            "rootChecksum": "f62bad150e9f7276414c199d233c3b3edd0d172b47c7b31d9fa58a84487a777a"
+          },
+          "runtimeSha256": "c97ad4a1589b927ef7d88b05929d95dd75d3ddb2efcc67b5e80d18eefd4a7910",
+          "promptSha256": "a1d2b7b2c10bc729b22d05f735ee873aa83b948d4ffc8e7b485144a40b846c49",
+          "bodySha256": "1dff6602e401caef1b6c923c8611705cf20e96135cb99c26e927b75be7c3e540",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          }
+        },
+        "receipt": {
+          "observedInclusiveTokens": 643901,
+          "finalUsageKnown": true,
+          "initialBodyMatched": true,
+          "hookCount": 23,
+          "total": {
+            "cachedInputTokens": 563328,
+            "inputTokens": 632666,
+            "outputTokens": 11235,
+            "reasoningOutputTokens": 7723,
+            "totalTokens": 643901
+          },
+          "packets": [
+            {
+              "bytes": 117398,
+              "elapsedMs": 9054,
+              "event": "userPromptSubmit",
+              "sha256": "1dff6602e401caef1b6c923c8611705cf20e96135cb99c26e927b75be7c3e540",
+              "status": "completed"
+            }
+          ],
+          "answerSha256": "c2071fe70a6a624c77c45ea1a579cadcc629ca39bdc96a203574147b5bd44745",
+          "protocolPassed": true,
+          "terminalStatus": "completed"
+        }
+      },
       {
         "arm": "control",
         "repeat": 1,
@@ -66,57 +117,6 @@
       },
       {
         "arm": "candidate",
-        "repeat": 1,
-        "commands": {
-          "executions": 10,
-          "toolOutputBytes": 58352
-        },
-        "expected": {
-          "snapshot": {
-            "identity": "a9463759071672419d50656184ee76ef5fff3c24bd63de94c0ea2a3d3ab613fa",
-            "revision": 90,
-            "rootChecksum": "f62bad150e9f7276414c199d233c3b3edd0d172b47c7b31d9fa58a84487a777a"
-          },
-          "runtimeSha256": "c97ad4a1589b927ef7d88b05929d95dd75d3ddb2efcc67b5e80d18eefd4a7910",
-          "promptSha256": "a1d2b7b2c10bc729b22d05f735ee873aa83b948d4ffc8e7b485144a40b846c49",
-          "bodySha256": "1dff6602e401caef1b6c923c8611705cf20e96135cb99c26e927b75be7c3e540",
-          "coverage": {
-            "delivered": 4,
-            "eligible": 4,
-            "initiallyUnavailable": [],
-            "missing": [],
-            "targetMet": true,
-            "targetPercent": 98
-          }
-        },
-        "receipt": {
-          "observedInclusiveTokens": 643901,
-          "finalUsageKnown": true,
-          "initialBodyMatched": true,
-          "hookCount": 23,
-          "total": {
-            "cachedInputTokens": 563328,
-            "inputTokens": 632666,
-            "outputTokens": 11235,
-            "reasoningOutputTokens": 7723,
-            "totalTokens": 643901
-          },
-          "packets": [
-            {
-              "bytes": 117398,
-              "elapsedMs": 9054,
-              "event": "userPromptSubmit",
-              "sha256": "1dff6602e401caef1b6c923c8611705cf20e96135cb99c26e927b75be7c3e540",
-              "status": "completed"
-            }
-          ],
-          "answerSha256": "c2071fe70a6a624c77c45ea1a579cadcc629ca39bdc96a203574147b5bd44745",
-          "protocolPassed": true,
-          "terminalStatus": "completed"
-        }
-      },
-      {
-        "arm": "candidate",
         "repeat": 2,
         "commands": {
           "executions": 21,
@@ -165,8 +165,68 @@
           "protocolPassed": true,
           "terminalStatus": "completed"
         }
+      },
+      {
+        "arm": "control",
+        "repeat": 2,
+        "commands": {
+          "executions": 15,
+          "toolOutputBytes": 111154
+        },
+        "expected": {
+          "snapshot": {
+            "identity": "a9463759071672419d50656184ee76ef5fff3c24bd63de94c0ea2a3d3ab613fa",
+            "revision": 90,
+            "rootChecksum": "f62bad150e9f7276414c199d233c3b3edd0d172b47c7b31d9fa58a84487a777a"
+          },
+          "runtimeSha256": "c3a750586e8d464e326f07726bad140dbfce58b09448e5251ae52d67d089e599",
+          "promptSha256": "a1d2b7b2c10bc729b22d05f735ee873aa83b948d4ffc8e7b485144a40b846c49",
+          "bodySha256": "1ed1359f80e2eda7b1307ba2796fac3d20f31595e5a715cad728b0f78d048935",
+          "coverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "dumpmachine-selected-triple"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          }
+        },
+        "receipt": {
+          "observedInclusiveTokens": 1103336,
+          "finalUsageKnown": true,
+          "initialBodyMatched": true,
+          "hookCount": 33,
+          "total": {
+            "cachedInputTokens": 1006848,
+            "inputTokens": 1089271,
+            "outputTokens": 14065,
+            "reasoningOutputTokens": 9654,
+            "totalTokens": 1103336
+          },
+          "packets": [
+            {
+              "bytes": 117106,
+              "elapsedMs": 8910,
+              "event": "userPromptSubmit",
+              "sha256": "1ed1359f80e2eda7b1307ba2796fac3d20f31595e5a715cad728b0f78d048935",
+              "status": "completed"
+            }
+          ],
+          "answerSha256": "4951651ca998915d4c0772ba568c1ebcef25d99299ed03b40e4e17a59fa4edc1",
+          "protocolPassed": true,
+          "terminalStatus": "completed"
+        }
       }
-    ]
+    ],
+    "totals": {
+      "candidate": 1513884,
+      "control": 1159841
+    },
+    "candidatePercentChange": 30.52513232417202
   },
   "readOverlap": {
     "scope": "Only completed successful command items with structured read actions for exactly one file, independently aligned to the clean fixed source checkout. Each match to delivery requires an original provenance, the identical file hash, line number and line text in the authenticated opening. Mixed command output and unaligned reads are excluded; zero aligned reads does not establish zero rereads. Counts include repeated line occurrences.",
