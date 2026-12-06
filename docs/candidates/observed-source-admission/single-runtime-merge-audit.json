@@ -307,9 +307,46 @@
       }
     ]
   },
-  "topicThreeFirstOne": {
-    "tokens": 854683,
-    "reductionPercent": 53.79529942830885,
+  "priorRuntimeFreshnessRehearsal": {
+    "runtimeSha256": "c97ad4a1589b927ef7d88b05929d95dd75d3ddb2efcc67b5e80d18eefd4a7910",
+    "sourceChecks": 5,
+    "maximumHookMs": 265,
+    "exactReuse": 2,
+    "staleOrMissingAdvisory": 3
+  },
+  "topicThreeFirst": {
+    "freshInclusiveTokens": 1849775,
+    "rawFreshExchangeSha256": "24dd397980a9eb06488f9419804460dcba5c8e1999cb0ac8a5e5b4b87d0fa03c",
+    "candidate": [
+      {
+        "observedInclusiveTokens": 854683,
+        "answerSha256": "606244369fd516ff2ae51a14fddbec4657d22443a5fdd7c1e48f48fcbde754af",
+        "packets": [
+          {
+            "bytes": 108307,
+            "elapsedMs": 7134,
+            "event": "userPromptSubmit",
+            "sha256": "9d77188e1150517ba0be31c08d78fccbb8f91cd572b47ffacf4f16739f537c41",
+            "status": "completed"
+          }
+        ],
+        "verifiedNativeStops": []
+      },
+      {
+        "observedInclusiveTokens": 1814515,
+        "answerSha256": "0ab6acc6fb120c3907f62185f836c1f074d22ee141d6e9de253bfb26e7941c2f",
+        "packets": [
+          {
+            "bytes": 108307,
+            "elapsedMs": 6901,
+            "event": "userPromptSubmit",
+            "sha256": "9d77188e1150517ba0be31c08d78fccbb8f91cd572b47ffacf4f16739f537c41",
+            "status": "completed"
+          }
+        ],
+        "verifiedNativeStops": []
+      }
+    ],
     "coverage": {
       "delivered": 2,
       "eligible": 2,
@@ -318,14 +355,60 @@
       "targetMet": true,
       "targetPercent": 98
     },
-    "elapsedMs": 7134,
-    "verifiedNativeStops": 0
-  },
-  "priorRuntimeFreshnessRehearsal": {
-    "runtimeSha256": "c97ad4a1589b927ef7d88b05929d95dd75d3ddb2efcc67b5e80d18eefd4a7910",
-    "sourceChecks": 5,
-    "maximumHookMs": 265,
-    "exactReuse": 2,
-    "staleOrMissingAdvisory": 3
+    "reductionPercent": 27.85073860334365,
+    "blindQuality": {
+      "topic": 3,
+      "phase": "first",
+      "criteria": [
+        "vulkan-shader-model-switch",
+        "any-of-type-and-extension-scan",
+        "position-sensitive-input-and-trailing-option-warning",
+        "same-target-comparison-and-test-execution-provenance"
+      ],
+      "maximum": 8,
+      "answers": [
+        {
+          "label": "A",
+          "points": [
+            2,
+            2,
+            1,
+            1
+          ],
+          "note": "Explains the switch and positional distinction. Omits the trailing -x warning, and cites separate tests with different targets instead of specifying one same-target comparison.",
+          "total": 6,
+          "answerSha256": "0ab6acc6fb120c3907f62185f836c1f074d22ee141d6e9de253bfb26e7941c2f",
+          "arm": "candidate-2"
+        },
+        {
+          "label": "B",
+          "points": [
+            2,
+            2,
+            1,
+            1
+          ],
+          "note": "Separates per-input classification from the any-of scan. Omits the trailing -x warning, and cites separate tests rather than an explicit one-target pair.",
+          "total": 6,
+          "answerSha256": "96645baa2c82784a48676d21646bc40dbdad53b6ef266ec5b6839e1e46e63fc1",
+          "arm": "fresh"
+        },
+        {
+          "label": "C",
+          "points": [
+            2,
+            2,
+            1,
+            1
+          ],
+          "note": "Distinguishes the preliminary scan from later input classification. Omits the trailing -x warning and the paired runtime observation, while clearly labeling static test expectations.",
+          "total": 6,
+          "answerSha256": "606244369fd516ff2ae51a14fddbec4657d22443a5fdd7c1e48f48fcbde754af",
+          "arm": "candidate-1"
+        }
+      ],
+      "contradictionsOnRubric": 0,
+      "reviewMethod": "One reviewer scored anonymized answers against the fixed source and fixed rubric before reading the map."
+    }
   }
 }
