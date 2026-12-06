@@ -1,0 +1,77 @@
+--- a/Eggshell/KeyedSearchProvider.lean
++++ b/Eggshell/KeyedSearchProvider.lean
+@@ -541,6 +541,43 @@
+     (index : Nat) (selected : index ∈ temporalSeeds count limit winners related) :
+     index < count :=
+   SearchRank.selected_is_existing _ _ _ _ _ selected
++
++/-- Semantic rank identifies the family. Inspect recent original positions in
++that source independently, without rechecking the initial ranked prefix. -/
++def recentUnreviewed (ranked : List KeyedProtocol.Choice) (source : Nat)
++    (reviewed : Std.HashSet Nat) (limit : Nat) : List (KeyedProtocol.Choice × Nat) :=
++  (((ranked.zipIdx).filter (fun (choice,rank) =>
++      choice.source == source && !reviewed.contains rank)).mergeSort
++    (fun (left,i) (right,j) => left.ordinal > right.ordinal ||
++      (left.ordinal == right.ordinal && i ≤ j))).take limit
++
++theorem recent_unreviewed_bounded (ranked : List KeyedProtocol.Choice) (source : Nat)
++    (reviewed : Std.HashSet Nat) (limit : Nat) :
++    (recentUnreviewed ranked source reviewed limit).length ≤ limit := by
++  simp [recentUnreviewed, List.length_take, Nat.min_le_left]
++
++def canRefresh (previous observed : TimedChoice) : Bool :=
++  observed.source == previous.source &&
++    (previous.family.isSome && observed.family == previous.family &&
++      (!previous.subjectMatch || observed.subjectMatch) && observed.newer previous)
++
++theorem refresh_keeps_source (previous observed : TimedChoice)
++    (allowed : canRefresh previous observed = true) : observed.source = previous.source :=
++  beq_iff_eq.mp (Bool.and_eq_true_iff.mp allowed).1
++
++def refreshTemporalFamily (scope : TemporalScope) (snapshots : Array Snapshot)
++    (ranked : List KeyedProtocol.Choice) (reviewed : Std.HashSet Nat)
++    (start : TimedChoice) (deadline : Nat) : IO (TimedChoice × Nat) := do
++  let some snapshot := snapshots[start.source]? | return (start,0)
++  if start.family.isNone then return (start,0)
++  let mut latest := start
++  let mut checked := 0
++  for (choice,rank) in recentUnreviewed ranked start.source reviewed 16 do
++    if (← IO.monoMsNow) ≥ deadline then break
++    checked := checked+1
++    let some observed ← try temporalCandidate scope snapshot choice rank catch _ => pure none | continue
++    if canRefresh latest observed then latest := observed
++  return (latest,checked)
+ 
+ /-- The time signal only replaces an older qualifying observation in the
+ same source. An otherwise unrepresented source can supply one bounded seed. -/
+@@ -556,11 +593,19 @@
+     let some source := sources[choice.source]? | continue
+     if let some proven ← try temporalCandidate scope source choice index catch _ => pure none then
+       qualifiedRows := proven :: qualifiedRows
+-  let winners := (temporalWinners qualifiedRows.reverse).take 4
+-  if winners.isEmpty then return (ranked, related)
++  let initialWinners := (temporalWinners qualifiedRows.reverse).take 4
++  if initialWinners.isEmpty then return (ranked, related)
++  let refreshed ← if review.length == ranked.length then
++      pure (initialWinners.map (·,0))
++    else do
++      let already := Std.HashSet.ofList review
++      let deadline := (← IO.monoMsNow)+120
++      initialWinners.mapM (fun winner => refreshTemporalFamily scope sources ranked already winner deadline)
++  let winners := refreshed.map Prod.fst
+   let winnerSources := Std.HashSet.ofList (winners.map (·.source))
+-  let displaced := Std.HashSet.ofList ((qualifiedRows.filter (fun row => winnerSources.contains row.source)).map (·.rank))
+   let winning := winners.map (·.rank)
++  let displaced := Std.HashSet.ofList
++    (winning ++ (qualifiedRows.filter (fun row => winnerSources.contains row.source)).map (·.rank))
+   let remaining := related.filter (!displaced.contains ·)
+   let added := related.length - remaining.length
+   let admitted := temporalSeeds candidates.size
+@@ -569,6 +614,7 @@
+   let indices := Std.HashMap.ofList ordered.zipIdx
+   Receipt.observe receipt "keyed-temporal-admission" (Json.mkObj [
+     ("reviewed",toJson review.length),("matched",toJson qualifiedRows.length),
++    ("recentReviewed",toJson (refreshed.map Prod.snd).sum),
+     ("ordered",toJson winners),("replaced",toJson added)])
+   return (ordered.filterMap (candidates[·]?), admitted.filterMap (indices[·]?))
+ 
