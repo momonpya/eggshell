@@ -55,57 +55,10 @@
       "focusIndex": true,
       "operationPendingOwners": 0,
       "coverage": {
-        "database": {
-          "database": "c7e79822aebacae4c89680655578e29aadbef7d8c4334e5a9c724a2593ad6878",
-          "directory": "/private/tmp/eggshell-finished-advisory-workday.kPwpeYDd/workday/projects/android/work.egg"
-        },
-        "discovery": {
-          "input": {
-            "characters": 29028,
-            "embeddedCharacters": 24736,
-            "tokenizerMappedCharacters": 24736,
-            "tokens": 10015,
-            "vectors": 127,
-            "visibleCharacters": 24736,
-            "windows": 104
-          },
-          "invalid": 0,
-          "missing": 0,
-          "valid": 104,
-          "windows": 104
-        },
-        "encoderContract": "1417508ca8aee8ee45bff632925ff6a23447d0d1a766d1c7411b775bc10a83f4",
-        "focus": {
-          "input": {
-            "characters": 15888,
-            "embeddedCharacters": 12978,
-            "tokenizerMappedCharacters": 12978,
-            "tokens": 5766,
-            "vectors": 96,
-            "visibleCharacters": 12978,
-            "windows": 73
-          },
-          "invalid": 0,
-          "missing": 0,
-          "valid": 73,
-          "windows": 73
-        },
-        "focusContract": "e8fc7b369bb6f1ead6cb09284c6181c58a996fe931c8fc261dcf8d11706389d0",
-        "input": {
-          "characters": 37002,
-          "embeddedCharacters": 31707,
-          "tokenizerMappedCharacters": 31707,
-          "tokens": 12908,
-          "vectors": 188,
-          "visibleCharacters": 31707,
-          "windows": 157
-        },
-        "invalid": 0,
-        "missing": 0,
-        "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
-        "revision": 93,
+        "windows": 157,
         "valid": 157,
-        "windows": 157
+        "missing": 0,
+        "invalid": 0
       }
     },
     {
@@ -120,57 +73,10 @@
       "focusIndex": true,
       "operationPendingOwners": 0,
       "coverage": {
-        "database": {
-          "database": "628a4e43e0275e8c9e671b5ef7b1689959eb15d78a399328d32a5df72a3c1284",
-          "directory": "/private/tmp/eggshell-finished-advisory-workday.kPwpeYDd/workday/projects/xen/work.egg"
-        },
-        "discovery": {
-          "input": {
-            "characters": 23802,
-            "embeddedCharacters": 20955,
-            "tokenizerMappedCharacters": 20955,
-            "tokens": 8539,
-            "vectors": 113,
-            "visibleCharacters": 20955,
-            "windows": 95
-          },
-          "invalid": 0,
-          "missing": 0,
-          "valid": 95,
-          "windows": 95
-        },
-        "encoderContract": "1417508ca8aee8ee45bff632925ff6a23447d0d1a766d1c7411b775bc10a83f4",
-        "focus": {
-          "input": {
-            "characters": 11606,
-            "embeddedCharacters": 10184,
-            "tokenizerMappedCharacters": 10184,
-            "tokens": 4725,
-            "vectors": 80,
-            "visibleCharacters": 10184,
-            "windows": 64
-          },
-          "invalid": 0,
-          "missing": 0,
-          "valid": 64,
-          "windows": 64
-        },
-        "focusContract": "e8fc7b369bb6f1ead6cb09284c6181c58a996fe931c8fc261dcf8d11706389d0",
-        "input": {
-          "characters": 30950,
-          "embeddedCharacters": 27326,
-          "tokenizerMappedCharacters": 27326,
-          "tokens": 11329,
-          "vectors": 170,
-          "visibleCharacters": 27326,
-          "windows": 146
-        },
-        "invalid": 0,
-        "missing": 0,
-        "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
-        "revision": 90,
+        "windows": 146,
         "valid": 146,
-        "windows": 146
+        "missing": 0,
+        "invalid": 0
       }
     },
     {
@@ -185,57 +91,10 @@
       "focusIndex": true,
       "operationPendingOwners": 0,
       "coverage": {
-        "database": {
-          "database": "0bb00fec6264f1d78bd725d37871fe1f2e3ecce34b20dec6292f8d2501a34d6e",
-          "directory": "/private/tmp/eggshell-finished-advisory-workday.kPwpeYDd/workday/projects/linux/work.egg"
-        },
-        "discovery": {
-          "input": {
-            "characters": 38902,
-            "embeddedCharacters": 33478,
-            "tokenizerMappedCharacters": 33478,
-            "tokens": 15124,
-            "vectors": 182,
-            "visibleCharacters": 33478,
-            "windows": 133
-          },
-          "invalid": 0,
-          "missing": 0,
-          "valid": 133,
-          "windows": 133
-        },
-        "encoderContract": "1417508ca8aee8ee45bff632925ff6a23447d0d1a766d1c7411b775bc10a83f4",
-        "focus": {
-          "input": {
-            "characters": 27664,
-            "embeddedCharacters": 23588,
-            "tokenizerMappedCharacters": 23588,
-            "tokens": 11319,
-            "vectors": 150,
-            "visibleCharacters": 23588,
-            "windows": 102
-          },
-          "invalid": 0,
-          "missing": 0,
-          "valid": 102,
-          "windows": 102
-        },
-        "focusContract": "e8fc7b369bb6f1ead6cb09284c6181c58a996fe931c8fc261dcf8d11706389d0",
-        "input": {
-          "characters": 48602,
-          "embeddedCharacters": 42046,
-          "tokenizerMappedCharacters": 42046,
-          "tokens": 19004,
-          "vectors": 252,
-          "visibleCharacters": 42046,
-          "windows": 192
-        },
-        "invalid": 0,
-        "missing": 0,
-        "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
-        "revision": 79,
+        "windows": 192,
         "valid": 192,
-        "windows": 192
+        "missing": 0,
+        "invalid": 0
       }
     },
     {
@@ -250,57 +109,10 @@
       "focusIndex": true,
       "operationPendingOwners": 0,
       "coverage": {
-        "database": {
-          "database": "d4eb811c542307be83ccc4f7bb9fd650a7453741c84279a47d08aa7c8567f2af",
-          "directory": "/private/tmp/eggshell-finished-advisory-workday.kPwpeYDd/workday/projects/core/work.egg"
-        },
-        "discovery": {
-          "input": {
-            "characters": 17484,
-            "embeddedCharacters": 14837,
-            "tokenizerMappedCharacters": 14837,
-            "tokens": 6036,
-            "vectors": 95,
-            "visibleCharacters": 14837,
-            "windows": 88
-          },
-          "invalid": 0,
-          "missing": 0,
-          "valid": 88,
-          "windows": 88
-        },
-        "encoderContract": "1417508ca8aee8ee45bff632925ff6a23447d0d1a766d1c7411b775bc10a83f4",
-        "focus": {
-          "input": {
-            "characters": 9007,
-            "embeddedCharacters": 7196,
-            "tokenizerMappedCharacters": 7196,
-            "tokens": 3047,
-            "vectors": 60,
-            "visibleCharacters": 7196,
-            "windows": 56
-          },
-          "invalid": 0,
-          "missing": 0,
-          "valid": 56,
-          "windows": 56
-        },
-        "focusContract": "e8fc7b369bb6f1ead6cb09284c6181c58a996fe931c8fc261dcf8d11706389d0",
-        "input": {
-          "characters": 23457,
-          "embeddedCharacters": 19938,
-          "tokenizerMappedCharacters": 19938,
-          "tokens": 8158,
-          "vectors": 145,
-          "visibleCharacters": 19938,
-          "windows": 136
-        },
-        "invalid": 0,
-        "missing": 0,
-        "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
-        "revision": 88,
+        "windows": 136,
         "valid": 136,
-        "windows": 136
+        "missing": 0,
+        "invalid": 0
       }
     },
     {
@@ -315,57 +127,10 @@
       "focusIndex": true,
       "operationPendingOwners": 0,
       "coverage": {
-        "database": {
-          "database": "cb5408618a5cd74a5db7bc5df3ae9faa3417aab0f643fb457c64b87854c3042d",
-          "directory": "/private/tmp/eggshell-finished-advisory-workday.kPwpeYDd/workday/projects/memory/work.egg"
-        },
-        "discovery": {
-          "input": {
-            "characters": 11486,
-            "embeddedCharacters": 10361,
-            "tokenizerMappedCharacters": 10361,
-            "tokens": 4067,
-            "vectors": 63,
-            "visibleCharacters": 10361,
-            "windows": 63
-          },
-          "invalid": 0,
-          "missing": 0,
-          "valid": 63,
-          "windows": 63
-        },
-        "encoderContract": "1417508ca8aee8ee45bff632925ff6a23447d0d1a766d1c7411b775bc10a83f4",
-        "focus": {
-          "input": {
-            "characters": 4612,
-            "embeddedCharacters": 4161,
-            "tokenizerMappedCharacters": 4161,
-            "tokens": 1634,
-            "vectors": 43,
-            "visibleCharacters": 4161,
-            "windows": 43
-          },
-          "invalid": 0,
-          "missing": 0,
-          "valid": 43,
-          "windows": 43
-        },
-        "focusContract": "e8fc7b369bb6f1ead6cb09284c6181c58a996fe931c8fc261dcf8d11706389d0",
-        "input": {
-          "characters": 16098,
-          "embeddedCharacters": 14522,
-          "tokenizerMappedCharacters": 14522,
-          "tokens": 5701,
-          "vectors": 106,
-          "visibleCharacters": 14522,
-          "windows": 106
-        },
-        "invalid": 0,
-        "missing": 0,
-        "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
-        "revision": 69,
+        "windows": 106,
         "valid": 106,
-        "windows": 106
+        "missing": 0,
+        "invalid": 0
       }
     },
     {
@@ -380,57 +145,10 @@
       "focusIndex": true,
       "operationPendingOwners": 0,
       "coverage": {
-        "database": {
-          "database": "523c695d99cae5d91d3cb5fbf9df13871e752dc0a7f84931eb4fd60b1b550351",
-          "directory": "/private/tmp/eggshell-finished-advisory-workday.kPwpeYDd/workday/projects/operations/work.egg"
-        },
-        "discovery": {
-          "input": {
-            "characters": 13056,
-            "embeddedCharacters": 11822,
-            "tokenizerMappedCharacters": 11822,
-            "tokens": 4267,
-            "vectors": 73,
-            "visibleCharacters": 11822,
-            "windows": 73
-          },
-          "invalid": 0,
-          "missing": 0,
-          "valid": 73,
-          "windows": 73
-        },
-        "encoderContract": "1417508ca8aee8ee45bff632925ff6a23447d0d1a766d1c7411b775bc10a83f4",
-        "focus": {
-          "input": {
-            "characters": 5113,
-            "embeddedCharacters": 4706,
-            "tokenizerMappedCharacters": 4706,
-            "tokens": 1760,
-            "vectors": 46,
-            "visibleCharacters": 4706,
-            "windows": 46
-          },
-          "invalid": 0,
-          "missing": 0,
-          "valid": 46,
-          "windows": 46
-        },
-        "focusContract": "e8fc7b369bb6f1ead6cb09284c6181c58a996fe931c8fc261dcf8d11706389d0",
-        "input": {
-          "characters": 18169,
-          "embeddedCharacters": 16528,
-          "tokenizerMappedCharacters": 16528,
-          "tokens": 6027,
-          "vectors": 119,
-          "visibleCharacters": 16528,
-          "windows": 119
-        },
-        "invalid": 0,
-        "missing": 0,
-        "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
-        "revision": 68,
+        "windows": 119,
         "valid": 119,
-        "windows": 119
+        "missing": 0,
+        "invalid": 0
       }
     }
   ],
