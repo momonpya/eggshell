@@ -92,5 +92,127 @@
   "audit": {
     "exitCode": 0,
     "sampledPeakRssKiB": 809440
+  },
+  "sessionResumeAudit": {
+    "roundsAudited": 14,
+    "lastAuditedRound": 132,
+    "eligibleEvidence": 80,
+    "deliveredWithin30s": 80,
+    "nativeWritesVerified": 28,
+    "occurrenceLocationChecks": 168,
+    "authenticatedSearchPublications": 28,
+    "resumedPrompts": 12,
+    "receivedPreviousPeerOriginal": 12,
+    "maxResumedHookMs": 504,
+    "projects": [
+      {
+        "project": "android",
+        "priorRound": 120,
+        "resumedRound": 126,
+        "priorWriteRevision": 90,
+        "readRevision": 90,
+        "readRoot": "26d85a1eee64db27322f1c59998817882c147b52f8dad2bd5913542b189894a7",
+        "actorLatenciesMs": [
+          {
+            "actor": "user-a",
+            "hookMs": 455
+          },
+          {
+            "actor": "user-b",
+            "hookMs": 462
+          }
+        ]
+      },
+      {
+        "project": "core",
+        "priorRound": 123,
+        "resumedRound": 129,
+        "priorWriteRevision": 83,
+        "readRevision": 85,
+        "readRoot": "135d24a52b30fc7d96fa06d7765275b86dfc00598497e0482824c443b508acfa",
+        "actorLatenciesMs": [
+          {
+            "actor": "user-a",
+            "hookMs": 422
+          },
+          {
+            "actor": "user-b",
+            "hookMs": 439
+          }
+        ]
+      },
+      {
+        "project": "linux",
+        "priorRound": 122,
+        "resumedRound": 128,
+        "priorWriteRevision": 76,
+        "readRevision": 76,
+        "readRoot": "32e21f7dcd729a15a8bba2535c8a38850b5dea5436a180b815f4545c7b2c5c06",
+        "actorLatenciesMs": [
+          {
+            "actor": "user-a",
+            "hookMs": 504
+          },
+          {
+            "actor": "user-b",
+            "hookMs": 489
+          }
+        ]
+      },
+      {
+        "project": "memory",
+        "priorRound": 124,
+        "resumedRound": 130,
+        "priorWriteRevision": 68,
+        "readRevision": 69,
+        "readRoot": "7d27f0956b810055e5c60e63b52c6b11a5a7b7d466f16ff9858a39fb07eb6ed4",
+        "actorLatenciesMs": [
+          {
+            "actor": "user-a",
+            "hookMs": 426
+          },
+          {
+            "actor": "user-b",
+            "hookMs": 436
+          }
+        ]
+      },
+      {
+        "project": "operations",
+        "priorRound": 125,
+        "resumedRound": 131,
+        "priorWriteRevision": 66,
+        "readRevision": 68,
+        "readRoot": "810be43422b8cbb1e9bdf08a4a38c4c8fed9db0ee6b9209a8f2fd2fa70fe38e9",
+        "actorLatenciesMs": [
+          {
+            "actor": "user-a",
+            "hookMs": 425
+          },
+          {
+            "actor": "user-b",
+            "hookMs": 423
+          }
+        ]
+      },
+      {
+        "project": "xen",
+        "priorRound": 121,
+        "resumedRound": 127,
+        "priorWriteRevision": 84,
+        "readRevision": 86,
+        "readRoot": "67062edd131dd1939449a41cfc55000444f22fb403953b19304bc42cd6a0efd3",
+        "actorLatenciesMs": [
+          {
+            "actor": "user-a",
+            "hookMs": 441
+          },
+          {
+            "actor": "user-b",
+            "hookMs": 447
+          }
+        ]
+      }
+    ]
   }
 }
