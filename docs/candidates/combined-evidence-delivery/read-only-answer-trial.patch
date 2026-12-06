@@ -1,0 +1,49 @@
+diff --git a/tools/research/LLVMStudy.lean b/tools/research/LLVMStudy.lean
+index f338f9f4..01f796ef 100644
+--- a/tools/research/LLVMStudy.lean
++++ b/tools/research/LLVMStudy.lean
+@@ -85,6 +85,7 @@ private structure Followup where
+   runtimeSha256 : String
+   head : DB.PageMap.Head
+   bodySha256 : String
++  readOnly : Bool := false
+   deriving FromJson, ToJson
+
+ private def admit (root source : FilePath) (generate : Bool) (follow : Option Followup := none) : IO Unit := do
+@@ -96,6 +97,10 @@ private def admit (root source : FilePath) (generate : Bool) (follow : Option Fo
+       !cell.output.contains '/' && Sha256.hex prompt.toUTF8 == cell.promptSha256 &&
+       (← DB.PageMap.pin db).head == cell.head) "different stage snapshot or question"
+     check ((← ArtifactHash.hex (root / "prefix/libexec/eggshell")) == cell.runtimeSha256) "different native runtime"
++    if cell.readOnly && !cell.fresh then
++      let profile ← IO.ofExcept (Config.resolve (← Config.parseFile (root / "config.toml")) "work")
++      check (profile.write.isNone && profile.read.map (·.path.normalize) == [db.normalize])
++        "read-only trial must read exactly its frozen database"
+   else
+     let fixed := prompt.replace source.toString "<LLVM_SOURCE>"
+     check (prompt.contains source.toString && Sha256.hex fixed.toUTF8 ==
+@@ -163,7 +168,9 @@ private def admit (root source : FilePath) (generate : Bool) (follow : Option Fo
+         if follow.isSome then StudyAccounting.savePackets scope (.mk setup.output / "exchange.jsonl") (.mk setup.output)
+       let summary ← IO.ofExcept (Json.parse (← IO.FS.readFile (.mk setup.output / "usage.json")))
+       check (summary.getObjValD "protocolPassed" == toJson true) "trial failed; retain all observed usage"
+-      unless follow.any (·.fresh) do
++      if let some cell := follow.filter (·.readOnly) then
++        check ((← DB.PageMap.pin db).head == cell.head) "read-only answer trial changed the database"
++      unless follow.any (fun cell => cell.fresh || cell.readOnly) do
+         let keep ← IO.Process.output {
+           cmd := (root / "prefix/libexec/eggshell").toString, args := #["egg","keep"], cwd := some source
+           env := setup.environment.filter (fun v => v.1 != "CODEX_THREAD_ID") ++ #[("CODEX_THREAD_ID",some threadId)] }
+@@ -183,9 +190,11 @@ def main (args : List String) : IO Unit := do
+     let report := if cell.fresh then StudyAccounting.acquisitionReport scope state .fresh
+       (state.packets.any (·.event == "userPromptSubmit")) else StudyAccounting.report scope state
+     return ← IO.println report.compress
+-  if let ["answer",trial,llvmSource,cellPath] := args then
+-    let cell ← IO.ofExcept (Json.parse (← IO.FS.readFile (.mk cellPath)) >>= fromJson? (α := Followup))
+-    return ← admit (← IO.FS.realPath (.mk trial)) (← IO.FS.realPath (.mk llvmSource)) true (some cell)
++  if let [mode,trial,llvmSource,cellPath] := args then
++    if mode == "answer" || mode == "admit-answer" then
++      let cell ← IO.ofExcept (Json.parse (← IO.FS.readFile (.mk cellPath)) >>= fromJson? (α := Followup))
++      return ← admit (← IO.FS.realPath (.mk trial)) (← IO.FS.realPath (.mk llvmSource))
++        (mode == "answer") (some cell)
+   let [mode,trial,llvmSource] := args | throw (IO.userError "llvm_study plugin|trust|admit|seed TRIAL LLVM")
+   let root ← IO.FS.realPath (.mk trial)
+   let source ← IO.FS.realPath (.mk llvmSource)
