@@ -134,5 +134,61 @@
     "elapsedMs": 9064,
     "sampledPeakRssKiB": 458064,
     "presentAtExit": []
+  },
+  "binaryRangeAudit": {
+    "runtimeSha256": "6f799803cf1239c84e8276b6d2bc7d2aef07b27858e62f1a818939929137c0ca",
+    "command": "od -An -tx1 -N8 payload.bin",
+    "shiftedCommand": "od -An -tx1 -j1 -N8 payload.bin",
+    "scope": "synthetic binary with recorded native command output",
+    "cases": [
+      {
+        "label": "same",
+        "sourceSha256": "45db03d90b1833ece6cc0a1d99f62f1c209ed1bc8052c1d4fec1211720aaf56e",
+        "denied": false,
+        "originalInReply": true,
+        "recognizedOwners": 1,
+        "classLookupMs": 3,
+        "completed": 0,
+        "semantic": "notRequested"
+      },
+      {
+        "label": "changed",
+        "sourceSha256": "bc395487ef2ee02bb88ee3250ee151ea530245aef2caae608e5899ba3c41ec33",
+        "denied": false,
+        "originalInReply": true,
+        "recognizedOwners": 1,
+        "classLookupMs": 3,
+        "completed": 0,
+        "semantic": "notRequested"
+      },
+      {
+        "label": "restored",
+        "sourceSha256": "45db03d90b1833ece6cc0a1d99f62f1c209ed1bc8052c1d4fec1211720aaf56e",
+        "denied": false,
+        "originalInReply": true,
+        "recognizedOwners": 1,
+        "classLookupMs": 2,
+        "completed": 0,
+        "semantic": "notRequested"
+      },
+      {
+        "label": "shifted",
+        "sourceSha256": "45db03d90b1833ece6cc0a1d99f62f1c209ed1bc8052c1d4fec1211720aaf56e",
+        "denied": false,
+        "originalInReply": false,
+        "recognizedOwners": 0,
+        "classLookupMs": null,
+        "completed": 0,
+        "semantic": "notRequested"
+      }
+    ],
+    "concurrentWorkday": {
+      "questionHooks": 40,
+      "semanticCompleted": 40,
+      "synapseTraversalCompleted": 40,
+      "hooksWithDeliveredSynapseBundles": 2,
+      "nativeCompleted": 0,
+      "localUnions": 0
+    }
   }
 }
