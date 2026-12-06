@@ -85,3 +85,7 @@ LLVM出版144・同じ質問・ gpt-5.6-luna / xhigh で、題材3の初回を2�
 以前LLVMで効果が確認された、質問ごとに必要な原文を選び直す処理と、すでに本文にある範囲の位置一覧や鮮度説明の重複を減らす描画を合わせる。新しい質問は前のターンの推薦配送済み記録を引き継がず、ネイティブツールの履歴キーを保持する。現在のターン内で同じ範囲を複数回配送しない。推薦本文の整理も通常の質問フックで行う。双方を有効にするための環境変数は統合候補から削除した。基準 `84535e64` へ `runtime.patch`、`inquiry-publication.patch`、`ordinary-original-lines.patch`、`turn-scoped-originals.patch` の順に適用する。[候補のLean差分](turn-scoped-originals.patch) [以前のLLVMでの比較](https://github.com/momonpya/eggshell/blob/d36c142c36b7bc679f0d4c91979c1fd15901d08e/docs/candidates/published-observed-line-bindings/final-advisory-layout.json)
 
 先に旧実行体の設定だけを変え、同じxv6出版・質問・実行体で3条件を各2回、逆順を含めて比較した。初回は全条件11/12件。継続は従来0/12件、質問ごとの選び直し11/12件、描画も合わせた統合候補11/12件。描画を合わせると継続本文は各反復で257,933→247,330バイトになり、原文、Work Graph、鮮度判定は一致した。従来の継続本文は101,398バイト。36件すべてで意味検索が完了し、統合条件では最長2.397秒だった。両周で同じ1件が欠けている。Linuxの当初の比較はディスク空きの保護条件で終了した。ここで測ったのは配送本文と遅延であり、総トークン・回答品質による本体採用判定は残る。[各質問の本文と資源計測](turn-scoped-originals.json)
+
+その後、統合候補をLean 4.33.0でビルドし、`ContractAudit` を通した。各プロジェクトで同一DB・同一質問のまま、従来実行体とフラグを削除した候補実行体を逆順も含めて各2回比べた。各条件の本文は2反復でバイト一致した。初回はLinux 12/12件、xv6 11/12件で同じ。継続はLinux 7/12→12/12件、xv6 0/12→11/12件。48件すべてで意味検索が完了し、統合候補の最長は2.344秒。継続時の本文は従来より増えた。回答モデルは使っていない。[設定不要の実行体での受領照合](turn-scoped-originals.json)
+
+xv6で残ったのは、inode書き込みを分割する計算とトランザクション境界の原文。以前の逆引き候補は小さな履歴でこの1件を回復したが、履歴追加後の同じ質問では、索引の内容が一致していても候補が出ず、両条件3/4件だった。先に選んだ本文から照会の手掛かりを取る経路の再現を優先する。[以前の履歴追加試験](https://github.com/momonpya/eggshell/blob/84ff5338/docs/candidates/published-observed-line-bindings/xv6-portable-answer-pilot.json)
