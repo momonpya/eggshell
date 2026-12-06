@@ -1,0 +1,36 @@
+--- a/Eggshell/ObservedBlockOffers.lean
++++ b/Eggshell/ObservedBlockOffers.lean
+@@ -350,0 +351,21 @@
++
++/-- The memo belongs to one producer traversal of one pinned source.
++Entries are the exact successes and misses of the canonical range reader. -/
++structure ProducerRangeMemo where
++  rows : Std.HashMap Range (Option (Array StoredRow)) := {}
++  estimatedBytes : {bytes : Nat // bytes ≤ 4 * 1024 * 1024} := ⟨0, by decide⟩
++
++def ProducerRangeMemo.read (memo : IO.Ref ProducerRangeMemo) (cache : Cache.Pinned)
++    (range : Range) : IO (Option (Array StoredRow)) := do
++  let saved ← memo.get
++  if let some found := saved.rows[range]? then return found
++  let found := (← cache.resolve? range).map (·.rows)
++  let bytes := (found.getD #[]).foldl (fun bytes row =>
++    bytes + row.code.utf8ByteSize + 96 +
++      row.origins.foldl (fun size origin =>
++        size + origin.binding.owner.utf8ByteSize + origin.binding.database.utf8ByteSize +
++          origin.binding.work.utf8ByteSize + 128) 0) 128
++  if fits : saved.estimatedBytes.val + bytes ≤ 4 * 1024 * 1024 then
++    if saved.rows.size < 1024 then
++      memo.set ⟨saved.rows.insert range found, ⟨saved.estimatedBytes.val + bytes, fits⟩⟩
++  return found
+@@ -367,0 +389 @@
++    let rangeMemo ← IO.mkRef ({} : ProducerRangeMemo)
+@@ -396,2 +418,2 @@
+-          let some anchor ← cache.resolve? ref | continue
+-          unless anchor.rows.all (fun row => row.origins.any fromProducer) do continue
++          let some anchor ← ProducerRangeMemo.read rangeMemo cache ref | continue
++          unless anchor.all (fun row => row.origins.any fromProducer) do continue
+@@ -406,2 +428,2 @@
+-          let some block ← cache.resolve? span | continue
+-          let all := block.rows.map fun row => {row with origins := row.origins.filter fromProducer}
++          let some block ← ProducerRangeMemo.read rangeMemo cache span | continue
++          let all := block.map fun row => {row with origins := row.origins.filter fromProducer}
