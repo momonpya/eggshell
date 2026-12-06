@@ -518,20 +518,42 @@
       "simulatedModelClients": 2
     }
   },
-  "firstCompletedModel": {
-    "arm": "control",
+  "firstCompletedPair": {
     "phase": "first",
     "topic": 1,
     "repetition": 1,
-    "terminal": {
-      "observedInclusiveTokens": 707688,
-      "finalUsageKnown": true,
-      "protocolPassed": true,
-      "terminalStatus": "completed"
-    },
+    "snapshotRevision": 39,
     "promptSha256": "a1d2b7b2c10bc729b22d05f735ee873aa83b948d4ffc8e7b485144a40b846c49",
     "bodySha256": "194eb59a0fa14f5a75f45e2f8e78ea217099adc4453b6a2ff88aa08d98d939b8",
-    "transcriptSha256": "bc783655f30807814ea43c1ca44cbf5b34bb05a6cae18b776773eb908a442633"
+    "candidateAdditionalTokens": 777842,
+    "arms": {
+      "control": {
+        "transcriptSha256": "bc783655f30807814ea43c1ca44cbf5b34bb05a6cae18b776773eb908a442633",
+        "usageReceiptSha256": "a21bfcf1e845a4b6011daf7725fa151af8ed24e80a8eb8c9ddfd4b45468673e0",
+        "inputTokens": 694209,
+        "cachedInputTokens": 607360,
+        "outputTokens": 13479,
+        "reasoningOutputTokens": 9295,
+        "totalTokens": 707688,
+        "commandCount": 9,
+        "finalUsageKnown": true,
+        "protocolPassed": true,
+        "terminalStatus": "completed"
+      },
+      "candidate": {
+        "transcriptSha256": "520479b7aae68575533e0335e17f2f0817510c1928f96fa54ed61c6b52d4b67d",
+        "usageReceiptSha256": "cdfce0c8ba0389dbdf470e53096123cf4dd2aa35ee15d9df3c0c64147fba0d70",
+        "inputTokens": 1472526,
+        "cachedInputTokens": 1354752,
+        "outputTokens": 13004,
+        "reasoningOutputTokens": 7719,
+        "totalTokens": 1485530,
+        "commandCount": 24,
+        "finalUsageKnown": true,
+        "protocolPassed": true,
+        "terminalStatus": "completed"
+      }
+    }
   },
   "firstPairedModelPath": {
     "phase": "first",
