@@ -37,12 +37,31 @@ The Redis packet scored 0/3 under the same audit. For `src/rdb.c:449–463` and 
 
 A model-free Redis replay verified the storage and provenance for that offered range. The actual packet contained lines 525–537 from the same original read. The omitted tail 538–551 was present in the fixed DB and could be rendered with its recorded origins. Appending that verified tail to an offline copy grew it from 108,448 to 109,504 bytes and moved the strict audit from 0/3 to 1/3 by restoring the loader. The two blank-line gaps remained. This isolates a feasible repair to the delivery of the offered unit. Live ranking, deadlines, answer quality and token usage still require the matched replay.
 
+The subsequent live hook replay held the database head, question, model files and budget fixed. Completing overlapping ranges within the ordinary selector kept strict coverage at 0/3. The baseline reproduced the original 108,448-byte body hash in 6.92 seconds. The candidate returned 108,879 bytes in 7.00 seconds and still omitted the loader. It added earlier `src/rdb.c` context and displaced one `src/module.c` range. The offline append established that the original survived storage. The live replay falsifies the proposed generic completion as a repair for this omission. No answering model was invoked and the candidate was not adopted. [Replay receipts](redis-overlap-completion-replay.json)
+
 An offline rendering diagnostic removed the detailed `WORK GRAPH v…` sections from eight already captured replies while retaining shared source data, the selected and related graphs, and source locations. The same original-byte audit returned the same counts in all eight. For Linux NVMe, the diagnostic reduced the body from 121,937 to 36,495 bytes and retained 6/6 verified originals. This identifies substantial advisory context to inspect in the Linux packet. The reduced body was neither shipped nor used for a token or answer-quality comparison.
 
 These are observations on one machine. Sustained concurrent writes, second-pass interactions, additional matched repetitions, and full-day use remain to be verified. Production adoption still requires a matched comparison against the current implementation, including answer quality. [Fixed sources, questions, and evidence ranges](plan.json) · [Usage and delivery receipts](results.json)
 
 ## Durable answer verification
 
-The Lean publication audit pins the initial and resulting heads. For each completed answering receipt it verifies the exact session, turn, answer hash, live Outcome and its original occurrence. Linux, Redis and xv6 each contain all three answers in the intended DB. The audit rejected a changed answer hash, a receipt from a different project, duplicate inputs, an unchanged head and a turn already present at the initial head. [Publication audit](../../../tools/research/TurnPublicationChecks.lean)
+The Lean publication audit pins the initial and resulting heads. For each completed answering receipt it verifies the exact session, turn, answer hash, live Outcome and its original occurrence. LLVM, Linux, Redis and xv6 each contain all three answers in the intended DB. The audit rejected a changed answer hash, a receipt from a different project, duplicate inputs, an unchanged head and a turn already present at the initial head. [Publication audit](../../../tools/research/TurnPublicationChecks.lean)
 
-The second LLVM question delivered 2/2 originals in 6.765 seconds. Usage was 1,232,105 tokens with memory and 2,551,531 fresh, a 51.7% reduction.
+## Complete first pass
+
+The 12 answering turns delivered 39/43 stored evidence items in their actual first hooks. The maximum was 8.135 seconds. Each client both read and wrote each shared project DB during the pass. These 12 paired measurements give the fresh-relative usage per question, with one repetition per cell.
+
+| Project | Originals delivered | Topic 1 | Topic 2 | Topic 3 |
+| --- | ---: | ---: | ---: | ---: |
+| LLVM | 7/7 | 48.6% | 51.7% | 35.1% |
+| Linux Kconfig | 14/14 | 61.5% | 21.7% | −11.6% |
+| Redis | 7/10 | 89.2% | 69.9% | 91.1% |
+| xv6 AArch64 | 11/12 | 72.4% | 28.6% | 80.5% |
+
+The third LLVM question delivered 2/2 originals in 8.135 seconds. It used 1,201,233 tokens with memory, versus 1,849,775 fresh. Redis topic 3's savings accompany the source delivery failure described above.
+
+## Second pass with two simultaneous Linux chats
+
+Two ordinary writable chats started on Linux revision 22, with isolated client data roots and the same project DB. Their model turns overlapped for 23.890 seconds. Each first hook delivered 4/4 required original ranges, in 2.629 and 2.551 seconds. Each received the body from its pinned input. The two answers cost 48,027 and 43,952 inclusive tokens.
+
+Only one answer was present when the clients first exited. Each private data root had started its own local publisher, and the database lease rejected the second publisher. The Stop hook returned successfully while retaining the uncommitted answer in its journal. In recovery, both clients attached to one authenticated project publisher. Restarting the affected chat's save manager replayed its journal, advanced revision 23 to 24, and left both original answers present exactly once. Recovery made no model calls. The original run exposed a publication configuration failure. Validate both clients writing concurrently through the shared endpoint before treating it as a pass. [Overlap, actual delivery, and recovery receipts](linux-round-2-parallel.json)

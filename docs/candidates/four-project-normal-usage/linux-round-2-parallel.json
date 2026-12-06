@@ -1,0 +1,77 @@
+{
+  "project": "linux",
+  "round": 2,
+  "normalProfile": {
+    "read": [
+      "project"
+    ],
+    "write": "project"
+  },
+  "wave": {
+    "overlapMs": 23889.750125,
+    "initialPublication": {
+      "saved": 1,
+      "expected": 2,
+      "revision": 23,
+      "error": "another publisher owns this database"
+    },
+    "peakRssKiB": 3416480,
+    "guardReason": "leftover-processes"
+  },
+  "controls": {
+    "firstFreshPending": true,
+    "secondFreshPending": true
+  },
+  "arms": [
+    {
+      "topic": 1,
+      "normalUser": "user-b",
+      "inclusiveTokens": 48027,
+      "hook": {
+        "bytes": 122228,
+        "elapsedMs": 2629,
+        "event": "userPromptSubmit",
+        "sha256": "c316383b4a34060d4be27d67f6cd6b8c4372cac59ab11d68028e31e28e497c93",
+        "status": "completed"
+      },
+      "coverage": {
+        "delivered": 4,
+        "eligible": 4,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "verifiedBody": true
+    },
+    {
+      "topic": 2,
+      "normalUser": "user-a",
+      "inclusiveTokens": 43952,
+      "hook": {
+        "bytes": 111905,
+        "elapsedMs": 2551,
+        "event": "userPromptSubmit",
+        "sha256": "b8d3ab6a45dff6115bc169504e623ae50008a05166d19e9840eb56ba81b5ea7d",
+        "status": "completed"
+      },
+      "coverage": {
+        "delivered": 4,
+        "eligible": 4,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "verifiedBody": true
+    }
+  ],
+  "recovery": {
+    "answeringModelCalls": 0,
+    "fromRevision": 23,
+    "toRevision": 24,
+    "totalAnswersVerified": 2,
+    "peakRssKiB": 884304,
+    "remainingProcesses": 0
+  }
+}
