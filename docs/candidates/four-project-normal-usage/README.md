@@ -38,3 +38,7 @@ The Redis packet scored 0/3 under the same audit. For `src/rdb.c:449–463` and 
 An offline rendering diagnostic removed the detailed `WORK GRAPH v…` sections from eight already captured replies while retaining shared source data, the selected and related graphs, and source locations. The same original-byte audit returned the same counts in all eight. For Linux NVMe, the diagnostic reduced the body from 121,937 to 36,495 bytes and retained 6/6 verified originals. This identifies substantial advisory context to inspect in the Linux packet. The reduced body was neither shipped nor used for a token or answer-quality comparison.
 
 These are observations on one machine. Sustained concurrent writes, second-pass interactions, additional matched repetitions, and full-day use remain to be verified. Production adoption still requires a matched comparison against the current implementation, including answer quality. [Fixed sources, questions, and evidence ranges](plan.json) · [Usage and delivery receipts](results.json)
+
+## Durable answer verification
+
+The Lean publication audit pins the initial and resulting heads. For each completed answering receipt it verifies the exact session, turn, answer hash, live Outcome and its original occurrence. Linux, Redis and xv6 each contain all three answers in the intended DB. The audit rejected a changed answer hash, a receipt from a different project, duplicate inputs, an unchanged head and a turn already present at the initial head. [Publication audit](../../../tools/research/TurnPublicationChecks.lean)

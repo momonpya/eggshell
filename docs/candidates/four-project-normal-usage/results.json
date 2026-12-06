@@ -30,8 +30,8 @@
         "root": "d69ac8cfb80270a8c885b162c37fe8f2aad6eb457591a7c6835571e6802e4e63"
       },
       "latestObservedHead": {
-        "revision": 72,
-        "root": "52a577dc419620a21389e059cc7c8ebf87d42bb8e6420445f61c6547744f1862"
+        "revision": 75,
+        "root": "1305e4466123cbb7ddf13e0cbbc2b0ddd6b675c03df7a3aed78b723e1a61640d"
       },
       "frozenComparisonHead": {
         "revision": 39,
@@ -101,6 +101,85 @@
         "verifiedNativeStopCount": 0
       },
       "freshRelativeReductionPercent": 48.644723566190784
+    },
+    {
+      "project": "llvm",
+      "topic": 2,
+      "seed": {
+        "answerSha256": "20655447fd64fced2c8f40ed4455942f4aec6a9e764e38f80c481cc3ddb7b462",
+        "errors": [],
+        "finalUsageKnown": true,
+        "hookCount": 77,
+        "hookFailures": [],
+        "initialBodyMatched": true,
+        "issues": [],
+        "observedInclusiveTokens": 4191195,
+        "packets": [],
+        "protocolPassed": true,
+        "terminalStatus": "completed",
+        "total": {
+          "cachedInputTokens": 3953536,
+          "inputTokens": 4175269,
+          "outputTokens": 15926,
+          "reasoningOutputTokens": 5856,
+          "totalTokens": 4191195
+        },
+        "verifiedNativeStopCount": 0
+      },
+      "frozenSeedHead": {
+        "revision": 39,
+        "root": "d69ac8cfb80270a8c885b162c37fe8f2aad6eb457591a7c6835571e6802e4e63"
+      },
+      "latestObservedHead": {
+        "revision": 75,
+        "root": "1305e4466123cbb7ddf13e0cbbc2b0ddd6b675c03df7a3aed78b723e1a61640d"
+      },
+      "frozenComparisonHead": {
+        "revision": 62,
+        "root": "c90a8a929ea4bff968463375b278b34cc72670903145609661b952247594fdec"
+      },
+      "actualDelivery": {
+        "bodyBytes": 108635,
+        "bodySha256": "65873d2e8f0a85f5d26c837ba05af14304e005e11cd92653f73cc157d6543338",
+        "coverage": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": []
+        }
+      },
+      "memoryRuntimeSha256": "e6ee39e5bb539a24d8eef25fad712328b65839ef4b07a555927f87e7bc432106",
+      "memory": {
+        "answerSha256": "b2b555eedd38170d1f1ee76e7cdc5f55b581c4880a295279a95415e10766d851",
+        "errors": [],
+        "finalUsageKnown": true,
+        "hookCount": 27,
+        "hookFailures": [],
+        "initialBodyMatched": true,
+        "issues": [],
+        "observedInclusiveTokens": 1232105,
+        "packets": [
+          {
+            "bytes": 108635,
+            "elapsedMs": 6765,
+            "event": "userPromptSubmit",
+            "sha256": "65873d2e8f0a85f5d26c837ba05af14304e005e11cd92653f73cc157d6543338",
+            "status": "completed"
+          }
+        ],
+        "protocolPassed": true,
+        "terminalStatus": "completed",
+        "total": {
+          "cachedInputTokens": 1079168,
+          "inputTokens": 1213546,
+          "outputTokens": 18559,
+          "reasoningOutputTokens": 14364,
+          "totalTokens": 1232105
+        },
+        "verifiedNativeStopCount": 0
+      },
+      "fresh": null,
+      "freshRelativeReductionPercent": null
     },
     {
       "project": "linux",
