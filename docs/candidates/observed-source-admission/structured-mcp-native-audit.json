@@ -1,0 +1,87 @@
+{
+  "scope": "structured fixture MCP responses in the actual hooks, two independent reader chats",
+  "runtimeSha256": "307d99d25b53dc0f39e169b7b2d70a24233f9c70dab5fb02d1c0e1f39faeaf9f",
+  "frozenPublication": {
+    "revision": 7,
+    "rootChecksum": "f32a641924a5911e4aca870327a787ecb620b876ebc8a567c53d7563e9425ccd"
+  },
+  "originallyInterrupted": {
+    "revision": 4,
+    "originalSecondRecordVerifiedBeforeResume": false,
+    "originalSecondRecordVerifiedAfterResume": true,
+    "beforeResumeGuardReason": "aggregate-rss",
+    "resumeGuardReason": "aggregate-rss"
+  },
+  "results": [
+    {
+      "actor": "user-a",
+      "record": "FR-R72B",
+      "stdoutSha256": "7caaa9b0de91b5206264addf96398d7fc49dea356a649ec6e35f217395ea347d",
+      "ms": 1324,
+      "semantic": "completed",
+      "completed": 0,
+      "unrelatedAttachmentDelivered": true,
+      "acknowledged": true,
+      "bodyBytes": 17355,
+      "bodySha256": "859caf98ed0db0a0aa1a8b97eea83e65a624d1da84e22a2125d627112609034e",
+      "fields": [
+        {
+          "literalDelivered": true,
+          "name": "FR-R72B.decision",
+          "pathDelivered": false
+        },
+        {
+          "literalDelivered": true,
+          "name": "FR-R72B.status",
+          "pathDelivered": false
+        }
+      ]
+    },
+    {
+      "actor": "user-b",
+      "record": "MAIL-R72A",
+      "stdoutSha256": "f03865c0b1f0b588d51a352eae410990f897dca6821f85957da63bd4700b366f",
+      "ms": 354,
+      "semantic": "completed",
+      "completed": 0,
+      "unrelatedAttachmentDelivered": true,
+      "acknowledged": true,
+      "bodyBytes": 17367,
+      "bodySha256": "2ac5dcbfb8f452472c40af975313307257596b0756ae04a684a46cd8220dd740",
+      "fields": [
+        {
+          "literalDelivered": true,
+          "name": "MAIL-R72A.decision",
+          "pathDelivered": false
+        },
+        {
+          "literalDelivered": true,
+          "name": "MAIL-R72A.status",
+          "pathDelivered": false
+        }
+      ]
+    }
+  ],
+  "trace": [
+    {
+      "actor": "user-a",
+      "consumptionSignals": 6,
+      "locatedOriginalReferences": 6,
+      "deliveredOriginalReferences": 6,
+      "explicitOutputFragments": 0,
+      "mailAttachmentCopies": 1,
+      "featureAttachmentCopies": 1
+    },
+    {
+      "actor": "user-b",
+      "consumptionSignals": 6,
+      "locatedOriginalReferences": 6,
+      "deliveredOriginalReferences": 6,
+      "explicitOutputFragments": 0,
+      "mailAttachmentCopies": 1,
+      "featureAttachmentCopies": 1
+    }
+  ],
+  "literalFieldsDelivered": 4,
+  "explicitJsonPathsDelivered": 0
+}
