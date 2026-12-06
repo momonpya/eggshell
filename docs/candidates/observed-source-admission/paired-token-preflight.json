@@ -1,0 +1,536 @@
+{
+  "plan": {
+    "checkout": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+    "sourceSeedReceipt": "3be56b699b1759edd70401627974187d68abdbd48c4d458a0e5f26dfb1addc4e",
+    "seedTokens": 4191195,
+    "runtime": {
+      "control": "c3a750586e8d464e326f07726bad140dbfce58b09448e5251ae52d67d089e599",
+      "candidate": "5c66a4a88b019646b56a442fd79c1eed305a4205497d5cb44383989471679794"
+    },
+    "model": "gpt-5.6-luna",
+    "effort": "xhigh",
+    "phases": [
+      {
+        "name": "first",
+        "head": {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,97,49,48,102,57,56,52,55,102,55,98,52,53,102,98,97,100,100,49,51,55,49,49,57,101,51,55,51,102,98,50,54,48,49,48,49,99,50,50,57,48,52,54,53,53,99,56,50,57,53,48,49,48,98,100,98,53,102,52,98,54,101,54,100]]",
+          "bytes": 54202770,
+          "identity": "a9463759071672419d50656184ee76ef5fff3c24bd63de94c0ea2a3d3ab613fa",
+          "revision": 39,
+          "root": {
+            "bytes": 2212,
+            "checksum": "d69ac8cfb80270a8c885b162c37fe8f2aad6eb457591a7c6835571e6802e4e63",
+            "first": "all:0",
+            "height": 3,
+            "last": "workSurfaces:94:0",
+            "offset": 54200558,
+            "rows": 134549
+          }
+        }
+      },
+      {
+        "name": "history",
+        "head": {
+          "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,97,49,48,102,57,56,52,55,102,55,98,52,53,102,98,97,100,100,49,51,55,49,49,57,101,51,55,51,102,98,50,54,48,49,48,49,99,50,50,57,48,52,54,53,53,99,56,50,57,53,48,49,48,98,100,98,53,102,52,98,54,101,54,100]]",
+          "bytes": 157071008,
+          "identity": "a9463759071672419d50656184ee76ef5fff3c24bd63de94c0ea2a3d3ab613fa",
+          "revision": 90,
+          "root": {
+            "bytes": 772,
+            "checksum": "f62bad150e9f7276414c199d233c3b3edd0d172b47c7b31d9fa58a84487a777a",
+            "first": "all:0",
+            "height": 4,
+            "last": "workSurfaces:94:0",
+            "offset": 157070236,
+            "rows": 210076
+          }
+        }
+      }
+    ],
+    "topics": [
+      1,
+      2,
+      3
+    ],
+    "repetitions": 2,
+    "order": [
+      [
+        "control",
+        "candidate"
+      ],
+      [
+        "candidate",
+        "control"
+      ]
+    ],
+    "profiles": "same pinned project, read-only",
+    "eligibility": "native actual delivery is audited before model invocation",
+    "modelOutputs": "compare original facts and flag unsupported assertions in blind paired review",
+    "usage": "total input plus output, cached included, count all attempts and report missing counters"
+  },
+  "native": [
+    {
+      "phase": "first",
+      "arm": "control",
+      "topic": 1,
+      "hookMs": 5967,
+      "semantic": "completed",
+      "runtimeSha256": "c3a750586e8d464e326f07726bad140dbfce58b09448e5251ae52d67d089e599",
+      "bodySha256": "194eb59a0fa14f5a75f45e2f8e78ea217099adc4453b6a2ff88aa08d98d939b8",
+      "coverage": {
+        "delivered": 3,
+        "eligible": 3,
+        "initiallyUnavailable": [
+          "dumpmachine-selected-triple"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "promptSha256": "a1d2b7b2c10bc729b22d05f735ee873aa83b948d4ffc8e7b485144a40b846c49",
+      "snapshot": {
+        "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,97,49,48,102,57,56,52,55,102,55,98,52,53,102,98,97,100,100,49,51,55,49,49,57,101,51,55,51,102,98,50,54,48,49,48,49,99,50,50,57,48,52,54,53,53,99,56,50,57,53,48,49,48,98,100,98,53,102,52,98,54,101,54,100]]",
+        "bytes": 54202770,
+        "identity": "a9463759071672419d50656184ee76ef5fff3c24bd63de94c0ea2a3d3ab613fa",
+        "revision": 39,
+        "root": {
+          "bytes": 2212,
+          "checksum": "d69ac8cfb80270a8c885b162c37fe8f2aad6eb457591a7c6835571e6802e4e63",
+          "first": "all:0",
+          "height": 3,
+          "last": "workSurfaces:94:0",
+          "offset": 54200558,
+          "rows": 134549
+        }
+      },
+      "bytes": 109472
+    },
+    {
+      "phase": "first",
+      "arm": "candidate",
+      "topic": 1,
+      "hookMs": 4891,
+      "semantic": "completed",
+      "runtimeSha256": "5c66a4a88b019646b56a442fd79c1eed305a4205497d5cb44383989471679794",
+      "bodySha256": "194eb59a0fa14f5a75f45e2f8e78ea217099adc4453b6a2ff88aa08d98d939b8",
+      "coverage": {
+        "delivered": 3,
+        "eligible": 3,
+        "initiallyUnavailable": [
+          "dumpmachine-selected-triple"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "promptSha256": "a1d2b7b2c10bc729b22d05f735ee873aa83b948d4ffc8e7b485144a40b846c49",
+      "snapshot": {
+        "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,97,49,48,102,57,56,52,55,102,55,98,52,53,102,98,97,100,100,49,51,55,49,49,57,101,51,55,51,102,98,50,54,48,49,48,49,99,50,50,57,48,52,54,53,53,99,56,50,57,53,48,49,48,98,100,98,53,102,52,98,54,101,54,100]]",
+        "bytes": 54202770,
+        "identity": "a9463759071672419d50656184ee76ef5fff3c24bd63de94c0ea2a3d3ab613fa",
+        "revision": 39,
+        "root": {
+          "bytes": 2212,
+          "checksum": "d69ac8cfb80270a8c885b162c37fe8f2aad6eb457591a7c6835571e6802e4e63",
+          "first": "all:0",
+          "height": 3,
+          "last": "workSurfaces:94:0",
+          "offset": 54200558,
+          "rows": 134549
+        }
+      },
+      "bytes": 109472
+    },
+    {
+      "phase": "history",
+      "arm": "control",
+      "topic": 1,
+      "hookMs": 8830,
+      "semantic": "completed",
+      "runtimeSha256": "c3a750586e8d464e326f07726bad140dbfce58b09448e5251ae52d67d089e599",
+      "bodySha256": "1ed1359f80e2eda7b1307ba2796fac3d20f31595e5a715cad728b0f78d048935",
+      "coverage": {
+        "delivered": 3,
+        "eligible": 4,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "dumpmachine-selected-triple"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "promptSha256": "a1d2b7b2c10bc729b22d05f735ee873aa83b948d4ffc8e7b485144a40b846c49",
+      "snapshot": {
+        "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,97,49,48,102,57,56,52,55,102,55,98,52,53,102,98,97,100,100,49,51,55,49,49,57,101,51,55,51,102,98,50,54,48,49,48,49,99,50,50,57,48,52,54,53,53,99,56,50,57,53,48,49,48,98,100,98,53,102,52,98,54,101,54,100]]",
+        "bytes": 157071008,
+        "identity": "a9463759071672419d50656184ee76ef5fff3c24bd63de94c0ea2a3d3ab613fa",
+        "revision": 90,
+        "root": {
+          "bytes": 772,
+          "checksum": "f62bad150e9f7276414c199d233c3b3edd0d172b47c7b31d9fa58a84487a777a",
+          "first": "all:0",
+          "height": 4,
+          "last": "workSurfaces:94:0",
+          "offset": 157070236,
+          "rows": 210076
+        }
+      },
+      "bytes": 117106
+    },
+    {
+      "phase": "history",
+      "arm": "candidate",
+      "topic": 1,
+      "hookMs": 7792,
+      "semantic": "completed",
+      "runtimeSha256": "5c66a4a88b019646b56a442fd79c1eed305a4205497d5cb44383989471679794",
+      "bodySha256": "1dff6602e401caef1b6c923c8611705cf20e96135cb99c26e927b75be7c3e540",
+      "coverage": {
+        "delivered": 4,
+        "eligible": 4,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "promptSha256": "a1d2b7b2c10bc729b22d05f735ee873aa83b948d4ffc8e7b485144a40b846c49",
+      "snapshot": {
+        "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,97,49,48,102,57,56,52,55,102,55,98,52,53,102,98,97,100,100,49,51,55,49,49,57,101,51,55,51,102,98,50,54,48,49,48,49,99,50,50,57,48,52,54,53,53,99,56,50,57,53,48,49,48,98,100,98,53,102,52,98,54,101,54,100]]",
+        "bytes": 157071008,
+        "identity": "a9463759071672419d50656184ee76ef5fff3c24bd63de94c0ea2a3d3ab613fa",
+        "revision": 90,
+        "root": {
+          "bytes": 772,
+          "checksum": "f62bad150e9f7276414c199d233c3b3edd0d172b47c7b31d9fa58a84487a777a",
+          "first": "all:0",
+          "height": 4,
+          "last": "workSurfaces:94:0",
+          "offset": 157070236,
+          "rows": 210076
+        }
+      },
+      "bytes": 117398
+    },
+    {
+      "phase": "first",
+      "arm": "control",
+      "topic": 2,
+      "hookMs": 5867,
+      "semantic": "completed",
+      "runtimeSha256": "c3a750586e8d464e326f07726bad140dbfce58b09448e5251ae52d67d089e599",
+      "bodySha256": "9b0498210aecce29144a8525e7732871724e4007e43b3f4404e2a809945647eb",
+      "coverage": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "promptSha256": "69cd83358641e83e87a8dcca475450eb309c649aa89fc0e6a2e65bac8fdb7163",
+      "snapshot": {
+        "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,97,49,48,102,57,56,52,55,102,55,98,52,53,102,98,97,100,100,49,51,55,49,49,57,101,51,55,51,102,98,50,54,48,49,48,49,99,50,50,57,48,52,54,53,53,99,56,50,57,53,48,49,48,98,100,98,53,102,52,98,54,101,54,100]]",
+        "bytes": 54202770,
+        "identity": "a9463759071672419d50656184ee76ef5fff3c24bd63de94c0ea2a3d3ab613fa",
+        "revision": 39,
+        "root": {
+          "bytes": 2212,
+          "checksum": "d69ac8cfb80270a8c885b162c37fe8f2aad6eb457591a7c6835571e6802e4e63",
+          "first": "all:0",
+          "height": 3,
+          "last": "workSurfaces:94:0",
+          "offset": 54200558,
+          "rows": 134549
+        }
+      },
+      "bytes": 107982
+    },
+    {
+      "phase": "first",
+      "arm": "candidate",
+      "topic": 2,
+      "hookMs": 4467,
+      "semantic": "completed",
+      "runtimeSha256": "5c66a4a88b019646b56a442fd79c1eed305a4205497d5cb44383989471679794",
+      "bodySha256": "9b0498210aecce29144a8525e7732871724e4007e43b3f4404e2a809945647eb",
+      "coverage": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "promptSha256": "69cd83358641e83e87a8dcca475450eb309c649aa89fc0e6a2e65bac8fdb7163",
+      "snapshot": {
+        "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,97,49,48,102,57,56,52,55,102,55,98,52,53,102,98,97,100,100,49,51,55,49,49,57,101,51,55,51,102,98,50,54,48,49,48,49,99,50,50,57,48,52,54,53,53,99,56,50,57,53,48,49,48,98,100,98,53,102,52,98,54,101,54,100]]",
+        "bytes": 54202770,
+        "identity": "a9463759071672419d50656184ee76ef5fff3c24bd63de94c0ea2a3d3ab613fa",
+        "revision": 39,
+        "root": {
+          "bytes": 2212,
+          "checksum": "d69ac8cfb80270a8c885b162c37fe8f2aad6eb457591a7c6835571e6802e4e63",
+          "first": "all:0",
+          "height": 3,
+          "last": "workSurfaces:94:0",
+          "offset": 54200558,
+          "rows": 134549
+        }
+      },
+      "bytes": 107982
+    },
+    {
+      "phase": "history",
+      "arm": "control",
+      "topic": 2,
+      "hookMs": 7059,
+      "semantic": "completed",
+      "runtimeSha256": "c3a750586e8d464e326f07726bad140dbfce58b09448e5251ae52d67d089e599",
+      "bodySha256": "d04c556a5116e097103bb732092372b221c041661ee2f1dc7ceb087ff7af6360",
+      "coverage": {
+        "delivered": 1,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "clang-cl-forwarded-reparse"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "promptSha256": "69cd83358641e83e87a8dcca475450eb309c649aa89fc0e6a2e65bac8fdb7163",
+      "snapshot": {
+        "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,97,49,48,102,57,56,52,55,102,55,98,52,53,102,98,97,100,100,49,51,55,49,49,57,101,51,55,51,102,98,50,54,48,49,48,49,99,50,50,57,48,52,54,53,53,99,56,50,57,53,48,49,48,98,100,98,53,102,52,98,54,101,54,100]]",
+        "bytes": 157071008,
+        "identity": "a9463759071672419d50656184ee76ef5fff3c24bd63de94c0ea2a3d3ab613fa",
+        "revision": 90,
+        "root": {
+          "bytes": 772,
+          "checksum": "f62bad150e9f7276414c199d233c3b3edd0d172b47c7b31d9fa58a84487a777a",
+          "first": "all:0",
+          "height": 4,
+          "last": "workSurfaces:94:0",
+          "offset": 157070236,
+          "rows": 210076
+        }
+      },
+      "bytes": 90330
+    },
+    {
+      "phase": "history",
+      "arm": "candidate",
+      "topic": 2,
+      "hookMs": 4312,
+      "semantic": "completed",
+      "runtimeSha256": "5c66a4a88b019646b56a442fd79c1eed305a4205497d5cb44383989471679794",
+      "bodySha256": "d8c3d32fa761f968f80cf5f0e3b0b32cfba683b87346b16cf01bb967facdee43",
+      "coverage": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "promptSha256": "69cd83358641e83e87a8dcca475450eb309c649aa89fc0e6a2e65bac8fdb7163",
+      "snapshot": {
+        "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,97,49,48,102,57,56,52,55,102,55,98,52,53,102,98,97,100,100,49,51,55,49,49,57,101,51,55,51,102,98,50,54,48,49,48,49,99,50,50,57,48,52,54,53,53,99,56,50,57,53,48,49,48,98,100,98,53,102,52,98,54,101,54,100]]",
+        "bytes": 157071008,
+        "identity": "a9463759071672419d50656184ee76ef5fff3c24bd63de94c0ea2a3d3ab613fa",
+        "revision": 90,
+        "root": {
+          "bytes": 772,
+          "checksum": "f62bad150e9f7276414c199d233c3b3edd0d172b47c7b31d9fa58a84487a777a",
+          "first": "all:0",
+          "height": 4,
+          "last": "workSurfaces:94:0",
+          "offset": 157070236,
+          "rows": 210076
+        }
+      },
+      "bytes": 102106
+    },
+    {
+      "phase": "first",
+      "arm": "control",
+      "topic": 3,
+      "hookMs": 5823,
+      "semantic": "completed",
+      "runtimeSha256": "c3a750586e8d464e326f07726bad140dbfce58b09448e5251ae52d67d089e599",
+      "bodySha256": "9d77188e1150517ba0be31c08d78fccbb8f91cd572b47ffacf4f16739f537c41",
+      "coverage": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "promptSha256": "acbdc7a06c690ffb59c5544969fb57f5884c051d7cf0d11fc513ba9037d77031",
+      "snapshot": {
+        "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,97,49,48,102,57,56,52,55,102,55,98,52,53,102,98,97,100,100,49,51,55,49,49,57,101,51,55,51,102,98,50,54,48,49,48,49,99,50,50,57,48,52,54,53,53,99,56,50,57,53,48,49,48,98,100,98,53,102,52,98,54,101,54,100]]",
+        "bytes": 54202770,
+        "identity": "a9463759071672419d50656184ee76ef5fff3c24bd63de94c0ea2a3d3ab613fa",
+        "revision": 39,
+        "root": {
+          "bytes": 2212,
+          "checksum": "d69ac8cfb80270a8c885b162c37fe8f2aad6eb457591a7c6835571e6802e4e63",
+          "first": "all:0",
+          "height": 3,
+          "last": "workSurfaces:94:0",
+          "offset": 54200558,
+          "rows": 134549
+        }
+      },
+      "bytes": 108307
+    },
+    {
+      "phase": "first",
+      "arm": "candidate",
+      "topic": 3,
+      "hookMs": 4473,
+      "semantic": "completed",
+      "runtimeSha256": "5c66a4a88b019646b56a442fd79c1eed305a4205497d5cb44383989471679794",
+      "bodySha256": "9d77188e1150517ba0be31c08d78fccbb8f91cd572b47ffacf4f16739f537c41",
+      "coverage": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "promptSha256": "acbdc7a06c690ffb59c5544969fb57f5884c051d7cf0d11fc513ba9037d77031",
+      "snapshot": {
+        "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,97,49,48,102,57,56,52,55,102,55,98,52,53,102,98,97,100,100,49,51,55,49,49,57,101,51,55,51,102,98,50,54,48,49,48,49,99,50,50,57,48,52,54,53,53,99,56,50,57,53,48,49,48,98,100,98,53,102,52,98,54,101,54,100]]",
+        "bytes": 54202770,
+        "identity": "a9463759071672419d50656184ee76ef5fff3c24bd63de94c0ea2a3d3ab613fa",
+        "revision": 39,
+        "root": {
+          "bytes": 2212,
+          "checksum": "d69ac8cfb80270a8c885b162c37fe8f2aad6eb457591a7c6835571e6802e4e63",
+          "first": "all:0",
+          "height": 3,
+          "last": "workSurfaces:94:0",
+          "offset": 54200558,
+          "rows": 134549
+        }
+      },
+      "bytes": 108307
+    },
+    {
+      "phase": "history",
+      "arm": "control",
+      "topic": 3,
+      "hookMs": 8615,
+      "semantic": "completed",
+      "runtimeSha256": "c3a750586e8d464e326f07726bad140dbfce58b09448e5251ae52d67d089e599",
+      "bodySha256": "4d0a4e397233da663f882b36fef85a6d8570b83e16bcf7fbfb6f5a4e685cfbab",
+      "coverage": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "promptSha256": "acbdc7a06c690ffb59c5544969fb57f5884c051d7cf0d11fc513ba9037d77031",
+      "snapshot": {
+        "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,97,49,48,102,57,56,52,55,102,55,98,52,53,102,98,97,100,100,49,51,55,49,49,57,101,51,55,51,102,98,50,54,48,49,48,49,99,50,50,57,48,52,54,53,53,99,56,50,57,53,48,49,48,98,100,98,53,102,52,98,54,101,54,100]]",
+        "bytes": 157071008,
+        "identity": "a9463759071672419d50656184ee76ef5fff3c24bd63de94c0ea2a3d3ab613fa",
+        "revision": 90,
+        "root": {
+          "bytes": 772,
+          "checksum": "f62bad150e9f7276414c199d233c3b3edd0d172b47c7b31d9fa58a84487a777a",
+          "first": "all:0",
+          "height": 4,
+          "last": "workSurfaces:94:0",
+          "offset": 157070236,
+          "rows": 210076
+        }
+      },
+      "bytes": 117114
+    },
+    {
+      "phase": "history",
+      "arm": "candidate",
+      "topic": 3,
+      "hookMs": 7826,
+      "semantic": "completed",
+      "runtimeSha256": "5c66a4a88b019646b56a442fd79c1eed305a4205497d5cb44383989471679794",
+      "bodySha256": "7f95e45c544f08a761b1f43bcef2feb52860b9d6467bd02c7c2c4738e190f2c2",
+      "coverage": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "promptSha256": "acbdc7a06c690ffb59c5544969fb57f5884c051d7cf0d11fc513ba9037d77031",
+      "snapshot": {
+        "authority": "[\"atom\",[101,103,103,32,97,117,116,104,111,114,105,116,121,32,97,49,48,102,57,56,52,55,102,55,98,52,53,102,98,97,100,100,49,51,55,49,49,57,101,51,55,51,102,98,50,54,48,49,48,49,99,50,50,57,48,52,54,53,53,99,56,50,57,53,48,49,48,98,100,98,53,102,52,98,54,101,54,100]]",
+        "bytes": 157071008,
+        "identity": "a9463759071672419d50656184ee76ef5fff3c24bd63de94c0ea2a3d3ab613fa",
+        "revision": 90,
+        "root": {
+          "bytes": 772,
+          "checksum": "f62bad150e9f7276414c199d233c3b3edd0d172b47c7b31d9fa58a84487a777a",
+          "first": "all:0",
+          "height": 4,
+          "last": "workSurfaces:94:0",
+          "offset": 157070236,
+          "rows": 210076
+        }
+      },
+      "bytes": 118350
+    }
+  ],
+  "firstModelStart": {
+    "bodySha256": "194eb59a0fa14f5a75f45e2f8e78ea217099adc4453b6a2ff88aa08d98d939b8",
+    "thread": {
+      "model": "gpt-5.6-luna",
+      "reasoningEffort": "xhigh",
+      "modelProvider": "openai",
+      "sandbox": {
+        "networkAccess": false,
+        "type": "readOnly"
+      },
+      "instructionSources": []
+    }
+  },
+  "sustainedRestart": {
+    "prior": {
+      "state": "finished",
+      "reason": "disk-space",
+      "elapsedMs": 344033,
+      "ownedPids": []
+    },
+    "configuration": {
+      "startEpoch": 1796540460,
+      "cadenceSeconds": 120,
+      "rounds": 240,
+      "plannedSeconds": 28800,
+      "simulatedModelClients": 2
+    }
+  },
+  "firstCompletedModel": {
+    "arm": "control",
+    "phase": "first",
+    "topic": 1,
+    "repetition": 1,
+    "terminal": {
+      "observedInclusiveTokens": 707688,
+      "finalUsageKnown": true,
+      "protocolPassed": true,
+      "terminalStatus": "completed"
+    },
+    "promptSha256": "a1d2b7b2c10bc729b22d05f735ee873aa83b948d4ffc8e7b485144a40b846c49",
+    "bodySha256": "194eb59a0fa14f5a75f45e2f8e78ea217099adc4453b6a2ff88aa08d98d939b8",
+    "transcriptSha256": "bc783655f30807814ea43c1ca44cbf5b34bb05a6cae18b776773eb908a442633"
+  }
+}
