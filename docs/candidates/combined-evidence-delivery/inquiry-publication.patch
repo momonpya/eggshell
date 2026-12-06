@@ -1,0 +1,513 @@
+diff --git a/Eggshell/ContractAudit.lean b/Eggshell/ContractAudit.lean
+index f92b632211899727c350605ae10f0a816c42d552..2dc4b95e45eeed01d162a1417f8af146e439ef90 100644
+--- a/Eggshell/ContractAudit.lean
++++ b/Eggshell/ContractAudit.lean
+@@ -310,7 +310,11 @@ run_meta do
+         #[``Eggshell.FocusDirectory.Reader.keys?, ``Eggshell.FocusDirectory.projectKey,
+           ``Eggshell.Persistence.Store.readSearchWindow], #[]),
+       (``Eggshell.Warm.runTarget,
+-        #[``Eggshell.FocusDirectory.publish, ``Eggshell.Warm.plan], #[]),
++        #[``Eggshell.FocusDirectory.publish, ``Eggshell.Warm.plan, ``Eggshell.InquiryIndex.refresh], #[]),
++      (``Eggshell.Plugin.recordedInquiryRows,
++        #[``Eggshell.InquiryIndex.shortlist, ``Eggshell.InquiryIndex.readOwners,
++          ``Eggshell.Plugin.inquiryOwnerRows],
++        #[``Eggshell.InquiryIndex.refresh, ``Eggshell.Persistence.load]),
+       (``Eggshell.Persistence.Store.supportWindowDocuments,
+         #[``Eggshell.Persistence.Store.supportDocuments],
+         #[``Eggshell.Persistence.Store.readNode,
+diff --git a/Eggshell/Handoff.lean b/Eggshell/Handoff.lean
+index a322c7d7f02f24ffcc3dca487c7e7f75108327e1..8eda673f193b937715de9940dc98b6692f064868 100644
+--- a/Eggshell/Handoff.lean
++++ b/Eggshell/Handoff.lean
+@@ -6,6 +6,7 @@ public import Eggshell.WorkInference
+ public import Eggshell.WorkClassLookup
+ public import Eggshell.LexicalReads
+ public import Eggshell.Receipt
++public import Eggshell.InquiryIndex
+
+ public import Std.Data.HashSet.Lemmas
+ public import Std.Data.TreeMap.Lemmas
+@@ -7983,62 +7984,49 @@ structure IndexedContext where
+   focusSupport : Option (List Value → List String → String →
+     IO (Option (List Nat × List (Nat × List Nat)))) := none
+
+-structure InquiryOriginal where
+-  owner : String
+-  work : String
+-  deriving FromJson
+-
+-structure InquiryGroup where
+-  prompt : String
+-  children : Array InquiryOriginal
+-  deriving FromJson
+-
+-def inquiryGroups (source : Synapses.Recommend.Prepared) : IO (Array InquiryGroup) := do
+-  let path := (DB.Sidecar.ofSnapshot source.source).directory / "inquiry-groups.json"
+-  unless (← FileSystem.regularMetadata? path).isSome do return #[]
+-  let plan ← readBoundedJson (α := Json) path 65536
+-  unless plan.getObjValD "head" == toJson source.source.head do return #[]
+-  IO.ofExcept (plan.getObjValAs? (Array InquiryGroup) "groups")
+-
+ /-- Use a checked publication's recorded inquiry only to nominate its native
+ originals. Resolve Work and source rows from the same pinned publication. -/
+-def recordedInquiryRows (source : IndexedContext) (question : String) (rawByteBound : Nat) :
++def inquiryOwnerRows (db : Synapses.Recommend.Prepared) (ids : Array Nat) (rawByteBound : Nat) :
+     IO (Synapses.ObservedBlocks.Owners × Array Synapses.CanonicalSource.StoredRow) := do
+-  let mut candidates := #[]
+-  for db in source.synaptic do
+-    let groups ← inquiryGroups db
+-    if candidates.size + groups.size > 256 then return ({},#[])
+-    candidates := candidates ++ groups.map (db, ·)
+-  let ranked := SearchRank.lexical question (candidates.toList.map (·.2.prompt))
+-  let some (db,group) := ranked.head?.bind (candidates[·]?) | return ({},#[])
+   let some cache := db.canonical | return ({},#[])
+-  unless group.children.size ≤ 8 do return ({},#[])
+   let reader ← Persistence.Store.NodeReader.new db.source
+   let mut originals : Array Synapses.Transport.Owner := #[]
+   let mut originalBytes := 0
+-  for child in group.children do
+-    let key := child.owner
+-    let some selected := Persistence.SelectionKey.check? key | return ({},#[])
+-    let ids ← Persistence.Store.getIds db.source.get ("owner:" ++ toString selected.digest)
+-    let [id] ← ids.filterM (fun id => return (← db.source.get (Persistence.Store.key "member" id)).isSome) |
+-      return ({},#[])
+-    let edge ← reader.outcome (← reader.locateOutcome id)
+-    unless relationKey edge.relation == key && relationKey edge.work == child.work &&
+-        !(Synapses.Provenance.identities edge).isEmpty do
++  let mut keys := {}
++  for id in ids do
++    let located ← reader.locateOutcome id
++    let outcome := located.header.outcome
++    unless (← Persistence.Store.readFrame db.source db.source.get outcome).frame == .atom do
+       return ({},#[])
+-    let some text := Matcher.atomText? edge.outcome | return ({},#[])
+-    originalBytes := originalBytes + text.utf8ByteSize
++    originalBytes := originalBytes + (← Persistence.Store.getNat db.source.get
++      (Persistence.Store.key "body" outcome))
+     if originalBytes > rawByteBound then return ({},#[])
++    let edge ← reader.outcome located
++    if (Synapses.Provenance.identities edge).isEmpty then return ({},#[])
+     let provenance ← reader.sources id
++    keys := keys.insert (relationKey edge.relation)
+     originals := originals.push ⟨db.source.head.identity,edge,provenance⟩
+   let owners := Synapses.ObservedBlocks.admittedOwners originals []
+   unless owners.size == originals.size && !owners.isEmpty do return ({},#[])
+   let allowed := Std.HashSet.ofArray (owners.toArray.map Prod.fst)
+-  let registry ← cache.registryForOwners (Std.HashSet.ofArray (group.children.map (·.owner)))
++  let registry ← cache.registryForOwners keys
+   let stored := Synapses.CanonicalSource.Delivery.byOwner registry allowed
+   let rows ← IO.ofExcept (Synapses.CanonicalSource.Delivery.merge (stored.toArray.flatMap Prod.snd))
+   return (owners,rows)
+
++def recordedInquiryRows (source : IndexedContext) (question : String) (rawByteBound deadline : Nat) :
++    IO (Synapses.ObservedBlocks.Owners × Array Synapses.CanonicalSource.StoredRow) := do
++  let databases := source.synaptic.filter (·.canonical.isSome)
++  let choices ← InquiryIndex.shortlist (databases.map (·.source)) question deadline
++  for (db, receipt) in choices do
++    if (← IO.monoMsNow) ≥ deadline then return ({},#[])
++    let some database := databases[db]? | continue
++    let owners ← InquiryIndex.readOwners database.source receipt deadline
++    if owners.isEmpty then continue
++    let rows ← inquiryOwnerRows database owners rawByteBound
++    unless rows.2.isEmpty do return rows
++  return ({},#[])
++
+ /-- Arbitrary saved hints leave every pass of the actual discovery interpreter
+ and its final view unchanged. The IO observer is shared by both executions;
+ the claim is about memo refinement, not unselected source-domain pruning. -/
+@@ -10110,7 +10098,8 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
+         prior.controlDeltaChars != 0 then return none
+     let some before := prior.packet | return none
+     let cap := chars/20
+-    let (owners,rows) ← recordedInquiryRows source (meaningQuery.getD current) (cap*4)
++    let deadline := min (now+750) (source.hookDeadline.getD (now+3000)-2000)
++    let (owners,rows) ← recordedInquiryRows source (meaningQuery.getD current) (cap*4) deadline
+     let already := Std.HashSet.ofArray (before.sharedRows.map (·.key))
+     let part : Synapses.CanonicalSource.Delivery.Part := {rows := rows.filter (!already.contains ·.key)}
+     let some pending := part.remaining delivered | return none
+diff --git a/Eggshell/InquiryIndex.lean b/Eggshell/InquiryIndex.lean
+new file mode 100644
+index 0000000000000000000000000000000000000000..5362bee0b9045083f07f75756795e6cf9e2a780f
+--- /dev/null
++++ b/Eggshell/InquiryIndex.lean
+@@ -0,0 +1,252 @@
++module
++
++public import Eggshell.PreparedRoot
++
++@[expose] public section
++
++namespace Eggshell.InquiryIndex
++open Lean DB Persistence.Store
++
++def authority (source : Snapshot) : String :=
++  "eggshell.inquiries:" ++ source.head.identity ++ ":" ++ Sha256.hex source.head.authority.toUTF8
++
++def folder (source : Snapshot) (storage : Sidecar.Storage) : IO System.FilePath := do
++  return (← Sidecar.locate source storage).directory / "inquiries"
++
++def basis? (index : Snapshot) : IO (Option PageMap.Head) := do
++  let some raw ← index.get "basis" | return none
++  unless raw.size ≤ 16384 do throw (IO.userError "oversized inquiry index basis")
++  let some text := String.fromUTF8? raw | throw (IO.userError "invalid inquiry index basis")
++  some <$> IO.ofExcept (Json.parse text >>= fromJson?)
++
++def openAt? (source : Snapshot) (storage : Sidecar.Storage) : IO (Option Snapshot) := do
++  let some index ← PageMap.open? (← folder source storage) | return none
++  unless index.head.authority == authority source do return none
++  let some prepared ← PreparedRoot.select? source index | return none
++  let some cut ← basis? prepared | return none
++  if cut == source.head || (← SourceDelta.sameSources source cut) then
++    return some prepared
++  return none
++
++def open? (source : Snapshot) : IO (Option Snapshot) := do
++  try
++    if let some project ← openAt? source .database then return some project
++    openAt? source .user
++  catch _ => return none
++
++def live (source : Snapshot) (id : Nat) : IO Bool := do
++  return (← source.get (key "member" id)).isSome
++
++def atom (source : Snapshot) (id limit : Nat) : IO (Option String) := do
++  unless (← readFrame source source.get id).frame == .atom do return none
++  let size ← getNat source.get (key "body" id)
++  unless size ≤ limit do return none
++  return String.fromUTF8? (← source.readPayload (key "body" id))
++
++structure Turn where
++  session : Nat
++  turn : Nat
++  prompt : Nat
++  all : Nat
++
++def receiptFields? (source : Snapshot) (id : Nat) : IO (Option (List Nat)) := do
++  let .apply .receipt refs := (← readFrame source source.get id).frame | return none
++  return exactIds refs
++
++def occurrence? (frame : NodeFrame) : Option (List Nat × List Nat) :=
++  match frame with
++  | .apply .occurrence refs => Relation.splitOccurrence refs
++  | _ => none
++
++/-- Receipt positions are checked against the original turn and live All
++relation. Only shallow frames are needed for the parent answer. -/
++def readTurn (source : Snapshot) (id : Nat) : IO (Option Turn) := do
++  let some [session, turn, prompt, result, owner, decomposition, marker] ←
++    receiptFields? source id | return none
++  let interrupted := (← atom source marker 40) == some "interrupted before final response"
++  let all := if interrupted then owner else decomposition
++  unless ← live source all do return none
++  let some header := AllHeader.fromFrame? (← readFrame source source.get all) | return none
++  unless header.parent == prompt do return none
++  unless interrupted do
++    unless ← live source owner do return none
++    let some parent := OutcomeHeader.fromFrame? (← readFrame source source.get owner) | return none
++    unless parent.work == prompt && parent.outcome == result do return none
++    let observed ← parent.observations.anyM fun ref => do
++      let frame := (← readFrame source source.get ref).frame
++      let some ([work, answer], [s, t, location]) := occurrence? frame | return false
++      if work == prompt && answer == result && s == session && t == turn then
++        return (← readFrame source source.get location).frame == .atom
++      return false
++    unless observed do return none
++  return some ⟨session, turn, prompt, all⟩
++
++def Turn.observes (turn : Turn) (work outcome : Nat) (frame : NodeFrame) : Option Nat :=
++  match occurrence? frame with
++  | some ([output, invoked], [session, id, use]) =>
++      if output == outcome && invoked == work && session == turn.session && id == turn.turn
++      then some use else none
++  | _ => none
++
++theorem Turn.observation_has_original (turn : Turn) (work outcome use : Nat) (frame : NodeFrame)
++    (matched : turn.observes work outcome frame = some use) :
++    occurrence? frame = some ([outcome, work], [turn.session, turn.turn, use]) := by
++  unfold observes at matched
++  split at matched
++  · rename_i output invoked session id observed eq
++    split at matched
++    · rename_i valid
++      simp only [Bool.and_eq_true, beq_iff_eq] at valid
++      injection matched with same
++      simpa [valid.1.1.1, valid.1.1.2, valid.1.2, valid.2, same] using eq
++    · contradiction
++  · contradiction
++
++/-- Resolve a shortlisted receipt through live owner postings. Session and
++turn must match the owner's native occurrence, even for an identical Work. -/
++def readOwners (source : Snapshot) (receipt deadline : Nat) : IO (Array Nat) := do
++  unless ← live source receipt do return #[]
++  let some turn ← readTurn source receipt | return #[]
++  let some all := AllHeader.fromFrame? (← readFrame source source.get turn.all) | return #[]
++  unless all.children.length ≤ 128 do return #[]
++  let mut selected := #[]
++  let mut examined := 0
++  for work in all.children.eraseDups do
++    for (_, owner) in (← directory source (key "searchWork" work)) do
++      if (← IO.monoMsNow) ≥ deadline || examined ≥ 512 then return #[]
++      examined := examined + 1
++      let located ← locateOutcome source owner
++      unless located.header.work == work do
++        throw (IO.userError "inquiry Work posting changed its original Work")
++      let found ← located.header.observations.anyM fun ref => do
++        let frame := (← readFrame source source.get ref).frame
++        let some use := turn.observes work located.header.outcome frame | return false
++        let size ← getNat source.get (key "body" use)
++        return size > 0 && (← readFrame source source.get use).frame == .atom
++      if found then
++        if selected.size == 8 then return #[]
++        selected := selected.push owner
++  return selected
++
++def retract (writer : PageMap.Writer) (snapshot : Snapshot) (id ordinal : Nat) : IO Unit := do
++  let reverseKey := key "terms" id
++  let bytes ← readChunks snapshot writer.get "terms" id
++  let (terms, tail) ← IO.ofExcept ((Wire.list Wire.natural).decode bytes.toList)
++  unless tail.isEmpty && terms.eraseDups == terms do throw (IO.userError "invalid inquiry reverse terms")
++  for term in terms do
++    let count ← getNat writer.get (key "frequency" term)
++    if count == 0 then throw (IO.userError "inquiry frequency underflow")
++    putNat writer (key "frequency" term) (count-1)
++    writer.put (key (key "posting" term) ordinal) none
++  writer.put (key "receipt" id) none
++  let size ← getNat writer.get reverseKey
++  writer.put reverseKey none
++  for i in [:((size+4095)/4096)] do
++    writer.put (key reverseKey i) none
++
++def add (writer : PageMap.Writer) (id ordinal : Nat) (prompt : String) : IO Unit := do
++  let intern : Intern := ⟨writer, ← IO.mkRef {}⟩
++  let terms ← (SearchRank.terms prompt).mapM intern.term
++  putChunks writer "terms" id ((Wire.list Wire.natural).encode terms).toByteArray
++  putNat writer (key "receipt" id) ordinal
++  for term in terms do
++    let count ← getNat writer.get (key "frequency" term)
++    putNat writer (key "frequency" term) (count+1)
++    putNat writer (key (key "posting" term) ordinal) id
++
++structure Refresh where
++  mode : String
++  examined : Nat := 0
++  added : Nat := 0
++  removed : Nat := 0
++  receipts : Nat
++  deriving ToJson
++
++/-- The workspace is updated through authenticated publication changes.
++Retained readers remain on an exact prepared root. -/
++def refresh (source : Snapshot) (storage : Sidecar.Storage) : IO Refresh := do
++  if let some ready ← openAt? source storage then
++    return {mode := "ready", receipts := ← getNat ready.get "documents"}
++  Sidecar.withIndexClaim (Sidecar.Owner.ofSnapshot source) (fun sidecar => do
++    PreparedRoot.requireSource source
++    let path := sidecar.directory / "inquiries"
++    let index ← match ← PageMap.open? path with
++      | some value => pure value
++      | none => PageMap.create path (authority source)
++    unless index.head.authority == authority source do throw (IO.userError "foreign inquiry index")
++    let previous ← basis? index
++    if previous.any (fun before => before.revision > source.head.revision) then
++      throw (IO.userError "newer inquiry index already published")
++    let delta ← match previous with
++      | none => pure none
++      | some before => (·.map (·.owners)) <$> SourceDelta.read? source before
++    let changed ← match delta with
++      | some ids => pure ids
++      | none => do
++          let current ← rootIds source
++          let old ← (·.map Prod.fst) <$> directory index "receipt"
++          pure (hashDistinct (current ++ old))
++    let (result, published, _) ← PageMap.withWriter index fun writer => do
++      let mut added := 0
++      let mut removed := 0
++      for (receipt, pos) in changed.zipIdx do
++        let keyName := key "member" receipt
++        let liveOrdinal ← IO.ofExcept ((← source.get keyName).mapM fun raw => payloadSize (some raw))
++        let existing ← IO.ofExcept ((← writer.get (key "receipt" receipt)).mapM fun raw => payloadSize (some raw))
++        if existing != liveOrdinal then
++          if let some ordinal := existing then
++            retract writer (← writer.snapshot) receipt ordinal
++            removed := removed + 1
++          if let some ordinal := liveOrdinal then
++            if let some [_, _, prompt, _, _, _, _] ← receiptFields? source receipt then
++              if let some text ← atom source prompt 65536 then
++                add writer receipt ordinal text
++                added := added + 1
++        if pos % 32 == 31 then writer.flush
++      let previousCount ← getNat writer.get "documents"
++      unless removed ≤ previousCount do throw (IO.userError "inquiry document count underflow")
++      let count := previousCount-removed+added
++      putNat writer "documents" count
++      writer.put "basis" (some (toJson source.head).compress.toUTF8)
++      let mode := if delta.isSome then "publication-delta" else "full-source"
++      return (⟨mode, changed.length, added, removed, count⟩ : Refresh)
++    PreparedRoot.publish source {index with head := published}
++    return result) storage
++
++def checkDeadline (deadline : Nat) : IO Unit := do
++  unless (← IO.monoMsNow) < deadline do throw (IO.userError "inquiry lookup expired")
++
++/-- Score postings in original DB/root order using the lexical reference
++ranking. Only shortlisted receipts and their Works need to be reopened. -/
++def shortlist (sources : Array Snapshot) (question : String) (deadline : Nat) :
++    IO (List (Nat × Nat)) := do
++  let mut population := 0
++  let mut frequencies : Std.HashMap String Nat := {}
++  let mut matching : Std.HashMap (Nat × Nat) (Nat × List String) := {}
++  let terms := SearchRank.terms question
++  for (source, position) in sources.toList.zipIdx do
++    checkDeadline deadline
++    let some index ← open? source | continue
++    population := population + (← getNat index.get "documents")
++    for unit in terms do
++      checkDeadline deadline
++      let some term ← findTerm? index index.get unit | continue
++      let count ← getNat index.get (key "frequency" term.id)
++      if count > 4096 then continue
++      let rows ← directory index (key "posting" term.id)
++      unless rows.length == count do throw (IO.userError "inquiry posting frequency disagrees")
++      frequencies := frequencies.insert unit (frequencies.getD unit 0 + count)
++      for (ordinal, receipt) in rows do
++        checkDeadline deadline
++        let name := (position,receipt)
++        let entry := matching.getD name (ordinal,[])
++        unless ordinal == entry.1 do throw (IO.userError "inquiry postings disagree on source order")
++        matching := matching.insert name (ordinal,unit::entry.2)
++        if matching.size > 8192 then return []
++  let rows := matching.toList.mergeSort fun (a, ao, _) (b, bo, _) =>
++    a.1 < b.1 || (a.1 == b.1 && ao ≤ bo)
++  let order := SearchRank.rankRows question rows (fun row term => row.2.2.contains term)
++    (frequencies.getD · 0) false population
++  return (order.take 8).filterMap fun position => rows[position]?.map (·.1)
++
++end Eggshell.InquiryIndex
+diff --git a/Eggshell/Warm.lean b/Eggshell/Warm.lean
+index a72099d4d66a4e94844ec7a071db34c928e7ee4b..bc449db3ade9d5de85422e498102c85167356450 100644
+--- a/Eggshell/Warm.lean
++++ b/Eggshell/Warm.lean
+@@ -10,6 +10,7 @@ public import Eggshell.PluginModel
+ public import Eggshell.SearchProvider
+ public import Eggshell.SynapseJournal
+ public import Eggshell.PreparedEvidence
++public import Eggshell.InquiryIndex
+ public import Eggshell.FocusDirectory
+ public import tools.FocusWindows
+ public import tools.RetrievalIndex
+@@ -94,6 +95,7 @@ def lexicalOnly (command : List String) : Bool :=
+ /-- A rebuildable scheduling hint only. Actual numerical reads validate their
+ inputs and record private repair events; search deadlines leave it intact. -/
+ def required (target : Plugin.IndexTarget) (snapshot : DB.PageMap.Snapshot) : IO Bool := do
++  if (← InquiryIndex.openAt? snapshot target.storage).isNone then return true
+   if (← Plugin.indexWorkspace? target).isSome && (← Synapses.ObservedOperationCache.shared? snapshot).isNone then return true
+   unless ← Synapses.CanonicalSource.Cache.ready snapshot do return true
+   unless (← WindowOwners.openShared? snapshot).isSome do return true
+@@ -315,6 +317,7 @@ structure Result where
+   elapsedMs : Nat
+   lexical : RetrievalResearch.Index.Result
+   canonical : Synapses.CanonicalSource.Cache.Result
++  inquiries : InquiryIndex.Refresh
+   operations : Option Synapses.ObservedOperationCache.Result := none
+   scope : String := "full-source"
+   planReason : String := "full-source"
+@@ -353,6 +356,7 @@ def runTarget (snapshot : DB.PageMap.Snapshot) (target : Plugin.IndexTarget)
+   let started ← IO.monoMsNow
+   let (snapshot,_) ← refreshSource snapshot target.storage ((← IO.monoMsNow)+60000)
+   let (operations,canonical) ← refreshOriginals snapshot target workspace
++  let inquiries ← InquiryIndex.refresh snapshot target.storage
+   Synapses.PreparedEvidence.publish snapshot target.storage canonical.metadata
+   let windowOwners ← WindowOwners.refresh snapshot target.storage
+   let lexical ← RetrievalResearch.Index.warm snapshot target.storage
+@@ -371,6 +375,7 @@ def runTarget (snapshot : DB.PageMap.Snapshot) (target : Plugin.IndexTarget)
+       elapsedMs := (← IO.monoMsNow)-started
+       lexical := lexical
+       canonical := canonical
++      inquiries := inquiries
+       windowOwners := some windowOwners
+       scope := "lexical-only", operations }
+   let settings ← options snapshot target.command target.storage
+@@ -420,6 +425,7 @@ def runTarget (snapshot : DB.PageMap.Snapshot) (target : Plugin.IndexTarget)
+       elapsedMs := (← IO.monoMsNow)-started
+       lexical := lexical
+       canonical := canonical
++      inquiries := inquiries
+       scope := selected.scope
+       planReason := selected.reason
+       changedOwners := selected.owners, operations
+diff --git a/lakefile.lean b/lakefile.lean
+index b67a43c84892e95056be0321e0206263ed5975ff..9fbe687eeaedef5795f52ffd94d35775efe4a6f3 100644
+--- a/lakefile.lean
++++ b/lakefile.lean
+@@ -283,3 +283,6 @@ lean_exe first_packet_timeline where
+
+ lean_exe read_only_preparation_checks where
+   root := `tools.research.ReadOnlyPreparationChecks
++
++lean_exe inquiry_index_tests where
++  root := `tests.InquiryIndexTests
+diff --git a/tests/InquiryIndexTests.lean b/tests/InquiryIndexTests.lean
+new file mode 100644
+index 0000000000000000000000000000000000000000..0220997475f0f45ed6d93fc20abe673bec270e0e
+--- /dev/null
++++ b/tests/InquiryIndexTests.lean
+@@ -0,0 +1,59 @@
++import Eggshell.Warm
++import Eggshell.NativePublication
++
++open Eggshell Eggshell.Plugin Eggshell.Persistence.Store
++
++def expect (ok : Bool) (message : String) : IO Unit :=
++  unless ok do throw (IO.userError message)
++
++def main : IO Unit := IO.FS.withTempDir fun root => do
++  let database := root / "project.egg"
++  let tool : ToolEvent := {
++    name := "mcp__catalog__invoke", useId := "lookup", input := "{\"asset\":\"lock\"}"
++    response := "{\"observed\":\"lock-owner-verified\"}" }
++  let initial : PendingTurn := {
++    sessionId := "one", turnId := "first", cwd := root.toString
++    prompt := "lock owner verification", profile := "work", semanticMatcher := none
++    read := [database.toString], write := some database.toString, handoffChars := 24000
++    projection := .automatic, finalMessage := some "verified", tools := [tool] }
++  let second := {initial with
++    sessionId := "two", turnId := "second"
++    prompt := "repair manifest revision", finalMessage := none}
++  let pin := Eggshell.DB.PageMap.pin database
++  let publish := fun pending => NativePublication.run pending database false *> pin
++  let run := fun (source : Snapshot) =>
++    Warm.runTarget source ⟨Eggshell.DB.Sidecar.Owner.ofSnapshot source,
++      ["eggshell", "search-provider", "--mode", "lexical"], .database⟩
++  let shortlist := fun source query => do
++    InquiryIndex.shortlist #[source] query ((← IO.monoMsNow) + 5000)
++  let owners := fun source receipt => do
++    InquiryIndex.readOwners source receipt ((← IO.monoMsNow) + 5000)
++  let first ← publish initial
++  let a ← run first
++  expect (a.inquiries.mode == "full-source" && a.inquiries.receipts == 1) "initial index"
++  let [(0, aReceipt)] ← shortlist first initial.prompt | throw (IO.userError "completed receipt absent")
++  let #[aOwner] ← owners first aReceipt | throw (IO.userError "completed owner absent")
++  let latest ← publish second
++  expect ((← InquiryIndex.openAt? latest .database).isNone) "stale index admitted"
++  let b ← run latest
++  expect (b.inquiries.mode == "publication-delta" && b.inquiries.added == 1 &&
++    b.inquiries.receipts == 2) "incremental publication not indexed"
++  let [(0, bReceipt)] ← shortlist latest second.prompt | throw (IO.userError "interrupted receipt absent")
++  let #[bOwner] ← owners latest bReceipt | throw (IO.userError "interrupted owner absent")
++  let before ← locateOutcome first aOwner
++  let after ← locateOutcome latest bOwner
++  expect (aOwner != bOwner && before.header.work == after.header.work &&
++    (← owners latest aReceipt) == #[aOwner]) "identical Work leaked between sessions"
++  expect ((← shortlist first second.prompt).isEmpty &&
++    (← shortlist first initial.prompt) == [(0, aReceipt)]) "pinned reader changed during publication"
++  let _ ← Eggshell.DB.PageMap.withWriter latest fun writer => do
++    removeRoot writer bReceipt
++    writeChange writer ⟨[], [bReceipt], false⟩
++  let reduced ← pin
++  let c ← run reduced
++  expect (c.inquiries.mode == "publication-delta" && c.inquiries.removed == 1 &&
++    c.inquiries.receipts == 1 && (← shortlist reduced second.prompt).isEmpty &&
++    (← owners latest bReceipt) == #[bOwner]) "retraction removed receipts from the wrong snapshot"
++  IO.println (Lean.Json.mkObj [("initial", Lean.toJson a.inquiries),
++    ("incremental", Lean.toJson b.inquiries), ("retraction", Lean.toJson c.inquiries),
++    ("sameWorkDistinctOwners", Lean.toJson true), ("pinnedReaders", Lean.toJson true)]).compress
