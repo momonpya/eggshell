@@ -1,0 +1,1544 @@
+{
+  "baselineSource": "84535e64e35485615cec254630ccf21860ca6c6b",
+  "controlRuntimeSha256": "c3a750586e8d464e326f07726bad140dbfce58b09448e5251ae52d67d089e599",
+  "candidateRuntimeSha256": "a9b38d93350b77baa4c3c84872de8dadf6d68bce573d58833f679b4bb90631bc",
+  "fiveReproductionCases": [
+    {
+      "name": "control-8",
+      "rows": [
+        {
+          "project": "xen",
+          "actor": "user-b",
+          "round": 7,
+          "snapshot": "7a41132a689661e7370b334ac19ec936d34ffacab8c94006672329f781a0d472",
+          "promptSha256": "11205a7d4ec22aadf2fb83f15a96bdfa0c74e95de894ee466c124503eda08f6c",
+          "bodySha256": "3cc213b819fbc3b805ae5f993aa761b01c8826d0c62c6722dd317ced2858b05a",
+          "hookMs": 1333,
+          "documentOriginals": {
+            "delivered": 0,
+            "eligible": 2,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "choice entries"
+              ],
+              [
+                "scheduler name mapping"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "peerOriginals": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "stdoutBytes": 14654,
+          "admitted": 8,
+          "ranked": 26
+        },
+        {
+          "project": "android",
+          "actor": "user-a",
+          "round": 24,
+          "snapshot": "3302dd61fe80720c0a9f0f94d18b7d24a95d723eae60d344a70e8e7ccea48f08",
+          "promptSha256": "193635fbe9aaa11a65286d98e9d28f3af276498154a838074f70b90882f4eae0",
+          "bodySha256": "cc95d5e5484ebdf5d4c5d3a42ce9a79049bfa0a4b207f2147232478980c3d13c",
+          "hookMs": 1355,
+          "documentOriginals": {
+            "delivered": 0,
+            "eligible": 2,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "configuration and wireless undock"
+              ],
+              [
+                "wireless dock guard"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "peerOriginals": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "stdoutBytes": 14804,
+          "admitted": 8,
+          "ranked": 28
+        },
+        {
+          "project": "android",
+          "actor": "user-b",
+          "round": 24,
+          "snapshot": "3302dd61fe80720c0a9f0f94d18b7d24a95d723eae60d344a70e8e7ccea48f08",
+          "promptSha256": "5bda90abb1118d15b936c24116cd354ed4dab04714136de9f314a4e5b4b73f1e",
+          "bodySha256": "47404ba24975d877b6e17f1a0de3d5671672016771f3f6b409b599089f7cf80b",
+          "hookMs": 1329,
+          "documentOriginals": {
+            "delivered": 0,
+            "eligible": 2,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "end-user timeout clamps"
+              ],
+              [
+                "screen dim bound"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "peerOriginals": {
+            "delivered": 0,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "HANDOVER-android-18-user-a"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "stdoutBytes": 14730,
+          "admitted": 8,
+          "ranked": 28
+        },
+        {
+          "project": "xen",
+          "actor": "user-a",
+          "round": 25,
+          "snapshot": "7a41132a689661e7370b334ac19ec936d34ffacab8c94006672329f781a0d472",
+          "promptSha256": "65ded3f89cbcc7be1af4ffe0a411e9be4a6f22ce21694e840a4a7766629ddc0d",
+          "bodySha256": "174854a4459ee34f63927302bf8b0128b2ec424fa897c2e871b8dfd08b21b586",
+          "hookMs": 1325,
+          "documentOriginals": {
+            "delivered": 0,
+            "eligible": 2,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "Null scheduler build declaration"
+              ],
+              [
+                "default scheduler choice"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "peerOriginals": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "stdoutBytes": 14564,
+          "admitted": 8,
+          "ranked": 26
+        },
+        {
+          "project": "xen",
+          "actor": "user-b",
+          "round": 25,
+          "snapshot": "7a41132a689661e7370b334ac19ec936d34ffacab8c94006672329f781a0d472",
+          "promptSha256": "04e74cd21121bdeedf9f614b06e8603e56660f31078bd7927b2ec3851396e130",
+          "bodySha256": "ae4506f8727fc3a3e93e245b2acb3b44bbeb37f7cbc7428f68eede58964236d5",
+          "hookMs": 1343,
+          "documentOriginals": {
+            "delivered": 0,
+            "eligible": 2,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "choice entries"
+              ],
+              [
+                "scheduler name mapping"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "peerOriginals": {
+            "delivered": 0,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "HANDOVER-xen-19-user-a"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "stdoutBytes": 14657,
+          "admitted": 8,
+          "ranked": 26
+        }
+      ],
+      "summary": {
+        "hooks": 5,
+        "documentOriginals": 0,
+        "peerOriginals": 3,
+        "stdoutBytes": 73409,
+        "maxHookMs": 1355
+      }
+    },
+    {
+      "name": "control-32",
+      "rows": [
+        {
+          "project": "xen",
+          "actor": "user-b",
+          "round": 7,
+          "snapshot": "7a41132a689661e7370b334ac19ec936d34ffacab8c94006672329f781a0d472",
+          "promptSha256": "11205a7d4ec22aadf2fb83f15a96bdfa0c74e95de894ee466c124503eda08f6c",
+          "bodySha256": "7f2d1a59bbf5dbaa554085f0c489123673ba6a73ea742e31184275f184932c6d",
+          "hookMs": 1374,
+          "documentOriginals": {
+            "delivered": 2,
+            "eligible": 2,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "peerOriginals": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "stdoutBytes": 24220,
+          "admitted": 26,
+          "ranked": 26
+        },
+        {
+          "project": "android",
+          "actor": "user-a",
+          "round": 24,
+          "snapshot": "3302dd61fe80720c0a9f0f94d18b7d24a95d723eae60d344a70e8e7ccea48f08",
+          "promptSha256": "193635fbe9aaa11a65286d98e9d28f3af276498154a838074f70b90882f4eae0",
+          "bodySha256": "5727aa5139e46ad7d93afaf8e9098e7c0a1098fdc205d70fa96c7e98d9132050",
+          "hookMs": 1425,
+          "documentOriginals": {
+            "delivered": 2,
+            "eligible": 2,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "peerOriginals": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "stdoutBytes": 29256,
+          "admitted": 28,
+          "ranked": 28
+        },
+        {
+          "project": "android",
+          "actor": "user-b",
+          "round": 24,
+          "snapshot": "3302dd61fe80720c0a9f0f94d18b7d24a95d723eae60d344a70e8e7ccea48f08",
+          "promptSha256": "5bda90abb1118d15b936c24116cd354ed4dab04714136de9f314a4e5b4b73f1e",
+          "bodySha256": "b34e62d9bd7491c72513de92b9bf9e8b35d0b4cd2e4bf1e9dbc4d6634d131de9",
+          "hookMs": 1416,
+          "documentOriginals": {
+            "delivered": 2,
+            "eligible": 2,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "peerOriginals": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "stdoutBytes": 29206,
+          "admitted": 28,
+          "ranked": 28
+        },
+        {
+          "project": "xen",
+          "actor": "user-a",
+          "round": 25,
+          "snapshot": "7a41132a689661e7370b334ac19ec936d34ffacab8c94006672329f781a0d472",
+          "promptSha256": "65ded3f89cbcc7be1af4ffe0a411e9be4a6f22ce21694e840a4a7766629ddc0d",
+          "bodySha256": "12ddb472ca6ae773fefc768279ac3d4064d7824a3cd88a52da69f248cba6e5b0",
+          "hookMs": 1365,
+          "documentOriginals": {
+            "delivered": 2,
+            "eligible": 2,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "peerOriginals": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "stdoutBytes": 24200,
+          "admitted": 26,
+          "ranked": 26
+        },
+        {
+          "project": "xen",
+          "actor": "user-b",
+          "round": 25,
+          "snapshot": "7a41132a689661e7370b334ac19ec936d34ffacab8c94006672329f781a0d472",
+          "promptSha256": "04e74cd21121bdeedf9f614b06e8603e56660f31078bd7927b2ec3851396e130",
+          "bodySha256": "dc1f34e0230d1d57b04465600294db91b9cb106954f752520ffd20e97cb3b92c",
+          "hookMs": 1375,
+          "documentOriginals": {
+            "delivered": 2,
+            "eligible": 2,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "peerOriginals": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "stdoutBytes": 24223,
+          "admitted": 26,
+          "ranked": 26
+        }
+      ],
+      "summary": {
+        "hooks": 5,
+        "documentOriginals": 10,
+        "peerOriginals": 5,
+        "stdoutBytes": 131105,
+        "maxHookMs": 1425
+      }
+    },
+    {
+      "name": "observed-8",
+      "rows": [
+        {
+          "project": "xen",
+          "actor": "user-b",
+          "round": 7,
+          "snapshot": "7a41132a689661e7370b334ac19ec936d34ffacab8c94006672329f781a0d472",
+          "promptSha256": "11205a7d4ec22aadf2fb83f15a96bdfa0c74e95de894ee466c124503eda08f6c",
+          "bodySha256": "f3a10bf38f91a8b7e16fed48dd57aa9243c6be84398be6c8ca9929995f5cc64a",
+          "hookMs": 1537,
+          "documentOriginals": {
+            "delivered": 2,
+            "eligible": 2,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "peerOriginals": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "stdoutBytes": 13176,
+          "admitted": 8,
+          "ranked": 26
+        },
+        {
+          "project": "android",
+          "actor": "user-a",
+          "round": 24,
+          "snapshot": "3302dd61fe80720c0a9f0f94d18b7d24a95d723eae60d344a70e8e7ccea48f08",
+          "promptSha256": "193635fbe9aaa11a65286d98e9d28f3af276498154a838074f70b90882f4eae0",
+          "bodySha256": "13e28cced114b2b4627c761f4bf25760a6ed5c8ad851c8531ef85db4beb6e6ef",
+          "hookMs": 1375,
+          "documentOriginals": {
+            "delivered": 2,
+            "eligible": 2,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "peerOriginals": {
+            "delivered": 0,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "HANDOVER-android-18-user-b"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "stdoutBytes": 14672,
+          "admitted": 8,
+          "ranked": 28
+        },
+        {
+          "project": "android",
+          "actor": "user-b",
+          "round": 24,
+          "snapshot": "3302dd61fe80720c0a9f0f94d18b7d24a95d723eae60d344a70e8e7ccea48f08",
+          "promptSha256": "5bda90abb1118d15b936c24116cd354ed4dab04714136de9f314a4e5b4b73f1e",
+          "bodySha256": "1c08e7633e0332be30df84f6e435c27326c21e8a327f306c412b17ffd7c985db",
+          "hookMs": 1365,
+          "documentOriginals": {
+            "delivered": 2,
+            "eligible": 2,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "peerOriginals": {
+            "delivered": 0,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "HANDOVER-android-18-user-a"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "stdoutBytes": 17145,
+          "admitted": 8,
+          "ranked": 28
+        },
+        {
+          "project": "xen",
+          "actor": "user-a",
+          "round": 25,
+          "snapshot": "7a41132a689661e7370b334ac19ec936d34ffacab8c94006672329f781a0d472",
+          "promptSha256": "65ded3f89cbcc7be1af4ffe0a411e9be4a6f22ce21694e840a4a7766629ddc0d",
+          "bodySha256": "0088106efc09cce1fb73a0f1e86b3d2faddfade5151927afbebfd94b3a77ceec",
+          "hookMs": 1341,
+          "documentOriginals": {
+            "delivered": 2,
+            "eligible": 2,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "peerOriginals": {
+            "delivered": 0,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "HANDOVER-xen-19-user-b"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "stdoutBytes": 13136,
+          "admitted": 8,
+          "ranked": 26
+        },
+        {
+          "project": "xen",
+          "actor": "user-b",
+          "round": 25,
+          "snapshot": "7a41132a689661e7370b334ac19ec936d34ffacab8c94006672329f781a0d472",
+          "promptSha256": "04e74cd21121bdeedf9f614b06e8603e56660f31078bd7927b2ec3851396e130",
+          "bodySha256": "90887412e6853d601b4b9225fe51fa333399f2d11d12a4731401e30a016e4b68",
+          "hookMs": 1366,
+          "documentOriginals": {
+            "delivered": 0,
+            "eligible": 2,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "choice entries"
+              ],
+              [
+                "scheduler name mapping"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "peerOriginals": {
+            "delivered": 0,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "HANDOVER-xen-19-user-a"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "stdoutBytes": 13189,
+          "admitted": 8,
+          "ranked": 26
+        }
+      ],
+      "summary": {
+        "hooks": 5,
+        "documentOriginals": 8,
+        "peerOriginals": 1,
+        "stdoutBytes": 71318,
+        "maxHookMs": 1537
+      }
+    },
+    {
+      "name": "named-8",
+      "rows": [
+        {
+          "project": "xen",
+          "actor": "user-b",
+          "round": 7,
+          "snapshot": "7a41132a689661e7370b334ac19ec936d34ffacab8c94006672329f781a0d472",
+          "promptSha256": "11205a7d4ec22aadf2fb83f15a96bdfa0c74e95de894ee466c124503eda08f6c",
+          "bodySha256": "650e03467e7098daee610a77e6f062dabe8fbcacd399cd0bd1868a21e12af274",
+          "hookMs": 1504,
+          "documentOriginals": {
+            "delivered": 2,
+            "eligible": 2,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "peerOriginals": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "stdoutBytes": 12920,
+          "admitted": 8,
+          "ranked": 26
+        },
+        {
+          "project": "android",
+          "actor": "user-a",
+          "round": 24,
+          "snapshot": "3302dd61fe80720c0a9f0f94d18b7d24a95d723eae60d344a70e8e7ccea48f08",
+          "promptSha256": "193635fbe9aaa11a65286d98e9d28f3af276498154a838074f70b90882f4eae0",
+          "bodySha256": "38f42099b36c53f28b5d3ce8416bce707a46aa5a0db2d9033fc14f333b5f880c",
+          "hookMs": 1398,
+          "documentOriginals": {
+            "delivered": 2,
+            "eligible": 2,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "peerOriginals": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "stdoutBytes": 14748,
+          "admitted": 8,
+          "ranked": 28
+        },
+        {
+          "project": "android",
+          "actor": "user-b",
+          "round": 24,
+          "snapshot": "3302dd61fe80720c0a9f0f94d18b7d24a95d723eae60d344a70e8e7ccea48f08",
+          "promptSha256": "5bda90abb1118d15b936c24116cd354ed4dab04714136de9f314a4e5b4b73f1e",
+          "bodySha256": "946174311ec56cd660ddefffd27d99865deeb5bfe4b37a17d7d8d6341f0744f9",
+          "hookMs": 1404,
+          "documentOriginals": {
+            "delivered": 2,
+            "eligible": 2,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "peerOriginals": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "stdoutBytes": 17677,
+          "admitted": 8,
+          "ranked": 28
+        },
+        {
+          "project": "xen",
+          "actor": "user-a",
+          "round": 25,
+          "snapshot": "7a41132a689661e7370b334ac19ec936d34ffacab8c94006672329f781a0d472",
+          "promptSha256": "65ded3f89cbcc7be1af4ffe0a411e9be4a6f22ce21694e840a4a7766629ddc0d",
+          "bodySha256": "e917a6a5ee2ba894a7623c1eb430de56655a6d76160fa94904bedf8a76c36679",
+          "hookMs": 1347,
+          "documentOriginals": {
+            "delivered": 2,
+            "eligible": 2,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "peerOriginals": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "stdoutBytes": 12955,
+          "admitted": 8,
+          "ranked": 26
+        },
+        {
+          "project": "xen",
+          "actor": "user-b",
+          "round": 25,
+          "snapshot": "7a41132a689661e7370b334ac19ec936d34ffacab8c94006672329f781a0d472",
+          "promptSha256": "04e74cd21121bdeedf9f614b06e8603e56660f31078bd7927b2ec3851396e130",
+          "bodySha256": "35bc5fa4c584a069bb3de2d1ff9a040b7b7c9de56aa7b2da0f83641a26153273",
+          "hookMs": 1352,
+          "documentOriginals": {
+            "delivered": 2,
+            "eligible": 2,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "peerOriginals": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "stdoutBytes": 12997,
+          "admitted": 8,
+          "ranked": 26
+        }
+      ],
+      "summary": {
+        "hooks": 5,
+        "documentOriginals": 10,
+        "peerOriginals": 5,
+        "stdoutBytes": 71297,
+        "maxHookMs": 1504
+      }
+    },
+    {
+      "name": "lexical-8",
+      "rows": [
+        {
+          "project": "xen",
+          "actor": "user-b",
+          "round": 7,
+          "snapshot": "7a41132a689661e7370b334ac19ec936d34ffacab8c94006672329f781a0d472",
+          "promptSha256": "11205a7d4ec22aadf2fb83f15a96bdfa0c74e95de894ee466c124503eda08f6c",
+          "bodySha256": "650e03467e7098daee610a77e6f062dabe8fbcacd399cd0bd1868a21e12af274",
+          "hookMs": 1733,
+          "documentOriginals": {
+            "delivered": 2,
+            "eligible": 2,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "peerOriginals": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "stdoutBytes": 12920,
+          "admitted": 8,
+          "ranked": 26
+        },
+        {
+          "project": "android",
+          "actor": "user-a",
+          "round": 24,
+          "snapshot": "3302dd61fe80720c0a9f0f94d18b7d24a95d723eae60d344a70e8e7ccea48f08",
+          "promptSha256": "193635fbe9aaa11a65286d98e9d28f3af276498154a838074f70b90882f4eae0",
+          "bodySha256": "38f42099b36c53f28b5d3ce8416bce707a46aa5a0db2d9033fc14f333b5f880c",
+          "hookMs": 1412,
+          "documentOriginals": {
+            "delivered": 2,
+            "eligible": 2,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "peerOriginals": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "stdoutBytes": 14748,
+          "admitted": 8,
+          "ranked": 28
+        },
+        {
+          "project": "android",
+          "actor": "user-b",
+          "round": 24,
+          "snapshot": "3302dd61fe80720c0a9f0f94d18b7d24a95d723eae60d344a70e8e7ccea48f08",
+          "promptSha256": "5bda90abb1118d15b936c24116cd354ed4dab04714136de9f314a4e5b4b73f1e",
+          "bodySha256": "946174311ec56cd660ddefffd27d99865deeb5bfe4b37a17d7d8d6341f0744f9",
+          "hookMs": 1397,
+          "documentOriginals": {
+            "delivered": 2,
+            "eligible": 2,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "peerOriginals": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "stdoutBytes": 17677,
+          "admitted": 8,
+          "ranked": 28
+        },
+        {
+          "project": "xen",
+          "actor": "user-a",
+          "round": 25,
+          "snapshot": "7a41132a689661e7370b334ac19ec936d34ffacab8c94006672329f781a0d472",
+          "promptSha256": "65ded3f89cbcc7be1af4ffe0a411e9be4a6f22ce21694e840a4a7766629ddc0d",
+          "bodySha256": "e917a6a5ee2ba894a7623c1eb430de56655a6d76160fa94904bedf8a76c36679",
+          "hookMs": 1372,
+          "documentOriginals": {
+            "delivered": 2,
+            "eligible": 2,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "peerOriginals": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "stdoutBytes": 12955,
+          "admitted": 8,
+          "ranked": 26
+        },
+        {
+          "project": "xen",
+          "actor": "user-b",
+          "round": 25,
+          "snapshot": "7a41132a689661e7370b334ac19ec936d34ffacab8c94006672329f781a0d472",
+          "promptSha256": "04e74cd21121bdeedf9f614b06e8603e56660f31078bd7927b2ec3851396e130",
+          "bodySha256": "35bc5fa4c584a069bb3de2d1ff9a040b7b7c9de56aa7b2da0f83641a26153273",
+          "hookMs": 1361,
+          "documentOriginals": {
+            "delivered": 2,
+            "eligible": 2,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "peerOriginals": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "stdoutBytes": 12997,
+          "admitted": 8,
+          "ranked": 26
+        }
+      ],
+      "summary": {
+        "hooks": 5,
+        "documentOriginals": 10,
+        "peerOriginals": 5,
+        "stdoutBytes": 71297,
+        "maxHookMs": 1733
+      }
+    },
+    {
+      "name": "reference-8",
+      "rows": [
+        {
+          "project": "xen",
+          "actor": "user-b",
+          "round": 7,
+          "snapshot": "7a41132a689661e7370b334ac19ec936d34ffacab8c94006672329f781a0d472",
+          "promptSha256": "11205a7d4ec22aadf2fb83f15a96bdfa0c74e95de894ee466c124503eda08f6c",
+          "bodySha256": "650e03467e7098daee610a77e6f062dabe8fbcacd399cd0bd1868a21e12af274",
+          "hookMs": 1369,
+          "documentOriginals": {
+            "delivered": 2,
+            "eligible": 2,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "peerOriginals": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "stdoutBytes": 12920,
+          "admitted": 8,
+          "ranked": 26
+        },
+        {
+          "project": "android",
+          "actor": "user-a",
+          "round": 24,
+          "snapshot": "3302dd61fe80720c0a9f0f94d18b7d24a95d723eae60d344a70e8e7ccea48f08",
+          "promptSha256": "193635fbe9aaa11a65286d98e9d28f3af276498154a838074f70b90882f4eae0",
+          "bodySha256": "38f42099b36c53f28b5d3ce8416bce707a46aa5a0db2d9033fc14f333b5f880c",
+          "hookMs": 1415,
+          "documentOriginals": {
+            "delivered": 2,
+            "eligible": 2,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "peerOriginals": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "stdoutBytes": 14748,
+          "admitted": 8,
+          "ranked": 28
+        },
+        {
+          "project": "android",
+          "actor": "user-b",
+          "round": 24,
+          "snapshot": "3302dd61fe80720c0a9f0f94d18b7d24a95d723eae60d344a70e8e7ccea48f08",
+          "promptSha256": "5bda90abb1118d15b936c24116cd354ed4dab04714136de9f314a4e5b4b73f1e",
+          "bodySha256": "946174311ec56cd660ddefffd27d99865deeb5bfe4b37a17d7d8d6341f0744f9",
+          "hookMs": 1405,
+          "documentOriginals": {
+            "delivered": 2,
+            "eligible": 2,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "peerOriginals": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "stdoutBytes": 17677,
+          "admitted": 8,
+          "ranked": 28
+        },
+        {
+          "project": "xen",
+          "actor": "user-a",
+          "round": 25,
+          "snapshot": "7a41132a689661e7370b334ac19ec936d34ffacab8c94006672329f781a0d472",
+          "promptSha256": "65ded3f89cbcc7be1af4ffe0a411e9be4a6f22ce21694e840a4a7766629ddc0d",
+          "bodySha256": "e917a6a5ee2ba894a7623c1eb430de56655a6d76160fa94904bedf8a76c36679",
+          "hookMs": 1375,
+          "documentOriginals": {
+            "delivered": 2,
+            "eligible": 2,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "peerOriginals": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "stdoutBytes": 12955,
+          "admitted": 8,
+          "ranked": 26
+        },
+        {
+          "project": "xen",
+          "actor": "user-b",
+          "round": 25,
+          "snapshot": "7a41132a689661e7370b334ac19ec936d34ffacab8c94006672329f781a0d472",
+          "promptSha256": "04e74cd21121bdeedf9f614b06e8603e56660f31078bd7927b2ec3851396e130",
+          "bodySha256": "35bc5fa4c584a069bb3de2d1ff9a040b7b7c9de56aa7b2da0f83641a26153273",
+          "hookMs": 1383,
+          "documentOriginals": {
+            "delivered": 2,
+            "eligible": 2,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "peerOriginals": {
+            "delivered": 1,
+            "eligible": 1,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "stdoutBytes": 12997,
+          "admitted": 8,
+          "ranked": 26
+        }
+      ],
+      "summary": {
+        "hooks": 5,
+        "documentOriginals": 10,
+        "peerOriginals": 5,
+        "stdoutBytes": 71297,
+        "maxHookMs": 1415
+      }
+    }
+  ],
+  "earlierLinuxMissesBeforeIndexProbes": [
+    {
+      "ordinal": 35,
+      "ranked": 40,
+      "selectedDirect": false
+    },
+    {
+      "ordinal": 35,
+      "ranked": 40,
+      "selectedDirect": false
+    }
+  ],
+  "eightAdditionalCases": [
+    {
+      "control": {
+        "project": "core",
+        "actor": "user-a",
+        "round": 33,
+        "topic": "elf",
+        "tag": "",
+        "arm": "control",
+        "snapshot": "3ee19f5468e3201143d553da9edc43ada7e516bbe35662353dbbf32e5359a238",
+        "promptSha256": "78f5faeb4c5fcba1973effea69d5449b83bc79d3c54ebe9578baa7b0d73f045b",
+        "bodySha256": "b741c232b868d4cf6b85e4d1906af38b05654896eed87db69da3ece44a9fcd85",
+        "runtimeSha256": "c3a750586e8d464e326f07726bad140dbfce58b09448e5251ae52d67d089e599",
+        "hookMs": 1378,
+        "semantic": "completed",
+        "stdoutBytes": 17841,
+        "documentOriginals": {
+          "delivered": 3,
+          "eligible": 3,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "peerOriginals": {
+          "delivered": 1,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      "candidate": {
+        "project": "core",
+        "actor": "user-a",
+        "round": 33,
+        "topic": "elf",
+        "tag": "",
+        "arm": "candidate",
+        "snapshot": "3ee19f5468e3201143d553da9edc43ada7e516bbe35662353dbbf32e5359a238",
+        "promptSha256": "78f5faeb4c5fcba1973effea69d5449b83bc79d3c54ebe9578baa7b0d73f045b",
+        "bodySha256": "7a3be600b67ddf3074781de779244fa9fe5c0d5986c1dc201b93f82b1e99c250",
+        "runtimeSha256": "a9b38d93350b77baa4c3c84872de8dadf6d68bce573d58833f679b4bb90631bc",
+        "hookMs": 1403,
+        "semantic": "completed",
+        "stdoutBytes": 18661,
+        "documentOriginals": {
+          "delivered": 3,
+          "eligible": 3,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "peerOriginals": {
+          "delivered": 1,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      }
+    },
+    {
+      "control": {
+        "project": "core",
+        "actor": "user-b",
+        "round": 33,
+        "topic": "registers",
+        "tag": "",
+        "arm": "control",
+        "snapshot": "3ee19f5468e3201143d553da9edc43ada7e516bbe35662353dbbf32e5359a238",
+        "promptSha256": "e82ba91c666df8abd13d2fec9d9680e9554a99e9eb34632b0a1e7fd985c7aa62",
+        "bodySha256": "de22de5d396f1277d9daaf490072e2bbab047638bb337396f89f3fc05580764d",
+        "runtimeSha256": "c3a750586e8d464e326f07726bad140dbfce58b09448e5251ae52d67d089e599",
+        "hookMs": 1339,
+        "semantic": "completed",
+        "stdoutBytes": 15914,
+        "documentOriginals": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "peerOriginals": {
+          "delivered": 1,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      "candidate": {
+        "project": "core",
+        "actor": "user-b",
+        "round": 33,
+        "topic": "registers",
+        "tag": "",
+        "arm": "candidate",
+        "snapshot": "3ee19f5468e3201143d553da9edc43ada7e516bbe35662353dbbf32e5359a238",
+        "promptSha256": "e82ba91c666df8abd13d2fec9d9680e9554a99e9eb34632b0a1e7fd985c7aa62",
+        "bodySha256": "78172b97f51b2678991b2cb1c407c149be9276a28a8bd38f169a56e325051fce",
+        "runtimeSha256": "a9b38d93350b77baa4c3c84872de8dadf6d68bce573d58833f679b4bb90631bc",
+        "hookMs": 1382,
+        "semantic": "completed",
+        "stdoutBytes": 17050,
+        "documentOriginals": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "peerOriginals": {
+          "delivered": 1,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      }
+    },
+    {
+      "control": {
+        "project": "linux",
+        "actor": "user-a",
+        "round": 32,
+        "topic": "3",
+        "tag": "v6.12",
+        "arm": "control",
+        "snapshot": "1af4c7973054e5463e275eace6ba2db255e7e2b178999be9638fd563c8968410",
+        "promptSha256": "6e87578a77b80fb57566e073fa20c0d42dd5ca0149f1ac59fe03e46beda77365",
+        "bodySha256": "0f52b4aa3e9dc6959f9d0a871dcbe5af38339ebad334f947b33233574dde5ac1",
+        "runtimeSha256": "c3a750586e8d464e326f07726bad140dbfce58b09448e5251ae52d67d089e599",
+        "hookMs": 1419,
+        "semantic": "completed",
+        "stdoutBytes": 18712,
+        "documentOriginals": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "peerOriginals": {
+          "delivered": 1,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      "candidate": {
+        "project": "linux",
+        "actor": "user-a",
+        "round": 32,
+        "topic": "3",
+        "tag": "v6.12",
+        "arm": "candidate",
+        "snapshot": "1af4c7973054e5463e275eace6ba2db255e7e2b178999be9638fd563c8968410",
+        "promptSha256": "6e87578a77b80fb57566e073fa20c0d42dd5ca0149f1ac59fe03e46beda77365",
+        "bodySha256": "fbf8ffd2d01dd7463f90bbd7f02aad020bed5ecf15fee172325dd827a6d4940d",
+        "runtimeSha256": "a9b38d93350b77baa4c3c84872de8dadf6d68bce573d58833f679b4bb90631bc",
+        "hookMs": 1480,
+        "semantic": "completed",
+        "stdoutBytes": 28118,
+        "documentOriginals": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "peerOriginals": {
+          "delivered": 1,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      }
+    },
+    {
+      "control": {
+        "project": "linux",
+        "actor": "user-b",
+        "round": 32,
+        "topic": "1",
+        "tag": "v5.10",
+        "arm": "control",
+        "snapshot": "1af4c7973054e5463e275eace6ba2db255e7e2b178999be9638fd563c8968410",
+        "promptSha256": "a9bc5fbe7afc62486125045b293cef2a16a4588785493203f2bd6f7afa477a45",
+        "bodySha256": "1ed68a3456471e9687ce290be89a093f1039d44e68e95f56887dd8bea04462a9",
+        "runtimeSha256": "c3a750586e8d464e326f07726bad140dbfce58b09448e5251ae52d67d089e599",
+        "hookMs": 1361,
+        "semantic": "completed",
+        "stdoutBytes": 14174,
+        "documentOriginals": {
+          "delivered": 0,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "TCP dependency and selection declarations"
+            ],
+            [
+              "fabrics option declaration"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "peerOriginals": {
+          "delivered": 1,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      "candidate": {
+        "project": "linux",
+        "actor": "user-b",
+        "round": 32,
+        "topic": "1",
+        "tag": "v5.10",
+        "arm": "candidate",
+        "snapshot": "1af4c7973054e5463e275eace6ba2db255e7e2b178999be9638fd563c8968410",
+        "promptSha256": "a9bc5fbe7afc62486125045b293cef2a16a4588785493203f2bd6f7afa477a45",
+        "bodySha256": "981e9a9e9018512df5ed80a53c30569ff35144a275273cf511352789e77bb89a",
+        "runtimeSha256": "a9b38d93350b77baa4c3c84872de8dadf6d68bce573d58833f679b4bb90631bc",
+        "hookMs": 1469,
+        "semantic": "completed",
+        "stdoutBytes": 28108,
+        "documentOriginals": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "peerOriginals": {
+          "delivered": 1,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      }
+    },
+    {
+      "control": {
+        "project": "memory",
+        "actor": "user-a",
+        "round": 34,
+        "topic": "3",
+        "tag": "",
+        "arm": "control",
+        "snapshot": "3794723ba2ca05ff34279f5e4dfb6e405af5ef249cc67d92a907bc4f27287152",
+        "promptSha256": "169141fc08e98916f9dfa0d8bbef7fc49d167e84fb47969b99912d01a6a5c807",
+        "bodySha256": "60806f3d272a85197de902159e21cc1fc1a8541a2eb6364929cda8db0e7cb4d2",
+        "runtimeSha256": "c3a750586e8d464e326f07726bad140dbfce58b09448e5251ae52d67d089e599",
+        "hookMs": 1336,
+        "semantic": "completed",
+        "stdoutBytes": 15078,
+        "documentOriginals": {
+          "delivered": 0,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "saved memory bytes block 1"
+            ],
+            [
+              "saved memory bytes block 2"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "peerOriginals": {
+          "delivered": 1,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      "candidate": {
+        "project": "memory",
+        "actor": "user-a",
+        "round": 34,
+        "topic": "3",
+        "tag": "",
+        "arm": "candidate",
+        "snapshot": "3794723ba2ca05ff34279f5e4dfb6e405af5ef249cc67d92a907bc4f27287152",
+        "promptSha256": "169141fc08e98916f9dfa0d8bbef7fc49d167e84fb47969b99912d01a6a5c807",
+        "bodySha256": "24c047d63cec49b07456e5a618513e9a3133413df598ee723c048ad340f8f079",
+        "runtimeSha256": "a9b38d93350b77baa4c3c84872de8dadf6d68bce573d58833f679b4bb90631bc",
+        "hookMs": 1358,
+        "semantic": "completed",
+        "stdoutBytes": 13843,
+        "documentOriginals": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "peerOriginals": {
+          "delivered": 1,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      }
+    },
+    {
+      "control": {
+        "project": "memory",
+        "actor": "user-b",
+        "round": 34,
+        "topic": "1",
+        "tag": "",
+        "arm": "control",
+        "snapshot": "3794723ba2ca05ff34279f5e4dfb6e405af5ef249cc67d92a907bc4f27287152",
+        "promptSha256": "764080787617489ba40513f727704eea74b5693dfa3fddde29a3975c0bc78b08",
+        "bodySha256": "3cc61dab0e945c4dfae862228c161e9c4c8b2230dabd70b24c498024a43be420",
+        "runtimeSha256": "c3a750586e8d464e326f07726bad140dbfce58b09448e5251ae52d67d089e599",
+        "hookMs": 1328,
+        "semantic": "completed",
+        "stdoutBytes": 15080,
+        "documentOriginals": {
+          "delivered": 0,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "saved memory bytes block 1"
+            ],
+            [
+              "saved memory bytes block 2"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "peerOriginals": {
+          "delivered": 0,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "HANDOVER-memory-28-user-a"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        }
+      },
+      "candidate": {
+        "project": "memory",
+        "actor": "user-b",
+        "round": 34,
+        "topic": "1",
+        "tag": "",
+        "arm": "candidate",
+        "snapshot": "3794723ba2ca05ff34279f5e4dfb6e405af5ef249cc67d92a907bc4f27287152",
+        "promptSha256": "764080787617489ba40513f727704eea74b5693dfa3fddde29a3975c0bc78b08",
+        "bodySha256": "bd27432ce18447307013ac476407f0cb08241227d4c28d00f7d4c44ea6b2f6d2",
+        "runtimeSha256": "a9b38d93350b77baa4c3c84872de8dadf6d68bce573d58833f679b4bb90631bc",
+        "hookMs": 1346,
+        "semantic": "completed",
+        "stdoutBytes": 13843,
+        "documentOriginals": {
+          "delivered": 2,
+          "eligible": 2,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "peerOriginals": {
+          "delivered": 1,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      }
+    },
+    {
+      "control": {
+        "project": "operations",
+        "actor": "user-a",
+        "round": 29,
+        "topic": "mail",
+        "tag": "",
+        "arm": "control",
+        "snapshot": "6f219981d976004ebee965a4fc337b0df98cb401cadad09363c25d2ff2a3b125",
+        "promptSha256": "ab163d6ebe36c2196140cd49ded075e289a35f627237821f55c588f65ef16ae9",
+        "bodySha256": "7775192f48b5b35d6a093f26f623767cabc14033d5c8283f8b5374b80a55e81a",
+        "runtimeSha256": "c3a750586e8d464e326f07726bad140dbfce58b09448e5251ae52d67d089e599",
+        "hookMs": 1345,
+        "semantic": "completed",
+        "stdoutBytes": 13879,
+        "documentOriginals": {
+          "delivered": 0,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "MAIL-17"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "peerOriginals": {
+          "delivered": 1,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      "candidate": {
+        "project": "operations",
+        "actor": "user-a",
+        "round": 29,
+        "topic": "mail",
+        "tag": "",
+        "arm": "candidate",
+        "snapshot": "6f219981d976004ebee965a4fc337b0df98cb401cadad09363c25d2ff2a3b125",
+        "promptSha256": "ab163d6ebe36c2196140cd49ded075e289a35f627237821f55c588f65ef16ae9",
+        "bodySha256": "340ea2210bc45d63b84b8264e740af87322dd5fd60d2c12ca4ca19706b354ae8",
+        "runtimeSha256": "a9b38d93350b77baa4c3c84872de8dadf6d68bce573d58833f679b4bb90631bc",
+        "hookMs": 1350,
+        "semantic": "completed",
+        "stdoutBytes": 15480,
+        "documentOriginals": {
+          "delivered": 1,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "peerOriginals": {
+          "delivered": 1,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      }
+    },
+    {
+      "control": {
+        "project": "operations",
+        "actor": "user-b",
+        "round": 29,
+        "topic": "project",
+        "tag": "",
+        "arm": "control",
+        "snapshot": "6f219981d976004ebee965a4fc337b0df98cb401cadad09363c25d2ff2a3b125",
+        "promptSha256": "170feb33e96810151825941453875cb6c5819bec216db656cc8b68210ce8560b",
+        "bodySha256": "7f065766baa5ea195d51bff5441b7808d8a2e1c20445343ba8d80451fc0f0df6",
+        "runtimeSha256": "c3a750586e8d464e326f07726bad140dbfce58b09448e5251ae52d67d089e599",
+        "hookMs": 1331,
+        "semantic": "completed",
+        "stdoutBytes": 13899,
+        "documentOriginals": {
+          "delivered": 0,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [
+            [
+              "PROJECT-31"
+            ]
+          ],
+          "targetMet": false,
+          "targetPercent": 98
+        },
+        "peerOriginals": {
+          "delivered": 1,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      },
+      "candidate": {
+        "project": "operations",
+        "actor": "user-b",
+        "round": 29,
+        "topic": "project",
+        "tag": "",
+        "arm": "candidate",
+        "snapshot": "6f219981d976004ebee965a4fc337b0df98cb401cadad09363c25d2ff2a3b125",
+        "promptSha256": "170feb33e96810151825941453875cb6c5819bec216db656cc8b68210ce8560b",
+        "bodySha256": "5a77de98cb6c4be0928908918160be781e352c6239d5835c032286d4fe46a28a",
+        "runtimeSha256": "a9b38d93350b77baa4c3c84872de8dadf6d68bce573d58833f679b4bb90631bc",
+        "hookMs": 1350,
+        "semantic": "completed",
+        "stdoutBytes": 13226,
+        "documentOriginals": {
+          "delivered": 1,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        },
+        "peerOriginals": {
+          "delivered": 1,
+          "eligible": 1,
+          "initiallyUnavailable": [],
+          "missing": [],
+          "targetMet": true,
+          "targetPercent": 98
+        }
+      }
+    }
+  ]
+}

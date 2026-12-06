@@ -1,0 +1,155 @@
+--- a/Eggshell/KeyedSearchProvider.lean
++++ b/Eggshell/KeyedSearchProvider.lean
+@@ -242,7 +242,8 @@
+   coverage : KeyedProtocol.Coverage
+
+ def planSource (source : Snapshot) (index count : Nat) (options : SearchProvider.Options)
+-    (numerical : Bool) (request : KeyedProtocol.Request) (queries : Array Json) : IO SourcePlan := do
++    (numerical : Bool) (request : KeyedProtocol.Request) (queries : Array Json)
++    (literalOwners : List Nat := []) : IO SourcePlan := do
+   let population ← getNat source.get "candidates"
+   if population == 0 then return ⟨#[],⟨[],[]⟩,{},⟨index,0,0,0,0,0,0,[],0,0,true,0,0,false⟩⟩
+   let trace ← if request.receipt.isSome && (← IO.getEnv "EGGSHELL_STUDY_KEYED_VIEWS") == some "1" then
+@@ -267,7 +268,7 @@
+     if ranked.changed.contains row.owner then continue
+     let updated ← add choices table index key row
+     choices := updated.1; table := updated.2
+-  let wanted := hashDistinct (ranked.ranked.take options.topK ++ ranked.anchors.take options.anchorK)
++  let wanted := hashDistinct (literalOwners ++ ranked.ranked.take options.topK ++ ranked.anchors.take options.anchorK)
+   let documents ← LexicalAdvice.originals ranked wanted request.receipt
+   let mut omitted := 0
+   for document in documents do
+@@ -285,7 +286,107 @@
+     selected.val.partialKeys,wanted.length,choices.size,true,omitted,
+     nomination.totalPoints-nomination.keys.length,nomination.partialCell⟩
+   return ⟨choices,⟨ranked.ranked,ranked.anchors⟩,ranked.changed,coverage⟩
++
++inductive EvidenceKind where
++  | interpretation | output | file | named
++  deriving BEq, Inhabited
++
++/-- Identify a native occurrence by the stored work and result positions.
++The result is an advisory classification of a ranked original. -/
++def namesObservation (work output : Nat) : NodeFrame → Bool
++  | .apply .occurrence [(.semantic, result),(.semantic, invoked),(.exact,_),(.exact,_),(.exact,_)] =>
++    result == output && invoked == work
++  | _ => false
++
++theorem names_observation_binds_work_result (work output : Nat) (observed : NodeFrame)
++    (named : namesObservation work output observed = true) :
++    ∃ session turn call, observed = .apply .occurrence
++      [(.semantic,output),(.semantic,work),(.exact,session),(.exact,turn),(.exact,call)] := by
++  unfold namesObservation at named
++  split at named
++  · rename_i _ result invoked session turn call
++    rcases Bool.and_eq_true_iff.mp named with ⟨resultEq,workEq⟩
++    refine ⟨session,turn,call,?_⟩
++    rw [beq_iff_eq.mp resultEq,beq_iff_eq.mp workEq]
++  · contradiction
++
++def literalReferences (text : String) : List String :=
++  (text.splitToList (fun c => !(c.isAlpha || c.isDigit || c == '_' || c == '-' || c == '.' || c == '/'))).filterMap fun token =>
++    let token := String.ofList ((token.toList.reverse.dropWhile (· == '.')).reverse)
++    if token.length ≥ 4 && token.toList.any Char.isAlpha && (token.contains '/' || token.toList.any Char.isDigit)
++      then some token else none
++
++def evidenceKind (source : Snapshot) (choice : KeyedProtocol.Choice)
++    (references : Std.HashSet String) : IO EvidenceKind := do
++  let header ← readOutcomeHeader source choice.owner
++  unless header.work == choice.work do return .interpretation
++  let native ← header.observations.anyM fun id => do
++    let original ← readFrame source source.get id
++    pure (namesObservation header.work header.outcome original.frame)
++  if !native then return .interpretation
++  let reader ← NodeReader.new source
++  let records ← reader.sources choice.owner
++  if records.any (fun record => record.files.any (·.content.isSome)) then return .file
++  if references.isEmpty then return .output
++  let .atom := (← readFrame source source.get header.work).frame | return .output
++  let size ← IO.ofExcept (payloadSize (← source.get (key "body" header.work)))
++  if size > 4096 then return .output
++  let bytes ← readChunks source source.get "body" header.work
++  let some work := String.fromUTF8? bytes | return .output
++  return if (literalReferences work).any references.contains then .named else .output
++
++/-- Spend the same admission budget on anchored results and original
++observations. Preserve already admitted observations and the leading results. -/
++def selectObserved (count limit : Nat) (related files outputs named : List Nat) : List Nat :=
++  let retained := related.filter (fun id => files.contains id || outputs.contains id || named.contains id)
++  let front := related.take 1 ++ named ++ retained
++  let extra := (if !named.isEmpty || related.any outputs.contains then [] else outputs.take 1) ++ files ++ outputs
++  SearchRank.select count limit front (extra ++ related)
+
++theorem select_observed_bounded (count limit : Nat) (related files outputs named : List Nat) :
++    (selectObserved count limit related files outputs named).length ≤ limit :=
++  SearchRank.selected_within_budget _ _ _ _
++
++theorem select_observed_in_ranked (count limit : Nat) (related files outputs named : List Nat)
++    (id : Nat)
++    (selected : id ∈ selectObserved count limit related files outputs named) :
++    id < count :=
++  SearchRank.selected_is_existing _ _ _ _ _ selected
++
++def literalNominationOwners (source : Snapshot) (references : List String)
++    (limit : Nat) : IO (List Nat) := do
++  let lists ← references.mapM fun reference => do
++    let ranked ← try (·.ranked) <$> LexicalAdvice.query source reference catch _ => pure []
++    return ranked.take limit
++  return hashDistinct lists.flatten
++
++def observedAdmissions (sources : Array Snapshot) (ranked : List KeyedProtocol.Choice)
++    (related : List Nat) (lexical exactCandidates : Std.HashSet (Nat × Nat)) (limit : Nat)
++    (references : Std.HashSet String) : IO (List Nat) := do
++  if related.length < limit || ranked.length ≤ limit || limit ≤ 2 then return related
++  let candidates := ranked.toArray
++  let exactPositions := ranked.zipIdx.filterMap fun (choice,index) =>
++    if exactCandidates.contains (choice.source,choice.owner) then some index else none
++  let lexicalPositions := if references.isEmpty then [] else ranked.zipIdx.filterMap fun (choice, index) =>
++    if lexical.contains (choice.source,choice.owner) then some index else none
++  let scan := SearchRank.select candidates.size (min 64 (4 * limit)) related
++    (exactPositions ++ lexicalPositions ++ List.range candidates.size)
++  let mut files := #[]
++  let mut outputs := #[]
++  let mut named := #[]
++  for index in scan do
++    let some choice := candidates[index]? | continue
++    let some source := sources[choice.source]? | continue
++    let kind ← try evidenceKind source choice references catch _ => pure .interpretation
++    match kind with
++    | .interpretation => pure ()
++    | .file => files := files.push index
++    | .output => outputs := outputs.push index
++    | .named => named := named.push index
++  if files.isEmpty && named.isEmpty then return related
++  return selectObserved candidates.size limit related (files.qsort (· < ·)).toList
++    (outputs.qsort (· < ·)).toList (named.qsort (· < ·)).toList
++
+ /-- The wire carries source scopes, not a document catalogue. Vector keys and
+ postings nominate a bounded score domain. Coverage remains advisory. -/
+ def handle (options : SearchProvider.Options) (child : Option Encoder) (request : KeyedProtocol.Request) : IO Json := do
+@@ -298,8 +399,12 @@
+       let privateOptions ← queryOptions options
+       store privateOptions child [request.query] true
+       IO.ofExcept (← vectors privateOptions request.query).getArr?
++  let references := if child.isSome then (hashDistinct (literalReferences request.query)).take 4 else []
++  let exact ← sources.mapM (literalNominationOwners · references options.topK)
++  let exactKeys := Std.HashSet.ofList (exact.toList.zipIdx.flatMap fun (owners,index) =>
++    owners.map (index,·))
+   let plans ← sources.toList.zipIdx.mapM fun (source,index) =>
+-    planSource source index sources.size options child.isSome request queries
++    planSource source index sources.size options child.isSome request queries (exact[index]?.getD [])
+   let plans := plans.toArray
+   -- Float-score ties and within-owner evidence ties use the original order,
+   -- not the order in which approximate cells happened to nominate them.
+@@ -323,6 +428,11 @@
+   let result ← handleIndexed options child request.query input unavailableRepair lexicalOnly
+   let response ← IO.ofExcept (fromJson? result : Except String SemanticMatcher.IndexedResponse)
+   let (ranked,related) ← IO.ofExcept (project choices response)
++  let lexicalOwners := Std.HashSet.ofList ((lexical.take (2 * options.topK)).filterMap fun index =>
++    choices[index]?.map fun choice => (choice.source,choice.owner))
++  let related ← if child.isSome then
++      observedAdmissions sources ranked related lexicalOwners exactKeys options.topK (Std.HashSet.ofList references)
++    else pure related
+   let output : KeyedProtocol.Response := ⟨ranked,related,plans.toList.map (·.coverage)⟩
+   let _ ← IO.ofExcept (KeyedProtocol.check sources output)
+   Receipt.observe request.receipt "keyed-coverage" (toJson output.coverage)
