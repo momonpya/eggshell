@@ -1,0 +1,180 @@
+{
+  "root": "dee97b309e904bcc849e5870ff0c7cfb4d6bf4e7bbc349999b6c8d625ddc95be",
+  "required": [
+    {
+      "name": "choice entries",
+      "file": {
+        "bytes": 2118,
+        "fingerprint": "96328d94057f54b28ddbd213c0178c5f63f7bb3ac63dcb9d823af9122803dfe9",
+        "relative": "xen/common/sched/Kconfig"
+      },
+      "first": 45,
+      "last": 54,
+      "owner": "v9611139016839221902"
+    },
+    {
+      "name": "scheduler name mapping",
+      "file": {
+        "bytes": 2118,
+        "fingerprint": "96328d94057f54b28ddbd213c0178c5f63f7bb3ac63dcb9d823af9122803dfe9",
+        "relative": "xen/common/sched/Kconfig"
+      },
+      "first": 57,
+      "last": 64,
+      "owner": "v9611139016839221902"
+    }
+  ],
+  "cases": [
+    {
+      "variant": "compound",
+      "discoveryPopulation": 50,
+      "nominations": [
+        304,
+        89,
+        177,
+        198,
+        111,
+        300,
+        132,
+        237
+      ],
+      "focusCandidates": [
+        6,
+        22,
+        41,
+        53,
+        127,
+        132,
+        288,
+        295,
+        300,
+        304
+      ],
+      "focusSelected": [
+        41,
+        22,
+        127,
+        6,
+        295,
+        288,
+        53
+      ],
+      "requiredOwners": [
+        {
+          "id": 63,
+          "relation": "v9611139016839221902"
+        }
+      ],
+      "bodySha256": "8e13ab8a196822d402d4de2a80be19251fd53d2d855eaa5bc6696bb2916aa2ed",
+      "bodyBytes": 13572,
+      "coverage": {
+        "delivered": 0,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "choice entries"
+          ],
+          [
+            "scheduler name mapping"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      }
+    },
+    {
+      "variant": "source",
+      "discoveryPopulation": 50,
+      "nominations": [
+        89,
+        114,
+        177,
+        300,
+        198,
+        111,
+        132,
+        237
+      ],
+      "focusCandidates": [
+        6,
+        22,
+        32,
+        41,
+        53,
+        63,
+        83,
+        89,
+        120,
+        135
+      ],
+      "focusSelected": [
+        41,
+        22,
+        6,
+        63,
+        32,
+        120,
+        83,
+        53
+      ],
+      "requiredOwners": [
+        {
+          "id": 63,
+          "relation": "v9611139016839221902"
+        }
+      ],
+      "bodySha256": "172c9cad9ea4f5b0a44ec54154c70dffe7d8a1b17b5df15dcdb54e7da43e1f98",
+      "bodyBytes": 13732,
+      "coverage": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      }
+    }
+  ],
+  "continuationProbe": {
+    "buckets": 1,
+    "cap": 32,
+    "capRespected": true,
+    "codeBytes": 576,
+    "extension": [
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66
+    ],
+    "file": {
+      "bytes": 2118,
+      "fingerprint": "96328d94057f54b28ddbd213c0178c5f63f7bb3ac63dcb9d823af9122803dfe9",
+      "relative": "xen/common/sched/Kconfig"
+    },
+    "frontier": 45,
+    "owners": [
+      "v9611139016839221902"
+    ],
+    "root": "dee97b309e904bcc849e5870ff0c7cfb4d6bf4e7bbc349999b6c8d625ddc95be",
+    "differentFingerprintReturnedNoRows": true,
+    "missingAnchorReturnedNoRows": true
+  }
+}

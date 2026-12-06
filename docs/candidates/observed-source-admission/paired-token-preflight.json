@@ -555,6 +555,29 @@
       }
     }
   },
+  "firstTopicSecondRepetition": {
+    "phase": "first",
+    "topic": 1,
+    "repetition": 2,
+    "candidate": {
+      "bodySha256": "194eb59a0fa14f5a75f45e2f8e78ea217099adc4453b6a2ff88aa08d98d939b8",
+      "transcriptSha256": "3a6a8a75741cb9bb536fd780acedf2378dce342aeb7bb31468ce79a9d8416e00",
+      "usageReceiptSha256": "d48687229d8fe5a548e5355f71895a541150af44e0ad4128316aa1560d8b4091",
+      "totalTokens": 664860,
+      "finalUsageKnown": true,
+      "protocolPassed": true,
+      "terminalStatus": "completed"
+    },
+    "interruptedControl": {
+      "transcriptSha256": "0249e768c7270305c6ed323b56ce4b065e5f32c921e482b787c7257f0a3f8ed7",
+      "observedMinimumTokens": 83721,
+      "finalUsageKnown": false,
+      "terminalStatus": "interrupted",
+      "guardReason": "aggregate-rss",
+      "observedRssKiB": 2598192,
+      "limitRssKiB": 2400000
+    }
+  },
   "firstPairedModelPath": {
     "phase": "first",
     "topic": 1,
