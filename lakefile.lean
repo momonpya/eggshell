@@ -142,6 +142,9 @@ lean_exe llvm_first_hook where
 lean_exe source_holdout where
   root := `tools.research.SourceHoldout
 
+lean_exe native_output_holdout where
+  root := `tools.research.NativeOutputHoldout
+
 lean_exe local_judgment_probe where
   root := `tools.research.LocalJudgmentProbe
 

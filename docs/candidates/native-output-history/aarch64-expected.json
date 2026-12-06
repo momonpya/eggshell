@@ -1,0 +1,80 @@
+{
+  "registers": [
+    {
+      "name": "pc observed register",
+      "occurrence": {
+        "session": "writer-aarch64",
+        "turn": "triage",
+        "useId": "lldb"
+      },
+      "line": "      pc = 0x0000000000400124  linux-aarch64.out`bar + 24 at main.c:4"
+    },
+    {
+      "name": "sp observed register",
+      "occurrence": {
+        "session": "writer-aarch64",
+        "turn": "triage",
+        "useId": "lldb"
+      },
+      "line": "      sp = 0x0000ffffe2620120"
+    }
+  ],
+  "stack": [
+    {
+      "name": "0 stack frame",
+      "occurrence": {
+        "session": "writer-aarch64",
+        "turn": "triage",
+        "useId": "lldb"
+      },
+      "line": "  * frame #0: 0x0000000000400124 linux-aarch64.out`bar(boom=0x0000000000000000) at main.c:4"
+    },
+    {
+      "name": "1 stack frame",
+      "occurrence": {
+        "session": "writer-aarch64",
+        "turn": "triage",
+        "useId": "lldb"
+      },
+      "line": "    frame #1: 0x0000000000400158 linux-aarch64.out`foo(boom=0x0000000000000000, boomer=(linux-aarch64.out`bar at main.c:2)) at main.c:10"
+    },
+    {
+      "name": "2 stack frame",
+      "occurrence": {
+        "session": "writer-aarch64",
+        "turn": "triage",
+        "useId": "lldb"
+      },
+      "line": "    frame #2: 0x0000000000400188 linux-aarch64.out`_start at main.c:16"
+    }
+  ],
+  "elf": [
+    {
+      "name": "Type",
+      "occurrence": {
+        "session": "writer-aarch64",
+        "turn": "triage",
+        "useId": "readelf"
+      },
+      "line": "  Type:                              EXEC (Executable file)"
+    },
+    {
+      "name": "Machine",
+      "occurrence": {
+        "session": "writer-aarch64",
+        "turn": "triage",
+        "useId": "readelf"
+      },
+      "line": "  Machine:                           AArch64"
+    },
+    {
+      "name": "Entry point address",
+      "occurrence": {
+        "session": "writer-aarch64",
+        "turn": "triage",
+        "useId": "readelf"
+      },
+      "line": "  Entry point address:               0x400164"
+    }
+  ]
+}
