@@ -1,0 +1,640 @@
+{
+  "parentHandoffSha256": "c4e1aa7972db6d453352faf8760876e6cd0bf9c0ae1948611036a595d65499cd",
+  "parentRuntimeSha256": "879e4bd80225d6ce4f12a70199dbb69739f1f2e82a921948b63bda7d07a64e0c",
+  "candidateRuntimeSha256": "79c22c9a7d03686f31fe569822388fafcbd5a6aa17666015a883c64406c77558",
+  "rejected": {
+    "runtimeSha256": "354a856424ca57e3e657bfb35529389af28d6fccc4dcf897aa0607caaa94597f",
+    "reason": "changed displayed read bindings",
+    "cases": [
+      {
+        "afterBindings": 309,
+        "afterBytes": 15230,
+        "afterRows": 103,
+        "beforeBindings": 164,
+        "beforeBytes": 15821,
+        "beforeRows": 103,
+        "sameCoordinateText": true,
+        "sameDisplayedReadBindings": false,
+        "variant": "compound"
+      },
+      {
+        "afterBindings": 309,
+        "afterBytes": 13732,
+        "afterRows": 103,
+        "beforeBindings": 309,
+        "beforeBytes": 13732,
+        "beforeRows": 103,
+        "sameCoordinateText": true,
+        "sameDisplayedReadBindings": true,
+        "variant": "source"
+      }
+    ]
+  },
+  "xen": [
+    {
+      "bodyBytes": 15662,
+      "bodySha256": "ce66ca52ac592efde4f5389f97b33c50cd5463dfff3fa8ee72803484059d0e27",
+      "coverage": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "variant": "compound",
+      "runtimeSha256": "79c22c9a7d03686f31fe569822388fafcbd5a6aa17666015a883c64406c77558",
+      "promptSha256": "a31db65722b216f9acb941ee599cf8f90f90b69556ca3f8d19fc261b0b9b1728",
+      "stdoutSha256": "98818f7b45f91e011fd73b329632ac839ef9af9cec5cd5a6ae17c3e7596f52eb",
+      "hookMs": 1401,
+      "semantic": "completed",
+      "continuation": {
+        "included": true,
+        "lookups": 2,
+        "offered": [
+          21,
+          21
+        ]
+      },
+      "decoded": {
+        "afterBindings": 164,
+        "afterBytes": 15662,
+        "afterRows": 103,
+        "beforeBindings": 164,
+        "beforeBytes": 15821,
+        "beforeRows": 103,
+        "sameCoordinateText": true,
+        "sameDisplayedReadBindings": true,
+        "variant": "compound"
+      }
+    },
+    {
+      "bodyBytes": 13732,
+      "bodySha256": "172c9cad9ea4f5b0a44ec54154c70dffe7d8a1b17b5df15dcdb54e7da43e1f98",
+      "coverage": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "variant": "source",
+      "runtimeSha256": "79c22c9a7d03686f31fe569822388fafcbd5a6aa17666015a883c64406c77558",
+      "promptSha256": "7f7ab523ec78c9def2eb5fe3d8a5866322543793826f61cf32e97d357283ec5c",
+      "stdoutSha256": "1123a05b2cc943062c1bb862c0242bb3ea32063f8bcf1b842eb549c063912123",
+      "hookMs": 1388,
+      "semantic": "completed",
+      "continuation": {
+        "included": false,
+        "lookups": 2,
+        "offered": []
+      },
+      "decoded": {
+        "afterBindings": 309,
+        "afterBytes": 13732,
+        "afterRows": 103,
+        "beforeBindings": 309,
+        "beforeBytes": 13732,
+        "beforeRows": 103,
+        "sameCoordinateText": true,
+        "sameDisplayedReadBindings": true,
+        "variant": "source"
+      }
+    }
+  ],
+  "holdout": [
+    {
+      "project": "android",
+      "actor": "user-a",
+      "snapshot": "41428c37e7617c2536b88164f61d35a4476aab74b680ab6d0010b9625bc8f687",
+      "promptSha256": "4c59732a87b30b7b54a2278fd25bb191c2623781ad9a0d524dcbbf0611801063",
+      "hookMs": 1452,
+      "bodySha256": "edf151d939236dcf876c69ca8461d5d3ef6e2799d6325499695aceaee2a452af",
+      "source": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "peer": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "decoded": {
+        "afterBindings": 288,
+        "afterBytes": 17495,
+        "afterRows": 96,
+        "beforeBindings": 288,
+        "beforeBytes": 17495,
+        "beforeRows": 96,
+        "sameCoordinateText": true,
+        "sameDisplayedReadBindings": true,
+        "caseName": "android-user-a"
+      }
+    },
+    {
+      "project": "android",
+      "actor": "user-b",
+      "snapshot": "41428c37e7617c2536b88164f61d35a4476aab74b680ab6d0010b9625bc8f687",
+      "promptSha256": "48660ce307694ef1c67b81247b829a86124db1551b80faa5064987a673b2225c",
+      "hookMs": 1433,
+      "bodySha256": "18c9fa38f64fa6171ffa7af1f166bb469e2719b19d83f87bac15f48bc3b048a1",
+      "source": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "peer": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "decoded": {
+        "afterBindings": 421,
+        "afterBytes": 18732,
+        "afterRows": 117,
+        "beforeBindings": 421,
+        "beforeBytes": 18732,
+        "beforeRows": 117,
+        "sameCoordinateText": true,
+        "sameDisplayedReadBindings": true,
+        "caseName": "android-user-b"
+      }
+    },
+    {
+      "project": "core",
+      "actor": "user-a",
+      "snapshot": "9a8b129c5fc18894d945244d46cf4f0a7fce7ccfe4d4c20a5e2292370056a8c5",
+      "promptSha256": "87aeaaea61d87b1122664cefe6e1d6d6819fe2a1b46aa43a91d70b4f2ce6f290",
+      "hookMs": 1376,
+      "bodySha256": "df6215b0758ee72e91810f7f57091ee7c996042bd00a1f5abf222b98654bb94b",
+      "source": {
+        "delivered": 3,
+        "eligible": 3,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "peer": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "decoded": {
+        "afterBindings": 0,
+        "afterBytes": 16843,
+        "afterRows": 0,
+        "beforeBindings": 0,
+        "beforeBytes": 16843,
+        "beforeRows": 0,
+        "sameCoordinateText": true,
+        "sameDisplayedReadBindings": true,
+        "caseName": "core-user-a"
+      }
+    },
+    {
+      "project": "core",
+      "actor": "user-b",
+      "snapshot": "9a8b129c5fc18894d945244d46cf4f0a7fce7ccfe4d4c20a5e2292370056a8c5",
+      "promptSha256": "8ec38fab3d52947fb45cc5a32eb17d4970b05d940c7e77c4ba74310328ccafde",
+      "hookMs": 1369,
+      "bodySha256": "60e0c488c5aecadd76a65c8cc161717843abb6eea45ebb62e7ea57e88471a048",
+      "source": {
+        "delivered": 3,
+        "eligible": 3,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "peer": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "decoded": {
+        "afterBindings": 0,
+        "afterBytes": 14650,
+        "afterRows": 0,
+        "beforeBindings": 0,
+        "beforeBytes": 14650,
+        "beforeRows": 0,
+        "sameCoordinateText": true,
+        "sameDisplayedReadBindings": true,
+        "caseName": "core-user-b"
+      }
+    },
+    {
+      "project": "linux",
+      "actor": "user-a",
+      "snapshot": "22dfebc6c1a6452fa899038fca58be525299bea7d898b4404665ac777ca98243",
+      "promptSha256": "843ccf68bfd0b4e06fff62d0300456e942762e13ea4b2cb992efb51a52535cc6",
+      "hookMs": 1529,
+      "bodySha256": "8638be693528e04b723df97ff29db1cdd3bb6455df065332108af88c1f4c1157",
+      "source": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "peer": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "decoded": {
+        "afterBindings": 802,
+        "afterBytes": 28984,
+        "afterRows": 401,
+        "beforeBindings": 802,
+        "beforeBytes": 28984,
+        "beforeRows": 401,
+        "sameCoordinateText": true,
+        "sameDisplayedReadBindings": true,
+        "caseName": "linux-user-a"
+      }
+    },
+    {
+      "project": "linux",
+      "actor": "user-b",
+      "snapshot": "22dfebc6c1a6452fa899038fca58be525299bea7d898b4404665ac777ca98243",
+      "promptSha256": "e156f4dcbb37d7157b2376f2e346f0e2ec7616ed4488d12b39060b86caa3abe7",
+      "hookMs": 1483,
+      "bodySha256": "7a9f75469c4837f641481d29b038b3a0f32d2b12eb78b7105fb275b4937b40eb",
+      "source": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "peer": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "decoded": {
+        "afterBindings": 802,
+        "afterBytes": 29166,
+        "afterRows": 401,
+        "beforeBindings": 802,
+        "beforeBytes": 29166,
+        "beforeRows": 401,
+        "sameCoordinateText": true,
+        "sameDisplayedReadBindings": true,
+        "caseName": "linux-user-b"
+      }
+    },
+    {
+      "project": "memory",
+      "actor": "user-a",
+      "snapshot": "0052d1a2fca0dc56f284f557006ae08fc8f38bbbd01febf41d274d253bd2f2c7",
+      "promptSha256": "966ade5818cb04dd55b32bf8f772a40afcfc2b30a4f74024406e978c231993f0",
+      "hookMs": 1391,
+      "bodySha256": "64b41a4e97f4644983067ae4ac860a2fb14e42e853ed022a5c0bbdb246f8548a",
+      "source": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "peer": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "decoded": {
+        "afterBindings": 0,
+        "afterBytes": 12345,
+        "afterRows": 0,
+        "beforeBindings": 0,
+        "beforeBytes": 12345,
+        "beforeRows": 0,
+        "sameCoordinateText": true,
+        "sameDisplayedReadBindings": true,
+        "caseName": "memory-user-a"
+      }
+    },
+    {
+      "project": "memory",
+      "actor": "user-b",
+      "snapshot": "0052d1a2fca0dc56f284f557006ae08fc8f38bbbd01febf41d274d253bd2f2c7",
+      "promptSha256": "2a2d0b6f118762ee6fffac52b21f909286f17a1bf7fb367f954291dfee7ec337",
+      "hookMs": 1362,
+      "bodySha256": "90dab25bef35f1b6b70017294c6f1da642646fa6f53876e92ba49f2bbce0507e",
+      "source": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "peer": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "decoded": {
+        "afterBindings": 0,
+        "afterBytes": 15277,
+        "afterRows": 0,
+        "beforeBindings": 0,
+        "beforeBytes": 15277,
+        "beforeRows": 0,
+        "sameCoordinateText": true,
+        "sameDisplayedReadBindings": true,
+        "caseName": "memory-user-b"
+      }
+    },
+    {
+      "project": "operations",
+      "actor": "user-a",
+      "snapshot": "9b2e50ff4b4df10cec0c762bd191f77c9b5eb76d39495d69e3362960c7e68091",
+      "promptSha256": "e9b2895231c8b2b997998c4b81e954bfb482bb296d2bed73c05f1d13797a592c",
+      "hookMs": 1376,
+      "bodySha256": "7824f7daf3604ea65a511fc83ad91386229f007e387bcf9862c999b785521202",
+      "source": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "peer": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "decoded": {
+        "afterBindings": 0,
+        "afterBytes": 14197,
+        "afterRows": 0,
+        "beforeBindings": 0,
+        "beforeBytes": 14197,
+        "beforeRows": 0,
+        "sameCoordinateText": true,
+        "sameDisplayedReadBindings": true,
+        "caseName": "operations-user-a"
+      }
+    },
+    {
+      "project": "operations",
+      "actor": "user-b",
+      "snapshot": "9b2e50ff4b4df10cec0c762bd191f77c9b5eb76d39495d69e3362960c7e68091",
+      "promptSha256": "c81a78a7db42685022f2a5f3bc340beb817e26c91cb899fa874ce1cb926f363a",
+      "hookMs": 1361,
+      "bodySha256": "f03a91356dbad1daf667497c831f704eea5da522005ca5252d68d10edc105cb1",
+      "source": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "peer": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "decoded": {
+        "afterBindings": 0,
+        "afterBytes": 15802,
+        "afterRows": 0,
+        "beforeBindings": 0,
+        "beforeBytes": 15802,
+        "beforeRows": 0,
+        "sameCoordinateText": true,
+        "sameDisplayedReadBindings": true,
+        "caseName": "operations-user-b"
+      }
+    },
+    {
+      "project": "xen",
+      "actor": "user-a",
+      "snapshot": "485504d5c0bcd7035b27bad462eaaf00743c8e05f43e5cc7f56853ddc5930ed2",
+      "promptSha256": "2fd9a98672aaf5414462bf787fae228191057441bf67f83d466725e1c582e680",
+      "hookMs": 1487,
+      "bodySha256": "53a69ff79d0db4e82c43827bc447cc6793dc95dfe86bf184c269964ffad3e457",
+      "source": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "peer": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "decoded": {
+        "afterBindings": 237,
+        "afterBytes": 15437,
+        "afterRows": 103,
+        "beforeBindings": 237,
+        "beforeBytes": 15638,
+        "beforeRows": 103,
+        "sameCoordinateText": true,
+        "sameDisplayedReadBindings": true,
+        "caseName": "xen-user-a"
+      }
+    },
+    {
+      "project": "xen",
+      "actor": "user-b",
+      "snapshot": "485504d5c0bcd7035b27bad462eaaf00743c8e05f43e5cc7f56853ddc5930ed2",
+      "promptSha256": "ef856d25c17860f2fbdb7dc143b97e423bad0b579016a13348b8c083d0b977e1",
+      "hookMs": 1410,
+      "bodySha256": "7b40c85d3b456290e13e6bf3d9f655335c1ba04e355c4ecd81ed19f4cccac16b",
+      "source": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "peer": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "decoded": {
+        "afterBindings": 309,
+        "afterBytes": 15707,
+        "afterRows": 103,
+        "beforeBindings": 309,
+        "beforeBytes": 15707,
+        "beforeRows": 103,
+        "sameCoordinateText": true,
+        "sameDisplayedReadBindings": true,
+        "caseName": "xen-user-b"
+      }
+    }
+  ],
+  "freshnessComparableAndIdentical": [
+    "xen-compound",
+    "xen-source",
+    "xen-user-a"
+  ],
+  "llvm": [
+    {
+      "phase": "first",
+      "topic": 1,
+      "snapshot": "d69ac8cfb80270a8c885b162c37fe8f2aad6eb457591a7c6835571e6802e4e63",
+      "promptSha256": "a1d2b7b2c10bc729b22d05f735ee873aa83b948d4ffc8e7b485144a40b846c49",
+      "coverage": {
+        "delivered": 3,
+        "eligible": 3,
+        "initiallyUnavailable": [
+          "dumpmachine-selected-triple"
+        ],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "hookMs": 6493,
+      "bodySha256": "194eb59a0fa14f5a75f45e2f8e78ea217099adc4453b6a2ff88aa08d98d939b8",
+      "unchangedFromParent": true
+    },
+    {
+      "phase": "history",
+      "topic": 1,
+      "snapshot": "f62bad150e9f7276414c199d233c3b3edd0d172b47c7b31d9fa58a84487a777a",
+      "promptSha256": "a1d2b7b2c10bc729b22d05f735ee873aa83b948d4ffc8e7b485144a40b846c49",
+      "coverage": {
+        "delivered": 4,
+        "eligible": 4,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "hookMs": 9395,
+      "bodySha256": "1dff6602e401caef1b6c923c8611705cf20e96135cb99c26e927b75be7c3e540",
+      "unchangedFromParent": true
+    },
+    {
+      "phase": "first",
+      "topic": 2,
+      "snapshot": "d69ac8cfb80270a8c885b162c37fe8f2aad6eb457591a7c6835571e6802e4e63",
+      "promptSha256": "69cd83358641e83e87a8dcca475450eb309c649aa89fc0e6a2e65bac8fdb7163",
+      "coverage": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "hookMs": 5931,
+      "bodySha256": "9b0498210aecce29144a8525e7732871724e4007e43b3f4404e2a809945647eb",
+      "unchangedFromParent": true
+    },
+    {
+      "phase": "history",
+      "topic": 2,
+      "snapshot": "f62bad150e9f7276414c199d233c3b3edd0d172b47c7b31d9fa58a84487a777a",
+      "promptSha256": "69cd83358641e83e87a8dcca475450eb309c649aa89fc0e6a2e65bac8fdb7163",
+      "coverage": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "hookMs": 6084,
+      "bodySha256": "d8c3d32fa761f968f80cf5f0e3b0b32cfba683b87346b16cf01bb967facdee43",
+      "unchangedFromParent": true
+    },
+    {
+      "phase": "first",
+      "topic": 3,
+      "snapshot": "d69ac8cfb80270a8c885b162c37fe8f2aad6eb457591a7c6835571e6802e4e63",
+      "promptSha256": "acbdc7a06c690ffb59c5544969fb57f5884c051d7cf0d11fc513ba9037d77031",
+      "coverage": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "hookMs": 5903,
+      "bodySha256": "9d77188e1150517ba0be31c08d78fccbb8f91cd572b47ffacf4f16739f537c41",
+      "unchangedFromParent": true
+    },
+    {
+      "phase": "history",
+      "topic": 3,
+      "snapshot": "f62bad150e9f7276414c199d233c3b3edd0d172b47c7b31d9fa58a84487a777a",
+      "promptSha256": "acbdc7a06c690ffb59c5544969fb57f5884c051d7cf0d11fc513ba9037d77031",
+      "coverage": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "hookMs": 9579,
+      "bodySha256": "7f95e45c544f08a761b1f43bcef2feb52860b9d6467bd02c7c2c4738e190f2c2",
+      "unchangedFromParent": true
+    }
+  ],
+  "originalBaselineRuntimeSha256": "5c66a4a88b019646b56a442fd79c1eed305a4205497d5cb44383989471679794"
+}
