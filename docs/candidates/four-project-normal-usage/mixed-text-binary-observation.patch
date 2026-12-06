@@ -1,0 +1,55 @@
+diff --git a/Eggshell/ObservedFileRuns.lean b/Eggshell/ObservedFileRuns.lean
+index 3e10107f..a0c39f4a 100644
+--- a/Eggshell/ObservedFileRuns.lean
++++ b/Eggshell/ObservedFileRuns.lean
+@@ -24,7 +24,8 @@ def readImage (workspace : FilePath) (file : File) : IO Lines := do
+   let path ← IO.FS.realPath (workspace / file.relative)
+   unless file.valid && path.toString.startsWith (root.toString ++ "/") do
+     throw (IO.userError "source outside the immutable workspace")
+-  return .ofImage (← ObservedSourceImage.load root file)
++  let image ← ObservedSourceImage.loadText? root file
++  return (image.map Lines.ofImage).getD ⟨#[],{}⟩
+
+ /-- A native observation can supply complete bytes for one of its own recorded
+ dependencies. Paths in output and the current writer's checkout are immaterial. -/
+diff --git a/Eggshell/ObservedOperationCache.lean b/Eggshell/ObservedOperationCache.lean
+index bf879cf6..8797486c 100644
+--- a/Eggshell/ObservedOperationCache.lean
++++ b/Eggshell/ObservedOperationCache.lean
+@@ -7,7 +7,8 @@ open Lean System DB Persistence.Store
+
+ def implementation := Index.contentKey (InquiryCallIndex.schema, ObservedDefinitions.schema,
+   ObservedLineIndex.schema, include_str "ObservedOperationCache.lean",
+-  include_str "SynapseProvenance.lean", include_str "PublishedPeers.lean")
++  include_str "SynapseProvenance.lean", include_str "PublishedPeers.lean",
++  include_str "ObservedFileRuns.lean", include_str "ObservedSourceImage.lean")
+
+ structure Manifest where
+   source : PageMap.Head
+diff --git a/Eggshell/ObservedSourceImage.lean b/Eggshell/ObservedSourceImage.lean
+index a39555d6..84db4cb7 100644
+--- a/Eggshell/ObservedSourceImage.lean
++++ b/Eggshell/ObservedSourceImage.lean
+@@ -28,11 +28,20 @@ def image? (file : File) (bytes : ByteArray) : Option Image := do
+     else none
+   else none
+
+-def load (workspace : System.FilePath) (file : File) : IO Image := do
++/-- A verified non-text dependency has no line coordinates. Its presence
++does not keep other dependencies of the same observation pending. -/
++def loadText? (workspace : System.FilePath) (file : File) : IO (Option Image) := do
+   unless file.valid do throw (IO.userError "invalid reference dependency")
+   let bytes ← FileSystem.boundedBytes (workspace / file.relative) (16*1024*1024)
+-  let some image := image? file bytes |
++  if let some image := image? file bytes then return some image
++  unless (String.fromUTF8? bytes).isNone && bytes.size == file.bytes &&
++      fingerprint bytes == file.fingerprint do
+     throw (IO.userError s!"reference source fingerprint differs: {file.relative}")
++  return none
++
++def load (workspace : System.FilePath) (file : File) : IO Image := do
++  let some image ← loadText? workspace file |
++    throw (IO.userError s!"reference dependency has no text coordinates: {file.relative}")
+   return image
+
+ def normalized (line : TextLine) : String := (numbered line.text).map (·.2) |>.getD line.text

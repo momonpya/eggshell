@@ -1,5 +1,5 @@
 {
-  "runtimeSha256": "e6ee39e5bb539a24d8eef25fad712328b65839ef4b07a555927f87e7bc432106",
+  "seedRuntimeSha256": "e6ee39e5bb539a24d8eef25fad712328b65839ef4b07a555927f87e7bc432106",
   "cells": [
     {
       "project": "llvm",
@@ -49,6 +49,7 @@
           "missing": []
         }
       },
+      "memoryRuntimeSha256": "e6ee39e5bb539a24d8eef25fad712328b65839ef4b07a555927f87e7bc432106",
       "memory": {
         "answerSha256": "890751e7ee5d8e88e626e0e66e990bad0dba500ad9242dc69fabf0c7790a1af4",
         "errors": [],
@@ -147,6 +148,7 @@
           "missing": []
         }
       },
+      "memoryRuntimeSha256": "e6ee39e5bb539a24d8eef25fad712328b65839ef4b07a555927f87e7bc432106",
       "memory": {
         "answerSha256": "2cb77b1ae3ba0a76138bc1b6672f82aae604b376d5f7a316e3782c21925988a7",
         "errors": [],
@@ -228,17 +230,75 @@
         "root": "44fe6fa427876aebf1b03f137aea67d32c61a81f6011df6705eb6e4d4a2e2303"
       },
       "latestObservedHead": {
-        "revision": 75,
-        "root": "44fe6fa427876aebf1b03f137aea67d32c61a81f6011df6705eb6e4d4a2e2303"
+        "revision": 76,
+        "root": "0a90e4e4d46a85958476a9a0393235daad5c267c46fb330d747a61fdc5b212a2"
       },
       "frozenComparisonHead": {
         "revision": 75,
         "root": "44fe6fa427876aebf1b03f137aea67d32c61a81f6011df6705eb6e4d4a2e2303"
       },
-      "actualDelivery": null,
-      "memory": null,
-      "fresh": null,
-      "freshRelativeReductionPercent": null
+      "actualDelivery": {
+        "bodyBytes": 110068,
+        "bodySha256": "046e4a3eee1ea16c277159df5cea61c12bc797fe8429d2b1adf45a6f3ed7cc76",
+        "coverage": {
+          "delivered": 3,
+          "eligible": 3,
+          "initiallyUnavailable": [],
+          "missing": []
+        }
+      },
+      "memoryRuntimeSha256": "f6d6ea8ceb499a5de7dd3ecdc019447660492a6efce88377563fc4112b114cc1",
+      "memory": {
+        "answerSha256": "2b1c736beb707e7c4302c9e5083f7fe35a3d31f629af006061bcb34c796f9381",
+        "errors": [],
+        "finalUsageKnown": true,
+        "hookCount": 3,
+        "hookFailures": [],
+        "initialBodyMatched": true,
+        "issues": [],
+        "observedInclusiveTokens": 54573,
+        "packets": [
+          {
+            "bytes": 110068,
+            "elapsedMs": 7366,
+            "event": "userPromptSubmit",
+            "sha256": "046e4a3eee1ea16c277159df5cea61c12bc797fe8429d2b1adf45a6f3ed7cc76",
+            "status": "completed"
+          }
+        ],
+        "protocolPassed": true,
+        "terminalStatus": "completed",
+        "total": {
+          "cachedInputTokens": 0,
+          "inputTokens": 41764,
+          "outputTokens": 12809,
+          "reasoningOutputTokens": 10358,
+          "totalTokens": 54573
+        },
+        "verifiedNativeStopCount": 0
+      },
+      "fresh": {
+        "answerSha256": "9394c924ccf83e8cb9cc0fa12cc86744fcd852a65656c17ff7db7584135d319d",
+        "errors": [],
+        "finalUsageKnown": true,
+        "hookCount": 0,
+        "hookFailures": [],
+        "initialBodyMatched": true,
+        "issues": [],
+        "observedInclusiveTokens": 504201,
+        "packets": [],
+        "protocolPassed": true,
+        "terminalStatus": "completed",
+        "total": {
+          "cachedInputTokens": 424320,
+          "inputTokens": 493746,
+          "outputTokens": 10455,
+          "reasoningOutputTokens": 6716,
+          "totalTokens": 504201
+        },
+        "verifiedNativeStopCount": 0
+      },
+      "freshRelativeReductionPercent": 89.17634038805953
     },
     {
       "project": "xv6",
@@ -286,6 +346,7 @@
           "missing": []
         }
       },
+      "memoryRuntimeSha256": "e6ee39e5bb539a24d8eef25fad712328b65839ef4b07a555927f87e7bc432106",
       "memory": {
         "answerSha256": "04f2b964d01e9d03719c506273187d0223beb8b2e1b4e142c6110391702a01f5",
         "errors": [],
