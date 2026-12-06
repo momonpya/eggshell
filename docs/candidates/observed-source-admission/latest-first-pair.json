@@ -1,0 +1,116 @@
+{
+  "phase": "first",
+  "topic": 1,
+  "repetition": 1,
+  "initialBodyByteIdentical": true,
+  "laterPackets": 0,
+  "differenceObservedPercent": 114.18306422481068,
+  "arms": [
+    {
+      "arm": "control",
+      "exchangeSha256": "ad1136f213e31539909712b8fdd95af2dcc4efe9dd99929055e0af5b63a34690",
+      "cell": {
+        "topic": 1,
+        "promptSha256": "a1d2b7b2c10bc729b22d05f735ee873aa83b948d4ffc8e7b485144a40b846c49",
+        "bodySha256": "194eb59a0fa14f5a75f45e2f8e78ea217099adc4453b6a2ff88aa08d98d939b8",
+        "runtimeSha256": "c3a750586e8d464e326f07726bad140dbfce58b09448e5251ae52d67d089e599",
+        "revision": 39,
+        "root": "d69ac8cfb80270a8c885b162c37fe8f2aad6eb457591a7c6835571e6802e4e63"
+      },
+      "model": {
+        "model": "gpt-5.6-luna",
+        "reasoningEffort": "xhigh",
+        "modelProvider": "openai",
+        "instructionSources": [],
+        "sandbox": {
+          "networkAccess": false,
+          "type": "readOnly"
+        }
+      },
+      "actual": {
+        "answerSha256": "9e360f971ad07f3cc2ec23037f9a216930ee871ab0d72e21b91a3c2e2ab43455",
+        "finalUsageKnown": true,
+        "protocolPassed": true,
+        "initialBodyMatched": true,
+        "terminalStatus": "completed",
+        "observedInclusiveTokens": 586876,
+        "total": {
+          "cachedInputTokens": 481024,
+          "inputTokens": 573905,
+          "outputTokens": 12971,
+          "reasoningOutputTokens": 8651,
+          "totalTokens": 586876
+        },
+        "packets": [
+          {
+            "bytes": 109472,
+            "elapsedMs": 7314,
+            "event": "userPromptSubmit",
+            "sha256": "194eb59a0fa14f5a75f45e2f8e78ea217099adc4453b6a2ff88aa08d98d939b8",
+            "status": "completed"
+          }
+        ],
+        "hookFailures": [],
+        "verifiedNativeStops": []
+      },
+      "commandExecution": {
+        "count": 36,
+        "observedOutputBytes": 192375,
+        "largestOutputBytes": 21261
+      }
+    },
+    {
+      "arm": "candidate",
+      "exchangeSha256": "6544ab137aa880872cdaceba31529513a1ac7253a25d4b9797e1badcc8965e4a",
+      "cell": {
+        "topic": 1,
+        "promptSha256": "a1d2b7b2c10bc729b22d05f735ee873aa83b948d4ffc8e7b485144a40b846c49",
+        "bodySha256": "194eb59a0fa14f5a75f45e2f8e78ea217099adc4453b6a2ff88aa08d98d939b8",
+        "runtimeSha256": "6f799803cf1239c84e8276b6d2bc7d2aef07b27858e62f1a818939929137c0ca",
+        "revision": 39,
+        "root": "d69ac8cfb80270a8c885b162c37fe8f2aad6eb457591a7c6835571e6802e4e63"
+      },
+      "model": {
+        "model": "gpt-5.6-luna",
+        "reasoningEffort": "xhigh",
+        "modelProvider": "openai",
+        "instructionSources": [],
+        "sandbox": {
+          "networkAccess": false,
+          "type": "readOnly"
+        }
+      },
+      "actual": {
+        "answerSha256": "fffc751f3558c4b519df74421c94c3d34b1c343d779e13ecfb9fe83b0622a097",
+        "finalUsageKnown": true,
+        "protocolPassed": true,
+        "initialBodyMatched": true,
+        "terminalStatus": "completed",
+        "observedInclusiveTokens": 1256989,
+        "total": {
+          "cachedInputTokens": 1129472,
+          "inputTokens": 1238582,
+          "outputTokens": 18407,
+          "reasoningOutputTokens": 11729,
+          "totalTokens": 1256989
+        },
+        "packets": [
+          {
+            "bytes": 109472,
+            "elapsedMs": 6244,
+            "event": "userPromptSubmit",
+            "sha256": "194eb59a0fa14f5a75f45e2f8e78ea217099adc4453b6a2ff88aa08d98d939b8",
+            "status": "completed"
+          }
+        ],
+        "hookFailures": [],
+        "verifiedNativeStops": []
+      },
+      "commandExecution": {
+        "count": 47,
+        "observedOutputBytes": 325637,
+        "largestOutputBytes": 55944
+      }
+    }
+  ]
+}
