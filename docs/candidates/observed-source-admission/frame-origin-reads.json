@@ -1,0 +1,46 @@
+{
+  "candidateRuntimeSha256": "5c66a4a88b019646b56a442fd79c1eed305a4205497d5cb44383989471679794",
+  "probeRuntimeSha256": "9debe3cc14131f1c08fc6bc71a8851c257bbd81164b5822fcf9febb416a21275",
+  "sameSnapshotReads": [
+    {
+      "after": 4271,
+      "before": 16946,
+      "bodyBytes": 4096,
+      "equal": true,
+      "readCallsAfter": 9,
+      "readCallsBefore": 30,
+      "snapshot": {
+        "bytes": 4058,
+        "checksum": "71c442e2b9c1ac2935de63c74fe89b0760dd7fbff60252448499e43f6ae1cd29",
+        "first": "body:0",
+        "height": 0,
+        "last": "workSurfaces:6:0",
+        "offset": 4629,
+        "rows": 122
+      }
+    },
+    {
+      "after": 7763,
+      "before": 12675425,
+      "bodyBytes": 4194304,
+      "equal": true,
+      "readCallsAfter": 10,
+      "readCallsBefore": 3114,
+      "snapshot": {
+        "bytes": 1442,
+        "checksum": "8ac2b4fefb4dba2b8df250d182b5acf04d79f8dddbd44fd565c970e204435141",
+        "first": "body:0",
+        "height": 1,
+        "last": "workSurfaces:6:0",
+        "offset": 4285308,
+        "rows": 1145
+      }
+    }
+  ],
+  "rejectionChecks": {
+    "earlierHeadRetained": true,
+    "foreignOwnerRejected": true,
+    "newHeadRetired": true,
+    "wrongReferencesRejected": true
+  }
+}
