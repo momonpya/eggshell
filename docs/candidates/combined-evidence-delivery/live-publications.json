@@ -1718,5 +1718,24 @@
       "presentAtExit": [],
       "sampledPeakRssKiB": 1506464
     }
+  },
+  "idleReplay": {
+    "observation": 1,
+    "databaseRevision": 150,
+    "root": "378fe51d91e5eb4d2f1406491149a38822371aa46b39a8ebda1d3a6f47879f3a",
+    "projectionBasisRevision": 149,
+    "exactScoredRoot": true,
+    "optionPresent": false,
+    "resultPresent": false,
+    "elapsedMs": 11870,
+    "semantic": "completed",
+    "observedRows": {
+      "appendedLines": 0,
+      "complete": true,
+      "independent": true,
+      "observedLines": 0,
+      "owners": 87,
+      "rows": 10648
+    }
   }
 }
