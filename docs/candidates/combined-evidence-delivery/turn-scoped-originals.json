@@ -1,0 +1,961 @@
+{
+  "experiment": "Controlled native-hook comparison using one fixed source-only fixture publication and the comparison executable. No answer model calls.",
+  "candidatePatchSha256": "621056751f83266eecb91920be4a456cb14c963a35a382866d50eddc2dc76553",
+  "sourceCommit": "9ec33c510d1d14d5423ed711a1a7e1b744b94bfa",
+  "source": {
+    "authority": "[\"atom\",[115,111,117,114,99,101,32,115,117,114,118,101,121]]",
+    "bytes": 13720109,
+    "identity": "13ccea13a213fa860c0910293b8fd174fd4cf7f0b85f8098bcc4c8edefe60b97",
+    "revision": 35,
+    "root": {
+      "bytes": 3328,
+      "checksum": "92c1d46fe81ddfe96107945a9a9a2c517074dfe29514664d46bf25123e0d13af",
+      "first": "all:0",
+      "height": 2,
+      "last": "workSurfaces:95:0",
+      "offset": 13716781,
+      "rows": 40445
+    }
+  },
+  "comparisonRuntimeSha256": "e6e30665eb829eb479b556dd714c810ed5ecc242bd1eedb0e804e5076f2d5a59",
+  "questionSha256s": [
+    "8bcc8f4f43b80ce755aa2f55c2612283c7a86999245a498b9e8609391563a82c",
+    "68b9326ede9474c90e8e382ff6522ea628c242b658d050ee65dd00c7cce0dd86",
+    "79b0ad75228c7cece6adf4645d5ed633858341c8864dbb452b38e49bad94f3b9"
+  ],
+  "capturedToolObservations": 28,
+  "verifiedOriginals": [
+    4,
+    4,
+    4
+  ],
+  "order": [
+    "control-1",
+    "combined-1",
+    "turn-1",
+    "turn-2",
+    "combined-2",
+    "control-2"
+  ],
+  "comparisons": {
+    "controlFirstBodyMatchesTurn": true,
+    "pairedBodiesReproduced": true,
+    "turnAndCombinedOriginalsWorkGraphsAndSourceVerdictsMatch": true,
+    "answerModelCalls": 0
+  },
+  "xv6Guard": {
+    "exitCode": 0,
+    "presentAtExit": [],
+    "sampledPeakRssKiB": 2511824,
+    "settings": {
+      "limitRssKiB": 4358524,
+      "minFreeKiB": 2097152
+    }
+  },
+  "linuxComparison": {
+    "exitCode": 137,
+    "reason": "disk-space",
+    "presentAtExit": [],
+    "sampledPeakRssKiB": 2411888
+  },
+  "runs": [
+    {
+      "arm": "control-1",
+      "first": {
+        "delivered": 11,
+        "eligible": 12,
+        "bodyBytes": 257933
+      },
+      "next": {
+        "delivered": 0,
+        "eligible": 12,
+        "bodyBytes": 101398
+      },
+      "maxHookMs": 2411,
+      "hooks": [
+        {
+          "round": 0,
+          "topic": 1,
+          "bodyBytes": 104228,
+          "bodySha256": "2c7e4b22ccb203d50f437710ecfdabbed5f0e24fc4398d1b22015be031d9bf5c",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "elapsedMs": 2411,
+          "semantic": "completed",
+          "sharedRowsSha256": "ef789c338d9f352b398ff05896ce402c02d3dd4b6c6d6e4d073195627c052c19",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "87aac850c25f42cd36a76e24cd00c705b460515c8fa3506f101d849e1dc8ba90"
+        },
+        {
+          "round": 0,
+          "topic": 2,
+          "bodyBytes": 75914,
+          "bodySha256": "8f42a2f2dc16d4785966b0b0960fe2a7ae42e761586780cce7b1077d2bca946a",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "elapsedMs": 1734,
+          "semantic": "completed",
+          "sharedRowsSha256": "1fe58ae50820b16061f09abf311f56d8e3aa69845c368d25fbf3d404fe1e3d53",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "2d12a1f58e826f7b669e76da437afe32fd0e24f83d381d9783e923e05aec77a8"
+        },
+        {
+          "round": 0,
+          "topic": 3,
+          "bodyBytes": 77791,
+          "bodySha256": "40cc7554edbdc31cc2a8cbe89bcc849dceecb89ec31fafca45c0004bbfa704cc",
+          "coverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "inode write chunk budget and transaction boundaries"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "elapsedMs": 1775,
+          "semantic": "completed",
+          "sharedRowsSha256": "c80023339a03b358a3874c68f8a9f40855ba52cf5b11ac0431e9a15aeb4a20cd",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "957b3181589f2130f301bd8abf8ca3623696a1eb061b79107c47cf218e894975"
+        },
+        {
+          "round": 1,
+          "topic": 1,
+          "bodyBytes": 56728,
+          "bodySha256": "6336174f6a24d7f22332f424054e9ec8b3159439e9e78e175ee25d1242a69834",
+          "coverage": {
+            "delivered": 0,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "durable header write"
+              ],
+              [
+                "commit write ordering"
+              ],
+              [
+                "restart replay and clear"
+              ],
+              [
+                "replay writes to home blocks"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "elapsedMs": 2043,
+          "semantic": "completed",
+          "sharedRowsSha256": "de7d5cf71326e78736bdd21ddcf5fff4e263cf9ccb4ff14ede993f6b51fabdab",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "558d167ce9788d892fcd28ceaef38acc814bb961b4ffc1652af451ce8a95aaec"
+        },
+        {
+          "round": 1,
+          "topic": 2,
+          "bodyBytes": 27204,
+          "bodySha256": "cd6ee2299b827b3a568be9223b2d8f298ed08f07b8d14cb51336b1b9f8cfac0d",
+          "coverage": {
+            "delivered": 0,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "duplicate block and first pin"
+              ],
+              [
+                "reference count pin and unpin"
+              ],
+              [
+                "recycle requires zero references"
+              ],
+              [
+                "write home and release log pin"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "elapsedMs": 1464,
+          "semantic": "completed",
+          "sharedRowsSha256": "23c0dfb5b1ab8c9e102767684cf87a7328baaafcfbcfb0ddc36dfa932ef68499",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "5155ad0d88fce9ac557f03bd59d143292816496747d57bbc0eaea3616c3cfe2b"
+        },
+        {
+          "round": 1,
+          "topic": 3,
+          "bodyBytes": 17466,
+          "bodySha256": "c710c3d724c905c7e4d7a9c42f8aa9cc995c8aa0685d8f414f91d40596bd0612",
+          "coverage": {
+            "delivered": 0,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "inode write chunk budget and transaction boundaries"
+              ],
+              [
+                "reservations for outstanding operations"
+              ],
+              [
+                "last outstanding operation commits"
+              ],
+              [
+                "transaction and log capacity constants"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "elapsedMs": 1273,
+          "semantic": "completed",
+          "sharedRowsSha256": "985795f755d17dcc0015cbdd00ddd6baa78a4f9ea90fda031975a70ea253028e",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "4b9965145b807d74ec484d4fcc040bf20676d7fa6f5c8a513a3e5d7d05c6cc97"
+        }
+      ]
+    },
+    {
+      "arm": "combined-1",
+      "first": {
+        "delivered": 11,
+        "eligible": 12,
+        "bodyBytes": 247330
+      },
+      "next": {
+        "delivered": 11,
+        "eligible": 12,
+        "bodyBytes": 247330
+      },
+      "maxHookMs": 2368,
+      "hooks": [
+        {
+          "round": 0,
+          "topic": 1,
+          "bodyBytes": 100113,
+          "bodySha256": "47221927635db9c0a256d5c2ac040865999589721f03bb6cb1f4d19c9992d43e",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "elapsedMs": 2368,
+          "semantic": "completed",
+          "sharedRowsSha256": "ef789c338d9f352b398ff05896ce402c02d3dd4b6c6d6e4d073195627c052c19",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "87aac850c25f42cd36a76e24cd00c705b460515c8fa3506f101d849e1dc8ba90"
+        },
+        {
+          "round": 0,
+          "topic": 2,
+          "bodyBytes": 72670,
+          "bodySha256": "4a607c9729758725c81f42be07146273cfc6c78b2ceca54a34fc968a024559bc",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "elapsedMs": 1707,
+          "semantic": "completed",
+          "sharedRowsSha256": "1fe58ae50820b16061f09abf311f56d8e3aa69845c368d25fbf3d404fe1e3d53",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "2d12a1f58e826f7b669e76da437afe32fd0e24f83d381d9783e923e05aec77a8"
+        },
+        {
+          "round": 0,
+          "topic": 3,
+          "bodyBytes": 74547,
+          "bodySha256": "ccfc05333b775e083e89a28232250a6afc446a32a752cf4f79e5eb5197af16ce",
+          "coverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "inode write chunk budget and transaction boundaries"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "elapsedMs": 1766,
+          "semantic": "completed",
+          "sharedRowsSha256": "c80023339a03b358a3874c68f8a9f40855ba52cf5b11ac0431e9a15aeb4a20cd",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "957b3181589f2130f301bd8abf8ca3623696a1eb061b79107c47cf218e894975"
+        },
+        {
+          "round": 1,
+          "topic": 1,
+          "bodyBytes": 100113,
+          "bodySha256": "47221927635db9c0a256d5c2ac040865999589721f03bb6cb1f4d19c9992d43e",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "elapsedMs": 2085,
+          "semantic": "completed",
+          "sharedRowsSha256": "ef789c338d9f352b398ff05896ce402c02d3dd4b6c6d6e4d073195627c052c19",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "87aac850c25f42cd36a76e24cd00c705b460515c8fa3506f101d849e1dc8ba90"
+        },
+        {
+          "round": 1,
+          "topic": 2,
+          "bodyBytes": 72670,
+          "bodySha256": "4a607c9729758725c81f42be07146273cfc6c78b2ceca54a34fc968a024559bc",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "elapsedMs": 1419,
+          "semantic": "completed",
+          "sharedRowsSha256": "1fe58ae50820b16061f09abf311f56d8e3aa69845c368d25fbf3d404fe1e3d53",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "2d12a1f58e826f7b669e76da437afe32fd0e24f83d381d9783e923e05aec77a8"
+        },
+        {
+          "round": 1,
+          "topic": 3,
+          "bodyBytes": 74547,
+          "bodySha256": "ccfc05333b775e083e89a28232250a6afc446a32a752cf4f79e5eb5197af16ce",
+          "coverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "inode write chunk budget and transaction boundaries"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "elapsedMs": 1505,
+          "semantic": "completed",
+          "sharedRowsSha256": "c80023339a03b358a3874c68f8a9f40855ba52cf5b11ac0431e9a15aeb4a20cd",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "957b3181589f2130f301bd8abf8ca3623696a1eb061b79107c47cf218e894975"
+        }
+      ]
+    },
+    {
+      "arm": "turn-1",
+      "first": {
+        "delivered": 11,
+        "eligible": 12,
+        "bodyBytes": 257933
+      },
+      "next": {
+        "delivered": 11,
+        "eligible": 12,
+        "bodyBytes": 257933
+      },
+      "maxHookMs": 2405,
+      "hooks": [
+        {
+          "round": 0,
+          "topic": 1,
+          "bodyBytes": 104228,
+          "bodySha256": "2c7e4b22ccb203d50f437710ecfdabbed5f0e24fc4398d1b22015be031d9bf5c",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "elapsedMs": 2405,
+          "semantic": "completed",
+          "sharedRowsSha256": "ef789c338d9f352b398ff05896ce402c02d3dd4b6c6d6e4d073195627c052c19",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "87aac850c25f42cd36a76e24cd00c705b460515c8fa3506f101d849e1dc8ba90"
+        },
+        {
+          "round": 0,
+          "topic": 2,
+          "bodyBytes": 75914,
+          "bodySha256": "8f42a2f2dc16d4785966b0b0960fe2a7ae42e761586780cce7b1077d2bca946a",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "elapsedMs": 1752,
+          "semantic": "completed",
+          "sharedRowsSha256": "1fe58ae50820b16061f09abf311f56d8e3aa69845c368d25fbf3d404fe1e3d53",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "2d12a1f58e826f7b669e76da437afe32fd0e24f83d381d9783e923e05aec77a8"
+        },
+        {
+          "round": 0,
+          "topic": 3,
+          "bodyBytes": 77791,
+          "bodySha256": "40cc7554edbdc31cc2a8cbe89bcc849dceecb89ec31fafca45c0004bbfa704cc",
+          "coverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "inode write chunk budget and transaction boundaries"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "elapsedMs": 1752,
+          "semantic": "completed",
+          "sharedRowsSha256": "c80023339a03b358a3874c68f8a9f40855ba52cf5b11ac0431e9a15aeb4a20cd",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "957b3181589f2130f301bd8abf8ca3623696a1eb061b79107c47cf218e894975"
+        },
+        {
+          "round": 1,
+          "topic": 1,
+          "bodyBytes": 104228,
+          "bodySha256": "2c7e4b22ccb203d50f437710ecfdabbed5f0e24fc4398d1b22015be031d9bf5c",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "elapsedMs": 2129,
+          "semantic": "completed",
+          "sharedRowsSha256": "ef789c338d9f352b398ff05896ce402c02d3dd4b6c6d6e4d073195627c052c19",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "87aac850c25f42cd36a76e24cd00c705b460515c8fa3506f101d849e1dc8ba90"
+        },
+        {
+          "round": 1,
+          "topic": 2,
+          "bodyBytes": 75914,
+          "bodySha256": "8f42a2f2dc16d4785966b0b0960fe2a7ae42e761586780cce7b1077d2bca946a",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "elapsedMs": 1483,
+          "semantic": "completed",
+          "sharedRowsSha256": "1fe58ae50820b16061f09abf311f56d8e3aa69845c368d25fbf3d404fe1e3d53",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "2d12a1f58e826f7b669e76da437afe32fd0e24f83d381d9783e923e05aec77a8"
+        },
+        {
+          "round": 1,
+          "topic": 3,
+          "bodyBytes": 77791,
+          "bodySha256": "40cc7554edbdc31cc2a8cbe89bcc849dceecb89ec31fafca45c0004bbfa704cc",
+          "coverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "inode write chunk budget and transaction boundaries"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "elapsedMs": 1462,
+          "semantic": "completed",
+          "sharedRowsSha256": "c80023339a03b358a3874c68f8a9f40855ba52cf5b11ac0431e9a15aeb4a20cd",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "957b3181589f2130f301bd8abf8ca3623696a1eb061b79107c47cf218e894975"
+        }
+      ]
+    },
+    {
+      "arm": "turn-2",
+      "first": {
+        "delivered": 11,
+        "eligible": 12,
+        "bodyBytes": 257933
+      },
+      "next": {
+        "delivered": 11,
+        "eligible": 12,
+        "bodyBytes": 257933
+      },
+      "maxHookMs": 2341,
+      "hooks": [
+        {
+          "round": 0,
+          "topic": 1,
+          "bodyBytes": 104228,
+          "bodySha256": "2c7e4b22ccb203d50f437710ecfdabbed5f0e24fc4398d1b22015be031d9bf5c",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "elapsedMs": 2341,
+          "semantic": "completed",
+          "sharedRowsSha256": "ef789c338d9f352b398ff05896ce402c02d3dd4b6c6d6e4d073195627c052c19",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "87aac850c25f42cd36a76e24cd00c705b460515c8fa3506f101d849e1dc8ba90"
+        },
+        {
+          "round": 0,
+          "topic": 2,
+          "bodyBytes": 75914,
+          "bodySha256": "8f42a2f2dc16d4785966b0b0960fe2a7ae42e761586780cce7b1077d2bca946a",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "elapsedMs": 1741,
+          "semantic": "completed",
+          "sharedRowsSha256": "1fe58ae50820b16061f09abf311f56d8e3aa69845c368d25fbf3d404fe1e3d53",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "2d12a1f58e826f7b669e76da437afe32fd0e24f83d381d9783e923e05aec77a8"
+        },
+        {
+          "round": 0,
+          "topic": 3,
+          "bodyBytes": 77791,
+          "bodySha256": "40cc7554edbdc31cc2a8cbe89bcc849dceecb89ec31fafca45c0004bbfa704cc",
+          "coverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "inode write chunk budget and transaction boundaries"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "elapsedMs": 1786,
+          "semantic": "completed",
+          "sharedRowsSha256": "c80023339a03b358a3874c68f8a9f40855ba52cf5b11ac0431e9a15aeb4a20cd",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "957b3181589f2130f301bd8abf8ca3623696a1eb061b79107c47cf218e894975"
+        },
+        {
+          "round": 1,
+          "topic": 1,
+          "bodyBytes": 104228,
+          "bodySha256": "2c7e4b22ccb203d50f437710ecfdabbed5f0e24fc4398d1b22015be031d9bf5c",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "elapsedMs": 2065,
+          "semantic": "completed",
+          "sharedRowsSha256": "ef789c338d9f352b398ff05896ce402c02d3dd4b6c6d6e4d073195627c052c19",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "87aac850c25f42cd36a76e24cd00c705b460515c8fa3506f101d849e1dc8ba90"
+        },
+        {
+          "round": 1,
+          "topic": 2,
+          "bodyBytes": 75914,
+          "bodySha256": "8f42a2f2dc16d4785966b0b0960fe2a7ae42e761586780cce7b1077d2bca946a",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "elapsedMs": 1481,
+          "semantic": "completed",
+          "sharedRowsSha256": "1fe58ae50820b16061f09abf311f56d8e3aa69845c368d25fbf3d404fe1e3d53",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "2d12a1f58e826f7b669e76da437afe32fd0e24f83d381d9783e923e05aec77a8"
+        },
+        {
+          "round": 1,
+          "topic": 3,
+          "bodyBytes": 77791,
+          "bodySha256": "40cc7554edbdc31cc2a8cbe89bcc849dceecb89ec31fafca45c0004bbfa704cc",
+          "coverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "inode write chunk budget and transaction boundaries"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "elapsedMs": 1510,
+          "semantic": "completed",
+          "sharedRowsSha256": "c80023339a03b358a3874c68f8a9f40855ba52cf5b11ac0431e9a15aeb4a20cd",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "957b3181589f2130f301bd8abf8ca3623696a1eb061b79107c47cf218e894975"
+        }
+      ]
+    },
+    {
+      "arm": "combined-2",
+      "first": {
+        "delivered": 11,
+        "eligible": 12,
+        "bodyBytes": 247330
+      },
+      "next": {
+        "delivered": 11,
+        "eligible": 12,
+        "bodyBytes": 247330
+      },
+      "maxHookMs": 2397,
+      "hooks": [
+        {
+          "round": 0,
+          "topic": 1,
+          "bodyBytes": 100113,
+          "bodySha256": "47221927635db9c0a256d5c2ac040865999589721f03bb6cb1f4d19c9992d43e",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "elapsedMs": 2397,
+          "semantic": "completed",
+          "sharedRowsSha256": "ef789c338d9f352b398ff05896ce402c02d3dd4b6c6d6e4d073195627c052c19",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "87aac850c25f42cd36a76e24cd00c705b460515c8fa3506f101d849e1dc8ba90"
+        },
+        {
+          "round": 0,
+          "topic": 2,
+          "bodyBytes": 72670,
+          "bodySha256": "4a607c9729758725c81f42be07146273cfc6c78b2ceca54a34fc968a024559bc",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "elapsedMs": 1729,
+          "semantic": "completed",
+          "sharedRowsSha256": "1fe58ae50820b16061f09abf311f56d8e3aa69845c368d25fbf3d404fe1e3d53",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "2d12a1f58e826f7b669e76da437afe32fd0e24f83d381d9783e923e05aec77a8"
+        },
+        {
+          "round": 0,
+          "topic": 3,
+          "bodyBytes": 74547,
+          "bodySha256": "ccfc05333b775e083e89a28232250a6afc446a32a752cf4f79e5eb5197af16ce",
+          "coverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "inode write chunk budget and transaction boundaries"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "elapsedMs": 1779,
+          "semantic": "completed",
+          "sharedRowsSha256": "c80023339a03b358a3874c68f8a9f40855ba52cf5b11ac0431e9a15aeb4a20cd",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "957b3181589f2130f301bd8abf8ca3623696a1eb061b79107c47cf218e894975"
+        },
+        {
+          "round": 1,
+          "topic": 1,
+          "bodyBytes": 100113,
+          "bodySha256": "47221927635db9c0a256d5c2ac040865999589721f03bb6cb1f4d19c9992d43e",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "elapsedMs": 2081,
+          "semantic": "completed",
+          "sharedRowsSha256": "ef789c338d9f352b398ff05896ce402c02d3dd4b6c6d6e4d073195627c052c19",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "87aac850c25f42cd36a76e24cd00c705b460515c8fa3506f101d849e1dc8ba90"
+        },
+        {
+          "round": 1,
+          "topic": 2,
+          "bodyBytes": 72670,
+          "bodySha256": "4a607c9729758725c81f42be07146273cfc6c78b2ceca54a34fc968a024559bc",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "elapsedMs": 1483,
+          "semantic": "completed",
+          "sharedRowsSha256": "1fe58ae50820b16061f09abf311f56d8e3aa69845c368d25fbf3d404fe1e3d53",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "2d12a1f58e826f7b669e76da437afe32fd0e24f83d381d9783e923e05aec77a8"
+        },
+        {
+          "round": 1,
+          "topic": 3,
+          "bodyBytes": 74547,
+          "bodySha256": "ccfc05333b775e083e89a28232250a6afc446a32a752cf4f79e5eb5197af16ce",
+          "coverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "inode write chunk budget and transaction boundaries"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "elapsedMs": 1445,
+          "semantic": "completed",
+          "sharedRowsSha256": "c80023339a03b358a3874c68f8a9f40855ba52cf5b11ac0431e9a15aeb4a20cd",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "957b3181589f2130f301bd8abf8ca3623696a1eb061b79107c47cf218e894975"
+        }
+      ]
+    },
+    {
+      "arm": "control-2",
+      "first": {
+        "delivered": 11,
+        "eligible": 12,
+        "bodyBytes": 257933
+      },
+      "next": {
+        "delivered": 0,
+        "eligible": 12,
+        "bodyBytes": 101398
+      },
+      "maxHookMs": 2379,
+      "hooks": [
+        {
+          "round": 0,
+          "topic": 1,
+          "bodyBytes": 104228,
+          "bodySha256": "2c7e4b22ccb203d50f437710ecfdabbed5f0e24fc4398d1b22015be031d9bf5c",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "elapsedMs": 2379,
+          "semantic": "completed",
+          "sharedRowsSha256": "ef789c338d9f352b398ff05896ce402c02d3dd4b6c6d6e4d073195627c052c19",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "87aac850c25f42cd36a76e24cd00c705b460515c8fa3506f101d849e1dc8ba90"
+        },
+        {
+          "round": 0,
+          "topic": 2,
+          "bodyBytes": 75914,
+          "bodySha256": "8f42a2f2dc16d4785966b0b0960fe2a7ae42e761586780cce7b1077d2bca946a",
+          "coverage": {
+            "delivered": 4,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [],
+            "targetMet": true,
+            "targetPercent": 98
+          },
+          "elapsedMs": 1742,
+          "semantic": "completed",
+          "sharedRowsSha256": "1fe58ae50820b16061f09abf311f56d8e3aa69845c368d25fbf3d404fe1e3d53",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "2d12a1f58e826f7b669e76da437afe32fd0e24f83d381d9783e923e05aec77a8"
+        },
+        {
+          "round": 0,
+          "topic": 3,
+          "bodyBytes": 77791,
+          "bodySha256": "40cc7554edbdc31cc2a8cbe89bcc849dceecb89ec31fafca45c0004bbfa704cc",
+          "coverage": {
+            "delivered": 3,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "inode write chunk budget and transaction boundaries"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "elapsedMs": 1796,
+          "semantic": "completed",
+          "sharedRowsSha256": "c80023339a03b358a3874c68f8a9f40855ba52cf5b11ac0431e9a15aeb4a20cd",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "957b3181589f2130f301bd8abf8ca3623696a1eb061b79107c47cf218e894975"
+        },
+        {
+          "round": 1,
+          "topic": 1,
+          "bodyBytes": 56728,
+          "bodySha256": "6336174f6a24d7f22332f424054e9ec8b3159439e9e78e175ee25d1242a69834",
+          "coverage": {
+            "delivered": 0,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "durable header write"
+              ],
+              [
+                "commit write ordering"
+              ],
+              [
+                "restart replay and clear"
+              ],
+              [
+                "replay writes to home blocks"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "elapsedMs": 2029,
+          "semantic": "completed",
+          "sharedRowsSha256": "de7d5cf71326e78736bdd21ddcf5fff4e263cf9ccb4ff14ede993f6b51fabdab",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "558d167ce9788d892fcd28ceaef38acc814bb961b4ffc1652af451ce8a95aaec"
+        },
+        {
+          "round": 1,
+          "topic": 2,
+          "bodyBytes": 27204,
+          "bodySha256": "cd6ee2299b827b3a568be9223b2d8f298ed08f07b8d14cb51336b1b9f8cfac0d",
+          "coverage": {
+            "delivered": 0,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "duplicate block and first pin"
+              ],
+              [
+                "reference count pin and unpin"
+              ],
+              [
+                "recycle requires zero references"
+              ],
+              [
+                "write home and release log pin"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "elapsedMs": 1479,
+          "semantic": "completed",
+          "sharedRowsSha256": "23c0dfb5b1ab8c9e102767684cf87a7328baaafcfbcfb0ddc36dfa932ef68499",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "5155ad0d88fce9ac557f03bd59d143292816496747d57bbc0eaea3616c3cfe2b"
+        },
+        {
+          "round": 1,
+          "topic": 3,
+          "bodyBytes": 17466,
+          "bodySha256": "c710c3d724c905c7e4d7a9c42f8aa9cc995c8aa0685d8f414f91d40596bd0612",
+          "coverage": {
+            "delivered": 0,
+            "eligible": 4,
+            "initiallyUnavailable": [],
+            "missing": [
+              [
+                "inode write chunk budget and transaction boundaries"
+              ],
+              [
+                "reservations for outstanding operations"
+              ],
+              [
+                "last outstanding operation commits"
+              ],
+              [
+                "transaction and log capacity constants"
+              ]
+            ],
+            "targetMet": false,
+            "targetPercent": 98
+          },
+          "elapsedMs": 1318,
+          "semantic": "completed",
+          "sharedRowsSha256": "985795f755d17dcc0015cbdd00ddd6baa78a4f9ea90fda031975a70ea253028e",
+          "workGraphsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "freshnessSha256": "4b9965145b807d74ec484d4fcc040bf20676d7fa6f5c8a513a3e5d7d05c6cc97"
+        }
+      ]
+    }
+  ]
+}

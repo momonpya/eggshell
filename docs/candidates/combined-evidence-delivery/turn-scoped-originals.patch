@@ -1,0 +1,49 @@
+--- a/Eggshell/PluginHooks.lean
++++ b/Eggshell/PluginHooks.lean
+@@ -675,8 +675,7 @@
+         semanticMs := if semantic then observed - started else 0
+         lexicalMs := if semantic || route == .operation then 0 else observed - started }
+       pure (first, trace)
+-  let compactAdvisory := !enforce && (optionalString input "hook_event_name") == some "UserPromptSubmit" &&
+-    (← IO.getEnv "EGGSHELL_STUDY_COMPACT_FINAL_ADVISORY") == some "1"
++  let compactAdvisory := !enforce && (optionalString input "hook_event_name") == some "UserPromptSubmit"
+   let (handoff, disposition) ← withHookSession input session fun files => do
+     let some state ← readState? files | return (none, "missing-state")
+     let some current ← readPendingBase? files | return (none, "missing-turn")
+@@ -777,14 +776,13 @@
+     Worker.cancel session "search"
+   registerSession input session
+
+-/-- In the per-turn trial, previous advisory output is not a claim against
+-this question. Native tool results remain in their own history scope. -/
+-def promptClaims (perTurn : Bool) (delivered : List String) : List String :=
+-  if perTurn then delivered.filter (·.startsWith "h:")
+-  else delivered.filter (fun key => !key.startsWith "d:")
++/-- Each user prompt starts a new advisory delivery scope and keeps the
++history keys of native tool results. -/
++def promptClaims (delivered : List String) : List String :=
++  delivered.filter (·.startsWith "h:")
+
+ theorem per_turn_claims_are_native (delivered : List String) (key : String) :
+-    key ∈ promptClaims true delivered ↔ key ∈ delivered ∧ key.startsWith "h:" = true := by
++    key ∈ promptClaims delivered ↔ key ∈ delivered ∧ key.startsWith "h:" = true := by
+   simp [promptClaims]
+
+ def userPromptSubmit (input : Json) : IO String := do
+@@ -793,7 +791,6 @@
+   let cwd := System.FilePath.mk (← IO.ofExcept (requiredString input "cwd"))
+   let prompt ← IO.ofExcept (requiredString input "prompt")
+   let some config ← configFromHook input cwd | return emptyHook
+-  let perTurn := (← IO.getEnv "EGGSHELL_STUDY_PER_TURN_EVIDENCE") == some "1"
+   let prepared ← withHookSession input session fun files => do
+     let mut state := (← readState? files).getD (defaultState config)
+     if !state.enabled then return none
+@@ -810,7 +807,7 @@
+     state := { state with
+       epoch := state.epoch + 1
+       offers := []
+-      deliveredGraphs := promptClaims perTurn state.deliveredGraphs,
++      deliveredGraphs := promptClaims state.deliveredGraphs,
+       nextProfile := none, nextProjection := none }
+     writeJson files.state state
+     writeJson files.pending pending
