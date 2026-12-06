@@ -1,0 +1,48 @@
+diff --git a/tools/research/LLVMFirstHook.lean b/tools/research/LLVMFirstHook.lean
+index 4964da9550f377f2c04b3e32aff6ee5ce69c0c87..cba6bd79e32dc2cccd05255089fa5d5223da8c37 100644
+--- a/tools/research/LLVMFirstHook.lean
++++ b/tools/research/LLVMFirstHook.lean
+@@ -250,7 +250,7 @@ private def residentModel (endpoint : Plugin.Daemon.Endpoint) : IO Nat := do
+
+ /-- Keep the shared model resident while the action runs. The priming
+     sentence never enters a project or a chat. -/
+-private def withPrimedModel (process : IO.Process.SpawnArgs) (installation privateDir : FilePath)
++private def withPrimedModel (process : IO.Process.SpawnArgs) (installation _privateDir : FilePath)
+     (action : Plugin.Daemon.Endpoint → Nat → IO α) : IO α := do
+   let layout := MiniLM.layout installation
+   let some python ← MiniLM.runtimePython? layout | throw (IO.userError "missing numerical runtime")
+@@ -266,7 +266,7 @@ private def withPrimedModel (process : IO.Process.SpawnArgs) (installation priva
+       throw (IO.userError "priming did not return a single vector")
+     require (vector.size == 384 && (reply.getObjValD "timing").getObjValD "modelLoaded" == toJson true)
+       "encoder did not confirm loading the installed MiniLM model"
+-    let path := privateDir / "numerical" / config.key / "endpoint.json"
++    let path := (← Numerical.directory config) / "endpoint.json"
+     let endpoint ← IO.ofExcept (fromJson? (α := Plugin.Daemon.Endpoint) (← readJson path))
+     require (endpoint.session == config.key && endpoint.compatible config.key) "different numerical service"
+     action endpoint (← residentModel endpoint)
+@@ -1441,10 +1441,22 @@ private def auditSharedCuts (trial run : FilePath) : IO Unit := do
+     let session ← IO.ofExcept (saved.getObjValAs? String "session")
+     let turn ← IO.ofExcept (saved.getObjValAs? String "turn")
+     let trace ← checkedTrace (run / "reader") session reply none turn (receipts := some receipts)
+-    let roots ← IO.ofExcept (trace.getObjValAs? (Array String) "sourcePublications")
++    let publications := trace.getObjValD "sourcePublications"
+     require (saved.getObjValD "bodySha256" == toJson (Sha256.hex body.toUTF8) &&
+-      saved.getObjValD "sourcePublications" == toJson roots) "probe summary differs from the actual hook reply"
+-    let snapshot ← receiptCut latest basis roots
++      saved.getObjValD "sourcePublications" == publications) "probe summary differs from the actual hook reply"
++    let snapshot ← if publications == .null then do
++      let #[receipt] := receipts.getD (session,turn) #[] |
++        throw (IO.userError "expected one receipt for the scored hook")
++      let partition ← readJson (receipt / ("keyed-partition-" ++ db ++ ".json"))
++      let head ← IO.ofExcept ((partition.getObjValD "data").getObjValAs? DB.PageMap.Head "source")
++      require (head.identity == db && (← SourceDelta.read? latest head).isSome)
++        "scored publication is not in the authorized database history"
++      let some pinned ← DB.PageMap.HistoryReader.make? latest head |
++        throw (IO.userError "scored publication is no longer readable")
++      pure pinned.snapshot
++    else do
++      let roots ← IO.ofExcept (fromJson? (α := Array String) publications)
++      receiptCut latest basis roots
+     let (tool,occurrence) ← recordedObservation input
+     let work := Plugin.canonicalToolWork tool
+     let payload ← IO.ofExcept (Json.parse tool.response >>= (·.getObjValAs? String "output"))
