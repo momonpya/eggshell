@@ -173,5 +173,159 @@
     "freshReductionPercent": 71.85493729059141,
     "sourceEvidenceDelivered": 2,
     "sourceEvidenceEligible": 2
+  },
+  "topicTwoHistory": {
+    "freshInclusiveTokens": 2551531,
+    "rawFreshExchangeSha256": "2c37af295ec1ab1bfa69ed42a4a6fda271da1185090cd4592806000c6e0f7180",
+    "candidate": [
+      {
+        "observedInclusiveTokens": 718130,
+        "answerSha256": "4f2c4bb656c54c67d20ff4c9f7c5340c3669c762f3d6163b8ec6ff7bdea7292b",
+        "packets": [
+          {
+            "bytes": 102106,
+            "elapsedMs": 7333,
+            "event": "userPromptSubmit",
+            "sha256": "d8c3d32fa761f968f80cf5f0e3b0b32cfba683b87346b16cf01bb967facdee43",
+            "status": "completed"
+          }
+        ],
+        "verifiedNativeStops": []
+      },
+      {
+        "observedInclusiveTokens": 572209,
+        "answerSha256": "e52523c5b5bce23ea8ef39fce02d7cd7343744e6a161cf9eee71c34232b1206a",
+        "packets": [
+          {
+            "bytes": 102106,
+            "elapsedMs": 7273,
+            "event": "userPromptSubmit",
+            "sha256": "d8c3d32fa761f968f80cf5f0e3b0b32cfba683b87346b16cf01bb967facdee43",
+            "status": "completed"
+          }
+        ],
+        "verifiedNativeStops": []
+      }
+    ],
+    "coverage": {
+      "delivered": 2,
+      "eligible": 2,
+      "initiallyUnavailable": [],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "reductionPercent": 74.71441656009667,
+    "blindQuality": {
+      "topic": 2,
+      "phase": "history",
+      "criteria": [
+        "early-mode-fallback-and-last-option",
+        "primary-parse-config-and-merge-order",
+        "cl-only-forwarding-without-mode-or-config-reselection",
+        "observable-test-plan-distinguished-from-execution"
+      ],
+      "maximum": 8,
+      "answers": [
+        {
+          "label": "A",
+          "points": [
+            2,
+            1,
+            2,
+            2
+          ],
+          "note": "Places config loading after primary parsing and before forwarding, and names CLOptions as the source. It omits the subsequent combination of the config head with CLI arguments.",
+          "total": 7,
+          "answerSha256": "4f2c4bb656c54c67d20ff4c9f7c5340c3669c762f3d6163b8ec6ff7bdea7292b",
+          "arm": "candidate-1"
+        },
+        {
+          "label": "B",
+          "points": [
+            2,
+            1,
+            2,
+            2
+          ],
+          "note": "Establishes load order and the use of CLOptions. It omits the combination of the config head and CLI arguments before forwarding.",
+          "total": 7,
+          "answerSha256": "e52523c5b5bce23ea8ef39fce02d7cd7343744e6a161cf9eee71c34232b1206a",
+          "arm": "candidate-2"
+        },
+        {
+          "label": "C",
+          "points": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "note": "Explicitly includes the combination step and how forwarded options from the config are then reparsed.",
+          "total": 8,
+          "answerSha256": "fbffb36df13ae164f90b3ae5747034c467ed0e5a7b63870c322816dda77d9e14",
+          "arm": "fresh"
+        }
+      ],
+      "contradictionsOnRubric": 0,
+      "reviewMethod": "One reviewer scored anonymized answers against the fixed source and fixed rubric before reading the map."
+    },
+    "checkedConfigurationAssembly": [
+      {
+        "deliveredOriginalLines": [
+          1470,
+          1471,
+          1472,
+          1473,
+          1474,
+          1475,
+          1476,
+          1477
+        ],
+        "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+        "first": 1470,
+        "last": 1477,
+        "path": "clang/lib/Driver/Driver.cpp",
+        "verifiedAllLines": true
+      },
+      {
+        "deliveredOriginalLines": [
+          1470,
+          1471,
+          1472,
+          1473,
+          1474,
+          1475,
+          1476,
+          1477
+        ],
+        "fingerprint": "a460990e036a141e51648862f350ea7be127e4b80de74cceeaa98316f828c3c6",
+        "first": 1470,
+        "last": 1477,
+        "path": "clang/lib/Driver/Driver.cpp",
+        "verifiedAllLines": true
+      }
+    ]
+  },
+  "topicThreeFirstOne": {
+    "tokens": 854683,
+    "reductionPercent": 53.79529942830885,
+    "coverage": {
+      "delivered": 2,
+      "eligible": 2,
+      "initiallyUnavailable": [],
+      "missing": [],
+      "targetMet": true,
+      "targetPercent": 98
+    },
+    "elapsedMs": 7134,
+    "verifiedNativeStops": 0
+  },
+  "priorRuntimeFreshnessRehearsal": {
+    "runtimeSha256": "c97ad4a1589b927ef7d88b05929d95dd75d3ddb2efcc67b5e80d18eefd4a7910",
+    "sourceChecks": 5,
+    "maximumHookMs": 265,
+    "exactReuse": 2,
+    "staleOrMissingAdvisory": 3
   }
 }
