@@ -1,0 +1,112 @@
+--- a/Eggshell/Handoff.lean
++++ b/Eggshell/Handoff.lean
+@@ -162,6 +162,8 @@
+   owners : List String := []
+   /-- Selected coordinates only. The larger source inventory is separate. -/
+   omitted : Array Synapses.Range := #[]
++  /-- Coordinates from canonical source rows already admitted to this packet. -/
++  canonicalPositions : Array Synapses.Range := #[]
+   deriving ToJson, FromJson
+
+ structure DeliveryPacket where
+@@ -7163,7 +7165,7 @@
+     let frames := (framesFor fittedSlices).filter (·.key != locationKey)
+     let omitted := omittedLocations.toArray.filterMap SharedRangeAdapter.RangeLocators.Entry.sourceRange?
+     let frames := frames ++ if remainingLocations.isEmpty then [] else
+-      [{locationFrame with text := remainingLocations, omitted}]
++      [{locationFrame with text := remainingLocations, omitted, canonicalPositions := locationRanges}]
+     let header := "".intercalate (frames.map (·.text))
+     let deliveredNow :=
+       (fittedKeys ++ newlyCovered.map deliveryKey).eraseDups
+@@ -8514,6 +8516,73 @@
+       (owners[(database,binding.owner)]?).any (fun owner => owner.work == binding.work && owner.files.contains file) &&
+       inRead (Packet.readOrigin origin) rows
+   return Packet.readOrigin witness
++
++def shortFileLocation (range : Range) : Bool :=
++  range.file?.isSome && range.valid && range.last + 1 - range.first ≤ 16
++
++/-- A position can nominate a complete short original even when the packet
++has no frame for that file. Its rows must all belong to an admitted read. -/
++def witnessedLocation? (owners : ObservedBlocks.Owners) (database : String)
++    (file : File) (rows : Array StoredRow) : Option (Array StoredRow) := do
++  let origin ← admittedWitness? owners database file rows
++  return rows.map fun row => {row with origins := row.origins.filter (fun witness =>
++    Packet.readOrigin witness == origin)}
++
++theorem witnessed_location_keeps_rows (owners : ObservedBlocks.Owners) (database : String)
++    (file : File) (rows result : Array StoredRow)
++    (found : witnessedLocation? owners database file rows = some result) :
++    result.map (fun row => (row.key,row.code)) = rows.map (fun row => (row.key,row.code)) := by
++  unfold witnessedLocation? at found
++  cases lookup : admittedWitness? owners database file rows <;> simp [lookup] at found
++  subst result
++  simp
++
++/-- Fill spare packet capacity from complete short locations of admitted
++files. Charge whole source frames before a single final reconciliation. -/
++def deliverShortLocations (source : IndexedContext) (base : Handoff)
++    (owners : ObservedBlocks.Owners) (delivered : List String)
++    (chars bytes : Nat) (locations : Array Range) : IO Handoff := do
++  let some packet := base.packet | return base
++  if base.completed != 0 || base.blocksCurrent || base.controlDeltaChars != 0 ||
++      locations.isEmpty then return base
++  let now ← IO.monoMsNow
++  let deadline := min (now+100) (source.hookDeadline.getD (now+600)-500)
++  let available := (chars-sourceStatusReserve,bytes-sourceStatusByteReserve)
++  let acknowledged := Std.HashSet.ofList delivered
++  let mut files := Std.HashSet.ofArray (packet.sharedRows.map (·.key.file))
++  let mut printed := base.sourceUses.map (·.owner)
++  let mut used := (base.text.length,base.text.utf8ByteSize)
++  let mut reads := 0
++  let mut groups : Array (Array StoredRow) := #[]
++  for range in locations do
++    unless shortFileLocation range do continue
++    let some file := range.file? | continue
++    if files.contains file then continue
++    for db in source.synaptic do
++      if reads ≥ 8 || (← IO.monoMsNow) ≥ deadline then break
++      let some cache := db.canonical | continue
++      reads := reads + 1
++      let some block ← cache.resolve? range | continue
++      let some original := witnessedLocation? owners db.source.head.identity file block.rows | continue
++      let rows := original.filter fun row => !acknowledged.contains (Delivery.rowKey row.key)
++      if rows.isEmpty then continue
++      let part : Delivery.Part := {rows}
++      let text := "\n" ++ part.render
++      let next := (used.1+text.length,used.2+text.utf8ByteSize)
++      let nextOwners := printed ++ part.owners
++      let reserve := ownerStatusReserve nextOwners base.ownerStatusFormat
++      if next.1+reserve.1 > available.1 || next.2+reserve.2 > available.2 then continue
++      groups := groups.push rows
++      files := files.insert file
++      printed := nextOwners
++      used := next
++      break
++    if reads ≥ 8 || (← IO.monoMsNow) ≥ deadline then break
++  if groups.isEmpty then return base
++  let some result := fitObservedBlockPart base packet owners groups delivered available.1 available.2
++    base.ownerStatusFormat | return base
++  return result.handoff
++
+
+ def propose (spans : Array Synapses.Range) (packet : DeliveryPacket) (source : IndexedContext)
+     (owners : Synapses.ObservedBlocks.Owners) (delivered : List String) (deadline : Nat) : IO (Array Offer) := do
+@@ -10296,6 +10365,17 @@
+         Receipt.observe source.receipt "closed-visible-definitions" (Json.mkObj [("error",toJson error.toString)])
+         return prior
+     else pure rendered
++  let rendered ← if advisoryOnly && independentSourceRows then
++    rendered.mapM fun prior => do
++      let positions := (prior.packet.toList.flatMap (·.frames)).flatMap (·.canonicalPositions.toList)
++      if positions.isEmpty then return prior
++      try
++        let owners := Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded
++        SelectedLocationEvidence.deliverShortLocations source prior owners delivered chars bytes positions.toArray
++      catch error =>
++        Receipt.observe source.receipt "short-recorded-locations" (Json.mkObj [("error",toJson error.toString)])
++        return prior
++    else pure rendered
+   if let some audit := rendered.bind (·.sourceSelectionAudit) then
+     Receipt.observe source.receipt "source-selection" audit
+   let rendered := rendered.map fun handoff => {handoff with synapticComplete := synaptic.complete,sourceSelectionAudit := none}
