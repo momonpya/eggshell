@@ -93,3 +93,11 @@ The third question brought the second pass to 11/12 delivered originals and thre
 | 3 | 3/4 | 185,064 | 55,891 | 69.8% |
 
 These paired totals describe the successful turns. The two interrupted cold starts had unknown terminal usage, so an inclusive aggregate across attempts is unavailable. [Second-pass receipts](xv6-round-2-parallel.json)
+
+## Source review of the second-pass Linux and xv6 answers
+
+For the six successful question pairs, one reviewer fixed four factual criteria per question from the pinned source, graded the two answers under shuffled labels, then opened the arm mapping. Both arms scored 21/24, with identical criterion results for every question. Both omitted the explicit declaration type in two Linux questions and the wait while another commit is in progress in xv6 topic 3. This is one source-reading comparison per question. [Rubric, grades and answer hashes](round-2-answer-audit.json)
+
+The xv6 memory answer cited the correct 3,072-byte chunk size even though its received packet only had the location of the capacity constants and the session made zero tool calls. The fresh answer read the actual constants and also computed the 30-block log capacity. The equality of scores does not fill the memory packet's original-evidence gap.
+
+For a model-free capacity check, the two missing lines were added to an offline copy of the actual packet with their original file fingerprint and recorded read identity. The 117,212-character body grew to 117,802 characters under the 120,000-character limit. Strict original coverage went from 3/4 to 4/4. Changing one row or its read owner returned 3/4. This isolates the capacity of the rendered packet; it does not establish which live selection step should choose the original excerpt. [Reconstruction and negative controls](round-2-answer-audit.json)
