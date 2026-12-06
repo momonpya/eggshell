@@ -1,0 +1,88 @@
+--- a/Eggshell/KeyedSearchProvider.lean
++++ b/Eggshell/KeyedSearchProvider.lean
+@@ -586,2 +586,2 @@
+-    IO (List KeyedProtocol.Choice × List Nat) := do
+-  let some scope := temporalScope query | return (ranked,related)
++    IO (List KeyedProtocol.Choice × List Nat × List KeyedProtocol.Choice) := do
++  let some scope := temporalScope query | return (ranked,related,[])
+@@ -597 +597 @@
+-  if initialWinners.isEmpty then return (ranked, related)
++  if initialWinners.isEmpty then return (ranked,related,[])
+@@ -619 +619 @@
+-  return (ordered.filterMap (candidates[·]?), admitted.filterMap (indices[·]?))
++  return (ordered.filterMap (candidates[·]?), admitted.filterMap (indices[·]?), winning.filterMap (candidates[·]?))
+@@ -623,4 +623,2 @@
+-def handle (options : SearchProvider.Options) (child : Option Encoder) (request : KeyedProtocol.Request) : IO Json := do
+-  unless request.keys ≤ 4096 && request.rows ≤ 8192 && options.topK ≤ 128 && options.anchorK ≤ 128 do
+-    throw (IO.userError "excess keyed request allowance")
+-  let sources ← request.sources.mapM KeyedProtocol.Scope.pin
++def rankPinned (options : SearchProvider.Options) (child : Option Encoder)
++    (request : KeyedProtocol.Request) (sources : Array Snapshot) : IO (KeyedProtocol.Response × List KeyedProtocol.Choice) := do
+@@ -667 +665 @@
+-  let (ranked,related) ← if child.isSome then
++  let (ranked,related,winners) ← if child.isSome then
+@@ -669 +667 @@
+-    else pure (ranked, related)
++    else pure (ranked,related,[])
+@@ -670,0 +669,61 @@
++  return (output,winners)
++
++/-- A bounded supplementary lookup is reserved for a trailing time-qualified
++request. Other compound questions keep their ordinary search. -/
++def temporalSubrequest (query : String) : Option (String × String) := do
++  if query.length > 8192 then none else
++    let sentences := ((sentenceParts query.toList []).map (·.trimAscii.toString)).filter (!·.isEmpty)
++    let suffix ← sentences.getLast?
++    let leading := String.intercalate " " sentences.dropLast
++    let _ ← temporalScope suffix
++    if leading.length ≥ 24 then some (leading,suffix) else none
++
++def splitTemporalAllowance (request : KeyedProtocol.Request) (suffix : String) :
++    KeyedProtocol.Request × KeyedProtocol.Request :=
++  let keys := request.keys / 4
++  let rows := request.rows / 4
++  ({request with keys := request.keys-keys, rows := request.rows-rows},
++   {request with query := suffix, keys, rows, receipt := none})
++
++theorem temporal_allowance_is_shared (request : KeyedProtocol.Request) (suffix : String) :
++    (splitTemporalAllowance request suffix).1.keys + (splitTemporalAllowance request suffix).2.keys = request.keys ∧
++    (splitTemporalAllowance request suffix).1.rows + (splitTemporalAllowance request suffix).2.rows = request.rows := by
++  have keys := Nat.sub_add_cancel (Nat.div_le_self request.keys 4)
++  have rows := Nat.sub_add_cancel (Nat.div_le_self request.rows 4)
++  simp [splitTemporalAllowance,keys,rows]
++
++/-- Keep the primary shortlist intact. Only an actually observed temporal
++winner may add a related owner, and it must carry its pinned source identity. -/
++def appendTemporalWinner (primary : KeyedProtocol.Response) (choice : KeyedProtocol.Choice) :
++    KeyedProtocol.Response :=
++  if primary.related.length ≥ 128 then primary
++  else
++    match primary.ranked.findIdx? (fun prior => prior.source == choice.source && prior.owner == choice.owner) with
++    | some index => if primary.related.contains index then primary
++        else {primary with related := primary.related ++ [index]}
++    | none => if primary.ranked.length ≥ 8192 then primary
++        else {primary with ranked := primary.ranked ++ [choice], related := primary.related ++ [primary.ranked.length]}
++
++theorem temporal_append_keeps_primary (primary : KeyedProtocol.Response) (choice : KeyedProtocol.Choice)
++    (index : Nat) (member : index ∈ primary.related) : index ∈ (appendTemporalWinner primary choice).related := by
++  unfold appendTemporalWinner
++  split
++  · exact member
++  · split <;> split <;> simp_all
++
++def handle (options : SearchProvider.Options) (child : Option Encoder) (request : KeyedProtocol.Request) : IO Json := do
++  unless request.keys ≤ 4096 && request.rows ≤ 8192 && options.topK ≤ 128 && options.anchorK ≤ 128 do
++    throw (IO.userError "excess keyed request allowance")
++  let sources ← request.sources.mapM KeyedProtocol.Scope.pin
++  let output ← match if child.isSome then temporalSubrequest request.query else none with
++    | none => (·.1) <$> rankPinned options child request sources
++    | some (leading,suffix) => do
++      let (primary,secondary) := splitTemporalAllowance request suffix
++      let winners ← try (·.2) <$> rankPinned options child secondary sources catch _ => pure []
++      if winners.isEmpty then (·.1) <$> rankPinned options child primary sources else do
++        let (ranked,_) ← rankPinned options child {primary with query := leading} sources
++        let joined := winners.foldl appendTemporalWinner ranked
++        Receipt.observe request.receipt "keyed-temporal-subrequest" (Json.mkObj [
++          ("primary",toJson ranked.related.length),("supplement",toJson winners.length),
++          ("combined",toJson joined.related.length)])
++        pure joined

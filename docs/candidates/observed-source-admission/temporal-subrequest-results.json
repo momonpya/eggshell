@@ -1,0 +1,392 @@
+{
+  "runtimeSha256": "e555f246a6d37a739f81bebbdc5688736ec5ddf19f53b578f3d956a047224343",
+  "adopted": false,
+  "tokenComparisonCompleted": false,
+  "publication": {
+    "linux": {
+      "revision": 92,
+      "root": "0afde02f6dce35c6df46c9514c578fe1ca7073d1d7e5c83bc9745a3a5af4fba2"
+    },
+    "xen": {
+      "revision": 107,
+      "root": "b142c1c54e27a6592270c5a8a5589f6641e4fb433993235e5e2c9cfea74a907b"
+    }
+  },
+  "diagnosticReplays": [
+    {
+      "mode": "addressed",
+      "source": {
+        "delivered": 0,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "TCP dependency and selection declarations"
+          ],
+          [
+            "fabrics option declaration"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "peer": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "bodySha256": "6f61b9646bcc5e1c757ff5175e4f180ab1358f7ec773578339f86d2d1dfa365f",
+      "semantic": "completed",
+      "hookMs": 423,
+      "handoverOwnerNominated": true,
+      "handoverOwnerInChoices": true,
+      "handoverOwnerShown": true
+    },
+    {
+      "mode": "combined",
+      "source": {
+        "delivered": 0,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "TCP dependency and selection declarations"
+          ],
+          [
+            "fabrics option declaration"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "peer": {
+        "delivered": 0,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "HANDOVER-linux-152-user-a"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "bodySha256": "da34db4ee5c602de6d23d4bb10a4f3e06e3a0562cf10c1ba845f47c2ffdffd9a",
+      "semantic": "completed",
+      "hookMs": 471,
+      "handoverOwnerNominated": false,
+      "handoverOwnerInChoices": false,
+      "handoverOwnerShown": false
+    },
+    {
+      "mode": "peer-only",
+      "source": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "peer": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "bodySha256": "b27b91fbc1ba90bbe9a25bced8880e4a5252c69a713f91117f359678d9f695fc",
+      "semantic": "completed",
+      "hookMs": 467,
+      "handoverOwnerNominated": true,
+      "handoverOwnerInChoices": true,
+      "handoverOwnerShown": true
+    },
+    {
+      "mode": "source-only",
+      "source": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "peer": {
+        "delivered": 0,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "HANDOVER-linux-152-user-a"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "bodySha256": "5d244636e1b5e900f6b5e0070dd83890dc8fde749df6ee2188fec2c8817e9ccc",
+      "semantic": "completed",
+      "hookMs": 481,
+      "handoverOwnerNominated": false,
+      "handoverOwnerInChoices": false,
+      "handoverOwnerShown": false
+    }
+  ],
+  "fixedComparison": [
+    {
+      "mode": "latest",
+      "project": "linux",
+      "arm": "candidate",
+      "source": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "peer": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "bodySha256": "b27b91fbc1ba90bbe9a25bced8880e4a5252c69a713f91117f359678d9f695fc",
+      "semantic": "completed",
+      "hookMs": 1494,
+      "peerNominated": true,
+      "peerShown": true,
+      "supplementaryNomination": null
+    },
+    {
+      "mode": "latest",
+      "project": "linux",
+      "arm": "control",
+      "source": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "peer": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "bodySha256": "b27b91fbc1ba90bbe9a25bced8880e4a5252c69a713f91117f359678d9f695fc",
+      "semantic": "completed",
+      "hookMs": 1488,
+      "peerNominated": true,
+      "peerShown": true,
+      "supplementaryNomination": null
+    },
+    {
+      "mode": "mixed",
+      "project": "linux",
+      "arm": "candidate",
+      "source": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "peer": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "bodySha256": "17c68d3b79e866f85035abb6f619804405b3146ca46ec68989f1f1101e293e03",
+      "semantic": "completed",
+      "hookMs": 1586,
+      "peerNominated": true,
+      "peerShown": true,
+      "supplementaryNomination": {
+        "combined": 9,
+        "primary": 8,
+        "supplement": 1
+      }
+    },
+    {
+      "mode": "mixed",
+      "project": "linux",
+      "arm": "control",
+      "source": {
+        "delivered": 0,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "TCP dependency and selection declarations"
+          ],
+          [
+            "fabrics option declaration"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "peer": {
+        "delivered": 0,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "HANDOVER-linux-152-user-a"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "bodySha256": "da34db4ee5c602de6d23d4bb10a4f3e06e3a0562cf10c1ba845f47c2ffdffd9a",
+      "semantic": "completed",
+      "hookMs": 1486,
+      "peerNominated": false,
+      "peerShown": false,
+      "supplementaryNomination": null
+    },
+    {
+      "mode": "source",
+      "project": "linux",
+      "arm": "candidate",
+      "source": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "peer": {
+        "delivered": 0,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "HANDOVER-linux-152-user-a"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "bodySha256": "5d244636e1b5e900f6b5e0070dd83890dc8fde749df6ee2188fec2c8817e9ccc",
+      "semantic": "completed",
+      "hookMs": 1515,
+      "peerNominated": false,
+      "peerShown": false,
+      "supplementaryNomination": null
+    },
+    {
+      "mode": "source",
+      "project": "linux",
+      "arm": "control",
+      "source": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "peer": {
+        "delivered": 0,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "HANDOVER-linux-152-user-a"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "bodySha256": "5d244636e1b5e900f6b5e0070dd83890dc8fde749df6ee2188fec2c8817e9ccc",
+      "semantic": "completed",
+      "hookMs": 1480,
+      "peerNominated": false,
+      "peerShown": false,
+      "supplementaryNomination": null
+    },
+    {
+      "mode": "mixed",
+      "project": "xen",
+      "arm": "candidate",
+      "source": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "peer": {
+        "delivered": 1,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "bodySha256": "eda46a8289e7e9f16fb1883c604b481ae7511406473148455e241db120106022",
+      "semantic": "completed",
+      "hookMs": 1498,
+      "peerNominated": true,
+      "peerShown": true,
+      "supplementaryNomination": {
+        "combined": 9,
+        "primary": 8,
+        "supplement": 1
+      }
+    },
+    {
+      "mode": "mixed",
+      "project": "xen",
+      "arm": "control",
+      "source": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "peer": {
+        "delivered": 0,
+        "eligible": 1,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "HANDOVER-xen-157-user-a"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "bodySha256": "fedb9cef66c4ede15dd0be94f5bb0d98ee2ab0f11f9cfb3a19e479f0e694d261",
+      "semantic": "completed",
+      "hookMs": 1425,
+      "peerNominated": false,
+      "peerShown": false,
+      "supplementaryNomination": null
+    }
+  ],
+  "byteIdenticalSingleRequests": [
+    "linux/source",
+    "linux/latest"
+  ]
+}
