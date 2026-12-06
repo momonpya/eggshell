@@ -143,6 +143,9 @@ end Eggshell.Research.InquiryRouting
 
 def main (args : List String) : IO Unit := do
   match args with
+  | ["groups",graphFile] =>
+      let graph ← IO.ofExcept (Persistence.decode (← IO.FS.readFile (.mk graphFile)))
+      IO.println (toJson (Eggshell.Research.InquiryRouting.groups graph)).compress
   | [graphFile,questions] => Eggshell.Research.InquiryRouting.route (.mk graphFile) (.mk questions)
   | ["vectors",inputs,replies] => Eggshell.Research.InquiryRouting.rankVectors (.mk inputs) (.mk replies)
-  | _ => throw (IO.userError "usage: inquiry_routing GRAPH QUESTIONS | vectors INPUTS REPLIES")
+  | _ => throw (IO.userError "usage: inquiry_routing GRAPH QUESTIONS | groups GRAPH | vectors INPUTS REPLIES")

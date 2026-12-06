@@ -1,0 +1,619 @@
+diff --git a/Eggshell/ContractAudit.lean b/Eggshell/ContractAudit.lean
+index 9c272f2614767731abf738a32a41b966961e5ede..f92b632211899727c350605ae10f0a816c42d552 100644
+--- a/Eggshell/ContractAudit.lean
++++ b/Eggshell/ContractAudit.lean
+@@ -224,8 +224,12 @@ run_meta do
+       (``Eggshell.Plugin.Daemon.readHookResponse,
+         #[``Eggshell.Plugin.Daemon.hookRequest], #[]),
+       (``Eggshell.Plugin.Daemon.hookRequest,
+-        #[``Eggshell.Plugin.captureTerminal, ``Eggshell.Plugin.Daemon.exchangeBefore],
++        #[``Eggshell.Plugin.captureTerminal, ``Eggshell.Plugin.Daemon.exchangeBefore,
++          ``Eggshell.Plugin.Daemon.registersInline, ``Eggshell.Plugin.registerSession],
+         #[``Eggshell.Plugin.Daemon.boundedRpc]),
++      (``Eggshell.Plugin.registerSession,
++        #[``Eggshell.Plugin.withHookSession],
++        #[``Eggshell.Plugin.deliverForWork, ``Eggshell.Plugin.deferPending, ``Eggshell.Plugin.Worker.exchange]),
+       (``Eggshell.Receipt.write,
+         #[``Eggshell.FileSystem.atomicExistingBytes], #[]),
+       (``Eggshell.Plugin.Daemon.publishHookReceipt,
+diff --git a/Eggshell/Daemon.lean b/Eggshell/Daemon.lean
+index 8b480e55afbfff32cf0d1ca1b42ac731956bf90a..bfc627228acd1196f865ecf3b870aa91332392be 100644
+--- a/Eggshell/Daemon.lean
++++ b/Eggshell/Daemon.lean
+@@ -295,6 +295,13 @@ theorem invalid_hook_reply_is_incomplete (reply : Option Json) (text : String)
+     decodeHookReply reply = .incomplete := by
+   simp [decodeHookReply, field, invalid]
+
++def registersInline (event : String) (source : Option String) : Bool :=
++  event == "SessionStart" && source != some "compact" && source != some "clear"
++
++theorem inline_registration_excludes_turn_transitions (event : String) :
++    registersInline event (some "compact") = false ∧ registersInline event (some "clear") = false := by
++  simp [registersInline]
++
+ def hookRequest (input : Json) (deadline : Nat) (receipt : String) : IO Json := do
+   let receivedUnixMs ← ObservationAge.now
+   let observedNanos ← IO.monoNanosNow
+@@ -308,6 +315,9 @@ def hookRequest (input : Json) (deadline : Nat) (receipt : String) : IO Json :=
+     let input := (input.setObjVal! "_eggshell_deadline" (toJson (deadline - 250)))
+       |>.setObjVal! "_eggshell_receipt" receipt
+     let session ← IO.ofExcept (requiredString input "session_id")
++    if registersInline event (optionalString input "source") then
++      let output ← registerSession input session
++      return Json.mkObj [("output", toJson output), ("ack", Json.null)]
+     let ensureStarted ← IO.monoMsNow
+     let endpoint ← ensure session
+     let input := (input.setObjVal! "_eggshell_synapse_clock" (toJson (Sha256.hex endpoint.secret.toUTF8)))
+diff --git a/Eggshell/Handoff.lean b/Eggshell/Handoff.lean
+index c55205cb74b12e3453af44ec27771266f2224b26..a322c7d7f02f24ffcc3dca487c7e7f75108327e1 100644
+--- a/Eggshell/Handoff.lean
++++ b/Eggshell/Handoff.lean
+@@ -7983,6 +7983,62 @@ structure IndexedContext where
+   focusSupport : Option (List Value → List String → String →
+     IO (Option (List Nat × List (Nat × List Nat)))) := none
+
++structure InquiryOriginal where
++  owner : String
++  work : String
++  deriving FromJson
++
++structure InquiryGroup where
++  prompt : String
++  children : Array InquiryOriginal
++  deriving FromJson
++
++def inquiryGroups (source : Synapses.Recommend.Prepared) : IO (Array InquiryGroup) := do
++  let path := (DB.Sidecar.ofSnapshot source.source).directory / "inquiry-groups.json"
++  unless (← FileSystem.regularMetadata? path).isSome do return #[]
++  let plan ← readBoundedJson (α := Json) path 65536
++  unless plan.getObjValD "head" == toJson source.source.head do return #[]
++  IO.ofExcept (plan.getObjValAs? (Array InquiryGroup) "groups")
++
++/-- Use a checked publication's recorded inquiry only to nominate its native
++originals. Resolve Work and source rows from the same pinned publication. -/
++def recordedInquiryRows (source : IndexedContext) (question : String) (rawByteBound : Nat) :
++    IO (Synapses.ObservedBlocks.Owners × Array Synapses.CanonicalSource.StoredRow) := do
++  let mut candidates := #[]
++  for db in source.synaptic do
++    let groups ← inquiryGroups db
++    if candidates.size + groups.size > 256 then return ({},#[])
++    candidates := candidates ++ groups.map (db, ·)
++  let ranked := SearchRank.lexical question (candidates.toList.map (·.2.prompt))
++  let some (db,group) := ranked.head?.bind (candidates[·]?) | return ({},#[])
++  let some cache := db.canonical | return ({},#[])
++  unless group.children.size ≤ 8 do return ({},#[])
++  let reader ← Persistence.Store.NodeReader.new db.source
++  let mut originals : Array Synapses.Transport.Owner := #[]
++  let mut originalBytes := 0
++  for child in group.children do
++    let key := child.owner
++    let some selected := Persistence.SelectionKey.check? key | return ({},#[])
++    let ids ← Persistence.Store.getIds db.source.get ("owner:" ++ toString selected.digest)
++    let [id] ← ids.filterM (fun id => return (← db.source.get (Persistence.Store.key "member" id)).isSome) |
++      return ({},#[])
++    let edge ← reader.outcome (← reader.locateOutcome id)
++    unless relationKey edge.relation == key && relationKey edge.work == child.work &&
++        !(Synapses.Provenance.identities edge).isEmpty do
++      return ({},#[])
++    let some text := Matcher.atomText? edge.outcome | return ({},#[])
++    originalBytes := originalBytes + text.utf8ByteSize
++    if originalBytes > rawByteBound then return ({},#[])
++    let provenance ← reader.sources id
++    originals := originals.push ⟨db.source.head.identity,edge,provenance⟩
++  let owners := Synapses.ObservedBlocks.admittedOwners originals []
++  unless owners.size == originals.size && !owners.isEmpty do return ({},#[])
++  let allowed := Std.HashSet.ofArray (owners.toArray.map Prod.fst)
++  let registry ← cache.registryForOwners (Std.HashSet.ofArray (group.children.map (·.owner)))
++  let stored := Synapses.CanonicalSource.Delivery.byOwner registry allowed
++  let rows ← IO.ofExcept (Synapses.CanonicalSource.Delivery.merge (stored.toArray.flatMap Prod.snd))
++  return (owners,rows)
++
+ /-- Arbitrary saved hints leave every pass of the actual discovery interpreter
+ and its final view unchanged. The IO observer is shared by both executions;
+ the claim is about memo refinement, not unselected source-domain pruning. -/
+@@ -10048,6 +10104,45 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
+   let rendered ← match aliases with
+     | some handoff => pure (some handoff)
+     | none => ordinary chars selection.handoffBytes
++  let routePacket := fun (prior : Handoff) => do
++    let now ← IO.monoMsNow
++    if (source.hookDeadline.getD (now+3000)) ≤ now+2000 || prior.completed != 0 || prior.blocksCurrent ||
++        prior.controlDeltaChars != 0 then return none
++    let some before := prior.packet | return none
++    let cap := chars/20
++    let (owners,rows) ← recordedInquiryRows source (meaningQuery.getD current) (cap*4)
++    let already := Std.HashSet.ofArray (before.sharedRows.map (·.key))
++    let part : Synapses.CanonicalSource.Delivery.Part := {rows := rows.filter (!already.contains ·.key)}
++    let some pending := part.remaining delivered | return none
++    let cost := pending.render
++    let reserve := ownerStatusReserve pending.owners
++    let places := cost.length+reserve.1+1
++    let space := cost.utf8ByteSize+reserve.2+1
++    if places > cap || space > bytes/20 then return none
++    let extra := fun base packet => addObservedBlockPart base packet owners #[pending.rows] delivered chars bytes
++    let revised ← match extra prior before with
++      | some enlarged => pure (some enlarged)
++      | none =>
++        if aliases.isSome then pure none else do
++          let base ← ordinary (chars-places) (some (bytes-space))
++          pure <| do
++            let base ← base
++            guard (base.completed == 0 && !base.blocksCurrent && base.controlDeltaChars == 0)
++            let packet ← base.packet
++            extra base packet
++    Receipt.observe source.receipt "recorded-inquiry-route" (Json.mkObj [
++      ("owners",toJson owners.size),("rows",toJson pending.rows.size),("reservedChars",toJson places),
++      ("included",toJson revised.isSome)])
++    return revised
++  let rendered ← if advisoryOnly && independentSourceRows then do
++    match rendered with
++    | some prior =>
++      try pure ((← routePacket prior) <|> rendered)
++      catch error =>
++        Receipt.observe source.receipt "recorded-inquiry-route" (Json.mkObj [("error",toJson error.toString)])
++        pure rendered
++    | none => pure rendered
++    else pure rendered
+   let capture ← if advisoryOnly && independentSourceRows && (citationMode == some "append" || requireQueryPosting)
+     then some <$> IO.mkRef ({} : Synapses.ObservedBlocks.AnswerPostings) else pure none
+   let rendered ← if recommendation && evidence.isNone && !enforce then rendered.mapM fun handoff => do
+diff --git a/Eggshell/Numerical.lean b/Eggshell/Numerical.lean
+index 18f60459d4692258955d3f84bdf1349a957bac5a..295b271a1c8a66b679210f11d3f15e56b1583f35 100644
+--- a/Eggshell/Numerical.lean
++++ b/Eggshell/Numerical.lean
+@@ -21,7 +21,10 @@ def Config.key (config : Config) : String :=
+     MiniLM.embeddingSource,BlockScore.implementation,include_str "Numerical.lean",include_str "DaemonWire.lean")).compress.toUTF8)
+
+ def directory (config : Config) : IO System.FilePath := do
+-  let path := (← Paths.dataRoot) / "numerical" / config.key
++  let root := (← Paths.installRoot) / "share" / "eggshell" / "numerical"
++  FileSystem.rejectSymlinkAncestors root
++  FileSystem.privateDirectory root
++  let path := root / config.key
+   FileSystem.rejectSymlinkAncestors path
+   FileSystem.privateDirectory path
+   return path
+diff --git a/Eggshell/PluginHooks.lean b/Eggshell/PluginHooks.lean
+index b970d0592b0d1a307765f2b7c78f96c05f55016f..b2e02cf95ba50a27a8372dc6a96bd43705937246 100644
+--- a/Eggshell/PluginHooks.lean
++++ b/Eggshell/PluginHooks.lean
+@@ -727,6 +727,28 @@ def deliverForWork (input : Json) (pending : PendingTurn) (work : String)
+       else Json.null)])
+   pure handoff
+
++def registerSession (input : Json) (session : String) : IO String := do
++  let cwd := System.FilePath.mk ((optionalString input "cwd").getD ".")
++  let config ← configFromHook input cwd
++  let state ← withHookSession input session fun files => do
++    let state ← readState? files
++    if state.isNone then
++      if let some config := config then
++        let state := defaultState config
++        writeJson files.state state
++        return some state
++    pure state
++  let some config := config |
++    return systemMessage "Eggshell memory is not configured for this project. Ask Codex: Set up Eggshell for this project."
++  let some state := state | return emptyHook
++  if !state.enabled then
++    return systemMessage "Eggshell memory is off for this chat. Use !egg on only if you want to enable it."
++  let selection ← IO.ofExcept (Config.resolve config state.profile)
++  let mode := if selection.read.isEmpty && selection.write.isNone then "off"
++    else if selection.write.isNone then "read-only" else "read/write"
++  return systemMessage (s!"Eggshell session hook connected: memory {mode}, profile {state.profile}. " ++
++    "Use !egg doctor to check setup; !egg graph shows context actually delivered.")
++
+ def sessionStart (input : Json) : IO String := do
+   let session ← IO.ofExcept (requiredString input "session_id")
+   let source := optionalString input "source"
+@@ -753,26 +775,7 @@ def sessionStart (input : Json) : IO String := do
+       if let some state ← readState? files then writeJson files.state (clearContext state)
+       Synapses.Live.reset files
+     Worker.cancel session "search"
+-  let cwd := System.FilePath.mk ((optionalString input "cwd").getD ".")
+-  let config ← configFromHook input cwd
+-  let state ← withHookSession input session fun files => do
+-    let state ← readState? files
+-    if state.isNone then
+-      if let some config := config then
+-        let state := defaultState config
+-        writeJson files.state state
+-        return some state
+-    pure state
+-  let some config := config |
+-    return systemMessage "Eggshell memory is not configured for this project. Ask Codex: Set up Eggshell for this project."
+-  let some state := state | return emptyHook
+-  if !state.enabled then
+-    return systemMessage "Eggshell memory is off for this chat. Use !egg on only if you want to enable it."
+-  let selection ← IO.ofExcept (Config.resolve config state.profile)
+-  let mode := if selection.read.isEmpty && selection.write.isNone then "off"
+-    else if selection.write.isNone then "read-only" else "read/write"
+-  return systemMessage (s!"Eggshell session hook connected: memory {mode}, profile {state.profile}. " ++
+-    "Use !egg doctor to check setup; !egg graph shows context actually delivered.")
++  registerSession input session
+
+ /-- In the per-turn trial, previous advisory output is not a claim against
+ this question. Native tool results remain in their own history scope. -/
+diff --git a/Eggshell/PublicationClient.lean b/Eggshell/PublicationClient.lean
+index 0858827e6ab1af9650323306dd005576b99f3fd9..173e22d7007cc4f39e544ff974f16aedec57d6c4 100644
+--- a/Eggshell/PublicationClient.lean
++++ b/Eggshell/PublicationClient.lean
+@@ -76,6 +76,65 @@ def submit (endpoint : Daemon.Endpoint) (project : Project) (capsule : Capsule)
+     throw (IO.userError "publisher returned an unrelated source ACK")
+   return receipt
+
++def routePath (target : System.FilePath) : IO System.FilePath := do
++  let name := Sha256.hex target.toString.toUTF8
++  return (← Paths.dataRoot) / "publication-routes" / (name ++ ".json")
++
++def route? (target : System.FilePath) (database : String) : IO (Option Route) := do
++  let path ← routePath target
++  unless (← FileSystem.regularMetadata? path).isSome do return none
++  let route ← readBoundedJson (α := Route) path 4096
++  unless route.matches database do throw (IO.userError "publication route names a different database or invalid grant")
++  return some route
++
++def attach (database grant : System.FilePath) : IO String := do
++  let source ← PageMap.pin database
++  let route ← readBoundedJson (α := Route) grant 4096
++  unless route.matches source.head.identity do
++    throw (IO.userError "publication grant does not match this database")
++  let path ← routePath source.directory
++  FileSystem.rejectSymlinkAncestors path
++  writeJson path route
++  return "Attached the project's publication route."
++
++def receiveJson (client : Std.Async.TCP.Socket.Client) (deadline : Nat) : IO Json := do
++  let bytes ← Daemon.receiveFrameBefore client deadline
++  let some text := String.fromUTF8? bytes | throw (IO.userError "publisher response is not UTF-8")
++  IO.ofExcept (Json.parse text)
++
++def openRoute (route : Route) (deadline : Nat) :
++    IO (Std.Async.TCP.Socket.Client × String × String) := do
++  let client ← Daemon.connect {port := route.port, secret := "", generation := ""}
++  let nonce := Blake3.hex (← IO.getRandomBytes 32)
++  let hello := Json.mkObj [("database",toJson route.project.database),("nonce",toJson nonce)]
++  Daemon.sendFrame client (Daemon.request "" "project-channel" hello).compress.toUTF8
++  let reply ← receiveJson client deadline
++  let challenge ← IO.ofExcept (fromJson? (α := Challenge) reply)
++  unless Synapses.digest challenge.nonce &&
++      checkProof (projectProof route.project "server" nonce challenge.nonce "") challenge.proof do
++    throw (IO.userError "shared publisher did not authenticate the project")
++  return (client,nonce,challenge.nonce)
++
++def submitRoute (route : Route) (capsule : Capsule) : IO NativePublication.SourceReceipt := do
++  let deadline := (← IO.monoMsNow) + maxBudgetMs
++  let (client,nonce,peer) ← openRoute route deadline
++  let payload := Json.mkObj [("database",toJson route.project.database),("capsule",toJson capsule)]
++  let proof := projectProof route.project "request" nonce peer payload.compress
++  Daemon.sendFrame client (Daemon.request proof "publish" payload).compress.toUTF8
++  let reply ← receiveJson client deadline
++  let output ← IO.ofExcept (reply.getObjValAs? String "output")
++  let proof ← IO.ofExcept (reply.getObjValAs? String "proof")
++  unless checkProof (projectProof route.project "reply" nonce peer output) proof do
++    throw (IO.userError "shared publisher reply failed authentication")
++  let response ← IO.ofExcept (Json.parse output)
++  unless response.getObjValD "ok" == toJson true do
++    throw (IO.userError ((response.getObjValAs? String "error").toOption.getD "shared publisher rejected the save"))
++  let raw ← IO.ofExcept (response.getObjValAs? String "output")
++  let receipt ← IO.ofExcept (Json.parse raw >>= fromJson? (α := NativePublication.SourceReceipt))
++  unless receipt.accounted && receipt.head.identity == route.project.database do
++    throw (IO.userError "shared publisher returned an unrelated source ACK")
++  return receipt
++
+ /-- Reconstruct only the submitted view from the authenticated durable ACK.
+ The service does not send the whole DB or duplicate every graph Value. -/
+ def restore (request : NativePublication.Prepared) (receipt : NativePublication.SourceReceipt) : IO NativePublication.Published := do
+@@ -100,6 +159,9 @@ def run (pending : PendingTurn) (target : System.FilePath) (checkpoint : Bool) :
+     | some source => pure source
+     | none => Persistence.withLock target (Persistence.ensureSnapshot target)
+   let request ← NativePublication.prepare pending target checkpoint
++  if let some route ← route? source.directory source.head.identity then
++    let receipt ← submitRoute route (Capsule.ofPrepared request)
++    return ← restore request receipt
+   -- Register trusted local configuration before handing the durable commit to
+   -- the publisher, so recovery does not depend on the writer getting its ACK.
+   try
+diff --git a/Eggshell/PublicationService.lean b/Eggshell/PublicationService.lean
+index 3871551d3944d66dc90c36399f0dc9e8c14aaf8c..5c078610f779c1a3a3d59f9fb65d030d25c26945 100644
+--- a/Eggshell/PublicationService.lean
++++ b/Eggshell/PublicationService.lean
+@@ -23,6 +23,7 @@ structure ProjectState where
+   identity : String
+   capability : String
+   lease : FileSystem.ReadHandle
++  requiresProof : Bool := false
+   queue : Array Job := #[]
+   active : Bool := false
+   preparing : Bool := false
+@@ -48,10 +49,9 @@ def lease (path : System.FilePath) : IO FileSystem.ReadHandle := do
+
+ /-- Registration is local administrator authority. Project capabilities grant
+ only scoped publication; they cannot register paths or control the service. -/
+-def register (server : Server) (payload : Json) : IO Project := do
+-  let raw ← IO.ofExcept (payload.getObjValAs? String "directory")
+-  let identity ← IO.ofExcept (payload.getObjValAs? String "database")
+-  let path ← PageMap.absolute (.mk raw)
++def registerProject (server : Server) (directory : System.FilePath) (identity : String)
++    (configured : Option Project := none) : IO Project := do
++  let path ← PageMap.absolute directory
+   let source ← PageMap.pin path
+   unless source.head.identity == identity do throw (IO.userError "registered database identity changed")
+   server.state.atomically do
+@@ -59,14 +59,34 @@ def register (server : Server) (payload : Json) : IO Project := do
+     unless !state.closed do throw (IO.userError "publisher is closed")
+     if let some project := state.projects.find? (·.identity == identity) then
+       unless project.directory == path do throw (IO.userError "database already has another registered location")
++      unless configured.all (·.capability == project.capability) do
++        throw (IO.userError "hosted project cannot have two grants")
+       return ⟨identity,project.capability⟩
+     let owned ← lease (path / "publisher.guard")
+-    let capability := Blake3.hex (← IO.getRandomBytes 32)
+-    set {state with projects := state.projects.push {directory := path,identity,capability,lease := owned}}
++    let capability ← match configured with
++      | some project => pure project.capability
++      | none => Blake3.hex <$> IO.getRandomBytes 32
++    unless state.projects.all (·.capability != capability) do
++      throw (IO.userError "a publication grant cannot authorize two databases")
++    let entry : ProjectState := {
++      directory := path, identity, capability, lease := owned, requiresProof := configured.isSome }
++    set {state with projects := state.projects.push entry}
+     return ⟨identity,capability⟩
+
++def register (server : Server) (payload : Json) : IO Project := do
++  let raw ← IO.ofExcept (payload.getObjValAs? String "directory")
++  let identity ← IO.ofExcept (payload.getObjValAs? String "database")
++  registerProject server (.mk raw) identity
++
++def ProjectState.accepts (project : ProjectState) (capability : String) (authenticated : Bool) : Bool :=
++  checkProof project.capability capability && (!project.requiresProof || authenticated)
++
++theorem hosted_rejects_unproved (project : ProjectState) (secret : String)
++    (hosted : project.requiresProof = true) : project.accepts secret false = false := by
++  simp [ProjectState.accepts, hosted]
++
+ def submit (server : Server) (secret : String) (payload : Json) (deadline : Nat)
+-    (cancelled : IO.Ref Bool) : IO (IO.Promise (Except String Json)) := do
++    (cancelled : IO.Ref Bool) (authenticated : Bool := false) : IO (IO.Promise (Except String Json)) := do
+   let database ← IO.ofExcept (payload.getObjValAs? String "database")
+   let capsule ← IO.ofExcept (payload.getObjVal? "capsule" >>= fromJson? (α := Capsule))
+   let promise ← IO.Promise.new
+@@ -76,7 +96,7 @@ def submit (server : Server) (secret : String) (payload : Json) (deadline : Nat)
+     let some index := state.projects.findIdx? (·.identity == database) |
+       throw (IO.userError "unknown project capability")
+     let some project := state.projects[index]? | throw (IO.userError "missing project")
+-    unless secret == project.capability do throw (IO.userError "unauthorized project publication")
++    unless project.accepts secret authenticated do throw (IO.userError "unauthorized project publication")
+     let prepared ← IO.ofExcept (capsule.prepare project.directory project.identity)
+     let bytes := (toJson prepared.pending).compress.utf8ByteSize
+     unless bytes ≤ NativePublication.maxBatchBytes && (← IO.monoMsNow) < deadline do
+@@ -248,28 +268,62 @@ def awaitReply (server : Server) (client : Socket.Client) (cancelled : IO.Ref Bo
+       throw (IO.userError "publisher requester left before its reply")
+   throw (IO.userError "unreachable publication wait")
+
++def readRequest (server : Server) (client : Socket.Client) (deadline : Nat)
++    (reserved : IO.Ref Nat) : IO Json := do
++  let header ← receiveLive server client 4 deadline
++  let size := Daemon.decodeLength header
++  unless size ≤ Daemon.maxFrameBytes do throw (IO.userError "publisher frame exceeds its bound")
++  let admitted ← server.resident.atomically do
++    let bytes ← get
++    if bytes+size > maxResidentBytes then return false
++    set (bytes+size)
++    return true
++  unless admitted do throw (IO.userError "publisher resident byte budget is full")
++  reserved.modify (· + size)
++  let bytes ← receiveLive server client size deadline
++  let some text := String.fromUTF8? bytes | throw (IO.userError "publisher frame is not UTF-8")
++  IO.ofExcept (Json.parse text)
++
++def serveProject (server : Server) (client : Socket.Client) (hello : Json) (deadline : Nat)
++    (reserved : IO.Ref Nat) (cancelled : IO.Ref Bool) : IO Json := do
++  let database ← IO.ofExcept (hello.getObjValAs? String "database")
++  let nonce ← IO.ofExcept (hello.getObjValAs? String "nonce")
++  unless Synapses.digest nonce do throw (IO.userError "invalid project challenge")
++  let grant ← server.state.atomically do
++    let project := (← get).projects.find? (fun p => p.requiresProof && p.identity == database)
++    let some project := project | throw (IO.userError "shared project is unavailable")
++    return ({database, capability := project.capability} : Project)
++  let peer := Blake3.hex (← IO.getRandomBytes 32)
++  let challenge : Challenge := ⟨peer, projectProof grant "server" nonce peer ""⟩
++  Daemon.sendFrame client (toJson challenge).compress.toUTF8
++  let output ← try
++    let request ← readRequest server client deadline reserved
++    let payload ← IO.ofExcept (request.getObjVal? "payload")
++    let proof ← IO.ofExcept (request.getObjValAs? String "secret")
++    unless request.getObjValD "kind" == toJson "publish" &&
++        payload.getObjValD "database" == toJson database &&
++        checkProof (projectProof grant "request" nonce peer payload.compress) proof do
++      throw (IO.userError "unauthorized project publication")
++    let promise ← submit server grant.capability payload deadline cancelled true
++    let value ← awaitReply server client cancelled promise deadline
++    pure (Daemon.response (.ok value.compress)).compress
++  catch error => pure (Daemon.response (.error error.toString)).compress
++  return Json.mkObj [("output",toJson output),
++    ("proof",toJson (projectProof grant "reply" nonce peer output))]
++
+ def serveClient (server : Server) (admin : String) (client : Socket.Client) : IO Unit := do
+   let reserved ← IO.mkRef (0 : Nat)
+   let cancelled ← IO.mkRef false
+   let reply ← try
+     let deadline := (← IO.monoMsNow)+maxBudgetMs
+-    let header ← receiveLive server client 4 deadline
+-    let size := Daemon.decodeLength header
+-    unless size ≤ Daemon.maxFrameBytes do throw (IO.userError "publisher frame exceeds its bound")
+-    let admitted ← server.resident.atomically do
+-      let bytes ← get
+-      if bytes+size > maxResidentBytes then return false
+-      set (bytes+size)
+-      return true
+-    unless admitted do throw (IO.userError "publisher resident byte budget is full")
+-    reserved.set size
+-    let bytes ← receiveLive server client size deadline
+-    let some text := String.fromUTF8? bytes | throw (IO.userError "publisher frame is not UTF-8")
+-    let json ← IO.ofExcept (Json.parse text)
++    let json ← readRequest server client deadline reserved
+     let secret ← IO.ofExcept (json.getObjValAs? String "secret")
+     let kind ← IO.ofExcept (json.getObjValAs? String "kind")
+     let payload := json.getObjValD "payload"
+-    let value ← if kind == "publish" then do
++    if kind == "project-channel" then
++      serveProject server client payload deadline reserved cancelled
++    else
++      let value ← if kind == "publish" then do
+         let promise ← submit server secret payload deadline cancelled
+         awaitReply server client cancelled promise deadline
+       else do
+@@ -280,7 +334,7 @@ def serveClient (server : Server) (admin : String) (client : Socket.Client) : IO
+         | "stats" => stats server
+         | "shutdown" => server.stopping.set true; pure (toJson true)
+         | _ => throw (IO.userError "unknown publication operation")
+-    pure (Daemon.response (.ok value.compress))
++      pure (Daemon.response (.ok value.compress))
+     catch error => pure (Daemon.response (.error error.toString))
+   try Daemon.sendFrame client reply.compress.toUTF8
+   finally
+@@ -305,20 +359,31 @@ def close (server : Server) : IO (Array ProjectState) := server.state.atomically
+
+ /-- A local data-side service. Loopback administration is private to its OS
+ owner; project capabilities are distinct. Network deployment/auth is separate. -/
+-def run : IO UInt32 := do
++def run (host : Option Host := none) : IO UInt32 := do
+   let root ← directory
+   let owner ← serviceLease root
+   unless ← FileSystem.tryReadLock owner true do throw (IO.userError "another process owns publication")
++  let server : Server := ⟨← Std.Mutex.new ({} : State),← Std.Mutex.new 0,← IO.mkRef false⟩
++  let port := host.map (·.port) |>.getD 0
++  unless port ≤ 65535 do throw (IO.userError "invalid host publication port")
+   let socket ← Socket.Server.mk
+-  socket.bind (Daemon.loopback 0)
++  socket.bind (Daemon.loopback port.toUInt16)
+   socket.listen maxClients.toUInt32
+   socket.noDelay
++  if let some host := host then
++    let command ← MiniLM.command (← Paths.installRoot)
++    let command := command.getD [(← IO.appPath).toString,"search-provider","--mode","lexical"]
++    for project in host.projects do
++      unless project.grant.valid do throw (IO.userError "invalid hosted project grant")
++      let source ← PageMap.pin (.mk project.directory)
++      discard <| registerProject server source.directory project.grant.database (some project.grant)
++      let target ← registerIndexTarget source command
++      rememberIndexWorkspace target (.mk project.workspace)
+   let address ← socket.getSockName
+   let endpoint : Daemon.Endpoint := {
+     session := "publisher",pid := (← IO.Process.getPID).toNat,port := address.port.toNat
+     secret := Blake3.hex (← IO.getRandomBytes 32),generation := ← generation }
+   writeJson (root / "endpoint.json") endpoint
+-  let server : Server := ⟨← Std.Mutex.new ({} : State),← Std.Mutex.new 0,← IO.mkRef false⟩
+   -- `finally` must read the live owners, rather than a mutable local captured
+   -- when its cleanup closure was constructed.
+   let clients ← IO.mkRef ([] : List (Task (Except IO.Error Unit)))
+@@ -354,7 +419,7 @@ def run : IO UInt32 := do
+           let some project ← takePreparation server now | break
+           let task ← IO.asTask (prepareProject server project) .dedicated
+           preparation.modify (task :: ·)
+-      if (← clients.get).isEmpty && (← publications.get).isEmpty && now > activity+300000 then
++      if host.isNone && (← clients.get).isEmpty && (← publications.get).isEmpty && now > activity+300000 then
+         server.stopping.set true
+       IO.sleep 1
+     return 0
+diff --git a/Eggshell/PublicationWire.lean b/Eggshell/PublicationWire.lean
+index fab353e669aff97c65212965894902732490748a..ac2492fae27ad3ac58830dc3163957eefbbdac6c 100644
+--- a/Eggshell/PublicationWire.lean
++++ b/Eggshell/PublicationWire.lean
+@@ -2,6 +2,7 @@ module
+
+ public import Eggshell.NativePublication
+ public import Eggshell.DaemonWire
++public import Eggshell.Sha256
+
+ @[expose] public section
+
+@@ -73,6 +74,55 @@ structure Project where
+   capability : String
+   deriving ToJson, FromJson
+
++def Project.valid (project : Project) : Bool :=
++  digest project.database && digest project.capability
++
++/-- Stored in the caller's private data root. The port refers to loopback
++    on this client, including when reached through an authenticated tunnel. -/
++structure Route where
++  port : Nat
++  project : Project
++  deriving ToJson, FromJson
++
++def Route.matches (route : Route) (database : String) : Bool :=
++  route.project.valid && route.project.database == database && (0 < route.port && route.port ≤ 65535)
++
++theorem route_matches_database {route : Route} {database : String}
++    (checked : route.matches database = true) : route.project.database = database := by
++  simp [Route.matches, Bool.and_eq_true, beq_iff_eq] at checked
++  exact checked.1.2
++
++structure HostedProject where
++  directory : String
++  workspace : String
++  grant : Project
++  deriving ToJson, FromJson
++
++structure Host where
++  port : Nat
++  projects : Array HostedProject
++  deriving ToJson, FromJson
++
++structure Challenge where
++  nonce : String
++  proof : String
++  deriving ToJson, FromJson
++
++/-- The two nonces bind each proof to one connection. Distinct labels bind
++    the proof to the challenge, request, or durable reply. -/
++def projectProof (project : Project) (label first second body : String) : String :=
++  Blake3.hex (Sha256.hmac project.capability.toUTF8
++    (toJson (label, project.database, first, second, body)).compress.toUTF8)
++
++def checkProof (expected supplied : String) : Bool := Id.run do
++  let expected := expected.toUTF8
++  let supplied := supplied.toUTF8
++  if expected.size != supplied.size then return false
++  let mut difference : UInt8 := 0
++  for index in [:expected.size] do
++    difference := difference ||| (expected[index]! ^^^ supplied[index]!)
++  return difference == 0
++
+ def directory : IO System.FilePath := do
+   let root := (← Paths.dataRoot) / "publisher"
+   FileSystem.rejectSymlinkAncestors root
+diff --git a/Eggshell/Sha256.lean b/Eggshell/Sha256.lean
+index baa5156bd9d0c6fb47696fba4a920d4219b5f4f7..bfcff55c2f6a4ce44960053cd9c0b5f2e8627812 100644
+--- a/Eggshell/Sha256.lean
++++ b/Eggshell/Sha256.lean
+@@ -62,4 +62,11 @@ def digest (input : ByteArray) : ByteArray := Id.run do
+
+ def hex (bytes : ByteArray) : String := Blake3.hex (digest bytes)
+
++/-- RFC 2104, with the SHA-256 block size of 64 bytes. -/
++def hmac (key message : ByteArray) : ByteArray :=
++  let key := if key.size > 64 then digest key else key
++  let pad := fun (mask : UInt8) => (Array.range 64).foldl (fun bytes index =>
++    bytes.push (mask ^^^ if index < key.size then key[index]! else 0)) ByteArray.empty
++  digest (pad 0x5c ++ digest (pad 0x36 ++ message))
++
+ end Eggshell.Sha256
+diff --git a/Main.lean b/Main.lean
+index 4194630246d20412e044b23f42800a31556cc174..026ccaa3369fc47845091836ab70b356cc71a31c 100644
+--- a/Main.lean
++++ b/Main.lean
+@@ -15,6 +15,11 @@ def usage : String :=
+ def main (arguments : List String) : IO UInt32 := do
+   match arguments with
+   | ["codex-publication-daemon"] => Eggshell.Plugin.Publication.Service.run
++  | ["publication-host", settings] => do
++      let host ← Eggshell.Plugin.readBoundedJson (α := Eggshell.Plugin.Publication.Host) (.mk settings) 262144
++      Eggshell.Plugin.Publication.Service.run (some host)
++  | ["publication-attach", database, grant] =>
++      Eggshell.Install.runCommand (Eggshell.Plugin.Publication.Client.attach (.mk database) (.mk grant))
+   | ["publication-control",kind] => Eggshell.Install.runCommand (Eggshell.Plugin.Publication.Client.control kind)
+   | ["codex-numerical-daemon",model,models,python] =>
+       Eggshell.Numerical.serve ⟨model,.mk models,.mk python⟩
