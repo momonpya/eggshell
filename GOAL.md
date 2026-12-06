@@ -12,6 +12,8 @@
 
 同じ統合候補のLLVM出版144と合成DBの並行試験では、保存と索引反映60/60件、意味検索20/20件、最長12.261秒だった。採点時のDBへ戻って検査した必要根拠は本文で43/79件で、90%に未達。合成MCP応答は、2人が別々の保存領域から相手の保存済み原文を2/2件配送した。[並行保存・配送の不足・構造化出力](docs/candidates/combined-evidence-delivery/README.md#保存中の配送)
 
+原文行索引と明示箇所の照会を通常経路につないだ候補では、同じ並行負荷で新規原文22/22行を配送した。全体は当該フック本文61/79件、同じチャットで圧縮前に届いた根拠も照合すると79/79件だった。20照会の最長は13.923秒。Redisの初回・圧縮後は各12/12件で、先の候補と本文は全件一致した。2人・8時間の実業務と総トークン・品質の採用試験は残る。[原文行の通常経路と検査結果](docs/candidates/combined-evidence-delivery/README.md#原文行の通常経路)
+
 ### 検証基準の固定（2026-12-06）
 
 `84535e64e35485615cec254630ccf21860ca6c6b` を検証基準に固定した。このコミットの過去の30分試験はLLVMと合成プロジェクトで614/614件を配送した。今回は、このコミットに原文解析の共有だけを移植し、LLVM・Redis・xv6・Linux Kconfigの同じ準備済みDBと質問で、元の版・候補・候補・元の版の順に比較した。60件すべてで意味検索が完了し、対応する30組の本文がバイト一致。候補で一貫した短縮は見られず、基準には加えなかった。[以前の混合負荷試験](https://github.com/momonpya/eggshell/blob/13676cdd/docs/candidates/published-observed-line-bindings/independent-original-phased-soak.json) [固定条件と今回の比較](docs/candidates/fixed-baseline/README.md)

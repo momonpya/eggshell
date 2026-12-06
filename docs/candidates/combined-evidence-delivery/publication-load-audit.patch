@@ -1,5 +1,5 @@
 diff --git a/tools/research/LLVMFirstHook.lean b/tools/research/LLVMFirstHook.lean
-index 4964da9550f377f2c04b3e32aff6ee5ce69c0c87..cba6bd79e32dc2cccd05255089fa5d5223da8c37 100644
+index 4964da9550f377f2c04b3e32aff6ee5ce69c0c87..b59bd34142706c064d22ac9b7f7b6495faec8ac8 100644
 --- a/tools/research/LLVMFirstHook.lean
 +++ b/tools/research/LLVMFirstHook.lean
 @@ -250,7 +250,7 @@ private def residentModel (endpoint : Plugin.Daemon.Endpoint) : IO Nat := do
@@ -20,7 +20,7 @@ index 4964da9550f377f2c04b3e32aff6ee5ce69c0c87..cba6bd79e32dc2cccd05255089fa5d52
      let endpoint ← IO.ofExcept (fromJson? (α := Plugin.Daemon.Endpoint) (← readJson path))
      require (endpoint.session == config.key && endpoint.compatible config.key) "different numerical service"
      action endpoint (← residentModel endpoint)
-@@ -1441,10 +1441,22 @@ private def auditSharedCuts (trial run : FilePath) : IO Unit := do
+@@ -1441,10 +1441,27 @@ private def auditSharedCuts (trial run : FilePath) : IO Unit := do
      let session ← IO.ofExcept (saved.getObjValAs? String "session")
      let turn ← IO.ofExcept (saved.getObjValAs? String "turn")
      let trace ← checkedTrace (run / "reader") session reply none turn (receipts := some receipts)
@@ -30,13 +30,18 @@ index 4964da9550f377f2c04b3e32aff6ee5ce69c0c87..cba6bd79e32dc2cccd05255089fa5d52
 -      saved.getObjValD "sourcePublications" == toJson roots) "probe summary differs from the actual hook reply"
 -    let snapshot ← receiptCut latest basis roots
 +      saved.getObjValD "sourcePublications" == publications) "probe summary differs from the actual hook reply"
-+    let snapshot ← if publications == .null then do
-+      let #[receipt] := receipts.getD (session,turn) #[] |
-+        throw (IO.userError "expected one receipt for the scored hook")
-+      let partition ← readJson (receipt / ("keyed-partition-" ++ db ++ ".json"))
++    let #[receipt] := receipts.getD (session,turn) #[] |
++      throw (IO.userError "expected one receipt for the scored hook")
++    let path := receipt / ("keyed-partition-" ++ db ++ ".json")
++    let snapshot ← if ← path.pathExists then do
++      let partition ← readJson path
 +      let head ← IO.ofExcept ((partition.getObjValD "data").getObjValAs? DB.PageMap.Head "source")
 +      require (head.identity == db && (← SourceDelta.read? latest head).isSome)
 +        "scored publication is not in the authorized database history"
++      unless publications == .null do
++        let roots ← IO.ofExcept (fromJson? (α := Array String) publications)
++        require (head.root.any (fun root => roots.contains root.checksum))
++          "scored publication differs from the original-evidence receipt"
 +      let some pinned ← DB.PageMap.HistoryReader.make? latest head |
 +        throw (IO.userError "scored publication is no longer readable")
 +      pure pinned.snapshot
