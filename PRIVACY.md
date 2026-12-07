@@ -33,8 +33,9 @@ for the current scope of shared-use validation.
 ## Network access
 
 Eggshell's runtime and matcher operate locally. Installation downloads the
-Eggshell release, the pinned `fastembed` Python package, and the configured
-MiniLM model. After installation, prompts, tool results, embeddings, and `.egg`
+Eggshell release. The source build's runtime installer fetches hash-locked
+Python wheels and verifies the assets from a fixed MiniLM revision. After
+installation, prompts, tool results, embeddings, and `.egg`
 databases are not sent to an Eggshell server. The daemon listens only on the local
 loopback interface.
 

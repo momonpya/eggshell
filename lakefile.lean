@@ -17,6 +17,9 @@ extern_lib storage_sync pkg := do
 target embeddingSource pkg : System.FilePath :=
   inputFile (pkg.dir / "runtime" / "embedding.py") true
 
+target embeddingRequirements pkg : System.FilePath :=
+  inputFile (pkg.dir / "runtime" / "requirements.lock") true
+
 target blockScoreSource pkg : System.FilePath :=
   inputFile (pkg.dir / "runtime" / "block_score.py") true
 
@@ -35,7 +38,7 @@ target hooksManifestSource pkg : System.FilePath :=
   inputFile (pkg.dir / "plugins/eggshell/hooks/hooks.json") true
 
 lean_lib Eggshell where
-  extraDepTargets := #[`embeddingSource, `blockScoreSource, `synapseBuildSource, `synapseLiveSource,
+  extraDepTargets := #[`embeddingSource, `embeddingRequirements, `blockScoreSource, `synapseBuildSource, `synapseLiveSource,
     `pluginManifestSource, `hooksManifestSource]
 
 lean_lib EggshellTests where

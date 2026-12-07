@@ -11,7 +11,7 @@ where it may save new work.
 ## Install and try it
 
 Follow the [installation and two-chat example](../README.md#install). You need
-macOS or Linux, Python 3, the Codex CLI, and a Codex client with plugin command
+macOS or Linux, the Codex CLI, and a Codex client with plugin command
 hooks. Review and enable Eggshell through `/hooks` after installation.
 
 The [public two-chat sample](try-it.md) provides a small project, exact prompts,

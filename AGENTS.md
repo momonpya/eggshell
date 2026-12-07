@@ -15,3 +15,8 @@ cost separately. A candidate must improve total token savings over the current
 implementation, preserve answer quality and necessary original delivery, and
 finish before the hook deadline. Keep raw inputs, outputs, and run receipts in
 the local experiment directory.
+
+Use those recurring topics for regression checks. To measure generalization,
+freeze separate tasks, snapshots, and evidence criteria before inspecting
+delivery. Include different projects and kinds of work. Once a task guides a
+selection change, use it as a development task and replace it in the holdout.

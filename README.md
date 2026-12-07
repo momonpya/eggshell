@@ -80,9 +80,12 @@ For **Claude Code, Gemini CLI, Cursor, or OpenCode**, follow the
 [adapter installation guide](adapters/README.md#install). The steps below install
 the **Codex plugin**.
 
-You need macOS or Linux on Apple Silicon/ARM64 or x86-64, Python 3, and the Codex
-CLI available as `codex`. Your Codex client must support plugins and command
-hooks. Setup downloads the Eggshell binary and a local search model.
+You need macOS or Linux on Apple Silicon/ARM64 or x86-64, and the Codex CLI
+available as `codex`. Your Codex client must support plugins and command
+hooks. The source build uses Python 3.12–3.14 with macOS 14+ on Apple
+Silicon or Linux with glibc 2.28+. Intel macOS requires macOS 13+ and
+Python 3.12–3.13. The plugin and shell installer use the published release.
+To run the source build on this branch, see [Development](#development).
 
 1. **[Install the plugin](https://chatgpt.com/plugins/plugins_6aa482a5d9048191a727260b5f898078)**,
    then ask Codex: **“Set up Eggshell for this project.”** Setup installs the

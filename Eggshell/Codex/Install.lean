@@ -274,6 +274,7 @@ def removeCodexMarketplace (layout : Layout) : IO Unit := do
 def installRuntime : IO String := do
   let layout ← installLayout
   validatePayload layout
+  MiniLM.install layout.root
   Plugin.Daemon.shutdown
   let executable ← IO.appPath
   copyExecutable executable layout.executable
@@ -282,7 +283,6 @@ def installRuntime : IO String := do
   Persistence.privateFile layout.bootstrapMarker
   if let some parent := layout.payloadMarker.parent then IO.FS.createDirAll parent
   IO.FS.writeFile layout.payloadMarker ownerMarkerContents
-  MiniLM.install layout.root
   pure s!"installed Eggshell runtime at {layout.root} with CPU MiniLM"
 
 def installCodex : IO String := do

@@ -55,7 +55,8 @@ def installationTests (executable temporary : System.FilePath) : IO Unit := do
   let numerical := support / MiniLM.runtimeVersion / "bin/python"
   IO.FS.createDirAll numerical.parent.get!
   IO.FS.writeFile numerical "unused numerical fixture"
-  IO.FS.writeFile (support / (MiniLM.runtimeVersion ++ ".model-ready")) MiniLM.model
+  IO.FS.writeFile (MiniLM.readyPath (MiniLM.layout installRoot))
+    (MiniLM.installationRecord .null).compress
   let plugin := installRoot / "plugins/eggshell"
   IO.FS.createDirAll plugin
   IO.FS.writeFile (plugin / ".eggshell-owner") "o8vm/eggshell\n"

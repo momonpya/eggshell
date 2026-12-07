@@ -38,8 +38,17 @@ jobs:
           proof_fixture_tests equality_dependency_tests search_tests
           synapse_output_delivery_tests source_block_publication_tests
           keyed_source_delta_tests
-      - name: Prepare numerical runtime and model
-        run: .lake/build/bin/eggshell install runtime
+      - name: Install CPU MiniLM from an empty prefix
+        run: |
+          test ! -e "$EGGSHELL_PREFIX"
+          .lake/build/bin/eggshell install runtime
+      - name: Verify installed search with model downloads disabled
+        env:
+          HF_HUB_OFFLINE: "1"
+          HF_HOME: ${{ runner.temp }}/eggshell-offline-hf
+        run: |
+          .lake/build/bin/eggshell install runtime
+          .lake/build/bin/search_tests
       - name: Test
         run: EGGSHELL_DATA_ROOT="$PWD/.lake/eggshell-tests-data" .lake/build/bin/eggshell_tests
       - name: Hook lifecycle regressions
@@ -48,7 +57,6 @@ jobs:
         run: |
           .lake/build/bin/proof_fixture_tests
           .lake/build/bin/equality_dependency_tests
-          .lake/build/bin/search_tests
           fixtures="$(mktemp -d "$RUNNER_TEMP/eggshell-checks.XXXXXXXX")"
           .lake/build/bin/synapse_output_delivery_tests "$fixtures/output"
           .lake/build/bin/source_block_publication_tests "$fixtures/source"

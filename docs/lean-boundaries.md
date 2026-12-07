@@ -82,6 +82,12 @@ float32 normalization and dot-product kernels. It accepts text/vector batches
 and returns vectors/scores. It performs no retrieval selection, state management,
 ranking, or graph work. Numerical inference is outside Lean's proof boundary.
 
+The source installer checks the SHA-256 of each model asset and installs Python
+wheels from [the hash lock](../runtime/requirements.lock). It records the local
+interpreter and numerical package versions after successfully encoding a test
+input. Normal inference loads the verified model directory offline. The cache
+contract includes the model, dependency lock, and inference implementation.
+
 Window splitting, Unicode case folding, lexical ranking, reciprocal-rank fusion,
 cache identity checks and candidate selection run in Lean. Unicode 16.0 mappings
 are frozen as Lean data. Embedding cache entries require matching model and

@@ -2327,6 +2327,7 @@ def testMiniLMDefault : IO Unit := do
   let python := MiniLM.unixPython paths
   if let some parent := python.parent then IO.FS.createDirAll parent
   IO.FS.writeFile python ""
+  IO.FS.writeFile (MiniLM.readyPath paths) (MiniLM.installationRecord .null).compress
   let some command ← MiniLM.command home |
     throw (IO.userError "installed MiniLM runtime was not selected by default")
   check (command.head? = some (← IO.appPath).toString &&
