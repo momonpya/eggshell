@@ -67,6 +67,53 @@ The reproducible runner is [`project-cases-concurrent`](../benchmarks/Runner/LLV
 Pass `2`, the installation prefix, the native executable SHA-256, and a new
 output directory to the `llvm_first_hook` executable.
 
+## Two-hour shared project trial
+
+Two automated clients with separate data roots used their normal read/write
+profiles and one loopback publication host with a grant for each project.
+The pinned runtime completed a 7,200-second schedule after seeding and warmup.
+Each of 80 rounds ran both clients concurrently in one project. The rounds
+rotated through nine project databases and included new chats and resumed
+chats. The clients executed real source reads and native diagnostics of a
+public Linux ELF core. Each round verified its observations in the committed
+DB. The evidence audit bound the actual hook stdout to the required original
+ranges frozen from the seed before the trial.
+
+| Project | Prompt hooks | Required original items delivered | Slowest prompt hook |
+| --- | ---: | ---: | ---: |
+| Linux ELF core-dump triage | 16 | 64/64 | 0.514 s |
+| Xen vCPU affinity | 18 | 54/54 | 0.697 s |
+| Android MessageQueue | 18 | 54/54 | 0.707 s |
+| Yocto image tasks | 18 | 54/54 | 0.674 s |
+| KVM dirty log | 18 | 54/54 | 0.721 s |
+| Linux seq_file | 18 | 54/54 | 0.885 s |
+| Redis RDB LZF | 18 | 54/54 | 0.829 s |
+| xv6 pipe EOF | 18 | 54/54 | 0.668 s |
+| LLVM Clang driver | 18 | 54/54 | 0.743 s |
+
+| Check | Result |
+| --- | ---: |
+| New chat delivery | 160/160 across 52 hooks |
+| Resumed chat delivery | 336/336 across 108 hooks |
+| Prompt hooks at or above 30 s | 0/160 |
+| Prompt hook p50 / p95 / p99 | 0.576 s / 0.743 s / 0.882 s |
+| PreToolUse / PostToolUse p95 | 0.271 s / 0.289 s |
+| Completed semantic searches | 160/160 |
+| New observations committed | 160/160 |
+| Detected cross-project deliveries / writes | 0 / 0 |
+| Project caches warm at the end | 9/9, 1,833 live windows |
+| Peak sampled RSS for experiment-owned processes | 3.74 GiB |
+
+The publisher logged one `File exists` error during setup. The required seed
+observations and subsequent writes were verified after that event. The
+combined launcher returned an error from its initial answer setup. The native
+workload recorded all 80 rounds and its processes exited. The separate answer
+run is reported below. The RSS
+monitor also included a short concurrent build of the release test fixture.
+The workload uses pinned source subsets, scripted tool calls, and local
+loopback sharing. Multi-host deployment, SMB, NFS and client behavior
+under a network outage require separate trials.
+
 ## Answer-model comparison
 
 Two independently worded questions in each of nine project snapshots ran

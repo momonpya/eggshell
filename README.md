@@ -254,6 +254,16 @@ evidence from the correct project. The longest prompt hook was **0.750 s**,
 and the audit found **zero cross-project reads or writes**.
 [Two-user verification and setup](docs/evaluation.md#two-users-sharing-three-project-databases)
 
+### Two-hour shared project trial
+
+Two independent read/write clients on one Mac rotated through nine project
+databases for two hours. Both clients used the same project concurrently in
+each round, delivering **496/496 required original items (100.0%)** across
+160 prompt hooks. All 160 new observations were found in their project DBs.
+The slowest prompt hook took **0.885 s**, with 0 at or above 30 s
+and 0 detected cross-project deliveries or writes.
+[Trial setup and timings](docs/evaluation.md#two-hour-shared-project-trial)
+
 ### Answer-model comparison
 
 Across 18 matched questions with GPT-5.6 Luna / xhigh, the current runtime
