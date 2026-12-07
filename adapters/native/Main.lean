@@ -2,7 +2,8 @@ module
 
 public import Adapter.Runtime
 public import Adapter.Install
-public import Eggshell.Retrieval.SearchProvider
+public import Eggshell.DB.PublicationService
+public import Eggshell.Retrieval.Vector.KeyedSearchProvider
 
 @[expose] public section
 
@@ -18,12 +19,16 @@ def main (args : List String) : IO UInt32 := do
       return ← child.wait
     match args with
     | "search-provider" :: options => Eggshell.SearchProvider.run options
+    | "keyed-search-provider" :: options => Eggshell.KeyedSearchProvider.run options
+    | ["codex-publication-daemon"] => Publication.Service.run
+    | ["codex-numerical-daemon", model, models, python] =>
+        Numerical.serve ⟨model, .mk models, .mk python⟩
     | ["hook", host] => hook (← IO.ofExcept (Host.parse host))
     | ["ack", host] => acknowledge (← IO.ofExcept (Host.parse host))
     | "install" :: host :: options => Eggshell.Adapter.Install.command (← IO.ofExcept (Host.parse host)) options
     | "control" :: host :: "--session" :: session :: commands =>
         control (← IO.ofExcept (Host.parse host)) session commands
-    | ["codex-daemon", session] => Daemon.run session
+    | ["codex-daemon", session] => Numerical.withDefaultKeeper (Daemon.run session) (drainMs := 1000)
     | ["codex-worker", role] => Worker.run role
     | ["codex-rpc", kind] => Daemon.rpcClient kind
     | "egg" :: rest => eggControl rest

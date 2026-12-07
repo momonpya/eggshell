@@ -148,6 +148,12 @@ def moreLifecycleTests (f : Fixture) : IO Unit := do
   IO.println "Native lifecycle: aborted/private/off answers, late origin, parallel and ambiguous results passed"
 
 def Fixture.cleanup (f : Fixture) : IO Unit := do
+  let close (endpoint : Daemon.Endpoint) := do
+    let _ ← Daemon.exchange endpoint "shutdown" .null (budget := 5000)
+    let deadline := (← IO.monoMsNow) + 5000
+    while ← Numerical.alive endpoint.pid do
+      unless (← IO.monoMsNow) < deadline do throw (IO.userError "adapter fixture service did not exit")
+      IO.sleep 10
   let sessions := f.root / "data" / "sessions"
   if ← sessions.isDir then
     for entry in ← sessions.readDir do
@@ -155,8 +161,10 @@ def Fixture.cleanup (f : Fixture) : IO Unit := do
       if ← path.pathExists then
         try
           let endpoint ← IO.ofExcept (fromJson? (← IO.ofExcept (Json.parse (← IO.FS.readFile path))) : Except String Daemon.Endpoint)
-          let _ ← Daemon.exchange endpoint "shutdown" .null
+          close endpoint
         catch _ => pure ()
+  if let some publisher ← Publication.endpointAt? (f.root / "data" / "publisher") then
+    close publisher
 
 def integrationTests (binary : System.FilePath) : IO Unit := do
   let root ← IO.FS.createTempDir
