@@ -2,38 +2,28 @@
 
 [Project home](../README.md) · [Try it yourself](try-it.md) · [Evaluation](evaluation.md)
 
-[![Recorded Codex comparison showing the original Clang evidence arriving in a new chat.](assets/demo/two-chats.gif)](assets/demo/two-chats.mp4)
+[![A new chat receives three original source ranges for a core-dump investigation.](assets/demo/two-chats.gif)](assets/demo/two-chats.mp4)
 
-[Download the 18-second MP4](assets/demo/two-chats.mp4).
+[Download the 16-second MP4](assets/demo/two-chats.mp4).
 
-One Codex chat investigated Clang’s host toolchain selection. Two independent
-chats then received the same follow-up. The fresh chat searched the source to
-establish the selection order. The Eggshell chat received the earlier ordering
-evidence in its first handoff.
+The current Eggshell build reuses source from an earlier pyelftools survey.
+A new chat asks how ELF core-dump notes are routed and decoded. The native
+first-prompt hook sends the program-header dispatch, note iterator bounds,
+and the condition for using the CORE note namespace.
 
-The clip re-edits excerpts from one earlier native Codex CLI comparison
-with GPT-5.6 Luna at xhigh. It focuses on source lookup and the first handoff.
-The timings are edited for readability. The totals below are the recorded
-input and output token counts, including cached input.
+The video replays excerpts from the actual hook output. The on-screen question
+is shortened and the timing edited for readability. The gauge fills as each
+verified original appears in the replay.
 
-## The recorded comparison
+## The recorded delivery
 
-| Work | Fresh + fresh | Fresh + Eggshell |
-| --- | ---: | ---: |
-| Shared first investigation | 835,305 | 835,305 |
-| Second-chat follow-up | 1,074,497 | 195,368 |
-| Both chats | 1,909,802 | 1,030,673 |
+| Check | Observed result |
+| --- | --- |
+| Project memory | Warm before the new chat |
+| Required original ranges in the first handoff | 3 / 3 |
+| Semantic search | Completed |
+| First prompt hook | 1.917 s |
 
-The follow-up used **81.8% fewer tokens**, and both chats together used
-**46.0% fewer** when the same first investigation was charged to both routes.
-Both answers passed five static source review criteria. A single reviewer
-checked one recorded pair without blinding or LLVM runtime tests.
-[Recorded measurements](https://github.com/momonpya/eggshell/blob/66e884b4/docs/benchmarks/cli-demo.json)
-
-## The follow-up question
-
-The two new chats answered whether an architecture-scoped
-`-Xarch_*` flag can change Clang’s already-selected host toolchain
-in the way a direct `-target`, `-m32`, or `-m64` flag can. The handoff brought
-in the relationship between host toolchain lookup and later argument expansion.
-[Fixed LLVM source snapshot](https://github.com/llvm/llvm-project/tree/6dfe1677ab8dffbc6ec13d53a1e0215d75147689)
+The pyelftools case comes from the [held-out source trial](evaluation.md#evidence-delivery-on-held-out-source-tasks).
+The trial used scripted hook events and did not run an answer model.
+[Source revision](https://github.com/eliben/pyelftools/tree/22fc17c7635b761b1a36940b7ae3cd82ef9484b3/elftools/elf)

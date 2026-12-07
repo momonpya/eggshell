@@ -36,7 +36,7 @@ Eggshell can bring the relevant evidence into the follow-up.
 
 Memory is built and organized locally, **without LLM calls or additional billed
 tokens for memory management**. Your agent still consumes normal task and
-handoff tokens. See the [measured token savings and their scope](#evidence).
+handoff tokens. See the [current delivery checks and their scope](#evidence).
 
 ### Why a graph of evidence?
 
@@ -59,13 +59,12 @@ for each search. [How it works](#how-it-works) explains the design.
 **Open a new chat. Keep the investigation.**
 
 <p align="center">
-  <a href="docs/cli-demo.md"><img src="docs/assets/demo/two-chats.gif" alt="Recorded LLVM follow-up. The fresh Codex chat used 1,074,497 tokens and the Eggshell chat used 195,368. The second chat received the earlier source evidence." width="860"></a>
+  <a href="docs/cli-demo.md"><img src="docs/assets/demo/two-chats.gif" alt="A new Codex chat reads a warmed project database and receives the original code it needs for an ELF core-dump investigation." width="860"></a>
 </p>
 
-In this recorded LLVM follow-up, Eggshell delivered the first chat’s findings
-to a new Codex chat. The follow-up used **81.8% fewer total tokens** on that
-earlier build. Both answers passed a static source review.
-[The recorded comparison](docs/cli-demo.md) ·
+The current engine brings three saved source ranges into a new chat
+investigating ELF notes. The terminal replay shows the warm DB, the first
+prompt, and the original evidence as it appears. [About the demo](docs/cli-demo.md) ·
 [Try it in two chats](docs/try-it.md).
 
 Use the published **Codex plugin**, or the separate, experimental
@@ -231,63 +230,20 @@ recording and handoffs. [More controls and configuration](docs/codex-plugin.md).
 
 ## Evidence
 
-### From a new seed to three investigations, then reuse
+We froze the required original evidence for three public source investigations
+before running the first-prompt hooks on the current implementation.
 
-On **2026-10-10**, we compared three related Clang Driver investigations using
-native macOS Codex CLI, **GPT-6 Luna, xhigh, independent ephemeral chats**:
+| Task | Original wording | Paraphrase |
+| --- | ---: | ---: |
+| BitBake variable overrides | 3 / 3 | 2 / 3 |
+| pyelftools core-dump note routing | 3 / 3 | 3 / 3 |
+| Zephyr settings callbacks | 3 / 3 | 3 / 3 |
 
-1. A target/language edge case and its test boundary.
-2. Public APIs, configuration, downstream effects, and a minimal additional test.
-3. The interaction of `--target`, `-x`, and `-fsyntax-only` through job construction.
-
-The memory-assisted sequence started **empty**, recorded a **new seed
-investigation**, then ran topics **1 → 2 → 3**. Each topic's tool results and
-answer were saved and indexed before the next chat. The second lap repeated
-**1 → 2 → 3 using that accumulated memory**, continuing to save throughout.
-Fresh answers were never imported into memory.
-
-Each fresh reference was an independent chat without Eggshell memory, recorded
-earlier on the same day with the same question, LLVM snapshot, native CLI,
-model, and reasoning setting. There is **one fresh reference per topic**, reused
-for both reduction columns.
-
-| Topic | Fresh tokens | First lap | Reduction | With accumulated memory | Reduction |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| 1 | 1,284,909 | 224,815 | 82.5% | 52,029 | 96.0% |
-| 2 | 799,753 | 170,441 | 78.7% | 52,007 | 93.5% |
-| 3 | 2,302,471 | 657,499 | 71.4% | 52,189 | 97.7% |
-| **Total** | **4,387,133** | **1,052,755** | **76.0%** | **156,225** | **96.4%** |
-
-Tokens are **input + output, including cached input**; reasoning is included
-in output. Each reduction uses the corresponding fresh reference. All seven
-new memory-side chats completed; there were no failed attempts to exclude.
-The new seed cost **766,235 tokens**, separate from the follow-up table.
-Seed plus both assisted laps consumed **1,975,215 tokens**. Memory organization
-itself used no LLM calls. This is one initial sequence and one retained-memory
-sequence, without control over model randomness; it is not a general savings
-guarantee or a statistical comparison.
-
-**Answer review:** a static source audit found that the assisted answers
-addressed the questions and preserved the target, input, phase, and job
-construction boundaries. Minor corrections to a proposed test fixture and
-source links are documented alongside the unedited answers in the measurement
-record. The review was performed by one reviewer without blinding. The snapshot
-had no verified LLVM build, so runtime tests and statistical quality equivalence
-were not established.
-
-**Hook performance:** the slowest hooks were **17.3 seconds** in the first lap
-and **23.6 seconds** in the second, within the 30-second deadline. No timeout or
-incomplete initial handoff occurred. Each answer was persisted and indexing
-completed before the next topic, and all earlier observations remained intact.
-The retained-memory lap required **zero additional tool executions** across all
-three topics. Peak memory was not measured.
-
-This study used Eggshell [237058c](https://github.com/momonpya/eggshell/commit/237058c)
-and [LLVM 6dfe1677](https://github.com/llvm/llvm-project/tree/6dfe1677ab8dffbc6ec13d53a1e0215d75147689).
-See [evaluation and reproduction notes](docs/evaluation.md) for later measurements
-and the limits of each comparison.
-See [verified contracts and their boundaries](docs/lean-boundaries.md) for what
-Lean proves independently of these measurements.
+All six semantic searches completed within 2.3 seconds in this run. The BitBake
+paraphrase missed the code that applies an override-specific append. These are
+delivery checks with scripted tool observations and a warmed DB. Current
+model-token consumption and answer quality were outside this trial.
+[Method, revisions, and limits](docs/evaluation.md)
 
 ## Privacy
 
