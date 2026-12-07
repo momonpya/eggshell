@@ -232,23 +232,25 @@ def flushDeferred (session : String) (deadline : Nat)
     (cursor : Option (IO.Ref (String × List String)) := none) : IO Unit := do
   let files ← sessionFiles session
   try Persistence.withLockWithin (files.directory / "save") 0 do
-    if let some cursor := cursor then reconcileToolReceipts session files cursor
-    let mut entries := []
-    for name in ["deferred", "checkpoints"] do
-      let directory := files.directory / name
-      if ← directory.pathExists then entries := entries ++ (← directory.readDir).toList
-    for entry in entries.take 8 do
-      if (← IO.monoMsNow) ≥ deadline then return
-      if !entry.fileName.endsWith ".json" then continue
-      let state ← withSession session fun files => readState? files
-      if state.any (! ·.enabled) then return
-      let payload := Json.mkObj [("session", session), ("path", entry.path.toString)]
-      let some result ← Worker.exchange session "save" payload deadline | return
-      let .ok _saved := NativePublication.SaveReply.check? result |
-        IO.eprintln s!"Eggshell retained uncommitted work in {session} from {entry.path}: {result.compress}"
-        continue
-      -- Source persistence acknowledges no delivery to a model context.
-      -- Only native observation or a separate delivery ACK may add such claims.
+    try
+      if let some cursor := cursor then reconcileToolReceipts session files cursor
+      let mut entries := []
+      for name in ["deferred", "checkpoints"] do
+        let directory := files.directory / name
+        if ← directory.pathExists then entries := entries ++ (← directory.readDir).toList
+      for entry in entries.take 8 do
+        if (← IO.monoMsNow) ≥ deadline then return
+        if !entry.fileName.endsWith ".json" then continue
+        let state ← withSession session fun files => readState? files
+        if state.any (! ·.enabled) then return
+        let payload := Json.mkObj [("session", session), ("path", entry.path.toString)]
+        let some result ← Worker.exchange session "save" payload deadline | return
+        let .ok _saved := NativePublication.SaveReply.check? result |
+          IO.eprintln s!"Eggshell retained uncommitted work in {session} from {entry.path}: {result.compress}"
+          continue
+        -- Source persistence acknowledges no delivery to a model context.
+        -- Only native observation or a separate delivery ACK may add such claims.
+    finally Worker.retireIdle session "save"
   catch error => IO.eprintln s!"Eggshell retained queued work: {error}"
 
 /-- An automatic reader may borrow the checked project views used by search.
@@ -301,7 +303,7 @@ def runIndexJob (directory : System.FilePath) (session : String)
     if (← IO.monoMsNow) ≥ deadline then return none
     let reply ← withIndexDrainClaim (directory / s!"worker-{permit.val}") do
       try Worker.exchange session "index" payload deadline
-      finally Worker.retireIdleIndex session
+      finally Worker.retireIdle session "index"
     if let some reply := reply then return reply
   return none
 
@@ -553,6 +555,75 @@ def requestBackgroundWarm (pending : PendingTurn) (deadline : Nat) : IO Nat := d
     catch error => IO.eprintln s!"Eggshell retained an unavailable warm target: {error}"
   pure count
 
+namespace FinalAdvisoryLayout
+
+open Synapses
+
+def remainingLocations (offered printed : Array Range) : Array Range :=
+  offered.filter fun range => !printed.any (·.contains range)
+
+theorem omitted_location_is_printed (offered printed : Array Range) (range : Range)
+    (offeredRange : range ∈ offered) (omitted : range ∉ remainingLocations offered printed) :
+    ∃ displayed ∈ printed, displayed.contains range = true := by
+  cases found : printed.any (·.contains range) with
+  | true => exact Array.any_eq_true'.mp found
+  | false =>
+    exact (omitted (Array.mem_filter.mpr ⟨offeredRange, by simp [found]⟩)).elim
+
+def catalogHeader := "\nSAVED SOURCE POSITIONS\nPositions alone are not delivered code; CODE blocks contain the delivered rows.\n"
+def catalogFooter := "\nEND SAVED SOURCE POSITIONS\n"
+
+/-- Only canonical position records covered by a complete displayed run can
+be omitted. The other locator section and all evidence parts stay intact. -/
+def compactLocations (printed : Array Range) (text : String) : String := Id.run do
+  let [leading,catalog] := text.splitOn catalogHeader | return text
+  let [records,suffix] := catalog.splitOn catalogFooter | return text
+  let .ok groups := (records.splitOn "\n").mapM (fun row =>
+    Json.parse row >>= fromJson? (α := CanonicalSource.Delivery.Locations.Group)) | return text
+  let ranges := (CanonicalSource.Delivery.Locations.expand groups).toArray
+  unless ranges.all (·.valid) &&
+      CanonicalSource.Delivery.renderLocators ranges true == catalogHeader ++ catalog do return text
+  return leading ++ CanonicalSource.Delivery.renderLocators (remainingLocations ranges printed) true ++ suffix
+
+def compactStatusLine (line : String) : Option String := do
+  let raw ← line.dropPrefix? "  GRAPH "
+  let [owner,_] := raw.toString.splitOn ": " | none
+  let original := line ++ "\n"
+  if original == ownerStatusDescription owner true false then some (ownerStatusDescription owner true false .table)
+  else if original == ownerStatusDescription owner false true then some (ownerStatusDescription owner false true .table)
+  else none
+
+/-- Shorten only a complete, already bounded table of source verdicts. -/
+def compactStatuses (header : String) : String := Id.run do
+  let [leading,rest] := header.splitOn ownerStatusHeader | return header
+  let [rows,suffix] := rest.splitOn ownerStatusFooter | return header
+  unless rows.endsWith "\n" do return header
+  let some compact := ((rows.splitOn "\n").dropLast).mapM compactStatusLine | return header
+  return leading ++ OwnerStatusFormat.header .table ++ String.join compact ++ ownerStatusFooter ++ suffix
+
+def compact (packet : DeliveryPacket) : DeliveryPacket :=
+  let printed := CanonicalSource.Delivery.locatorRanges packet.sharedRows
+  {packet with
+    header := compactStatuses packet.header
+    frames := if printed.isEmpty then packet.frames else
+      packet.frames.map fun frame => {frame with text := compactLocations printed frame.text}
+    continueRows := packet.joinShared || packet.continueRows
+    groupReads := packet.joinShared || packet.groupReads}
+
+theorem compact_keeps_selected_parts (packet : DeliveryPacket) :
+    (compact packet).parts = packet.parts := rfl
+
+def apply (handoff : Handoff) : Handoff := Id.run do
+  let some packet := handoff.packet | return handoff
+  if handoff.blocksCurrent || handoff.completed != 0 || handoff.controlDeltaChars != 0 then return handoff
+  let packet := compact packet
+  let text := packet.render
+  if text.length < handoff.text.length && text.utf8ByteSize < handoff.text.utf8ByteSize then
+    return {handoff with text, packet := some packet}
+  return handoff
+
+end FinalAdvisoryLayout
+
 /-- Search results become offers only after checking the current turn and epoch. -/
 def deliverForWork (input : Json) (pending : PendingTurn) (work : String)
     (enforce : Bool) (evidenceText : Option String := none) (staged : Bool := false)
@@ -606,6 +677,7 @@ def deliverForWork (input : Json) (pending : PendingTurn) (work : String)
         semanticMs := if semantic then observed - started else 0
         lexicalMs := if semantic || route == .operation then 0 else observed - started }
       pure (first, trace)
+  let compactAdvisory := !enforce && (optionalString input "hook_event_name") == some "UserPromptSubmit"
   let (handoff, disposition) ← withHookSession input session fun files => do
     let some state ← readState? files | return (none, "missing-state")
     let some current ← readPendingBase? files | return (none, "missing-turn")
@@ -623,7 +695,8 @@ def deliverForWork (input : Json) (pending : PendingTurn) (work : String)
         let some reconciled := handoff.reconcileDelivery
             (state.deliveryClaims current.turnId now) pending.handoffChars Config.nativeHandoffBytes |
           return (none, "reconciled-empty")
-        let handoff := {reconciled.handoff with search := some trace}
+        let handoff := if compactAdvisory then FinalAdvisoryLayout.apply reconciled.handoff else reconciled.handoff
+        let handoff := {handoff with search := some trace}
         let checkpoints := handoff.sourceCheckpoints.map (·.key)
         let id := (optionalString input "_eggshell_receipt").getD "direct"
         let offer : DeliveryOffer := {
@@ -655,6 +728,28 @@ def deliverForWork (input : Json) (pending : PendingTurn) (work : String)
       else Json.null)])
   pure handoff
 
+def registerSession (input : Json) (session : String) : IO String := do
+  let cwd := System.FilePath.mk ((optionalString input "cwd").getD ".")
+  let config ← configFromHook input cwd
+  let state ← withHookSession input session fun files => do
+    let state ← readState? files
+    if state.isNone then
+      if let some config := config then
+        let state := defaultState config
+        writeJson files.state state
+        return some state
+    pure state
+  let some config := config |
+    return systemMessage "Eggshell memory is not configured for this project. Ask Codex: Set up Eggshell for this project."
+  let some state := state | return emptyHook
+  if !state.enabled then
+    return systemMessage "Eggshell memory is off for this chat. Use !egg on only if you want to enable it."
+  let selection ← IO.ofExcept (Config.resolve config state.profile)
+  let mode := if selection.read.isEmpty && selection.write.isNone then "off"
+    else if selection.write.isNone then "read-only" else "read/write"
+  return systemMessage (s!"Eggshell session hook connected: memory {mode}, profile {state.profile}. " ++
+    "Use !egg doctor to check setup; !egg graph shows context actually delivered.")
+
 def sessionStart (input : Json) : IO String := do
   let session ← IO.ofExcept (requiredString input "session_id")
   let source := optionalString input "source"
@@ -681,26 +776,16 @@ def sessionStart (input : Json) : IO String := do
       if let some state ← readState? files then writeJson files.state (clearContext state)
       Synapses.Live.reset files
     Worker.cancel session "search"
-  let cwd := System.FilePath.mk ((optionalString input "cwd").getD ".")
-  let config ← configFromHook input cwd
-  let state ← withHookSession input session fun files => do
-    let state ← readState? files
-    if state.isNone then
-      if let some config := config then
-        let state := defaultState config
-        writeJson files.state state
-        return some state
-    pure state
-  let some config := config |
-    return systemMessage "Eggshell memory is not configured for this project. Ask Codex: Set up Eggshell for this project."
-  let some state := state | return emptyHook
-  if !state.enabled then
-    return systemMessage "Eggshell memory is off for this chat. Use !egg on only if you want to enable it."
-  let selection ← IO.ofExcept (Config.resolve config state.profile)
-  let mode := if selection.read.isEmpty && selection.write.isNone then "off"
-    else if selection.write.isNone then "read-only" else "read/write"
-  return systemMessage (s!"Eggshell session hook connected: memory {mode}, profile {state.profile}. " ++
-    "Use !egg doctor to check setup; !egg graph shows context actually delivered.")
+  registerSession input session
+
+/-- Each user prompt starts a new advisory delivery scope and keeps the
+history keys of native tool results. -/
+def promptClaims (delivered : List String) : List String :=
+  delivered.filter (·.startsWith "h:")
+
+theorem per_turn_claims_are_native (delivered : List String) (key : String) :
+    key ∈ promptClaims delivered ↔ key ∈ delivered ∧ key.startsWith "h:" = true := by
+  simp [promptClaims]
 
 def userPromptSubmit (input : Json) : IO String := do
   let session ← IO.ofExcept (requiredString input "session_id")
@@ -724,7 +809,7 @@ def userPromptSubmit (input : Json) : IO String := do
     state := { state with
       epoch := state.epoch + 1
       offers := []
-      deliveredGraphs := state.deliveredGraphs.filter (fun key => !key.startsWith "d:"),
+      deliveredGraphs := promptClaims state.deliveredGraphs,
       nextProfile := none, nextProjection := none }
     writeJson files.state state
     writeJson files.pending pending

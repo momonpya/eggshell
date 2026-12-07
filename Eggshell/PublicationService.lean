@@ -23,6 +23,7 @@ structure ProjectState where
   identity : String
   capability : String
   lease : FileSystem.ReadHandle
+  requiresProof : Bool := false
   queue : Array Job := #[]
   active : Bool := false
   preparing : Bool := false
@@ -48,10 +49,9 @@ def lease (path : System.FilePath) : IO FileSystem.ReadHandle := do
 
 /-- Registration is local administrator authority. Project capabilities grant
 only scoped publication; they cannot register paths or control the service. -/
-def register (server : Server) (payload : Json) : IO Project := do
-  let raw ← IO.ofExcept (payload.getObjValAs? String "directory")
-  let identity ← IO.ofExcept (payload.getObjValAs? String "database")
-  let path ← PageMap.absolute (.mk raw)
+def registerProject (server : Server) (directory : System.FilePath) (identity : String)
+    (configured : Option Project := none) : IO Project := do
+  let path ← PageMap.absolute directory
   let source ← PageMap.pin path
   unless source.head.identity == identity do throw (IO.userError "registered database identity changed")
   server.state.atomically do
@@ -59,14 +59,34 @@ def register (server : Server) (payload : Json) : IO Project := do
     unless !state.closed do throw (IO.userError "publisher is closed")
     if let some project := state.projects.find? (·.identity == identity) then
       unless project.directory == path do throw (IO.userError "database already has another registered location")
+      unless configured.all (·.capability == project.capability) do
+        throw (IO.userError "hosted project cannot have two grants")
       return ⟨identity,project.capability⟩
     let owned ← lease (path / "publisher.guard")
-    let capability := Blake3.hex (← IO.getRandomBytes 32)
-    set {state with projects := state.projects.push {directory := path,identity,capability,lease := owned}}
+    let capability ← match configured with
+      | some project => pure project.capability
+      | none => Blake3.hex <$> IO.getRandomBytes 32
+    unless state.projects.all (·.capability != capability) do
+      throw (IO.userError "a publication grant cannot authorize two databases")
+    let entry : ProjectState := {
+      directory := path, identity, capability, lease := owned, requiresProof := configured.isSome }
+    set {state with projects := state.projects.push entry}
     return ⟨identity,capability⟩
 
+def register (server : Server) (payload : Json) : IO Project := do
+  let raw ← IO.ofExcept (payload.getObjValAs? String "directory")
+  let identity ← IO.ofExcept (payload.getObjValAs? String "database")
+  registerProject server (.mk raw) identity
+
+def ProjectState.accepts (project : ProjectState) (capability : String) (authenticated : Bool) : Bool :=
+  checkProof project.capability capability && (!project.requiresProof || authenticated)
+
+theorem hosted_rejects_unproved (project : ProjectState) (secret : String)
+    (hosted : project.requiresProof = true) : project.accepts secret false = false := by
+  simp [ProjectState.accepts, hosted]
+
 def submit (server : Server) (secret : String) (payload : Json) (deadline : Nat)
-    (cancelled : IO.Ref Bool) : IO (IO.Promise (Except String Json)) := do
+    (cancelled : IO.Ref Bool) (authenticated : Bool := false) : IO (IO.Promise (Except String Json)) := do
   let database ← IO.ofExcept (payload.getObjValAs? String "database")
   let capsule ← IO.ofExcept (payload.getObjVal? "capsule" >>= fromJson? (α := Capsule))
   let promise ← IO.Promise.new
@@ -76,7 +96,7 @@ def submit (server : Server) (secret : String) (payload : Json) (deadline : Nat)
     let some index := state.projects.findIdx? (·.identity == database) |
       throw (IO.userError "unknown project capability")
     let some project := state.projects[index]? | throw (IO.userError "missing project")
-    unless secret == project.capability do throw (IO.userError "unauthorized project publication")
+    unless project.accepts secret authenticated do throw (IO.userError "unauthorized project publication")
     let prepared ← IO.ofExcept (capsule.prepare project.directory project.identity)
     let bytes := (toJson prepared.pending).compress.utf8ByteSize
     unless bytes ≤ NativePublication.maxBatchBytes && (← IO.monoMsNow) < deadline do
@@ -248,28 +268,62 @@ def awaitReply (server : Server) (client : Socket.Client) (cancelled : IO.Ref Bo
       throw (IO.userError "publisher requester left before its reply")
   throw (IO.userError "unreachable publication wait")
 
+def readRequest (server : Server) (client : Socket.Client) (deadline : Nat)
+    (reserved : IO.Ref Nat) : IO Json := do
+  let header ← receiveLive server client 4 deadline
+  let size := Daemon.decodeLength header
+  unless size ≤ Daemon.maxFrameBytes do throw (IO.userError "publisher frame exceeds its bound")
+  let admitted ← server.resident.atomically do
+    let bytes ← get
+    if bytes+size > maxResidentBytes then return false
+    set (bytes+size)
+    return true
+  unless admitted do throw (IO.userError "publisher resident byte budget is full")
+  reserved.modify (· + size)
+  let bytes ← receiveLive server client size deadline
+  let some text := String.fromUTF8? bytes | throw (IO.userError "publisher frame is not UTF-8")
+  IO.ofExcept (Json.parse text)
+
+def serveProject (server : Server) (client : Socket.Client) (hello : Json) (deadline : Nat)
+    (reserved : IO.Ref Nat) (cancelled : IO.Ref Bool) : IO Json := do
+  let database ← IO.ofExcept (hello.getObjValAs? String "database")
+  let nonce ← IO.ofExcept (hello.getObjValAs? String "nonce")
+  unless Synapses.digest nonce do throw (IO.userError "invalid project challenge")
+  let grant ← server.state.atomically do
+    let project := (← get).projects.find? (fun p => p.requiresProof && p.identity == database)
+    let some project := project | throw (IO.userError "shared project is unavailable")
+    return ({database, capability := project.capability} : Project)
+  let peer := Blake3.hex (← IO.getRandomBytes 32)
+  let challenge : Challenge := ⟨peer, projectProof grant "server" nonce peer ""⟩
+  Daemon.sendFrame client (toJson challenge).compress.toUTF8
+  let output ← try
+    let request ← readRequest server client deadline reserved
+    let payload ← IO.ofExcept (request.getObjVal? "payload")
+    let proof ← IO.ofExcept (request.getObjValAs? String "secret")
+    unless request.getObjValD "kind" == toJson "publish" &&
+        payload.getObjValD "database" == toJson database &&
+        checkProof (projectProof grant "request" nonce peer payload.compress) proof do
+      throw (IO.userError "unauthorized project publication")
+    let promise ← submit server grant.capability payload deadline cancelled true
+    let value ← awaitReply server client cancelled promise deadline
+    pure (Daemon.response (.ok value.compress)).compress
+  catch error => pure (Daemon.response (.error error.toString)).compress
+  return Json.mkObj [("output",toJson output),
+    ("proof",toJson (projectProof grant "reply" nonce peer output))]
+
 def serveClient (server : Server) (admin : String) (client : Socket.Client) : IO Unit := do
   let reserved ← IO.mkRef (0 : Nat)
   let cancelled ← IO.mkRef false
   let reply ← try
     let deadline := (← IO.monoMsNow)+maxBudgetMs
-    let header ← receiveLive server client 4 deadline
-    let size := Daemon.decodeLength header
-    unless size ≤ Daemon.maxFrameBytes do throw (IO.userError "publisher frame exceeds its bound")
-    let admitted ← server.resident.atomically do
-      let bytes ← get
-      if bytes+size > maxResidentBytes then return false
-      set (bytes+size)
-      return true
-    unless admitted do throw (IO.userError "publisher resident byte budget is full")
-    reserved.set size
-    let bytes ← receiveLive server client size deadline
-    let some text := String.fromUTF8? bytes | throw (IO.userError "publisher frame is not UTF-8")
-    let json ← IO.ofExcept (Json.parse text)
+    let json ← readRequest server client deadline reserved
     let secret ← IO.ofExcept (json.getObjValAs? String "secret")
     let kind ← IO.ofExcept (json.getObjValAs? String "kind")
     let payload := json.getObjValD "payload"
-    let value ← if kind == "publish" then do
+    if kind == "project-channel" then
+      serveProject server client payload deadline reserved cancelled
+    else
+      let value ← if kind == "publish" then do
         let promise ← submit server secret payload deadline cancelled
         awaitReply server client cancelled promise deadline
       else do
@@ -280,7 +334,7 @@ def serveClient (server : Server) (admin : String) (client : Socket.Client) : IO
         | "stats" => stats server
         | "shutdown" => server.stopping.set true; pure (toJson true)
         | _ => throw (IO.userError "unknown publication operation")
-    pure (Daemon.response (.ok value.compress))
+      pure (Daemon.response (.ok value.compress))
     catch error => pure (Daemon.response (.error error.toString))
   try Daemon.sendFrame client reply.compress.toUTF8
   finally
@@ -305,20 +359,31 @@ def close (server : Server) : IO (Array ProjectState) := server.state.atomically
 
 /-- A local data-side service. Loopback administration is private to its OS
 owner; project capabilities are distinct. Network deployment/auth is separate. -/
-def run : IO UInt32 := do
+def run (host : Option Host := none) : IO UInt32 := do
   let root ← directory
   let owner ← serviceLease root
   unless ← FileSystem.tryReadLock owner true do throw (IO.userError "another process owns publication")
+  let server : Server := ⟨← Std.Mutex.new ({} : State),← Std.Mutex.new 0,← IO.mkRef false⟩
+  let port := host.map (·.port) |>.getD 0
+  unless port ≤ 65535 do throw (IO.userError "invalid host publication port")
   let socket ← Socket.Server.mk
-  socket.bind (Daemon.loopback 0)
+  socket.bind (Daemon.loopback port.toUInt16)
   socket.listen maxClients.toUInt32
   socket.noDelay
+  if let some host := host then
+    let command ← MiniLM.command (← Paths.installRoot)
+    let command := command.getD [(← IO.appPath).toString,"search-provider","--mode","lexical"]
+    for project in host.projects do
+      unless project.grant.valid do throw (IO.userError "invalid hosted project grant")
+      let source ← PageMap.pin (.mk project.directory)
+      discard <| registerProject server source.directory project.grant.database (some project.grant)
+      let target ← registerIndexTarget source command
+      rememberIndexWorkspace target (.mk project.workspace)
   let address ← socket.getSockName
   let endpoint : Daemon.Endpoint := {
     session := "publisher",pid := (← IO.Process.getPID).toNat,port := address.port.toNat
     secret := Blake3.hex (← IO.getRandomBytes 32),generation := ← generation }
   writeJson (root / "endpoint.json") endpoint
-  let server : Server := ⟨← Std.Mutex.new ({} : State),← Std.Mutex.new 0,← IO.mkRef false⟩
   -- `finally` must read the live owners, rather than a mutable local captured
   -- when its cleanup closure was constructed.
   let clients ← IO.mkRef ([] : List (Task (Except IO.Error Unit)))
@@ -354,7 +419,7 @@ def run : IO UInt32 := do
           let some project ← takePreparation server now | break
           let task ← IO.asTask (prepareProject server project) .dedicated
           preparation.modify (task :: ·)
-      if (← clients.get).isEmpty && (← publications.get).isEmpty && now > activity+300000 then
+      if host.isNone && (← clients.get).isEmpty && (← publications.get).isEmpty && now > activity+300000 then
         server.stopping.set true
       IO.sleep 1
     return 0

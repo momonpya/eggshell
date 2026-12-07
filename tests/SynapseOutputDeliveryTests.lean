@@ -139,12 +139,69 @@ private def testDefinitionExtension : IO Unit := do
       (visible.extendDefinition payload {extent with last := 16}).isNone)
     "foreign or out-of-range original or partial JSON escape was delivered"
 
+private def testOriginalWithoutGraph : IO Unit := do
+  let content := "if (mode) {\n  return 東京;\n}"
+  let file : File := ⟨"example.cpp",Sha256.hex content.toUTF8,content.utf8ByteSize⟩
+  let occurrence : Occurrence := ⟨"session","turn","observation"⟩
+  let rows : Array CanonicalSource.StoredRow :=
+    (content.splitOn "\n").toArray.zipIdx.map fun (code,index) =>
+      ⟨⟨file,index+1⟩,code,#[⟨occurrence,⟨"project","owner","work",4*index,4*index+3⟩⟩]⟩
+  let owners : ObservedBlocks.Owners :=
+    ({} : ObservedBlocks.Owners).insert ("project","owner") ⟨"work",#[file],[SourceEvidence.unverified]⟩
+  let some delivery := originalAdvisoryDelivery owners rows [] 4096 4096 |
+    throw (IO.userError "verified original rows required an existing graph packet")
+  let handoff := delivery.val.handoff
+  check (handoff.packet.any (fun packet => packet.sharedRows == rows) &&
+    handoff.text.contains "  return 東京;" && handoff.advisory == 1 &&
+    !handoff.carriesControl && handoff.sourceUses.all (! ·.completed))
+    "an independent packet changed the original or acquired completion authority"
+  let reserve := ownerStatusReserve ["owner"]
+  let chars := handoff.text.length + reserve.1
+  let bytes := handoff.text.utf8ByteSize + reserve.2
+  check ((originalAdvisoryDelivery owners rows [] chars bytes).isSome &&
+    (originalAdvisoryDelivery owners rows [] (chars-1) bytes).isNone &&
+    (originalAdvisoryDelivery owners rows [] chars (bytes-1)).isNone)
+    "the independent packet did not fit both budgets and the source status reserve atomically"
+  let first := CanonicalSource.Delivery.rowKey ⟨file,1⟩
+  let some remaining := originalAdvisoryDelivery owners rows [first] chars bytes |
+    throw (IO.userError "acknowledging one row removed the remaining original")
+  check (remaining.val.handoff.packet.any (fun packet => packet.sharedRows == rows.extract 1 rows.size) &&
+    (originalAdvisoryDelivery owners rows handoff.deliveredGraphs chars bytes).isNone)
+    "the independent packet ignored confirmed delivery keys"
+  check ((originalAdvisoryDelivery {} rows [] chars bytes).isNone)
+    "an independent packet admitted an owner outside its authorized source view"
+
+private def testPinnedShortOriginal : IO Unit := do
+  let file : File := ⟨"fixture.txt",Sha256.hex "first\nlast\n".toUTF8,11⟩
+  let range : Range := ⟨.file file,4,5⟩
+  let occurrence : Occurrence := ⟨"session","turn","read"⟩
+  let first : CanonicalSource.Origin := ⟨occurrence,⟨"project","owner","work",10,15⟩⟩
+  let last : CanonicalSource.Origin := ⟨occurrence,⟨"project","owner","work",20,24⟩⟩
+  let checked (rows : Array CanonicalSource.StoredRow) : IO (CanonicalSource.Cache.ReadRange range) :=
+    if complete : rows.map (·.key.line) = (Array.range (range.last+1-range.first)).map (range.first+·) then
+      pure ⟨rows,complete⟩
+    else throw (IO.userError "incomplete test location")
+  let block ← checked #[⟨⟨file,4⟩,"first",#[first]⟩,⟨⟨file,5⟩,"last",#[last]⟩]
+  let owners (work : String) : ObservedBlocks.Owners :=
+    ({} : ObservedBlocks.Owners).insert ("project","owner") ⟨work,#[],[SourceEvidence.unverified]⟩
+  let witness := SelectedLocationEvidence.witnessedLocation? (owners "work") "project" range block
+  check (witness == some block.rows) "published file rows required a captured file dependency"
+  check ((SelectedLocationEvidence.witnessedLocation? (owners "different work") "project" range block).isNone &&
+    (SelectedLocationEvidence.witnessedLocation? (owners "work") "other" range block).isNone)
+    "published file rows bypassed the admitted database or Work"
+  let otherRead := {last with occurrence := ⟨"session","turn","other"⟩}
+  let split ← checked #[⟨⟨file,4⟩,"first",#[first]⟩,⟨⟨file,5⟩,"last",#[otherRead]⟩]
+  check ((SelectedLocationEvidence.witnessedLocation? (owners "work") "project" range split).isNone)
+    "a complete short location mixed two unrelated reads"
+
 def main (args : List String) : IO Unit := do
   let [rootPath] := args | throw (IO.userError "SynapseOutputDeliveryTests NEW-DIRECTORY")
   let root := System.FilePath.mk rootPath
   check (!(← root.pathExists)) "new fixture directory required"
   IO.FS.createDirAll root
   testDefinitionExtension
+  testOriginalWithoutGraph
+  testPinnedShortOriginal
   trial (root / "small.egg") "東京 } [ \" quoted"
   trial (root / "irrelevant-large.egg") (String.ofList (List.replicate 5000 'x'))
   trial (root / "selected-large.egg") (String.ofList (List.replicate 5000 'x')) true

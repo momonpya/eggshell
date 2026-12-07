@@ -11,7 +11,6 @@ namespace Eggshell.Plugin.Daemon
 open Lean Std Async TCP
 
 def maxFrameBytes : Nat := 8 * 1024 * 1024
-def startupAttempts : Nat := 80
 
 abbrev DetachedChild := IO.Process.Child {stdin := .null, stdout := .null, stderr := .null}
 

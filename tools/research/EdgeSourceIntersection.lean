@@ -116,7 +116,7 @@ def audit (source : DB.PageMap.Snapshot) (receipt : Json) (docs : Array Document
       let direct ← channelKeys base graph.consumers
       return report.setObjVal! "oneHopOnly" (← assess (active.filter (!direct.contains ·)))
     return report
-  let (aliases,skipped) ← RepeatedSourceRuns.rowPostings docs registry workspace
+  let (aliases,skipped) ← RepeatedSourceRuns.rowPostings source.head.identity docs registry workspace
   let augmented := aliases.fold (fun (table : Postings) work keys =>
     table.insert work ((table.getD work {}).union keys)) recorded
   let common := fun (table : Postings) => edges.fold (fun (all : Std.HashSet Key) (producer,consumer) =>

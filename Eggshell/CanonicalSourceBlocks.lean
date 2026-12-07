@@ -28,7 +28,7 @@ def intervals (rows : Array StoredRow) : Array (Nat × Nat) := Id.run do
   let mut spans : Std.HashSet (Nat × Nat) := {}
   for record in Records.prepare rows do
     let some first := record.indices.head? | continue
-    let some last := record.indices.getLast? | continue
+    let some last := record.payload.getLast? | continue
     spans := spans.insert (rows[first].key.line,rows[last].key.line)
   return spans.toArray.qsort fun a b => a.1 < b.1 || (a.1 == b.1 && a.2 < b.2)
 
@@ -109,17 +109,63 @@ def open? (directory : System.FilePath) (identity : String) (root : Root) : IO (
 
 /-- A containing interval must intersect the bucket of the first line. One
 directory lookup and one bucket therefore suffice even for a long citation. -/
-def Reader.enclosing (reader : Reader) (file : File) (first last : Nat) : IO (Array (Nat × Nat)) := do
-  unless file.valid && 0 < first && first ≤ last do return #[]
+def Reader.geometryPage (reader : Reader) (file : File) (bucket : Nat) : IO (Array (Nat × Nat)) := do
   let some raw ← reader.snapshot.get (fileKey reader.space file) | return #[]
   let some shape := String.fromUTF8? raw | throw (IO.userError "invalid source block directory")
   unless digest shape do throw (IO.userError "invalid source block fingerprint")
-  let bucket := page first
-  if (← reader.snapshot.get (Persistence.Store.key shape bucket)).isNone then return #[]
-  let bytes ← Persistence.Store.readChunks reader.snapshot reader.snapshot.get shape bucket
+  let key := Persistence.Store.key shape bucket
+  let some descriptor ← reader.snapshot.get key | return #[]
+  let read := fun name => if name == key then pure (some descriptor) else reader.snapshot.get name
+  let bytes ← Persistence.Store.readChunks reader.snapshot read shape bucket
   let some text := String.fromUTF8? bytes | throw (IO.userError "invalid source block page")
-  let spans ← IO.ofExcept (Json.parse text >>= fromJson? (α := Array (Nat × Nat)))
-  return spans.filter fun (lo,hi) => lo ≤ first && last ≤ hi
+  IO.ofExcept (Json.parse text >>= fromJson?)
+
+def enclosingIn (spans : Array (Nat × Nat)) (first last : Nat) : Array (Nat × Nat) :=
+  spans.filter fun (lo,hi) => lo ≤ first && last ≤ hi
+
+theorem mem_enclosingIn {spans : Array (Nat × Nat)} {span : Nat × Nat} {first last : Nat} :
+    span ∈ enclosingIn spans first last ↔ span ∈ spans ∧ span.1 ≤ first ∧ last ≤ span.2 := by
+  rcases span with ⟨lo,hi⟩
+  simp [enclosingIn, Array.mem_filter]
+
+def Reader.enclosing (reader : Reader) (file : File) (first last : Nat) : IO (Array (Nat × Nat)) := do
+  unless file.valid && 0 < first && first ≤ last do return #[]
+  return enclosingIn (← reader.geometryPage file (page first)) first last
+
+structure GeometryPages where
+  pages : Std.HashMap (File × Nat) (Array (Nat × Nat)) := {}
+  pairs : {count : Nat // count ≤ 16384} := ⟨0, by decide⟩
+
+def GeometryPages.remember (state : GeometryPages) (key : File × Nat)
+    (spans : Array (Nat × Nat)) : GeometryPages :=
+  if state.pages.size < 128 then
+    if fits : state.pairs.val + spans.size ≤ 16384 then
+      ⟨state.pages.insert key spans, ⟨state.pairs.val + spans.size, fits⟩⟩
+    else state
+  else state
+
+/-- A traversal shares authenticated pages, scoped to one immutable block
+reader. A cache limit only affects retention of the decoded geometry. -/
+structure EnclosingMemo where
+  reader : Reader
+  cache : IO.Ref GeometryPages
+
+def Reader.enclosingMemo (reader : Reader) : IO EnclosingMemo := do
+  return ⟨reader, ← IO.mkRef {}⟩
+
+def EnclosingMemo.enclosing (memo : EnclosingMemo) (file : File) (first last : Nat) :
+    IO (Array (Nat × Nat)) := do
+  unless file.valid && 0 < first && first ≤ last do return #[]
+  let bucket := page first
+  let retained ← memo.cache.get
+  let key := (file,bucket)
+  let spans ← match retained.pages[key]? with
+    | some spans => pure spans
+    | none => do
+      let spans ← memo.reader.geometryPage file bucket
+      memo.cache.set (retained.remember key spans)
+      pure spans
+  return enclosingIn spans first last
 
 /-- Only original labels visible in this packet can activate a group. Read
 each of their publication buckets once even if several labels were shown. -/

@@ -1,5 +1,5 @@
 module
-public import Eggshell.ObservedSourceImage
+public import Eggshell.OutputSourceClaims
 public import Eggshell.CanonicalSource
 @[expose] public section
 
@@ -24,7 +24,8 @@ def readImage (workspace : FilePath) (file : File) : IO Lines := do
   let path ← IO.FS.realPath (workspace / file.relative)
   unless file.valid && path.toString.startsWith (root.toString ++ "/") do
     throw (IO.userError "source outside the immutable workspace")
-  return .ofImage (← ObservedSourceImage.load root file)
+  let image ← ObservedSourceImage.loadText? root file
+  return (image.map Lines.ofImage).getD ⟨#[],{}⟩
 
 /-- A native observation can supply complete bytes for one of its own recorded
 dependencies. Paths in output and the current writer's checkout are immaterial. -/
@@ -275,6 +276,34 @@ def portable (database : String) (docs : Array Document) : Array (Array Row) × 
   let files := Std.HashSet.ofArray (docs.flatMap (·.files))
   collectUsingImages database docs none ((archivedImages docs files).map (fun _ image => .ofImage image))
 
+/-- Preserve a line printed under an explicit file heading when its claimed
+coordinate agrees with a checked image. These rows remain original-output
+observations. They never add a captured dependency to the originating Work. -/
+def hintedRuns (workspace : FilePath) (docs : Array Document) : IO (Array (Array Row)) := do
+  let mut images : Std.HashMap String (Option OutputSourceClaims.Image) := {}
+  let mut result := #[]
+  for doc in docs do
+    if !doc.native || doc.occurrences.isEmpty then continue
+    let some raw := doc.source | continue
+    let original := ObservationContext.originalSubject doc.work raw
+    let known := Std.HashSet.ofArray (doc.files.map (·.relative))
+    let mut groups := (result, #[])
+    for claim in OutputSourceClaims.claims raw do
+      if known.contains claim.file.text then continue
+      let cached ← match images[claim.file.text]? with
+        | some saved => pure saved
+        | none => OutputSourceClaims.read? workspace claim.file
+      images := images.insert claim.file.text cached
+      let row := do
+        let image ← cached
+        let _ ← OutputSourceClaims.match? claim image
+        return ⟨⟨image.original.file,claim.line⟩,doc.owner,
+          #[Range.original original claim.first claim.limit],claim.code⟩
+      groups := appendRow groups row
+    let (complete,last) := groups
+    result := if last.isEmpty then complete else complete.push last
+  return result
+
 def collect (database : String) (docs : Array Document) (registry : Option Registry) (workspace : FilePath) :
     IO (Array (Array Row) × Array String) := do
   let distinct := Std.HashSet.ofArray (docs.flatMap (·.files))
@@ -286,7 +315,8 @@ def collect (database : String) (docs : Array Document) (registry : Option Regis
   unless missing.isEmpty do
     for (file,image) in archivedImages docs missing do
       images := images.insert file (.ofImage image)
-  return collectUsingImages database docs registry images
+  let (recorded,skipped) := collectUsingImages database docs registry images
+  return (recorded ++ (← hintedRuns workspace docs),skipped)
 
 def runs (database : String) (docs : Array Document) (registry : Option Registry) (workspace : FilePath) :
     IO (Array (Array Row) × Nat) := do

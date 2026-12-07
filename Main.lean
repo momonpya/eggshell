@@ -15,6 +15,11 @@ def usage : String :=
 def main (arguments : List String) : IO UInt32 := do
   match arguments with
   | ["codex-publication-daemon"] => Eggshell.Plugin.Publication.Service.run
+  | ["publication-host", settings] => do
+      let host ← Eggshell.Plugin.readBoundedJson (α := Eggshell.Plugin.Publication.Host) (.mk settings) 262144
+      Eggshell.Plugin.Publication.Service.run (some host)
+  | ["publication-attach", database, grant] =>
+      Eggshell.Install.runCommand (Eggshell.Plugin.Publication.Client.attach (.mk database) (.mk grant))
   | ["publication-control",kind] => Eggshell.Install.runCommand (Eggshell.Plugin.Publication.Client.control kind)
   | ["codex-numerical-daemon",model,models,python] =>
       Eggshell.Numerical.serve ⟨model,.mk models,.mk python⟩

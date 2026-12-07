@@ -212,7 +212,7 @@ def at? (source index : PageMap.Snapshot) (scope : Scope) : IO (Option Reader) :
 def open? (source : PageMap.Snapshot) (storage : Sidecar.Storage) (scope : Scope) : IO (Option Reader) := do
   if scope == .usage && storage != .user then return none
   let path ← directory source storage scope
-  let some index ← PageMap.open? path | return none
+  let some index ← Sidecar.openIndex? path | return none
   at? source index scope
 
 def openShared? (source : PageMap.Snapshot) : IO (Option Reader) := do

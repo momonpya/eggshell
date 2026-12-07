@@ -142,41 +142,90 @@ def loadEndpoint (session : String) : IO Endpoint := do
     throw (IO.userError "eggshelld is not running")
   pure endpoint
 
-def spawn (session : String) : IO Unit := do
+def spawn (session : String) : IO DetachedChild := do
   let executable ← daemonExecutable
-  let _ ← spawnDetached executable.toString #["codex-daemon", session]
-  pure ()
+  spawnDetached executable.toString #["codex-daemon", session]
 
-def readyEndpoint (session : String) : IO Endpoint := do
+def readyEndpointBefore (session : String) (deadline : Nat) : IO Endpoint := do
   let endpoint ← loadEndpoint session
   if endpoint.session != session then throw (IO.userError "wrong chat endpoint")
   let expected ← desiredGeneration
   if !endpoint.compatible expected then
     throw (IO.userError "eggshelld executable generation is stale")
-  let _ ← exchange endpoint "ping" (budget := 250)
+  let _ ← exchangeBefore endpoint "ping" .null (min deadline ((← IO.monoMsNow) + 250))
   pure endpoint
 
-partial def awaitEndpoint (session : String) : Nat → IO Endpoint
-  | 0 => throw (IO.userError "eggshelld did not become ready")
-  | attempts + 1 =>
-      try
-        readyEndpoint session
-      catch _ =>
-        IO.sleep 10
-        awaitEndpoint session attempts
+def readyEndpoint (session : String) : IO Endpoint := do
+  readyEndpointBefore session ((← IO.monoMsNow) + 250)
+
+namespace Startup
+
+def allowed (now deadline : Nat) (cancelled : Bool) : Bool :=
+  !cancelled && now < deadline
+
+theorem expired (now deadline : Nat) (elapsed : deadline ≤ now) (cancelled : Bool) :
+    allowed now deadline cancelled = false := by
+  simp [allowed, Nat.not_lt.mpr elapsed]
+
+theorem cancelled (now deadline : Nat) : allowed now deadline true = false := by
+  simp [allowed]
+
+def check (deadline : Nat) : IO Unit := do
+  unless allowed (← IO.monoMsNow) deadline (← IO.checkCanceled) do
+    throw (IO.userError "hook frontend startup cancelled or deadline expired")
+
+def ready? (session : String) (deadline : Nat) : IO (Option Endpoint) := do
+  check deadline
+  let result ← try some <$> readyEndpointBefore session deadline catch _ => pure none
+  check deadline
+  return result
+
+def pause (deadline : Nat) : IO Unit := do
+  IO.sleep (UInt32.ofNat (min 10 (deadline - (← IO.monoMsNow))))
+
+partial def awaitReady (session : String) (deadline : Nat) (child : DetachedChild) : IO Endpoint := do
+  if let some endpoint ← ready? session deadline then return endpoint
+  if let some status ← child.tryWait then
+    throw (IO.userError s!"hook frontend exited before readiness (status {status})")
+  pause deadline
+  awaitReady session deadline child
+
+def startOwned (session : String) (deadline : Nat) : IO Endpoint := do
+  if let some endpoint ← ready? session deadline then return endpoint
+  try
+    let stale ← loadEndpoint session
+    let _ ← exchangeBefore stale "shutdown" .null (min deadline ((← IO.monoMsNow) + 250))
+  catch _ => pure ()
+  check deadline
+  removeIfExists (← endpointPath session)
+  awaitReady session deadline (← spawn session)
+
+/-- The starter owns the guard. Other callers may use a ready frontend while
+the guard is still held, spending only their own original hook deadline. -/
+partial def observeOrStart (session : String) (deadline : Nat) (guard : IO.FS.Handle) : IO Endpoint := do
+  if let some endpoint ← ready? session deadline then return endpoint
+  if ← guard.tryLock then
+    try startOwned session deadline finally guard.unlock
+  else
+    pause deadline
+    observeOrStart session deadline guard
+
+end Startup
+
+def ensureBefore (session : String) (deadline : Nat) : IO Endpoint := do
+  if let some endpoint ← Startup.ready? session deadline then return endpoint
+  let path ← startupLock session
+  Persistence.rejectSymlinkAncestors path
+  let lock := Persistence.lockPath path
+  Persistence.rejectSymlinkAncestors lock
+  if let some parent := lock.parent then
+    unless ← parent.pathExists do Persistence.privateDirectory parent
+  let guard ← IO.FS.Handle.mk lock .append
+  Persistence.privateFile lock
+  Startup.observeOrStart session deadline guard
 
 def ensure (session : String) : IO Endpoint := do
-  try readyEndpoint session
-  catch _ => Persistence.withLockWithin (← startupLock session) 200 do
-    try readyEndpoint session
-    catch _ =>
-      try
-        let stale ← loadEndpoint session
-        let _ ← exchange stale "shutdown" (budget := 250)
-      catch _ => pure ()
-      removeIfExists (← endpointPath session)
-      spawn session
-      awaitEndpoint session startupAttempts
+  ensureBefore session ((← IO.monoMsNow) + 24000)
 
 def attachClientConfig (input : Json) (config : Option String) : Json :=
   match config with
@@ -195,7 +244,7 @@ def publishHookReceipt (id : String) (publication ack : Json) (deadline : Nat) :
   if ack != Json.null then
     let acknowledged ← try
       let session ← IO.ofExcept (requiredString ack "session_id")
-      let endpoint ← ensure session
+      let endpoint ← ensureBefore session deadline
       let accepted ← exchangeBefore endpoint "ack" ack deadline
       pure (Json.mkObj [("rpcCompleted", toJson true),
         ("offerAccepted", (Json.parse accepted).toOption.getD Json.null)])
@@ -213,9 +262,9 @@ def rpcClient (kind : String) : IO UInt32 := do
       pure (Json.mkObj [("output", toJson "")])
     else do
       let session ← IO.ofExcept (requiredString input "session_id")
-      let endpoint ← ensure session
       let deadline := rpcDeadline (← IO.monoMsNow)
         (input.getObjValAs? Nat "_eggshell_rpc_deadline").toOption
+      let endpoint ← ensureBefore session deadline
       let output ← exchangeBefore endpoint kind input deadline
       pure (Json.mkObj [("output", output)])
     catch error => pure (Json.mkObj [("error", error.toString)])
@@ -295,6 +344,13 @@ theorem invalid_hook_reply_is_incomplete (reply : Option Json) (text : String)
     decodeHookReply reply = .incomplete := by
   simp [decodeHookReply, field, invalid]
 
+def registersInline (event : String) (source : Option String) : Bool :=
+  event == "SessionStart" && source != some "compact" && source != some "clear"
+
+theorem inline_registration_excludes_turn_transitions (event : String) :
+    registersInline event (some "compact") = false ∧ registersInline event (some "clear") = false := by
+  simp [registersInline]
+
 def hookRequest (input : Json) (deadline : Nat) (receipt : String) : IO Json := do
   let receivedUnixMs ← ObservationAge.now
   let observedNanos ← IO.monoNanosNow
@@ -308,8 +364,11 @@ def hookRequest (input : Json) (deadline : Nat) (receipt : String) : IO Json := 
     let input := (input.setObjVal! "_eggshell_deadline" (toJson (deadline - 250)))
       |>.setObjVal! "_eggshell_receipt" receipt
     let session ← IO.ofExcept (requiredString input "session_id")
+    if registersInline event (optionalString input "source") then
+      let output ← registerSession input session
+      return Json.mkObj [("output", toJson output), ("ack", Json.null)]
     let ensureStarted ← IO.monoMsNow
-    let endpoint ← ensure session
+    let endpoint ← ensureBefore session (deadline - 250)
     let input := (input.setObjVal! "_eggshell_synapse_clock" (toJson (Sha256.hex endpoint.secret.toUTF8)))
       |>.setObjVal! "_eggshell_synapse_nanos" (toJson observedNanos)
     let ready ← IO.monoMsNow

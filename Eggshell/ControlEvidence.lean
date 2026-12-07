@@ -62,7 +62,7 @@ def path (s : PageMap.Snapshot) (dest : Sidecar.Storage) : IO FilePath := do
   return (← Sidecar.locate s dest).indexes / "observed-control" / schema / Index.contentKey s.head
 
 def openAt? (s : PageMap.Snapshot) (dest : Sidecar.Storage) : IO (Option PageMap.Snapshot) := do
-  let some t ← PageMap.open? (← path s dest) | return none
+  let some t ← Sidecar.openIndex? (← path s dest) | return none
   if t.head.authority == authority s && (← t.get "source") == some (toJson s.head).compress.toUTF8 then return some t
   return none
 

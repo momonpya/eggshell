@@ -10,6 +10,7 @@ public import Eggshell.PluginModel
 public import Eggshell.SearchProvider
 public import Eggshell.SynapseJournal
 public import Eggshell.PreparedEvidence
+public import Eggshell.InquiryIndex
 public import Eggshell.FocusDirectory
 public import tools.FocusWindows
 public import tools.RetrievalIndex
@@ -99,6 +100,7 @@ def lexicalOnly (command : List String) : Bool :=
 /-- A rebuildable scheduling hint only. Actual numerical reads validate their
 inputs and record private repair events; search deadlines leave it intact. -/
 def required (target : Plugin.IndexTarget) (snapshot : DB.PageMap.Snapshot) : IO Bool := do
+  if (← InquiryIndex.openAt? snapshot target.storage).isNone then return true
   if (← Plugin.indexWorkspace? target).isSome && (← Synapses.ObservedOperationCache.shared? snapshot).isNone then return true
   unless ← Synapses.CanonicalSource.Cache.ready snapshot do return true
   unless (← WindowOwners.openShared? snapshot).isSome do return true
@@ -320,6 +322,7 @@ structure Result where
   elapsedMs : Nat
   lexical : RetrievalResearch.Index.Result
   canonical : Synapses.CanonicalSource.Cache.Result
+  inquiries : InquiryIndex.Refresh
   operations : Option Synapses.ObservedOperationCache.Result := none
   scope : String := "full-source"
   planReason : String := "full-source"
@@ -338,6 +341,17 @@ def refreshSource (snapshot : DB.PageMap.Snapshot) (storage : DB.Sidecar.Storage
   let result ← Synapses.Journal.refresh snapshot storage deadline
   return (snapshot,result)
 
+def refreshOriginals (snapshot : DB.PageMap.Snapshot) (target : Plugin.IndexTarget)
+    (workspace : Option System.FilePath := none) (retryPending : Bool := true) :
+    IO (Option Synapses.ObservedOperationCache.Result × Synapses.CanonicalSource.Cache.Result) := do
+  let location ← match workspace with
+    | some root => pure (some root)
+    | none => Plugin.indexWorkspace? target
+  let operations ← location.mapM fun root =>
+    Synapses.ObservedOperationCache.refresh snapshot target.storage root retryPending
+  let canonical ← Synapses.CanonicalSource.Cache.refresh snapshot target.storage
+  return (operations,canonical)
+
 /-- Preparation uses verified publication deltas; an explicit verification request
 inspects the complete source. Neither runs inside a cold search hook.
 Hydrate missing original windows in bounded batches and require exact ACKs. A
@@ -346,11 +360,8 @@ def runTarget (snapshot : DB.PageMap.Snapshot) (target : Plugin.IndexTarget)
     (verify : Bool := false) (workspace : Option System.FilePath := none) : IO Result := do
   let started ← IO.monoMsNow
   let (snapshot,_) ← refreshSource snapshot target.storage ((← IO.monoMsNow)+60000)
-  let location ← match workspace with
-    | some root => pure (some root)
-    | none => Plugin.indexWorkspace? target
-  let operations ← location.mapM (Synapses.ObservedOperationCache.refresh snapshot target.storage)
-  let canonical ← Synapses.CanonicalSource.Cache.refresh snapshot target.storage
+  let (operations,canonical) ← refreshOriginals snapshot target workspace
+  let inquiries ← InquiryIndex.refresh snapshot target.storage
   Synapses.PreparedEvidence.publish snapshot target.storage canonical.metadata
   let windowOwners ← WindowOwners.refresh snapshot target.storage
   let lexical ← RetrievalResearch.Index.warm snapshot target.storage
@@ -369,6 +380,7 @@ def runTarget (snapshot : DB.PageMap.Snapshot) (target : Plugin.IndexTarget)
       elapsedMs := (← IO.monoMsNow)-started
       lexical := lexical
       canonical := canonical
+      inquiries := inquiries
       windowOwners := some windowOwners
       scope := "lexical-only", operations }
   let settings ← options snapshot target.command target.storage
@@ -424,6 +436,7 @@ def runTarget (snapshot : DB.PageMap.Snapshot) (target : Plugin.IndexTarget)
       elapsedMs := (← IO.monoMsNow)-started
       lexical := lexical
       canonical := canonical
+      inquiries := inquiries
       scope := selected.scope
       planReason := selected.reason
       changedOwners := selected.owners, operations

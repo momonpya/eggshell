@@ -6,6 +6,7 @@ public import Eggshell.WorkInference
 public import Eggshell.WorkClassLookup
 public import Eggshell.LexicalReads
 public import Eggshell.Receipt
+public import Eggshell.InquiryIndex
 
 public import Std.Data.HashSet.Lemmas
 public import Std.Data.TreeMap.Lemmas
@@ -161,6 +162,8 @@ structure DeliveryFrame where
   owners : List String := []
   /-- Selected coordinates only. The larger source inventory is separate. -/
   omitted : Array Synapses.Range := #[]
+  /-- Coordinates from canonical source rows already admitted to this packet. -/
+  canonicalPositions : Array Synapses.Range := #[]
   deriving ToJson, FromJson
 
 structure DeliveryPacket where
@@ -169,6 +172,7 @@ structure DeliveryPacket where
   parts : List DeliveryPart
   frames : List DeliveryFrame := []
   joinShared : Bool := false
+  /-- Decode the historical receipt field while rendering every source coordinate explicitly. -/
   continueRows : Bool := false
   groupReads : Bool := false
   deriving ToJson, FromJson
@@ -188,7 +192,7 @@ def sharedSections? (part : DeliveryPart) : Option (List (String × String)) := 
   guard (!parsed.isEmpty && wrapper ++ String.join (parsed.map (fun (h,r) => h++r++"END SOURCE\n")) ++ footer == part.text)
   return parsed
 
-def sharedRunText (blocks : Array (String × String)) (continueRows := false) (groupReads := false) : String := Id.run do
+def sharedRunText (blocks : Array (String × String)) (groupReads := false) : String := Id.run do
   let mut keys := #[]
   let mut rows : Std.HashMap String (Array String) := {}
   for (h,data) in blocks do
@@ -201,27 +205,44 @@ def sharedRunText (blocks : Array (String × String)) (continueRows := false) (g
         | [file,reads,"CODE",""] => file ++ "\n" ++ Synapses.ReadOrigins.compact reads ++ "\nCODE\n"
         | _ => h
       else h
-    if continueRows then
-      let compact := Synapses.Extraction.ContinuedRows.encode data
-      let marker := Synapses.Extraction.ContinuedRows.marker
-      if compact.length + marker.length < data.length + "CODE".length then
-        return (h.dropEnd "CODE\n".length).toString ++ marker ++ "\n" ++ compact ++ "END SOURCE\n"
+    -- A shared read header is redundant. Each stored source row's location
+    -- is used independently for citations and remains explicit.
     return h ++ data ++ "END SOURCE\n") ++ Synapses.CanonicalSource.Packet.footer
 
-def joinedSharedText (parts : List DeliveryPart) (continueRows := false) (groupReads := false) : List String := Id.run do
+def DeliveryPart.hasAddressedEvidence (part : DeliveryPart) : Bool :=
+  part.shared.isSome ||
+    part.context.any (fun context => context.fragments.any (·.path.isSome))
+
+def joinedSharedText (parts : List DeliveryPart) (groupReads := false) : List (Bool × String) := Id.run do
   let mut result := #[]
   let mut blocks := #[]
   for part in parts do
     if let some sections := sharedSections? part then blocks := blocks ++ sections.toArray
     else
-      unless blocks.isEmpty do result := result.push (sharedRunText blocks continueRows groupReads); blocks := #[]
-      result := result.push part.text
-  unless blocks.isEmpty do result := result.push (sharedRunText blocks continueRows groupReads)
+      unless blocks.isEmpty do
+        result := result.push (true, sharedRunText blocks groupReads)
+        blocks := #[]
+      result := result.push (part.hasAddressedEvidence, part.text)
+  unless blocks.isEmpty do
+    result := result.push (true, sharedRunText blocks groupReads)
   return result.toList
 
+/-- Give addressed original evidence precedence over opaque attached output.
+The original graph selection, order within each group, and section bytes are unchanged. -/
+def addressedEvidenceFirst (sections : List (Bool × String)) : List (Bool × String) :=
+  let (addressed, other) := sections.partition Prod.fst
+  addressed ++ other
+
+theorem addressedEvidenceFirst_perm (sections : List (Bool × String)) :
+    (addressedEvidenceFirst sections).Perm sections := by
+  simpa [addressedEvidenceFirst, Function.comp_def] using
+    List.filter_append_perm Prod.fst sections
+
 def DeliveryPacket.render (packet : DeliveryPacket) : String :=
+  let sections := if packet.joinShared then joinedSharedText packet.parts packet.groupReads
+    else packet.parts.map (fun part => (part.hasAddressedEvidence, part.text))
   packet.header ++ "".intercalate (packet.frames.map (·.text)) ++
-    "\n" ++ "\n".intercalate (if packet.joinShared then joinedSharedText packet.parts packet.continueRows packet.groupReads else packet.parts.map (·.text)) ++ packet.footer
+    "\n" ++ "\n".intercalate ((addressedEvidenceFirst sections).map Prod.snd) ++ packet.footer
 
 def DeliveryPart.owners (part : DeliveryPart) : List String :=
   (part.context.map (fun context => [context.owner])).getD [] ++
@@ -5580,6 +5601,39 @@ structure Family where
   cached : Array Synapses.CanonicalSource.StoredRow := #[]
   recordOffers : Bool := false
 
+def outputFieldWords (text : String) : List String :=
+  (text.toLower.splitToList fun char => !LogicalText.asciiWordCharacter char).filter (!·.isEmpty)
+
+def namesOutputField (terms : Std.HashSet String) (path : List JsonScalars.Segment) : Bool :=
+  match path.getLast? with
+  | some (.key name) =>
+    let words := outputFieldWords name
+    !words.isEmpty && words.all terms.contains
+  | _ => false
+
+/-- An explicit field query can use checked scalar offers in place of broad
+window context. If any named scalar lacks its own original range, keep the
+window offers so an unindexed field remains discoverable. -/
+def Family.hasNamedFieldCoverage (family : Family) (terms : Std.HashSet String) : Bool := Id.run do
+  if family.windows.isEmpty || !family.cached.isEmpty || !Matcher.nativeOutcome family.owner ||
+      !family.template.members.all (·.applicability == .advisory) then return false
+  if !family.outputRanges.any (fun range => range.path.any (namesOutputField terms)) then return false
+  let some raw := Matcher.atomText? family.owner.outcome | return false
+  let some index := JsonScalars.prepare? raw | return false
+  let named := index.leaves.filter fun leaf => namesOutputField terms leaf.scalar.pathRev.reverse
+  return !named.isEmpty && named.all fun leaf =>
+    family.outputRanges.any fun range =>
+      range.path == some leaf.scalar.pathRev.reverse &&
+        range.first ≤ leaf.scalar.first && leaf.scalar.limit ≤ range.limit
+
+def Family.scopeNamedOutputFields (family : Family) (terms : Std.HashSet String) : Family :=
+  if family.hasNamedFieldCoverage terms then {family with windows := []} else family
+
+theorem scoped_output_preserves_all_other_inputs (family : Family) (terms : Std.HashSet String) :
+    {family.scopeNamedOutputFields terms with windows := family.windows} = family := by
+  unfold Family.scopeNamedOutputFields
+  split <;> cases family <;> rfl
+
 def Family.outputCues (family : Family) : List (Nat × Nat × Nat) :=
   family.outputRanges.map fun range => (range.priority,range.first,range.limit)
 
@@ -6391,6 +6445,61 @@ def finishOffered (families : List Family) (units : Array UnitPlan) (chosen : Li
     count := count/2
   return base
 
+def sharedCitationShown (shown : Std.HashSet Synapses.CanonicalSource.Key)
+    (source : Synapses.Range) : Bool :=
+  match source.file? with
+  | none => false
+  | some file => source.first ≤ source.last && source.last-source.first < shown.size &&
+    (List.range (source.last-source.first+1)).all fun offset => shown.contains ⟨file,source.first+offset⟩
+
+/-- Complete a citation already represented in the fitted packet using its
+checked shared-source offers. The new rows use the same immutable file keys
+as the fitted rows. Reusing the member index avoids a second offer scan. -/
+def finishSharedCitations (units : Array UnitPlan) (p : SharedCoverage.Problem)
+    (candidates : Std.HashMap Synapses.Range (List (Fin units.size)))
+    (bundles : Array Synapses.Bundles.Projected) (chosen : List Nat)
+    (base : List TransportSlice) (space : Nat × Nat)
+    (fits : List TransportSlice → Bool) : List TransportSlice := Id.run do
+  if space.1 == 0 || space.2 == 0 then return base
+  let some original := base.findSome? (·.shared) | return base
+  let shown := original.rows.foldl (fun keys row => keys.insert row.key) ({} : Std.HashSet _)
+  let mut seen := shown
+  let mut visited : Std.HashSet Synapses.Range := {}
+  let mut known := chosen.foldl (fun known index =>
+    ((p.offers[index]?).map (·.closure) |>.getD []).foldl Std.HashSet.insert known) ({} : Std.HashSet _)
+  let mut added : Array Synapses.CanonicalSource.StoredRow := #[]
+  let mut left := space
+  for bundle in bundles do
+    let .quoted _ := bundle.demand.reason | continue
+    if !bundle.members.any (fun member => sharedCitationShown shown member.source) then continue
+    for member in bundle.members do
+      if sharedCitationShown seen member.source || visited.contains member.source then continue
+      visited := visited.insert member.source
+      let choices := candidates[member.source]?.getD []
+      let best := choices.foldl (fun best index =>
+        if units[index].slice.shared.isNone then best else
+        match best with
+        | none => some index
+        | some previous => if unitCharge p known index.val < unitCharge p known previous.val then
+            some index else best) none
+      let some index := best | continue
+      let some part := units[index].slice.shared | continue
+      let fresh := part.rows.filter fun row => !seen.contains row.key
+      if fresh.isEmpty then continue
+      let payload := ({rows := fresh} : Synapses.CanonicalSource.Delivery.Part).render
+      let charge := (payload.length,payload.utf8ByteSize)
+      if charge.1 > left.1 || charge.2 > left.2 then continue
+      left := (left.1-charge.1,left.2-charge.2)
+      seen := fresh.foldl (fun seen row => seen.insert row.key) seen
+      known := ((p.offers[index.val]?).map (·.closure) |>.getD []).foldl Std.HashSet.insert known
+      added := added ++ fresh
+  if added.isEmpty then return base
+  let .ok merged := Synapses.CanonicalSource.Delivery.merge (original.rows ++ added) | return base
+  let next := {original with rows := merged}
+  let packet := base.map fun slice => if slice.shared.isSome then
+    {slice with shared := some next,text := next.render,keys := next.keys} else slice
+  return if fits packet then packet else base
+
 def prepareOffers (families : List Family) : List (Family × List UnitPlan) :=
   (families.map Family.contextualOutputs).zipIdx.map fun (family,index) =>
     (family,(prepare index family).1)
@@ -6459,14 +6568,20 @@ def finishFit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
     (families : List Family) (mandatory : List TransportSlice) (units : Array UnitPlan)
     (p : SharedCoverage.Problem) (recipes : Array (ClosedCoverage.Recipe p))
     (chosen : SharedCoverage.Selection (ClosedCoverage.compile p recipes))
+    (candidates : Std.HashMap Synapses.Range (List (Fin units.size)))
+    (bundles : Array Synapses.Bundles.Projected)
     (capturePricing : Bool) : Option (FittedPacket ceiling cost mandatory) := do
   let expanded := (ClosedCoverage.expand p recipes chosen.selected).map (·.val) |>.eraseDups
   let selected ← materialize units expanded
   let baseline := mandatory ++ selected
   let spent := cost baseline
-  let selected := finishOffered families units expanded selected (ceiling.1-spent.1,ceiling.2-spent.2) fun proposed =>
+  let fitsBudget := fun proposed =>
     let charge := cost (mandatory ++ proposed)
     charge.1 ≤ ceiling.1 && charge.2 ≤ ceiling.2
+  let selected := finishOffered families units expanded selected (ceiling.1-spent.1,ceiling.2-spent.2) fitsBudget
+  let refinedCost := cost (mandatory ++ selected)
+  let selected := finishSharedCitations units p candidates bundles expanded selected
+    (ceiling.1-refinedCost.1,ceiling.2-refinedCost.2) fitsBudget
   let result := mandatory ++ selected
   let rendered := cost result
   if fits : rendered.1 ≤ ceiling.1 ∧ rendered.2 ≤ ceiling.2 then
@@ -6477,9 +6592,11 @@ def finishFit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
 theorem finishFit_pricing_exact (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
     (families : List Family) (mandatory : List TransportSlice) (units : Array UnitPlan)
     (p : SharedCoverage.Problem) (recipes : Array (ClosedCoverage.Recipe p))
-    (chosen : SharedCoverage.Selection (ClosedCoverage.compile p recipes)) :
-    (finishFit ceiling cost families mandatory units p recipes chosen true).map (·.val) =
-      (finishFit ceiling cost families mandatory units p recipes chosen false).map (·.val) := by
+    (chosen : SharedCoverage.Selection (ClosedCoverage.compile p recipes))
+    (candidates : Std.HashMap Synapses.Range (List (Fin units.size)))
+    (bundles : Array Synapses.Bundles.Projected) :
+    (finishFit ceiling cost families mandatory units p recipes chosen candidates bundles true).map (·.val) =
+      (finishFit ceiling cost families mandatory units p recipes chosen candidates bundles false).map (·.val) := by
   cases materialized : materialize units
       ((ClosedCoverage.expand p recipes chosen.selected).map (·.val)).eraseDups <;>
     simp only [finishFit, materialized, Bind.bind, Option.bind]
@@ -6527,7 +6644,7 @@ def fit (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
       (bundlePlan? keys units.toArray p candidates projected).bind (bundleRecipe? keys units.toArray pieces p))
     let compiled := ClosedCoverage.compile p recipes
     let chosen ← SharedCoverage.choose? compiled
-    finishFit ceiling cost families mandatory units.toArray p recipes chosen capturePricing
+    finishFit ceiling cost families mandatory units.toArray p recipes chosen candidates bundles capturePricing
 
 def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat)
     (families : List Family) (mandatory : List TransportSlice := [])
@@ -6571,7 +6688,7 @@ def fitHoisted (ceiling : Nat × Nat) (cost : List TransportSlice → Nat × Nat
       (bundlePlan? keys unitArray p candidates projected).bind makeRecipe)
     let compiled := ClosedCoverage.compile p recipes
     let chosen ← SharedCoverage.Deferred.VerifiedWinner.choose? compiled
-    finishFit ceiling cost families mandatory unitArray p recipes chosen capturePricing
+    finishFit ceiling cost families mandatory unitArray p recipes chosen candidates bundles capturePricing
 
 @[csimp] theorem fit_hoisted_compiled : @fit = @fitHoisted := by
   funext ceiling cost families mandatory bundles planningCost agreement scope offers capturePricing
@@ -6756,6 +6873,20 @@ def observedContrastSlices (pair : Option (Value × Value)) (staged : List Value
 def Handoff.carriesControl (handoff : Handoff) : Bool :=
   handoff.completed != 0 || handoff.blocksCurrent || handoff.controlDeltaChars != 0
 
+/-- Check the finished envelope before adding an advisory inquiry result.
+A completed match that did not fit does not appear in this envelope. -/
+def Handoff.advisoryPacket? (handoff : Handoff) :
+    Option {_packet : DeliveryPacket // handoff.carriesControl = false ∧ handoff.sourceCheckpoints = []} :=
+  if clear : handoff.carriesControl = false ∧ handoff.sourceCheckpoints = [] then
+    handoff.packet.map (⟨·,clear⟩)
+  else none
+
+theorem Handoff.advisory_packet_excludes_control (handoff : Handoff) :
+    handoff.advisoryPacket?.isSome = true → handoff.carriesControl = false := by
+  intro present
+  obtain ⟨packet, _⟩ := Option.isSome_iff_exists.mp present
+  exact packet.property.1
+
 theorem Handoff.reconcile_empty_authority (handoff : Handoff) (delivered : List String)
     (chars bytes : Nat) (completed : handoff.completed = 0)
     (checkpoints : handoff.sourceCheckpoints = []) (delta : handoff.controlDeltaChars = 0) :
@@ -6803,6 +6934,72 @@ theorem possible_packet_control_sources (enforce : Bool) (selected boundary : Li
   have noEnforcement := (Bool.or_eq_false_iff.mp absent).1
   exact ⟨visible_matches_have_no_completed selected known key keys shared
     (Bool.or_eq_false_iff.mp absent).2, by simp [noEnforcement]⟩
+
+namespace AdvicePayload
+
+def select [BEq β] [Hashable β] (key : α → β) (seen : Std.HashMap β Unit) :
+    List α → List α
+  | [] => []
+  | row :: rows =>
+    if seen.contains (key row) then select key seen rows
+    else row :: select key (seen.insert (key row) ()) rows
+
+/-- Selection has one representative for every supplied payload key except
+the keys already represented on entry. Equality on full keys decides sharing. -/
+theorem select_covers [BEq β] [LawfulBEq β] [Hashable β] (key : α → β)
+    (rows : List α) (seen : Std.HashMap β Unit) (query : β) :
+    (seen.contains query || (select key seen rows).any (fun row => key row == query)) =
+      (seen.contains query || rows.any (fun row => key row == query)) := by
+  induction rows generalizing seen with
+  | nil => simp [select]
+  | cons row rows ih =>
+    cases known : seen.contains (key row) with
+    | false =>
+      simp only [select,known,Bool.false_eq_true,if_false,List.any_cons]
+      rw [← Bool.or_assoc, ← Bool.or_assoc, Bool.or_comm (seen.contains query),
+        ← Std.HashMap.contains_insert, ih]
+    | true =>
+      simp only [select,known,if_true,List.any_cons,ih]
+      by_cases same : key row = query
+      · subst query
+        simp [known]
+      · have different : (key row == query) = false := beq_eq_false_iff_ne.mpr same
+        simp [different]
+
+theorem select_original [BEq β] [Hashable β] (key : α → β)
+    (seen : Std.HashMap β Unit) (rows : List α) (kept : α)
+    (present : kept ∈ select key seen rows) : kept ∈ rows := by
+  induction rows generalizing seen with
+  | nil => simp [select] at present
+  | cons row rest ih =>
+    rw [select] at present
+    split at present
+    · exact List.mem_cons_of_mem _ (ih _ present)
+    · exact List.mem_cons.mpr ((List.mem_cons.mp present).imp_right (ih _))
+
+end AdvicePayload
+
+/-- Independent original observations retain their relation identity. The
+surrounding explanations with no recorded source dependency can share their
+visible Work and Outcome payload when both exact values agree. -/
+def supportPayloadKey (nominated : Std.HashSet Value) (support : SourceSupport roots all unions) :
+    Value × Option Value :=
+  if nominated.contains support.owner.relation || Matcher.nativeOutcome support.owner ||
+      support.provenance != [SourceEvidence.unverified] then
+    (support.owner.relation,none)
+  else (support.owner.work,some support.owner.outcome)
+
+theorem grouped_support_is_same_payload (nominated : Std.HashSet Value)
+    (support : SourceSupport roots all unions) (payload : Value × Value)
+    (member : supportPayloadKey nominated support = (payload.1,some payload.2)) :
+    (support.owner.work,support.owner.outcome) = payload := by
+  unfold supportPayloadKey at member
+  split at member <;> simp_all
+
+theorem native_support_has_distinct_relation (nominated : Std.HashSet Value)
+    (support : SourceSupport roots all unions) (native : Matcher.nativeOutcome support.owner = true) :
+    supportPayloadKey nominated support = (support.owner.relation,none) := by
+  simp [supportPayloadKey,native]
 
 def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     (deliveredGraphs : List String) (enforce : Bool)
@@ -6876,6 +7073,9 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     !deliveredGraphs.contains (nativeHistoryKey item.owner.relation) &&
     !planningReceipts.contains ("g:" ++ relationKey item.owner.relation ++ ":" ++ relationKey item.owner.outcome) &&
     (!stagedVisible || !staged.contains item.owner.relation)
+  let surrounding := if meaningSelected && !enforce then
+      AdvicePayload.select (supportPayloadKey (Std.HashSet.ofList nominated)) {} surrounding
+    else surrounding
   if transportable.isEmpty && checkpointed.isEmpty && surrounding.isEmpty then
     if refreshSources && !selectedAll.isEmpty then
       some (sourceRefresh (selectedAll.flatMap Selected.sources ++ usableSupport.flatMap (·.provenance) |>.eraseDups)) else none
@@ -7022,6 +7222,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
         if keys.contains whole || keys.any (·.startsWith prefixKey) ||
             shared.contains (relationKey source.owner.relation) then some source else none
     let mandatory := SharedRangeAdapter.mandatorySlices (choices.map (·.2.1))
+    let outputTerms := Std.HashSet.ofList (SharedRangeAdapter.outputFieldWords (requestQuestion.getD current))
     let families := if meaningSelected && !enforce then choices.filterMap fun choice => do
         if mandatory.any (fun slice => slice.owner == choice.2.1.owner) then none else do
           let owner ← originals.find? (fun owner => owner.relation == choice.1)
@@ -7032,7 +7233,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
           let ranks := (referenceRanks.find? (·.1 == owner.relation)).map Prod.snd |>.getD []
           let ranges := (referenceRanges.find? (·.1 == owner.relation)).map Prod.snd |>.getD []
           let originalKey := relationKey owner.relation
-          pure ({
+          let family : SharedRangeAdapter.Family := {
             owner := owner
             template := choice.2.1
             windows := hint.windows
@@ -7047,7 +7248,8 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
                 if bound.owner == originalKey then some bound.spans else none
             provenance := (contextRows.find? (·.1.relation == owner.relation)).map Prod.snd |>.getD []
             cached := canonicalRows[originalKey]?.getD #[],
-            recordOffers} : SharedRangeAdapter.Family) else []
+            recordOffers}
+          pure (family.scopeNamedOutputFields outputTerms) else []
     let locations := SharedRangeAdapter.RangeLocators.combine
       ((families.filter (·.cached.isEmpty)).flatMap SharedRangeAdapter.RangeLocators.prepare)
     let sharedDomain := (Synapses.CanonicalSource.Delivery.merge
@@ -7252,8 +7454,12 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     let frames := (framesFor fittedSlices).filter (·.key != locationKey)
     let omitted := omittedLocations.toArray.filterMap SharedRangeAdapter.RangeLocators.Entry.sourceRange?
     let frames := frames ++ if remainingLocations.isEmpty then [] else
-      [{locationFrame with text := remainingLocations, omitted}]
-    let header := "".intercalate (frames.map (·.text))
+      [{locationFrame with text := remainingLocations, omitted, canonicalPositions := locationRanges}]
+    let packet := if fittedSlices.isEmpty then none else some ({
+      header := "", footer, frames
+      parts := fittedSlices.map (fun slice => {
+        keys := slice.keys, text := slice.text, context := slice.context, shared := slice.shared})
+    } : DeliveryPacket)
     let deliveredNow :=
       (fittedKeys ++ newlyCovered.map deliveryKey).eraseDups
     /-
@@ -7272,8 +7478,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
       let advisory := visible.countP fun selected =>
         selected.applicability == .advisory
       let advisory := advisory + visibleSupport.length
-      let fullText := if fittedSlices.isEmpty then "" else assemble header footer
-        (fittedSlices.map (·.text))
+      let fullText := (packet.map (·.render)).getD ""
       /-
       A staged Outcome belongs to this native chat.  It can control a repeated
       operation, but its graph is already visible to the model and must not be
@@ -7316,10 +7521,7 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
         localUnions := discovery.view.localUnions.length
         coveredFragments
         blocksCurrent
-        packet := if fittedSlices.isEmpty then none else some {
-          header := "", footer, frames
-          parts := fittedSlices.map (fun slice => {
-            keys := slice.keys,text := slice.text,context := slice.context,shared := slice.shared})}
+        packet
         sourceRecords := records
         sourceUses := visible.map (·.sourceUse records) ++ visibleSupport.map (fun item =>
           {owner := relationKey item.owner.relation, references := sourceReferences records item.provenance,
@@ -8101,6 +8303,48 @@ def IndexedContext.readLiteralSuffixes (source : IndexedContext)
     ("owners",toJson suffixes.size),("attempted",toJson attempted),
     ("elapsedMs",toJson ((← IO.monoMsNow)-started))])
   return suffixes
+/-- Use a checked publication's recorded inquiry only to nominate its native
+originals. Resolve Work and source rows from the same pinned publication. -/
+def inquiryOwnerRows (db : Synapses.Recommend.Prepared) (ids : Array Nat) (rawByteBound : Nat) :
+    IO (Synapses.ObservedBlocks.Owners × Array Synapses.CanonicalSource.StoredRow) := do
+  let some cache := db.canonical | return ({},#[])
+  let reader ← Persistence.Store.NodeReader.new db.source
+  let mut originals : Array Synapses.Transport.Owner := #[]
+  let mut originalBytes := 0
+  let mut keys := {}
+  for id in ids do
+    let located ← reader.locateOutcome id
+    let outcome := located.header.outcome
+    unless (← Persistence.Store.readFrame db.source db.source.get outcome).frame == .atom do
+      return ({},#[])
+    originalBytes := originalBytes + (← Persistence.Store.getNat db.source.get
+      (Persistence.Store.key "body" outcome))
+    if originalBytes > rawByteBound then return ({},#[])
+    let edge ← reader.outcome located
+    if (Synapses.Provenance.identities edge).isEmpty then return ({},#[])
+    let provenance ← reader.sources id
+    keys := keys.insert (relationKey edge.relation)
+    originals := originals.push ⟨db.source.head.identity,edge,provenance⟩
+  let owners := Synapses.ObservedBlocks.admittedOwners originals []
+  unless owners.size == originals.size && !owners.isEmpty do return ({},#[])
+  let allowed := Std.HashSet.ofArray (owners.toArray.map Prod.fst)
+  let registry ← cache.registryForOwners keys
+  let stored := Synapses.CanonicalSource.Delivery.byOwner registry allowed
+  let rows ← IO.ofExcept (Synapses.CanonicalSource.Delivery.merge (stored.toArray.flatMap Prod.snd))
+  return (owners,rows)
+
+def recordedInquiryRows (source : IndexedContext) (question : String) (rawByteBound deadline : Nat) :
+    IO (Synapses.ObservedBlocks.Owners × Array Synapses.CanonicalSource.StoredRow) := do
+  let databases := source.synaptic.filter (·.canonical.isSome)
+  let choices ← InquiryIndex.shortlist (databases.map (·.source)) question deadline
+  for (db, receipt) in choices do
+    if (← IO.monoMsNow) ≥ deadline then return ({},#[])
+    let some database := databases[db]? | continue
+    let owners ← InquiryIndex.readOwners database.source receipt deadline
+    if owners.isEmpty then continue
+    let rows ← inquiryOwnerRows database owners rawByteBound
+    unless rows.2.isEmpty do return rows
+  return ({},#[])
 
 /-- Arbitrary saved hints leave every pass of the actual discovery interpreter
 and its final view unchanged. The IO observer is shared by both executions;
@@ -8246,12 +8490,28 @@ theorem sourceSubworks_exact (all : List AllEdge) (outcomes : List OutcomeEdge) 
     sourceSubworks all = ({all, outcomes} : WorkGraph).subworks :=
   HashDistinct.reference _
 
+/-- Add source references for admitted observations without adding a completed
+    operation or replacing an existing source use. -/
+def withObservedAdvisorySources (handoff : Handoff) (owners : Synapses.ObservedBlocks.Owners)
+    (identities : List (String × String)) : Option {next : Handoff //
+      next.completed = handoff.completed ∧ next.blocksCurrent = handoff.blocksCurrent} := do
+  let mut records := handoff.sourceRecords
+  let mut uses := handoff.sourceUses
+  for key in hashDistinct identities do
+    let owner ← owners[key]?
+    let provenance := if owner.provenance.isEmpty then [SourceEvidence.unverified] else owner.provenance
+    records := (records ++ provenance).eraseDups
+    let refs := sourceReferences records provenance
+    if !uses.any (fun use => use.owner == key.2 && use.references == refs) then
+      uses := uses ++ [{owner := key.2,references := refs,completed := false}]
+  return ⟨{handoff with sourceRecords := records,sourceUses := uses},rfl,rfl⟩
+
 /-- Append a verified advisory part only when the existing packet, its source
 status envelopes and the complete new part fit. Native control remains with
 the original extraction. A second reconciliation applies ordinary receipts. -/
-def addObservedBlockPart (handoff : Handoff) (packet : DeliveryPacket) (owners : Synapses.ObservedBlocks.Owners)
+def fitObservedBlockPart (handoff : Handoff) (packet : DeliveryPacket) (owners : Synapses.ObservedBlocks.Owners)
     (groups : Array (Array Synapses.CanonicalSource.StoredRow)) (delivered : List String)
-    (chars bytes : Nat) (format : OwnerStatusFormat := .full) : Option Handoff := do
+    (chars bytes : Nat) (format : OwnerStatusFormat := .full) : Option (BoundedDelivery chars bytes) := do
   guard (!groups.isEmpty && handoff.controlDeltaChars == 0)
   let rows ← (Synapses.CanonicalSource.Delivery.merge groups.flatten).toOption
   let original : Synapses.CanonicalSource.Delivery.Part := {rows}
@@ -8261,18 +8521,36 @@ def addObservedBlockPart (handoff : Handoff) (packet : DeliveryPacket) (owners :
   let text := packet.render
   let reserve := ownerStatusReserve (handoff.sourceUses.map (·.owner) ++ part.owners) format
   guard (text.length+reserve.1 ≤ chars && text.utf8ByteSize+reserve.2 ≤ bytes)
-  let mut records := handoff.sourceRecords
-  let mut uses := handoff.sourceUses
-  for key in hashDistinct (part.rows.toList.flatMap fun row => row.origins.toList.map fun o =>
-      (o.binding.database,o.binding.owner)) do
-    let owner ← owners[key]?
-    let provenance := if owner.provenance.isEmpty then [SourceEvidence.unverified] else owner.provenance
-    records := (records ++ provenance).eraseDups
-    let refs := sourceReferences records provenance
-    if !uses.any (fun use => use.owner == key.2 && use.references == refs) then
-      uses := uses ++ [{owner := key.2,references := refs,completed := false}]
-  let next := {handoff with packet := some packet,text,sourceRecords := records,sourceUses := uses}
-  return (← next.reconcileDelivery delivered chars bytes).handoff
+  let next ← withObservedAdvisorySources {handoff with packet := some packet,text} owners
+    (part.rows.toList.flatMap fun row => row.origins.toList.map fun o =>
+      (o.binding.database,o.binding.owner))
+  next.val.reconcileDelivery delivered chars bytes
+
+def addObservedBlockPart (handoff : Handoff) (packet : DeliveryPacket) (owners : Synapses.ObservedBlocks.Owners)
+    (groups : Array (Array Synapses.CanonicalSource.StoredRow)) (delivered : List String)
+    (chars bytes : Nat) (format : OwnerStatusFormat := .full) : Option Handoff :=
+  (fitObservedBlockPart handoff packet owners groups delivered chars bytes format).map (·.handoff)
+
+/-- An explicit original can form the first advisory part when graph fitting
+produces no packet. Use the same admission, receipts and budgets as an append. -/
+def originalAdvisoryDelivery (owners : Synapses.ObservedBlocks.Owners)
+    (rows : Array Synapses.CanonicalSource.StoredRow) (delivered : List String) (chars bytes : Nat) :
+    Option {delivery : BoundedDelivery chars bytes // delivery.handoff.carriesControl = false} := do
+  let packet : DeliveryPacket := {header := "", footer := "", parts := []}
+  let base := {sourceRefresh [] with reason := "direct-original-advisory"}
+  let delivery ← fitObservedBlockPart base packet owners #[rows] delivered chars bytes
+  let handoff := {delivery.handoff with advisory := delivery.handoff.sourceUses.length}
+  if advisory : handoff.carriesControl = false then
+    return ⟨⟨handoff, delivery.charsFit, delivery.bytesFit⟩, advisory⟩
+  else none
+
+theorem original_advisory_no_control (owners : Synapses.ObservedBlocks.Owners)
+    (rows : Array Synapses.CanonicalSource.StoredRow) (delivered : List String) (chars bytes : Nat) :
+    (originalAdvisoryDelivery owners rows delivered chars bytes).any
+      (fun delivery => delivery.val.handoff.carriesControl) = false := by
+  cases originalAdvisoryDelivery owners rows delivered chars bytes with
+  | none => rfl
+  | some delivery => exact delivery.property
 
 def DeliveryPacket.observedFragments (packet : DeliveryPacket) : Array Synapses.ObservedBlocks.Fragment :=
   packet.parts.toArray.flatMap fun part => match part.context with
@@ -8281,6 +8559,266 @@ def DeliveryPacket.observedFragments (packet : DeliveryPacket) : Array Synapses.
 
 def DeliveryPacket.sharedRows (packet : DeliveryPacket) : Array Synapses.CanonicalSource.StoredRow :=
   packet.parts.toArray.flatMap fun part => (part.shared.map (·.rows)).getD #[]
+
+namespace OriginalReadContinuation
+
+open Synapses.CanonicalSource
+
+def retainWitness (witness : Packet.ReadOrigin) (row : StoredRow) : Option StoredRow :=
+  let origins := row.origins.filter (fun origin => Packet.readOrigin origin == witness)
+  if origins.isEmpty then none else some {row with origins}
+
+theorem retainWitness_original (witness : Packet.ReadOrigin) (row kept : StoredRow)
+    (result : retainWitness witness row = some kept) :
+    kept.key = row.key ∧ kept.code = row.code ∧
+      ∀ origin ∈ kept.origins, Packet.readOrigin origin = witness := by
+  unfold retainWitness at result
+  dsimp only at result
+  split at result
+  · simp at result
+  · cases Option.some.inj result
+    exact ⟨rfl,rfl,fun _ present => beq_iff_eq.mp (Array.mem_filter.mp present).2⟩
+
+def rowsAfter (anchor : StoredRow) (witness : Packet.ReadOrigin)
+    (rows : Std.HashMap Key StoredRow) (limit : Nat) : List StoredRow :=
+  let candidate := (List.range limit).map fun offset =>
+    (rows[Key.mk anchor.key.file (anchor.key.line+1+offset)]?).bind (retainWitness witness)
+  (candidate.takeWhile Option.isSome).filterMap id
+
+theorem rowsAfter_within_limit (anchor : StoredRow) (witness : Packet.ReadOrigin)
+    (rows : Std.HashMap Key StoredRow) (limit : Nat) :
+    (rowsAfter anchor witness rows limit).length ≤ limit := by
+  unfold rowsAfter
+  apply Nat.le_trans (List.length_filterMap_le _ _)
+  exact Nat.le_trans (List.takeWhile_sublist _).length_le (by simp)
+
+def originalReadLimit : Nat := 32
+
+/-- An observed row at the edge of a delivered excerpt can also belong to
+another native read. Admit that read only from this DB's checked live root,
+with its actual occurrence and file dependency. The row links are advisory. -/
+def checkOwner (db : Synapses.Recommend.Prepared) (witness : Packet.ReadOrigin)
+    (file : Synapses.File) (question : String) (delivered : List String) :
+    IO (Option Synapses.ObservedBlocks.Owner) := do
+  unless witness.1 == db.source.head.identity do return none
+  let some ownerKey := Persistence.SelectionKey.check? witness.2.1 | return none
+  let candidates ← Persistence.Store.getIds db.source.get ("owner:" ++ toString ownerKey.digest)
+  let [id] ← candidates.filterM (fun id =>
+    (db.source.get (Persistence.Store.key "member" id)).map Option.isSome) | return none
+  let reader ← Persistence.Store.NodeReader.new db.source
+  let located ← reader.locateOutcome id
+  let body := located.header.outcome
+  unless (← Persistence.Store.readFrame db.source db.source.get body).frame == .atom do return none
+  let size ← Persistence.Store.getNat db.source.get (Persistence.Store.key "body" body)
+  unless size ≤ 131072 do return none
+  let edge ← reader.outcome located
+  let some (ordinal, originalId) ← reader.liveRoot? edge.relation | return none
+  unless id == originalId && relationKey edge.relation == witness.2.1 &&
+      relationKey edge.work == witness.2.2.1 &&
+      (Synapses.Provenance.identities edge).contains witness.2.2.2 &&
+      advisoryPositionAllowed (acceptedAdvisoryFrontier question witness.1 delivered) ordinal do
+    return none
+  let provenance ← reader.sources id
+  let .ok files := Synapses.Extraction.fileMap (provenance.toArray.map toJson) | return none
+  unless files.contains file do return none
+  return some ⟨relationKey edge.work,files,provenance⟩
+
+/-- Only change the presentation. The receipt retains both independent
+parts and the compact writer keeps each read header with its original rows. -/
+def compactPacket (packet : DeliveryPacket) : DeliveryPacket :=
+  {packet with joinShared := true, groupReads := true}
+
+theorem compactPacket_keeps_original_parts (packet : DeliveryPacket) :
+    (compactPacket packet).parts = packet.parts ∧ (compactPacket packet).frames = packet.frames :=
+  ⟨rfl,rfl⟩
+
+/-- Link a visible equality test to a case label only when both spell the
+same selector and qualified value. Unparsed expressions remain ordinary rows. -/
+def qualifiedChoice (text : String) : Bool :=
+  let words := (text.replace "::" ".").splitOn "."
+  words.length ≥ 2 && words.all (fun word => !word.isEmpty && word.toList.all QueryLiterals.nameChar)
+
+def comparedChoices (code : String) : List (String × String) := Id.run do
+  if code.length > 512 then return []
+  let parts := code.splitOn "=="
+  let name := fun (c : Char) => QueryLiterals.nameChar c || c == '.' || c == ':' || c == '>'
+  return (parts.zip (parts.drop 1)).filterMap fun (left,right) => do
+    let left := left.trimAscii.toString
+    let called := left.endsWith "()"
+    let stem := if called then (left.dropEnd 2).toString else left
+    let selector := String.ofList ((stem.toList.reverse.takeWhile name).reverse)
+    let value := String.ofList (right.trimAscii.toString.toList.takeWhile name)
+    guard (!selector.isEmpty && qualifiedChoice value)
+    return (selector ++ if called then "()" else "", value)
+
+def switchSelector? (code : String) : Option String := do
+  let body ← code.trimAscii.toString.dropPrefix? "switch"
+  let opening ← body.toString.trimAscii.toString.dropPrefix? "("
+  let contents ← opening.toString.trimAscii.toString.dropSuffix? "{"
+  let selector ← contents.toString.trimAscii.toString.dropSuffix? ")"
+  return selector.toString.trimAscii.toString
+
+def caseValue? (code : String) : Option String := do
+  let named ← code.trimAscii.toString.dropPrefix? "case "
+  let value ← named.toString.trimAscii.toString.dropSuffix? ":"
+  return value.toString.trimAscii.toString
+
+def choiceGroups (recorded : Array StoredRow) (values : List String) : Array AlternativeEntries.Group :=
+  AlternativeEntries.groups recorded |>.filter fun group =>
+    recorded.any (fun row => AlternativeEntries.touches group row.key.line &&
+      (caseValue? row.code).any values.contains)
+
+theorem choiceGroups_original (recorded : Array StoredRow) (values : List String)
+    (g : AlternativeEntries.Group) (chosen : g ∈ choiceGroups recorded values) :
+    g ∈ AlternativeEntries.groups recorded := by
+  exact (Array.mem_filter.mp chosen).1
+
+def choiceScopes (anchor : StoredRow) (continuation : List StoredRow)
+    (comparisons : List (String × String)) : Array (Array StoredRow) := Id.run do
+  let interior := continuation.takeWhile (fun row => row.code.trimAscii.isEmpty ||
+    Records.indentation row.code > Records.indentation anchor.code)
+  let starting := interior.dropWhile fun row => row.code.trimAscii.isEmpty ||
+    row.code.trimAscii.startsWith "//"
+  let some opening := starting.head? | return #[]
+  let some selector := switchSelector? opening.code | return #[]
+  let values := (comparisons.filter (·.1 == selector)).map (·.2)
+  if values.isEmpty then return #[]
+  let nested := (starting.drop 1).takeWhile fun row =>
+    !(row.code.trimAscii.startsWith "}" &&
+      Records.indentation row.code ≤ Records.indentation opening.code)
+  let recorded := (opening :: nested).toArray
+  return (choiceGroups recorded values).map fun group =>
+    #[opening] ++ recorded.filter fun row => group.first ≤ row.key.line && row.key.line ≤ group.last
+
+/-- Keep a verified alternate branch of a comparison already in the packet.
+Read the bounded overlap from the pinned row cache, with one original witness
+for the fallback marker and all newly included rows. -/
+def guardedAlternatives (source : IndexedContext) (base : Handoff)
+    (owners : Synapses.ObservedBlocks.Owners) (delivered : List String) (chars bytes : Nat) : IO Handoff := do
+  let some ready := base.advisoryPacket? | return base
+  let packet := ready.val
+  let visible := packet.sharedRows
+  let shown := Std.HashSet.ofArray (visible.map (·.key))
+  let byLine := Std.HashMap.ofList (visible.toList.map fun row => (row.key,row))
+  let fallback := visible.filter (fun row => row.code.trimAscii.toString == "default:")
+  if fallback.isEmpty then return base
+  let now ← IO.monoMsNow
+  let deadline := min (now+350) (source.hookDeadline.getD (now+350))
+  let mut used := 0
+  let mut additions : Array (Array StoredRow) := #[]
+  let mut cached : Std.HashMap (String × Synapses.File × Nat) (Array StoredRow) := {}
+  for anchor in fallback do
+    if used ≥ 6 || additions.size ≥ 3 || (← IO.monoMsNow) ≥ deadline then break
+    let left := anchor.key.line-24
+    let earlier := (List.range (anchor.key.line-left)).filterMap fun step =>
+      byLine[Key.mk anchor.key.file (left+step)]?
+    let witnesses := (anchor.origins.map Packet.readOrigin).toList.eraseDups
+    for witness in witnesses do
+      if used ≥ 6 || (← IO.monoMsNow) ≥ deadline then break
+      let key := (witness.1,witness.2.1)
+      unless owners[key]?.any (fun owner => owner.work == witness.2.2.1 &&
+          owner.files.contains anchor.key.file) do continue
+      let comparisons := earlier.flatMap fun row =>
+        if (retainWitness witness row).isSome then comparedChoices row.code else []
+      if comparisons.isEmpty then continue
+      let some prepared := source.synaptic.find? (·.source.head.identity == witness.1) | continue
+      let some cache := prepared.canonical | continue
+      used := used+1
+      let first := Blocks.page anchor.key.line
+      let last := Blocks.page (anchor.key.line+96)
+      let mut rows : Std.HashMap Key StoredRow := {}
+      for page in [first:last+1] do
+        let address := (witness.1,anchor.key.file,page)
+        let chunk ← match cached[address]? with
+          | some chunk => pure chunk
+          | none => cache.bucket anchor.key.file page
+        cached := cached.insert address chunk
+        for row in chunk do rows := rows.insert row.key row
+      let some verified := rows[anchor.key]? | continue
+      if verified.code != anchor.code || (retainWitness witness verified).isNone then continue
+      let scopes := choiceScopes anchor (rowsAfter anchor witness rows 96) comparisons
+      let new := scopes.map (·.filter fun row => !shown.contains row.key)
+      additions := additions ++ (new.filter (!·.isEmpty)).take (3-additions.size)
+      if !new.isEmpty || used ≥ 6 || (← IO.monoMsNow) ≥ deadline then break
+  let fitted := if additions.isEmpty then none else
+    let compact := compactPacket packet
+    addObservedBlockPart base compact owners additions delivered
+        (chars-sourceStatusReserve) (bytes-sourceStatusByteReserve) base.ownerStatusFormat
+  Receipt.observe source.receipt "guarded-alternatives" (Json.mkObj [
+    ("markers",toJson fallback.size),("reads",toJson used),
+    ("regions",toJson (additions.map (·.map (·.key.line)))),
+    ("included",toJson fitted.isSome)])
+  return fitted.getD base
+
+def supplement (source : IndexedContext) (base : Handoff) (question : String)
+    (delivered : List String) (chars bytes : Nat) : IO Handoff := do
+  let some ready := base.advisoryPacket? | return base
+  let packet := ready.val
+  let visible := packet.sharedRows
+  if visible.isEmpty then return base
+  let keys := Std.HashSet.ofArray (visible.map (·.key))
+  let acknowledged := Std.HashSet.ofList delivered
+  let mut tails : Std.HashMap (String × Synapses.File) StoredRow := {}
+  for row in visible do
+    for origin in row.origins do
+      let key := (origin.binding.database,row.key.file)
+      if (tails[key]?).all (fun previous => previous.key.line < row.key.line) then
+        tails := tails.insert key row
+  let now ← IO.monoMsNow
+  let deadline := min (now+250) (source.hookDeadline.getD (now+250))
+  let mut groups := #[]
+  let mut owners : Synapses.ObservedBlocks.Owners := {}
+  let mut probes := 0
+  let ordered := tails.toArray.qsort (fun ((a,f),_) ((b,g),_) =>
+    if a != b then a < b else if f.relative != g.relative then f.relative < g.relative
+    else if f.fingerprint != g.fingerprint then f.fingerprint < g.fingerprint else f.bytes < g.bytes)
+  for db in source.synaptic do
+    let some cache := db.canonical | continue
+    for ((database,file),anchor) in ordered do
+      if database != db.source.head.identity then continue
+      if probes ≥ 8 || (← IO.monoMsNow) ≥ deadline then break
+      let frontier := anchor.key.line
+      let start := Blocks.page frontier
+      let stop := Blocks.page (frontier+originalReadLimit)
+      let mut rows : Std.HashMap Key StoredRow := {}
+      for bucket in [start:stop+1] do
+        for row in ← cache.bucket file bucket do
+          rows := rows.insert row.key row
+      probes := probes+1
+      let some verified := rows[anchor.key]? | continue
+      unless anchor.code == verified.code do continue
+      let some next := rows[Key.mk file (frontier+1)]? | continue
+      for witness in (next.origins.map Packet.readOrigin).toList.eraseDups.take 4 do
+        if (← IO.monoMsNow) ≥ deadline then break
+        unless verified.origins.any (fun origin => Packet.readOrigin origin == witness) do continue
+        let after := rowsAfter anchor witness rows originalReadLimit
+        let added := after.filter fun row => !keys.contains row.key &&
+          !acknowledged.contains (Delivery.rowKey row.key)
+        if added.isEmpty then continue
+        let some owner ← checkOwner db witness file question delivered | continue
+        owners := owners.insert (database,witness.2.1) owner
+        groups := groups.push added.toArray
+        break
+  let result := (addObservedBlockPart base packet owners groups delivered chars bytes base.ownerStatusFormat)
+    |>.filter fun next =>
+      let reserve := ownerStatusReserve (next.sourceUses.map (·.owner)) next.ownerStatusFormat
+      next.text.length+reserve.1+sourceStatusReserve ≤ chars &&
+        next.text.utf8ByteSize+reserve.2+sourceStatusByteReserve ≤ bytes
+  Receipt.observe source.receipt "original-read-continuation" (Json.mkObj [
+    ("lookups",toJson probes),("offered",toJson (groups.map (·.size))),
+    ("included",toJson result.isSome)])
+  let some fitted := result | return base
+  let some next := fitted.packet | return fitted
+  let compact := compactPacket next
+  let text := compact.render
+  let used := text.utf8ByteSize
+  let original := fitted.text.utf8ByteSize
+  let smaller := text.length ≤ fitted.text.length && used < original
+  Receipt.observe source.receipt "original-read-continuation-wire" (Json.mkObj [
+    ("before",toJson original),("after",toJson (if smaller then used else original))])
+  return if smaller then {fitted with packet := some compact,text} else fitted
+
+end OriginalReadContinuation
 
 def withAnchoredCitations (source : IndexedContext) (base : Handoff)
     (originals : Array Synapses.Transport.Owner) (excluded : List Value) (answers delivered : List String)
@@ -8291,7 +8829,7 @@ def withAnchoredCitations (source : IndexedContext) (base : Handoff)
   let report ← Synapses.AnchoredCitations.collect source.synaptic owners answers
     packet.observedFragments packet.sharedRows postings ((← IO.monoMsNow)+1500)
   let offers := report.ranked.qsort Synapses.AnchoredCitations.prefer
-  let compact := {packet with joinShared := true, continueRows := true}
+  let compact := {packet with joinShared := true}
   let text := compact.render
   let names := (offers.flatMap (fun o => o.block.rows.flatMap (fun row =>
     row.origins.map (·.binding.owner)))).toList ++ base.sourceUses.map (·.owner)
@@ -8466,7 +9004,9 @@ theorem inRead_append (origin : Packet.ReadOrigin) (first second : Array StoredR
 
 /-- The supplement uses the same layout records and query option spellings
 as the canonical source route. A posting only nominates an address. Return
-it only when the existing admitted rows contain the whole original read. -/
+it only when the existing admitted rows contain the whole original read.
+Canonical lookup establishes availability. Actual delivery is checked
+against the fitted packet and prior acknowledgments. -/
 def publishedOptions (source : IndexedContext) (owners : Synapses.ObservedBlocks.Owners)
     (files : Std.HashSet Synapses.File) (rows : Std.HashMap String (Array StoredRow))
     (question : String) (deadline : Nat)
@@ -8493,9 +9033,6 @@ def publishedOptions (source : IndexedContext) (owners : Synapses.ObservedBlocks
           let some owner := owners[(db,hit.owner)]? | continue
           unless owner.files.contains file && 0 < hit.first && hit.first ≤ hit.last &&
               hit.last+1-hit.first ≤ 2048 do continue
-          let scope := Synapses.Range.mk file hit.first hit.last
-          if let some canonical := prepared.canonical then
-            if (← canonical.resolve? scope).isSome then continue
           let block := (rows.getD hit.owner #[]).filter fun row => row.key.file == file &&
             hit.first ≤ row.key.line && row.key.line ≤ hit.last
           unless block.map (·.key.line) == (Array.range (hit.last+1-hit.first)).map (hit.first+·) do continue
@@ -8545,9 +9082,165 @@ structure Offer where
   tie : String
   scope : Synapses.Range
   context : Array StoredRow
+  newWitness : Bool
+
+def admittedWitness? (owners : Synapses.ObservedBlocks.Owners) (database : String)
+    (file : Synapses.File) (rows : Array StoredRow) : Option Packet.ReadOrigin := do
+  let first ← rows[0]?
+  let witness ← first.origins.find? fun origin =>
+    let binding := origin.binding
+    binding.database == database &&
+      (owners[(database,binding.owner)]?).any (fun owner => owner.work == binding.work && owner.files.contains file) &&
+      inRead (Packet.readOrigin origin) rows
+  return Packet.readOrigin witness
+
+def shortFileLocation (range : Synapses.Range) : Bool :=
+  range.file?.isSome && range.valid && range.last + 1 - range.first ≤ 16
+
+/-- A position can nominate a complete short original even when the packet
+has no frame for that file. The pinned publication checks displayed positions
+against the original output. Admission still requires one original read from
+an admitted Work, even when the read has no captured file dependency. -/
+def pinnedLocationOrigin? (owners : Synapses.ObservedBlocks.Owners) (database : String)
+    (range : Synapses.Range) (block : Cache.ReadRange range) : Option Packet.ReadOrigin := do
+  let file ← range.file?
+  let first ← block.rows[0]?
+  guard (block.rows.all (fun row => row.key.file == file))
+  let origin ← first.origins.find? fun witness =>
+    let binding := witness.binding
+    binding.database == database &&
+      owners[(database,binding.owner)]?.any (·.work == binding.work) &&
+      inRead (Packet.readOrigin witness) block.rows
+  return Packet.readOrigin origin
+
+def witnessedLocation? (owners : Synapses.ObservedBlocks.Owners) (database : String)
+    (range : Synapses.Range) (block : Cache.ReadRange range) : Option (Array StoredRow) := do
+  let origin ← pinnedLocationOrigin? owners database range block
+  return block.rows.map fun row => {row with origins := row.origins.filter (fun witness =>
+    Packet.readOrigin witness == origin)}
+
+theorem witnessed_location_keeps_rows (owners : Synapses.ObservedBlocks.Owners) (database : String)
+    (range : Synapses.Range) (block : Cache.ReadRange range) (result : Array StoredRow)
+    (found : witnessedLocation? owners database range block = some result) :
+    result.map (fun row => (row.key,row.code)) = block.rows.map (fun row => (row.key,row.code)) := by
+  unfold witnessedLocation? at found
+  cases lookup : pinnedLocationOrigin? owners database range block <;> simp [lookup] at found
+  subst result
+  simp
+
+def locationInRows (keys : Std.HashSet Key) (range : Synapses.Range) : Bool :=
+  match range.file? with
+  | none => false
+  | some file =>
+    let count := range.last+1-range.first
+    (range.valid && count ≤ keys.size) && (List.range count).all
+      (fun offset => keys.contains ⟨file,range.first+offset⟩)
+
+theorem location_in_rows_has_each_line (keys : Std.HashSet Key) (range : Synapses.Range)
+    (file : Synapses.File) (identified : range.file? = some file)
+    (covered : locationInRows keys range = true) (offset : Nat)
+    (within : offset < range.last+1-range.first) :
+    keys.contains ⟨file,range.first+offset⟩ = true := by
+  rw [locationInRows,identified] at covered
+  exact List.all_eq_true.mp (Bool.and_eq_true_iff.mp covered).2 offset (List.mem_range.mpr within)
+
+/-- Remove positions made redundant by the code in this packet. Verify the
+canonical suffix before changing it so other frame text is retained. -/
+def replaceCoveredPositions (keys : Std.HashSet Key) (frame : DeliveryFrame) : DeliveryFrame := Id.run do
+  let remaining := frame.canonicalPositions.filter (!locationInRows keys ·)
+  if remaining.size == frame.canonicalPositions.size then return frame
+  let suffix := Delivery.renderLocators frame.canonicalPositions true
+  let some leading := frame.text.dropSuffix? suffix | return frame
+  return {frame with canonicalPositions := remaining, text := leading.toString ++ Delivery.renderLocators remaining true}
+
+def fitShortLocations (base : Handoff) (packet : DeliveryPacket) (owners : Synapses.ObservedBlocks.Owners)
+    (groups : Array (Array StoredRow)) (delivered : List String) (chars bytes : Nat) :
+    Option (BoundedDelivery chars bytes) := do
+  guard (!groups.isEmpty)
+  let rows := groups.flatten
+  let keys := Std.HashSet.ofArray ((packet.sharedRows ++ rows).map (·.key))
+  let packet := {packet with
+    frames := packet.frames.map (replaceCoveredPositions keys)
+    groupReads := packet.joinShared || packet.groupReads}
+  let format : OwnerStatusFormat := .table
+  fitObservedBlockPart {base with ownerStatusFormat := format} packet owners #[rows] delivered chars bytes format
+
+/-- Fill spare packet capacity from complete short locations, removing
+the positions each addition covers. A completed pass is bounded by original
+reads. If the hook's remaining allowance expires, retain the prior packet. -/
+def deliverShortLocations (source : IndexedContext) (base : Handoff)
+    (owners : Synapses.ObservedBlocks.Owners) (delivered : List String)
+    (chars bytes : Nat) (locations : Array Synapses.Range) : IO Handoff := do
+  let some packet := base.packet | return base
+  if base.completed != 0 || base.blocksCurrent || base.controlDeltaChars != 0 ||
+      locations.isEmpty then return base
+  let now ← IO.monoMsNow
+  let deadline := Deadline.verification now (source.hookDeadline.getD (now+600))
+  let available := (chars-sourceStatusReserve,bytes-sourceStatusByteReserve)
+  let acknowledged := Std.HashSet.ofList delivered
+  let mut files := Std.HashSet.ofArray (packet.sharedRows.map (·.key.file))
+  let mut reads := 0
+  let mut found := 0
+  let mut witnessed := 0
+  let mut expired := false
+  let mut groups : Array (Array StoredRow) := #[]
+  let mut result : Option (BoundedDelivery available.1 available.2) := none
+  for range in locations do
+    if (← IO.monoMsNow) ≥ deadline then
+      expired := true
+      break
+    unless shortFileLocation range do continue
+    let some file := range.file? | continue
+    if files.contains file then continue
+    for db in source.synaptic do
+      if reads ≥ 8 then break
+      if (← IO.monoMsNow) ≥ deadline then
+        expired := true
+        break
+      let some cache := db.canonical | continue
+      reads := reads + 1
+      let some block ← cache.resolve? range | continue
+      found := found + 1
+      let some original := witnessedLocation? owners db.source.head.identity range block | continue
+      witnessed := witnessed + 1
+      let rows := original.filter fun row => !acknowledged.contains (Delivery.rowKey row.key)
+      if rows.isEmpty then continue
+      let next := groups.push rows
+      if let some fitted := fitShortLocations base packet owners next delivered available.1 available.2 then
+        groups := next
+        result := some fitted
+        files := files.insert file
+      break
+    if reads ≥ 8 || expired then break
+  let deadlineExpired := expired || (← IO.monoMsNow) ≥ deadline
+  let committed := if deadlineExpired then none else result
+  Receipt.observe source.receipt "short-recorded-fit" (Json.mkObj [
+    ("positions",toJson locations.size),("reads",toJson reads),("found",toJson found),
+    ("witnessed",toJson witnessed),("groups",toJson groups.size),("fitted",toJson committed.isSome),
+    ("deadlineExpired",toJson deadlineExpired),
+    ("elapsedMs",toJson ((← IO.monoMsNow)-now)),("baseChars",toJson base.text.length),
+    ("characterLimit",toJson available.1)])
+  return (committed.map (·.handoff)).getD base
+
+
+def finishShortLocations (source : IndexedContext) (rendered : Option Handoff)
+    (synapticOwners : Array Synapses.Transport.Owner) (excluded : List Value)
+    (delivered : List String) (chars bytes : Nat) : IO (Option Handoff) :=
+  rendered.mapM fun prior => do
+    let positions := (prior.packet.toList.flatMap (·.frames)).flatMap (·.canonicalPositions.toList)
+    Receipt.observe source.receipt "short-recorded-input" (Json.mkObj [
+      ("positions",toJson positions.length),("completed",toJson prior.completed),
+      ("blocksCurrent",toJson prior.blocksCurrent),("controlChars",toJson prior.controlDeltaChars)])
+    if positions.isEmpty then return prior
+    try
+      let owners := Synapses.ObservedBlocks.admittedOwners synapticOwners excluded (includeWithoutFiles := true)
+      deliverShortLocations source prior owners delivered chars bytes positions.toArray
+    catch error =>
+      Receipt.observe source.receipt "short-recorded-locations" (Json.mkObj [("error",toJson error.toString)])
+      return prior
 
 def propose (spans : Array Synapses.Range) (packet : DeliveryPacket) (source : IndexedContext)
-    (delivered : List String) (deadline : Nat) : IO (Array Offer) := do
+    (owners : Synapses.ObservedBlocks.Owners) (delivered : List String) (deadline : Nat) : IO (Array Offer) := do
   let parts := packet.parts.toArray
   let visible := Std.HashSet.ofArray (packet.sharedRows.map (·.key))
   let acknowledged := Std.HashSet.ofList delivered
@@ -8577,12 +9270,18 @@ def propose (spans : Array Synapses.Range) (packet : DeliveryPacket) (source : I
         if seen.contains range then continue
         seen := seen.insert range
         let some paragraph ← cache.resolve? range | continue
-        let some (destination,origin) := refs.find? (fun (_,o) => inRead o paragraph.rows) | continue
+        let existing := refs.find? (fun (_,o) => inRead o paragraph.rows)
+        let alternative := fun _ : Unit => do
+          let (destination,_) ← refs[0]?
+          let origin ← admittedWitness? owners db.source.head.identity file paragraph.rows
+          return (destination,origin)
+        let some (destination,origin) := existing.orElse alternative | continue
         let missing := paragraph.rows.filter fun row =>
           !visible.contains row.key && !acknowledged.contains (Delivery.rowKey row.key)
         if missing.isEmpty then continue
         let chars := (missing.map (fun row => (Packet.rowText row).length)).sum
-        offers := offers.push ⟨destination,origin,missing,chars,(toJson range).compress,range,paragraph.rows⟩
+        offers := offers.push ⟨destination,origin,missing,chars,(toJson range).compress,range,paragraph.rows,
+          existing.isNone⟩
   return offers
 
 def paragraphText (rows : Array StoredRow) : String :=
@@ -8655,7 +9354,8 @@ def companions (source : IndexedContext) (packet : DeliveryPacket) (original : A
           if missing.isEmpty then continue
           let first := if lo > primary.scope.last then lo-primary.scope.last else primary.scope.first-hi
           let chars := (missing.map (fun row => (Packet.rowText row).length)).sum
-          let offer : Offer := ⟨primary.destination,primary.origin,missing,chars,(toJson scope).compress,scope,block.rows⟩
+          let offer : Offer := ⟨primary.destination,primary.origin,missing,chars,(toJson scope).compress,scope,
+            block.rows,primary.newWitness⟩
           if closest.all (fun (distance,prior) =>
             first < distance || (first == distance && beforeOffer offer prior)) then
             closest := some (first,offer)
@@ -8665,33 +9365,48 @@ def companions (source : IndexedContext) (packet : DeliveryPacket) (original : A
       scan := {scan with pairs := scan.pairs.push {primary with rows, chars}}
   return scan
 
-def supplement (source : IndexedContext) (base : Handoff) (delivered : List String)
+def supplement (source : IndexedContext) (base : Handoff) (owners : Synapses.ObservedBlocks.Owners)
+    (delivered : List String)
     (chars bytes : Nat) (paired := false) : IO Handoff := do
   let some packet := base.packet | return base
   if base.completed != 0 || base.blocksCurrent || base.controlDeltaChars != 0 then return base
   let locations := (packet.frames.flatMap (·.omitted.toList)).toArray
   if locations.isEmpty then return base
   let deadline := (← IO.monoMsNow)+1000
-  let offers ← propose locations packet source delivered deadline
+  let offers ← propose locations packet source owners delivered deadline
   if offers.isEmpty then return base
   let scan ← if paired then companions source packet offers delivered deadline else pure ({} : PairScan)
   let compact := {packet with joinShared := true,groupReads := true}
   let compactText := compact.render
-  let reserve := ownerStatusReserve (base.sourceUses.map (·.owner)) base.ownerStatusFormat
-  let mut spent := (compactText.length+reserve.1+sourceStatusReserve,
-    compactText.utf8ByteSize+reserve.2+sourceStatusByteReserve)
+  let mut printedOwners := base.sourceUses.map (·.owner)
+  let mut reserve := ownerStatusReserve printedOwners base.ownerStatusFormat
+  let mut spent := (compactText.length+sourceStatusReserve,compactText.utf8ByteSize+sourceStatusByteReserve)
   let mut taken : Std.HashSet Key := {}
   let mut added : Std.HashMap Nat (Array StoredRow) := {}
+  let mut witnessed : Std.HashSet (Nat × Synapses.File × Packet.ReadOrigin) := {}
+  let mut sourceUses : List (String × String) := []
   for offer in scan.pairs.qsort beforeOffer ++ offers.qsort beforeOffer do
     let fresh := offer.rows.filter (!taken.contains ·.key)
     if fresh.isEmpty then continue
     let rows := fresh.map fun row =>
       {row with origins := row.origins.filter (fun o => Packet.readOrigin o == offer.origin)}
+    let some file := offer.scope.file? | continue
+    let sourceKey := (offer.destination,file,offer.origin)
+    let newWitness := offer.newWitness && !witnessed.contains sourceKey
+    let read := if newWitness then Packet.readCost offer.origin else (0,0)
+    let newOwner := newWitness && !printedOwners.contains offer.origin.2.1
+    let ownersAfter := if newOwner then offer.origin.2.1 :: printedOwners else printedOwners
+    let reserveAfter := if newOwner then ownerStatusReserve ownersAfter base.ownerStatusFormat else reserve
     let charge := rows.foldl (fun (c,b) row =>
       let line := Packet.rowText row
-      (c+line.length,b+line.utf8ByteSize)) spent
-    if charge.1 > chars || charge.2 > bytes then continue
+      (c+line.length,b+line.utf8ByteSize)) (spent.1+read.1,spent.2+read.2)
+    if charge.1+reserveAfter.1 > chars || charge.2+reserveAfter.2 > bytes then continue
     spent := charge
+    reserve := reserveAfter
+    printedOwners := ownersAfter
+    if newWitness then
+      witnessed := witnessed.insert sourceKey
+      sourceUses := (offer.origin.1,offer.origin.2.1) :: sourceUses
     for row in rows do taken := taken.insert row.key
     added := added.insert offer.destination ((added.getD offer.destination #[]) ++ rows)
   if added.isEmpty then return base
@@ -8702,13 +9417,16 @@ def supplement (source : IndexedContext) (base : Handoff) (delivered : List Stri
     return {part with shared := some shared,text := shared.render,keys := shared.keys}
   let packet := {compact with parts := parts.toList}
   let text := packet.render
-  let proposed := {base with packet := some packet,text}
-  let some checked := proposed.reconcileDelivery delivered chars bytes | return base
+  let some proposed := withObservedAdvisorySources {base with packet := some packet,text} owners sourceUses |
+    return base
+  let some checked := proposed.val.reconcileDelivery delivered chars bytes | return base
   let out := checked.handoff
   if out.text != text || out.text.length+reserve.1+sourceStatusReserve > chars ||
       out.text.utf8ByteSize+reserve.2+sourceStatusByteReserve > bytes then return base
   Receipt.observe source.receipt "selected-location-evidence" (Json.mkObj [
     ("locators",toJson locations.size),("offers",toJson offers.size),("pairs",toJson scan.pairs.size),
+    ("newWitnessOffers",toJson (offers.filter (·.newWitness)).size),
+    ("newWitnessesDelivered",toJson witnessed.size),
     ("postingReads",toJson scan.postingReads),("blockReads",toJson scan.blockReads),
     ("searchComplete",toJson scan.complete),("addedRows",toJson taken.size),
     ("chars",toJson out.text.length)])
@@ -8782,7 +9500,7 @@ def withDefinitionSpellings (source : IndexedContext) (base : Handoff)
       (fun r => !covered.contains r.key)
     if !rows.isEmpty then groups := groups.push rows
   if groups.isEmpty then return base
-  let packet := {packet with joinShared := true, continueRows := true}
+  let packet := {packet with joinShared := true}
   let prior := {base with packet := some packet,text := packet.render}
   let format := if usePrinted then base.ownerStatusFormat else .full
   let chosen := (addObservedBlockPart prior packet owners groups delivered chars bytes format).filter fun h =>
@@ -8828,7 +9546,7 @@ def observedDefinitionParts (source : IndexedContext) (packet : DeliveryPacket)
     let candidates ← Synapses.ObservedDefinitions.lookup table database shown (Std.HashSet.ofList byOwner.keys)
     for d in candidates do
       let some item := byOwner[d.owner]? | continue
-      if let some p := nativeObservedPart item d.file d.name d.first d.last d.extent delivered then
+      if let some p := nativeObservedPart item d.file d.name d.first d.last d.deliveryExtent.val delivered then
         parts := parts.push p
   return parts
 
@@ -8967,6 +9685,47 @@ def attachDefinitionParts (base : Handoff) (parts : Array ObservedDefinitionPart
       uses := uses ++ [{owner := p.owner,references := refs,completed := false}]
   let next := {base with packet := some packet,text,sourceRecords := records,sourceUses := uses}
   return (← next.reconcileDelivery delivered chars bytes).handoff
+
+/-- Complete a definition already visible in the packet from one admitted
+    original read. Charge the packet for the missing canonical rows. -/
+def fitPrintedDefinitionRows (source : IndexedContext) (base : Handoff)
+    (owners : Synapses.ObservedBlocks.Owners) (offers : Array ObservedDefinitionPart)
+    (delivered : List String) (chars bytes : Nat) : IO Handoff := do
+  let some packet := base.packet | return base
+  let shown := packet.sharedRows
+  let shownKeys := Std.HashSet.ofArray (shown.map (·.key))
+  let eligible := offers.filter fun d =>
+    d.last+1-d.first ≤ 128 &&
+    shown.any (fun row => row.key.file == d.file && d.first ≤ row.key.line && row.key.line ≤ d.last &&
+      row.origins.any (fun origin => origin.binding.database == d.database)) &&
+    (List.range (d.last+1-d.first)).any (fun index => !shownKeys.contains ⟨d.file,d.first+index⟩)
+  if eligible.isEmpty then return base
+  let started ← IO.monoMsNow
+  let deadline := min (started+250) (source.hookDeadline.getD (started+750)-500)
+  let mut result := base
+  let mut fitted := 0
+  let mut checked := 0
+  for d in eligible.toList.take 8 do
+    if (← IO.monoMsNow) ≥ deadline then break
+    let some database := source.synaptic.find? (·.source.head.identity == d.database) | continue
+    let some cache := database.canonical | continue
+    let span : Synapses.Range := ⟨.file d.file,d.first,d.last⟩
+    let some block ← cache.resolve? span | continue
+    let exactOwners := owners.filter fun key _ => key == (d.database,d.owner)
+    let some witnessed := SelectedLocationEvidence.witnessedLocation? exactOwners d.database span block | continue
+    checked := checked+1
+    let some prior := result.packet | break
+    let keys := Std.HashSet.ofArray (prior.sharedRows.map (·.key))
+    let missing := witnessed.filter (!keys.contains ·.key)
+    let compact := OriginalReadContinuation.compactPacket prior
+    let base := {result with packet := some compact,text := compact.render}
+    if let some next := addObservedBlockPart base compact exactOwners #[missing] delivered
+        (chars-sourceStatusReserve) (bytes-sourceStatusByteReserve) base.ownerStatusFormat then
+      result := next
+      fitted := fitted+1
+  Receipt.observe source.receipt "printed-definition-rows" (Json.mkObj [
+    ("eligible",toJson eligible.size),("checked",toJson checked),("fitted",toJson fitted)])
+  return result
 
 /-- An already displayed native interval reduces the cost only for the very
     same outcome. The new part keeps the originating owner and raw offsets. -/
@@ -9402,7 +10161,12 @@ citation before spending the packet allowance on graph neighbors. -/
     let some ((baseChars,baseBytes),includeOriginal) := reserved <|>
       (budgetFor direct.rows).map (fun budget => (budget,false)) | return none
     let beforeRender ← IO.monoMsNow
-    let some base := render baseChars (some baseBytes) | return none
+    let some base := render baseChars (some baseBytes) |
+      let first := (originalAdvisoryDelivery owners original delivered chars bytes).map (·.val.handoff)
+      Receipt.observe source.receipt "direct-work-evidence" (Json.mkObj [
+        ("graphPacket",toJson false),("publishedOptionRows",toJson original.size),
+        ("publishedOptionIncluded",toJson first.isSome),("included",toJson first.isSome)])
+      return first
     let afterRender ← IO.monoMsNow
     if base.completed != 0 || base.blocksCurrent || base.controlDeltaChars != 0 then return none
     let some packet := base.packet | return none
@@ -9436,6 +10200,7 @@ citation before spending the packet allowance on graph neighbors. -/
     let part : Synapses.CanonicalSource.Delivery.Part := {rows}
     let afterFit ← IO.monoMsNow
     Receipt.observe source.receipt "direct-work-evidence" (Json.mkObj [
+      ("graphPacket",toJson true),
       ("timing",Json.mkObj [("controlProbeMs",toJson (afterControl-start)),
         ("supportMs",toJson (afterSupport-afterControl)),("termsMs",toJson (afterTerms-afterSupport)),
         ("reserveMs",toJson (beforeRender-afterTerms)),("renderMs",toJson (afterRender-beforeRender)),
@@ -10011,8 +10776,8 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     (literalSuffixes := literalSuffixes)
   let render := renderWith false
   let answers := (synapticRoots nominationRanking nominatedOwners).map fun (owner,_) => relationKey owner
-  let advisoryOnly := recommendation && evidence.isNone && !enforce &&
-    selected.all (fun item => item.applicability != .completed)
+  let mayOfferAdvisory := recommendation && evidence.isNone && !enforce
+  let advisoryOnly := mayOfferAdvisory && selected.all (fun item => item.applicability != .completed)
   let citationMode ← IO.getEnv "EGGSHELL_ANCHORED_CITATIONS"
   let requireQueryPosting := citationMode == some "scoped"
   let chars := selection.handoffChars
@@ -10081,6 +10846,44 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let rendered ← match aliases with
     | some handoff => pure (some handoff)
     | none => ordinary chars selection.handoffBytes
+  let routePacket := fun (prior : Handoff) => do
+    let now ← IO.monoMsNow
+    if (source.hookDeadline.getD (now+3000)) ≤ now+2000 then return none
+    let some before := prior.advisoryPacket? | return none
+    let cap := chars/20
+    let deadline := min (now+750) (source.hookDeadline.getD (now+3000)-2000)
+    let (owners,rows) ← recordedInquiryRows source (meaningQuery.getD current) (cap*4) deadline
+    let already := Std.HashSet.ofArray (before.val.sharedRows.map (·.key))
+    let part : Synapses.CanonicalSource.Delivery.Part := {rows := rows.filter (!already.contains ·.key)}
+    let some pending := part.remaining delivered | return none
+    let cost := pending.render
+    let reserve := ownerStatusReserve pending.owners
+    let places := cost.length+reserve.1+1
+    let space := cost.utf8ByteSize+reserve.2+1
+    if places > cap || space > bytes/20 then return none
+    let extra := fun base packet => addObservedBlockPart base packet owners #[pending.rows] delivered chars bytes
+    let revised ← match extra prior before.val with
+      | some enlarged => pure (some enlarged)
+      | none =>
+        if aliases.isSome then pure none else do
+          let base ← ordinary (chars-places) (some (bytes-space))
+          pure <| do
+            let base ← base
+            let packet ← base.advisoryPacket?
+            extra base packet.val
+    Receipt.observe source.receipt "recorded-inquiry-route" (Json.mkObj [
+      ("owners",toJson owners.size),("rows",toJson pending.rows.size),("reservedChars",toJson places),
+      ("included",toJson revised.isSome)])
+    return revised
+  let rendered ← if mayOfferAdvisory && independentSourceRows then do
+    match rendered with
+    | some prior =>
+      try pure ((← routePacket prior) <|> rendered)
+      catch error =>
+        Receipt.observe source.receipt "recorded-inquiry-route" (Json.mkObj [("error",toJson error.toString)])
+        pure rendered
+    | none => pure rendered
+    else pure rendered
   let capture ← if advisoryOnly && independentSourceRows && (citationMode == some "append" || requireQueryPosting)
     then some <$> IO.mkRef ({} : Synapses.ObservedBlocks.AnswerPostings) else pure none
   let rendered ← if recommendation && evidence.isNone && !enforce then rendered.mapM fun handoff => do
@@ -10099,7 +10902,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let rendered ← if closeFirst && advisoryOnly && independentSourceRows then rendered.mapM fun base => do
     let some packet := base.packet | return base
     if base.completed != 0 || base.blocksCurrent || base.controlDeltaChars != 0 then return base
-    let compact := {packet with joinShared := true, continueRows := true}
+    let compact := {packet with joinShared := true}
     let text := compact.render
     let start := if text.length ≤ base.text.length && text.utf8ByteSize ≤ base.text.utf8ByteSize then
       {base with packet := some compact, text} else base
@@ -10152,9 +10955,14 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       let bounded := attachDefinitionParts {first with packet := some compact,text} kept delivered chars bytes
       if useBridge && bounded.isSome then bridgeDefinitions.set kept
       Receipt.observe source.receipt "observed-definitions" (Json.mkObj [
-        ("proposed",toJson parts.size),("savedChars",toJson (packet.render.length-text.length)),
+        ("proposed",toJson parts.size),("offers",toJson (parts.map (·.name))),
+        ("savedChars",toJson (packet.render.length-text.length)),
         ("selected",toJson (kept.map (·.name))),("included",toJson bounded.isSome)])
-      return bounded.getD first
+      let missing := ranked.filterMap fun (_,d) =>
+        if kept.any (fun earlier => earlier.database == d.database && earlier.owner == d.owner &&
+            earlier.file == d.file && earlier.first == d.first) then none else some d
+      let admitted := Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded
+      return ← fitPrintedDefinitionRows source (bounded.getD first) admitted missing delivered chars bytes
     catch error =>
       Receipt.observe source.receipt "observed-definitions" (Json.mkObj [("error",toJson error.toString)])
       return first
@@ -10179,7 +10987,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let rendered ← if advisoryOnly && independentSourceRows && preserve then rendered.mapM fun parent => do
     let some packet := parent.packet | return parent
     if parent.completed != 0 || parent.blocksCurrent || parent.controlDeltaChars != 0 then return parent
-    let compact := {packet with joinShared := true,continueRows := true}
+    let compact := {packet with joinShared := true}
     let text := compact.render
     if text.length ≥ parent.text.length || text.utf8ByteSize > parent.text.utf8ByteSize then return parent
     try
@@ -10231,7 +11039,9 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let locations := (← IO.getEnv "EGGSHELL_SELECTED_LOCATION_EVIDENCE").getD ""
   let rendered ← if advisoryOnly && independentSourceRows && (locations == "1" || locations == "pairs") then
     rendered.mapM fun prior => do
-      try SelectedLocationEvidence.supplement source prior delivered chars bytes (locations == "pairs")
+      try
+        let owners := Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded
+        SelectedLocationEvidence.supplement source prior owners delivered chars bytes (locations == "pairs")
       catch error =>
         Receipt.observe source.receipt "selected-location-evidence" (Json.mkObj [("error",toJson error.toString)])
         return prior
@@ -10242,6 +11052,23 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       catch error =>
         Receipt.observe source.receipt "closed-visible-definitions" (Json.mkObj [("error",toJson error.toString)])
         return prior
+    else pure rendered
+  let rendered ← if mayOfferAdvisory && independentSourceRows then rendered.mapM fun prior => do
+    try
+      let admitted := Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded
+      OriginalReadContinuation.guardedAlternatives source prior admitted delivered chars bytes
+    catch error =>
+      Receipt.observe source.receipt "guarded-alternatives" (Json.mkObj [("error",toJson error.toString)])
+      pure prior
+    else pure rendered
+  let rendered ← if mayOfferAdvisory then rendered.mapM fun prior => do
+      try OriginalReadContinuation.supplement source prior referenceQuery delivered chars bytes
+      catch error =>
+        Receipt.observe source.receipt "original-read-continuation" (Json.mkObj [("error",toJson error.toString)])
+        return prior
+    else pure rendered
+  let rendered ← if advisoryOnly && independentSourceRows then
+    SelectedLocationEvidence.finishShortLocations source rendered synapticOwners advisoryExcluded delivered chars bytes
     else pure rendered
   if let some audit := rendered.bind (·.sourceSelectionAudit) then
     Receipt.observe source.receipt "source-selection" audit

@@ -219,12 +219,12 @@ example :
       "Bash rg n vdso timekeeping tsc clocksource").bind
       (fun discovery => discovery.hits.head?.map fun matched =>
         let extraction := Matcher.extraction discovery
-        (matched.work.priorInDemand.complete,
-          matched.work.demandInPrior.complete,
+        (matched.work.alignment?.map (·.priorInDemand.complete),
+          matched.work.alignment?.map (·.demandInPrior.complete),
           matched.applicability,
           extraction.priorOutcomes.contains forwardResult,
           extraction.residual.length)) =
-      some (true, false, .completed, true, 1) := by
+      some (some true, some false, .completed, true, 1) := by
   native_decide
 
 def opaqueForwardResult : Value := .text "opaque native result bytes"
@@ -241,11 +241,11 @@ example :
       "Bash rg n vdso timekeeping tsc clocksource").bind
       (fun discovery => discovery.hits.head?.map fun matched =>
         let extraction := Matcher.extraction discovery
-        (matched.work.priorInDemand.complete,
+        (matched.work.alignment?.map (·.priorInDemand.complete),
           matched.applicability,
           extraction.priorOutcomes.contains opaqueForwardResult,
           extraction.residual.length)) =
-      some (true, .completed, true, 1) := by
+      some (some true, .completed, true, 1) := by
   native_decide
 
 def reversePast : Value := forwardCurrent
@@ -260,12 +260,12 @@ example :
       "Bash rg n vdso timekeeping").bind
       (fun discovery => discovery.hits.head?.map fun matched =>
         let extraction := Matcher.extraction discovery
-        (matched.work.priorInDemand.complete,
-          matched.work.demandInPrior.complete,
+        (matched.work.alignment?.map (·.priorInDemand.complete),
+          matched.work.alignment?.map (·.demandInPrior.complete),
           matched.applicability,
           extraction.priorOutcomes.contains reverseResult,
           extraction.advisoryOutcomes.contains reverseResult)) =
-      some (false, true, .advisory, false, true) := by
+      some (some false, some true, .advisory, false, true) := by
   native_decide
 
 /-- Candidate restriction is structural rather than an approximate index filter. -/
@@ -836,7 +836,7 @@ example :
         (discovery.view.localUnions.length,
           extraction.priorOutcomes.contains flagVariantResult,
           discovery.hits.any fun matched =>
-            matched.work.demandInPrior.complete,
+            matched.work.alignment?.any (·.demandInPrior.complete),
           extraction.residual.length)) =
       some (0, true, false, 1) := by
   native_decide

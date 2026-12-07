@@ -45,7 +45,7 @@ def optionBlocks (group : Array ObservedFileRuns.Row) :
   let mut found := #[]
   for record in Records.prepare rows do
     let some i := record.indices.head? | continue
-    let some j := record.indices.getLast? | continue
+    let some j := record.payload.getLast? | continue
     let row := rows[i]
     let loc := ⟨origin.owner,row.key.line,rows[j].key.line⟩
     for name in QueryLiterals.identifiers row.code do

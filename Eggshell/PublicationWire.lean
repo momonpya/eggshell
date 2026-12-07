@@ -2,6 +2,7 @@ module
 
 public import Eggshell.NativePublication
 public import Eggshell.DaemonWire
+public import Eggshell.Sha256
 
 @[expose] public section
 
@@ -72,6 +73,55 @@ structure Project where
   database : String
   capability : String
   deriving ToJson, FromJson
+
+def Project.valid (project : Project) : Bool :=
+  digest project.database && digest project.capability
+
+/-- Stored in the caller's private data root. The port refers to loopback
+    on this client, including when reached through an authenticated tunnel. -/
+structure Route where
+  port : Nat
+  project : Project
+  deriving ToJson, FromJson
+
+def Route.matches (route : Route) (database : String) : Bool :=
+  route.project.valid && route.project.database == database && (0 < route.port && route.port ≤ 65535)
+
+theorem route_matches_database {route : Route} {database : String}
+    (checked : route.matches database = true) : route.project.database = database := by
+  simp [Route.matches, Bool.and_eq_true, beq_iff_eq] at checked
+  exact checked.1.2
+
+structure HostedProject where
+  directory : String
+  workspace : String
+  grant : Project
+  deriving ToJson, FromJson
+
+structure Host where
+  port : Nat
+  projects : Array HostedProject
+  deriving ToJson, FromJson
+
+structure Challenge where
+  nonce : String
+  proof : String
+  deriving ToJson, FromJson
+
+/-- The two nonces bind each proof to one connection. Distinct labels bind
+    the proof to the challenge, request, or durable reply. -/
+def projectProof (project : Project) (label first second body : String) : String :=
+  Blake3.hex (Sha256.hmac project.capability.toUTF8
+    (toJson (label, project.database, first, second, body)).compress.toUTF8)
+
+def checkProof (expected supplied : String) : Bool := Id.run do
+  let expected := expected.toUTF8
+  let supplied := supplied.toUTF8
+  if expected.size != supplied.size then return false
+  let mut difference : UInt8 := 0
+  for index in [:expected.size] do
+    difference := difference ||| (expected[index]! ^^^ supplied[index]!)
+  return difference == 0
 
 def directory : IO System.FilePath := do
   let root := (← Paths.dataRoot) / "publisher"

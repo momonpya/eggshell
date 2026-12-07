@@ -142,20 +142,74 @@ def checkedDocument (reader : NodeReader source) (origin : Origin) : IO Document
     throw (IO.userError "provenance does not belong to its original native observation")
   return doc
 
-/-- A single immutable metadata lookup against a pinned source, not a scan of
-the origin log. The caller's native owner and occurrence must both agree. -/
-def lookup? (source : PageMap.Snapshot) (owner : OutcomeEdge)
-    (occurrence : Occurrence) : IO (Option Origin) := do
-  unless (identities owner).contains occurrence do return none
+def checkedStored? (source : PageMap.Snapshot) (occurrence : Occurrence) :
+    IO (Option Stored) := do
   let some encoded ← source.get (name occurrence) | return none
   let stored ← decode (α := Stored) encoded
   unless stored.origin.valid && stored.origin.occurrence == occurrence &&
       stored.ordinal < (← state source).count do
     throw (IO.userError "invalid native observation metadata")
+  return some stored
+
+/-- A single immutable metadata lookup against a pinned source. The caller's
+native owner and occurrence must both agree. -/
+def lookup? (source : PageMap.Snapshot) (owner : OutcomeEdge)
+    (occurrence : Occurrence) : IO (Option Origin) := do
+  unless (identities owner).contains occurrence do return none
+  let some stored ← checkedStored? source occurrence | return none
   unless (← findNode? source owner.relation) == some stored.origin.owner &&
       (← source.get (key "member" stored.origin.owner)).isSome do
     throw (IO.userError "native observation metadata has another owner")
   return some stored.origin
+
+private structure ExactOccurrence (work output : Nat) (frame : NodeFrame) where
+  session : Nat
+  turn : Nat
+  call : Nat
+  original : frame = .apply .occurrence
+    [(.semantic,output),(.semantic,work),(.exact,session),(.exact,turn),(.exact,call)]
+
+private def exactOccurrence? (work output : Nat) (frame : NodeFrame) :
+    Option (ExactOccurrence work output frame) :=
+  match frame with
+  | .apply .occurrence [(.semantic,result),(.semantic,invoked),(.exact,session),(.exact,turn),(.exact,call)] =>
+    if sameWork : invoked = work then
+      if sameOutput : result = output then
+        some ⟨session,turn,call,by rw [sameWork,sameOutput]⟩
+      else none
+    else none
+  | _ => none
+
+private def identifierAt? (source : PageMap.Snapshot) (id : Nat) : IO (Option String) := do
+  let .atom := (← readFrame source source.get id).frame | return none
+  let size ← IO.ofExcept (payloadSize (← source.get (key "body" id)))
+  -- A larger identifier cannot appear in a valid 64 KiB stored origin.
+  if size > 65536 then return none
+  let raw ← readChunks source source.get "body" id
+  return String.fromUTF8? raw
+
+/-- Read native origin rows via a live pinned owner and its Exact observation
+frames. Only the three identity Atoms are read. The Work and result bodies
+stay in the DB, and a row for another owner cannot supply a clock. -/
+@[no_expose] def originalOrigins (source : PageMap.Snapshot) (owner work limit : Nat) :
+    IO (List Origin) := do
+  let header ← readOutcomeHeader source owner
+  if header.work != work then return []
+  let mut remaining := limit
+  let mut origins := []
+  for id in header.observations do
+    if remaining == 0 then break
+    let checked ← readFrame source source.get id
+    let some reference := exactOccurrence? header.work header.outcome checked.frame | continue
+    let some session ← identifierAt? source reference.session | continue
+    let some turn ← identifierAt? source reference.turn | continue
+    let some call ← identifierAt? source reference.call | continue
+    remaining := remaining - 1
+    let some stored ← checkedStored? source ⟨session,turn,call⟩ | continue
+    unless stored.origin.owner == owner do
+      throw (IO.userError "native observation metadata has another owner")
+    origins := stored.origin :: origins
+  return origins.reverse
 
 /-- One checked native observation, still bound to its complete original edge. -/
 structure Binding where

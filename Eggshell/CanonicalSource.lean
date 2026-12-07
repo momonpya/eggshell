@@ -308,7 +308,9 @@ def addDocument (registry : Registry) (statistics : Statistics) (database : Stri
     statistics := {statistics with originalRows := statistics.originalRows+1}
   return (registry,statistics)
 
-def build (source : PageMap.Snapshot) : IO (Registry × Statistics) := do
+def build (source : PageMap.Snapshot)
+    (incorporate : Registry → Document → IO Registry := fun registry _ => pure registry) :
+    IO (Registry × Statistics) := do
   let reader ← Persistence.Store.NodeReader.new source
   let mut registry : Registry := {}
   let mut statistics : Statistics := {}
@@ -316,7 +318,7 @@ def build (source : PageMap.Snapshot) : IO (Registry × Statistics) := do
     let document ← Build.document reader entry.id
     if document.native then
       let next ← IO.ofExcept (addDocument registry statistics source.head.identity document)
-      registry := next.1
+      registry ← incorporate next.1 document
       statistics := next.2
   return (registry,statistics)
 
@@ -332,12 +334,15 @@ owners. Old contributions are removed against the old pinned original, then
 current originals are reinserted by the same checked row extractor as build.
 Provenance timing/usage metadata is not an input to original source rows. -/
 def planRebase (source : PageMap.Snapshot) (before : PageMap.Head)
-    (statistics : Statistics) : IO (Option RebasePlan) := do
+    (statistics : Statistics) (additional : Std.HashSet Nat := {})
+    (incorporate : Registry → Document → IO Registry := fun registry _ => pure registry) :
+    IO (Option RebasePlan) := do
   let some _ ← SourceDelta.read? source before | return none
   let some history ← PageMap.HistoryReader.make? source before | return none
   let some changes ← Build.changes source before | return none
-  if changes.owners.size > 4096 then return none
-  let ids := changes.owners.toList
+  let affected := additional.fold (fun found owner => found.insert owner) changes.owners
+  if affected.size > 4096 then return none
+  let ids := affected.toList
   let previous ← SourceDelta.documents history.snapshot ids
   let current ← SourceDelta.documents source ids
   let oldReader ← Persistence.Store.NodeReader.new history.snapshot
@@ -356,7 +361,7 @@ def planRebase (source : PageMap.Snapshot) (before : PageMap.Head)
     owners := owners.insert document.owner
     if document.native then
       let next ← IO.ofExcept (addDocument additions statistics source.head.identity document)
-      additions := next.1
+      additions ← incorporate next.1 document
       statistics := next.2
   return some ⟨additions,statistics,owners,ids.length,previous.length+current.length⟩
 

@@ -81,14 +81,14 @@ def at? (source index : Snapshot) : IO (Option Ready) := do
   return some ⟨index,manifest⟩
 
 def load? (source : Snapshot) (storage : Sidecar.Storage) : IO (Option Ready) := do
-  let some index ← PageMap.open? (← folder source storage) | return none
+  let some index ← Sidecar.openIndex? (← folder source storage) | return none
   at? source index
 
 /-- A cold, divergent or changed source is unavailable, never a successful
 empty search. Neutral publications are checked against their real parent chain.
 No original candidate directory is opened by this foreground operation. -/
 def open? (source : Snapshot) (storage : Sidecar.Storage) : IO (Option Ready) := do
-  let some workspace ← PageMap.open? (← folder source storage) | return none
+  let some workspace ← Sidecar.openIndex? (← folder source storage) | return none
   unless workspace.head.authority == authority source.head.identity do
     throw (IO.userError "foreign window-owner index authority")
   let some index ← PreparedRoot.select? source workspace | return none

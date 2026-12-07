@@ -34,6 +34,25 @@ private def row (original : Transport.Owner) : IO Read := do
 private def usage (name : String) (source : Range) (kind : UsageKind) : Fact :=
   .used ⟨⟨occurrence name, 0, none⟩, query, source, kind⟩
 
+private def privateIndexAfterIncompleteSharedCache (root : System.FilePath) : IO Unit := do
+  let source ← DB.PageMap.create (root / "read-only.egg")
+    (Persistence.valueToJson (.text "authority")).compress
+  let project ← Index.directory source .database .shared
+  IO.FS.createDirAll project
+  let strictRejects ← try
+    let _ ← DB.PageMap.open? project
+    pure false
+  catch _ => pure true
+  check strictRejects "an authoritative database accepted a directory without a head"
+  let privateHead ← Index.replace source .user .shared #[]
+  let prepared ← Recommend.prepare source
+  check (prepared.failure.isNone && (prepared.shared.map (·.index.head)) == some privateHead)
+    "an unpublished shared directory obscured the prepared private index"
+  IO.FS.writeFile (project / "head") "invalid"
+  let damaged ← Recommend.prepare source
+  check (damaged.failure.isSome && damaged.shared.isNone)
+    "a malformed published head was treated as absent"
+
 private def scenario (root : System.FilePath) : IO Unit := do
   let source ← DB.PageMap.create (root / "source.egg") (Persistence.valueToJson (.text "authority")).compress
   let database := source.head.identity
@@ -115,3 +134,4 @@ def main (args : List String) : IO Unit := do
   unless root.isAbsolute && !(← root.pathExists) do throw (IO.userError "new absolute fixture required")
   IO.FS.createDirAll root
   scenario root
+  privateIndexAfterIncompleteSharedCache root

@@ -82,7 +82,7 @@ def readTable? (source index : Snapshot) : IO (Option Table) := do
   return some ⟨index, manifest⟩
 
 def latest? (source : Snapshot) (storage : Sidecar.Storage) : IO (Option Table) := do
-  let some index ← PageMap.open? (← folder source storage) | return none
+  let some index ← Sidecar.openIndex? (← folder source storage) | return none
   readTable? source index
 
 structure Reader where

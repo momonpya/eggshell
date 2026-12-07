@@ -82,7 +82,7 @@ def statistics (snapshot : PageMap.Snapshot) : IO Stats := do
 
 /-- One head and one bounded directory path, never the complete population. -/
 def open? (root : System.FilePath) (model encoder : String) : IO (Option Ready) := do
-  let some snapshot ← PageMap.open? (folder root model encoder) | return none
+  let some snapshot ← Sidecar.openIndex? (folder root model encoder) | return none
   unless snapshot.head.authority == authority model encoder do
     throw (IO.userError "foreign projection authority")
   if snapshot.head.root.isNone then return none

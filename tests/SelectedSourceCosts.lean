@@ -45,3 +45,19 @@ def main : IO Unit := do
   let benefits := (List.finRange p.offers.size).map (fun i => SharedCoverage.benefit p [i])
   unless benefits == [0,0,2] do throw (IO.userError s!"incorrect scope benefits: {benefits}")
   IO.println "Only a complete same-file scope earned its entry evidence."
+
+  let owners : ObservedBlocks.Owners :=
+    ({} : ObservedBlocks.Owners).insert ("project","R") ⟨"work",#[file],[]⟩
+  let witness := SelectedLocationEvidence.admittedWitness? owners
+  let sameRead := #[row file 1 "R", row file 2 "R"]
+  let otherRead := #[row file 1 "R", row file 2 "different-read"]
+  let foreignRead := sameRead.map fun item => {item with origins := item.origins.map fun origin =>
+    {origin with binding := {origin.binding with database := "other-project"}}}
+  let changedWork := sameRead.map fun item => {item with origins := item.origins.map fun origin =>
+    {origin with binding := {origin.binding with work := "different-work"}}}
+  unless (witness "project" file sameRead).isSome && (witness "project" file otherRead).isNone &&
+      (witness "other-project" file sameRead).isNone && (witness "project" file foreignRead).isNone &&
+      (witness "project" file changedWork).isNone &&
+      (witness "project" {file with fingerprint := Sha256.hex "unrelated contents".toUTF8} sameRead).isNone do
+    throw (IO.userError "locator witness exceeded the admitted read")
+  IO.println "Locator witnesses preserve the admitted project, Work, fingerprint and complete read."

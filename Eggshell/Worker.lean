@@ -85,10 +85,10 @@ def retire (slot : Slot) (child : Child) (completed := false) : IO Unit := do
       killGroup owned
       discard owned.wait
 
-/-- An index worker can share a drain pass across targets. Its heap is freed
-before another manager admits a pass. The slot gate excludes an active caller. -/
-def retireIdleIndex (session : String) : IO Unit := do
-  let slot ← slotFor session "index"
+/-- Keep the worker through one drain pass. Reclaim its heap once the caller
+has consumed all replies. The slot gate excludes an active caller. -/
+def retireIdle (session role : String) : IO Unit := do
+  let slot ← slotFor session role
   discard <| slot.gate.tryAtomically do
     if let .reuse child := Lifetime.admit (← slot.child.atomically get) then retire slot child
 
@@ -604,7 +604,7 @@ def indexQueued (target : IndexTarget) (paths : List System.FilePath) (warm := f
   let pinned ← target.owner.pin
   unless warm do
     discard <| Warm.refreshSource pinned target.storage ((← IO.monoMsNow)+60000)
-    discard <| Synapses.CanonicalSource.Cache.refresh pinned target.storage
+    discard <| Warm.refreshOriginals pinned target (retryPending := false)
     discard <| RetrievalResearch.Index.warm pinned target.storage
   let count ← if paths.isEmpty then pure 0 else do
     let directory ← target.indexes pinned

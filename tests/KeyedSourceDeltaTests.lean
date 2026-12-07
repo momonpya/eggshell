@@ -103,6 +103,35 @@ private def checkPublishedHead (directory : System.FilePath) : IO Unit := do
 
 private def vector : String := "000000000000f03f0000000000000000"
 
+private def checkPrivateProjection (directory : System.FilePath) : IO Unit := do
+  let source ← PageMap.create (directory / "readonly-projection.egg") "private projection fixture"
+  let owner := Sidecar.Owner.ofSnapshot source
+  let project := (← Sidecar.locate source .database).semantic
+  let privateCache := (← Sidecar.prepare owner .user).semantic
+  let window := Sha256.hex "original window".toUTF8
+  let coverage := (toJson (⟨1,1,1,1,1,1,128,16,true⟩ : SearchProvider.EncodingCoverage)).compress
+  let model := MiniLM.model
+  let encoder := SearchProvider.encoderContract
+  let absent := VectorMatrix.folder project model encoder
+  IO.FS.createDirAll absent
+  let _ ← VectorMatrix.ensureUsing privateCache model encoder [window] fun key =>
+    return ⟨key,coverage,vector⟩
+  let cache ← ProjectionCache.Cache.make
+  let pages ← IO.mkRef ({} : PageMap.PageCache)
+  let request := (Json.mkObj [("queries",toJson #[vector]),
+    ("blockRows",toJson #[BlockScore.Input.indexed owner window])]).compress
+  let assemble := BlockScore.prepare model cache pages request ((← IO.monoMsNow) + 10000) (pure false)
+  let frame ← assemble
+  let original ← IO.ofExcept (VectorMatrix.decodeHex vector)
+  check (frame.raw == original ++ original && frame.coverage == #[some coverage])
+    "an unpublished shared directory suppressed the checked private projection"
+  IO.FS.writeFile (absent / "head") "invalid"
+  let rejects ← try
+    discard assemble
+    pure false
+  catch _ => pure true
+  check rejects "a malformed shared projection head was treated as absent"
+
 private def prepare (source : Snapshot) : IO VectorMatrix.Ready := do
   let root := (← Sidecar.prepare (Sidecar.Owner.ofSnapshot source) .database).semantic
   let keys := (← SourceCatalogue.references source).toList.map Prod.fst
@@ -127,6 +156,7 @@ def main (args : List String) : IO Unit := do
   check (!(← directory.pathExists)) "fixture must be new"
   IO.FS.createDirAll directory
   checkPublishedHead directory
+  checkPrivateProjection directory
   let empty ← PageMap.create (directory / "source.egg") "keyed publication delta fixture"
   let (first,kept) ← publish empty "kept"
   let (base,removed) ← publish first "removed"

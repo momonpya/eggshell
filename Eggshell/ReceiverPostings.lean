@@ -21,7 +21,7 @@ def path (s : PageMap.Snapshot) (mode : Sidecar.Storage) : IO FilePath := do
     (s.head.root.map (·.checksum)).getD "empty"
 
 def openAt? (s : PageMap.Snapshot) (mode : Sidecar.Storage) : IO (Option PageMap.Snapshot) := do
-  let some table ← PageMap.open? (← path s mode) | return none
+  let some table ← Sidecar.openIndex? (← path s mode) | return none
   if table.head.authority == authority s && (← table.get "source") == some (toJson s.head).compress.toUTF8 then
     return some table
   return none

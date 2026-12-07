@@ -30,6 +30,16 @@ def seed (database root : System.FilePath) (name : String) : IO DB.PageMap.Snaps
   let _ ← promote pending database
   DB.PageMap.pin database
 
+/-- Pin a source-only copy so a writer preparing the seed cannot populate
+derived data while the reader's isolation is under test. -/
+def coldCopy (database root : System.FilePath) (name : String) : IO DB.PageMap.Snapshot := do
+  let published ← seed (root / (name ++ "-writer.egg")) root name
+  IO.FS.createDir database
+  IO.FS.writeBinFile (DB.PageMap.dataPath database published.head)
+    (← IO.FS.readBinFile (DB.PageMap.dataPath published.directory published.head))
+  IO.FS.writeFile (database / "head") (toJson published.head).compress
+  DB.PageMap.pin database
+
 def configure (path database : System.FilePath) (command : List String) (profile : String) : IO Unit :=
   IO.FS.writeFile path ("default = " ++ (toJson profile).compress ++
     "\nsemantic_matcher = " ++ (toJson command).compress ++
@@ -100,7 +110,7 @@ def scenario (temporary : System.FilePath) : IO Unit := do
   let command := [binary.toString, "search-provider", "--mode", "semantic", "--threshold", "-1"]
   let config := root / "fixture.toml"
   let profilePath := root / "profile.egg"
-  let source ← seed profilePath root "profile"
+  let source ← coldCopy profilePath root "profile"
   configure config profilePath command "readonly"
   let before ← manifest profilePath
   let first ← warmCLI binary root config
@@ -127,14 +137,13 @@ def scenario (temporary : System.FilePath) : IO Unit := do
   let excerpt := "shared kernel realtime clock"
   let focus := {original with windows := [Persistence.Store.windowKey excerpt]}
   let focusBefore ← manifest profilePath
-  let some focused ← SemanticMatcher.nominateIndexed command "kernel realtime clock" [focus] [] []
-      (fun _ _ => pure excerpt) true none "focus" |
-    throw (IO.userError "derived focus could not repair its private numerical window")
-  require (!focused.related.isEmpty &&
-      (← (user.semantic / "vectors" /
-        (SearchProvider.cacheKey options.model excerpt ++ ".json")).pathExists))
-    "derived focus did not use the private overlay"
-  record "focus" focusBefore (← manifest profilePath) (toJson focused.order.indices)
+  let unprepared := user.semantic / "vectors" / (SearchProvider.cacheKey options.model excerpt ++ ".json")
+  require (!(← unprepared.pathExists)) "focus fixture is already prepared"
+  let focused ← SemanticMatcher.nominateIndexed command "kernel realtime clock" [focus] [] []
+    (fun _ _ => pure excerpt) true none "focus"
+  require (focused.isNone && !(← unprepared.pathExists))
+    "an unattested focus bypassed the prepared numerical projection"
+  record "unprepared-focus" focusBefore (← manifest profilePath) (toJson true)
   configure config profilePath command "private"
   let privateBefore ← manifest profilePath
   let privateWarm ← warmCLI binary root config
@@ -143,7 +152,7 @@ def scenario (temporary : System.FilePath) : IO Unit := do
     ((← IO.monoMsNow) + 1000)
   record "private-profile" privateBefore (← manifest profilePath) privateWarm
   let readonlyPath := root / "cold-readonly.egg"
-  let cold ← seed readonlyPath root "cold-readonly"
+  let cold ← coldCopy readonlyPath root "cold-readonly"
   configure config readonlyPath command "work"
   readOnly readonlyPath do
     let before ← manifest readonlyPath
@@ -160,7 +169,9 @@ def scenario (temporary : System.FilePath) : IO Unit := do
     let ranked ← rank hot command "PRIVATE_QUESTION_63179 kernel realtime clock"
     record "filesystem-warm" before (← manifest hotPath) ranked
   let previous ← registerIndexTarget hot command
-  Warm.invalidate previous hot
+  let republished ← seed hotPath root "hot-readonly-republished"
+  require (republished.head.revision > hot.head.revision && (← Warm.required previous republished))
+    "new source publication did not create work for the stored writer grant"
   let files ← sessionFiles "readonly-old-grant"
   writeJson files.pending {pending with
     sessionId := "readonly-old-grant", read := [hotPath.toString]
@@ -281,7 +292,13 @@ def reclaimScenario (temporary : System.FilePath) : IO Unit := do
   let options : SearchProvider.Options := {
     cache := current.semantic, privateWrite := some current.semantic
     owner := some (DB.Sidecar.Owner.ofSnapshot replacement), models := root / "unused-models" }
-  SearchProvider.saveVector options "owned private window" (.arr #[toJson (1 : Nat)])
+  let saveFixtureVector (text : String) :=
+    let visible := (text.toList.filter (fun ch => !ch.isWhitespace)).length
+    SearchProvider.saveVector options text (.arr #[.arr #[toJson (1 : Nat)]]) {
+      characters := text.length, visibleCharacters := visible, tokenizerMappedCharacters := visible,
+      embeddedCharacters := visible, sourceTokens := 3, segments := 1, contextTokens := 8,
+      overlapTokens := 0, completeTokenOffsets := true }
+  saveFixtureVector "owned private window"
   let rejected ← try
       FileSystem.atomicExistingBytesWith (current.semantic / "vectors" / "race.json") "derived".toUTF8
         (fun phase => match phase with
@@ -295,7 +312,7 @@ def reclaimScenario (temporary : System.FilePath) : IO Unit := do
   require (rejected && !(← current.directory.pathExists))
     "a concurrently retired private cache acknowledged publication or recreated its owner"
   let rejected ← try
-      SearchProvider.saveVector options "late private window" (.arr #[toJson (1 : Nat)])
+      saveFixtureVector "late private window"
       pure false
     catch _ => pure true
   require (rejected && !(← current.directory.pathExists)) "a late private write recreated retired cache"

@@ -1,0 +1,559 @@
+{
+  "runtime": {
+    "releaseReady": true,
+    "baseMain": "c1918f04031bd3f55977e7be2bbcc291a01a361c",
+    "runtimeSha256": "6631658670d1ea202685107c8551b65fbfa62b34323d4d9098b8210dfd97d41d",
+    "integrationTree": "7bc155250d75cfc64aaec8f08b97442f1d1614c8"
+  },
+  "agedMemoryReplays": [
+    {
+      "round": 610,
+      "hookMs": 1956,
+      "delivered": 3,
+      "eligible": 3
+    },
+    {
+      "round": 616,
+      "hookMs": 1987,
+      "delivered": 3,
+      "eligible": 3
+    },
+    {
+      "round": 664,
+      "hookMs": 2200,
+      "delivered": 3,
+      "eligible": 3
+    },
+    {
+      "round": 670,
+      "hookMs": 2149,
+      "delivered": 3,
+      "eligible": 3
+    },
+    {
+      "round": 676,
+      "hookMs": 2163,
+      "delivered": 3,
+      "eligible": 3
+    },
+    {
+      "round": 682,
+      "hookMs": 2219,
+      "delivered": 3,
+      "eligible": 3
+    }
+  ],
+  "llvm": {
+    "delivered": 15,
+    "eligible": 15,
+    "maxMs": 10403,
+    "targetPercent": 90,
+    "cases": [
+      {
+        "mode": "first-1",
+        "hookMs": 7890,
+        "bodySha256": "b999dd7927f16b3a3794a980f81c76c62cbc2423b6a560ea6daf01065e9bbe38",
+        "coverage": {
+          "delivered": 3,
+          "eligible": 3,
+          "missing": [],
+          "initiallyUnavailable": [
+            "dumpmachine-selected-triple"
+          ]
+        }
+      },
+      {
+        "mode": "first-2",
+        "hookMs": 7613,
+        "bodySha256": "6cc1590cb6a735442555ed79e59787db44f659254cf0cc297f75c5a44da33739",
+        "coverage": {
+          "delivered": 2,
+          "eligible": 2,
+          "missing": [],
+          "initiallyUnavailable": []
+        }
+      },
+      {
+        "mode": "first-3",
+        "hookMs": 7474,
+        "bodySha256": "23c7156a778502e654d0fea8198cc46b5558f871f3ebee38f0df2a3218852269",
+        "coverage": {
+          "delivered": 2,
+          "eligible": 2,
+          "missing": [],
+          "initiallyUnavailable": []
+        }
+      },
+      {
+        "mode": "history-1",
+        "hookMs": 10403,
+        "bodySha256": "6d8d6bf568a58133f005abacab70d89ead041f49a02ce71b6c2c3d40dc620276",
+        "coverage": {
+          "delivered": 4,
+          "eligible": 4,
+          "missing": [],
+          "initiallyUnavailable": []
+        }
+      },
+      {
+        "mode": "history-2",
+        "hookMs": 7098,
+        "bodySha256": "498774e7676c49a944a6e457651285e240d1467b183540045eb31edaf4957bc6",
+        "coverage": {
+          "delivered": 2,
+          "eligible": 2,
+          "missing": [],
+          "initiallyUnavailable": []
+        }
+      },
+      {
+        "mode": "history-3",
+        "hookMs": 9223,
+        "bodySha256": "6eacebc56606407b109b631120c5ca237c8adb49e82f090173cea133a3e3b67c",
+        "coverage": {
+          "delivered": 2,
+          "eligible": 2,
+          "missing": [],
+          "initiallyUnavailable": []
+        }
+      }
+    ]
+  },
+  "complementaryOriginal": {
+    "source": "clang/lib/Driver/Driver.cpp",
+    "firstLine": 7299,
+    "lastLine": 7302,
+    "previouslyMissing": 4,
+    "delivered": 4
+  },
+  "exactCitationCoordinates": {
+    "source": "clang/lib/Driver/Driver.cpp",
+    "recordedIntervals": [
+      [
+        1699,
+        1700
+      ],
+      [
+        7244,
+        7252
+      ]
+    ],
+    "explicitInFirstPacket": true
+  },
+  "twoClientPublicationRecovery": {
+    "recovered": [
+      1,
+      1
+    ],
+    "unexecuted": 0,
+    "replay": [
+      1,
+      1
+    ],
+    "sameHeadAfterReplay": false,
+    "revision": 4,
+    "sourceObservedWithoutStop": true,
+    "secondReplayKeptHead": true,
+    "firstReplayPublishedInterruptionReceipts": 2
+  },
+  "projectScope": {
+    "crossProjectWrites": 0,
+    "totals": [
+      {
+        "mode": "compacted",
+        "eligible": 4,
+        "delivered": 4,
+        "maxHookMs": 210
+      },
+      {
+        "mode": "fresh",
+        "eligible": 4,
+        "delivered": 4,
+        "maxHookMs": 500
+      },
+      {
+        "mode": "restricted",
+        "eligible": 1,
+        "delivered": 1,
+        "maxHookMs": 312
+      },
+      {
+        "mode": "resumed",
+        "eligible": 4,
+        "delivered": 2,
+        "maxHookMs": 1373
+      }
+    ]
+  },
+  "twoClientSustainedReplayBeforeSourceSelectionChange": {
+    "runtimeSha256": "e9ff117ff2007c1f01679517179aefc538beaaa0ddb9e7423fd555fd645853f7",
+    "elapsedSeconds": 1320,
+    "totals": {
+      "hooks": 220,
+      "eligible": 646,
+      "delivered": 642,
+      "semanticCompleted": 220,
+      "maxHookMs": 2597
+    },
+    "scopeVerifiedWrites": 220,
+    "writerHooks": [
+      {
+        "event": "PreToolUse",
+        "count": 220,
+        "maxMs": 423,
+        "p95Ms": 196
+      },
+      {
+        "event": "PostToolUse",
+        "count": 220,
+        "maxMs": 234,
+        "p95Ms": 196
+      },
+      {
+        "event": "Stop",
+        "count": 220,
+        "maxMs": 129,
+        "p95Ms": 103
+      }
+    ],
+    "projectCoverage": [
+      {
+        "project": "android",
+        "hooks": 36,
+        "eligible": 108,
+        "delivered": 108,
+        "semanticCompleted": 36,
+        "maxHookMs": 762
+      },
+      {
+        "project": "core",
+        "hooks": 36,
+        "eligible": 132,
+        "delivered": 132,
+        "semanticCompleted": 36,
+        "maxHookMs": 702
+      },
+      {
+        "project": "linux",
+        "hooks": 36,
+        "eligible": 108,
+        "delivered": 108,
+        "semanticCompleted": 36,
+        "maxHookMs": 834
+      },
+      {
+        "project": "memory",
+        "hooks": 38,
+        "eligible": 114,
+        "delivered": 110,
+        "semanticCompleted": 38,
+        "maxHookMs": 2597
+      },
+      {
+        "project": "operations",
+        "hooks": 38,
+        "eligible": 76,
+        "delivered": 76,
+        "semanticCompleted": 38,
+        "maxHookMs": 762
+      },
+      {
+        "project": "xen",
+        "hooks": 36,
+        "eligible": 108,
+        "delivered": 108,
+        "semanticCompleted": 36,
+        "maxHookMs": 814
+      }
+    ],
+    "sourceGateMet": true
+  },
+  "projects": [
+    {
+      "project": "linux",
+      "hooks": 1,
+      "cut": "cut-3-round-2",
+      "topic": 3,
+      "delivered": 6,
+      "eligible": 6,
+      "maxMs": 2611
+    },
+    {
+      "project": "redis",
+      "hooks": 1,
+      "cut": "cut-3",
+      "topic": 3,
+      "delivered": 3,
+      "eligible": 3,
+      "maxMs": 6759
+    },
+    {
+      "project": "xv6",
+      "hooks": 1,
+      "cut": "cut-3-round-2",
+      "topic": 3,
+      "delivered": 4,
+      "eligible": 4,
+      "maxMs": 4347
+    }
+  ],
+  "tokenComparison": {
+    "model": "gpt-5.6-luna",
+    "effort": "xhigh",
+    "seedTokens": 4191195,
+    "liveHooks": {
+      "measuredHooks": 280,
+      "hookFailures": 0,
+      "maxRecordedPacketMs": 9997,
+      "firstPacketsMatched": true
+    },
+    "sampledPeakRssKiB": 3996736,
+    "cells": [
+      {
+        "phase": "first",
+        "topic": 1,
+        "freshCompletedTotal": 4676034,
+        "freshObservedAtLeast": 4676034,
+        "freshIndeterminateTerminalUsage": false,
+        "freshCompletedRepetitions": [
+          1888065,
+          2787969
+        ],
+        "candidateRepetitions": [
+          {
+            "repeat": 1,
+            "tokens": 860494,
+            "status": "completed",
+            "pairedFreshTokens": 1888065
+          },
+          {
+            "repeat": 2,
+            "tokens": 418582,
+            "status": "completed",
+            "pairedFreshTokens": 2787969
+          }
+        ],
+        "candidateTotal": 1279076,
+        "freshSavingsPercent": 72.64613559268389
+      },
+      {
+        "phase": "first",
+        "topic": 2,
+        "freshCompletedTotal": 5056152,
+        "freshObservedAtLeast": 8317538,
+        "freshIndeterminateTerminalUsage": true,
+        "freshCompletedRepetitions": [
+          2551531,
+          2504621
+        ],
+        "candidateRepetitions": [
+          {
+            "repeat": 1,
+            "tokens": 890766,
+            "status": "completed",
+            "pairedFreshTokens": 2551531
+          },
+          {
+            "repeat": 2,
+            "tokens": 1171277,
+            "status": "completed",
+            "pairedFreshTokens": 2504621
+          }
+        ],
+        "candidateTotal": 2062043,
+        "freshSavingsPercent": 59.21714774397605
+      },
+      {
+        "phase": "first",
+        "topic": 3,
+        "freshCompletedTotal": 2433721,
+        "freshObservedAtLeast": 2433721,
+        "freshIndeterminateTerminalUsage": false,
+        "freshCompletedRepetitions": [
+          1849775,
+          583946
+        ],
+        "candidateRepetitions": [
+          {
+            "repeat": 1,
+            "tokens": 659873,
+            "status": "completed",
+            "pairedFreshTokens": 1849775
+          },
+          {
+            "repeat": 2,
+            "tokens": 239537,
+            "status": "completed",
+            "pairedFreshTokens": 583946
+          }
+        ],
+        "candidateTotal": 899410,
+        "freshSavingsPercent": 63.043832879775465
+      },
+      {
+        "phase": "history",
+        "topic": 1,
+        "freshCompletedTotal": 4676034,
+        "freshObservedAtLeast": 4676034,
+        "freshIndeterminateTerminalUsage": false,
+        "freshCompletedRepetitions": [
+          1888065,
+          2787969
+        ],
+        "candidateRepetitions": [
+          {
+            "repeat": 1,
+            "tokens": 701937,
+            "status": "completed",
+            "pairedFreshTokens": 1888065
+          },
+          {
+            "repeat": 2,
+            "tokens": 55417,
+            "status": "completed",
+            "pairedFreshTokens": 2787969
+          }
+        ],
+        "candidateTotal": 757354,
+        "freshSavingsPercent": 83.80349672393315
+      },
+      {
+        "phase": "history",
+        "topic": 2,
+        "freshCompletedTotal": 5056152,
+        "freshObservedAtLeast": 8317538,
+        "freshIndeterminateTerminalUsage": true,
+        "freshCompletedRepetitions": [
+          2551531,
+          2504621
+        ],
+        "candidateRepetitions": [
+          {
+            "repeat": 1,
+            "tokens": 337818,
+            "status": "completed",
+            "pairedFreshTokens": 2551531
+          },
+          {
+            "repeat": 2,
+            "tokens": 499945,
+            "status": "completed",
+            "pairedFreshTokens": 2504621
+          }
+        ],
+        "candidateTotal": 837763,
+        "freshSavingsPercent": 83.43081853551871
+      },
+      {
+        "phase": "history",
+        "topic": 3,
+        "freshCompletedTotal": 2433721,
+        "freshObservedAtLeast": 2433721,
+        "freshIndeterminateTerminalUsage": false,
+        "freshCompletedRepetitions": [
+          1849775,
+          583946
+        ],
+        "candidateRepetitions": [
+          {
+            "repeat": 1,
+            "tokens": 328977,
+            "status": "completed",
+            "pairedFreshTokens": 1849775
+          },
+          {
+            "repeat": 2,
+            "tokens": 687921,
+            "status": "completed",
+            "pairedFreshTokens": 583946
+          }
+        ],
+        "candidateTotal": 1016898,
+        "freshSavingsPercent": 58.21632800144305
+      }
+    ]
+  },
+  "quality": {
+    "allAcceptable": true,
+    "cells": [
+      {
+        "phase": "first",
+        "topic": 1,
+        "acceptable": true,
+        "candidateScores": [
+          8,
+          8
+        ],
+        "freshScores": [
+          8,
+          7
+        ]
+      },
+      {
+        "phase": "first",
+        "topic": 2,
+        "acceptable": true,
+        "candidateScores": [
+          8,
+          7
+        ],
+        "freshScores": [
+          8,
+          8
+        ]
+      },
+      {
+        "phase": "first",
+        "topic": 3,
+        "acceptable": true,
+        "candidateScores": [
+          7,
+          7
+        ],
+        "freshScores": [
+          7,
+          7
+        ]
+      },
+      {
+        "phase": "history",
+        "topic": 1,
+        "acceptable": true,
+        "candidateScores": [
+          8,
+          8
+        ],
+        "freshScores": [
+          8,
+          8
+        ]
+      },
+      {
+        "phase": "history",
+        "topic": 2,
+        "acceptable": true,
+        "candidateScores": [
+          8,
+          8
+        ],
+        "freshScores": [
+          8,
+          8
+        ]
+      },
+      {
+        "phase": "history",
+        "topic": 3,
+        "acceptable": true,
+        "candidateScores": [
+          7,
+          7
+        ],
+        "freshScores": [
+          7,
+          7
+        ]
+      }
+    ]
+  }
+}

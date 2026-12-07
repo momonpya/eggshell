@@ -62,4 +62,11 @@ def digest (input : ByteArray) : ByteArray := Id.run do
 
 def hex (bytes : ByteArray) : String := Blake3.hex (digest bytes)
 
+/-- RFC 2104, with the SHA-256 block size of 64 bytes. -/
+def hmac (key message : ByteArray) : ByteArray :=
+  let key := if key.size > 64 then digest key else key
+  let pad := fun (mask : UInt8) => (Array.range 64).foldl (fun bytes index =>
+    bytes.push (mask ^^^ if index < key.size then key[index]! else 0)) ByteArray.empty
+  digest (pad 0x5c ++ digest (pad 0x36 ++ message))
+
 end Eggshell.Sha256

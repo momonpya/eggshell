@@ -40,8 +40,7 @@ def calls (root : System.FilePath) : IO (List Json) := do
 
 def retire (session : String) : IO Unit := do
   for role in ["save", "index"] do
-    let slot ← Worker.slotFor session role
-    if let some child ← slot.child.atomically get then Worker.retire slot child
+    Worker.retireIdle session role
 
 def scenario (temporary : System.FilePath) : IO String := do
   let root ← IO.FS.realPath temporary
@@ -170,7 +169,7 @@ def scenario (temporary : System.FilePath) : IO String := do
       recovered.any (fun row => row.getObjValD "cache" == toJson copiedTarget.owner))
     "recovered batches did not bind their moved/copied DB cache owners"
   -- Imported ticket fields cannot supply an executable to the index worker.
-  let promotion ← promote {pending with write := some moved.toString} moved
+  let promotion := (← promote {pending with write := some moved.toString} moved).promotion
   queueIndex moved.toString command promotion
   let injectedPaths ← tickets movedTarget
   let some injected := injectedPaths.head? | throw (IO.userError "missing injected metadata fixture")

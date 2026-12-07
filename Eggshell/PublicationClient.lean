@@ -76,6 +76,65 @@ def submit (endpoint : Daemon.Endpoint) (project : Project) (capsule : Capsule) 
     throw (IO.userError "publisher returned an unrelated source ACK")
   return receipt
 
+def routePath (target : System.FilePath) : IO System.FilePath := do
+  let name := Sha256.hex target.toString.toUTF8
+  return (← Paths.dataRoot) / "publication-routes" / (name ++ ".json")
+
+def route? (target : System.FilePath) (database : String) : IO (Option Route) := do
+  let path ← routePath target
+  unless (← FileSystem.regularMetadata? path).isSome do return none
+  let route ← readBoundedJson (α := Route) path 4096
+  unless route.matches database do throw (IO.userError "publication route names a different database or invalid grant")
+  return some route
+
+def attach (database grant : System.FilePath) : IO String := do
+  let source ← PageMap.pin database
+  let route ← readBoundedJson (α := Route) grant 4096
+  unless route.matches source.head.identity do
+    throw (IO.userError "publication grant does not match this database")
+  let path ← routePath source.directory
+  FileSystem.rejectSymlinkAncestors path
+  writeJson path route
+  return "Attached the project's publication route."
+
+def receiveJson (client : Std.Async.TCP.Socket.Client) (deadline : Nat) : IO Json := do
+  let bytes ← Daemon.receiveFrameBefore client deadline
+  let some text := String.fromUTF8? bytes | throw (IO.userError "publisher response is not UTF-8")
+  IO.ofExcept (Json.parse text)
+
+def openRoute (route : Route) (deadline : Nat) :
+    IO (Std.Async.TCP.Socket.Client × String × String) := do
+  let client ← Daemon.connect {port := route.port, secret := "", generation := ""}
+  let nonce := Blake3.hex (← IO.getRandomBytes 32)
+  let hello := Json.mkObj [("database",toJson route.project.database),("nonce",toJson nonce)]
+  Daemon.sendFrame client (Daemon.request "" "project-channel" hello).compress.toUTF8
+  let reply ← receiveJson client deadline
+  let challenge ← IO.ofExcept (fromJson? (α := Challenge) reply)
+  unless Synapses.digest challenge.nonce &&
+      checkProof (projectProof route.project "server" nonce challenge.nonce "") challenge.proof do
+    throw (IO.userError "shared publisher did not authenticate the project")
+  return (client,nonce,challenge.nonce)
+
+def submitRoute (route : Route) (capsule : Capsule) : IO NativePublication.SourceReceipt := do
+  let deadline := (← IO.monoMsNow) + maxBudgetMs
+  let (client,nonce,peer) ← openRoute route deadline
+  let payload := Json.mkObj [("database",toJson route.project.database),("capsule",toJson capsule)]
+  let proof := projectProof route.project "request" nonce peer payload.compress
+  Daemon.sendFrame client (Daemon.request proof "publish" payload).compress.toUTF8
+  let reply ← receiveJson client deadline
+  let output ← IO.ofExcept (reply.getObjValAs? String "output")
+  let proof ← IO.ofExcept (reply.getObjValAs? String "proof")
+  unless checkProof (projectProof route.project "reply" nonce peer output) proof do
+    throw (IO.userError "shared publisher reply failed authentication")
+  let response ← IO.ofExcept (Json.parse output)
+  unless response.getObjValD "ok" == toJson true do
+    throw (IO.userError ((response.getObjValAs? String "error").toOption.getD "shared publisher rejected the save"))
+  let raw ← IO.ofExcept (response.getObjValAs? String "output")
+  let receipt ← IO.ofExcept (Json.parse raw >>= fromJson? (α := NativePublication.SourceReceipt))
+  unless receipt.accounted && receipt.head.identity == route.project.database do
+    throw (IO.userError "shared publisher returned an unrelated source ACK")
+  return receipt
+
 /-- Reconstruct only the submitted view from the authenticated durable ACK.
 The service does not send the whole DB or duplicate every graph Value. -/
 def restore (request : NativePublication.Prepared) (receipt : NativePublication.SourceReceipt) : IO NativePublication.Published := do
@@ -100,6 +159,9 @@ def run (pending : PendingTurn) (target : System.FilePath) (checkpoint : Bool) :
     | some source => pure source
     | none => Persistence.withLock target (Persistence.ensureSnapshot target)
   let request ← NativePublication.prepare pending target checkpoint
+  if let some route ← route? source.directory source.head.identity then
+    let receipt ← submitRoute route (Capsule.ofPrepared request)
+    return ← restore request receipt
   -- Register trusted local configuration before handing the durable commit to
   -- the publisher, so recovery does not depend on the writer getting its ACK.
   try

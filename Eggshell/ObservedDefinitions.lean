@@ -1,6 +1,7 @@
 module
 public import Eggshell.ObservedFileRuns
 public import Eggshell.ObservedCalls
+public import Eggshell.CanonicalSourceRecords
 @[expose] public section
 
 namespace Eggshell.Synapses.ObservedDefinitions
@@ -13,11 +14,11 @@ structure Definition where
   name : String
   owner : String
   extent : Range
+  entry : Option Range := none
   deriving BEq, Hashable, ToJson, FromJson
 
-def header? (line : String) : Option String := do
+def headerName? (line : String) : Option String := do
   let text := line.trimAscii.toString
-  guard (text.endsWith "{")
   let before ← (text.splitOn "(").head?
   let reversed := before.trimAsciiEnd.toString.toList.reverse
   let name := String.ofList (reversed.takeWhile QueryLiterals.nameChar).reverse
@@ -26,25 +27,73 @@ def header? (line : String) : Option String := do
     !prefixText.contains "->" && !prefixText.contains '.' && (ObservedCalls.callNames line).contains name)
   return name
 
+def header? (line : String) : Option String := do
+  guard (line.trimAscii.endsWith "{")
+  headerName? line
+
+/-- Join a recorded declaration's indented continuation. The rows must stay
+within the same read and the join cannot run into a new statement. -/
+def headerEnd? (run : Array ObservedFileRuns.Row) (first : Nat) : Option (String × Nat) := Id.run do
+  let some start := run[first]? | return none
+  if let some name := header? start.code then return some (name,first)
+  let some name := headerName? start.code | return none
+  if start.code.contains ';' || start.code.contains '{' then return none
+  let indent := Records.indentation start.code
+  let mut signature := start.code
+  for next in [first+1:run.size] do
+    let some row := run[next]? | return none
+    let text := row.code.trimAscii.toString
+    if row.key.file != start.key.file || row.owner != start.owner ||
+        row.key.line != start.key.line+(next-first) || text.isEmpty || text.contains ';' ||
+        (Records.indentation row.code ≤ indent && text != "{") ||
+        signature.length+text.length+1 > 2048 then return none
+    signature := signature ++ " " ++ text
+    if text.endsWith "{" then
+      return if header? signature == some name then some (name,next) else none
+    if text.contains '{' then return none
+  return none
+
+/-- A bounded entry is an excerpt of the definition and has the same start.
+Consumers that require a closing delimiter still use the full extent. -/
+def Definition.deliveryExtent (d : Definition) :
+    {range : Range // range = d.extent ∨ d.extent.contains range = true} :=
+  match d.entry with
+  | none => ⟨d.extent,Or.inl rfl⟩
+  | some entry =>
+    if inside : d.extent.contains entry = true then
+      if d.extent.last-d.extent.first+1 > 2048 && entry.first == d.extent.first &&
+          entry.last-entry.first+1 ≤ 2048 then ⟨entry,Or.inr inside⟩
+      else ⟨d.extent,Or.inl rfl⟩
+    else ⟨d.extent,Or.inl rfl⟩
+
 def definitions (runs : Array (Array ObservedFileRuns.Row)) : Array Definition := Id.run do
   let mut found : Std.HashSet Definition := {}
   for run in runs do
     for i in [:run.size] do
       let some row := run[i]? | continue
-      let some name := header? row.code | continue
+      let some (name,headerEnd) := headerEnd? run i | continue
       let #[start] := row.sources | continue
       let indent := row.code.takeWhile Char.isWhitespace |>.toString
-      for j in [i+1:run.size] do
+      let mut bodyIndent := none
+      let mut entry := none
+      for j in [headerEnd+1:run.size] do
         let some endRow := run[j]? | break
-        if endRow.code.trimAscii.isEmpty then continue
+        if endRow.code.trimAscii.isEmpty then
+          if let (some body,some previous,some next) := (bodyIndent,run[j-1]?,run[j+1]?) then
+            let #[stop] := previous.sources | continue
+            if !next.code.trimAscii.isEmpty && Records.indentation next.code == body &&
+                stop.subject == start.subject && start.first ≤ stop.last && stop.last-start.first+1 ≤ 2048 then
+              entry := some {start with last := stop.last}
+          continue
         if endRow.code.trimAsciiEnd.toString == indent ++ "}" then
           let #[stop] := endRow.sources | break
           if start.subject == stop.subject && start.first ≤ stop.last then
             found := found.insert ⟨row.key.file,row.key.line,endRow.key.line,name,row.owner,
-              {start with last := stop.last}⟩
+              {start with last := stop.last},entry⟩
           break
         if !(endRow.code.startsWith indent) || (header? endRow.code).isSome &&
             (endRow.code.takeWhile Char.isWhitespace).toString == indent then break
+        if bodyIndent.isNone then bodyIndent := some (Records.indentation endRow.code)
   return found.toArray
 
 def prefer (a b : Definition) : Bool :=

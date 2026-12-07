@@ -21,7 +21,10 @@ def Config.key (config : Config) : String :=
     MiniLM.embeddingSource,BlockScore.implementation,include_str "Numerical.lean",include_str "DaemonWire.lean")).compress.toUTF8)
 
 def directory (config : Config) : IO System.FilePath := do
-  let path := (← Paths.dataRoot) / "numerical" / config.key
+  let root := (← Paths.installRoot) / "share" / "eggshell" / "numerical"
+  FileSystem.rejectSymlinkAncestors root
+  FileSystem.privateDirectory root
+  let path := root / config.key
   FileSystem.rejectSymlinkAncestors path
   FileSystem.privateDirectory path
   return path

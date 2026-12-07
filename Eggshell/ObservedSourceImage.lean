@@ -28,11 +28,20 @@ def image? (file : File) (bytes : ByteArray) : Option Image := do
     else none
   else none
 
-def load (workspace : System.FilePath) (file : File) : IO Image := do
+/-- A verified non-text dependency has no line coordinates. Its presence
+does not keep other dependencies of the same observation pending. -/
+def loadText? (workspace : System.FilePath) (file : File) : IO (Option Image) := do
   unless file.valid do throw (IO.userError "invalid reference dependency")
   let bytes ← FileSystem.boundedBytes (workspace / file.relative) (16*1024*1024)
-  let some image := image? file bytes |
+  if let some image := image? file bytes then return some image
+  unless (String.fromUTF8? bytes).isNone && bytes.size == file.bytes &&
+      fingerprint bytes == file.fingerprint do
     throw (IO.userError s!"reference source fingerprint differs: {file.relative}")
+  return none
+
+def load (workspace : System.FilePath) (file : File) : IO Image := do
+  let some image ← loadText? workspace file |
+    throw (IO.userError s!"reference dependency has no text coordinates: {file.relative}")
   return image
 
 def normalized (line : TextLine) : String := (numbered line.text).map (·.2) |>.getD line.text

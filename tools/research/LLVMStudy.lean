@@ -1,6 +1,7 @@
 import Eggshell.Install
 import tools.research.StudyTransport
 import tools.research.StudyAccounting
+import tools.research.ArtifactHash
 
 open Lean System Eggshell Eggshell.Research
 
@@ -76,20 +77,41 @@ private def trust (root source : FilePath) : IO Unit := do
   file.putStr addition
   file.flush
 
-private def admit (root source : FilePath) (generate : Bool) : IO Unit := do
-  let setup ← settings root source (if generate then "seed-run" else "admission")
-  let prompt ← IO.FS.readFile (root / "questions/0.txt")
-  let fixed := prompt.replace source.toString "<LLVM_SOURCE>"
-  check (prompt.contains source.toString && Sha256.hex fixed.toUTF8 ==
-    "3537c1f54ef7bd559390c6ebac5f150e0bd560af786b582db5366055d9861a51") "seed prompt differs"
+private structure Followup where
+  topic : Nat
+  output : String
+  fresh : Bool
+  promptSha256 : String
+  runtimeSha256 : String
+  head : DB.PageMap.Head
+  bodySha256 : String
+  deriving FromJson, ToJson
+
+private def admit (root source : FilePath) (generate : Bool) (follow : Option Followup := none) : IO Unit := do
+  let setup ← settings root source (follow.map (·.output) |>.getD (if generate then "seed-run" else "admission"))
+  let prompt ← IO.FS.readFile (root / "questions" / s!"{follow.map (·.topic) |>.getD 0}.txt")
   let db := root / "work.egg"
-  let snapshot ← Persistence.withLock db (Persistence.ensureSnapshot db)
-  let graph ← Persistence.Store.materialize snapshot
-  check (graph.values.isEmpty && graph.unions.isEmpty) "seed needs an empty project DB"
+  if let some cell := follow then
+    check ([1,2,3].contains cell.topic && SourceEvidence.safeRelative cell.output &&
+      !cell.output.contains '/' && Sha256.hex prompt.toUTF8 == cell.promptSha256 &&
+      (← DB.PageMap.pin db).head == cell.head) "different stage snapshot or question"
+    check ((← ArtifactHash.hex (root / "prefix/libexec/eggshell")) == cell.runtimeSha256) "different native runtime"
+  else
+    let fixed := prompt.replace source.toString "<LLVM_SOURCE>"
+    check (prompt.contains source.toString && Sha256.hex fixed.toUTF8 ==
+      "3537c1f54ef7bd559390c6ebac5f150e0bd560af786b582db5366055d9861a51") "seed prompt differs"
+    let snapshot ← Persistence.withLock db (Persistence.ensureSnapshot db)
+    let graph ← Persistence.Store.materialize snapshot
+    check (graph.values.isEmpty && graph.unions.isEmpty) "seed needs an empty project DB"
   StudyTransport.withClient .generate setup fun client => do
     let _ ← StudyTransport.handshake client "0.145.0"
-    discard <| hooks root (← StudyTransport.request client (.read .hooks)
-      (Json.mkObj [("cwds",toJson #[setup.cwd])])) true
+    let discovered ← StudyTransport.request client (.read .hooks) (Json.mkObj [("cwds",toJson #[setup.cwd])])
+    if follow.any (·.fresh) then
+      for group in ← IO.ofExcept (discovered.getObjValAs? (Array Json) "data") do
+        let entries ← IO.ofExcept (group.getObjValAs? (Array Json) "hooks")
+        check (!entries.any (fun h => h.getObjValD "enabled" == toJson true)) "fresh arm has active hooks"
+    else discard <| hooks root discovered true
+    if let some cell := follow then IO.FS.writeFile (.mk setup.output / "cell.json") (toJson cell).compress
     let thread ← StudyTransport.request client (.run .threadStart) (Json.mkObj [
       ("cwd",toJson setup.cwd),("model",toJson model),("sandbox",toJson "read-only"),("approvalPolicy",toJson "never"),
       ("ephemeral",toJson true),("allowProviderModelFallback",toJson false)])
@@ -105,37 +127,65 @@ private def admit (root source : FilePath) (generate : Bool) : IO Unit := do
         ("threadId",toJson threadId),("model",toJson model),("effort",toJson "xhigh"),
         ("input",toJson #[Json.mkObj [("type",toJson "text"),("text",toJson prompt)]])])
       let turnId ← IO.ofExcept (turn.getObjVal? "turn" >>= (·.getObjValAs? String "id"))
-      let scope : StudyAccounting.Scope := ⟨threadId,turnId,Sha256.hex ByteArray.empty⟩
+      let scope : StudyAccounting.Scope := ⟨threadId,turnId,follow.map (·.bodySha256) |>.getD (Sha256.hex ByteArray.empty)⟩
       let observed ← IO.mkRef false
       let watch := fun (message : Json) => do
         let p := message.getObjValD "params"
         unless p.getObjValD "threadId" == toJson threadId && p.getObjValD "turnId" == toJson turnId do return
         if message.getObjValD "method" == toJson "hook/completed" &&
-            (p.getObjValD "run").getObjValD "eventName" == toJson "userPromptSubmit" then observed.set true
+            (p.getObjValD "run").getObjValD "eventName" == toJson "userPromptSubmit" then
+          observed.set true
+          if let some cell := follow then
+            let entries ← IO.ofExcept ((p.getObjValD "run").getObjValAs? (Array Json) "entries")
+            unless !cell.fresh && entries.any (fun e => e.getObjValD "kind" == toJson "context" &&
+                (e.getObjValAs? String "text").toOption.any (fun s => Sha256.hex s.toUTF8 == cell.bodySha256)) do
+              discard <| StudyTransport.request client (.run .interrupt)
+                (Json.mkObj [("threadId",toJson threadId),("turnId",toJson turnId)])
+              throw (IO.userError "actual first prompt packet differs from the frozen hook")
         if message.getObjValD "method" == toJson "thread/tokenUsage/updated" then
           let usage ← IO.ofExcept (StudyAccounting.usage ((p.getObjValD "tokenUsage").getObjValD "total"))
           if usage.inclusive ≥ 5000000 then
             discard <| StudyTransport.request client (.run .interrupt)
               (Json.mkObj [("threadId",toJson threadId),("turnId",toJson turnId)])
-            throw (IO.userError "observed seed token budget reached")
+            throw (IO.userError "observed turn token budget reached")
       try
         discard <| StudyTransport.waitNotification client "turn/completed" (fun p =>
           p.getObjValD "threadId" == toJson threadId && (p.getObjValD "turn").getObjValD "id" == toJson turnId) watch
       finally
         let state ← StudyAccounting.replay scope (.mk setup.output / "exchange.jsonl")
-        let summary := StudyAccounting.acquisitionReport scope state .seed (← observed.get)
+        let observed ← observed.get
+        let summary := match follow with
+          | some cell => if cell.fresh then StudyAccounting.acquisitionReport scope state .fresh observed
+              else StudyAccounting.report scope state
+          | none => StudyAccounting.acquisitionReport scope state .seed observed
         IO.FS.writeFile (.mk setup.output / "usage.json") summary.compress
         if let some answer := state.answer then IO.FS.writeFile (.mk setup.output / "answer.txt") answer
-      let state ← StudyAccounting.replay scope (.mk setup.output / "exchange.jsonl")
-      check (StudyAccounting.acquisitionAccepted .seed (← observed.get) state)
-        "seed turn or empty-context check failed; retain all observed usage"
-      let keep ← IO.Process.output {
-        cmd := (root / "prefix/libexec/eggshell").toString, args := #["egg","keep"], cwd := some source
-        env := setup.environment.filter (fun v => v.1 != "CODEX_THREAD_ID") ++ #[("CODEX_THREAD_ID",some threadId)] }
-      check (keep.exitCode == 0) s!"preserve seed for publication audit: {keep.stderr}"
+        if follow.isSome then StudyAccounting.savePackets scope (.mk setup.output / "exchange.jsonl") (.mk setup.output)
+      let summary ← IO.ofExcept (Json.parse (← IO.FS.readFile (.mk setup.output / "usage.json")))
+      check (summary.getObjValD "protocolPassed" == toJson true) "trial failed; retain all observed usage"
+      unless follow.any (·.fresh) do
+        let keep ← IO.Process.output {
+          cmd := (root / "prefix/libexec/eggshell").toString, args := #["egg","keep"], cwd := some source
+          env := setup.environment.filter (fun v => v.1 != "CODEX_THREAD_ID") ++ #[("CODEX_THREAD_ID",some threadId)] }
+        check (keep.exitCode == 0) s!"preserve trial publication: {keep.stderr}"
     discard <| StudyTransport.request client (.run .unsubscribe) (Json.mkObj [("threadId",toJson threadId)])
 
 def main (args : List String) : IO Unit := do
+  if let ["replay-usage",run] := args then
+    let directory := FilePath.mk run
+    let cell ← IO.ofExcept (Json.parse (← IO.FS.readFile (directory / "cell.json")) >>= fromJson? (α := Followup))
+    let exchange := directory / "exchange.jsonl"
+    let #[(thread,turn)] ← StudyAccounting.discover exchange | throw (IO.userError "ambiguous generating turn")
+    let metadata ← IO.ofExcept (Json.parse (← IO.FS.readFile (directory / "thread.json")))
+    check ((metadata.getObjValD "thread").getObjValD "id" == toJson thread) "different captured thread"
+    let scope : StudyAccounting.Scope := ⟨thread,turn,cell.bodySha256⟩
+    let state ← StudyAccounting.replay scope exchange
+    let report := if cell.fresh then StudyAccounting.acquisitionReport scope state .fresh
+      (state.packets.any (·.event == "userPromptSubmit")) else StudyAccounting.report scope state
+    return ← IO.println report.compress
+  if let ["answer",trial,llvmSource,cellPath] := args then
+    let cell ← IO.ofExcept (Json.parse (← IO.FS.readFile (.mk cellPath)) >>= fromJson? (α := Followup))
+    return ← admit (← IO.FS.realPath (.mk trial)) (← IO.FS.realPath (.mk llvmSource)) true (some cell)
   let [mode,trial,llvmSource] := args | throw (IO.userError "llvm_study plugin|trust|admit|seed TRIAL LLVM")
   let root ← IO.FS.realPath (.mk trial)
   let source ← IO.FS.realPath (.mk llvmSource)

@@ -68,13 +68,16 @@ structure Manifest where
   operations : Option PageMap.Head
   deriving BEq, ToJson, FromJson
 
+def implementation := Index.contentKey (CanonicalSource.Cache.implementation,
+  ObservedOperationCache.implementation, Index.implementation, include_str "PreparedEvidence.lean")
+
 def slot (head : PageMap.Head) : String := s!"view:{head.revision % 128}"
 
 def authority (source : PageMap.Snapshot) : String :=
   "eggshell.evidence:" ++ source.head.identity ++ ":" ++ Index.contentKey source.head.authority
 
 def directory (source : PageMap.Snapshot) (storage : Sidecar.Storage) : IO System.FilePath := do
-  return (← Sidecar.locate source storage).indexes / "evidence"
+  return (← Sidecar.locate source storage).indexes / "evidence" / implementation
 
 /-- The publisher records the already checked component heads for this source
 cut. A following warm may move any component's head independently. -/
@@ -86,7 +89,8 @@ def publish (source : PageMap.Snapshot) (storage : Sidecar.Storage)
     let some graph ← Index.open? source storage .shared | return
     let operations ← ObservedOperationCache.openAt? source storage
     let frame : Manifest := ⟨source.head,canonical,graph.index.head,operations.map (·.index.head)⟩
-    let path := sidecar.indexes / "evidence"
+    let catalogue ← Sidecar.childDirectory sidecar.indexes "evidence"
+    let path := catalogue / implementation
     let table ← match ← PageMap.open? path with
       | some table => pure table
       | none => PageMap.create path (authority source)
@@ -122,17 +126,17 @@ def load (source : PageMap.Snapshot) (storage : Sidecar.Storage) (frame : Manife
   let basis := retained.snapshot
   let some canonical ← CanonicalSource.Cache.pinAt? basis (← CanonicalSource.Cache.directory basis storage)
     frame.canonical | return none
-  let some liveGraph ← PageMap.open? (← Index.directory basis storage .shared) | return none
+  let some liveGraph ← Sidecar.openIndex? (← Index.directory basis storage .shared) | return none
   let some historical ← PageMap.HistoryReader.make? liveGraph frame.graph | return none
   let some graph ← Index.at? basis historical.snapshot .shared | return none
   let operations ← frame.operations.bindM fun head => do
-    let some live ← PageMap.open? (← ObservedOperationCache.path basis storage) | return none
+    let some live ← Sidecar.openIndex? (← ObservedOperationCache.path basis storage) | return none
     let some historical ← PageMap.HistoryReader.make? live head | return none
     ObservedOperationCache.atSource? historical.snapshot basis
   return some ⟨frame.source,appended,canonical,graph,operations⟩
 
 def newest? (source : PageMap.Snapshot) (storage : Sidecar.Storage) : IO (Option Manifest) := do
-  let some table ← PageMap.open? (← directory source storage) | return none
+  let some table ← Sidecar.openIndex? (← directory source storage) | return none
   unless table.head.authority == authority source do throw (IO.userError "foreign evidence catalogue")
   if let some raw ← table.get "latest" then
     let latest ← Index.decode (α := Manifest) raw

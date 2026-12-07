@@ -19,12 +19,13 @@ structure Owner where
 
 abbrev Owners := Std.HashMap (String × String) Owner
 
-def admittedOwners (originals : Array Transport.Owner) (excluded : List Value) : Owners := Id.run do
+def admittedOwners (originals : Array Transport.Owner) (excluded : List Value)
+    (includeWithoutFiles : Bool := false) : Owners := Id.run do
   let mut owners := {}
   for original in originals do
     if excluded.contains original.original.relation then continue
     let .ok files := Extraction.fileMap (original.provenance.toArray.map Lean.toJson) | continue
-    if files.isEmpty then continue
+    if files.isEmpty && !includeWithoutFiles then continue
     let owner := Persistence.selectionKey original.original.relation
     owners := owners.insert (original.database,owner)
       ⟨Persistence.selectionKey original.original.work,files,original.provenance⟩
@@ -349,6 +350,27 @@ structure ProducerBlocks where
   bytes : Nat := 0
   complete : Bool := true
 
+/-- The memo belongs to one producer traversal of one pinned source.
+Entries are the exact successes and misses of the canonical range reader. -/
+structure ProducerRangeMemo where
+  rows : Std.HashMap Range (Option (Array StoredRow)) := {}
+  estimatedBytes : {bytes : Nat // bytes ≤ 4 * 1024 * 1024} := ⟨0, by decide⟩
+
+def ProducerRangeMemo.read (memo : IO.Ref ProducerRangeMemo) (cache : Cache.Pinned)
+    (range : Range) : IO (Option (Array StoredRow)) := do
+  let saved ← memo.get
+  if let some found := saved.rows[range]? then return found
+  let found := (← cache.resolve? range).map (·.rows)
+  let bytes := (found.getD #[]).foldl (fun bytes row =>
+    bytes + row.code.utf8ByteSize + 96 +
+      row.origins.foldl (fun size origin =>
+        size + origin.binding.owner.utf8ByteSize + origin.binding.database.utf8ByteSize +
+          origin.binding.work.utf8ByteSize + 128) 0) 128
+  if fits : saved.estimatedBytes.val + bytes ≤ 4 * 1024 * 1024 then
+    if saved.rows.size < 1024 then
+      memo.set ⟨saved.rows.insert range found, ⟨saved.estimatedBytes.val + bytes, fits⟩⟩
+  return found
+
 /-- Follow only the published outgoing use postings of actually displayed Work.
 Each returned block is an original read containing the observed producer span.
 The elapsed-time, byte and fact limits apply to the whole request. -/
@@ -365,6 +387,8 @@ def producerBlocks (sources : Array Recommend.Prepared) (originals : Array Trans
     let some index := source.shared | continue
     let db := source.source.head.identity
     let seen ← shownRowsAt cache db owners fragments shared
+    let rangeMemo ← IO.mkRef ({} : ProducerRangeMemo)
+    let geometry ← cache.blocks.enclosingMemo
     let mut visited : Std.HashSet Occurrence := {}
     for original in originals do
       let name := Persistence.selectionKey original.original.relation
@@ -393,9 +417,9 @@ def producerBlocks (sources : Array Recommend.Prepared) (originals : Array Trans
         for (ref,uses) in refs.toArray do
           if (← IO.monoMsNow) ≥ deadline then return {result with complete := false}
           let some file := ref.file? | continue
-          let some anchor ← cache.resolve? ref | continue
-          unless anchor.rows.all (fun row => row.origins.any fromProducer) do continue
-          let blocks ← cache.blocks.enclosing file ref.first ref.last
+          let some anchor ← ProducerRangeMemo.read rangeMemo cache ref | continue
+          unless anchor.all (fun row => row.origins.any fromProducer) do continue
+          let blocks ← geometry.enclosing file ref.first ref.last
           let shortest := blocks.qsort fun (a,b) (c,d) => b-a < d-c || (b-a == d-c && a < c)
           let first := shortest[0]?.map Prod.fst |>.getD ref.first
           let last := blocks.foldl (fun n (a,b) => if a == first then max n b else n) ref.last
@@ -403,8 +427,8 @@ def producerBlocks (sources : Array Recommend.Prepared) (originals : Array Trans
           extents := extents.insert span (uses.fold (fun set u => set.insert u) (extents.getD span {}))
         for (span,uses) in extents.toArray do
           if (← IO.monoMsNow) ≥ deadline then return {result with complete := false}
-          let some block ← cache.resolve? span | continue
-          let all := block.rows.map fun row => {row with origins := row.origins.filter fromProducer}
+          let some block ← ProducerRangeMemo.read rangeMemo cache span | continue
+          let all := block.map fun row => {row with origins := row.origins.filter fromProducer}
           unless all.all (fun row => !row.origins.isEmpty) do continue
           let rows := all.filter fun row => !seen.contains row.key && !accepted.contains (Delivery.rowKey row.key)
           if rows.isEmpty then continue

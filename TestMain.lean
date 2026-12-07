@@ -3,6 +3,9 @@ module
 public import Eggshell.Install
 public import Eggshell.SearchProvider
 import Eggshell.ContractAudit
+public import Eggshell.KeyedSearchProvider
+public import Eggshell.Numerical
+public import Eggshell.PublicationService
 public import tests.PageDBTests
 public import tests.SourceEvidenceTests
 public import tests.SourceObservationTests
@@ -350,7 +353,7 @@ def testLocalUnion : IO Unit := do
     "transport scaffolding became an independent identity anchor"
   let _ ← Persistence.create testEgg
   let promotion ← promote seed testEgg
-  check (promotion.outcomeRelations.length = 3)
+  check (promotion.promotion.outcomeRelations.length = 3)
     "turn compiler did not persist native invocation and parent Outcomes"
   let graph ← Persistence.load testEgg
   let workGraph := WorkGraph.fromValues graph.values
@@ -417,7 +420,7 @@ def testLocalUnion : IO Unit := do
   let repeatedContext ← automaticHandoff selection query handoff.deliveredGraphs false
   check repeatedContext.isNone
     "an already delivered Outcome subtree was retransmitted as context"
-  let nativeHistory := promotion.outcomeRelations.map nativeHistoryKey
+  let nativeHistory := promotion.promotion.outcomeRelations.map nativeHistoryKey
   let ownContext ← automaticHandoff selection query nativeHistory false
   check ownContext.isNone
     "a promoted Outcome already present in native history was echoed through a projection"
@@ -1052,7 +1055,7 @@ def testFlexibleContextAllocation : IO Unit := do
   check ((coreContextRanges source (work.length + 1) denseWindows).head?.any
     (fun range => range.stop ≤ highest.span.start))
     "dense cue regression fixture did not put the winner behind the first source segment"
-  let some dense := prepareContextualOwnerPart [] denseWindows owner "original relation" [] slice 512 |
+  let some dense := prepareContextualOwnerPart [] denseWindows owner "original relation" [] slice [] 512 |
     throw (IO.userError "dense cluster displaced its highest-ranked original cue")
   let some denseContext := dense.context | throw (IO.userError "dense cluster lost typed original data")
   check ((denseContext.fragments.zip (denseContext.fragments.drop 1)).all
@@ -1084,7 +1087,7 @@ def testFlexibleContextAllocation : IO Unit := do
     "following-result fixture accidentally placed the result in the input window"
   let inputBudget := minimumContextCost document (work.length + 1) [inputCue]
   let some inputPair := prepareContextualOwnerPart [] [inputCue] proseOwner "original relation" []
-      proseSlice inputBudget | throw (IO.userError "recorded input had no usable result context")
+      proseSlice [] inputBudget | throw (IO.userError "recorded input had no usable result context")
   check (inputPair.text.contains condition.trimAscii.toString &&
       inputPair.text.contains observation.trimAscii.toString && !inputPair.text.contains document)
     "lower-ranked excerpts displaced the following result of the best input observation"
@@ -1094,7 +1097,7 @@ def testFlexibleContextAllocation : IO Unit := do
   let pairedSlice : TransportSlice := {members := [], visibleKeys := [], keys := [], text := pairedDocument}
   let pairedBudget := minimumContextCost pairedDocument (work.length + 1) [pairedWindow]
   let some paired := prepareContextualOwnerPart [] [pairedWindow] pairedOwner "original relation" []
-      pairedSlice pairedBudget | throw (IO.userError "split-paragraph evidence was omitted")
+      pairedSlice [] pairedBudget | throw (IO.userError "split-paragraph evidence was omitted")
   check (paired.text.contains condition.trimAscii.toString &&
       paired.text.contains observation.trimAscii.toString)
     "a blank record separated a delivered result from its recorded input"
@@ -1102,12 +1105,12 @@ def testFlexibleContextAllocation : IO Unit := do
   let refinedWindows := refineSourcePositions [irrelevantWindow] [pairedWindow]
   let refinedBudget := minimumContextCost pairedDocument (work.length + 1) refinedWindows
   let some refined := prepareContextualOwnerPart [] refinedWindows pairedOwner "original relation" []
-      pairedSlice refinedBudget | throw (IO.userError "current-question evidence refinement was omitted")
+      pairedSlice [] refinedBudget | throw (IO.userError "current-question evidence refinement was omitted")
   check (refined.text.contains condition.trimAscii.toString &&
       refined.text.contains observation.trimAscii.toString &&
       refinedWindows.contains irrelevantWindow && refinedWindows.head? == some pairedWindow)
     "retaining an old nomination froze irrelevant text ahead of the current question's observation"
-  let some prose := prepareContextualOwnerPart [] [cue] proseOwner "original relation" [] proseSlice allowance |
+  let some prose := prepareContextualOwnerPart [] [cue] proseOwner "original relation" [] proseSlice [] allowance |
     throw (IO.userError "coherent context refused a recorded prose observation")
   check (prose.text.contains condition.trimAscii.toString && prose.text.contains observation.trimAscii.toString &&
       !prose.text.contains document && (prose.remaining prose.keys).isNone)
@@ -2067,7 +2070,7 @@ def concurrentSeed (name command : String) : PendingTurn := {
   finalMessage := some ("finished " ++ name)
 }
 
-def waitPromotion (task : Task (Except IO.Error CommittedPromotion)) : IO Unit := do
+def waitPromotion (task : Task (Except IO.Error NativePublication.Published)) : IO Unit := do
   match ← IO.wait task with
   | .ok _ => pure ()
   | .error error => throw error
@@ -3012,7 +3015,12 @@ def testDaemonConcurrency : IO Unit := do
   let endpointFile ← Plugin.Daemon.endpointPath "daemon-parallel"
   if ← endpointFile.pathExists then IO.FS.removeFile endpointFile
   let daemon ← IO.asTask (Plugin.Daemon.run "daemon-parallel") .dedicated
-  let endpoint ← Plugin.Daemon.awaitEndpoint "daemon-parallel" Plugin.Daemon.startupAttempts
+  let startupDeadline := (← IO.monoMsNow) + 3000
+  let mut found := none
+  while found.isNone && (← IO.monoMsNow) < startupDeadline do
+    found ← Plugin.Daemon.Startup.ready? "daemon-parallel" startupDeadline
+    if found.isNone then IO.sleep 10
+  let some endpoint := found | throw (IO.userError "parallel fixture daemon did not start")
   let cwd := (← hookTestRoot).toString
   let send (input : Lean.Json) := Plugin.Daemon.exchange endpoint "hook" input
   let _ ← send (Lean.Json.mkObj [
@@ -3139,9 +3147,9 @@ def testDeliveryReconciliation : IO Unit := do
   check (accepted.deliveredGraphs.contains receipts.head! &&
       !(compactState accepted).deliveredGraphs.contains receipts.head!)
     "late reconciliation lost the frontier or compaction kept a forgotten advisory epoch"
-  let oldPosition : AdvisoryPosition := ⟨later, 9, by decide⟩
-  let newPosition : AdvisoryPosition := ⟨later, 10, by decide⟩
-  let foreignPosition : AdvisoryPosition := ⟨{later with identity := "db:other"}, 9, by decide⟩
+  let oldPosition : AdvisoryPosition := ⟨later, 102, 9, by decide⟩
+  let newPosition : AdvisoryPosition := ⟨later, 105, 10, by decide⟩
+  let foreignPosition : AdvisoryPosition := ⟨{later with identity := "db:other"}, 102, 9, by decide⟩
   check (acceptedAdvisoryFrontier "human:question" frontier.identity receipts == some 10 &&
       !advisoryOwnerAllowed "human:question" receipts [oldPosition] &&
       advisoryOwnerAllowed "human:question" receipts [newPosition] &&
@@ -3520,36 +3528,27 @@ def indexedEvidenceProviderFixture : IO UInt32 := do
     "source focus hydrated Outcome bodies before ranking"
   let ids ← IO.ofExcept (documents.mapM (·.getObjValAs? Nat "id"))
   check (ids == [901, 902]) "source focus renumbered original owners"
-  let need := (Lean.Json.mkObj [("need_windows", Lean.Json.mkObj [
-    ("document", Lean.toJson (1 : Nat)), ("indices", Lean.toJson ([0, 4] : List Nat))])]).compress
-  output.putStrLn need
-  output.flush
-  let response ← IO.ofExcept (Lean.Json.parse (← input.getLine))
-  let windows ← IO.ofExcept (response.getObjValAs? (List String) "windows")
-  check (windows == ["", "Independent condition and observed result 日本語🐣."])
-    "source focus changed an original position or passed the old command as evidence"
+  check (documents.all fun document => (document.getObjValAs? DB.Sidecar.Owner "cache").isOk)
+    "source focus did not use durable windows"
   output.putStrLn "{\"related\":[1],\"ranked\":[1,0],\"evidence\":[{\"document\":1,\"indices\":[4]},{\"document\":0,\"indices\":[3]}]}"
   output.flush
   pure 0
 
-def testIndexedEvidenceFocus : IO Unit := do
+def testIndexedEvidenceFocus : IO Unit := IO.FS.withTempDir fun root => do
   let executable ← IO.appPath
+  let snapshot ← DB.PageMap.create (root / "evidence.egg") (valueEncoding (.text "authority"))
+  let cache := DB.Sidecar.Owner.ofSnapshot snapshot
   let body := "Independent condition and observed result 日本語🐣."
   let windows := ["old command", "old command and some observed data", "context", "scope", body]
   let documents := ([901, 902] : List Nat).map fun owner =>
-    ({owner, work := owner + 1, windows := windows.map Persistence.Store.windowKey} :
+    ({owner, work := owner + 1, windows := windows.map Persistence.Store.windowKey, cache := some cache} :
       Persistence.Store.SearchDocument)
-  let reads ← IO.mkRef ([] : List (Nat × Nat))
   let some (ranking, positions) ← focusIndexedEvidence
       [executable.toString, "indexed-evidence-provider-fixture"]
-      "Explain the independent observation under its recorded conditions" documents
-      (fun _ => pure (String.ofList (List.replicate 700 'w')))
-      (fun document index => do
-        reads.modify (· ++ [(document.owner, index.val)])
-        pure windows[index.val]!) | throw (IO.userError "complete source-only ranking was unavailable")
-  check (ranking == [902, 901] && positions == [(902, [4]), (901, [3])] &&
-      (← reads.get) == [(901, 0), (901, 1), (902, 0), (902, 1), (902, 0), (902, 4)])
-    "bounded source focus changed owner/position ordering or read every original window"
+      "Explain the independent observation under its recorded conditions" documents |
+    throw (IO.userError "complete source-only ranking was unavailable")
+  check (ranking == [902, 901] && positions == [(902, [4]), (901, [3])])
+    "bounded source focus changed owner/position ordering"
   for workChars in [0, 100, 512, 900] do
     for index in [:5] do
       let whole := String.ofList (List.replicate workChars 'w') ++ "\n" ++ body
@@ -3768,8 +3767,8 @@ def testSemanticResourceLanes : IO Unit := do
   IO.println "PASS model lifetime leases, independent cached scoring, waiting inference and killed-owner recovery"
 
 def testParallelSearchAdmission : IO Unit := do
-  let left : Worker.Slot := { gate := ← Std.Mutex.new (), child := ← Std.Mutex.new none }
-  let right : Worker.Slot := { gate := ← Std.Mutex.new (), child := ← Std.Mutex.new none }
+  let left : Worker.Slot := { gate := ← Std.Mutex.new (), child := ← Std.Mutex.new (.open none) }
+  let right : Worker.Slot := { gate := ← Std.Mutex.new (), child := ← Std.Mutex.new (.open none) }
   let pool : Worker.ReadPool 2 := {pipes := Vector.ofFn fun lane =>
     if lane.val == 0 then left else right}
   let active ← Std.Mutex.new ([] : List Nat)
@@ -4745,6 +4744,16 @@ def testLexicalFrequencyDelta : IO Unit := do
     check (retained.texts == documents) "the provider retained another candidate sequence"
   IO.println "PASS production lexical/anchor frequency delta, correction/deletion, new/negative matches, duplicates, order, Unicode and full-ranking equivalence"
 
+def syntheticEncodingCoverage (text : String) : SearchProvider.EncodingCoverage :=
+  { characters := text.length, visibleCharacters := text.length,
+    tokenizerMappedCharacters := text.length, embeddedCharacters := text.length,
+    sourceTokens := text.length, segments := 1, contextTokens := text.length+3,
+    overlapTokens := 0, completeTokenOffsets := true }
+
+def saveSyntheticVector (options : SearchProvider.Options) (text : String)
+    (vector : Lean.Json) : IO Unit :=
+  SearchProvider.saveVector options text (.arr #[vector]) (syntheticEncodingCoverage text)
+
 def testIndexedNumericalWindows : IO Unit := do
   let root := ((← IO.currentDir) / testRoot / "indexed-numerical").normalize
   if ← root.pathExists then IO.FS.removeDirAll root
@@ -4763,9 +4772,9 @@ def testIndexedNumericalWindows : IO Unit := do
   for part in parts do
     let vector : Lean.Json ← IO.ofExcept (Lean.Json.parse
       (if part.contains "needle" then "[1,0]" else if part.contains "opposite" then "[-1,0]" else "[0,1]"))
-    SearchProvider.saveVector base part vector
+    saveSyntheticVector base part vector
     if (SearchRank.windows query).contains part then
-      SearchProvider.saveVector (← SearchProvider.queryOptions base) part vector
+      saveSyntheticVector (← SearchProvider.queryOptions base) part vector
   check ((SearchRank.windows texts[1]!).length > 32)
     "numerical fixture did not cross a window batch boundary"
   for mode in ["semantic", "hybrid", "lexical"] do
@@ -4825,7 +4834,7 @@ def testIndexedNumericalWindows : IO Unit := do
             check (Persistence.Store.windowKey part == digest) "repair selected another source"
             let vector ← IO.ofExcept (Lean.Json.parse
               (if part.contains "needle" then "[1,0]" else if part.contains "opposite" then "[-1,0]" else "[0,1]"))
-            SearchProvider.saveVector options part vector
+            saveSyntheticVector options part vector
             pure part
         let recovered ← SearchProvider.handleIndexed options child query indexedRequest repair
         check (recovered == actual && !(← repairs.get).isEmpty)
@@ -4854,14 +4863,12 @@ def testIndexedNumericalWindows : IO Unit := do
         check rejected "a late missing vector returned an already-scored subset as complete"
         let restored ← IO.ofExcept (Lean.Json.parse
           (if late.contains "needle" then "[1,0]" else if late.contains "opposite" then "[-1,0]" else "[0,1]"))
-        SearchProvider.saveVector options late restored
+        saveSyntheticVector options late restored
         check ((← SearchProvider.handleIndexed options child query indexedRequest) == actual)
           "a failed partial batch leaked scores or window coordinates into the next request"
     finally
       if let some child := child then
-        child.kill
-        let _ ← child.wait
-        pure ()
+        child.close
   let oversized := root / "oversized-vector.json"
   IO.FS.writeFile oversized (String.ofList (List.replicate (1048576 + 1) 'x'))
   let rejected ← try
@@ -4870,8 +4877,11 @@ def testIndexedNumericalWindows : IO Unit := do
     catch _ => pure true
   check rejected "an oversized optional numerical cache record was allocated/decoded without a bound"
   let bad := root / "nonfinite-vector.json"
-  IO.FS.writeFile bad ("{\"model\":\"synthetic-cache-test-only\",\"window\":\"" ++
-    Persistence.Store.windowKey "needle" ++ "\",\"vector\":\"000000000000f07f\"}")
+  let badVector : SearchProvider.CachedVector := {
+    model := base.model, window := Persistence.Store.windowKey "needle",
+    contract := SearchProvider.encoderContract, coverage := syntheticEncodingCoverage "needle",
+    vector := #["000000000000f07f"]}
+  IO.FS.writeFile bad (Lean.toJson badVector).compress
   let rejected ← try
       let _ ← SearchProvider.loadVector bad
       pure false
@@ -4879,7 +4889,7 @@ def testIndexedNumericalWindows : IO Unit := do
   check rejected "a nonfinite cached vector reached numerical scoring"
   let rejected ← try
       let vector ← IO.ofExcept (Lean.Json.parse "[1e999]")
-      SearchProvider.saveVector base "needle" vector
+      saveSyntheticVector base "needle" vector
       pure false
     catch _ => pure true
   check rejected "the indexer acknowledged a nonfinite vector that search would reject"
@@ -4888,12 +4898,14 @@ def testIndexedNumericalWindows : IO Unit := do
     ("[" ++ String.intercalate "," (List.replicate 384 "0.12345678901234567") ++ "]"))
   let packed ← IO.ofExcept (SearchProvider.packVector vector)
   let cached : SearchProvider.CachedVector := {
-    model := base.model, window := Persistence.Store.windowKey "needle", vector := .str packed}
+    model := base.model, window := Persistence.Store.windowKey "needle",
+    contract := SearchProvider.encoderContract, coverage := syntheticEncodingCoverage "needle",
+    vector := #[packed]}
   let encoded := (Lean.toJson cached).compress
   check (encoded.utf8ByteSize > 4096) "384-dimensional vector did not exceed one page"
   IO.FS.writeFile dimension encoded
   let observed ← SearchProvider.loadVector dimension
-  check (observed.vector == .str packed && observed.window == cached.window)
+  check (observed.vector == #[packed] && observed.window == cached.window)
     "a valid multi-page numerical cache record was rejected or truncated"
   for high in [:65536] do
     let bits := high.toUInt64 <<< 48
@@ -4948,14 +4960,14 @@ def testDatabaseVectorCaches : IO Unit := IO.FS.withTempDir fun root => do
   let texts := ["needle left source", "opposite right source", "neutral right source", "other needle"]
   let vectorFor := fun (text : String) => IO.ofExcept (Lean.Json.parse
     (if text.contains "needle" then "[1,0]" else if text.contains "opposite" then "[-1,0]" else "[0,1]"))
-  SearchProvider.saveVector (← SearchProvider.queryOptions leftOptions) query (← vectorFor query)
+  saveSyntheticVector (← SearchProvider.queryOptions leftOptions) query (← vectorFor query)
   for (text, index) in texts.zipIdx do
     let options := if index == 0 then leftOptions else rightOptions
-    SearchProvider.saveVector options text (← vectorFor text)
+    saveSyntheticVector options text (← vectorFor text)
   check ((← SearchProvider.readVector leftOptions texts[0]!).isSome &&
       (← SearchProvider.readVector rightOptions texts[0]!).isNone)
     "a vector leaked into another DB's cache"
-  for text in query :: texts do SearchProvider.saveVector reference text (← vectorFor text)
+  for text in query :: texts do saveSyntheticVector reference text (← vectorFor text)
   let documents := texts.zipIdx.map fun (text, index) => Lean.Json.mkObj [
     ("id", Lean.toJson index),
     ("windows", Lean.toJson ((SearchRank.windows text).map Persistence.Store.windowKey))]
@@ -4975,9 +4987,7 @@ def testDatabaseVectorCaches : IO Unit := IO.FS.withTempDir fun root => do
         s!"DB-scoped caches changed the complete {mode} order, nominations or evidence"
     finally
       if let some child := child then
-        child.kill
-        let _ ← child.wait
-        pure ()
+        child.close
   check (!(← scratch.cache.pathExists))
     "persisted DB scoring wrote a process/chat-owned vector cache"
   -- Exercise the real indexed provider wire, not just the cache reader.
@@ -5053,7 +5063,7 @@ def testDatabaseVectorCaches : IO Unit := IO.FS.withTempDir fun root => do
     catch _ => pure true
   check (rejected && !(← copied.pathExists)) "cache publication resurrected a concurrently deleted DB"
   IO.FS.removeDirAll rightPath
-  let rejected ← try SearchProvider.saveVector rightOptions "late write" (← vectorFor query); pure false
+  let rejected ← try saveSyntheticVector rightOptions "late write" (← vectorFor query); pure false
     catch _ => pure true
   check (rejected && !(← rightPath.pathExists)) "a late vector write recreated its removed DB"
   IO.println "PASS DB-owned numerical caches: publication/session stability, isolation, complete federated ranks, provider wire, move/copy/delete and model identity"
@@ -5144,8 +5154,10 @@ def testRankingDelta : IO Unit := do
     (Matcher.GeometryMemo.provider repeated.cache)
     Quotient.literal corpus (.text "alpha common other") "alpha common other"
   check (cached.map (·.projectionWork) == direct.map (·.projectionWork) &&
-      cached.map (·.work.priorInDemand) == direct.map (·.work.priorInDemand) &&
-      cached.map (·.work.demandInPrior) == direct.map (·.work.demandInPrior) &&
+      cached.map (fun m => m.work.alignment?.map (·.priorInDemand)) ==
+        direct.map (fun m => m.work.alignment?.map (·.priorInDemand)) &&
+      cached.map (fun m => m.work.alignment?.map (·.demandInPrior)) ==
+        direct.map (fun m => m.work.alignment?.map (·.demandInPrior)) &&
       (Matcher.GeometryMemo.provider repeated.cache query query [1, 1, 1] [1, 1, 1] 3) ==
       (Matcher.pairedCoverages query query [1, 1, 1] [1, 1, 1] 3))
     "memoized ranking changed actual Match coverage or projection"
@@ -5872,10 +5884,12 @@ def testDemandFrequencies : IO Unit := do
             (c.demandInOutcome, c.outcomeFragment, c.alreadyVisible)
           check (actual.length == expected.length && actual.map flags == expected.map flags &&
               actual.map fragments == expected.map fragments && actual.map context == expected.map context &&
-              actual.map (·.work.priorInDemand) == expected.map (·.work.priorInDemand) &&
-              actual.map (·.work.demandInPrior) == expected.map (·.work.demandInPrior) &&
-              actual.map (fun m => (m.work.pastSpan, m.work.currentSpan)) ==
-                expected.map (fun m => (m.work.pastSpan, m.work.currentSpan)))
+              actual.map (fun m => m.work.alignment?.map (·.priorInDemand)) ==
+                expected.map (fun m => m.work.alignment?.map (·.priorInDemand)) &&
+              actual.map (fun m => m.work.alignment?.map (·.demandInPrior)) ==
+                expected.map (fun m => m.work.alignment?.map (·.demandInPrior)) &&
+              actual.map (fun m => m.work.alignment?.map (fun a => (a.pastSpan, a.currentSpan))) ==
+                expected.map (fun m => m.work.alignment?.map (fun a => (a.pastSpan, a.currentSpan))))
             "two-phase demanded frequency reads changed the full ordered pre-change Match"
           comparisons := comparisons + 1
   IO.println s!"PASS demanded frequencies: {comparisons} full Match comparisons, forward/reverse, native, semantic, explicit zero, missing-key rejection and pinned-weight preservation"
@@ -6238,6 +6252,7 @@ def main (arguments : List String) : IO UInt32 :=
   | ["source-parts-timing", mode] => sourcePartsTiming mode
   | ["source-part-demand-timing", mode] => sourcePartDemandTiming mode
   | "search-provider" :: args => SearchProvider.run args
+  | "keyed-search-provider" :: args => KeyedSearchProvider.run args
   | "independent-search-provider" :: args => SearchProvider.run args
   | ["indexed-pull-provider-fixture", mode] => indexedPullProviderFixture mode
   | ["indexed-evidence-provider-fixture"] => indexedEvidenceProviderFixture
@@ -6247,6 +6262,11 @@ def main (arguments : List String) : IO UInt32 :=
       pure 0
   | ["refocus-provider-fixture"] => refocusProviderFixture
   | ["codex-worker", role] => Worker.run role
+  | ["codex-publication-daemon"] => Plugin.Publication.Service.run
+  | ["codex-numerical-daemon", model, models, python] =>
+      Numerical.serve ⟨model, .mk models, .mk python⟩
+  | ["codex-numerical-client", model, models, python] =>
+      Numerical.proxy ⟨model, .mk models, .mk python⟩
   | ["codex-daemon", session] => Plugin.Daemon.run session
   | ["codex-rpc", kind] =>
       if kind.startsWith "stalled-rpc:" then

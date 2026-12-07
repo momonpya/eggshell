@@ -48,6 +48,18 @@ def Sidecar.locate (snapshot : PageMap.Snapshot) (storage : Sidecar.Storage) : I
     database := snapshot.head.identity, directory
     semantic := directory / "semantic", indexes := directory / "indexes"}
 
+/-- Directory entries alone carry no authority for a derived index. A
+cleared or incomplete cache without a published head is absent. A present
+head and its pages go through the ordinary read checks. -/
+def Sidecar.openIndex? (directory : System.FilePath) : IO (Option PageMap.Snapshot) := do
+  try PageMap.open? directory
+  catch error =>
+    FileSystem.rejectSymlinkAncestors directory
+    if let some metadata ← FileSystem.symlinkMetadata? directory then
+      if metadata.type == .dir && (← FileSystem.symlinkMetadata? (directory / "head")).isNone then
+        return none
+    throw error
+
 /-- Create one child, never missing ancestors or the DB itself. -/
 def Sidecar.childDirectory (parent : System.FilePath) (name : String) : IO System.FilePath := do
   let path := parent / name

@@ -139,9 +139,9 @@ private structure Domain where
   files : Nat
   skipped : Nat
 
-private def domain (docs : Array Document) (workspace : FilePath)
+private def domain (database : String) (docs : Array Document) (workspace : FilePath)
     (windows : Std.HashMap String (Array (Nat × Nat × Nat))) : IO Domain := do
-  let (runs,skipped) ← RepeatedSourceRuns.runs docs none workspace
+  let (runs,skipped) ← RepeatedSourceRuns.runs database docs none workspace
   let mut pages : Std.HashMap File Page := {}
   for (run,runId) in runs.toList.zipIdx do
     let mut next : Option (Nat × Suffix) := none
@@ -178,16 +178,16 @@ private def passages (workspace : FilePath) (file : File) (rs : Array Region) :
     unless 0 < r.first && r.first ≤ r.last && r.last ≤ lines.size do throw (IO.userError "range outside verified image")
     return ⟨r.first,r.last,String.intercalate "\n" (lines.extract (r.first-1) r.last).toList⟩
 
-def scoreSource (docs : Array Document) (workspace prefixPath lease : FilePath) (qs : Array String) : IO Json := do
-  let d ← domain docs workspace {}
+def scoreSource (database : String) (docs : Array Document) (workspace prefixPath lease : FilePath) (qs : Array String) : IO Json := do
+  let d ← domain database docs workspace {}
   let rs := (regions d.page).qsort (fun a b => a.first < b.first)
   let result ← RegionSimilarity.score prefixPath lease (← passages workspace d.file rs) qs
   return result.setObjVal! "file" (toJson d.file)
 
-def audit (docs : Array Document) (reads : Array Read) (actual : Array Range)
+def audit (database : String) (docs : Array Document) (reads : Array Read) (actual : Array Range)
     (frozen : RequiredDelivery.Frozen) (workspace : FilePath) (receipt : Json) (ordinary : String)
     (direct : Option (Json × String) := none) : IO Json := do
-  let ⟨file,page,runs,fileCount,skipped⟩ ← domain docs workspace (← rankedWindows docs receipt)
+  let ⟨file,page,runs,fileCount,skipped⟩ ← domain database docs workspace (← rankedWindows docs receipt)
   let mut cursor := 0
   let mut taken := 0
   let mut selected : Std.HashMap String (Array Range) := {}
