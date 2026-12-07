@@ -34,14 +34,29 @@ def Fixture.input (f : Fixture) (event : String) (session := "chat") (extra : Li
   Json.mkObj ([("hook_event_name", .str event), ("session_id", .str session),
     ("cwd", .str f.root.toString)] ++ (if event == "SessionStart" then [] else [("turn_id", .str "turn")]) ++ extra)
 
-def Fixture.hook (f : Fixture) (event : String) (session := "chat") (extra : List (String × Json) := []) : IO Json := do
-  let input := f.input event session extra
-  let fast := ["Stop", "Interrupt", "PostCompact", "SessionEnd"].contains event
-  let result ← IO.Process.output {
-    cmd := f.binary.toString
-    args := if fast then #["codex-hook", "fast"] else #["codex-hook"]
+def Fixture.runHook (f : Fixture) (input : Json) (fast := false)
+    (config : Option System.FilePath := none) : IO IO.Process.Output := do
+  let request := f.root / ("hook-" ++ Blake3.hex (← IO.getRandomBytes 16))
+  IO.FS.createDir request
+  let stdin := request / "input.json"
+  let stdout := request / "output.json"
+  let stderr := request / "error.txt"
+  IO.FS.writeFile stdin input.compress
+  let env := config.map (fun path => f.env.push ("EGGSHELL_CONFIG", some path.toString)) |>.getD f.env
+  -- Open the descriptors in this child. Overlapping test calls must not
+  -- inherit each other's pipe ends while the intentionally slow hook runs.
+  let child ← IO.Process.spawn {
+    cmd := "/bin/sh"
+    args := #["-c",
+      "exec < \"$2\" > \"$3\" 2> \"$4\"; if [ -n \"$5\" ]; then exec \"$1\" codex-hook fast; fi; exec \"$1\" codex-hook",
+      "fixture-hook", f.binary.toString, stdin.toString, stdout.toString, stderr.toString, if fast then "fast" else ""]
     cwd := some f.root
-    env := f.env } (some input.compress)
+    env, stdin := .null, stdout := .null, stderr := .null }
+  return ⟨← child.wait, ← IO.FS.readFile stdout, ← IO.FS.readFile stderr⟩
+
+def Fixture.hook (f : Fixture) (event : String) (session := "chat") (extra : List (String × Json) := []) : IO Json := do
+  let fast := ["Stop", "Interrupt", "PostCompact", "SessionEnd"].contains event
+  let result ← f.runHook (f.input event session extra) fast
   require (result.exitCode == 0) result.stderr
   IO.ofExcept (Json.parse result.stdout)
 
@@ -508,12 +523,8 @@ def hungSearchTest (f : Fixture) : IO Unit := do
   let config := f.root / "slow.toml"
   let command := toJson [f.helper.toString, "keyed-search-provider", marker.toString]
   IO.FS.writeFile config ((← IO.FS.readFile f.config).replace "semantic_matcher = false" ("semantic_matcher = " ++ command.compress))
-  let task ← IO.asTask (IO.Process.output {
-    cmd := f.binary.toString
-    args := #["codex-hook"]
-    cwd := some f.root
-    env := f.env.push ("EGGSHELL_CONFIG", some config.toString) }
-    (some (f.input "UserPromptSubmit" "slow" [("prompt", .str "What did we find about the clock?")]).compress)) .dedicated
+  let input := f.input "UserPromptSubmit" "slow" [("prompt", .str "What did we find about the clock?")]
+  let task ← IO.asTask (f.runHook input (config := some config)) .dedicated
   awaitCondition marker.pathExists "hung provider startup"
   let pids ← IO.ofExcept (fromJson? (← readObject marker) : Except String (List Nat))
   try
@@ -547,7 +558,12 @@ def withFixture (test : Fixture → IO Unit) : IO Unit := do
   let config := "semantic_matcher = false\ndefault = \"work\"\n[eggs]\nproject = \"work.egg\"\n[profiles.work]\nread = [\"project\"]\nwrite = \"project\"\n"
   IO.FS.writeFile f.config config
   IO.FS.writeFile (root / ".eggshell.toml") (config.replace "semantic_matcher = false\n" "")
-  try test f
+  let runTest : IO Unit := do
+    try test f
+    catch error =>
+      IO.eprintln s!"Lifecycle fixture failed before cleanup: {error}"
+      throw error
+  try runTest
   finally
     let sessions := root / "data" / "sessions"
     let mut managers : List Nat := []
