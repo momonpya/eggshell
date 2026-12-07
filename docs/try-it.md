@@ -1,6 +1,6 @@
 # Try Eggshell in two chats
 
-[Install](../README.md#install) · [Sample source](../examples/two-chats) · [Recorded study](demo.md) · [Share your result](https://github.com/momonpya/eggshell/issues/new?template=first-run.yml)
+[Install](../README.md#install) · [Sample source](../examples/two-chats) · [Evaluation](evaluation.md) · [Share your result](https://github.com/momonpya/eggshell/issues/new?template=first-run.yml)
 
 Use a small, public Python project to check whether work from one Codex chat is
 saved and delivered to the next. The first chat investigates configuration; the
@@ -93,7 +93,7 @@ arrived, since the model can also investigate the source again.
 
 This small exercise checks setup and reuse. It does not establish a token
 reduction rate or guarantee that every similar question will receive a handoff.
-The [LLVM study](demo.md) reports separate token and answer-quality measurements.
+The [LLVM study](evaluation.md) reports separate token and answer-quality measurements.
 
 ## If a step does not work
 

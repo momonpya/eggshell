@@ -1,8 +1,8 @@
 module
 
 public import Eggshell.DB.Wire
-public import Eggshell.FileSystem
-public import Eggshell.Blake3
+public import Eggshell.Util.FileSystem
+public import Eggshell.Util.Blake3
 public import Std.Data.HashMap.Lemmas
 import all Init.Data.Ord.String
 import all Init.System.ST

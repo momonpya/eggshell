@@ -1,11 +1,11 @@
 module
 
-public import Eggshell.Install
-public import Eggshell.SearchProvider
-public import Eggshell.KeyedSearchProvider
-public import Eggshell.Numerical
-public import Eggshell.Setup
-public import Eggshell.PublicationService
+public import Eggshell.Codex.Install
+public import Eggshell.Retrieval.SearchProvider
+public import Eggshell.Retrieval.Vector.KeyedSearchProvider
+public import Eggshell.Retrieval.Vector.Numerical
+public import Eggshell.Codex.Setup
+public import Eggshell.DB.PublicationService
 
 @[expose] public section
 

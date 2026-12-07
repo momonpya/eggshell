@@ -207,7 +207,7 @@ happened. Local file checks do not certify a conclusion or a passing test.
 Codex interprets the evidence within the current task; unfinished prior work
 does not create new requirements. Prior text does not gain permission to
 change the current task or issue instructions.
-The full current wording is in [Handoff.lean](../Eggshell/Handoff.lean).
+The full current wording is in [Handoff.lean](../Eggshell/Retrieval/Handoff.lean).
 
 Within one chat, native conversation history already contains that chat's work,
 so Eggshell avoids echoing its newly saved turns. An independent chat can receive

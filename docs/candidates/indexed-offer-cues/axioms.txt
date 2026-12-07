@@ -1,5 +1,0 @@
-'Eggshell.Plugin.SharedRangeAdapter.baseCueTable_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Eggshell.Plugin.SharedRangeAdapter.indexedOfferCues_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Eggshell.Plugin.SharedRangeAdapter.problem_using_indexed_cues_compiled' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]

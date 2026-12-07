@@ -27,8 +27,8 @@ automatically routed to a private database: the active profile's write target
 also applies to them and to the final answer. Per-server recording controls and
 credential exclusion before durable capture are not implemented. A database
 shared with others can therefore expose recorded MCP data through later
-handoffs. See the development [practical readiness gates](docs/practical-readiness.md)
-for the private capture work required before live MCP qualification.
+handoffs. See the [evaluation limits](docs/evaluation.md#project-isolation-and-recovery)
+for the current scope of shared-use validation.
 
 ## Network access
 

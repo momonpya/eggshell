@@ -1,23 +1,23 @@
 module
 
-public import Eggshell.Value
-public import Eggshell.Blake3
-public import Eggshell.LogicalText
-public import Eggshell.Union
-public import Eggshell.Relation
-public import Eggshell.Graph
-public import Eggshell.Extract
-public import Eggshell.Quotient
-public import Eggshell.Persistence
-public import Eggshell.Matcher
-public import Eggshell.Paths
-public import Eggshell.Config
-public import Eggshell.PluginModel
-public import Eggshell.SemanticMatcher
-public import Eggshell.Handoff
-public import Eggshell.PluginHooks
-public import Eggshell.PluginCli
-public import Eggshell.Daemon
-public import Eggshell.Install
+public import Eggshell.Graph.Value
+public import Eggshell.Util.Blake3
+public import Eggshell.Util.LogicalText
+public import Eggshell.Graph.Union
+public import Eggshell.Graph.Relation
+public import Eggshell.Graph.Model
+public import Eggshell.Graph.Extract
+public import Eggshell.Graph.Quotient
+public import Eggshell.DB.Persistence
+public import Eggshell.Graph.Matcher
+public import Eggshell.Codex.Paths
+public import Eggshell.Codex.Config
+public import Eggshell.Codex.PluginModel
+public import Eggshell.Retrieval.Vector.SemanticMatcher
+public import Eggshell.Retrieval.Handoff
+public import Eggshell.Codex.PluginHooks
+public import Eggshell.Codex.PluginCli
+public import Eggshell.Codex.Daemon
+public import Eggshell.Codex.Install
 
 @[expose] public section

@@ -1,7 +1,7 @@
 module
 
 public import Eggshell.DB.PageMap
-public import Eggshell.Paths
+public import Eggshell.Codex.Paths
 
 @[expose] public section
 

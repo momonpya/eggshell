@@ -1,7 +1,23 @@
 /.lake/
 /.eggs/
-__pycache__/
-
-# Local planning and experiment coordination documents
+/.eggshell.toml
+/.artifacts/
+/.codex/
+/dist/
+/GOAL.md
 /[Pp]lan.md
-/docs/experiment-protocol*.md
+__pycache__/
+.env
+.env.*
+!.env.example
+*.egg
+*.sqlite
+*.sqlite3
+*.db
+*.log
+*.jsonl
+*.gguf
+*.onnx
+*.dump
+*.dmp
+!/tests/fixtures/search-golden.jsonl

@@ -2,7 +2,7 @@ module
 
 public import Adapter.Runtime
 public import Adapter.Install
-public import Eggshell.SearchProvider
+public import Eggshell.Retrieval.SearchProvider
 
 @[expose] public section
 

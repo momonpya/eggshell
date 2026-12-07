@@ -26,14 +26,33 @@ jobs:
       - uses: leanprover/lean-action@v1
         with:
           auto-config: false
+      - name: Set canonical temporary directory
+        run: |
+          mkdir -p "$RUNNER_TEMP/eggshell-tmp"
+          printf "TMPDIR=%s\n" "$(cd "$RUNNER_TEMP/eggshell-tmp" && pwd -P)" >> "$GITHUB_ENV"
+      - name: Check public repository contents and links
+        run: lean --run tools/CheckRepository.lean
       - name: Build
-        run: lake build eggshell eggshell_tests lifecycle_tests eggshell_package setup_package_tests
+        run: >-
+          lake build eggshell eggshell_tests lifecycle_tests eggshell_package setup_package_tests
+          proof_fixture_tests equality_dependency_tests search_tests
+          synapse_output_delivery_tests source_block_publication_tests
+          keyed_source_delta_tests
       - name: Prepare numerical runtime and model
         run: .lake/build/bin/eggshell install runtime
       - name: Test
         run: EGGSHELL_DATA_ROOT="$PWD/.lake/eggshell-tests-data" .lake/build/bin/eggshell_tests
       - name: Hook lifecycle regressions
         run: .lake/build/bin/lifecycle_tests
+      - name: Proofs and original delivery regressions
+        run: |
+          .lake/build/bin/proof_fixture_tests
+          .lake/build/bin/equality_dependency_tests
+          .lake/build/bin/search_tests
+          fixtures="$(mktemp -d "$RUNNER_TEMP/eggshell-checks.XXXXXXXX")"
+          .lake/build/bin/synapse_output_delivery_tests "$fixtures/output"
+          .lake/build/bin/source_block_publication_tests "$fixtures/source"
+          .lake/build/bin/keyed_source_delta_tests "$fixtures/keyed"
       - name: Hook ingress fault regressions
         run: python3 tests/hook_ingress.py --output .lake/hook-ingress-ci
       - name: Check plugin package

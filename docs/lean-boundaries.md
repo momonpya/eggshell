@@ -15,13 +15,13 @@ Adapter code stays in its separate Lake package. The engine does not import it.
 | `commitPlan` | A terminal receipt is journaled before its correlation ID is marked consumed. The runtime interprets this plan before calling the manager. |
 | `receiptToAck` | Silent/unsupported output cannot produce an acknowledgement. The runtime creates its publication token after writing and flushing the supported response. |
 | `removeOwned` | An entry not in the recorded ownership set is preserved; an entry removed from the input belonged to that set. |
-| `Eggshell/Setup.lean`: `action` | Existing configuration and check-only mode never select initialization. |
-| `Eggshell/SearchRank.lean`: `select` | Every result was ranked, refers to an existing candidate, is unique, and fits the requested count limit. |
-| `Eggshell/SearchProvider.lean`: `cacheMatches` | Reusing an embedding requires exact model and source text identity; changing either rejects the record. |
-| `Eggshell/GraphStore.lean`: indexed evidence directories | Ranked supporting windows retain their original owner and window coordinates; numerical presentation cannot manufacture an observation. |
-| `Eggshell/Handoff.lean`: `indexed_saturation_memo_exact` | A saved saturation hint gives the same discovery execution as the reference view provider over the admitted domain. This does not prove that semantic retrieval admits every useful fact. |
+| `Eggshell/Codex/Setup.lean`: `action` | Existing configuration and check-only mode never select initialization. |
+| `Eggshell/Retrieval/SearchRank.lean`: `select` | Every result was ranked, refers to an existing candidate, is unique, and fits the requested count limit. |
+| `Eggshell/Retrieval/SearchProvider.lean`: `cacheMatches` | Reusing an embedding requires exact model and source text identity; changing either rejects the record. |
+| `Eggshell/DB/GraphStore.lean`: indexed evidence directories | Ranked supporting windows retain their original owner and window coordinates; numerical presentation cannot manufacture an observation. |
+| `Eggshell/Retrieval/Handoff.lean`: `indexed_saturation_memo_exact` | A saved saturation hint gives the same discovery execution as the reference view provider over the admitted domain. This does not prove that semantic retrieval admits every useful fact. |
 | `Eggshell/DB/PageMap.lean`: append and recovery contracts | Appending or recovering beyond the committed extent preserves the bytes of existing immutable body references. |
-| `Eggshell/Handoff.lean`: delivery contracts | Accepted original ranges cannot be resent as new evidence; fitted packets retain original positions and respect the configured byte bound. |
+| `Eggshell/Retrieval/Handoff.lean`: delivery contracts | Accepted original ranges cannot be resent as new evidence; fitted packets retain original positions and respect the configured byte bound. |
 | `checkedContextExtension` | An accepted extension retains every original fragment and the same owner, source notice, and observation envelope; overlapping original coordinates agree. |
 | `primaryInterpretation`, `preferContextGain` | Refinement uses an original meaning-nominated explanation. Without added cue coverage or a contiguous selected explanation span, the original packet is returned unchanged. Both choices carry the complete packet's character and byte bounds. |
 | `selectPreparedKeys` | Preparing graph identifiers once gives exactly the same selection as preparing them during each filter operation. |
@@ -45,11 +45,11 @@ checked against the recorded dependencies at the IO delivery boundary.
 The former 61 production `native_decide` sites are confined to tests. There
 were 58 named computed theorems and three uses inside fixture constructors,
 not 61 general theorems. The kernel and matcher examples now live in
-`tests/KernelFixtures.lean` and `tests/MatcherFixtures.lean`; the two BLAKE3
-known-answer vectors are ordinary IO checks in `tests/Blake3Fixtures.lean`.
+`tests/proofs/KernelFixtures.lean` and `tests/proofs/MatcherFixtures.lean`; the two BLAKE3
+known-answer vectors are ordinary IO checks in `tests/proofs/Blake3Fixtures.lean`.
 The general hash-length and matcher soundness proofs remain in the library.
 
-`tests/ProofBoundaryAudit.lean` imports the production umbrella and rejects
+`tests/proofs/ProofBoundaryAudit.lean` imports the production umbrella and rejects
 all 61 former fixture declarations. It also checks the axiom dependencies of
 `extraction_sound`, `extraction_completed_has_match` and `build_sound`.
 `ContractAudit` checks the first two explicitly, alongside its existing
@@ -63,17 +63,17 @@ forward applicability, local identity, original-owner premise and current
 Union/congruence chain. ContractAudit connects the actual delivery extraction
 to this theorem. Source IO refinement, generator ancestry and final delivered
 fragments still require further work. Captured memo publication and exact
-replay are described in `docs/memo-replay.md`; their IO/serialization boundary
+replay are described in the [architecture reference](architecture.md); their IO/serialization boundary
 remains explicit. Untracked local ancestry cannot yet support a delivery-wide
 congruence fraction.
 
 The isolated migration built the library, ContractAudit, test support and
 native fixture runner. The runner passed both original hash vectors, all
 fixture modules compiled, the production namespace/axiom audit passed, and
-the complete `TestMain.lean` elaborated. The full IO suite was not executed
+the complete `tests/Main.lean` elaborated. The full IO suite was not executed
 for this change. Peak sampled aggregate RSS was 2,970,160 KiB, below the
 3 GiB stop threshold; no resource guard fired. Setup and interpreter failures
-are retained alongside successful checks in `docs/proof-boundary-audit.json`.
+are exercised by the proof fixture tests listed below.
 
 ## Numerical boundary
 
@@ -122,7 +122,8 @@ is an investigation target, not Eggshell implementation or a runtime dependency.
 lake build eggshell eggshell_tests lifecycle_tests eggshell_package setup_package_tests search_tests
 lake build proof_fixture_tests
 .lake/build/bin/proof_fixture_tests
-EGGSHELL_DATA_ROOT="$PWD/.lake/eggshell-tests-data" .lake/build/bin/eggshell_tests
+mkdir -p .lake/test-tmp
+TMPDIR="$(pwd -P)/.lake/test-tmp" EGGSHELL_DATA_ROOT="$(pwd -P)/.lake/eggshell-tests-data" .lake/build/bin/eggshell_tests
 .lake/build/bin/lifecycle_tests
 .lake/build/bin/setup_package_tests
 .lake/build/bin/search_tests

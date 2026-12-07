@@ -1,4 +1,0 @@
-[
-  {"name":"spelling-other-operation","group":"control","prompt":"TIFFの画像ライブラリについて、圧縮方式を切り替えたときの画像の変化と処理時間を、保存した二つの実測結果から比較して。","required":[]},
-  {"name":"spelling-ambiguous","group":"control","prompt":"TIFFとJXLQの画像ライブラリを実行ファイルに埋め込む場合と、実行時に読み込む場合で、過去に観測した出力の差を比較して。","required":[]}
-]

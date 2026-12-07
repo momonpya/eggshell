@@ -148,7 +148,7 @@ Each native chat has its own manager. Search and persistence run independently;
 search does not hold session-state or database-writer locks. Tool receipts are
 journaled before handoff work. Queue entries are acknowledged only after
 successful publication, so a hook deadline does not erase progress. See
-[hook lifecycle](hook-lifecycle.md).
+[hook lifecycle](../Eggshell/Codex/PluginHooks.lean).
 
 Production Lean contracts cover original positions, bounded reads and packets,
 source agreement, provenance, cache certification, and publication transitions.
@@ -162,11 +162,11 @@ behavior are not established by the pure theorems. See
 
 - [Page storage and snapshots](../Eggshell/DB/PageMap.lean)
 - [Certified binary codecs](../Eggshell/DB/Wire.lean)
-- [Graph storage and search indexes](../Eggshell/GraphStore.lean)
-- [Search, supporting graph, and handoff](../Eggshell/Handoff.lean)
-- [Demand dependencies](../Eggshell/DemandMemo.lean)
-- [Ranking reuse](../Eggshell/RankMemo.lean)
-- [Saturation reuse](../Eggshell/SaturationMemo.lean)
-- [Local source observations](../Eggshell/SourceObservation.lean)
-- [Codex hook lifecycle](../Eggshell/PluginHooks.lean)
-- [Executable checks](../TestMain.lean)
+- [Graph storage and search indexes](../Eggshell/DB/GraphStore.lean)
+- [Search, supporting graph, and handoff](../Eggshell/Retrieval/Handoff.lean)
+- [Demand dependencies](../Eggshell/DB/DemandMemo.lean)
+- [Ranking reuse](../Eggshell/Retrieval/RankMemo.lean)
+- [Saturation reuse](../Eggshell/Retrieval/SaturationMemo.lean)
+- [Local source observations](../Eggshell/Retrieval/Source/SourceObservation.lean)
+- [Codex hook lifecycle](../Eggshell/Codex/PluginHooks.lean)
+- [Executable checks](../tests/Main.lean)

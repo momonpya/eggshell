@@ -11,7 +11,8 @@ Install the toolchain pinned in `lean-toolchain`, then run:
 
 ```sh
 lake build eggshell eggshell_tests
-EGGSHELL_DATA_ROOT="$PWD/.lake/eggshell-tests-data" \
+mkdir -p .lake/test-tmp
+TMPDIR="$(pwd -P)/.lake/test-tmp" EGGSHELL_DATA_ROOT="$(pwd -P)/.lake/eggshell-tests-data" \
   .lake/build/bin/eggshell_tests
 ```
 
@@ -20,22 +21,34 @@ user data directory. Keep public claims tied to completed, reproducible measurem
 Build `search_tests` and run `.lake/build/bin/search_tests` to exercise the shipped
 local search provider. Its MiniLM numerical runtime and model must already be
 cached; the test uses offline mode and makes no generative model requests.
-For performance work, total tokens mean input plus reasoning output plus final
-output. Quality non-regression and `.egg` growth are constraints; tool count and
-elapsed time are diagnostics.
+Report input and output tokens including cached input and all attempts. See
+the [evaluation protocol](docs/evaluation.md#how-to-evaluate-a-change) for the
+matching and accounting rules.
+
+## Source layout
+
+- **Eggshell/Graph** defines work, equality, matching, and extraction.
+- **Eggshell/DB** owns PageMap, storage, publication, warm, and replay.
+- **Eggshell/Retrieval** holds lexical, vector, synapse, and original delivery code.
+- **Eggshell/Codex** handles the CLI, hooks, turn state, and worker lifecycle.
+- **tests/** contains unit, proof, and native integration checks. **benchmarks/**
+  contains reproducible workloads and the optional evaluation executables.
+- **tools/** contains release packaging and checks for tracked public contents.
 
 ## Pull requests
 
 Keep changes focused, remove replaced code, update user documentation with the
 same change, and explain the invariant being preserved. Do not commit models,
 vector caches, `.egg` authorities, generated build output, credentials, or
-private benchmark transcripts.
+private benchmark transcripts. Run the repository content check with
+`lean --run tools/CheckRepository.lean`. Put generated local runs under
+`.artifacts/` and publish reviewed aggregate results in [evaluation](docs/evaluation.md).
 
 ## Plugin packaging
 
 `plugins/eggshell` contains the directory package's skill, hooks, and portable
 launcher. The standalone installer embeds its manifest and hooks in
-`Eggshell/Install.lean`; the existing test enforces that those definitions match.
+`Eggshell/Codex/Install.lean`; the existing test enforces that those definitions match.
 
 Build `eggshell`, `eggshell_package`, and `setup_package_tests`, then run
 `.lake/build/bin/setup_package_tests` when changing setup or packaging.

@@ -1,9 +1,9 @@
 module
 
 public import Adapter.Contracts
-public import Eggshell.Sha256
-public import Eggshell.PluginModel
-public import Eggshell.PluginHooks
+public import Eggshell.Util.Sha256
+public import Eggshell.Codex.PluginModel
+public import Eggshell.Codex.PluginHooks
 
 @[expose] public section
 

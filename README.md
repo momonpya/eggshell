@@ -59,12 +59,12 @@ for each search. [How it works](#how-it-works) explains the design.
 
 **Same task. Two new chats. Compare token use — 30 seconds.**
 
-[![Looping Codex CLI demo: the same follow-up task in two new chats, without memory and with Eggshell. The recorded Eggshell follow-up used 81.8% fewer tokens.](docs/assets/demo/cli-demo-loop.gif)](docs/cli-demo.md)
+[Watch the recorded two-chat demo](docs/cli-demo.md).
 
 Actual Codex CLI, Luna xhigh, independent ephemeral chats on an earlier build. In this recorded pair,
 Eggshell used **81.8% fewer input + output tokens in the second chat**; both
 answers passed static source review. One pair, with time edited for clarity.
-[Full-resolution video and measurement details](docs/cli-demo.md) ·
+[Demo measurements and source](docs/cli-demo.md) ·
 [Try it in two chats](docs/try-it.md).
 
 Use the published **Codex plugin**, or the separate, experimental
@@ -271,10 +271,10 @@ completed before the next topic, and all earlier observations remained intact.
 The retained-memory lap required **zero additional tool executions** across all
 three topics. Peak memory was not measured.
 
-The [measurement record](docs/benchmarks/llvm-three-topics.json) includes exact
-prompts, token counts, timings, delivered packets, persistence checks,
-answers, and source-review notes. It identifies Eggshell commit **`237058c`**
-and LLVM commit `6dfe1677ab8dffbc6ec13d53a1e0215d75147689`.
+This study used Eggshell [237058c](https://github.com/momonpya/eggshell/commit/237058c)
+and [LLVM 6dfe1677](https://github.com/llvm/llvm-project/tree/6dfe1677ab8dffbc6ec13d53a1e0215d75147689).
+See [evaluation and reproduction notes](docs/evaluation.md) for later measurements
+and the limits of each comparison.
 See [verified contracts and their boundaries](docs/lean-boundaries.md) for what
 Lean proves independently of these measurements.
 
@@ -300,7 +300,8 @@ Source builds use the toolchain pinned in [`lean-toolchain`](lean-toolchain).
 
 ```sh
 lake build eggshell eggshell_tests
-EGGSHELL_DATA_ROOT="$PWD/.lake/eggshell-tests-data" \
+mkdir -p .lake/test-tmp
+TMPDIR="$(pwd -P)/.lake/test-tmp" EGGSHELL_DATA_ROOT="$(pwd -P)/.lake/eggshell-tests-data" \
   .lake/build/bin/eggshell_tests
 ```
 

@@ -28,7 +28,7 @@ All canonical assets live in [`docs/assets/brand`](assets/brand/). Use the suppl
 | [Light social preview](assets/brand/github-social-preview-light-1280x640.png) | Current repository social preview and light link cards. |
 | [Dark social preview](assets/brand/github-social-preview-dark-1280x640.png) | Dark link cards. |
 | [Light source](assets/brand/github-social-preview-light-1280x640.svg) / [dark source](assets/brand/github-social-preview-dark-1280x640.svg) | Editable layouts that preserve the canonical logo. |
-| [Recorded walkthrough](demo.md) | Animation, static overview, and shareable 30-second MP4 based on the LLVM study. |
+| [Recorded walkthrough](cli-demo.md) | The recorded two-chat demo and its measurement details. |
 | [Cross-chat handoff](assets/brand/cross-chat-handoff.svg) | Illustrative diagram showing what moves between independent chats. |
 | [How it works](assets/brand/how-it-works.svg) | Three-step product explanation for documentation and presentations. |
 

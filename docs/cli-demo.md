@@ -1,6 +1,6 @@
 # Two chats. Less repeated work.
 
-[Project home](../README.md) · [Try it yourself](try-it.md) · [Measurement record](benchmarks/cli-demo.json)
+[Project home](../README.md) · [Try it yourself](try-it.md) · [Evaluation](evaluation.md)
 
 https://github.com/user-attachments/assets/6a0ec687-618d-497c-af23-fb7b17b682b7
 
@@ -31,9 +31,7 @@ Both final answers passed five static-source review criteria covering selection
 order, wrapper restrictions, relevant source/tests, and accurate reporting of
 what was not run. This was one recorded pair and a single non-blinded reviewer,
 without Clang runtime tests. It does not establish general savings or equivalent
-answer quality across tasks. This recording uses an earlier build; the README’s
-[current three-topic study](../README.md#evidence) measures the indexed source
-build separately. The [earlier walkthrough](demo.md) is also a separate recording.
+answer quality across tasks. The [three-topic study](../README.md#evidence) measures a separate indexed source build.
 
 ## The follow-up question
 
@@ -48,9 +46,7 @@ build LLVM. Distinguish static source findings from untested runtime behavior.
 
 Both follow-ups used the same prompt, model, effort, and fixed
 [LLVM source commit](https://github.com/llvm/llvm-project/tree/6dfe1677ab8dffbc6ec13d53a1e0215d75147689).
-Source, prompt, prior-work, runtime, answer and video hashes are included in the
-[measurement record](benchmarks/cli-demo.json). Raw private execution logs remain
-local; hashes identify those records but are not a substitute for access to them.
+The video and comparison table document this recorded pair.
 
 The key ordering is visible in [host toolchain selection](https://github.com/llvm/llvm-project/blob/6dfe1677ab8dffbc6ec13d53a1e0215d75147689/clang/lib/Driver/Driver.cpp#L1695-L1722)
 and [per-toolchain argument translation](https://github.com/llvm/llvm-project/blob/6dfe1677ab8dffbc6ec13d53a1e0215d75147689/clang/lib/Driver/Compilation.cpp#L63-L111).

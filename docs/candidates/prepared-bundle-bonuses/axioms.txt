@@ -1,2 +1,0 @@
-'Eggshell.Plugin.SharedRangeAdapter.bundleWithBonuses_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Eggshell.Plugin.SharedRangeAdapter.fit_hoisted_compiled' depends on axioms: [propext, Classical.choice, Quot.sound]

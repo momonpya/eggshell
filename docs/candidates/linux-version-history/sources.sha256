@@ -1,6 +1,0 @@
-eb6caf8c493efe3c2723f416c7e087fa15ec2d44d97a9089f559594de32be227  v5.10/drivers/nvme/host/Kconfig
-f6c11d2ea7457a4ef69e1273dc88a206225f6dc794ce528c7e87e645b1f52241  v5.10/drivers/ata/Kconfig
-9bdce27eb580483367a738f22dcfcedbf191b8a3ddd8ce7a9dbdfd96c9f80422  v5.10/drivers/usb/host/Kconfig
-f27998f0d1ca2feddfa2290b79ce6079389f9139d12aa421f011a120ddd8ead5  v6.12/drivers/nvme/host/Kconfig
-bbb56eaf43aafc1d05e7c913833768e9fb6ac3d47613648aac593f031ca6201a  v6.12/drivers/ata/Kconfig
-10c2f82b38e9a8011cb8a53c6f3335a0353dea26a83f11df26566e17475a9cbe  v6.12/drivers/usb/host/Kconfig

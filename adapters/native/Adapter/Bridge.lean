@@ -1,6 +1,6 @@
 module
 
-public import Eggshell.Daemon
+public import Eggshell.Codex.Daemon
 public import Adapter.Contracts
 
 @[expose] public section

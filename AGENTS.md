@@ -1,14 +1,17 @@
-革新的でシンプルで洗練されててハイパフォーマンスな実用的な方向に迎え
-この世のデータ構造の叡智を使え
-互換性はどうでもいいので破壊的に進化しろ、バージョンとかもつけるな
+# Contributing to Eggshell
 
-開発は `main` に集約する。候補と対照は固定したコミットと実行体で識別し、試験データと実行結果は比較ごとに管理する。
+Follow [CONTRIBUTING.md](CONTRIBUTING.md) for the build and test entry points.
+Keep graph authority, freshness checks, and open-work extraction in Lean.
+Document the trusted boundary for native code and the embedding runtime.
+Keep experiments out of the default runtime and publish only reproducible
+fixtures and reviewed aggregate results.
 
-変更の採用条件
-
-- 総トークンの採用基準は、履歴を渡さない fresh より消費が少ないこととする。配送量、単体試験、証明の結果に加えて、実際の総トークンを測る。
-- fresh と候補は対象ソース・質問・モデル・推論設定・ハーネスを揃える。候補の保存・索引が完了したスナップショットと、実際に配送した本文を記録する。現行版との比較を行う場合は、同じ保存スナップショットを使用し、回帰の診断に使う。
-- 指標は入力＋出力の総トークンとし、cached inputと失敗した試行の消費も含める。seed取得費用は別記する。文字数や配送容量を削減効果の代用にしない。
-- 初回利用と履歴ありの利用、題材1・2・3をそれぞれ評価する。候補は事前に決めた回数で反復し、全回の内訳を出す。条件を照合できる既存の fresh は再利用できる。fresh の観測回数も記録する。
-- 質問に対する回答品質を維持し、利用時のフックが制限時間内に完了することも必要とする。
-- 候補を独立に測り、fresh比の削減、回答品質、必要原文の配送、フック期限を確認してから本体・READMEの実績・リリースに反映する。
+For runtime behavior changes, use a paired comparison with the current
+implementation and a fresh control. Fix the source, saved snapshot, questions,
+model, effort, harness, and repetitions before running the comparison. Check
+first use and accumulated history separately for all three benchmark topics.
+Count input and output, including cached input and failed attempts. Report seed
+cost separately. A candidate must improve total token savings over the current
+implementation, preserve answer quality and necessary original delivery, and
+finish before the hook deadline. Keep raw inputs, outputs, and run receipts in
+the local experiment directory.

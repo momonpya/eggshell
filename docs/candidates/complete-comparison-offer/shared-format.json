@@ -1,6 +1,0 @@
-{
-  "sources": ["project", "secondary", "binary"],
-  "probes": [
-    {"name":"all-link-reports","prompt":"For all recorded link-libraries reports in these projects, give the shared and static link flags for each package. Include independently recorded reports too.","required":[{"source":0,"ids":["libpng16-shared","libpng16-static","libtiff-4-shared","libtiff-4-static","freetype2-shared","freetype2-static","libwebp-shared","libwebp-static"]},{"source":1,"ids":["libcurl-shared","libcurl-static","liblzma-static","liblzma-shared","libpcre2-8-static","libpcre2-8-shared"]}]}
-  ]
-}

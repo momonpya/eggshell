@@ -1,7 +1,7 @@
 module
 
-public import Eggshell.Sha256
-public import Eggshell.Persistence
+public import Eggshell.Util.Sha256
+public import Eggshell.DB.Persistence
 public import Lean
 
 @[expose] public section
