@@ -306,12 +306,12 @@ the display label as the syscall.
 [Linux signal implementation](https://github.com/torvalds/linux/blob/292ac9b693fa0ccb541abb54c60a8507507ce364/kernel/signal.c#L4239-L4282) ·
 [x86-64 syscall table](https://github.com/torvalds/linux/blob/292ac9b693fa0ccb541abb54c60a8507507ce364/arch/x86/entry/syscalls/syscall_64.tbl#L246)
 
-A diagnostic rendering candidate grouped the two facts with their
-independent origins and kept the original note chunks that support them.
-It omitted unrelated hex dumps from the handoff and reused the original
-observations through the checked Work graph. The [Lean renderer](../benchmarks/Runner/DiagnosticEvidenceGrouping.lean)
-reproduced the measured packets byte for byte. Its row-selection theorem
-preserves the order and contents of each retained original row.
+The experimental arm received two prewritten interpretations, one for
+the signal classification and one for the decoded syscall, plus literal
+anchors identifying their original evidence. A standalone renderer put
+both interpretations together, retained the supporting note chunks, and
+omitted the surrounding hex. The experiment measures the effect of this
+hand-prepared presentation on the pinned fixture.
 
 Each of two fixed wordings ran three times per arm on the same warmed
 publication with GPT-5.6 Luna / xhigh and Codex App Server 0.145.0. Both
@@ -332,14 +332,10 @@ answer review used masked labels and the same three checks per answer.
 The number of passed checks rose from 9/18 to 18/18. The incorrect
 syscall claim fell from six answers to zero. The maximum observed
 prompt hook was 1.340 s for current and 0.451 s for grouped diagnostics.
-This experiment covers one pinned ELF fixture. It gives a reason to test
-the same representation on other diagnostic formats and resumed chats.
-The candidate was evaluated separately from the release runtime. To replay
-a packet with the Lean renderer, supply the native hook JSON on stdin and a
-JSON specification containing the literal output `anchors` and the two
-`registration` strings, `classification` and `decoded`. For this fixture
-the anchors came from the complete `NT_PRSTATUS` hex row and the start of
-the `NT_SIGINFO` hex row.
+Both arms used the release runtime for retrieval. The experimental anchors
+came from the complete `NT_PRSTATUS` hex row and the start of the
+`NT_SIGINFO` hex row. Automatic identification, selection and decoding
+of such evidence are outside the scope of these measurements.
 
 Three preliminary presentation experiments consumed 46,759 tokens in
 total. A shorter instruction, a numeric register field after the raw
