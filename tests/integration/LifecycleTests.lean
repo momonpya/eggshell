@@ -257,7 +257,8 @@ def observedLinePublication (f : Fixture) : IO Unit := do
     return hit
   let first ← record "early.c" "original_switch" 731
   let (prior,old) ← prepared first ["original","switch"]
-  require (old.first == 2 && old.last == 3) "option witness did not preserve the whole branch"
+  require (old.first == 2 && old.last == 4)
+    s!"option witness did not preserve the whole branch and its closing line: {old.first}–{old.last}"
   IO.FS.writeFile (f.root / "early.c") "int another_version(void);\n"
   let next ← record "later.c" "later_switch" 947
   let (current,new) ← prepared next ["later","switch"]
@@ -266,7 +267,8 @@ def observedLinePublication (f : Fixture) : IO Unit := do
   let retained ← Synapses.ObservedLineIndex.readOwner current.index current.manifest.source.identity old.owner
   let rows ← Synapses.ObservedLineIndex.readOwner current.index current.manifest.source.identity new.owner
   require (retained.any (fun row => row.key.file == first && row.key.line == 3 &&
-      row.code == "    return 731;") && rows.any (fun row => row.key.file == next &&
+      row.code == "    return 731;") && retained.any (fun row => row.key.file == first &&
+      row.key.line == 4 && row.code == "  }") && rows.any (fun row => row.key.file == next &&
       row.key.line == 3 && row.code == "    return 947;")) "source update lost an original witness"
   let absent ← Synapses.ObservedOperationCache.optionBlocks prior.index next ["later","switch"] 64
     ((← IO.monoMsNow)+1000)

@@ -3005,6 +3005,8 @@ def waitHook (task : Task (Except IO.Error String)) : IO String := do
   | .error error => throw error
 
 def testDaemonConcurrency : IO Unit := do
+  let root ← hookTestRoot
+  prepareTestProject root
   let endpointFile ← Plugin.Daemon.endpointPath "daemon-parallel"
   if ← endpointFile.pathExists then IO.FS.removeFile endpointFile
   let daemon ← IO.asTask (Plugin.Daemon.run "daemon-parallel") .dedicated
@@ -3014,7 +3016,7 @@ def testDaemonConcurrency : IO Unit := do
     found ← Plugin.Daemon.Startup.ready? "daemon-parallel" startupDeadline
     if found.isNone then IO.sleep 10
   let some endpoint := found | throw (IO.userError "parallel fixture daemon did not start")
-  let cwd := (← hookTestRoot).toString
+  let cwd := root.toString
   let send (input : Lean.Json) := Plugin.Daemon.exchange endpoint "hook" input
   let _ ← send (Lean.Json.mkObj [
     ("hook_event_name", "SessionStart"),
