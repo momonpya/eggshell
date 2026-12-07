@@ -268,9 +268,10 @@ and 0 detected cross-project deliveries or writes.
 
 Across 18 matched questions with GPT-5.6 Luna / xhigh, the current runtime
 used **60.8% fewer total tokens** than fresh chats (3,920,678 → 1,537,653).
-Tokens fell in 17 of 18 comparisons, and the prompt hooks delivered all 56
-required original items. The source review found material errors in
-3/18 memory-enabled answers and 2/18 fresh answers.
+The median reduction per question was **81.0%**, and tokens fell in 17 of 18
+comparisons. The prompt hooks delivered all 56 required original items.
+The source review found material errors in 3/18 memory-enabled answers
+and 2/18 fresh answers.
 
 | Project | Fresh tokens | With Eggshell | Reduction |
 | --- | ---: | ---: | ---: |

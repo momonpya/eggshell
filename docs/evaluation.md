@@ -116,6 +116,9 @@ under a network outage require separate trials.
 
 ## Answer-model comparison
 
+The measured executable was built from [`dc4f41c2`](https://github.com/momonpya/eggshell/commit/dc4f41c2ef85e4d12d9afd77b99828ea7ea7c33f).
+Its SHA-256 was `80ac8f4d60fc3b8fc93f198716a25187cce3b31ff13b2e89820915aaf4812a00`.
+
 Two independently worded questions in each of nine project snapshots ran
 through Codex with GPT-5.6 Luna / xhigh. Each memory-enabled chat used the
 current native hooks and a separate copy of its warmed seed DB. Each fresh
@@ -173,8 +176,33 @@ and the memory answer repeated the label. This case shows why evidence
 coverage and factual quality are measured independently.
 [Pinned Linux x86-64 syscall table](https://github.com/torvalds/linux/blob/292ac9b693fa0ccb541abb54c60a8507507ce364/arch/x86/entry/syscalls/syscall_64.tbl)
 
+The median reduction per question was 81.0%, computed from the unrounded
+token totals. Ten memory-enabled chats used 14,445–16,803 tokens. The
+other eight used 49,639–306,189 tokens and accounted for 89.8% of the
+memory-enabled token total. All eight received every original on their
+frozen checklists. The token and coverage totals leave the model's actions
+after handoff unresolved. The short second dump response also shows
+that a low token count can accompany a material error.
+
 This sample uses fixed source subsets and one completed pair per wording.
-Results can vary with the model, question, and stored history.
+The fresh dump wordings used 103,654 and 389,248 tokens. Repeating each
+wording with the same inputs is needed to measure within-question variation
+and to assess answer quality across repeated trials. The quality counts
+describe this sample, with no predefined equivalence margin.
+
+For a follow-up on Xen, Android, Yocto, LLVM and dump triage, repeat each
+fixed wording at least three times per arm on the same warmed snapshot,
+source, model and harness. Compare the original bytes in the first handoff
+with each later tool result and the final answer. Count exact rereads of
+already delivered evidence, new evidence present in the snapshot but
+absent from the handoff, and evidence obtained outside the snapshot.
+Use file identity, source range and content for matching. For opaque tool
+outputs, use their recorded identity and result digest. Keep overlapping
+reads, failed calls and calls with unverified evidence visible. Keep usage
+updates alongside tool events and capture the final total for each turn.
+Review answers with the memory condition masked. These measurements
+distinguish gaps in delivery from repeated verification and genuinely
+new investigation.
 
 ## How to evaluate a change
 
