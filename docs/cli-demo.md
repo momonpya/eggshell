@@ -2,40 +2,38 @@
 
 [Project home](../README.md) · [Try it yourself](try-it.md) · [Evaluation](evaluation.md)
 
-[![Watch the same follow-up with an empty database and warmed project memory.](assets/demo/two-chats.webp)](assets/demo/two-chats.mp4)
+[![Recorded Codex comparison showing the original Clang evidence arriving in a new chat.](assets/demo/two-chats.gif)](assets/demo/two-chats.mp4)
 
-[Download the 29-second video](assets/demo/two-chats.mp4).
+[Download the 18-second MP4](assets/demo/two-chats.mp4).
 
-One session reads how the sample project loads configuration and saves the
-original tool output. Two independent sessions receive the same follow-up.
-One starts with an empty project database. The other reads the saved project
-database after `egg warm` prepares its indexes.
+One Codex chat investigated Clang’s host toolchain selection. Two independent
+chats then received the same follow-up. The fresh chat searched the source to
+establish the selection order. The Eggshell chat received the earlier ordering
+evidence in its first handoff.
 
-The recording uses the actual hook output from a source build of
-[Eggshell 401c9fa6](https://github.com/momonpya/eggshell/commit/401c9fa64a36c348d303adb41546582543d6111b).
-The inputs are scripted Codex hook events. The terminal excerpts omit unrelated
-lines, and the pauses are shortened. No answer model ran.
+The clip re-edits excerpts from one earlier native Codex CLI comparison
+with GPT-5.6 Luna at xhigh. It focuses on source lookup and the first handoff.
+The timings are edited for readability. The totals below are the recorded
+input and output token counts, including cached input.
 
 ## The recorded comparison
 
-| First prompt handoff | Empty DB | Warm project DB |
+| Work | Fresh + fresh | Fresh + Eggshell |
 | --- | ---: | ---: |
-| Original line 36, the `--attempts` condition | 0 / 1 | 1 / 1 |
-| Original line 37, the assignment that takes precedence | 0 / 1 | 1 / 1 |
-| **Total required original lines** | **0 / 2** | **2 / 2** |
+| Shared first investigation | 835,305 | 835,305 |
+| Second-chat follow-up | 1,074,497 | 195,368 |
+| Both chats | 1,909,802 | 1,030,673 |
 
-The two lines in the warm handoff match what was saved. `!egg graph` shows
-those same lines with their file provenance. Both lines arrived before any
-tool ran in the new chat. The [LLVM study](../README.md#evidence) reports
-separate token and answer-quality measurements.
+The follow-up used **81.8% fewer tokens**, and both chats together used
+**46.0% fewer** when the same first investigation was charged to both routes.
+Both answers passed five static source review criteria. A single reviewer
+checked one recorded pair without blinding or LLVM runtime tests.
+[Recorded measurements](https://github.com/momonpya/eggshell/blob/66e884b4/docs/benchmarks/cli-demo.json)
 
 ## The follow-up question
 
-```text
-Where should RETRY_MAX_ATTEMPTS override settings.json while --attempts still wins?
-```
-
-Both sessions use the same question and [public source](../examples/two-chats/retry_plan.py).
-The first investigation reads that file with
-`nl -ba retry_plan.py | sed -n '15,40p'`. The two lines are available in the
-project’s saved observations when the warm session starts.
+The two new chats answered whether an architecture-scoped
+`-Xarch_*` flag can change Clang’s already-selected host toolchain
+in the way a direct `-target`, `-m32`, or `-m64` flag can. The handoff brought
+in the relationship between host toolchain lookup and later argument expansion.
+[Fixed LLVM source snapshot](https://github.com/llvm/llvm-project/tree/6dfe1677ab8dffbc6ec13d53a1e0215d75147689)

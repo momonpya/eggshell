@@ -1,9 +1,8 @@
 # Evaluation
 
-The [two-chat walkthrough](cli-demo.md) checks a separate question with the
-same source and hook inputs. The warm project DB delivered both required
-original lines in the first prompt hook. The walkthrough measures delivery
-using scripted hook events.
+The [two-chat video](cli-demo.md) shows a separate historical Codex CLI
+comparison. The same LLVM follow-up used 1,074,497 tokens from a fresh chat
+and 195,368 from a chat using Eggshell. The video reports one recorded pair.
 
 ## New chats and accumulated history
 
@@ -47,6 +46,9 @@ savings on the December build remain unverified.
 - Pin the executable, source, question list, model, effort and harness. Compare
   the current and candidate implementation with the same saved DB snapshot.
   Use an independent fresh control with memory disabled.
+- For a generalization claim, freeze a separate set of tasks and their eligible
+  original evidence before inspecting delivery. Include workloads outside the
+  LLVM development topics, such as dump analysis and multi-version source work.
 - Freeze the required originals present in the DB before reading deliveries.
   Verify each item's bytes and provenance in actual hook output before the
   deadline. Record original coverage and latency separately.

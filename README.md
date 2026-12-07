@@ -56,14 +56,16 @@ with Lean contracts. Saved work stays inspectable, while indexed, bounded
 reads let the engine retrieve context without reconstructing the entire memory
 for each search. [How it works](#how-it-works) explains the design.
 
-**Same question. Two new chats. See which evidence arrives — 29 seconds.**
+**Open a new chat. Keep the investigation.**
 
-[Watch the recorded two-chat demo](docs/cli-demo.md).
+<p align="center">
+  <a href="docs/cli-demo.md"><img src="docs/assets/demo/two-chats.gif" alt="Recorded LLVM follow-up. The fresh Codex chat used 1,074,497 tokens and the Eggshell chat used 195,368. The second chat received the earlier source evidence." width="860"></a>
+</p>
 
-The real hooks receive the same follow-up with an empty DB and a warmed
-project DB. The warmed run delivers **both original source lines** showing why
-`--attempts` still takes precedence. The walkthrough uses scripted hook events.
-[Demo steps and source](docs/cli-demo.md) ·
+In this recorded LLVM follow-up, Eggshell delivered the first chat’s findings
+to a new Codex chat. The follow-up used **81.8% fewer total tokens** on that
+earlier build. Both answers passed a static source review.
+[The recorded comparison](docs/cli-demo.md) ·
 [Try it in two chats](docs/try-it.md).
 
 Use the published **Codex plugin**, or the separate, experimental
