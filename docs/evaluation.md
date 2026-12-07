@@ -204,6 +204,149 @@ Review answers with the memory condition masked. These measurements
 distinguish gaps in delivery from repeated verification and genuinely
 new investigation.
 
+## Matched repetitions and tool-trace audit
+
+Twelve fixed wordings across seven projects ran three times per arm.
+The study concentrated on Xen, Android, Yocto, LLVM, KVM, and core-dump
+triage, with Redis as an additional control. Each pair used independent
+new chats, the same pinned source subset and the same question. The memory
+arm read the same warmed, pinned seed for all repetitions of that project.
+Native tool calls populated the seeds before any answer generation.
+The model was GPT-5.6 Luna / xhigh. The matched runs used Codex App Server
+0.145.0 and the executable whose digest is shown in the diagnostic comparison.
+
+| Project | Wording | Pairs | Fresh tokens | Eggshell tokens | Combined reduction |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Xen vCPU affinity | 1 | 3 | 1,140,293 | 483,930 | 57.6% |
+| Xen vCPU affinity | 2 | 3 | 1,048,057 | 574,703 | 45.2% |
+| Android MessageQueue | 1 | 3 | 340,905 | 42,626 | 87.5% |
+| Android MessageQueue | 2 | 3 | 558,852 | 43,614 | 92.2% |
+| Yocto image tasks | 1 | 3 | 669,189 | 209,299 | 68.7% |
+| Yocto image tasks | 2 | 3 | 452,780 | 145,265 | 67.9% |
+| KVM dirty log | 1 | 3 | 490,624 | 40,717 | 91.7% |
+| Redis RDB LZF | 1 | 3 | 353,798 | 43,137 | 87.8% |
+| LLVM Clang driver | 1 | 3 | 1,086,518 | 397,469 | 63.4% |
+| LLVM Clang driver | 2 | 3 | 1,421,350 | 402,217 | 71.7% |
+| Linux ELF core dump | 1 | 3 | 309,990 | 47,038 | 84.8% |
+| Linux ELF core dump | 2 | 3 | 415,292 | 46,192 | 88.9% |
+| **Total** | 12 | 36 | **8,287,648** | **2,476,207** | **70.1%** |
+
+The median reduction across the 36 pairs was 85.9%. Eggshell reduced
+tokens in 34 pairs. Xen wording 2 had one 13.4% increase and Yocto wording
+2 had one 16.8% increase. Android wording 2 used 14,349–14,823 tokens
+across its three memory-enabled runs. The same frozen question led to
+116,218–305,904 tokens in its three fresh runs.
+
+All 114 frozen originals were delivered within the prompt-hook deadline.
+The longest of the 36 prompt hooks was 1.608 s. The 23 memory-enabled
+answers with zero tool calls used 13,034–15,705 tokens each. The 13 answers
+with tool calls used 92,818–278,445 each and accounted for 86.6% of these
+memory-enabled tokens.
+
+We checked attributed tool output lines against the pinned source bytes
+and classified each line by whether it had already been delivered, was
+in the seed and missed, or was outside the seed. Counting distinct
+lines within each run and summing those counts gave 1,094 rereads, 7,644
+lines outside the seed, and zero lines from the seed that delivery had
+missed when the command ran. A further 1,584 nonblank output
+rows were unattributed. Outside the seed includes both investigation
+needed for the question and additional context the model chose to inspect.
+
+| Example run | Already delivered lines reread | Lines outside the seed | Later tool calls |
+| --- | ---: | ---: | ---: |
+| LLVM wording 1, repetition 1 | 94 | 1,450 | 3 |
+| Yocto wording 1, repetition 1 | 97 | 276 | 4 |
+| Xen wording 2, repetition 1 | 55 | 385 | 11 |
+
+In LLVM, the freeze included the caller but excluded the implementation of
+`computeTargetTriple`. In Xen, the affinity setter and lock boundary were
+delivered; the model looked up the separate migration and domctl helpers.
+In Yocto, some calls returned delivered lines along with the unsaved
+per-image manifest writer. These traces show why delivering every item on a
+freeze checklist can still leave investigation work. They also locate the
+repeated reads without inferring whether the model trusted its handoff.
+
+The masked review passed 92/108 checks in fresh and 93/108 with Eggshell.
+It found 4/36 and 7/36 material errors, respectively. The current
+Eggshell errors comprised six wrong syscall claims and one Android answer
+that excluded an asynchronous new head from the wake condition.
+The source for the latter is the `target != null` test in the delivered
+`removeSyncBarrier` code. LLVM answers in both conditions also missed the
+successful-parse guard on appending generated definitions.
+
+A source-first rendering moved the original source block ahead of the
+Work graph and omitted the duplicate current request. It delivered all 36
+frozen originals across the tested wordings. In three repetitions each,
+the change reduced Yocto wording 1 from 209,299 to 40,987 tokens and Xen
+wording 1 from 483,930 to 41,005. LLVM wording 1 rose from 397,469 to
+492,078 and Android wording 2 rose from 43,614 to 133,569. The Android
+candidate also increased material errors on that wording from one to
+two. The results disqualified it as a default. A separate shortened
+instruction pilot increased consumption in the first checks for all
+three of LLVM, Yocto, and Xen, and was dropped.
+
+Usage includes cached input and output, with reasoning counted within
+output. Two qualification trials were rejected. A startup alias error
+affected one Xen pair, and one LLVM fresh run listed experiment staging
+paths. After the latter, the harness denied that directory while
+allowing the pinned source tree. The two rejected trials used 1,198,462
+fresh and 147,529 memory tokens. Including these in the corresponding
+totals gives 9,486,110 fresh versus 2,623,736 memory, a 72.3% reduction.
+The source-first and diagnostic experiments are accounted for separately.
+
+## Why a diagnostic can be reused incorrectly
+
+The pinned public x86-64 core has signal 6 (`SIGABRT`) and signal code
+−6 (`SI_TKILL`) in `NT_SIGINFO`. LLDB formats the signal classification
+as “sent by tkill system call.” The saved `orig_rax` in `NT_PRSTATUS` is
+234, whose x86-64 ABI entry is `tgkill`. Linux uses the same signal
+classification for both syscalls. The raw register bytes and original
+LLDB output reached the model. The error occurred when the model treated
+the display label as the syscall.
+[Linux signal implementation](https://github.com/torvalds/linux/blob/292ac9b693fa0ccb541abb54c60a8507507ce364/kernel/signal.c#L4239-L4282) ·
+[x86-64 syscall table](https://github.com/torvalds/linux/blob/292ac9b693fa0ccb541abb54c60a8507507ce364/arch/x86/entry/syscalls/syscall_64.tbl#L246)
+
+A diagnostic rendering candidate grouped the two facts with their
+independent origins and kept the original note chunks that support them.
+It omitted unrelated hex dumps from the handoff and reused the original
+observations through the checked Work graph. The [Lean renderer](../benchmarks/Runner/DiagnosticEvidenceGrouping.lean)
+reproduced the measured packets byte for byte. Its row-selection theorem
+preserves the order and contents of each retained original row.
+
+Each of two fixed wordings ran three times per arm on the same warmed
+publication with GPT-5.6 Luna / xhigh and Codex App Server 0.145.0. Both
+arms used the published executable with SHA-256
+`da783c0e512195dbf3530503d2951fc6eb0b369df53930061a87ea725b264203`.
+The experimental arm altered advisory presentation after native
+retrieval. Native output receipts and actual model contexts were checked
+against the frozen observations.
+
+| Core-dump wording | Current tokens (3 runs) | Grouped diagnostics (3 runs) | Reduction |
+| --- | ---: | ---: | ---: |
+| 1 | 47,038 | 39,687 | 15.6% |
+| 2 | 46,192 | 38,550 | 16.5% |
+| **Total** | **93,230** | **78,237** | **16.1%** |
+
+All six runs in each arm delivered all four frozen originals. The
+answer review used masked labels and the same three checks per answer.
+The number of passed checks rose from 9/18 to 18/18. The incorrect
+syscall claim fell from six answers to zero. The maximum observed
+prompt hook was 1.340 s for current and 0.451 s for grouped diagnostics.
+This experiment covers one pinned ELF fixture. It gives a reason to test
+the same representation on other diagnostic formats and resumed chats.
+The candidate was evaluated separately from the release runtime. To replay
+a packet with the Lean renderer, supply the native hook JSON on stdin and a
+JSON specification containing the literal output `anchors` and the two
+`registration` strings, `classification` and `decoded`. For this fixture
+the anchors came from the complete `NT_PRSTATUS` hex row and the start of
+the `NT_SIGINFO` hex row.
+
+Three preliminary presentation experiments consumed 46,759 tokens in
+total. A shorter instruction, a numeric register field after the raw
+output, and a late annotation naming `tgkill` each still yielded the
+wrong answer in its one trial. The matched experiment above evaluates
+the evidence group and its compact layout together.
+
 ## How to evaluate a change
 
 - Pin the executable, source, question list, model, effort and harness. Compare
