@@ -1,52 +1,24 @@
-# Two chats. Less repeated work.
+# Two chats. One project memory.
 
-[Project home](../README.md) · [Try it yourself](try-it.md) · [Evaluation](evaluation.md)
+[![In the first chat, Eggshell saves original source lines. In a separate chat, Eggshell sends the same lines back.](assets/demo/two-chats.webp)](assets/demo/two-chats.mp4)
 
-https://github.com/user-attachments/assets/6a0ec687-618d-497c-af23-fb7b17b682b7
+[Download the 27-second MP4](assets/demo/two-chats.mp4) · [Try the exercise in Codex](try-it.md)
 
-This 29-second demo uses actual Codex CLI recordings with **Luna xhigh** and
-**independent ephemeral chats**. One chat investigates Clang’s toolchain selection.
-Two new chats receive the same related question: one starts fresh with Eggshell
-hooks disabled; the other receives relevant findings from the saved `.egg`.
+## What the walkthrough shows
 
-The recording highlights the handoff delivery and the agent’s explicit reuse
-statement. Elapsed time is compressed, with pauses for those annotations. The
-terminal output and measured token totals are unchanged.
+1. **Chat 1 observes the source.** A real terminal command reads lines 15–40
+   of `retry_plan.py` in the [public example project](../examples/two-chats).
+   The original result is saved to the committed project database.
+2. **The project DB is warm.** `egg warm` prepares the indexes and `egg doctor`
+   reports the database state as `warm`.
+3. **Chat 2 asks a follow-up.** It has a separate session ID and asks where
+   `RETRY_MAX_ATTEMPTS` should override the settings file while `--attempts` still
+   takes precedence. The first prompt hook delivers the saved code, including
+   lines 36–37, before chat 2 runs a tool. `!egg graph` shows that same excerpt.
 
-## The recorded comparison
-
-| Work | Fresh + fresh | Fresh + Eggshell |
-| --- | ---: | ---: |
-| Shared first investigation | 835,305 | 835,305 |
-| Second-chat follow-up | 1,074,497 | 195,368 |
-| Both chats | 1,909,802 | 1,030,673 |
-
-**81.8% fewer tokens in the second chat; 46.0% fewer across both chats.**
-The same first investigation is charged to both routes. Tokens mean input plus
-output, including cached input; reasoning is already included in output. These
-are token counts, not dollar-cost estimates. Memory organization makes no extra
-LLM calls; the selected handoff still consumes normal model input tokens.
-
-Both final answers passed five static-source review criteria covering selection
-order, wrapper restrictions, relevant source/tests, and accurate reporting of
-what was not run. This was one recorded pair and a single non-blinded reviewer,
-without Clang runtime tests. It does not establish general savings or equivalent
-answer quality across tasks. The [three-topic study](../README.md#evidence) measures a separate indexed source build.
-
-## The follow-up question
-
-```text
-In this Clang source snapshot, can an architecture-scoped -Xarch_* argument
-change the already selected host toolchain in the same way that a direct
--target, -m32, or -m64 option can? Explain the relevant ordering and constraints,
-with function names and source-line citations, and identify a relevant existing
-driver test. Keep the final answer within 250 words. Do not modify files or
-build LLVM. Distinguish static source findings from untested runtime behavior.
-```
-
-Both follow-ups used the same prompt, model, effort, and fixed
-[LLVM source commit](https://github.com/llvm/llvm-project/tree/6dfe1677ab8dffbc6ec13d53a1e0215d75147689).
-The video and comparison table document this recorded pair.
-
-The key ordering is visible in [host toolchain selection](https://github.com/llvm/llvm-project/blob/6dfe1677ab8dffbc6ec13d53a1e0215d75147689/clang/lib/Driver/Driver.cpp#L1695-L1722)
-and [per-toolchain argument translation](https://github.com/llvm/llvm-project/blob/6dfe1677ab8dffbc6ec13d53a1e0215d75147689/clang/lib/Driver/Compilation.cpp#L63-L111).
+The recording uses scripted Codex hook events against a source build of
+[Eggshell 401c9fa6](https://github.com/momonpya/eggshell/commit/401c9fa64a36c348d303adb41546582543d6111b).
+The source excerpt and the handoff come from the terminal and actual hook output.
+The recording shortens the waits, and the database-status card shows only the
+relevant fields from `egg doctor`. No model ran in this walkthrough.
+[Token and answer-quality measurements](evaluation.md)

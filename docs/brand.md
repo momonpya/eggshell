@@ -28,7 +28,7 @@ All canonical assets live in [`docs/assets/brand`](assets/brand/). Use the suppl
 | [Light social preview](assets/brand/github-social-preview-light-1280x640.png) | Current repository social preview and light link cards. |
 | [Dark social preview](assets/brand/github-social-preview-dark-1280x640.png) | Dark link cards. |
 | [Light source](assets/brand/github-social-preview-light-1280x640.svg) / [dark source](assets/brand/github-social-preview-dark-1280x640.svg) | Editable layouts that preserve the canonical logo. |
-| [Recorded walkthrough](cli-demo.md) | The recorded two-chat demo and its measurement details. |
+| [Recorded walkthrough](cli-demo.md) | Hook output showing original code delivered across two chats. |
 | [Cross-chat handoff](assets/brand/cross-chat-handoff.svg) | Illustrative diagram showing what moves between independent chats. |
 | [How it works](assets/brand/how-it-works.svg) | Three-step product explanation for documentation and presentations. |
 
@@ -68,8 +68,8 @@ The bare symbol is appropriate only where “Eggshell” is clear from the surro
 GitHub does not automatically read a social-preview image from the repository. Upload [`github-social-preview-light-1280x640.png`](assets/brand/github-social-preview-light-1280x640.png) in the repository's **Settings → General → Social preview** control.
 
 The preview keeps the canonical horizontal mascot and wordmark together, with
-the caption **“AI memory. Fewer tokens.”** below. The README uses the same
-headline beneath its existing theme-aware horizontal logo. Installation
+the caption **“AI memory. Fewer tokens.”** below. The README uses the
+theme-aware horizontal logo above the cross-chat walkthrough. Installation
 documentation identifies the available integrations and their validation status.
 
 The checked-in SVGs are the editable source. Regenerate their PNG exports with
