@@ -276,6 +276,26 @@ The source for the latter is the `target != null` test in the delivered
 `removeSyncBarrier` code. LLVM answers in both conditions also missed the
 successful-parse guard on appending generated definitions.
 
+Across the six dump answers per arm, no answer identified the actual
+syscall as `tgkill`. Wording 1 asked why the thread stopped. Fresh named
+`tkill` once and left the syscall unnamed twice, while all three Eggshell
+answers named `tkill`. Wording 2 asked for the syscall explicitly. All
+three answers in each arm named `tkill`. The supplied observations
+included both the LLDB label and the original register bytes.
+Linux uses the signal classification `SI_TKILL` for both `tkill` and
+`tgkill`. The saved `orig_rax` value 234 maps to `tgkill` under the
+x86-64 ABI. This fixture exposed a distinction between the tool label
+and the captured register. It informed rendering trials and is a
+development case for future changes.
+[Linux signal implementation](https://github.com/torvalds/linux/blob/292ac9b693fa0ccb541abb54c60a8507507ce364/kernel/signal.c#L4239-L4282),
+[x86-64 syscall table](https://github.com/torvalds/linux/blob/292ac9b693fa0ccb541abb54c60a8507507ce364/arch/x86/entry/syscalls/syscall_64.tbl#L246)
+
+All seven material errors with Eggshell occurred in the 23 answers
+with zero recorded commands. The other 13 answers had zero material
+errors. The single core fixture accounts for six of the seven errors.
+Omitting it gives one error in 17 answers with zero commands and zero
+in 13 with commands. This is a descriptive split across questions.
+
 A source-first rendering moved the original source block ahead of the
 Work graph and omitted the duplicate current request. It delivered all 36
 frozen originals across the tested wordings. In three repetitions each,
@@ -294,7 +314,7 @@ paths. After the latter, the harness denied that directory while
 allowing the pinned source tree. The two rejected trials used 1,198,462
 fresh and 147,529 memory tokens. Including these in the corresponding
 totals gives 9,486,110 fresh versus 2,623,736 memory, a 72.3% reduction.
-The source-first and diagnostic experiments are accounted for separately.
+The source-first experiment is accounted for separately.
 
 ## How to evaluate a change
 
@@ -319,19 +339,3 @@ The source-first and diagnostic experiments are accounted for separately.
 The [two-chat walkthrough](cli-demo.md) replays source excerpts from the
 core-dump note trial. The [public setup exercise](try-it.md) lets you try
 new-chat delivery in Codex.
-
-## Diagnostic screening with the answer supplied
-
-The crash fixture stores `SI_TKILL` in `NT_SIGINFO` and syscall number
-234 in `NT_PRSTATUS.orig_rax`. On Linux x86-64, 234 maps to `tgkill`.
-Both `tkill` and `tgkill` can produce the same signal code, which LLDB
-displayed as “sent by tkill system call.”
-[Linux signal implementation](https://github.com/torvalds/linux/blob/292ac9b693fa0ccb541abb54c60a8507507ce364/kernel/signal.c#L4239-L4282),
-[x86-64 syscall table](https://github.com/torvalds/linux/blob/292ac9b693fa0ccb541abb54c60a8507507ce364/arch/x86/entry/syscalls/syscall_64.tbl#L246)
-
-The intervention supplied the correct interpretation and exact evidence
-anchors by hand. Six answers across two wordings then avoided the wrong
-syscall claim. This checks the potential benefit of making a correct
-interpretation available. A decoder evaluation must derive the fields
-from captured bytes before generation, with the expected answer visible
-only to the evaluator.
