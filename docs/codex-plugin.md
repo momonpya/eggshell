@@ -166,6 +166,12 @@ A profile can read several files and write to at most one. Its write file is
 always included in its read set. A missing read file stays absent until a save
 creates it. Symbolic links are rejected for saved work files.
 
+When two clients on one machine write to the same DB, use a shared
+`publication-host` and attach each client's data root using
+`publication-attach DATABASE GRANT`. Both clients use ordinary read/write
+profiles. Each chat still writes to its selected project DB.
+[Two-user verification](evaluation.md#two-users-sharing-three-project-databases)
+
 Settings are resolved from global configuration, then the nearest project
 `.eggshell.toml`, then chat and one-turn overrides. Project profiles can override
 profile names but cannot replace or refer to globally named files. Use a global

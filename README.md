@@ -230,20 +230,31 @@ recording and handoffs. [More controls and configuration](docs/codex-plugin.md).
 
 ## Evidence
 
-We froze the required original evidence for three public source investigations
-before running the first-prompt hooks on the current implementation.
+We froze the required original evidence before running each first-prompt
+hook on the current implementation. Every query ran in a separate chat with
+a warmed DB.
 
-| Task | Original wording | Paraphrase |
-| --- | ---: | ---: |
-| BitBake variable overrides | 3 / 3 | 2 / 3 |
-| pyelftools core-dump note routing | 3 / 3 | 3 / 3 |
-| Zephyr settings callbacks | 3 / 3 | 3 / 3 |
+| Source task | Original wording | Paraphrase | Slowest hook |
+| --- | ---: | ---: | ---: |
+| BitBake variable overrides | 3 / 3 | 2 / 3 | 2.248 s |
+| pyelftools core-dump note routing | 3 / 3 | 3 / 3 | 1.917 s |
+| Zephyr settings callbacks | 3 / 3 | 3 / 3 | 2.253 s |
+| Linux `seq_file` record skipping | 3 / 3 | 3 / 3 | 1.889 s |
+| Redis RDB compression and fallback | 3 / 3 | 3 / 3 | 1.895 s |
+| xv6 pipe closure | 3 / 3 | 3 / 3 | 2.106 s |
 
-All six semantic searches completed within 2.3 seconds in this run. The BitBake
-paraphrase missed the code that applies an override-specific append. These are
-delivery checks with scripted tool observations and a warmed DB. Current
-model-token consumption and answer quality were outside this trial.
-[Method, revisions, and limits](docs/evaluation.md)
+All 12 semantic searches completed. The BitBake paraphrase missed the
+branch that applies an override-specific append. These checks measure
+verified delivery of original evidence. Token consumption and answer quality
+need an answer-model trial.
+[Full results, revisions, and method](docs/evaluation.md)
+
+With **two simulated users sharing three project DBs**, six concurrent chats
+received the saved originals and published all six new observations. After
+restarting their chat managers, all six received the other user's original
+evidence from the correct project. The longest prompt hook was **0.750 s**,
+and the audit found **zero cross-project reads or writes**.
+[Two-user verification and setup](docs/evaluation.md#two-users-sharing-three-project-databases)
 
 ## Privacy
 

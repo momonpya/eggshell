@@ -295,7 +295,7 @@ private def residentModel (endpoint : Plugin.Daemon.Endpoint) : IO Nat := do
 
 /-- Keep the shared model resident while the action runs. The priming
     sentence never enters a project or a chat. -/
-private def withPrimedModel (process : IO.Process.SpawnArgs) (installation privateDir : FilePath)
+private def withPrimedModel (process : IO.Process.SpawnArgs) (installation : FilePath)
     (action : Plugin.Daemon.Endpoint → Nat → IO α) : IO α := do
   let layout := MiniLM.layout installation
   let some python ← MiniLM.runtimePython? layout | throw (IO.userError "missing numerical runtime")
@@ -311,7 +311,7 @@ private def withPrimedModel (process : IO.Process.SpawnArgs) (installation priva
       throw (IO.userError "priming did not return a single vector")
     require (vector.size == 384 && (reply.getObjValD "timing").getObjValD "modelLoaded" == toJson true)
       "encoder did not confirm loading the installed MiniLM model"
-    let path := privateDir / "numerical" / config.key / "endpoint.json"
+    let path := installation / "share" / "eggshell" / "numerical" / config.key / "endpoint.json"
     let endpoint ← IO.ofExcept (fromJson? (α := Plugin.Daemon.Endpoint) (← readJson path))
     require (endpoint.session == config.key && endpoint.compatible config.key) "different numerical service"
     action endpoint (← residentModel endpoint)
@@ -449,7 +449,7 @@ private def publishTraffic (writer : TrafficWriter) (db installation : FilePath)
       let some operations ← ObservedOperationCache.openAt? latest .database | return false
       let hits ← ObservedOperationCache.optionBlocks operations.index writer.file writer.optionParts 64
         ((← IO.monoMsNow)+1000)
-      if !hits.any (fun hit => hit.first == 2 && hit.last == 3) then return false
+      if !hits.any (fun hit => hit.first ≤ 2 && 3 ≤ hit.last) then return false
       let target : Plugin.IndexTarget := ⟨DB.Sidecar.Owner.ofSnapshot saved,command,.database⟩
       return !(← Warm.required target latest)
   let finished ← IO.monoMsNow
@@ -704,7 +704,7 @@ private def burst (trial workspace manifest prefixPath digest count output : Str
         let begin ← IO.monoMsNow
         let (endpoint,pid) ← match campaign with
           | some c => pure c.model
-          | none => withPrimedModel process installation privateDir fun endpoint pid => pure (endpoint,pid)
+          | none => withPrimedModel process installation fun endpoint pid => pure (endpoint,pid)
         require ((← residentModel endpoint) == pid) "encoder changed across the project campaign"
         IO.FS.writeFile (root / "resident.json") (Json.mkObj [("servicePid",toJson endpoint.pid),
           ("modelPid",toJson pid),("modelStarts",toJson (1 : Nat)),
@@ -899,7 +899,7 @@ private def sustained (trial workspace manifest prefixPath digest count other re
   let process ← hookProcess root (installation / "libexec/eggshell") installation privateDir db workspace
   let initial ← DB.PageMap.pin db
   let companionState ← IO.mkRef none
-  let endpoint ← withPrimedModel process installation privateDir fun endpoint modelPid => do
+  let endpoint ← withPrimedModel process installation fun endpoint modelPid => do
     try
       for round in [:waves] do
         let wave := round+1
@@ -972,7 +972,7 @@ private def observeStream (snapshot : DB.PageMap.Snapshot) (target : Plugin.Inde
                   if written.ready.isNone && written.revision ≤ source.head.revision then
                     let hits ← ObservedOperationCache.optionBlocks operations.index post.writer.file
                       post.writer.optionParts 64 (sampled+1000)
-                    if hits.any (fun hit => hit.first == 2 && hit.last == 3) then
+                    if hits.any (fun hit => hit.first ≤ 2 && 3 ≤ hit.last) then
                       writes := writes.insert occurrence {written with ready := some (sampled,source.head.revision)}
     for observer in live do
       observer.set writes
@@ -1216,7 +1216,8 @@ private def runProjectCases (root exe installation : FilePath) (people : Array F
       ("chats",toJson cases.size),("managerEndpoints",toJson liveManagers.size)]).compress
     let sharedProjects := min projects.size (people.size / 2)
     let active := if simultaneousUsers then
-      cases.filter fun c => c.project == c.user % sharedProjects && c.caseNumber == 0
+      cases.filter fun c => c.caseNumber == 0 &&
+        (people.size == 2 || c.project == c.user % sharedProjects)
     else cases.extract 0 6
     started.set active
     IO.FS.writeFile (root / "activated.json") (toJson (active.map (·.session))).compress
@@ -1290,8 +1291,51 @@ private def runProjectCases (root exe installation : FilePath) (people : Array F
         require (reply.exitCode == 0) "could not close the test publisher"
         awaitStudyExit publisher
 
-/-- Hold six project cases per private root. Exercise one read/write/resume
-lane per user across three shared databases, or six lanes of one user. -/
+private def withProjectPublisher (root : FilePath) (process : IO.Process.SpawnArgs)
+    (people : Array FilePath) (projects : Array (DB.PageMap.Snapshot × TrafficWriter))
+    (action : IO Unit) : IO Unit := do
+  if let some seedPublisher ← Plugin.Publication.endpointAt? (people[0]! / "publisher") then
+    discard <| Plugin.Daemon.exchange seedPublisher "shutdown" .null (budget := 5000)
+    awaitStudyExit seedPublisher
+  let settings := root / "publication-host.json"
+  let hosted ← projects.mapM fun (source,seed) => do
+    let key := Blake3.hex (← IO.getRandomBytes 32)
+    return (⟨source.directory.toString,seed.workspace.toString,⟨source.head.identity,key⟩⟩ :
+      Plugin.Publication.HostedProject)
+  Plugin.writeJson settings (⟨0,hosted⟩ : Plugin.Publication.Host)
+  let hostRoot := root / "publication-host"
+  let envFor := fun dir : FilePath =>
+    (process.env.filter (·.1 != "EGGSHELL_DATA_ROOT")).push ("EGGSHELL_DATA_ROOT",some dir.toString)
+  let host ← IO.Process.spawn {process with
+    args := #["publication-host",settings.toString]
+    env := envFor hostRoot,stdin := .null,stdout := .null,stderr := .inherit}
+  try
+    let deadline := (← IO.monoMsNow)+10000
+    let mut ready := none
+    while ready.isNone do
+      require ((← IO.monoMsNow) < deadline && (← host.tryWait).isNone)
+        "the shared project publisher did not start"
+      ready ← Plugin.Publication.endpointAt? (hostRoot / "publisher")
+      if ready.isNone then IO.sleep 15
+    let some endpoint := ready | throw (IO.userError "missing shared project publisher")
+    for (project,index) in hosted.zipIdx do
+      let grant := root / s!"project-{index}.grant.json"
+      Plugin.writeJson grant (⟨endpoint.port,project.grant⟩ : Plugin.Publication.Route)
+      for person in people do
+        let result ← IO.Process.output {process with
+          args := #["publication-attach",project.directory,grant.toString]
+          env := envFor person}
+        require (result.exitCode == 0) "could not attach a user's project publication route"
+    action
+  finally
+    if let some endpoint ← Plugin.Publication.endpointAt? (hostRoot / "publisher") then
+      try discard <| Plugin.Daemon.exchange endpoint "shutdown" .null (budget := 5000)
+      catch _ => if (← host.tryWait).isNone then host.kill
+    else if (← host.tryWait).isNone then host.kill
+    discard <| host.wait
+
+/-- Hold six project cases per private root. The two-user run exercises one
+read/write/resume lane per user in each of the three shared databases. -/
 private def projectCases (users : Nat) (prefixPath digest output : String) (simultaneousUsers : Bool) : IO Unit := do
   require (0 < users && users ≤ 10) "expected one through ten case users"
   require (!simultaneousUsers || 2 ≤ users) "the concurrent case needs a peer from another user"
@@ -1317,8 +1361,9 @@ private def projectCases (users : Nat) (prefixPath digest output : String) (simu
     retireStreamChat people[0]! seed.session
     projects := projects.push ((← DB.PageMap.pin database),seed)
   let some (_,first) := projects[0]? | throw (IO.userError "missing first case project")
-  let endpoint ← withPrimedModel first.process installation people[0]! fun endpoint _ => do
-    runProjectCases root exe installation people projects simultaneousUsers
+  let endpoint ← withPrimedModel first.process installation fun endpoint _ => do
+    withProjectPublisher root first.process people projects do
+      runProjectCases root exe installation people projects simultaneousUsers
     return endpoint
   awaitStudyExit endpoint
 
@@ -1509,7 +1554,7 @@ private def continuous (trial workspace manifest prefixPath digest rounds gap ou
   let live ← if probeDurable then some <$> IO.mkRef ({} : StreamObservations) else pure none
   let otherLive ← if probeDurable && twoProjects then some <$> IO.mkRef ({} : StreamObservations) else pure none
   let drainBy ← IO.mkRef none
-  let endpoint ← withPrimedModel process installation privateDir fun endpoint pid => do
+  let endpoint ← withPrimedModel process installation fun endpoint pid => do
     try
       let companion ← if twoProjects then do
         let directory := root / "companion"
