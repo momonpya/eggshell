@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <strong>AI memory. Fewer tokens.</strong><br>
+  <strong>Start a new chat. Keep the evidence.</strong><br>
   Reuse prior work across independent AI agent chats, with local memory and no LLM calls to organize it.
 </p>
 
@@ -29,7 +29,7 @@
   <a href="#privacy">Privacy</a>
 </p>
 
-Eggshell is **local memory that helps AI agents use fewer tokens**.
+Eggshell gives AI agents **local memory of the work behind their answers**.
 It saves the work behind an answer, including original tool results, source
 excerpts, and their provenance. Start a new chat in the same project and
 Eggshell can bring the relevant evidence into the follow-up.
