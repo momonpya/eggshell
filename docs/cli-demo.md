@@ -1,24 +1,41 @@
-# Two chats. One project memory.
+# Two chats. Less repeated work.
 
-[![In the first chat, Eggshell saves original source lines. In a separate chat, Eggshell sends the same lines back.](assets/demo/two-chats.webp)](assets/demo/two-chats.mp4)
+[Project home](../README.md) · [Try it yourself](try-it.md) · [Evaluation](evaluation.md)
 
-[Download the 27-second MP4](assets/demo/two-chats.mp4) · [Try the exercise in Codex](try-it.md)
+[![Watch the same follow-up with an empty database and warmed project memory.](assets/demo/two-chats.webp)](assets/demo/two-chats.mp4)
 
-## What the walkthrough shows
+[Download the 29-second video](assets/demo/two-chats.mp4).
 
-1. **Chat 1 observes the source.** A real terminal command reads lines 15–40
-   of `retry_plan.py` in the [public example project](../examples/two-chats).
-   The original result is saved to the committed project database.
-2. **The project DB is warm.** `egg warm` prepares the indexes and `egg doctor`
-   reports the database state as `warm`.
-3. **Chat 2 asks a follow-up.** It has a separate session ID and asks where
-   `RETRY_MAX_ATTEMPTS` should override the settings file while `--attempts` still
-   takes precedence. The first prompt hook delivers the saved code, including
-   lines 36–37, before chat 2 runs a tool. `!egg graph` shows that same excerpt.
+One session reads how the sample project loads configuration and saves the
+original tool output. Two independent sessions receive the same follow-up.
+One starts with an empty project database. The other reads the saved project
+database after `egg warm` prepares its indexes.
 
-The recording uses scripted Codex hook events against a source build of
+The recording uses the actual hook output from a source build of
 [Eggshell 401c9fa6](https://github.com/momonpya/eggshell/commit/401c9fa64a36c348d303adb41546582543d6111b).
-The source excerpt and the handoff come from the terminal and actual hook output.
-The recording shortens the waits, and the database-status card shows only the
-relevant fields from `egg doctor`. No model ran in this walkthrough.
-[Token and answer-quality measurements](evaluation.md)
+The inputs are scripted Codex hook events. The terminal excerpts omit unrelated
+lines, and the pauses are shortened. No answer model ran.
+
+## The recorded comparison
+
+| First prompt handoff | Empty DB | Warm project DB |
+| --- | ---: | ---: |
+| Original line 36, the `--attempts` condition | 0 / 1 | 1 / 1 |
+| Original line 37, the assignment that takes precedence | 0 / 1 | 1 / 1 |
+| **Total required original lines** | **0 / 2** | **2 / 2** |
+
+The two lines in the warm handoff match what was saved. `!egg graph` shows
+those same lines with their file provenance. Both lines arrived before any
+tool ran in the new chat. The [LLVM study](../README.md#evidence) reports
+separate token and answer-quality measurements.
+
+## The follow-up question
+
+```text
+Where should RETRY_MAX_ATTEMPTS override settings.json while --attempts still wins?
+```
+
+Both sessions use the same question and [public source](../examples/two-chats/retry_plan.py).
+The first investigation reads that file with
+`nl -ba retry_plan.py | sed -n '15,40p'`. The two lines are available in the
+project’s saved observations when the warm session starts.

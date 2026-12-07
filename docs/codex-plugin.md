@@ -171,6 +171,12 @@ Settings are resolved from global configuration, then the nearest project
 profile names but cannot replace or refer to globally named files. Use a global
 or explicit configuration for a profile that combines files from multiple roots.
 
+With the source build, run `egg warm` from the project directory to prepare
+the readable databases in its default profile. For a specific DB, use
+`egg warm PATH`. The command works from a terminal before opening a Codex chat.
+If background preparation is already active, check `egg doctor` for the DB's
+`warm` state before starting the next chat.
+
 Local semantic search is enabled by default. Set `semantic_matcher = false` at
 the top of a global or project configuration to disable it. The default matcher
 uses CPU MiniLM embeddings and lexical matching; it makes no generative LLM

@@ -1,40 +1,20 @@
 # Evaluation
 
+The [two-chat walkthrough](cli-demo.md) checks a separate question with the
+same source and hook inputs. The warm project DB delivered both required
+original lines in the first prompt hook. The walkthrough measures delivery
+using scripted hook events.
+
 ## New chats and accumulated history
 
-### The October LLVM study
-
-The October 10, 2026 comparison used the native macOS Codex CLI, GPT-6 Luna at
-xhigh, and independent ephemeral chats. The three questions covered a
-target/language edge case, downstream effects and a minimal test, and the
-interaction of `--target`, `-x`, and `-fsyntax-only`. The recorded revisions were
-[Eggshell 237058c](https://github.com/momonpya/eggshell/commit/237058c) and
-[LLVM 6dfe1677](https://github.com/llvm/llvm-project/tree/6dfe1677ab8dffbc6ec13d53a1e0215d75147689).
-
-One new seed supplied the first pass through the three questions. The second
-pass reused the accumulated work and continued saving. One independent fresh
-chat per question supplied the reference for both passes, under the same
-source, prompt, model, effort, and harness.
-
-| Topic | Fresh tokens | First pass | Reduction | Second pass | Reduction |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| 1 | 1,284,909 | 224,815 | 82.5% | 52,029 | 96.0% |
-| 2 | 799,753 | 170,441 | 78.7% | 52,007 | 93.5% |
-| 3 | 2,302,471 | 657,499 | 71.4% | 52,189 | 97.7% |
-| **Total** | **4,387,133** | **1,052,755** | **76.0%** | **156,225** | **96.4%** |
-
-Totals include input, cached input, and output. Reasoning is included in
-output. All seven memory-side chats completed, including the **766,235-token
-seed**. With the seed, both passes used **1,975,215 tokens**. The longest hooks
-were 17.3 seconds on the first pass and 23.6 seconds on the second. The second
-pass ran zero additional tools.
-
-One reviewer checked the answers against the source and noted minor corrections
-to a proposed test fixture and source links. The source review was unblinded
-and LLVM runtime tests were unavailable. The comparison used one sequence per
-pass and did not measure run-to-run model variance.
-
-### The December integrated build
+The [October 2026 LLVM study](../README.md#evidence) measured Eggshell
+[237058c](https://github.com/momonpya/eggshell/commit/237058c) with GPT-6 Luna
+at xhigh effort. Three fresh chats established the references, one per question.
+One new seed supplied the first pass through the three questions. A second pass
+reused the accumulated work. All seven memory-side chats completed. Across the
+three questions the observed reduction was 76.0% on the first pass and 96.4%
+on the second. The seed cost 766,235 tokens. The README records each question's
+totals, the source revision, and the limits of the static answer review.
 
 The [December integrated build](https://github.com/momonpya/eggshell/commit/50bdfebe895e7bb041b6ac7199828d1a37f936db)
 delivered 15/15 eligible original evidence items over six LLVM hooks. The
