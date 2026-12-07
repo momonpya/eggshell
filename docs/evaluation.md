@@ -211,9 +211,11 @@ The study concentrated on Xen, Android, Yocto, LLVM, KVM, and core-dump
 triage, with Redis as an additional control. Each pair used independent
 new chats, the same pinned source subset and the same question. The memory
 arm read the same warmed, pinned seed for all repetitions of that project.
-Native tool calls populated the seeds before any answer generation.
+Scripted native tool calls populated the seeds before any answer generation.
+What a seed contains affects how much investigation a later chat can avoid.
 The model was GPT-5.6 Luna / xhigh. The matched runs used Codex App Server
-0.145.0 and the executable whose digest is shown in the diagnostic comparison.
+0.145.0 and executable SHA-256
+`da783c0e512195dbf3530503d2951fc6eb0b369df53930061a87ea725b264203`.
 
 | Project | Wording | Pairs | Fresh tokens | Eggshell tokens | Combined reduction |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -294,55 +296,6 @@ fresh and 147,529 memory tokens. Including these in the corresponding
 totals gives 9,486,110 fresh versus 2,623,736 memory, a 72.3% reduction.
 The source-first and diagnostic experiments are accounted for separately.
 
-## Why a diagnostic can be reused incorrectly
-
-The pinned public x86-64 core has signal 6 (`SIGABRT`) and signal code
-−6 (`SI_TKILL`) in `NT_SIGINFO`. LLDB formats the signal classification
-as “sent by tkill system call.” The saved `orig_rax` in `NT_PRSTATUS` is
-234, whose x86-64 ABI entry is `tgkill`. Linux uses the same signal
-classification for both syscalls. The raw register bytes and original
-LLDB output reached the model. The error occurred when the model treated
-the display label as the syscall.
-[Linux signal implementation](https://github.com/torvalds/linux/blob/292ac9b693fa0ccb541abb54c60a8507507ce364/kernel/signal.c#L4239-L4282) ·
-[x86-64 syscall table](https://github.com/torvalds/linux/blob/292ac9b693fa0ccb541abb54c60a8507507ce364/arch/x86/entry/syscalls/syscall_64.tbl#L246)
-
-The experimental arm received two prewritten interpretations, one for
-the signal classification and one for the decoded syscall, plus literal
-anchors identifying their original evidence. A standalone renderer put
-both interpretations together, retained the supporting note chunks, and
-omitted the surrounding hex. The experiment measures the effect of this
-hand-prepared presentation on the pinned fixture.
-
-Each of two fixed wordings ran three times per arm on the same warmed
-publication with GPT-5.6 Luna / xhigh and Codex App Server 0.145.0. Both
-arms used the published executable with SHA-256
-`da783c0e512195dbf3530503d2951fc6eb0b369df53930061a87ea725b264203`.
-The experimental arm altered advisory presentation after native
-retrieval. Native output receipts and actual model contexts were checked
-against the frozen observations.
-
-| Core-dump wording | Current tokens (3 runs) | Grouped diagnostics (3 runs) | Reduction |
-| --- | ---: | ---: | ---: |
-| 1 | 47,038 | 39,687 | 15.6% |
-| 2 | 46,192 | 38,550 | 16.5% |
-| **Total** | **93,230** | **78,237** | **16.1%** |
-
-All six runs in each arm delivered all four frozen originals. The
-answer review used masked labels and the same three checks per answer.
-The number of passed checks rose from 9/18 to 18/18. The incorrect
-syscall claim fell from six answers to zero. The maximum observed
-prompt hook was 1.340 s for current and 0.451 s for grouped diagnostics.
-Both arms used the release runtime for retrieval. The experimental anchors
-came from the complete `NT_PRSTATUS` hex row and the start of the
-`NT_SIGINFO` hex row. Automatic identification, selection and decoding
-of such evidence are outside the scope of these measurements.
-
-Three preliminary presentation experiments consumed 46,759 tokens in
-total. A shorter instruction, a numeric register field after the raw
-output, and a late annotation naming `tgkill` each still yielded the
-wrong answer in its one trial. The matched experiment above evaluates
-the evidence group and its compact layout together.
-
 ## How to evaluate a change
 
 - Pin the executable, source, question list, model, effort and harness. Compare
@@ -351,6 +304,10 @@ the evidence group and its compact layout together.
 - For a generalization claim, freeze a separate set of tasks and their eligible
   original evidence before inspecting delivery. Include workloads outside the
   development topics. Once a task guides a change, replace it in the holdout.
+- For workload measurements, capture the seed from the tools an earlier
+  model-driven chat actually used. Pin its publication before opening later
+  chats. Audit material evidence absent from the seed separately from stored
+  evidence that the handoff omits. Keep answer rubrics outside model input.
 - Verify required ranges against native hook output before the deadline.
   Record original coverage and latency separately.
 - Use the same predefined number of repetitions per arm. Count all input and
@@ -362,3 +319,19 @@ the evidence group and its compact layout together.
 The [two-chat walkthrough](cli-demo.md) replays source excerpts from the
 core-dump note trial. The [public setup exercise](try-it.md) lets you try
 new-chat delivery in Codex.
+
+## Diagnostic screening with the answer supplied
+
+The crash fixture stores `SI_TKILL` in `NT_SIGINFO` and syscall number
+234 in `NT_PRSTATUS.orig_rax`. On Linux x86-64, 234 maps to `tgkill`.
+Both `tkill` and `tgkill` can produce the same signal code, which LLDB
+displayed as “sent by tkill system call.”
+[Linux signal implementation](https://github.com/torvalds/linux/blob/292ac9b693fa0ccb541abb54c60a8507507ce364/kernel/signal.c#L4239-L4282),
+[x86-64 syscall table](https://github.com/torvalds/linux/blob/292ac9b693fa0ccb541abb54c60a8507507ce364/arch/x86/entry/syscalls/syscall_64.tbl#L246)
+
+The intervention supplied the correct interpretation and exact evidence
+anchors by hand. Six answers across two wordings then avoided the wrong
+syscall claim. This checks the potential benefit of making a correct
+interpretation available. A decoder evaluation must derive the fields
+from captured bytes before generation, with the expected answer visible
+only to the evaluator.
