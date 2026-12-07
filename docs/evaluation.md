@@ -21,9 +21,8 @@ provenance. All six semantic searches completed. The BitBake paraphrase omitted
 the original branch that applies an override-specific append.
 
 The questions use one original wording and one paraphrase per task. This
-checks delivery across source domains under a controlled workload. A production
-trial would also need independent seeds, sustained use, and measured answer
-quality and token consumption.
+checks delivery across source domains under a controlled workload. The
+answer-model comparison below measures total tokens and factual accuracy.
 
 ## Linux, Redis, and xv6 regression runs
 
@@ -67,6 +66,68 @@ measure network filesystems or sustained daily use.
 The reproducible runner is [`project-cases-concurrent`](../benchmarks/Runner/LLVMFirstHook.lean).
 Pass `2`, the installation prefix, the native executable SHA-256, and a new
 output directory to the `llvm_first_hook` executable.
+
+## Answer-model comparison
+
+Two independently worded questions in each of nine project snapshots ran
+through Codex with GPT-5.6 Luna / xhigh. Each memory-enabled chat used the
+current native hooks and a separate copy of its warmed seed DB. Each fresh
+chat used the same question and source directory with memory hooks disabled.
+The seed came from scripted native tool calls, so seeding incurred no model
+tokens. The inputs include real ELF and LLDB diagnostics from the pinned
+[Linux core fixture](https://github.com/eliben/pyelftools/blob/22fc17c7635b761b1a36940b7ae3cd82ef9484b3/test/testfiles_for_unittests/core_linux64.elf).
+
+| Project | Wording | Fresh tokens | With Eggshell | Reduction | Delivered originals | Fresh checks | Eggshell checks |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Linux ELF core-dump triage | 1 | 103,654 | 16,159 | 84.4% | 4/4 | 3/3 | 3/3 |
+| Linux ELF core-dump triage | 2 | 389,248 | 15,827 | 95.9% | 4/4 | 2/3 | 2/3 |
+| Xen vCPU affinity | 1 | 327,307 | 178,117 | 45.6% | 3/3 | 2/3 | 3/3 |
+| Xen vCPU affinity | 2 | 415,452 | 210,512 | 49.3% | 3/3 | 3/3 | 3/3 |
+| Android MessageQueue | 1 | 173,011 | 15,396 | 91.1% | 3/3 | 3/3 | 2/3 |
+| Android MessageQueue | 2 | 125,257 | 134,135 | -7.1% | 3/3 | 2/3 | 3/3 |
+| Yocto image tasks | 1 | 179,528 | 141,457 | 21.2% | 3/3 | 3/3 | 3/3 |
+| Yocto image tasks | 2 | 308,972 | 106,776 | 65.4% | 3/3 | 3/3 | 3/3 |
+| KVM dirty log | 1 | 277,047 | 49,639 | 82.1% | 3/3 | 3/3 | 3/3 |
+| KVM dirty log | 2 | 172,267 | 15,344 | 91.1% | 3/3 | 2/3 | 2/3 |
+| Linux seq_file | 1 | 42,771 | 16,032 | 62.5% | 3/3 | 2/3 | 2/3 |
+| Linux seq_file | 2 | 112,616 | 16,803 | 85.1% | 3/3 | 3/3 | 3/3 |
+| Redis RDB LZF | 1 | 121,603 | 16,475 | 86.5% | 3/3 | 3/3 | 3/3 |
+| Redis RDB LZF | 2 | 138,811 | 16,548 | 88.1% | 3/3 | 3/3 | 3/3 |
+| xv6 pipe EOF | 1 | 76,805 | 14,445 | 81.2% | 3/3 | 2/3 | 2/3 |
+| xv6 pipe EOF | 2 | 75,257 | 14,478 | 80.8% | 3/3 | 2/3 | 2/3 |
+| LLVM Clang driver | 1 | 360,482 | 306,189 | 15.1% | 3/3 | 2/3 | 2/3 |
+| LLVM Clang driver | 2 | 520,590 | 253,321 | 51.3% | 3/3 | 2/3 | 2/3 |
+| **Total** | 18 | **3,920,678** | **1,537,653** | **60.8%** | **56/56** | **45/54** | **46/54** |
+
+Token totals include cached input and model output. Reasoning tokens are
+part of output. The table uses the terminal usage receipts for the matched
+runs. The initial dump fresh chat inspected experiment artifacts, so both
+dump pairs were repeated under a Codex filesystem profile that denied trial
+data to diagnostic commands. A separately rejected attempt used a nested
+sandbox, preventing the CLI shell from starting. The accepted dump retry
+disabled delegation and web search. Discarded dump attempts cost at least
+714,356 additional model tokens across both arms. No terminal usage receipt
+was available for one stopped attempt.
+
+The reviewer used three fixed source checks per question and masked the
+arm labels. The checklist and review of incorrect claims capture different
+things. The review found two fresh answers and three memory-enabled answers
+with material errors. A Xen fresh answer made migration start conditional on
+whether the current CPU remains allowed. An Android memory answer treated a
+non-null target as requiring a synchronous message and missed the wake on
+an asynchronous new head.
+
+In the dump exercise, all four required recorded items reached both
+memory-enabled chats. The LLDB stop label says `tkill`. The saved and
+delivered `NT_PRSTATUS` bytes also contain `orig_rax = 234`, identifying
+`tgkill` on x86-64. Both answers to the first wording repeated the label as
+the syscall. For the second wording, the fresh answer decoded the register
+and the memory answer repeated the label. This case shows why evidence
+coverage and factual quality are measured independently.
+[Pinned Linux x86-64 syscall table](https://github.com/torvalds/linux/blob/292ac9b693fa0ccb541abb54c60a8507507ce364/arch/x86/entry/syscalls/syscall_64.tbl)
+
+This sample uses fixed source subsets and one completed pair per wording.
+Results can vary with the model, question, and stored history.
 
 ## How to evaluate a change
 

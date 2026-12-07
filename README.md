@@ -244,9 +244,7 @@ a warmed DB.
 | xv6 pipe closure | 3 / 3 | 3 / 3 | 2.106 s |
 
 All 12 semantic searches completed. The BitBake paraphrase missed the
-branch that applies an override-specific append. These checks measure
-verified delivery of original evidence. Token consumption and answer quality
-need an answer-model trial.
+branch that applies an override-specific append. These checks verify delivery of original evidence.
 [Full results, revisions, and method](docs/evaluation.md)
 
 With **two simulated users sharing three project DBs**, six concurrent chats
@@ -255,6 +253,30 @@ restarting their chat managers, all six received the other user's original
 evidence from the correct project. The longest prompt hook was **0.750 s**,
 and the audit found **zero cross-project reads or writes**.
 [Two-user verification and setup](docs/evaluation.md#two-users-sharing-three-project-databases)
+
+### Answer-model comparison
+
+Across 18 matched questions with GPT-5.6 Luna / xhigh, the current runtime
+used **60.8% fewer total tokens** than fresh chats (3,920,678 → 1,537,653).
+Tokens fell in 17 of 18 comparisons, and the prompt hooks delivered all 56
+required original items. The source review found material errors in
+3/18 memory-enabled answers and 2/18 fresh answers.
+
+| Project | Fresh tokens | With Eggshell | Reduction |
+| --- | ---: | ---: | ---: |
+| Linux ELF core-dump triage | 492,902 | 31,986 | 93.5% |
+| Xen vCPU affinity | 742,759 | 388,629 | 47.7% |
+| Android MessageQueue | 298,268 | 149,531 | 49.9% |
+| Yocto image tasks | 488,500 | 248,233 | 49.2% |
+| KVM dirty log | 449,314 | 64,983 | 85.5% |
+| Linux seq_file | 155,387 | 32,835 | 78.9% |
+| Redis RDB LZF | 260,414 | 33,023 | 87.3% |
+| xv6 pipe EOF | 152,062 | 28,923 | 81.0% |
+| LLVM Clang driver | 881,072 | 559,510 | 36.5% |
+
+The second Android wording used more tokens with memory. The evaluation
+includes the two wordings, answer criteria, and the diagnostics behind the
+reported errors. [Full comparison](docs/evaluation.md#answer-model-comparison)
 
 ## Privacy
 
