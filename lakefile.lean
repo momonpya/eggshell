@@ -28,8 +28,15 @@ target synapseBuildSource pkg : System.FilePath :=
 target synapseLiveSource pkg : System.FilePath :=
   inputFile (pkg.dir / "Eggshell/Retrieval/Synapses/SynapseLive.lean") true
 
+target pluginManifestSource pkg : System.FilePath :=
+  inputFile (pkg.dir / "plugins/eggshell/.codex-plugin/plugin.json") true
+
+target hooksManifestSource pkg : System.FilePath :=
+  inputFile (pkg.dir / "plugins/eggshell/hooks/hooks.json") true
+
 lean_lib Eggshell where
-  extraDepTargets := #[`embeddingSource, `blockScoreSource, `synapseBuildSource, `synapseLiveSource]
+  extraDepTargets := #[`embeddingSource, `blockScoreSource, `synapseBuildSource, `synapseLiveSource,
+    `pluginManifestSource, `hooksManifestSource]
 
 lean_lib EggshellTests where
   globs := #[.submodules `tests]

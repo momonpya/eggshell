@@ -44,56 +44,9 @@ def initCommand : IO UInt32 := do
     IO.eprintln s!"egg: {error}"
     pure 1
 
-def pluginManifest : String := r##"{
-  "name": "eggshell",
-  "version": "0.1.0",
-  "description": "Local memory that helps AI agents reuse work and spend fewer tokens",
-  "author": {
-    "name": "momonpya",
-    "url": "https://github.com/momonpya"
-  },
-  "homepage": "https://github.com/momonpya/eggshell",
-  "repository": "https://github.com/momonpya/eggshell",
-  "license": "Apache-2.0",
-  "keywords": [
-    "codex",
-    "agent-memory",
-    "work-graph",
-    "productivity"
-  ],
-  "interface": {
-    "displayName": "Eggshell",
-    "shortDescription": "Token-saving local memory",
-    "longDescription": "Eggshell helps AI agents reuse prior work and spend fewer tokens. The current integration supports Codex with local command hooks on macOS or Linux.\n\nRequests, tool results, and conclusions stay in local indexed .egg databases. Related chats receive selected original evidence, source freshness results, and relevant graph relationships. Saved observations remain intact when source files change. Memory organization and retrieval run locally without generative LLM calls. Ordinary task and handoff tokens still count toward model usage. There is no hosted memory service or telemetry.\n\nAfter installing, ask Codex: Set up Eggshell for this project. Setup downloads a checksummed runtime, Python dependencies, and a search model, then initializes missing project settings while preserving existing configuration. Review and enable the hooks in /hooks and start a new chat. Installation alone does not activate memory.\n\nA startup notice identifies missing setup or confirms that the session hook ran. Use !egg doctor to check configuration without changing settings. Complete an investigation and a related follow-up in a separate chat, then use !egg graph to inspect the memory actually delivered. Once configured and enabled, saving and relevant handoffs happen automatically.\n\nThis integration does not provide automatic memory in ordinary ChatGPT Chat. Adapters for other agent harnesses are documented in the repository. Use !egg off to disable memory; !egg drop clears the active turn but retains saved observations and queued commits.",
-    "developerName": "momonpya",
-    "category": "Productivity",
-    "capabilities": [],
-    "websiteURL": "https://github.com/momonpya/eggshell",
-    "brandColor": "#6B6256",
-    "defaultPrompt": [
-      "Set up Eggshell for this project.",
-      "Check whether Eggshell memory is working in this project.",
-      "Show what Eggshell handed to this task and why it was selected."
-    ]
-  }
-}"##
+def pluginManifest : String := include_str "../../plugins/eggshell/.codex-plugin/plugin.json"
 
-def hooksManifest : String := r#"{
-  "description": "Record native results and deliver relevant prior work.",
-  "hooks": {
-    "SessionStart": [
-      {"matcher": "^(startup|resume|clear)$", "hooks": [{"type": "command", "command": "\"${PLUGIN_ROOT}/bin/egg\" codex-start", "timeout": 30}]},
-      {"matcher": "^compact$", "hooks": [{"type": "command", "command": "\"${PLUGIN_ROOT}/bin/egg\" codex-hook", "additionalContextLimit": 128000, "timeout": 30}]}
-    ],
-    "UserPromptSubmit": [{"hooks": [{"type": "command", "command": "\"${PLUGIN_ROOT}/bin/egg\" codex-hook", "additionalContextLimit": 128000, "timeout": 30}]}],
-    "PreToolUse": [{"hooks": [{"type": "command", "command": "\"${PLUGIN_ROOT}/bin/egg\" codex-hook", "additionalContextLimit": 128000, "timeout": 30}]}],
-    "PostToolUse": [{"hooks": [{"type": "command", "command": "\"${PLUGIN_ROOT}/bin/egg\" codex-hook", "additionalContextLimit": 128000, "timeout": 30}]}],
-    "PostCompact": [{"hooks": [{"type": "command", "command": "\"${PLUGIN_ROOT}/bin/egg\" codex-hook fast", "timeout": 3}]}],
-    "Interrupt": [{"hooks": [{"type": "command", "command": "\"${PLUGIN_ROOT}/bin/egg\" codex-hook fast", "timeout": 3}]}],
-    "Stop": [{"hooks": [{"type": "command", "command": "\"${PLUGIN_ROOT}/bin/egg\" codex-hook fast", "timeout": 3}]}],
-    "SessionEnd": [{"hooks": [{"type": "command", "command": "\"${PLUGIN_ROOT}/bin/egg\" codex-hook fast", "timeout": 3}]}]
-  }
-}"#
+def hooksManifest : String := include_str "../../plugins/eggshell/hooks/hooks.json"
 
 structure Layout where
   root : System.FilePath
