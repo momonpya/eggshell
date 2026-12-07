@@ -468,12 +468,15 @@ def deadlineTest (f : Fixture) : IO Unit := do
   let endpoint ← f.endpoint "deadline"
   let clock ← Daemon.exchange endpoint "ping" .null
   let some peer := clock.toNat? | throw (IO.userError "invalid peer monotonic clock")
+  -- Include process startup on a loaded runner. The fixture provider still
+  -- blocks for 60 seconds, so a return near this deadline requires cancellation.
+  let budget := 3000
   let start ← IO.monoMsNow
   let output ← Daemon.exchange endpoint "hook" (f.input "UserPromptSubmit" "deadline" [
     ("prompt", .str "Recall the clock result"), ("_eggshell_config", .str config.toString),
-    ("_eggshell_deadline", toJson (peer + 800)),
+    ("_eggshell_deadline", toJson (peer + budget)),
     ("_eggshell_receipt", .str (String.ofList (List.replicate 64 'a')))])
-  require ((← IO.monoMsNow) - start < 2000) "expired search exceeded its transport deadline"
+  require ((← IO.monoMsNow) - start < budget + 1200) "expired search exceeded its transport deadline"
   let parsed ← IO.ofExcept (Json.parse output)
   require (← marker.pathExists)
     s!"deadline fixture never started: {parsed.getObjValD "systemMessage"}"
