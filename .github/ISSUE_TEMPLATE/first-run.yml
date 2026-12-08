@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Thanks for trying Eggshell. Successful runs and partial failures are both useful.
-        Try the public sample at https://github.com/momonpya/eggshell/blob/main/docs/try-it.md.
+        Try the [public two-chat sample](https://github.com/momonpya/eggshell#try-it-in-two-chats).
         Keep credentials, private prompts, personal paths, and raw `.egg` contents out of this public issue.
   - type: dropdown
     id: result

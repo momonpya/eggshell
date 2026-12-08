@@ -83,7 +83,7 @@ def build (root runtimeDir output : System.FilePath) (release : String) : IO Uni
     ("targets", Json.mkObj runtimeTargets)]
   let mut interface ← IO.ofExcept (manifest.getObjVal? "interface")
   for (key, value) in [("logo", .str "./assets/icon.png"), ("composerIcon", .str "./assets/icon.png"),
-      ("privacyPolicyURL", .str "https://github.com/momonpya/eggshell/blob/main/PRIVACY.md")] do
+      ("privacyPolicyURL", .str "https://github.com/momonpya/eggshell#privacy")] do
     interface := interface.setObjVal! key value
   let manifest := manifest.setObjVal! "skills" (.str "./skills") |>.setObjVal! "interface" interface
   let original ← collect (root / "plugins/eggshell")
@@ -91,7 +91,7 @@ def build (root runtimeDir output : System.FilePath) (release : String) : IO Uni
       !(e.name.startsWith "runtime-pins/")) ++ pins ++ [
     ⟨".codex-plugin/plugin.json", (manifest.pretty ++ "\n").toUTF8, false⟩,
     ⟨"runtime.json", (runtime.pretty ++ "\n").toUTF8, false⟩,
-    ⟨"assets/icon.png", ← IO.FS.readBinFile (root / "docs/assets/brand/eggshell-app-icon-dark-1024.png"), false⟩,
+    ⟨"assets/icon.png", ← IO.FS.readBinFile (root / "assets/brand/eggshell-app-icon-dark-1024.png"), false⟩,
     ⟨"LICENSE", ← IO.FS.readBinFile (root / "LICENSE"), false⟩]
   let archive := zip (entries.mergeSort (fun a b => a.name ≤ b.name))
   if archive.size > 100000000 then throw (IO.userError "plugin ZIP exceeds 100 MB")

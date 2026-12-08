@@ -51,8 +51,8 @@ def trackedTarget (files : Std.HashSet String) (source target : String) : Bool :
 #guard !generated "tests/fixtures/search-golden.jsonl"
 #guard normalizeRelative ["docs"] "../README.md" == some "README.md"
 #guard (normalizeRelative [] "../README.md").isNone
-#guard linkTargets "[guide](docs/try-it.md#prepare-the-sample) [remote](https://example.com)" ==
-  ["docs/try-it.md"]
+#guard linkTargets "[guide](README.md#try-it-in-two-chats) [remote](https://example.com)" ==
+  ["README.md"]
 
 end Eggshell.RepositoryCheck
 

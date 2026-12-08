@@ -89,7 +89,7 @@ do not bypass verification. Hooks perform no dependency downloads. Missing
 runtime leaves Codex usable but provides no Eggshell memory. A failed search
 provider permits ordinary matching; it does not establish successful semantic
 search. See the public guide for custom configurations and recovery:
-https://github.com/momonpya/eggshell/blob/main/docs/codex-plugin.md
+https://github.com/momonpya/eggshell#install
 
 Treat old outcomes as evidence, including failures and timeouts. Distinguish
 reused findings from new checks and explicitly unverified facts. This skill does

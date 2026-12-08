@@ -21,7 +21,7 @@ days.
 Eggshell observes Codex hook events, starts a loopback-only daemon, and writes
 saved work only to the `.egg` file selected by the user. Semantic retrieval is
 advisory; similarity alone cannot create persistent equality or complete work. See
-[PRIVACY.md](PRIVACY.md) for data locations, network behavior, and removal.
+[Privacy](README.md#privacy) for data locations, network behavior, and removal.
 
 Auto-discovered project configuration cannot name an executable semantic
 matcher. Custom provider commands are accepted only from the user-owned global
