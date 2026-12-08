@@ -268,33 +268,51 @@ per-image manifest writer. These traces show why delivering every item on a
 freeze checklist can still leave investigation work. They also locate the
 repeated reads without inferring whether the model trusted its handoff.
 
-The masked review passed 92/108 checks in fresh and 93/108 with Eggshell.
-It found 4/36 and 7/36 material errors, respectively. The current
-Eggshell errors comprised six wrong syscall claims and one Android answer
-that excluded an asynchronous new head from the wake condition.
-The source for the latter is the `target != null` test in the delivered
-`removeSyncBarrier` code. LLVM answers in both conditions also missed the
-successful-parse guard on appending generated definitions.
+### Answer quality by task group
+
+The masked review passed 92/108 checks in fresh and 93/108 with Eggshell
+across all 36 pairs. The material-error counts by task group were:
+
+| Task group | Fresh | Eggshell |
+| --- | ---: | ---: |
+| Six source projects | 0/30 | 1/30 |
+| ELF core-dump diagnostic | 4/6 | 6/6 |
+| All answers | 4/36 | 7/36 |
+
+The one material error on the source projects was an Android answer
+that excluded an asynchronous new head from the wake condition. The
+delivered `removeSyncBarrier` source contains the `target != null`
+test. LLVM answers in both arms also missed the successful-parse guard
+on appending generated definitions.
+
+### Diagnostic stress case
 
 Across the six dump answers per arm, no answer identified the actual
-syscall as `tgkill`. Wording 1 asked why the thread stopped. Fresh named
-`tkill` once and left the syscall unnamed twice, while all three Eggshell
-answers named `tkill`. Wording 2 asked for the syscall explicitly. All
-three answers in each arm named `tkill`. The supplied observations
-included both the LLDB label and the original register bytes.
+syscall as `tgkill`. Wording 1 asked why the thread stopped. Fresh
+named `tkill` once and left the syscall unnamed twice. All three
+Eggshell answers named `tkill`. Wording 2 asked which syscall appeared
+in the stopped thread. All three answers in each arm treated `tkill`
+as the actual syscall. The wording can also be read as asking what the
+debugger displayed.
+
+Eggshell delivered both the LLDB label and the original register bytes.
 Linux uses the signal classification `SI_TKILL` for both `tkill` and
 `tgkill`. The saved `orig_rax` value 234 maps to `tgkill` under the
-x86-64 ABI. This fixture exposed a distinction between the tool label
-and the captured register. It informed rendering trials and is a
-development case for future changes.
+x86-64 ABI. The delivery did not prevent the model from reading the label
+as the actual syscall. With three runs per wording and arm, the effect
+of delivery on how often the model volunteered a syscall name remains
+uncertain. This fixture informed rendering trials and is a development
+case for future changes.
 [Linux signal implementation](https://github.com/torvalds/linux/blob/292ac9b693fa0ccb541abb54c60a8507507ce364/kernel/signal.c#L4239-L4282),
 [x86-64 syscall table](https://github.com/torvalds/linux/blob/292ac9b693fa0ccb541abb54c60a8507507ce364/arch/x86/entry/syscalls/syscall_64.tbl#L246)
 
-All seven material errors with Eggshell occurred in the 23 answers
-with zero recorded commands. The other 13 answers had zero material
-errors. The single core fixture accounts for six of the seven errors.
-Omitting it gives one error in 17 answers with zero commands and zero
-in 13 with commands. This is a descriptive split across questions.
+With Eggshell, seven of 23 answers with zero recorded commands had
+material errors. The 13 answers with commands had none. The dump
+fixture accounts for six of those seven errors. On the six source
+projects, the counts were 1/17 with zero commands and 0/13 with
+commands. The overall pattern is driven by the single dump fixture.
+
+### Presentation trials and usage accounting
 
 A source-first rendering moved the original source block ahead of the
 Work graph and omitted the duplicate current request. It delivered all 36
@@ -333,6 +351,9 @@ The source-first experiment is accounted for separately.
 - Use the same predefined number of repetitions per arm. Count all input and
   output tokens, including cached input and failed attempts. Report seed cost
   separately. Review answers against source while keeping the arm labels hidden.
+- In diagnostic tasks, distinguish a tool’s display label from what the
+  underlying record establishes. State which claim the question asks for,
+  and fix that distinction in the scoring rubric before running the trial.
 - Keep actual prompts, saved DBs, answers, tool output and receipts local.
   Publish sanitized aggregates and pinned revisions.
 
