@@ -38,6 +38,10 @@ Memory is built and organized locally, **without LLM calls or additional billed
 tokens for memory management**. Your agent still consumes normal task and
 handoff tokens. See the [current delivery checks and their scope](#evidence).
 
+Across 36 matched Codex pairs, Eggshell used **70.1% fewer total tokens**
+than fresh chats. The median reduction was **85.9%**, and token use fell
+in **34 of 36** pairs. [Answer quality and trial details](#answer-model-comparison)
+
 ### Why a graph of evidence?
 
 A useful memory needs more than a previous answer. It needs the observations
@@ -266,28 +270,36 @@ and 0 detected cross-project deliveries or writes.
 
 ### Answer-model comparison
 
-Across 18 matched questions with GPT-5.6 Luna / xhigh, the current runtime
-used **60.8% fewer total tokens** than fresh chats (3,920,678 → 1,537,653).
-The median reduction per question was **81.0%**, and tokens fell in 17 of 18
-comparisons. The prompt hooks delivered all 56 required original items.
-The source review found material errors in 3/18 memory-enabled answers
-and 2/18 fresh answers.
+The repeated Codex study used GPT-5.6 Luna / xhigh on 12 fixed question
+wordings across seven projects, with three matched fresh/Eggshell pairs
+per wording. All 114 required items on the frozen evidence checklists
+reached the model. The slowest first-prompt hook took 1.608 s.
 
 | Project | Fresh tokens | With Eggshell | Reduction |
 | --- | ---: | ---: | ---: |
-| Linux ELF core-dump triage | 492,902 | 31,986 | 93.5% |
-| Xen vCPU affinity | 742,759 | 388,629 | 47.7% |
-| Android MessageQueue | 298,268 | 149,531 | 49.9% |
-| Yocto image tasks | 488,500 | 248,233 | 49.2% |
-| KVM dirty log | 449,314 | 64,983 | 85.5% |
-| Linux seq_file | 155,387 | 32,835 | 78.9% |
-| Redis RDB LZF | 260,414 | 33,023 | 87.3% |
-| xv6 pipe EOF | 152,062 | 28,923 | 81.0% |
-| LLVM Clang driver | 881,072 | 559,510 | 36.5% |
+| Xen vCPU affinity | 2,188,350 | 1,058,633 | 51.6% |
+| Android MessageQueue | 899,757 | 86,240 | 90.4% |
+| Yocto image tasks | 1,121,969 | 354,564 | 68.4% |
+| KVM dirty log | 490,624 | 40,717 | 91.7% |
+| Redis RDB LZF | 353,798 | 43,137 | 87.8% |
+| LLVM Clang driver | 2,507,868 | 799,686 | 68.1% |
+| Linux ELF core dump | 725,282 | 93,230 | 87.1% |
+| **Total** | **8,287,648** | **2,476,207** | **70.1%** |
 
-The second Android wording used more tokens with memory. The evaluation
-includes the two wordings, answer criteria, and the diagnostics behind the
-reported errors. [Full comparison](docs/evaluation.md#answer-model-comparison)
+The blinded answer review used three fixed checks per answer and counted
+material errors by task group.
+
+| Task group | Fixed checks passed, fresh | Fixed checks passed, Eggshell | Material errors, fresh | Material errors, Eggshell |
+| --- | ---: | ---: | ---: | ---: |
+| Six source projects | 81/90 | 84/90 | 0/30 | 1/30 |
+| ELF core-dump diagnostic | 11/18 | 9/18 | 4/6 | 6/6 |
+| All answers | 92/108 | 93/108 | 4/36 | 7/36 |
+
+[Full repeated comparison and diagnostic analysis](docs/evaluation.md#matched-repetitions-and-tool-trace-audit)
+
+An earlier preliminary trial used one pair per wording for 18 questions
+and measured 60.8% fewer total tokens.
+[Preliminary trial](docs/evaluation.md#answer-model-comparison)
 
 ## Privacy
 

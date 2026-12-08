@@ -116,6 +116,10 @@ under a network outage require separate trials.
 
 ## Answer-model comparison
 
+This preliminary trial ran one fresh/Eggshell pair per wording. The
+[repeated comparison](#matched-repetitions-and-tool-trace-audit) uses three
+pairs per wording.
+
 The measured executable was built from [`dc4f41c2`](https://github.com/momonpya/eggshell/commit/dc4f41c2ef85e4d12d9afd77b99828ea7ea7c33f).
 Its SHA-256 was `80ac8f4d60fc3b8fc93f198716a25187cce3b31ff13b2e89820915aaf4812a00`.
 
@@ -270,14 +274,14 @@ repeated reads without inferring whether the model trusted its handoff.
 
 ### Answer quality by task group
 
-The masked review passed 92/108 checks in fresh and 93/108 with Eggshell
-across all 36 pairs. The material-error counts by task group were:
+The masked review recorded fixed checks passed and answers with material
+errors. Each answer had three fixed checks.
 
-| Task group | Fresh | Eggshell |
-| --- | ---: | ---: |
-| Six source projects | 0/30 | 1/30 |
-| ELF core-dump diagnostic | 4/6 | 6/6 |
-| All answers | 4/36 | 7/36 |
+| Task group | Fixed checks passed, fresh | Fixed checks passed, Eggshell | Material errors, fresh | Material errors, Eggshell |
+| --- | ---: | ---: | ---: | ---: |
+| Six source projects | 81/90 | 84/90 | 0/30 | 1/30 |
+| ELF core-dump diagnostic | 11/18 | 9/18 | 4/6 | 6/6 |
+| All answers | 92/108 | 93/108 | 4/36 | 7/36 |
 
 The one material error on the source projects was an Android answer
 that excluded an asynchronous new head from the wake condition. The
