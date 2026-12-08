@@ -63,12 +63,12 @@ for each search. [How it works](#how-it-works) explains the design.
 **Open a new chat. Keep the investigation.**
 
 <p align="center">
-  <a href="docs/cli-demo.md"><img src="docs/assets/demo/two-chats.gif" alt="A new Codex chat reads a warmed project database and receives the original code it needs for an ELF core-dump investigation." width="860"></a>
+  <a href="docs/cli-demo.md"><img src="docs/assets/demo/two-chats.gif" alt="Two new Codex chats investigate the same question. Eggshell brings original code from earlier work into the new chat and shares project memory across clients." width="860"></a>
 </p>
 
-The current engine brings three saved source ranges into a new chat
-investigating ELF notes. The terminal replay shows the warm DB, the first
-prompt, and the original evidence as it appears. [About the demo](docs/cli-demo.md) ·
+The demo shows how Eggshell brings original source into a new chat and
+shares project memory across clients. It includes recorded excerpts from
+an ELF core-dump investigation. [About the demo](docs/cli-demo.md) ·
 [Try it in two chats](docs/try-it.md).
 
 Use the published **Codex plugin**, or the separate, experimental
