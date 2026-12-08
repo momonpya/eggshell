@@ -217,8 +217,15 @@ new chats, the same pinned source subset and the same question. The memory
 arm read the same warmed, pinned seed for all repetitions of that project.
 Scripted native tool calls populated the seeds before any answer generation.
 What a seed contains affects how much investigation a later chat can avoid.
-The model was GPT-5.6 Luna / xhigh. The matched runs used Codex App Server
-0.145.0 and executable SHA-256
+The model was GPT-5.6 Luna / xhigh, run through Codex App Server 0.145.0.
+The measured macOS arm64 executable was built from
+[`0f2ae760`](https://github.com/momonpya/eggshell/commit/0f2ae76006ec2d6b1a3e770ca342967f245e2e36).
+The Plugin package workflow published the archive to the existing
+`v0.1.0` release. [Build job](https://github.com/momonpya/eggshell/actions/runs/47849689005/job/146749120637) ·
+[Release archive](https://github.com/momonpya/eggshell/releases/download/v0.1.0/eggshell-runtime-macos-aarch64-2590ce02ee237627.tar.gz)
+The archive SHA-256 was
+`2590ce02ee237627d9b1e0580fb7367327e50ca8186d06e49847e4dabac6200c`.
+The enclosed `eggshell` executable SHA-256 was
 `da783c0e512195dbf3530503d2951fc6eb0b369df53930061a87ea725b264203`.
 
 | Project | Wording | Pairs | Fresh tokens | Eggshell tokens | Combined reduction |
