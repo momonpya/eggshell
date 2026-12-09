@@ -6122,6 +6122,7 @@ def runTests : IO UInt32 := do
     testLocalUnion
     testSearchAdmission
     testParallelSearchAdmission
+    IO.FS.withTempDir Eggshell.TimeoutRecoveryTests.coldEncoder
     Eggshell.ReadOnlyCacheTests.run
     testConcurrentPromotion
     testUnionSuppression
@@ -6168,6 +6169,7 @@ def main (arguments : List String) : IO UInt32 :=
       let some count := rows.toNat? | throw (IO.userError "expected rows per publication")
       IO.FS.withTempDir (Eggshell.TimeoutRecoveryTests.preparedTickets count)
       pure 0
+  | ["cold-encoder-test"] => IO.FS.withTempDir Eggshell.TimeoutRecoveryTests.coldEncoder *> pure 0
   | ["timeout-recovery-tests"] => do
       Eggshell.TimeoutRecoveryTests.expiredExitedWorker
       IO.FS.withTempDir Eggshell.TimeoutRecoveryTests.publication

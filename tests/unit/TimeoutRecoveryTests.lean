@@ -172,4 +172,30 @@ def parallelScores (temporary : System.FilePath) : IO Unit := do
         signal pid "-CONT"
   finally Numerical.release keeper 1000
 
+
+/-- A slow process start does not restart warm forever, and starting once does not
+    give subsequent background batches the longer initialization budget. -/
+def coldEncoder (tmp : System.FilePath) : IO Unit := do
+  let root ← IO.FS.realPath tmp
+  let program := root / "encoder"
+  IO.FS.writeFile program <| "#!/bin/sh\nprintf x >> \"$4/starts\"\nsleep 5\n" ++
+    "while IFS= read -r input; do\ncase \"$input\" in\n" ++
+    "'{\"texts\":[]}') echo '{\"vectors\":[]}' ;;\n" ++
+    "*stall*) exec sleep 20 ;;\n*) echo '{\"vectors\":[[1]]}' ;;\nesac\ndone\n"
+  IO.setAccessRights program {user := {read := true,write := true,execution := true}, group := {}, other := {}}
+  let client ← Numerical.Client.open ⟨"test",root,program,.encoder⟩
+  try
+    let request := "{\"texts\":[\"example\"]}\n"
+    let first ← client.request .warm request
+    let next ← client.request .encode request
+    check (first == next && (← IO.FS.readFile (root / "starts")) == "x")
+      "first warm restarted or changed the shared encoder"
+    let started ← IO.monoMsNow
+    let timedOut ← try discard <| client.request .warm "{\"texts\":[\"stall\"]}\n"; pure false
+      catch e => pure (e.toString.contains "expired")
+    check (timedOut && (← IO.monoMsNow) < started+10000)
+      "a slow warm batch escaped the steady-state time slice"
+    IO.println "PASS slow encoder starts once, serves warm and search, and still bounds a stalled warm batch"
+  finally client.close
+
 end Eggshell.TimeoutRecoveryTests

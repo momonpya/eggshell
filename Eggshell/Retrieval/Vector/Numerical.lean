@@ -252,6 +252,17 @@ partial def receiveLive (backend : Backend) (client : Socket.Client)
       unless !bytes.isEmpty do throw (IO.userError "numerical client returned an empty frame")
       receiveLive backend client (remaining-bytes.size) deadline (received.append bytes)
 
+def exchangeText (child : Kernel) (body : String) (cutoff : Nat) (cancelled : IO Bool) : IO String := do
+  let writing ← IO.asTask (do child.stdin.putStr body; child.stdin.flush) .dedicated
+  while !(← IO.hasFinished writing) do
+    unless (← IO.monoMsNow) < cutoff && !(← cancelled) do
+      OwnedProcess.interrupt child
+      discard <| IO.wait writing
+      throw (IO.userError "numerical input pipe expired")
+    IO.sleep 5
+  IO.ofExcept ((← IO.wait writing).mapError IO.Error.toString)
+  awaitLine child cutoff cancelled
+
 def Backend.encode (backend : Backend) (config : Config) (cancelled : IO Bool)
     (body : String) (deadline : Nat) (background : Bool) : IO String := do
   unless body.toUTF8.size ≤ maxFrameBytes/2 do throw (IO.userError "numerical text request exceeds its bound")
@@ -278,7 +289,8 @@ def Backend.encode (backend : Backend) (config : Config) (cancelled : IO Bool)
             if background then 0 else min 8 (queue.consecutiveQuestions+1)}
           return true
         unless admitted do return none
-        let child ← match ← backend.child.get with
+        let previous ← backend.child.get
+        let child ← match previous with
           | some child => pure child
           | none => do
               let child ← spawnKernel config ((← directory config) / "model.guard")
@@ -286,16 +298,15 @@ def Backend.encode (backend : Backend) (config : Config) (cancelled : IO Bool)
               backend.starts.modify (·+1)
               pure child
         try
-          let writing ← IO.asTask (do child.stdin.putStr body; child.stdin.flush) .dedicated
+          if background && previous.isNone then
+            -- A zero-window request loads and verifies the encoder without embedding a
+            -- document. Let queued questions compete before the first real warm batch.
+            let ready ← IO.ofExcept (Json.parse (← exchangeText child "{\"texts\":[]}\n" deadline cancelled))
+            unless ready.getObjValD "vectors" == Json.arr #[] do
+              throw (IO.userError "numerical encoder did not acknowledge initialization")
+            return none
           let cutoff := if background then min deadline (now+4000) else deadline
-          while !(← IO.hasFinished writing) do
-            unless (← IO.monoMsNow) < cutoff && !(← cancelled) do
-              OwnedProcess.interrupt child
-              discard <| IO.wait writing
-              throw (IO.userError "numerical input pipe expired")
-            IO.sleep 5
-          IO.ofExcept ((← IO.wait writing).mapError IO.Error.toString)
-          some <$> awaitLine child cutoff cancelled
+          some <$> exchangeText child body cutoff cancelled
         catch error =>
           backend.child.set none
           if (← child.tryWait).isNone then stopKernel child
