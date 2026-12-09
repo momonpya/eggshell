@@ -136,14 +136,11 @@ LEAN_EXPORT lean_obj_res eggshell_interrupt_child(uint32_t raw, uint8_t group) {
     if (group) {
         if (kill(-pid, SIGKILL) == 0) return lean_io_result_mk_ok(lean_box(0));
         int group_error = errno;
-        if (group_error == EPERM) {
-            /* Darwin reports EPERM for a group containing only a zombie.
-               Do not consume the status needed by the owning Lean caller. */
-            siginfo_t info = {0};
-            if (waitid(P_PID, (id_t)pid, &info, WEXITED | WNOHANG | WNOWAIT) == 0 &&
-                info.si_pid == pid) return lean_io_result_mk_ok(lean_box(0));
-        }
-        if (group_error != ESRCH) return egg_read_error(group_error);
+        /* Darwin may reject a group as its last member exits, even before a
+           nonblocking wait can observe that exit. Signal the still-owned PID
+           directly in that case. Only the caller consumes its wait status. */
+        if (group_error != ESRCH && group_error != EPERM)
+            return egg_read_error(group_error);
     }
     if (kill(pid, SIGKILL) < 0 && errno != ESRCH) return egg_read_error(errno);
     return lean_io_result_mk_ok(lean_box(0));

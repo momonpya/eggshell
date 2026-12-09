@@ -20,6 +20,16 @@ def expiredExitedWorker : IO Unit := do
     IO.sleep 20
     Worker.retire slot child complete
     Worker.retire slot child complete
+  -- The complete response can reach the reader *before* the child becomes
+  -- waitable. Do not insert an EOF read or a sleep between these two events.
+  for _ in [:64] do
+    let child : Worker.Child ← IO.Process.spawn {
+      cmd := "/bin/sh", args := #["-c", "printf 'ready\\n'"],
+      stdin := .piped, stdout := .piped, stderr := .null, setsid := true }
+    let slot : Worker.Slot := ⟨← Std.Mutex.new (), ← Std.Mutex.new (.open (some child))⟩
+    check ((← child.stdout.getLine) == "ready\n") "lost worker reply"
+    Worker.retire slot child (completed := true)
+  IO.println "PASS 64 reply/exit races without a spurious search failure"
   IO.println "PASS completed and expired workers are reaped exactly once"
 
 def publication (root : System.FilePath) : IO Unit := do
