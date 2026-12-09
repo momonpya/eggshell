@@ -66,7 +66,7 @@ For each project, set `PIN` to the absolute path of its `corpus.json` and `SOURC
 ```sh
 export EGGSHELL_STUDY_CLI="$(command -v codex)" EGGSHELL_STUDY_MODEL=gpt-5.6-luna
 pin="$(pwd -P)/$d/go/corpus.json"
-src="$study/source/go"
+src=$study/source/go
 "$d/prepare-client.sh" "$bin/llvm_study" "$bin/eggshell" "$prefix" "$pin" "$src" seed "$study/seed-client"
 cp "$d/go/seed.txt" "$study/seed-client/questions/0.txt"
 "$bin/llvm_study" corpus "$pin" admit "$study/seed-client" "$src"
