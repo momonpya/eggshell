@@ -1,0 +1,1 @@
+Investigate how the gzip file reader handles buffered data and errors. Explain the behavior you can verify in this source. Use whatever local reads you find appropriate.

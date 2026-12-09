@@ -53,6 +53,21 @@ jobs:
         run: EGGSHELL_DATA_ROOT="$PWD/.lake/eggshell-tests-data" .lake/build/bin/eggshell_tests
       - name: Hook lifecycle regressions
         run: .lake/build/bin/lifecycle_tests
+      - name: Reproduce the work-reuse demo and evidence controls offline
+        env:
+          HF_HUB_OFFLINE: "1"
+        run: |
+          lake build work_reuse_trial llvm_study source_holdout
+          b="$PWD/.lake/build/bin"
+          d="benchmarks/work-reuse"
+          trial="$(mktemp -d /tmp/egg-study.XXXXXXXX)"
+          trial="$(cd "$trial" && pwd -P)"
+          lake env lean --run "$d/Schedule.lean" "$trial/design.tsv"
+          lake env lean --run tests/unit/StudyAccountingTests.lean
+          "$d/check-corpus.sh" "$b/llvm_study" "$trial/corpus-check"
+          "$d/check-costs.sh" "$trial/cost-check"
+          "$b/work_reuse_trial" demo "$trial/demo" "$b/eggshell" "$EGGSHELL_PREFIX" full
+          "$d/check-freeze.sh" "$b/source_holdout" "$trial/demo" "$trial/grading"
       - name: Proofs and original delivery regressions
         run: |
           .lake/build/bin/proof_fixture_tests

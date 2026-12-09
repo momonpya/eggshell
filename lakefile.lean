@@ -164,3 +164,6 @@ lean_exe synapse_native_usage_tests where
 
 lean_exe benchmark_guard where
   root := `benchmarks.Runner.ResourceGuard
+
+lean_exe work_reuse_trial where
+  root := `benchmarks.Runner.WorkReuseTrial

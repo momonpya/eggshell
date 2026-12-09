@@ -1,0 +1,1 @@
+Investigate how cleanup handlers are registered and run in this library. Explain the behavior you can verify in this source. Use whatever local reads you find appropriate.

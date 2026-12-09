@@ -61,6 +61,7 @@ structure State where
   terminal : Option String := none
   hookIds : Std.HashMap String String := {}
   hookCount : Nat := 0
+  emptyPromptCompletions : Nat := 0
   hookFailures : Array Json := #[]
   packets : Array Packet := #[]
   answer : Option String := none
@@ -144,6 +145,9 @@ def consume (scope : Scope) (state : State) (record : Json) : Except String Stat
     let failure := Json.mkObj [("event",toJson event),("status",toJson status),("elapsedMs",toJson duration)]
     state := {state with hookFailures := state.hookFailures.push failure}
   let entries ← run.getObjValAs? (Array Json) "entries"
+  if event == "userPromptSubmit" && status == "completed" && duration < 30000 &&
+      entries.isEmpty && run.getObjValD "statusMessage" == .null then
+    state := {state with emptyPromptCompletions := state.emptyPromptCompletions + 1}
   if !entries.isEmpty || status != "completed" || run.getObjValD "statusMessage" != .null then
     let content := Json.arr #[toJson status, run.getObjValD "statusMessage", toJson entries]
     state := {state with hookSignals := state.hookSignals.push (event, Sha256.hex content.compress.toUTF8)}
@@ -160,8 +164,10 @@ def generationFinished (state : State) : Bool :=
 
 def report (scope : Scope) (state : State) : Json := Id.run do
   let finalKnown := state.terminal == some "completed" && state.lastUsage.isSome && state.issues.isEmpty
-  let initialMatched := state.packets.any fun packet =>
-    packet.event == "userPromptSubmit" && packet.sha256 == scope.expectedBodySha256
+  let promptPackets := state.packets.filter (·.event == "userPromptSubmit")
+  let initialMatched := if promptPackets.isEmpty then
+    scope.expectedBodySha256 == Sha256.hex ByteArray.empty && state.emptyPromptCompletions == 1
+    else promptPackets.size == 1 && promptPackets[0]?.any (·.sha256 == scope.expectedBodySha256)
   return Json.mkObj [
     ("scope",toJson scope),("total",state.lastUsage.map (toJson ·.counters) |>.getD .null),
     ("observedInclusiveTokens",toJson (state.lastUsage.map Usage.inclusive)),
@@ -290,10 +296,20 @@ private def checkedTrial (directory : System.FilePath) : IO (State × Counters �
   unless state.inputSteps.toList.sum == u.counters.inputTokens do throw (IO.userError "input increments do not reconcile")
   return (state,u.counters,plan)
 
-def compareTrials (base candidate : System.FilePath) : IO Json := do
+def compareTrials (base candidate : System.FilePath) (corpusStudy := false) : IO Json := do
   let (b, bu, bp) ← checkedTrial base
   let (c, cu, cp) ← checkedTrial candidate
-  for field in ["head", "topic", "promptSha256", "fresh", "readOnly"] do
+  if corpusStudy then
+    let pin := fun (dir : System.FilePath) => do
+      IO.ofExcept (Json.parse (← IO.FS.readFile (dir / "corpus.json")))
+    let left ← pin base
+    unless left == (← pin candidate) && (← IO.ofExcept (left.getObjValAs? (Array Json) "files")).size > 0 do
+      throw (IO.userError "different or empty frozen corpora")
+    if cp.getObjValD "fresh" == toJson true then throw (IO.userError "place the memory treatment second")
+    if bp.getObjValD "fresh" == toJson true && bp.getObjValD "runtimeSha256" != cp.getObjValD "runtimeSha256" then
+      throw (IO.userError "fresh and full comparison must use the same native binary")
+  for field in (if corpusStudy then ["head","topic","promptSha256","readOnly"] else
+      ["head","topic","promptSha256","fresh","readOnly"]) do
     let left ← IO.ofExcept (bp.getObjVal? field)
     let right ← IO.ofExcept (cp.getObjVal? field)
     unless left == right do throw (IO.userError s!"different frozen field: {field}")

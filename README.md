@@ -242,6 +242,11 @@ operation were outside its scope.
 
 ### Reproduce and compare
 
+The [work-reuse experiment](benchmarks/work-reuse/protocol.md) exercises a
+repeated operation and a changed input through real hooks without an answer
+model. It also provides frozen source tasks and controls for measuring the
+separate effects of graph recommendations and certified reuse.
+
 Build a runner from [benchmarks](benchmarks) with `lake build TARGET`.
 Use `source_holdout` for original delivery, `llvm_first_hook` with
 `project-cases-concurrent 2 PREFIX EXECUTABLE_SHA256 NEW_OUTPUT_DIR` for
