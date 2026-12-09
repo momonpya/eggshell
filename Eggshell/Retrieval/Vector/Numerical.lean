@@ -14,17 +14,30 @@ public import Std.Sync.Mutex
 namespace Eggshell.Numerical
 open Lean Std Async TCP Plugin.Daemon
 
+inductive Service where
+  | encoder | projections
+  deriving DecidableEq
+
+def Service.command : Service → String
+  | .encoder => "codex-numerical-daemon"
+  | .projections => "codex-projection-daemon"
+
 structure Config where
   model : String
   models : System.FilePath
   python : System.FilePath
+  service : Service := .encoder
 
 def Config.key (config : Config) : String :=
   Sha256.hex ((toJson (config.model,config.models.normalize.toString,config.python.normalize.toString,
-    MiniLM.embeddingSource,BlockScore.implementation,include_str "Numerical.lean",include_str "../../Codex/DaemonWire.lean")).compress.toUTF8)
+    config.service.command,MiniLM.embeddingSource,BlockScore.implementation,include_str "Numerical.lean",include_str "../../Codex/DaemonWire.lean")).compress.toUTF8)
 
 def directory (config : Config) : IO System.FilePath := do
-  let root := (← Paths.installRoot) / "share" / "eggshell" / "numerical"
+  -- Encoding depends on the installed model. Resolving an indexed vector also
+  -- depends on the caller's private sidecar. Its owner must inherit that root.
+  let root ← match config.service with
+    | .encoder => pure ((← Paths.installRoot) / "share" / "eggshell" / "numerical")
+    | .projections => pure ((← Paths.dataRoot) / "projection-service")
   FileSystem.rejectSymlinkAncestors root
   FileSystem.privateDirectory root
   let path := root / config.key
@@ -106,7 +119,7 @@ def resolve (config : Config) (endMs : Option Nat := none) : IO Endpoint := do
       reapService endpoint.pid
       IO.FS.removeFile (root / "endpoint.json")
     let child ← spawnDetached (← IO.appPath).toString
-      #["codex-numerical-daemon",config.model,config.models.toString,config.python.toString]
+      #[config.service.command,config.model,config.models.toString,config.python.toString]
     ownedServices.modify (·.push child)
     repeat
       if (← child.tryWait).isSome then
@@ -154,12 +167,15 @@ def withKeeper (config : Config) (action : IO α) : IO α := do
 
 def defaultConfig? : IO (Option Config) := do
   let layout := MiniLM.layout (← Paths.installRoot)
-  return (← MiniLM.runtimePython? layout).map fun python => ⟨MiniLM.model,layout.models,python⟩
+  return (← MiniLM.runtimePython? layout).map fun python => ⟨MiniLM.model,layout.models,python,.encoder⟩
 
 def withDefaultKeeper (action : IO α) (drainMs : Nat := 0) : IO α := do
   let some config ← defaultConfig? | action
   let keeper ← keep config
-  try action finally release keeper drainMs
+  try
+    let reader ← keep {config with service := .projections}
+    try action finally release reader drainMs
+  finally release keeper drainMs
 
 def spawnKernel (config : Config) (lease : System.FilePath) : IO Kernel := do
   let _ ← lockFile lease
@@ -395,9 +411,11 @@ def serveClient (backend : Backend) (config : Config) (secret : String) (client 
           ("projectionCacheRows",toJson (← backend.projections.state.get).entries.size)]).compress)
       | "shutdown" => backend.stopping.set true; pure ""
       | "blocks" =>
+          unless config.service == .projections do throw (IO.userError "indexed scoring requires the data-root service")
           withPeer client backend fun cancelled => do
             backend.scoreBlocks config cancelled (← IO.ofExcept (request.getObjValAs? String "payload")) deadline
       | "encode" | "warm" =>
+          unless config.service == .encoder do throw (IO.userError "encoding requires the installation service")
           withPeer client backend fun cancelled => do
             backend.encode config cancelled (← IO.ofExcept (request.getObjValAs? String "payload")) deadline (kind == "warm")
       | _ => throw (IO.userError "unsupported numerical operation")
@@ -467,17 +485,27 @@ The large unindexed scoring request stays on its local pipe. -/
 structure Client where
   keeper : Keeper
   shared : IO.Ref (Option Endpoint)
+  reader : Keeper
+  indexed : IO.Ref (Option Endpoint)
   scores : IO.Ref (Option Kernel)
   warmLimit : IO.Ref Nat
 
 def Client.open (config : Config) : IO Client := do
   let shared ← IO.mkRef none
   let scores ← IO.mkRef none
-  return ⟨← keep config, shared, scores, ← IO.mkRef encodingBatchWindows⟩
+  let keeper ← keep config
+  try
+    let reader ← keep {config with service := .projections}
+    return ⟨keeper, shared, reader, ← IO.mkRef none, scores, ← IO.mkRef encodingBatchWindows⟩
+  catch err =>
+    release keeper
+    throw err
 
 def Client.close (client : Client) : IO Unit := do
   try
-    if let some child ← client.scores.get then stopKernel child
+    try
+      if let some child ← client.scores.get then stopKernel child
+    finally release client.reader
   finally release client.keeper
 
 inductive Operation where
@@ -500,16 +528,17 @@ def Client.request (client : Client) (op : Operation) (line : String) : IO Strin
   unless (← IO.monoMsNow) < deadline do throw (IO.userError "numerical caller expired")
   match op with
   | .encode | .warm | .blocks =>
-    let endpoint ← match ← client.shared.get with
+    let (owner, cached) := if op == .blocks then (client.reader, client.indexed) else (client.keeper, client.shared)
+    let endpoint ← match ← cached.get with
       | some endpoint => pure endpoint
       | none => do
-        let endpoint ← resolve config (some deadline)
-        client.shared.set (some endpoint)
+        let endpoint ← resolve owner.config (some deadline)
+        cached.set (some endpoint)
         pure endpoint
     let kind := if op == .encode then "encode" else if op == .warm then "warm" else "blocks"
     try exchangeBefore endpoint kind (toJson line) deadline
     catch error =>
-      client.shared.set none
+      cached.set none
       throw error
   | .score =>
     let child ← match ← client.scores.get with

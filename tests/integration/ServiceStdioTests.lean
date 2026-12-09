@@ -99,7 +99,28 @@ private def publisher : IO Unit := do
       throw (IO.userError "test publisher failed to stop")
 
 private def numericalConfig : Numerical.Config :=
-  ⟨"stdio-test", "/unused-test-models", "/usr/bin/false"⟩
+  ⟨"stdio-test", "/unused-test-models", "/usr/bin/false", .encoder⟩
+
+private def readerConfig : Numerical.Config :=
+  {numericalConfig with service := .projections}
+
+private def scopedEndpoints : IO (Nat × Nat) :=
+  Numerical.withKeeper numericalConfig <| Numerical.withKeeper readerConfig do
+    let encoder ← Numerical.resolve numericalConfig
+    let reader ← Numerical.resolve readerConfig
+    return (encoder.pid, reader.pid)
+
+private def verifyScopes (root : System.FilePath) : IO Unit :=
+  Numerical.withKeeper numericalConfig <| Numerical.withKeeper readerConfig do
+    let (encoder, reader) ← scopedEndpoints
+    for (dir, same) in [(root, true), (root / "another-private-root", false)] do
+      let child ← IO.Process.output {
+        cmd := (← IO.appPath).toString, args := #["scoped-endpoints"],
+        env := #[("EGGSHELL_DATA_ROOT", some dir.toString)] }
+      unless child.exitCode == 0 do throw (IO.userError child.stderr)
+      let (childEncoder, childReader) ← IO.ofExcept (Json.parse child.stdout >>= fromJson? (α := Nat × Nat))
+      unless encoder == childEncoder && reader != encoder && (reader == childReader) == same do
+        throw (IO.userError "unexpected numerical service sharing across private roots")
 
 private def numerical : IO Unit := do
   Numerical.withKeeper numericalConfig do
@@ -112,9 +133,12 @@ private def numerical : IO Unit := do
     throw (IO.userError "test numerical service failed to stop")
 
 def main : List String → IO UInt32
+  | ["scoped-endpoints"] => do IO.println (toJson (← scopedEndpoints)).compress; return 0
   | ["codex-publication-daemon"] => Service.run
   | ["codex-numerical-daemon", model, models, executable] =>
-      Numerical.serve ⟨model, .mk models, .mk executable⟩
+      Numerical.serve ⟨model, .mk models, .mk executable, .encoder⟩
+  | ["codex-projection-daemon", model, models, executable] =>
+      Numerical.serve ⟨model, .mk models, .mk executable, .projections⟩
   | ["launch", "publisher"] => do
       let _ ← Client.resolve
       return 0
@@ -129,5 +153,6 @@ def main : List String → IO UInt32
         throw (IO.userError "a new absolute test directory is required")
       publisher
       numerical
+      verifyScopes path
       return 0
   | _ => throw (IO.userError "unexpected service stdio test argument")

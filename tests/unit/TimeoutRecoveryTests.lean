@@ -106,7 +106,7 @@ def parallelScores (temporary : System.FilePath) : IO Unit := do
   -- Raw dot products need the installed NumPy interpreter, never its embedding
   -- model. Give this signal-injection fixture a distinct service identity even
   -- when the caller has not overridden the default installation prefix.
-  let config := {installed with models := temporary / "models"}
+  let config := {installed with models := temporary / "models", service := .projections}
   let keeper ← Numerical.keep config
   try
     let endpoint ← Numerical.resolve config

@@ -6232,9 +6232,11 @@ def main (arguments : List String) : IO UInt32 :=
   | ["codex-worker", role] => Worker.run role
   | ["codex-publication-daemon"] => Plugin.Publication.Service.run
   | ["codex-numerical-daemon", model, models, python] =>
-      Numerical.serve ⟨model, .mk models, .mk python⟩
+      Numerical.serve ⟨model, .mk models, .mk python, .encoder⟩
+  | ["codex-projection-daemon", model, models, python] =>
+      Numerical.serve ⟨model, .mk models, .mk python, .projections⟩
   | ["codex-numerical-client", model, models, python] =>
-      Numerical.proxy ⟨model, .mk models, .mk python⟩
+      Numerical.proxy ⟨model, .mk models, .mk python, .encoder⟩
   | ["codex-daemon", session] => Plugin.Daemon.run session
   | ["codex-rpc", kind] =>
       if kind.startsWith "stalled-rpc:" then

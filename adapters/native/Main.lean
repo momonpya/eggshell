@@ -22,7 +22,9 @@ def main (args : List String) : IO UInt32 := do
     | "keyed-search-provider" :: options => Eggshell.KeyedSearchProvider.run options
     | ["codex-publication-daemon"] => Publication.Service.run
     | ["codex-numerical-daemon", model, models, python] =>
-        Numerical.serve ⟨model, .mk models, .mk python⟩
+        Numerical.serve ⟨model, .mk models, .mk python, .encoder⟩
+    | ["codex-projection-daemon", model, models, python] =>
+        Numerical.serve ⟨model, .mk models, .mk python, .projections⟩
     | ["hook", host] => hook (← IO.ofExcept (Host.parse host))
     | ["ack", host] => acknowledge (← IO.ofExcept (Host.parse host))
     | "install" :: host :: options => Eggshell.Adapter.Install.command (← IO.ofExcept (Host.parse host)) options

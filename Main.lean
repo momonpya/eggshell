@@ -22,9 +22,11 @@ def main (arguments : List String) : IO UInt32 := do
       Eggshell.Install.runCommand (Eggshell.Plugin.Publication.Client.attach (.mk database) (.mk grant))
   | ["publication-control",kind] => Eggshell.Install.runCommand (Eggshell.Plugin.Publication.Client.control kind)
   | ["codex-numerical-daemon",model,models,python] =>
-      Eggshell.Numerical.serve ⟨model,.mk models,.mk python⟩
+      Eggshell.Numerical.serve ⟨model,.mk models,.mk python,.encoder⟩
+  | ["codex-projection-daemon",model,models,python] =>
+      Eggshell.Numerical.serve ⟨model,.mk models,.mk python,.projections⟩
   | ["codex-numerical-client",model,models,python] =>
-      Eggshell.Numerical.proxy ⟨model,.mk models,.mk python⟩
+      Eggshell.Numerical.proxy ⟨model,.mk models,.mk python,.encoder⟩
   | ["codex-hook"] => Eggshell.Plugin.Daemon.hookClient
   | ["codex-hook", "fast"] => Eggshell.Plugin.Daemon.hookClient true
   | ["codex-hook-child", deadline, receipt] => do

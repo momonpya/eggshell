@@ -206,7 +206,7 @@ def encoder (options : Options) : IO Encoder := do
   let python ← (MiniLM.runtimePython? layout) >>= fun
     | some python => pure python
     | none => throw (IO.userError "MiniLM runtime is not installed")
-  Numerical.Client.open ⟨options.model,options.models,python⟩
+  Numerical.Client.open ⟨options.model,options.models,python,.encoder⟩
 
 def stopEncoder (client : Encoder) : IO Unit := client.close
 

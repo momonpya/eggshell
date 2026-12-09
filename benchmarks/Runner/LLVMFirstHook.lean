@@ -299,7 +299,7 @@ private def withPrimedModel (process : IO.Process.SpawnArgs) (installation : Fil
     (action : Plugin.Daemon.Endpoint → Nat → IO α) : IO α := do
   let layout := MiniLM.layout installation
   let some python ← MiniLM.runtimePython? layout | throw (IO.userError "missing numerical runtime")
-  let config : Numerical.Config := ⟨MiniLM.model,layout.models,python⟩
+  let config : Numerical.Config := ⟨MiniLM.model,layout.models,python,.encoder⟩
   let request := Json.mkObj [("texts",toJson ["A small orchard after the rain."])]
   let client ← IO.Process.spawn {process with args := #["codex-numerical-client",config.model,
     config.models.toString,config.python.toString],stdin := .piped,stdout := .piped,stderr := .inherit}
