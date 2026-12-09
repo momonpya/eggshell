@@ -346,7 +346,15 @@ def sharedPreparationInProgress (snapshot : DB.PageMap.Snapshot) (target : Index
 
 def drainIndexSnapshot (directory : System.FilePath) (worker : String) (deadline : Nat)
     (target : IndexTarget) (snapshot : DB.PageMap.Snapshot) : IO Unit := do
-  discard <| withIndexDrainClaim (directory / indexDrainName snapshot.head.identity target.storage) do
+  -- Publisher and managers may have distinct private data roots. Coordinate
+  -- shared preparation beside the writable DB, independent of the source writer.
+  let sidecar ← DB.Sidecar.prepare target.owner target.storage
+  discard <| withIndexDrainClaim (sidecar.directory / indexDrainName snapshot.head.identity target.storage) do
+    -- This file is shared by all background drainers for this DB and provider.
+    let retry := sidecar.directory / (target.key ++ ".retry")
+    let pause ← try readBoundedJson retry 256 (α := Nat × Nat) catch _ => pure (0,0)
+    let clock := (← ObservationAge.now).getD 0
+    if clock < pause.2 && pause.2 ≤ clock+60000 then return
     let lane ← target.indexes snapshot
     let entries ← if ← lane.pathExists then lane.readDir else pure #[]
     let entries := (entries.toList.filter (·.fileName.endsWith ".json"))
@@ -359,6 +367,10 @@ def drainIndexSnapshot (directory : System.FilePath) (worker : String) (deadline
     let payload := Json.mkObj [("target", toJson target), ("warm", toJson warm),
       ("paths", toJson (entries.take 8 |>.map (·.path.toString)))]
     if let some result ← runIndexJob directory worker deadline payload then
+      if result.getObjValD "serviceUnavailable" == toJson true then
+        let delay := min 60000 (max 1000 (pause.1*2))
+        writeJson retry (delay,(← ObservationAge.now).getD clock + delay)
+      else removeIfExists retry
       unless (fromJson? result : Except String Nat).isOk do
         IO.eprintln s!"Eggshell retained unindexed published work: {result.compress}"
 
@@ -373,7 +385,6 @@ def drainIndexTarget (directory : System.FilePath) (session : String) (deadline 
     return
   DB.Sidecar.observe snapshot
   if target.storage == .database then
-    if ← publisherOwns snapshot then return
     let files ← sessionFiles session
     if let some pending ← readPendingBase? files then
       unless pending.write.any (fun path =>
@@ -408,7 +419,8 @@ def drainSynapticTargets (directory : System.FilePath) (session : String) (deadl
         if let some pending ← readPendingBase? files then
           unless pending.write.any (fun path => (System.FilePath.mk path).normalize ==
               (System.FilePath.mk target.owner.directory).normalize) do continue
-      discard <| withIndexDrainClaim (directory / indexDrainName source.head.identity target.storage) do
+      let sidecar ← DB.Sidecar.prepare target.owner target.storage
+      discard <| withIndexDrainClaim (sidecar.directory / indexDrainName source.head.identity target.storage) do
         unless ← Synapses.Journal.required source target.storage do return
         let payload := Json.mkObj [("kind", toJson "synapses"), ("target", toJson target)]
         let reply ← runIndexJob directory session deadline payload
@@ -649,23 +661,31 @@ def deliverForWork (input : Json) (pending : PendingTurn) (work : String)
   let semantic := route == .configured && pending.projection == .automatic &&
     pending.semanticMatcher.isSome && evidenceText.isNone
   let started ← IO.monoMsNow
-  let firstDeadline := if semantic then semanticSearchDeadline started deadline else deadline
+  let searchEnd := if semantic then deadline - min 750 ((deadline-started)/8) else deadline
+  let query := {query with deadline := searchEnd}
+  let firstDeadline := if semantic then semanticSearchDeadline started searchEnd else deadline
+  let standby ← IO.mkRef (none : Option Handoff)
   let readyAt ← IO.mkRef (none : Option Nat)
   let policy : Worker.SearchPolicy := {
     identity := query.identity
     finishReady := semantic
+    onStandby := fun h => standby.set (some h)
     onReady := fun now => do
       if (← readyAt.get).isNone then readyAt.set (some now) }
   let first ← Worker.exchange session "search" (toJson query) firstDeadline (some policy)
   let observed ← IO.monoMsNow
-  let finishDeadline := configuredSearchDeadline policy.finishReady (← readyAt.get).isSome firstDeadline deadline
+  let finishDeadline := configuredSearchDeadline policy.finishReady (← readyAt.get).isSome firstDeadline searchEnd
   let (result, trace) ← if semantic && searchIncomplete first then do
+      let backup ← standby.get
+      -- Wake durable background repair without spending the fallback window on indexing.
       let warmRequests ← requestBackgroundWarm pending
-        (min deadline (observed + (deadline - observed) / 4))
-      let lexical := {query with route := .lexical}
+        (min searchEnd (observed + min 50 ((searchEnd-observed)/8)))
       let lexicalStarted ← IO.monoMsNow
-      let result ← Worker.exchange session "search" (toJson lexical) deadline
-        (some {identity := lexical.identity})
+      let result ← match backup with
+        | some h => pure (some (toJson (some h)))
+        | none =>
+          let lexical := {query with route := .lexical}
+          Worker.exchange session "search" (toJson lexical) searchEnd (some {identity := lexical.identity})
       let trace : SearchTrace := {
         semantic := incompleteSemanticStatus first observed finishDeadline, route := .lexical
         semanticMs := observed - started, lexicalMs := (← IO.monoMsNow) - lexicalStarted
@@ -715,7 +735,7 @@ def deliverForWork (input : Json) (pending : PendingTurn) (work : String)
     ("deadlineMs", toJson deadline), ("initialSearch", toJson (!initial.searchStarted)),
     ("semanticDeadlineMs", toJson firstDeadline), ("searchStartedMs", toJson started),
     ("semanticReadyMs", toJson (← readyAt.get)),
-    ("semanticFinishDeadlineMs", toJson finishDeadline),
+    ("semanticFinishDeadlineMs", toJson finishDeadline), ("standbyPrepared", toJson (← standby.get).isSome),
     ("finishReadyWithinHook", toJson policy.finishReady),
     ("trace", toJson trace), ("disposition", toJson disposition),
     ("reason", toJson (handoff.map (·.reason))),

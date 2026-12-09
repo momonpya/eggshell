@@ -90,6 +90,7 @@ structure IndexedMetrics where
   query : CacheProbes := {}
   cacheMs : Nat := 0
   queryMs : Nat := 0
+  scoreQueueMs : Nat := 0
   scoreMs : Nat := 0
   scoredWindows : Nat := 0
   projectionReadMsWithinScore : Nat := 0
@@ -425,6 +426,15 @@ def storeSourceBatch (options : Options) (child : Encoder)
     storeBatch options child missing false
     return 0
   catch error =>
+    if depth == 5 then
+      -- One independent input distinguishes a broken service from a bad group.
+      -- The probe is never stored. An outage must not expand a 32-row job
+      -- into a tree of retries.
+      try
+        let probe ← exchange child (Json.mkObj [("texts", toJson ["eggshell"])]) (background := true)
+        unless (probe.getObjValAs? (Array Json) "vectors").toOption.any (·.size == 1) do
+          throw (IO.userError "missing probe embedding")
+      catch _ => throw (.resourceVanished 0 "embedding service unavailable; warm is resumable")
     if missing.length ≤ 1 then
       for text in missing do
         IO.eprintln s!"Eggshell deferred vector {Persistence.Store.windowKey text}: {error}"
@@ -454,10 +464,17 @@ def storeWindows (options : Options) (child : Encoder) (windows : List String)
   let mut remaining := ordered
   let mut deferred := 0
   while !remaining.isEmpty do
-    let batch := remaining.take Numerical.encodingBatchWindows
-    remaining := remaining.drop Numerical.encodingBatchWindows
+    let limit ← if options.lane == .index then child.warmLimit.get else pure Numerical.encodingBatchWindows
+    let batch := remaining.take limit
+    remaining := remaining.drop limit
     if options.lane == .index then
+      let started ← IO.monoMsNow
       deferred := deferred + (← storeSourceBatch options child batch)
+      let elapsed := max 1 ((← IO.monoMsNow) - started)
+      -- Bound the next turn on the encoder. Do not treat small tail batches as congestion.
+      let measured := max 1 (batch.length * 250 / elapsed)
+      if batch.length == limit || elapsed > 250 then
+        child.warmLimit.set (min Numerical.encodingBatchWindows (min (2*limit) measured))
     else storeBatch options child batch queryProbe
   unless deferred == 0 do throw (IO.userError s!"{deferred} source vectors remain pending")
 
@@ -713,6 +730,7 @@ def scoreWindows (options : Options) (child : Encoder) (queries : Json)
     let retained ← IO.ofExcept (response.getObjValAs? Nat "retainedBytes")
     let durable := coverages.toList.countP Option.isSome
     sink.state.modify fun state => {state with
+      scoreQueueMs := state.scoreQueueMs + (response.getObjValAs? Nat "scoreQueueMs").toOption.getD 0
       projectionReadMsWithinScore := state.projectionReadMsWithinScore + reads
       projectionHits := state.projectionHits + hits
       projectionMisses := state.projectionMisses + misses
@@ -896,28 +914,31 @@ def withProvider (args : List String) (action : Options → Option Encoder → I
     try action options child finally
       if let some child := child then stopEncoder child
 
-def run (args : List String) : IO UInt32 := withProvider args fun options child => do
-  let previous ← IO.mkRef (none : Option RetainedCorpus)
-  let stdin ← IO.getStdin
-  let stdout ← IO.getStdout
-  let repair : RepairWindows := fun document windows => do
-    stdout.putStrLn (Json.mkObj [("need_windows", Json.mkObj [
-      ("document", toJson document), ("indices", toJson (windows.map Prod.fst))])]).compress
-    stdout.flush
-    let response ← IO.ofExcept (Json.parse (← stdin.getLine))
-    IO.ofExcept (response.getObjValAs? (List String) "windows")
-  repeat
-    let line ← stdin.getLine
-    if line.isEmpty then break
-    try
-      let request ← IO.ofExcept (Json.parse line)
-      if let some result ← handle options child previous request repair then
-        stdout.putStrLn result.compress
-        stdout.flush
-    catch error =>
-      IO.eprintln s!"Eggshell search: {error}"
-      stdout.putStrLn (Json.mkObj [("error", .str (toString error))]).compress
+def run (args : List String) : IO UInt32 := do
+  RequestDeadline.current.set ((← IO.getEnv "EGGSHELL_PROVIDER_END_MS").bind String.toNat?)
+  withProvider args fun options child => do
+    let previous ← IO.mkRef (none : Option RetainedCorpus)
+    let stdin ← IO.getStdin
+    let stdout ← IO.getStdout
+    let repair : RepairWindows := fun document windows => do
+      stdout.putStrLn (Json.mkObj [("need_windows", Json.mkObj [
+        ("document", toJson document), ("indices", toJson (windows.map Prod.fst))])]).compress
       stdout.flush
-  pure 0
+      let response ← IO.ofExcept (Json.parse (← stdin.getLine))
+      IO.ofExcept (response.getObjValAs? (List String) "windows")
+    repeat
+      let line ← stdin.getLine
+      if line.isEmpty then break
+      try
+        let request ← IO.ofExcept (Json.parse line)
+        if let some result ← handle options child previous request repair then
+          stdout.putStrLn result.compress
+          stdout.flush
+      catch error =>
+        IO.eprintln s!"Eggshell search: {error}"
+        stdout.putStrLn (Json.mkObj [("error", .str (toString error)),
+          ("serviceUnavailable", toJson (match error with | .resourceVanished .. => true | _ => false))]).compress
+        stdout.flush
+    pure 0
 
 end Eggshell.SearchProvider

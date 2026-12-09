@@ -12,7 +12,7 @@ open Lean
 def controlUsage : String :=
   "usage: egg [init|on|off|use P|next P|next graph auto|none|VALUES|keep [EGG]|drop|" ++
   "graph [VALUES]|why|find TEXT|class VALUE|union LEFT RIGHT|split UNION|" ++
-  "diff [EGG]|inspect|doctor|warm [EGG|PATH]]"
+  "diff [EGG]|inspect|doctor|warm [--verify] [EGG|PATH]]"
 
 def diagnosticState : IO (Option ThreadState) := do
   match ← IO.getEnv "CODEX_THREAD_ID" with
@@ -80,7 +80,7 @@ def doctor : IO String := do
 
 /-- Explicit warming is available from an ordinary terminal, including a DB
 imported without a project config. It does not need or mutate chat state. -/
-def warm (requested : Option String) : IO String := do
+def warm (requested : Option String) (verify : Bool := false) : IO String := do
   let config ← (← Config.load (← IO.currentDir)).mapM withDefaultMatcher
   let state ← diagnosticState
   let selected ← config.mapM fun config =>
@@ -100,7 +100,7 @@ def warm (requested : Option String) : IO String := do
   let results ← eggs.mapM fun egg => do
     let writable := selected.all fun selection =>
       selection.write.any (fun target => target.path.normalize == egg.path.normalize)
-    Warm.run (← DB.PageMap.pin egg.path) command writable
+    Warm.run (← DB.PageMap.pin egg.path) command writable verify
   pure (Json.mkObj [("databases", toJson results)]).compress
 
 def controlSession : IO String := do
@@ -352,6 +352,8 @@ def eggControl (arguments : List String) : IO UInt32 := do
     let output ← match arguments with
       | ["doctor"] => doctor
       | ["warm"] => warm none
+      | ["warm", "--verify"] => warm none true
+      | ["warm", "--verify", requested] => warm (some requested) true
       | ["warm", requested] => warm (some requested)
       | _ => control arguments
     IO.println output

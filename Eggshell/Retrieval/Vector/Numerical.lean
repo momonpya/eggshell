@@ -4,6 +4,9 @@ public import Eggshell.Codex.DaemonWire
 public import Eggshell.Retrieval.Vector.MiniLM
 public import Eggshell.Retrieval.Vector.BlockScore
 public import Eggshell.Util.Sha256
+public import Eggshell.Util.RequestDeadline
+public import Eggshell.Util.OwnedProcess
+public import Std.Sync.CancellationToken
 public import Std.Sync.Mutex
 
 @[expose] public section
@@ -45,7 +48,7 @@ structure Keeper where
 
 def keep (config : Config) : IO Keeper := do
   let handle ← lockFile ((← directory config) / "owners.guard")
-  claim handle false ((← IO.monoMsNow)+10000)
+  claim handle false (← RequestDeadline.after 10000)
   return ⟨config,handle⟩
 
 abbrev Kernel := IO.Process.Child {stdin := .piped,stdout := .piped,stderr := .inherit}
@@ -66,11 +69,6 @@ theorem defunct_process_is_not_live (suffix : String) :
   simp [processStateLive, String.toList_append]
 
 def alive (pid : Nat) : IO Bool := do
-  for child in ← ownedServices.get do
-    if child.pid.toNat == pid then
-      if (← child.tryWait).isSome then
-        ownedServices.modify (·.filter (·.pid.toNat != pid))
-        return false
   let status ← IO.Process.output {cmd := "/bin/ps",args := #["-o","stat=","-p",toString pid],stdin := .null}
   return status.exitCode == 0 && processStateLive status.stdout.trimAscii.copy
 
@@ -92,30 +90,32 @@ def reapService (pid : Nat) : IO Unit := do
   if let some child := child then
     let _ ← child.wait
 
-def resolve (config : Config) : IO Endpoint := do
+def resolve (config : Config) (endMs : Option Nat := none) : IO Endpoint := do
   let root ← directory config
   let starting ← lockFile (root / "starting.guard")
-  claim starting true ((← IO.monoMsNow)+10000)
+  let deadline := RequestDeadline.limit endMs (← IO.monoMsNow) 10000
+  claim starting true deadline
   try
     let generation := config.key
     if let some endpoint ← endpoint? config then
       if ← serving (← lockFile (root / "service.guard")) then
         unless endpoint.session == config.key && endpoint.compatible generation do
           throw (IO.userError "numerical endpoint belongs to another executable or model")
-        let _ ← exchange endpoint "ping" (budget := 500)
+        let _ ← exchangeBefore endpoint "ping" .null (min deadline ((← IO.monoMsNow)+500))
         return endpoint
       reapService endpoint.pid
       IO.FS.removeFile (root / "endpoint.json")
     let child ← spawnDetached (← IO.appPath).toString
       #["codex-numerical-daemon",config.model,config.models.toString,config.python.toString]
     ownedServices.modify (·.push child)
-    let deadline := (← IO.monoMsNow)+10000
     repeat
-      unless (← child.tryWait).isNone do throw (IO.userError "numerical daemon exited during startup")
+      if (← child.tryWait).isSome then
+        ownedServices.modify (·.filter (·.pid != child.pid))
+        throw (IO.userError "numerical daemon exited during startup")
       if let some endpoint ← endpoint? config then
         unless endpoint.pid == child.pid.toNat && endpoint.session == config.key && endpoint.compatible generation do
           throw (IO.userError "numerical startup returned another owner")
-        let _ ← exchange endpoint "ping" (budget := 500)
+        let _ ← exchangeBefore endpoint "ping" .null (min deadline ((← IO.monoMsNow)+500))
         return endpoint
       unless (← IO.monoMsNow) < deadline do throw (IO.userError "numerical daemon startup expired")
       IO.sleep 5
@@ -169,7 +169,7 @@ def spawnKernel (config : Config) (lease : System.FilePath) : IO Kernel := do
     stdin := .piped,stdout := .piped,stderr := .inherit}
 
 def stopKernel (child : Kernel) : IO Unit := do
-  child.kill
+  OwnedProcess.interrupt child
   let _ ← child.wait
   pure ()
 
@@ -177,24 +177,16 @@ def awaitLine (child : Kernel) (deadline : Nat) (cancelled : IO Bool := pure fal
   let reading ← IO.asTask child.stdout.getLine .dedicated
   repeat
     if ← cancelled then
-      child.kill
+      OwnedProcess.interrupt child
       throw (IO.userError "numerical kernel request cancelled during shutdown")
     if ← IO.hasFinished reading then
       let result ← IO.ofExcept ((← IO.wait reading).mapError IO.Error.toString)
       unless !result.isEmpty do throw (IO.userError "numerical kernel closed its response")
       return result
     unless (← IO.monoMsNow) < deadline do
-      child.kill
+      OwnedProcess.interrupt child
       throw (IO.userError "numerical kernel response expired")
     IO.sleep 5
-
-/-- A disconnected request waiting for the numerical gate cannot start work.
-No mutex action is queued for later execution after this check returns. -/
-def peerWaiting (client : Socket.Client) : IO Bool :=
-  (do
-    let timer ← Selector.sleep (.ofNat 5)
-    Selectable.one #[.case (client.recvSelector 1) (fun _ => pure false),
-      .case timer (fun _ => pure true)]).block
 
 structure EncodingQueue where
   questions : Nat := 0
@@ -207,15 +199,20 @@ def EncodingQueue.admits (queue : EncodingQueue) (background : Bool) : Bool :=
   if background then queue.questions == 0 || queue.consecutiveQuestions ≥ 8
   else queue.warm == 0 || queue.consecutiveQuestions < 8
 
+structure ScoreLane where
+  gate : Std.Mutex Unit
+  child : IO.Ref (Option Kernel)
+  pages : IO.Ref DB.PageMap.PageCache
+
+def ScoreLane.make : IO ScoreLane := return ⟨← Std.Mutex.new (), ← IO.mkRef none, ← IO.mkRef {}⟩
+
 structure Backend where
   encodeGate : Std.Mutex EncodingQueue
   encodePipe : Std.Mutex Unit
-  scorePipe : Std.Mutex Unit
+  lanes : Array ScoreLane
   child : IO.Ref (Option Kernel)
-  rawChild : IO.Ref (Option Kernel)
-  rawStarts : IO.Ref Nat
+  rawStarts : Std.Mutex Nat
   projections : ProjectionCache.Cache
-  pages : IO.Ref DB.PageMap.PageCache
   starts : IO.Ref Nat
   stopping : IO.Ref Bool
 
@@ -239,7 +236,7 @@ partial def receiveLive (backend : Backend) (client : Socket.Client)
       unless !bytes.isEmpty do throw (IO.userError "numerical client returned an empty frame")
       receiveLive backend client (remaining-bytes.size) deadline (received.append bytes)
 
-def Backend.encode (backend : Backend) (config : Config) (client : Socket.Client)
+def Backend.encode (backend : Backend) (config : Config) (cancelled : IO Bool)
     (body : String) (deadline : Nat) (background : Bool) : IO String := do
   unless body.toUTF8.size ≤ maxFrameBytes/2 do throw (IO.userError "numerical text request exceeds its bound")
   let request ← IO.ofExcept (Json.parse body)
@@ -252,11 +249,11 @@ def Backend.encode (backend : Backend) (config : Config) (client : Socket.Client
       else {queue with questions := queue.questions+1}
   try
     repeat
-      unless !(← backend.stopping.get) && (← IO.monoMsNow) < deadline do
+      unless !(← cancelled) && (← IO.monoMsNow) < deadline do
         throw (IO.userError "numerical request is no longer live")
       let result ← backend.encodePipe.tryAtomically do
         let now ← IO.monoMsNow
-        unless !(← backend.stopping.get) && now < deadline do
+        unless !(← cancelled) && now < deadline do
           throw (IO.userError "numerical gate admission expired")
         let admitted ← backend.encodeGate.atomically do
           let queue ← get
@@ -273,16 +270,22 @@ def Backend.encode (backend : Backend) (config : Config) (client : Socket.Client
               backend.starts.modify (·+1)
               pure child
         try
-          child.stdin.putStr body
-          child.stdin.flush
+          let writing ← IO.asTask (do child.stdin.putStr body; child.stdin.flush) .dedicated
           let cutoff := if background then min deadline (now+4000) else deadline
-          some <$> awaitLine child cutoff backend.stopping.get
+          while !(← IO.hasFinished writing) do
+            unless (← IO.monoMsNow) < cutoff && !(← cancelled) do
+              OwnedProcess.interrupt child
+              discard <| IO.wait writing
+              throw (IO.userError "numerical input pipe expired")
+            IO.sleep 5
+          IO.ofExcept ((← IO.wait writing).mapError IO.Error.toString)
+          some <$> awaitLine child cutoff cancelled
         catch error =>
           backend.child.set none
           if (← child.tryWait).isNone then stopKernel child
           throw error
       if let some (some reply) := result then return reply
-      unless ← peerWaiting client do throw (IO.userError "numerical requester disconnected before admission")
+      IO.sleep 5
   finally
     backend.encodeGate.atomically do
       modify fun queue => if background then {queue with warm := queue.warm-1}
@@ -301,7 +304,7 @@ def exchangeRaw (child : Kernel) (frame : BlockScore.Frame) (deadline : Nat)
     child.stdout.getLine) .dedicated
   repeat
     if (← cancelled) || (← IO.monoMsNow) ≥ deadline then
-      stopRaw child
+      OwnedProcess.interrupt child
       let _ ← IO.wait running
       throw (IO.userError "raw numerical frame expired or was cancelled")
     if ← IO.hasFinished running then
@@ -310,42 +313,62 @@ def exchangeRaw (child : Kernel) (frame : BlockScore.Frame) (deadline : Nat)
       return result
     IO.sleep 5
 
-def Backend.scoreBlocks (backend : Backend) (config : Config) (client : Socket.Client)
+def Backend.scoreBlocks (backend : Backend) (config : Config) (cancelled : IO Bool)
     (body : String) (deadline : Nat) : IO String := do
+  let queued ← IO.monoMsNow
   repeat
-    unless !(← backend.stopping.get) && (← IO.monoMsNow) < deadline do
+    unless !(← cancelled) && (← IO.monoMsNow) < deadline do
       throw (IO.userError "block-score request is no longer live")
-    let result ← backend.scorePipe.tryAtomically do
-      unless !(← backend.stopping.get) && (← IO.monoMsNow) < deadline do
-        throw (IO.userError "block-score gate admission expired")
-      try
-        let frame ← BlockScore.prepare config.model backend.projections backend.pages body deadline backend.stopping.get
-        let child ← match ← backend.rawChild.get with
-          | some child => pure child
-          | none => do
-              let child ← IO.Process.spawn {
-                cmd := config.python.toString
-                args := #["-c",BlockScore.kernelSource]
-                stdin := .piped, stdout := .piped, stderr := .inherit}
-              backend.rawChild.set (some child)
-              backend.rawStarts.modify (·+1)
-              pure child
-        let result ← IO.ofExcept (Json.parse (← exchangeRaw child frame deadline backend.stopping.get))
-        if let .ok error := result.getObjValAs? String "error" then throw (IO.userError error)
-        let fields := [("coverage",toJson frame.coverage),("sourceReadMs",toJson frame.sourceReadMs),
-          ("projectionHits",toJson frame.projectionHits),("projectionMisses",toJson frame.projectionMisses),
-          ("retainedBytes",toJson frame.retainedBytes)]
-        let result := fields.foldl (fun value (name,field) => value.setObjVal! name field) result
-        return result.compress++"\n"
-      catch error =>
-        -- Failed storage validation is request-local; it cannot grant authority.
-        -- An exited or cancelled numerical child is reaped before another request.
-        if let some child ← backend.rawChild.get then
-          stopRaw child
-          backend.rawChild.set none
-        throw error
-    if let some result := result then return result
-    unless ← peerWaiting client do throw (IO.userError "block-score requester disconnected before admission")
+    for lane in backend.lanes do
+      let result ← lane.gate.tryAtomically do
+        unless !(← cancelled) && (← IO.monoMsNow) < deadline do
+          throw (IO.userError "block-score gate admission expired")
+        try
+          let admitted ← IO.monoMsNow
+          let frame ← BlockScore.prepare config.model backend.projections lane.pages body deadline cancelled
+          let child ← match ← lane.child.get with
+            | some child => pure child
+            | none => do
+                let child ← IO.Process.spawn {
+                  cmd := config.python.toString
+                  args := #["-c",BlockScore.kernelSource]
+                  stdin := .piped, stdout := .piped, stderr := .inherit}
+                lane.child.set (some child)
+                backend.rawStarts.atomically (modify (·+1))
+                pure child
+          let result ← IO.ofExcept (Json.parse (← exchangeRaw child frame deadline cancelled))
+          if let .ok error := result.getObjValAs? String "error" then throw (IO.userError error)
+          let fields := [("scoreQueueMs",toJson (admitted-queued)),("coverage",toJson frame.coverage),("sourceReadMs",toJson frame.sourceReadMs),
+            ("projectionHits",toJson frame.projectionHits),("projectionMisses",toJson frame.projectionMisses),
+            ("retainedBytes",toJson frame.retainedBytes)]
+          let result := fields.foldl (fun value (name,field) => value.setObjVal! name field) result
+          return result.compress++"\n"
+        catch error =>
+          -- Failed storage validation is request-local; it cannot grant authority.
+          -- An exited or cancelled numerical child is reaped before another request.
+          if let some child ← lane.child.get then
+            lane.child.set none
+            stopRaw child
+          throw error
+      if let some result := result then return result
+    IO.sleep 5
+
+/-- One request per socket. The monitor cannot consume data from another request.
+    A disconnected caller only cancels the child exclusively serving its request. -/
+def withPeer (client : Socket.Client) (backend : Backend) (action : IO Bool → IO α) : IO α := do
+  let ended ← Std.CancellationToken.new
+  let disconnected ← IO.mkRef false
+  let watcher ← IO.asTask (do
+    try
+      let lost ← (Selectable.one #[
+        .case (client.recvSelector 1) (fun _ => pure true),
+        .case ended.selector (fun _ => pure false)]).block
+      if lost then disconnected.set true
+    catch _ => disconnected.set true) .dedicated
+  try action (do return (← disconnected.get) || (← backend.stopping.get))
+  finally
+    ended.cancel
+    discard <| IO.wait watcher
 
 def serveClient (backend : Backend) (config : Config) (secret : String) (client : Socket.Client) : IO Unit := do
   let deadline := (← IO.monoMsNow)+24000
@@ -358,19 +381,25 @@ def serveClient (backend : Backend) (config : Config) (secret : String) (client 
     let request ← IO.ofExcept (Json.parse text)
     unless (request.getObjValAs? String "secret").toOption == some secret do
       throw (IO.userError "unauthorized numerical request")
+    let deadline := min deadline ((request.getObjValAs? Nat "deadlineMs").toOption.getD deadline)
     let kind ← IO.ofExcept (request.getObjValAs? String "kind")
     let output ← match kind with
       | "ping" => pure ""
       | "stats" => pure ((Json.mkObj [("modelStarts",toJson (← backend.starts.get)),
           ("modelPid",toJson ((← backend.child.get).map (·.pid.toNat))),
-          ("rawStarts",toJson (← backend.rawStarts.get)),("rawPid",toJson ((← backend.rawChild.get).map (·.pid.toNat))),
+          ("rawStarts",toJson (← backend.rawStarts.atomically get)),("rawPids",toJson (← backend.lanes.filterMapM fun lane => (·.map (·.pid.toNat)) <$> lane.child.get)),
+          ("busyScorePids",toJson (← backend.lanes.filterMapM fun lane => do
+            if (← lane.gate.tryAtomically (pure ())).isSome then return none
+            return (← lane.child.get).map (·.pid.toNat))),
           ("projectionCacheBytes",toJson (← backend.projections.state.get).bytes),
           ("projectionCacheRows",toJson (← backend.projections.state.get).entries.size)]).compress)
       | "shutdown" => backend.stopping.set true; pure ""
       | "blocks" =>
-          backend.scoreBlocks config client (← IO.ofExcept (request.getObjValAs? String "payload")) deadline
+          withPeer client backend fun cancelled => do
+            backend.scoreBlocks config cancelled (← IO.ofExcept (request.getObjValAs? String "payload")) deadline
       | "encode" | "warm" =>
-          backend.encode config client (← IO.ofExcept (request.getObjValAs? String "payload")) deadline (kind == "warm")
+          withPeer client backend fun cancelled => do
+            backend.encode config cancelled (← IO.ofExcept (request.getObjValAs? String "payload")) deadline (kind == "warm")
       | _ => throw (IO.userError "unsupported numerical operation")
     pure (response (.ok output))
   catch error => pure (response (.error error.toString))
@@ -388,9 +417,9 @@ def serveOwned (config : Config) : IO UInt32 := do
     session := config.key,pid := (← IO.Process.getPID).toNat,port := address.port.toNat
     secret := Blake3.hex (← IO.getRandomBytes 32),generation := config.key}
   let backend : Backend := {
-    encodeGate := ← Std.Mutex.new {}, encodePipe := ← Std.Mutex.new (), scorePipe := ← Std.Mutex.new ()
-    child := ← IO.mkRef none, rawChild := ← IO.mkRef none, rawStarts := ← IO.mkRef 0
-    projections := ← ProjectionCache.Cache.make, pages := ← IO.mkRef {}
+    encodeGate := ← Std.Mutex.new {}, encodePipe := ← Std.Mutex.new (), lanes := #[← ScoreLane.make, ← ScoreLane.make]
+    child := ← IO.mkRef none, rawStarts := ← Std.Mutex.new 0
+    projections := ← ProjectionCache.Cache.make
     starts := ← IO.mkRef 0, stopping := ← IO.mkRef false }
   FileSystem.atomicExistingBytes (root / "endpoint.json") (toJson endpoint).compress.toUTF8
   FileSystem.privateFile (root / "endpoint.json")
@@ -419,8 +448,9 @@ def serveOwned (config : Config) : IO UInt32 := do
     backend.stopping.set true
     backend.encodePipe.atomically do
       if let some child ← backend.child.get then stopKernel child
-    backend.scorePipe.atomically do
-      if let some child ← backend.rawChild.get then stopRaw child
+    for lane in backend.lanes do
+      lane.gate.atomically do
+        if let some child ← lane.child.get then stopRaw child
     for task in ← clients.get do let _ ← IO.wait task; pure ()
     if let some current ← endpoint? config then
       if current.pid == endpoint.pid && current.secret == endpoint.secret then IO.FS.removeFile (root / "endpoint.json")
@@ -438,11 +468,12 @@ structure Client where
   keeper : Keeper
   shared : IO.Ref (Option Endpoint)
   scores : IO.Ref (Option Kernel)
+  warmLimit : IO.Ref Nat
 
 def Client.open (config : Config) : IO Client := do
   let shared ← IO.mkRef none
   let scores ← IO.mkRef none
-  return ⟨← keep config, shared, scores⟩
+  return ⟨← keep config, shared, scores, ← IO.mkRef encodingBatchWindows⟩
 
 def Client.close (client : Client) : IO Unit := do
   try
@@ -462,18 +493,21 @@ def Operation.ofMarker? : UInt8 → Option Operation
 theorem Operation.marker_roundtrip (op : Operation) : ofMarker? op.marker = some op := by
   cases op <;> rfl
 
+
 def Client.request (client : Client) (op : Operation) (line : String) : IO String := do
   let config := client.keeper.config
+  let deadline ← RequestDeadline.after 24000
+  unless (← IO.monoMsNow) < deadline do throw (IO.userError "numerical caller expired")
   match op with
   | .encode | .warm | .blocks =>
     let endpoint ← match ← client.shared.get with
       | some endpoint => pure endpoint
       | none => do
-        let endpoint ← resolve config
+        let endpoint ← resolve config (some deadline)
         client.shared.set (some endpoint)
         pure endpoint
     let kind := if op == .encode then "encode" else if op == .warm then "warm" else "blocks"
-    try exchange endpoint kind (toJson line)
+    try exchangeBefore endpoint kind (toJson line) deadline
     catch error =>
       client.shared.set none
       throw error
@@ -484,9 +518,17 @@ def Client.request (client : Client) (op : Operation) (line : String) : IO Strin
         let child ← spawnKernel config ((← directory config) / "score-unused.guard")
         client.scores.set (some child)
         pure child
-    child.stdin.putStr line
-    child.stdin.flush
-    awaitLine child ((← IO.monoMsNow)+24000)
+    try
+      let write ← IO.asTask (do child.stdin.putStr line; child.stdin.flush) .dedicated
+      while !(← IO.hasFinished write) do
+        unless (← IO.monoMsNow) < deadline do throw (IO.userError "score input expired")
+        IO.sleep 5
+      IO.ofExcept ((← IO.wait write).mapError IO.Error.toString)
+      awaitLine child deadline
+    catch error =>
+      client.scores.set none
+      if (← child.tryWait).isNone then stopKernel child
+      throw error
 
 def proxy (config : Config) : IO UInt32 := do
   let client ← Client.open config

@@ -114,7 +114,7 @@ def scenario (temporary : System.FilePath) : IO Unit := do
   check (broken.getObjValD "state" == .str "invalid" &&
       (← nat (broken.getObjValD "coverage") "invalid") == 1)
     "doctor counted a damaged hint as usable coverage"
-  let repaired ← firstDatabase (← cli binary root config ["warm"])
+  let repaired ← firstDatabase (← cli binary root config ["warm", "--verify"])
   check ((← nat repaired "requested") == 1 && (← Warm.inspect updated options).needed.isEmpty)
     "warm did not repair precisely the damaged source window"
   let changed ← Warm.inspect updated {options with model := "different-model"}

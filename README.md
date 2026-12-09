@@ -103,7 +103,7 @@ Use `!egg` controls inside Codex and `egg` setup commands in a terminal.
 | `!egg diff` / `!egg keep` / `!egg drop` | Preview, save, or clear the staged turn. Published work and queued writes are retained on drop. |
 | `!egg use PROFILE` / `!egg next PROFILE` | Set the profile for this chat or the next turn. |
 | `!egg off` / `!egg on` | Disable or re-enable memory in this chat. |
-| `egg init` / `egg warm [PATH]` | Initialize a project or prepare indexes for later chats. |
+| `egg init` / `egg warm [PATH]` | Initialize a project or prepare indexes for later chats. If `egg doctor` reports damaged vectors, `egg warm --verify [PATH]` checks all source windows and repairs invalid entries. |
 | `egg uninstall codex` | Remove the plugin and launcher. Saved DBs and recovery data are retained. |
 
 `egg init` creates `.eggshell.toml`. The default `work` profile reads and

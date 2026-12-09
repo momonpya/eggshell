@@ -215,10 +215,15 @@ def compilePrepared (source : Graph) (target : System.FilePath) (request : Prepa
 def maxBatchRequests : Nat := 128
 def maxBatchBytes : Nat := 8*1024*1024
 
+def acknowledgementKey (digest : String) := "publication-ack:" ++ digest
+
 /-- One DB publisher commits a bounded group under one writer/root/fsync.
 Every reply refers to that one durable head. A failed group acknowledges none.
 No queue, model, derived work or remote-policy promise is hidden here. -/
-def runPrepared (target : System.FilePath) (requests : Array Prepared) : IO (Array Published) := do
+def runPrepared (target : System.FilePath) (requests : Array Prepared)
+    (acknowledgements : Array String := #[]) : IO (Array Published) := do
+  unless acknowledgements.isEmpty || (acknowledgements.size == requests.size && acknowledgements.all Synapses.digest) do
+    throw (IO.userError "invalid publication identities")
   unless !requests.isEmpty && requests.size ≤ maxBatchRequests do
     throw (IO.userError "publication group exceeds its request bound")
   unless requests.all (fun request => request.items.size == request.pending.tools.length) do
@@ -238,7 +243,13 @@ def runPrepared (target : System.FilePath) (requests : Array Prepared) : IO (Arr
       let pinned ← intern.writer.snapshot
       unless requests.all (fun request => request.identity.all (· == pinned.head.identity)) do
         throw (IO.userError "publication group database was replaced before commit")
-      stage (requests.flatMap (·.items)) intern)
+      let mut changed ← stage (requests.flatMap (·.items)) intern
+      for digest in acknowledgements do
+        let key := acknowledgementKey digest
+        if (← intern.writer.get key).isNone then
+          intern.writer.put key (some (ByteArray.mk #[1]))
+          changed := true
+      return changed)
   unless committed.value.size == requests.size do throw (IO.userError "publication group changed its request count")
   (requests.zip committed.value).mapM fun (request,value) => do
     let promotion ← prepareCommitted committed.graph value

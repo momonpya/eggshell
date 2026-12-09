@@ -1,0 +1,128 @@
+module
+public import Eggshell.Codex.Worker
+public import Eggshell.DB.PublicationService
+public import Eggshell.Retrieval.Vector.Numerical
+
+@[expose] public section
+namespace Eggshell.TimeoutRecoveryTests
+open Lean Plugin Publication
+
+def check (ok : Bool) (message : String) : IO Unit := unless ok do throw (IO.userError message)
+
+/-- Expiry can coincide with normal worker exit. Nobody has consumed waitpid
+    when stdout closes, so cancellation must consume exactly one wait status. -/
+def expiredExitedWorker : IO Unit := do
+  for complete in [false,true] do
+    let child : Worker.Child ← IO.Process.spawn {
+      cmd := "/usr/bin/true", stdin := .piped, stdout := .piped, stderr := .null, setsid := true }
+    let slot : Worker.Slot := ⟨← Std.Mutex.new (), ← Std.Mutex.new (.open (some child))⟩
+    discard child.stdout.readToEnd
+    IO.sleep 20
+    Worker.retire slot child complete
+    Worker.retire slot child complete
+  IO.println "PASS completed and expired workers are reaped exactly once"
+
+def publication (root : System.FilePath) : IO Unit := do
+  let directory := root / "source.egg"
+  discard <| Persistence.create directory
+  let identity := (← DB.PageMap.pin directory).head.identity
+  let server : Service.Server := ⟨← Std.Mutex.new {}, ← Std.Mutex.new 0, ← IO.mkRef false⟩
+  let grant ← Service.registerProject server directory identity
+  let cap : Capsule := ⟨"client","one",root.toString,"sample work",#[],some "original result",false,#[]⟩
+  let payload := Json.mkObj [("database",toJson identity),("capsule",toJson cap)]
+  let endMs := (← IO.monoMsNow)+5000
+  let stopped ← IO.mkRef false
+  let first ← Service.submit server grant.capability payload endMs stopped
+  IO.sleep 4
+  let some (path,id,jobs) ← Service.takeGroup server | throw (IO.userError "first submit not admitted")
+  Service.publish server path id jobs
+  -- Deliberately discard the first reply after its source transaction committed.
+  check (← first.isResolved) "initial publication did not complete"
+  let before := (← DB.PageMap.pin directory).head
+  let again ← Service.submit server grant.capability payload endMs stopped
+  check (← again.isResolved) "retry was queued behind another publication"
+  let some reply := again.result?.get | throw (IO.userError "retry lost its receipt")
+  let receipt ← IO.ofExcept ((← IO.ofExcept reply) |> fromJson? (α := NativePublication.SourceReceipt))
+  check (receipt.head == before && (← DB.PageMap.pin directory).head == before && (← Service.takeGroup server).isNone)
+    "retry changed the committed source or produced no durable receipt"
+  let denied ← try discard <| Service.submit server "wrong" payload endMs stopped; pure false catch _ => pure true
+  let expired ← try discard <| Service.submit server grant.capability payload 0 stopped; pure false catch _ => pure true
+  check (denied && expired) "retry bypassed authorization or its deadline"
+  IO.println "PASS lost publication reply, unchanged durable head, rejected foreign credential and expired retry"
+
+def signal (pid : Nat) (name : String) : IO Unit := do
+  let r ← IO.Process.output {cmd := "/bin/kill",args := #[name,toString pid]}
+  unless r.exitCode == 0 do throw (IO.userError r.stderr)
+
+def parallelScores (temporary : System.FilePath) : IO Unit := do
+  let some installed ← Numerical.defaultConfig? | throw (IO.userError "isolated MiniLM runtime required")
+  -- Raw dot products need the installed NumPy interpreter, never its embedding
+  -- model. Give this signal-injection fixture a distinct service identity even
+  -- when the caller has not overridden the default installation prefix.
+  let config := {installed with models := temporary / "models"}
+  let keeper ← Numerical.keep config
+  try
+    let endpoint ← Numerical.resolve config
+    let stats := do IO.ofExcept (Json.parse (← Daemon.exchange endpoint "stats"))
+    let row := "000000000000f03f"
+    let body := (Json.mkObj [("queries",toJson #[row]),("blockRows",toJson #[BlockScore.Input.projected row])]).compress
+    let score := fun endMs => do
+      let value ← Daemon.exchangeBefore endpoint "blocks" (toJson body) endMs
+      IO.ofExcept (Json.parse value)
+    let first ← score ((← IO.monoMsNow)+5000)
+    -- A dead client with a long remaining deadline releases only its own lane.
+    let active ← IO.ofExcept ((← stats).getObjValAs? (Array Nat) "rawPids")
+    let some victim := active[0]? | throw (IO.userError "no lane available for disconnect test")
+    signal victim "-STOP"
+    try
+      let socket ← Daemon.connect endpoint
+      let started ← IO.monoMsNow
+      let request := (Daemon.request endpoint.secret "blocks" (toJson body)).setObjVal! "deadlineMs" (toJson (started+15000))
+      Daemon.sendFrame socket request.compress.toUTF8
+      -- The stopped worker must have accepted this very request. A second
+      -- successful score on a new lane distinguishes that from pre-admission cancellation.
+      let mut admitted := false
+      while !admitted && (← IO.monoMsNow) < started+1500 do
+        let seen ← IO.ofExcept ((← stats).getObjValAs? (Array Nat) "busyScorePids")
+        admitted := seen.contains victim
+        unless admitted do IO.sleep 5
+      check admitted "test request did not enter the stopped kernel"
+      socket.shutdown.block
+      repeat
+        let running ← IO.ofExcept ((← stats).getObjValAs? (Array Nat) "rawPids")
+        unless running.contains victim do break
+        unless (← IO.monoMsNow) < started+2000 do throw (IO.userError "disconnected client retained its lane")
+        IO.sleep 10
+      let recovered ← score ((← IO.monoMsNow)+3000)
+      check (recovered.getObjValD "scores" == first.getObjValD "scores") "disconnect changed subsequent score"
+      IO.println "PASS disconnected client released its child before its 15s deadline"
+    finally
+      if ((← stats).getObjValAs? (Array Nat) "rawPids").toOption.any (·.contains victim) then
+        signal victim "-CONT"
+    let pids ← IO.ofExcept ((← stats).getObjValAs? (Array Nat) "rawPids")
+    let some pid := pids[0]? | throw (IO.userError "no score worker")
+    signal pid "-STOP"
+    try
+      let stuck ← IO.asTask (score ((← IO.monoMsNow)+1800)) .dedicated
+      IO.sleep 100
+      let start ← IO.monoMsNow
+      let second ← score (start+1500)
+      let duration := (← IO.monoMsNow)-start
+      check (second.getObjValD "scores" == first.getObjValD "scores" && first.getObjValD "scores" != .null)
+        "the independent lane changed a numerical result"
+      match ← IO.wait stuck with
+      | .ok _ => throw (IO.userError "suspended lane reported success")
+      | .error err =>
+        let message := err.toString
+        check ((message.contains "expired" || message.contains "timed out" || message.contains "cancel") &&
+          !message.contains "no child processes") s!"unexpected suspended-lane failure: {message}"
+      check (duration < 1500) "a suspended lane blocked the other client"
+      let ok ← score ((← IO.monoMsNow)+4000)
+      check (ok.getObjValD "scores" == first.getObjValD "scores") "expired score poisoned subsequent requests"
+      IO.println s!"PASS suspended score worker, independent answer in {duration}ms, expiry and subsequent recovery"
+    finally
+      if ((← stats).getObjValAs? (Array Nat) "rawPids").toOption.any (·.contains pid) then
+        signal pid "-CONT"
+  finally Numerical.release keeper 1000
+
+end Eggshell.TimeoutRecoveryTests

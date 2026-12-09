@@ -31,6 +31,19 @@ def provider (mode : String) (root : System.FilePath) : IO UInt32 := do
         output.flush
         if (← input.getLine).isEmpty then return 0
       return 0
+    if let .ok scopes := request.getObjValAs? (Array KeyedProtocol.Scope) "sources" then
+      let mut ranked := #[]
+      let mut coverage := #[]
+      for (scope,i) in scopes.zipIdx do
+        let source ← scope.pin
+        let rows ← Persistence.Store.searchDocuments source
+        for doc in rows do
+          let ordinal ← Persistence.Store.getNat source.get (Persistence.Store.key "member" doc.owner)
+          ranked := ranked.push (⟨i,doc.owner,doc.work,ordinal,[]⟩ : KeyedProtocol.Choice)
+        coverage := coverage.push (⟨i,rows.length,0,0,0,0,0,[],0,rows.length,false,0,0,false⟩ : KeyedProtocol.Coverage)
+      output.putStrLn (toJson (⟨ranked.toList,[0],coverage.toList⟩ : KeyedProtocol.Response)).compress
+      output.flush
+      continue
     let documents ← IO.ofExcept (request.getObjValAs? (Array Json) "documents")
     output.putStrLn (Json.mkObj [("related", toJson ([0] : List Nat)),
       ("ranked", toJson (List.range documents.size)), ("evidence", toJson ([] : List Json))]).compress
@@ -139,7 +152,7 @@ def scenario (temporary : System.FilePath) : IO Unit := do
   let fixture ← IO.appPath
   let fixtureRoot := root / "provider"
   IO.FS.createDirAll fixtureRoot
-  let command := [fixture.toString, "semantic-deadline-provider", "select", fixtureRoot.toString]
+  let command := [fixture.toString, "keyed-search-provider", "test-deadline", "select", fixtureRoot.toString]
   let database := root / "source.egg"
   let config := root / "fixture.toml"
   configure config database command
@@ -154,7 +167,7 @@ def scenario (temporary : System.FilePath) : IO Unit := do
     finalMessage := some "LEXICAL_ORIGINAL_BODY_53726"} database
   let snapshot ← DB.PageMap.pin database
   let owner := DB.Sidecar.Owner.ofSnapshot snapshot
-  let rows := [["rare"]] ++ List.replicate 4 ["common_a", "common_b"] ++ List.replicate 95 []
+  let rows := [SearchRank.terms "rare"] ++ List.replicate 4 (SearchRank.terms "common_a common_b") ++ List.replicate 95 []
   let frequency := fun term => (rows.filter (·.contains term)).length
   let full := SearchRank.rankRows "rare common_a common_b" rows List.contains frequency false
   let compact := rows.take 5
@@ -181,7 +194,7 @@ def scenario (temporary : System.FilePath) : IO Unit := do
     check (firstTrace.semantic == .completed && firstTrace.route == .configured &&
         first.compress.contains "SEMANTIC_ORIGINAL_BODY_92841")
       "semantic discovery did not supply its original body before lexical fallback"
-    configure config database [fixture.toString, "semantic-deadline-provider", "stall", fixtureRoot.toString]
+    configure config database [fixture.toString, "keyed-search-provider", "test-deadline", "stall", fixtureRoot.toString]
     let (expired, timeoutTrace, timeoutMs) ← nativeHook binary root runtime records config "semantic-timeout"
     check (timeoutTrace.semantic == .timedOut && timeoutTrace.route == .lexical &&
         timeoutMs < semanticSearchBudgetMs + 800 &&
@@ -208,11 +221,12 @@ def scenario (temporary : System.FilePath) : IO Unit := do
           cold.compress.contains "LEXICAL_ORIGINAL_BODY_53726" &&
           (← Warm.inspect snapshot settings).coverage.valid == 0)
         "a cold hook embedded its durable DB or supplied only an unfinished notice"
-      let numerical ← IO.ofExcept ((← nativeReceipt runtime "semantic-cold").getObjValAs? (List Json) "numerical")
-      check (numerical.any fun row => row.getObjValD "status" != toJson "completed" &&
-          (row.getObjValD "corpus").getObjValD "windowReferences" == toJson (2 : Nat) &&
-          ((row.getObjValD "counters").getObjValD "source").getObjValD "absent" == toJson (1 : Nat))
-        "cold cache observations were lost or inferred for the unvisited DB tail"
+      let stages := (← nativeReceipt runtime "semantic-cold").getObjValD "stages"
+      let unavailable := (stages.getObjValD "keyed-nominations.json").getObjValD "data"
+      check (unavailable.getObjValD "status" == toJson "unavailable" &&
+          !((unavailable.getObjValAs? String "error").toOption.getD "").isEmpty &&
+          stages.getObjValD "keyed-coverage.json" == Json.null)
+        "an unprepared index claimed to have scored the source population"
       shutdown binary runtime
       IO.FS.removeDirAll (runtime / "sessions" / "semantic-cold")
     finally FileSystem.unlockRead guard
@@ -263,21 +277,21 @@ def scenario (temporary : System.FilePath) : IO Unit := do
       "a fresh chat could not use the warmed DB within its semantic window"
     check (!(← Warm.required {owner, command := numerical} (← DB.PageMap.pin database)))
       "ordinary semantic query memo writes scheduled another full DB warm"
-    for (session, expectedQueryHit) in [("semantic-hot-next-chat", false), ("semantic-hot-repeated", true)] do
-      if expectedQueryHit then
-        let _ ← nativeHook binary root runtime records config session
-      let numerical ← IO.ofExcept ((← nativeReceipt runtime session).getObjValAs? (List Json) "numerical")
-      check (numerical.any fun row =>
-          row.getObjValD "status" == toJson "completed" &&
-          (row.getObjValD "corpus").getObjValD "purpose" == toJson "discovery" &&
-          (row.getObjValD "corpus").getObjValD "durableDocuments" == toJson (2 : Nat) &&
-          ((row.getObjValD "counters").getObjValD "source").getObjValD "hit" == toJson (2 : Nat) &&
-          ((row.getObjValD "counters").getObjValD "query").getObjValD "hit" == toJson (if expectedQueryHit then 1 else 0 : Nat))
-        "actual source/query cache hits were not retained with their native run"
+    for session in ["semantic-hot-next-chat","semantic-hot-repeated"] do
+      if session == "semantic-hot-repeated" then
+        let (_,repeatTrace,_) ← nativeHook binary root runtime records config session
+        check (repeatTrace.semantic == .completed) "a second client lost the prepared semantic result"
+      let stages := (← nativeReceipt runtime session).getObjValD "stages"
+      let coverage ← IO.ofExcept ((stages.getObjValD "keyed-coverage.json").getObjValAs? (List KeyedProtocol.Coverage) "data")
+      check (coverage.any fun c => c.population == 2 && c.physicalRows > 0 && c.nominatedOwners > 0)
+        "the semantic route never scored the prepared original windows"
     let documents ← Persistence.Store.searchDocuments (← DB.PageMap.pin database)
     let some first := documents.head? | throw (IO.userError "corruption fixture has no durable document")
     let some window := first.windows.head? | throw (IO.userError "corruption fixture has no durable window")
-    let path := settings.cache / "vectors" / (SearchProvider.windowCacheKey settings.model window ++ ".json")
+    check (!window.isEmpty) "expected a live window"
+    let some matrix ← VectorMatrix.open? settings.cache settings.model SearchProvider.encoderContract |
+      throw (IO.userError "corruption fixture has no prepared matrix")
+    let path := DB.PageMap.dataPath matrix.snapshot.directory matrix.snapshot.head
     let original ← IO.FS.readBinFile path
     let guard ← FileSystem.openRead guardPath.toString
     check (← FileSystem.tryReadLock guard true) "corruption fixture could not pause background repair"
@@ -286,10 +300,8 @@ def scenario (temporary : System.FilePath) : IO Unit := do
       let (corrupt, trace, _) ← nativeHook binary root runtime records config "semantic-corrupt"
       check (trace.route == .lexical && corrupt.compress.contains "LEXICAL_ORIGINAL_BODY_53726")
         "an unusable numerical cache lost the DB body fallback"
-      let rows ← IO.ofExcept ((← nativeReceipt runtime "semantic-corrupt").getObjValAs? (List Json) "numerical")
-      check (rows.any fun row =>
-          ((row.getObjValD "counters").getObjValD "source").getObjValD "unusable" == toJson (1 : Nat))
-        "an unusable source cache was counted as a hit or absent file"
+      check (((← nativeReceipt runtime "semantic-corrupt").getObjValD "stages" |>.getObjValD "keyed-nominations.json" |>.getObjValD "data" |>.getObjValD "status") == toJson "unavailable")
+        "an unusable projection was reported as a completed semantic population"
     finally
       FileSystem.atomicExistingBytes path original
       FileSystem.unlockRead guard

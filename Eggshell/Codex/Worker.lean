@@ -5,7 +5,7 @@ public import Eggshell.DB.Warm
 public import Std.Sync.Mutex
 public import Eggshell.Codex.WorkerLifetime
 public import Eggshell.DB.PublicationClient
-public import Eggshell.DB.PublicationReadiness
+public import Eggshell.DB.Warm
 
 @[expose] public section
 
@@ -33,11 +33,7 @@ def slotFor (session role : String) : IO Slot := slots.atomically do
 
 /-- Call only for a child spawned with `setsid := true`. -/
 def killGroup {cfg : IO.Process.StdioConfig} (child : IO.Process.Child cfg) : IO Unit := do
-  let killer ← IO.Process.spawn {
-    cmd := "/bin/kill", args := #["-KILL", "--", "-" ++ toString child.pid]
-    stdin := .null, stdout := .null, stderr := .null }
-  let _ ← killer.wait
-  try child.kill catch _ => pure ()
+  OwnedProcess.interruptGroup child
 
 def cancelSlot (slot : Slot) : IO Unit := do
   let idle ← slot.gate.tryAtomically (pure ())
@@ -81,9 +77,12 @@ def retire (slot : Slot) (child : Child) (completed := false) : IO Unit := do
     set state
     pure owned
   if let some owned := owned then
-    unless completed && (← owned.tryWait).isSome do
-      killGroup owned
-      discard owned.wait
+    if completed then
+      if (← owned.tryWait).isSome then return
+    -- An unfinished child may have exited, but is still unreaped. Interrupt
+    -- its remaining group before consuming this sole owner's wait status.
+    killGroup owned
+    discard owned.wait
 
 /-- Keep the worker through one drain pass. Reclaim its heap once the caller
 has consumed all replies. The slot gate excludes an active caller. -/
@@ -124,6 +123,7 @@ structure SearchIdentity where
 
 inductive SearchFrame where
   | ready (identity : SearchIdentity)
+  | standby (identity : SearchIdentity) (handoff : Handoff)
   | focus (identity : SearchIdentity) (cutoff : Nat)
   | focused (identity : SearchIdentity)
   | reply (identity : SearchIdentity) (handoff : Option Handoff)
@@ -133,6 +133,7 @@ structure SearchPolicy where
   identity : SearchIdentity
   finishReady : Bool := false
   onReady : Nat → IO Unit := fun _ => pure ()
+  onStandby : Handoff → IO Unit := fun _ => pure ()
 
 def Search.identity (request : Search) : SearchIdentity :=
   { turn := request.pending.turnId, epoch := request.state.epoch,
@@ -182,9 +183,12 @@ def readSearchReply (input : IO.FS.Handle) (policy : SearchPolicy)
   repeat
     let frame ← IO.ofExcept (Json.parse (← input.getLine) >>= fromJson? (α := SearchFrame))
     let identity := match frame with
-      | .ready id | .focus id _ | .focused id | .reply id _ => id
+      | .ready id | .standby id _ | .focus id _ | .focused id | .reply id _ => id
     unless identity == policy.identity do throw (IO.userError "foreign search frame")
     match frame with
+    | .standby _ h =>
+      unless h.validStandby do throw (IO.userError "invalid lexical standby")
+      if (← IO.monoMsNow) < policy.identity.deadline then policy.onStandby h
     | .ready _ =>
       if announced || outer.isSome then throw (IO.userError "unexpected search progress")
       let arrived ← window.atomically do
@@ -538,7 +542,7 @@ theorem operation_search_certification_only (configured : Config.Selection) :
 
 def search (request : Search) (onSemanticReady : IO Unit := pure ())
     (supervisedNomination : IO Bool := pure false) (focusSupervisor : Option FocusSupervisor := none)
-    (nominationDeadline : Nat := 0) : IO (Option Handoff) := do
+    (prepareStandby : Option ((Unit → IO (Option Handoff)) → IO Unit) := none) : IO (Option Handoff) := do
   let files ← sessionFiles request.pending.sessionId
   -- Metadata is atomically published by the manager. A search may read it but
   -- must not quarantine or rewrite control state outside the manager's lock.
@@ -577,10 +581,6 @@ def search (request : Search) (onSemanticReady : IO Unit := pure ())
         unless promptSearch && active.tools.isEmpty do
           staged := staged ++ (← IO.ofExcept (stagedGraphValues active))
       staged := staged.eraseDups
-      let awaitPrepared := fun sources => do
-        let some command := selection.semanticMatcher | return
-        unless !request.enforce && request.evidence.isNone && request.work == request.pending.prompt do return
-        PublicationReadiness.await command nominationDeadline request.receipt sources
       automaticHandoff selection request.work
         (current.state.deliveryClaims pending.turnId (← IO.monoMsNow))
         request.enforce request.evidence staged (!current.state.afterCompaction)
@@ -592,7 +592,7 @@ def search (request : Search) (onSemanticReady : IO Unit := pure ())
           targets := SourceEvidence.workTargets? (System.FilePath.mk request.pending.cwd) request.work
           native := request.enforce || request.evidence.isSome
           receipt := request.receipt
-          onSemanticReady, awaitPrepared, supervisedNomination, focusSupervisor
+          onSemanticReady, prepareStandby, supervisedNomination, focusSupervisor
           onDependencies := fun sources =>
             queueWritableCheckpoint files
               {request.pending with tools := [], sources := sources, inFlight := [], finalMessage := none, closed := false} })
@@ -662,20 +662,51 @@ def run (role : String) : IO UInt32 := do
       if role == "search" then
         let request ← IO.ofExcept (fromJson? json : Except String Search)
         let announced ← IO.mkRef false
+        let cutoff := (json.getObjValAs? Nat "workerCutoff").toOption.getD request.deadline
+        RequestDeadline.current.set (some cutoff)
+        let writeGate ← Std.Mutex.new ()
+        let send : SearchFrame → IO Unit := fun frame => writeGate.atomically do
+          output.putStrLn (toJson frame).compress
+          output.flush
         let ready := do
           unless ← announced.get do
             announced.set true
-            output.putStrLn (toJson (SearchFrame.ready request.identity)).compress
-            output.flush
-        let cutoff := (json.getObjValAs? Nat "workerCutoff").toOption.getD 0
+            RequestDeadline.current.set (some request.deadline)
+            send (.ready request.identity)
         let supervised := do pure (insideResponseWindow (← announced.get) (← IO.monoMsNow) cutoff)
-        let send := fun (frame : SearchFrame) => do
-          output.putStrLn (toJson frame).compress
-          output.flush
         let focus : FocusSupervisor := {
           beginSearch := fun endMs => send (.focus request.identity endMs)
           endSearch := send (.focused request.identity) }
-        pure (toJson (SearchFrame.reply request.identity (← search request ready supervised (some focus) cutoff)))
+        let urgent ← IO.mkRef false
+        let backup ← IO.mkRef (none : Option (Task (Except IO.Error Unit)))
+        let pause := fun (untilMs : Nat) => do
+          while !(← urgent.get) && (← IO.monoMsNow) < untilMs do IO.sleep 20
+        let start := fun (build : Unit → IO (Option Handoff)) => do
+          let started ← IO.monoMsNow
+          -- Delay speculative reads on fast queries. The search process is
+          -- retired after its one reply, including any unfinished speculation.
+          let task ← IO.asTask (do
+            pause (started+(cutoff-started)/2)
+            -- Once nominations arrive, the manager grants the full response window.
+            -- Fast primary replies therefore never pay for a second extraction.
+            let limit ← if ← announced.get then do
+              let now ← IO.monoMsNow
+              pause (now+(request.deadline-now)/2)
+              pure request.deadline
+            else pure cutoff
+            if (← IO.monoMsNow) < limit then
+              if let some h ← build () then send (.standby request.identity h)) .dedicated
+          backup.set (some task)
+        let eligible := request.route == .configured && !request.enforce && request.evidence.isNone &&
+          request.pending.semanticMatcher.isSome && request.pending.projection == .automatic
+        let result ← search request ready supervised (some focus) (if eligible then some start else none)
+        if result.any (fun h => h.reason == "search-incomplete") then
+          urgent.set true
+          for task in ← backup.get do
+            let endMs := if ← announced.get then request.deadline else cutoff
+            try discard <| awaitUntil task endMs catch _ => pure ()
+        send (.reply request.identity result)
+        return 0
       else if role == "save" then
         let session ← IO.ofExcept (json.getObjValAs? String "session")
         let path := System.FilePath.mk (← IO.ofExcept (json.getObjValAs? String "path"))
@@ -719,7 +750,8 @@ def run (role : String) : IO UInt32 := do
           let warm := (json.getObjValAs? Bool "warm").toOption.getD false
           pure (toJson (← indexQueued target (paths.map System.FilePath.mk) warm))
       else throw (IO.userError "unknown worker role")
-      catch error => pure (Json.mkObj [("error", error.toString)])
+      catch error => pure (Json.mkObj [("error", error.toString),
+        ("serviceUnavailable", toJson (match error with | .resourceVanished .. => true | _ => false))])
     output.putStr (result.compress ++ "\n")
     output.flush
     if role == "search" then break

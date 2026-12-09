@@ -130,10 +130,27 @@ def connect (endpoint : Endpoint) : IO Socket.Client := do
   (client.connect (loopback endpoint.port.toUInt16)).block
   pure client
 
+/-- Only start a socket operation while its caller still has time. Libuv owns
+any already-submitted write until the peer drains it or the connection closes. -/
+def transportBefore (client : Socket.Client) (deadline : Nat) (label : String)
+    (operation : Async Unit) : IO Unit := do
+  unless (← IO.monoMsNow) < deadline do throw (IO.userError (label ++ " expired"))
+  let task ← operation.toIO
+  while !(← IO.hasFinished task) do
+    unless (← IO.monoMsNow) < deadline do
+      discard <| client.shutdown.toIO
+      throw (IO.userError (label ++ " expired"))
+    IO.sleep 1
+  task.block
+
 def exchangeBefore (endpoint : Endpoint) (kind : String)
     (payload : Json) (deadline : Nat) : IO String := do
-  let client ← connect endpoint
-  sendFrame client (request endpoint.secret kind payload |>.compress |>.toUTF8)
+  unless endpoint.port ≤ 65535 do throw (IO.userError "invalid eggshelld port")
+  let client ← Socket.Client.mk
+  transportBefore client deadline "daemon connect" (client.connect (loopback endpoint.port.toUInt16))
+  let body := (((request endpoint.secret kind payload).setObjVal! "deadlineMs" (toJson deadline)).compress.toUTF8)
+  unless body.size ≤ maxFrameBytes do throw (IO.userError "eggshelld frame exceeds the transport bound")
+  transportBefore client deadline "daemon send" (client.sendAll #[frameLength body,body])
   let bytes ← receiveFrameBefore client deadline
   let text ← match String.fromUTF8? bytes with
     | some text => pure text

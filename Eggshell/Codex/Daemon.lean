@@ -281,16 +281,11 @@ def boundedRpc (kind : String) (input : Json) (deadline : Nat) : IO (Option Stri
     child.stdin.flush
     -- RPC stdin is one JSON line; it must not wait for EOF from its parent.
     child.stdout.readToEnd) .dedicated
-  try
-    let result ← Worker.awaitUntil task deadline
+  try Worker.awaitUntil task deadline
+  finally
     Worker.killGroup child
-    let _ ← child.wait
-    let _ ← IO.wait task
-    pure result
-  catch error =>
-    Worker.killGroup child
-    let _ ← child.wait
-    throw error
+    discard child.wait
+    discard <| IO.wait task
 
 def validHookOutput (text : String) : Bool :=
   match Json.parse text with

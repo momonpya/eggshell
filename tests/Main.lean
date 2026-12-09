@@ -12,6 +12,7 @@ public import tests.unit.SourceObservationTests
 public import tests.proofs.EqualityDependencyTests
 public import tests.unit.ReadOnlyCacheTests
 public import tests.unit.DatabaseIndexTests
+public import tests.unit.TimeoutRecoveryTests
 public import tests.unit.WarmTests
 public import tests.unit.SemanticDeadlineTests
 import tests.proofs.KernelFixtures
@@ -6163,6 +6164,11 @@ def main (arguments : List String) : IO UInt32 :=
       Eggshell.DatabaseIndexTests.run
       Worker.shutdown
       pure 0
+  | ["timeout-recovery-tests"] => do
+      Eggshell.TimeoutRecoveryTests.expiredExitedWorker
+      IO.FS.withTempDir Eggshell.TimeoutRecoveryTests.publication
+      IO.FS.withTempDir Eggshell.TimeoutRecoveryTests.parallelScores
+      pure 0
   | ["warm-tests"] => do
       Eggshell.WarmTests.run
       pure 0
@@ -6170,6 +6176,7 @@ def main (arguments : List String) : IO UInt32 :=
       Eggshell.SemanticDeadlineTests.run
       Worker.shutdown
       pure 0
+  | ["keyed-search-provider", "test-deadline", mode, root] => Eggshell.SemanticDeadlineTests.provider mode (.mk root)
   | ["semantic-deadline-provider", mode, root] =>
       Eggshell.SemanticDeadlineTests.provider mode (.mk root)
   | ["database-index-provider", root] => Eggshell.DatabaseIndexTests.provider (.mk root)

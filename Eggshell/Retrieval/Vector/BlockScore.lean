@@ -59,8 +59,8 @@ def prepare (model : String) (cache : ProjectionCache.Cache) (pages : IO.Ref Pag
   unless 0 < request.queries.size && request.queries.size ≤ 256 &&
       0 < request.blockRows.size && request.blockRows.size ≤ 256 do
     throw (IO.userError "invalid block-score counts")
-  let beforeHits ← cache.hits.get
-  let beforeMisses ← cache.misses.get
+  let mut hits := 0
+  let mut misses := 0
   let started ← IO.monoMsNow
   let queries ← request.queries.mapM (IO.ofExcept ∘ VectorMatrix.decodeHex)
   let width := queries[0]!.size/8
@@ -86,7 +86,9 @@ def prepare (model : String) (cache : ProjectionCache.Cache) (pages : IO.Ref Pag
                 known := known.insert key opened
                 pure opened
             if let some (matrix,identity) := candidate then
-              found ← ProjectionCache.read? matrix cache identity window
+              let (entry,hit) ← ProjectionCache.lookup matrix cache identity window
+              found := entry
+              if hit then hits := hits+1 else if entry.isSome then misses := misses+1
               if found.isSome then break
           let some row := found | throw (IO.userError "requested projection is absent")
           pure (row.payload.bytes,some row.row.value.coverage)
@@ -98,7 +100,7 @@ def prepare (model : String) (cache : ProjectionCache.Cache) (pages : IO.Ref Pag
   if exact : raw.size = (queries.size+request.blockRows.size)*width*8 then
     if bounded : raw.size ≤ maxFrameBytes then
       return ⟨raw,queries.size,request.blockRows.size,width,exact,bounded,coverage,
-        (← IO.monoMsNow)-started,(← cache.hits.get)-beforeHits,(← cache.misses.get)-beforeMisses,
+        (← IO.monoMsNow)-started,hits,misses,
         (← cache.state.get).bytes⟩
     else throw (IO.userError "binary numerical frame exceeds its bound")
   else throw (IO.userError "binary numerical frame dimensions disagree")

@@ -409,6 +409,9 @@ def runTarget (snapshot : DB.PageMap.Snapshot) (target : Plugin.IndexTarget)
             batches := batches + 1
             projected := items.map (·.id) ++ projected
           catch error =>
+            if let .resourceVanished .. := error then
+              if !projected.isEmpty then discard <| SearchProvider.prepareMatrix settings projected
+              throw error
             IO.eprintln s!"Eggshell retained a pending warm batch: {error}"
             for item in items do
               if let .valid _ ← inspectInput settings item.id then
@@ -456,10 +459,10 @@ def runTarget (snapshot : DB.PageMap.Snapshot) (target : Plugin.IndexTarget)
       windowOwners := some windowOwners
       partition := partition }) target.storage
 
-def run (snapshot : DB.PageMap.Snapshot) (command : List String) (writable : Bool := true) : IO Result := do
+def run (snapshot : DB.PageMap.Snapshot) (command : List String) (writable : Bool := true) (verify : Bool := false) : IO Result := do
   let target ← Plugin.registerIndexTarget snapshot command writable
   let workspace ← IO.currentDir
   Plugin.rememberIndexWorkspace target workspace
-  runTarget snapshot target false (some workspace)
+  runTarget snapshot target verify (some workspace)
 
 end Eggshell.Warm

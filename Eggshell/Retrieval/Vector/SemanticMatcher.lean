@@ -1,5 +1,7 @@
 module
 
+public import Eggshell.Util.RequestDeadline
+public import Eggshell.Util.OwnedProcess
 public import Eggshell.Util.Blake3
 public import Eggshell.Graph.Matcher
 public import Eggshell.Codex.Paths
@@ -163,6 +165,7 @@ def start : List String → IO Running
       let child : Child ← IO.Process.spawn {
         cmd := executable
         args := arguments.toArray
+        env := #[("EGGSHELL_PROVIDER_END_MS", (← RequestDeadline.current.get).map toString)]
         stdin := .piped
         stdout := .piped
         stderr := .null
@@ -179,7 +182,7 @@ def closeInput (running : Running) : IO (IO.Process.Child {
 def reapProvider (child : IO.Process.Child {
     stdin := .null, stdout := .piped, stderr := .null }) : Nat → IO Unit
   | 0 => do
-      try child.kill catch _ => pure ()
+      OwnedProcess.interrupt child
       let _ ← child.wait
       pure ()
   | steps + 1 => do
@@ -194,7 +197,9 @@ def stop (running : Running) : IO Unit := do
   -- EOF lets the provider reap its numerical child in its own finally block.
   -- A broken provider is terminated; its descendants remain in the worker's
   -- group and the numerical lease prevents another model from overtaking it.
-  reapProvider child 200
+  let now ← IO.monoMsNow
+  let endMs := RequestDeadline.limit (← RequestDeadline.current.get) now 1000
+  reapProvider child ((endMs-now)/5)
 
 def withProvider (command : List String) (action : Running → IO α) : IO α := do
   let running ← start command
@@ -202,12 +207,11 @@ def withProvider (command : List String) (action : Running → IO α) : IO α :=
 
 def withResponseDeadline (action : IO α) : IO α := do
   let response ← IO.asTask action .dedicated
-  let timeout ← IO.asTask (do
-    IO.sleep 15000
-    throw (IO.userError "semantic matcher timed out")) .dedicated
-  match ← IO.waitAny [response, timeout] with
-  | .ok line => pure line
-  | .error error => throw error
+  let endMs ← RequestDeadline.after 15000
+  while !(← IO.hasFinished response) do
+    unless (← IO.monoMsNow) < endMs do throw (IO.userError "semantic matcher timed out")
+    IO.sleep 5
+  IO.ofExcept ((← IO.wait response).mapError IO.Error.toString)
 
 def readLine (running : Running) : IO String :=
   withResponseDeadline running.child.stdout.getLine
@@ -265,12 +269,18 @@ def withIndexProvider (command : List String) (action : Running → IO α) : IO 
     | executable :: "search-provider" :: arguments =>
         executable :: "search-provider" :: (arguments ++ ["--lane", "index"])
     | command => command
-  withProvider command action
+  let running ← try start command catch error =>
+    throw (.resourceVanished 0 s!"cannot start index provider: {error}")
+  try action running finally stop running
 
 def indexReply (running : Running) (items : List Item) (request : Json) : IO (IndexReceipt items) := do
-  running.child.stdin.putStrLn request.compress
-  running.child.stdin.flush
-  let json ← IO.ofExcept (Json.parse (← running.child.stdout.getLine))
+  let json ← try withResponseDeadline do
+      running.child.stdin.putStrLn request.compress
+      running.child.stdin.flush
+      IO.ofExcept (Json.parse (← running.child.stdout.getLine))
+    catch error => throw (.resourceVanished 0 s!"index provider transport unavailable: {error}")
+  if json.getObjValD "serviceUnavailable" == toJson true then
+    throw (.resourceVanished 0 "embedding service unavailable")
   let response ← IO.ofExcept (fromJson? json : Except String IndexResponse)
   let some receipt := indexReceipt? items response |
     throw (IO.userError "semantic index acknowledged a different batch")

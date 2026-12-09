@@ -12,6 +12,7 @@ open Lean DB Synapses Std Async TCP
 
 structure Job where
   request : NativePublication.Prepared
+  digest : String
   bytes : Nat
   admitted : Nat
   deadline : Nat
@@ -90,6 +91,21 @@ def submit (server : Server) (secret : String) (payload : Json) (deadline : Nat)
   let database ← IO.ofExcept (payload.getObjValAs? String "database")
   let capsule ← IO.ofExcept (payload.getObjVal? "capsule" >>= fromJson? (α := Capsule))
   let promise ← IO.Promise.new
+  let directory ← server.state.atomically do
+    let state ← get
+    let some project := state.projects.find? (·.identity == database) | throw (IO.userError "unknown project capability")
+    unless !state.closed && project.accepts secret authenticated do throw (IO.userError "unauthorized project publication")
+    return project.directory
+  let prepared ← IO.ofExcept (capsule.prepare directory database)
+  let bytes := (toJson prepared.pending).compress.utf8ByteSize
+  unless bytes ≤ NativePublication.maxBatchBytes && !(← cancelled.get) && (← IO.monoMsNow) < deadline do
+    throw (IO.userError "publication request exceeds its live bounds")
+  let digest := Blake3.hex (Blake3.digest "project-publication".toUTF8 [database.toUTF8, (toJson capsule).compress.toUTF8])
+  let snapshot ← PageMap.pin directory
+  unless snapshot.head.identity == database do throw (IO.userError "publication target was replaced")
+  if (← snapshot.get (NativePublication.acknowledgementKey digest)) == some (ByteArray.mk #[1]) then
+    promise.resolve (.ok (toJson (NativePublication.receipt prepared.items snapshot.head)))
+    return promise
   server.state.atomically do
     let state ← get
     unless !state.closed do throw (IO.userError "publisher is closed")
@@ -97,14 +113,12 @@ def submit (server : Server) (secret : String) (payload : Json) (deadline : Nat)
       throw (IO.userError "unknown project capability")
     let some project := state.projects[index]? | throw (IO.userError "missing project")
     unless project.accepts secret authenticated do throw (IO.userError "unauthorized project publication")
-    let prepared ← IO.ofExcept (capsule.prepare project.directory project.identity)
-    let bytes := (toJson prepared.pending).compress.utf8ByteSize
     unless bytes ≤ NativePublication.maxBatchBytes && (← IO.monoMsNow) < deadline do
       throw (IO.userError "publication request exceeds its live bounds")
     let queued := state.projects.foldl (fun count project => count+project.queue.size) 0
     unless queued < maxClients && state.admittedBytes+bytes ≤ maxResidentBytes do
       throw (IO.userError "publisher admission is full")
-    let job : Job := ⟨prepared,bytes,← IO.monoMsNow,deadline,cancelled,promise⟩
+    let job : Job := ⟨prepared,digest,bytes,← IO.monoMsNow,deadline,cancelled,promise⟩
     set {state with
       admittedBytes := state.admittedBytes+bytes
       projects := state.projects.modify index fun project => {project with queue := project.queue.push job}}
@@ -158,7 +172,7 @@ def commitJobs (server : Server) (path : System.FilePath) : Nat → Array Job �
         return true
       if live.isEmpty then return (0,0)
       let result ← try
-        let publications ← NativePublication.runPrepared path (live.map (·.request))
+        let publications ← NativePublication.runPrepared path (live.map (·.request)) (live.map (·.digest))
         unless publications.size == live.size do throw (IO.userError "publisher changed its admitted group")
         pure (.ok publications : Except String (Array NativePublication.Published))
       catch error => pure (.error error.toString)

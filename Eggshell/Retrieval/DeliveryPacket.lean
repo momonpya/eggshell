@@ -354,6 +354,16 @@ structure Handoff where
   sourceSelectionAudit : Option Json := none
   deriving Lean.ToJson, Lean.FromJson
 
+/-- A standby packet carries advisory text without granting reuse authority. -/
+def Handoff.validStandby (h : Handoff) : Bool :=
+  h.completed == 0 && h.localUnions == 0 && !h.blocksCurrent &&
+    !h.text.isEmpty && h.reason != "search-incomplete"
+
+theorem Handoff.standby_is_advisory (h : Handoff) (accepted : h.validStandby = true) :
+    h.completed = 0 ∧ h.localUnions = 0 ∧ h.blocksCurrent = false := by
+  simp [Handoff.validStandby, Bool.and_eq_true] at accepted
+  exact ⟨accepted.1.1.1.1, accepted.1.1.1.2, accepted.1.1.2⟩
+
 /-- A memo decoder may return only the exact canonical captured payload. -/
 def checkedMemoResponse? (payload : String) (result : Option Handoff) :
     Option { result : Option Handoff // (toJson result).compress = payload } :=

@@ -890,7 +890,9 @@ def handle (options : SearchProvider.Options) (child : Option Encoder) (request 
   Receipt.observe request.receipt "keyed-coverage" (toJson output.coverage)
   return toJson output
 
-def run (arguments : List String) : IO UInt32 := SearchProvider.withProvider arguments fun options child => do
+def run (arguments : List String) : IO UInt32 := do
+  RequestDeadline.current.set ((← IO.getEnv "EGGSHELL_PROVIDER_END_MS").bind String.toNat?)
+  SearchProvider.withProvider arguments fun options child => do
     let stdin ← IO.getStdin
     let stdout ← IO.getStdout
     repeat

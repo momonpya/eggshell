@@ -224,8 +224,8 @@ structure SourceContext where
   handoffBytes : Option Nat := none
   /-- Scheduling only: complete checked nominations are not a delivered body. -/
   onSemanticReady : IO Unit := pure ()
-  /-- Readiness is checked against the same source snapshots used for delivery. -/
-  awaitPrepared : List DB.PageMap.Snapshot → IO Unit := fun _ => pure ()
+  /-- Schedule advisory fallback against the same opened source snapshots. -/
+  prepareStandby : Option ((Unit → IO (Option Handoff)) → IO Unit) := none
   /-- True while the search worker's parent owns a bounded, unextended response window. -/
   supervisedNomination : IO Bool := pure false
   focusSupervisor : Option FocusSupervisor := none
@@ -8440,7 +8440,7 @@ def supplement (source : IndexedContext) (base : Handoff) (owners : Synapses.Obs
   if base.completed != 0 || base.blocksCurrent || base.controlDeltaChars != 0 then return base
   let locations := (packet.frames.flatMap (·.omitted.toList)).toArray
   if locations.isEmpty then return base
-  let deadline := (← IO.monoMsNow)+1000
+  let deadline := RequestDeadline.limit source.hookDeadline (← IO.monoMsNow) 1000
   let offers ← propose locations packet source owners delivered deadline
   if offers.isEmpty then return base
   let scan ← if paired then companions source packet offers delivered deadline else pure ({} : PairScan)
@@ -8587,7 +8587,7 @@ def closeVisibleDefinitions (source : IndexedContext) (base : Handoff)
     let owner := relationKey item.original.relation
     if !tables.contains item.database || excluded.contains item.original.relation then m
     else m.insert owner (item :: m.getD owner [])) {}
-  let budget ← IO.mkRef ({deadline := (← IO.monoMsNow)+1000} : Synapses.PublishedPeers.Budget)
+  let budget ← IO.mkRef ({deadline := RequestDeadline.limit source.hookDeadline (← IO.monoMsNow) 1000} : Synapses.PublishedPeers.Budget)
   let mut cached : Std.HashMap (String × Synapses.File) (Std.HashMap String (Array Synapses.Range)) := {}
   let mut parts := #[]
   let mut count := 0
@@ -8879,7 +8879,7 @@ def withObservedBlocks (source : IndexedContext) (selection : Config.Selection) 
   let owners := Synapses.ObservedBlocks.admittedOwners originals excluded
   let fragments := packet.observedFragments
   let offers ← Synapses.ObservedBlocks.gather source.synaptic owners answers fragments packet.sharedRows question
-    ((← IO.monoMsNow)+1500) capture.isSome
+    (RequestDeadline.limit source.hookDeadline (← IO.monoMsNow) 1500) capture.isSome
   if let some ref := capture then ref.set offers.postings
   let fit := fun groups => addObservedBlockPart handoff packet owners groups delivered selection.handoffChars
     (selection.handoffBytes.getD (selection.handoffChars*4))
@@ -8894,7 +8894,7 @@ def withObservedBlocks (source : IndexedContext) (selection : Config.Selection) 
   let some packet := base.packet | return base
   let prior ← try
     let links ← Synapses.ObservedBlocks.namedRows source.synaptic originals excluded
-      (Std.HashSet.ofList (entryWorks.map relationKey)) ((← IO.monoMsNow)+1500)
+      (Std.HashSet.ofList (entryWorks.map relationKey)) (RequestDeadline.limit source.hookDeadline (← IO.monoMsNow) 1500)
     let shown := packet.sharedRows
     let groups := Synapses.ObservedBlocks.selectedFileAdditions shown links.rows delivered
     let chars := selection.handoffChars
@@ -8937,7 +8937,7 @@ def withObservedBlocks (source : IndexedContext) (selection : Config.Selection) 
     let visible := Std.HashSet.ofList (packet.parts.flatMap DeliveryPart.owners)
     let shared := packet.sharedRows
     let uses ← Synapses.ObservedBlocks.producerBlocks source.synaptic originals owners
-      fragments shared visible delivered question ((← IO.monoMsNow)+1500)
+      fragments shared visible delivered question (RequestDeadline.limit source.hookDeadline (← IO.monoMsNow) 1500)
     let reserve := ownerStatusReserve (prior.sourceUses.map (·.owner))
     let chars := selection.handoffChars
     let bytes := selection.handoffBytes.getD (chars*4)
@@ -8974,7 +8974,7 @@ citation before spending the packet allowance on graph neighbors. -/
   try
     let original ← try
       let options ← SelectedLocationEvidence.publishedOptions source owners requested rows query
-        ((← IO.monoMsNow)+1000) recent
+        (RequestDeadline.limit source.hookDeadline (← IO.monoMsNow) 1000) recent
       let calls ← SelectedLocationEvidence.publishedCalls source owners requested rows query
       Receipt.observe source.receipt "original-query-postings" (Json.mkObj [
         ("options",toJson options.size),("calls",toJson calls.size)])
@@ -8995,7 +8995,7 @@ citation before spending the packet allowance on graph neighbors. -/
     if let some handoff := baseline.filter Handoff.carriesControl then return some handoff
     let support ← try
       Synapses.ObservedBlocks.directSupport source.synaptic owners requested answers delivered
-        ((← IO.monoMsNow)+1500)
+        (RequestDeadline.limit source.hookDeadline (← IO.monoMsNow) 1500)
     catch error =>
       if original.isEmpty then throw error
       Receipt.observe source.receipt "direct-support-error" (toJson error.toString)
@@ -9006,7 +9006,7 @@ citation before spending the packet allowance on graph neighbors. -/
     let extra ← if direct.rows.isEmpty then pure {} else do
       try
         Synapses.ObservedBlocks.termEvidence source.synaptic owners requested direct query delivered
-          ((← IO.monoMsNow)+1500)
+          (RequestDeadline.limit source.hookDeadline (← IO.monoMsNow) 1500)
       catch error =>
         Receipt.observe source.receipt "source-term-error" (Json.mkObj [("error",toJson error.toString)])
         pure {complete := false}
@@ -10335,7 +10335,32 @@ def automaticHandoff (selection : Config.Selection) (current : String)
   if selection.read.isEmpty then return none
   let paths := selection.read.map (·.path)
   let snapshots ← paths.mapM DB.PageMap.open?
-  for context in sourceContext do context.awaitPrepared (snapshots.filterMap id)
+  -- A slow lookup may offer a small checked lexical packet on the very same
+  -- opened files. Independent memo traces prevent speculative reads contaminating
+  -- the primary demand memo. Only the manager may publish either result.
+  if let some context := sourceContext then
+    if let some start := context.prepareStandby then
+      start fun _ => do
+        let cuts ← snapshots.mapM (·.mapM fun source => do
+          return {source with
+            cache := ← IO.mkRef {}
+            trace := ← IO.mkRef none
+            reads := ← IO.mkRef 0
+            readBytes := ← IO.mkRef 0})
+        let spare := {selection with
+          semanticMatcher := none
+          write := none
+          handoffChars := min 24000 selection.handoffChars - sourceStatusReserve
+          handoffBytes := selection.handoffBytes.map (· - sourceStatusByteReserve)}
+        let some result ← computeAutomaticHandoff spare cuts current deliveredGraphs false
+            (staged := staged) (stagedVisible := stagedVisible) (enableLocalUnion := false)
+            (refreshSources := true) (meaningQuery := some current) (hookDeadline := some context.deadline)
+          | return none
+        unless result.validStandby do return none
+        let checked ← result.checkSources {context with onDependencies := fun _ => pure ()}
+        unless noticeFits (some result) && checked.text.length ≤ selection.handoffChars &&
+          selection.handoffBytes.all (fun cap => checked.text.utf8ByteSize ≤ cap) do return none
+        return some checked
   let synaptic ← if selection.recommend then
       (snapshots.filterMap id).toArray.mapM Synapses.Recommend.prepare
     else pure #[]

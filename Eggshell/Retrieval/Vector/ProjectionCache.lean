@@ -43,12 +43,11 @@ def State.insert (state : State capacity) (entry : Cached) : State capacity :=
 structure Cache where
   capacity : Nat
   state : IO.Ref (State capacity)
-  hits : IO.Ref Nat
-  misses : IO.Ref Nat
+  guard : Std.Mutex Unit
 
 /-- One allowance is shared by every database served by this numerical daemon. -/
 def Cache.make (capacity : Nat := 64*1024*1024) : IO Cache :=
-  return ⟨capacity,← IO.mkRef (State.empty capacity),← IO.mkRef 0,← IO.mkRef 0⟩
+  return ⟨capacity,← IO.mkRef (State.empty capacity),← Std.Mutex.new ()⟩
 
 def scope (matrix : VectorMatrix.Ready) : String := Sha256.hex
   (Lean.toJson [matrix.snapshot.directory.toString,(Lean.toJson matrix.snapshot.head).compress]).compress.toUTF8
@@ -56,23 +55,25 @@ def scope (matrix : VectorMatrix.Ready) : String := Sha256.hex
 /-- Callers bracket a complete frame with committed-prefix checks. A miss reads
 and authenticates each original chunk; hits retain those exact checked bytes.
 Source admission and freshness remain outside this advisory cache. -/
-def read? (matrix : VectorMatrix.Ready) (cache : Cache) (scope key : String) : IO (Option Cached) := do
+def lookup (matrix : VectorMatrix.Ready) (cache : Cache) (scope key : String) : IO (Option Cached × Bool) := do
   unless Receipt.validId scope && Receipt.validId key do
     throw (IO.userError "invalid projection cache identity")
-  let state ← cache.state.get
+  let state ← cache.guard.atomically cache.state.get
   if let some position := state.index[scope++key]? then
     let some entry := state.entries[position]? | throw (IO.userError "projection cache coordinate is absent")
     unless entry.scope == scope && entry.row.key == key do
       throw (IO.userError "projection cache coordinate differs")
-    cache.hits.modify (·+1)
-    return some entry
-  let some encoded ← matrix.snapshot.get ("row:"++key) | return none
-  cache.misses.modify (·+1)
+    return (some entry,true)
+  let some encoded ← matrix.snapshot.get ("row:"++key) | return (none,false)
   let row ← ProjectionCursor.checked key encoded
   let payload ← ProjectionCursor.readPayload matrix row
   let entry := ⟨scope,row,payload⟩
-  cache.state.modify (·.insert entry)
-  return some entry
+  cache.guard.atomically do
+    cache.state.modify fun latest => if latest.index.contains (scope++key) then latest else latest.insert entry
+  return (some entry,false)
+
+def read? (matrix : VectorMatrix.Ready) (cache : Cache) (scope key : String) : IO (Option Cached) :=
+  (·.1) <$> lookup matrix cache scope key
 
 def read (matrix : VectorMatrix.Ready) (cache : Cache) (scope key : String) : IO Cached := do
   let some entry ← read? matrix cache scope key | throw (IO.userError "requested projection is absent")
