@@ -6164,9 +6164,14 @@ def main (arguments : List String) : IO UInt32 :=
       Eggshell.DatabaseIndexTests.run
       Worker.shutdown
       pure 0
+  | ["queued-publication-load", rows] => do
+      let some count := rows.toNat? | throw (IO.userError "expected rows per publication")
+      IO.FS.withTempDir (Eggshell.TimeoutRecoveryTests.preparedTickets count)
+      pure 0
   | ["timeout-recovery-tests"] => do
       Eggshell.TimeoutRecoveryTests.expiredExitedWorker
       IO.FS.withTempDir Eggshell.TimeoutRecoveryTests.publication
+      IO.FS.withTempDir (Eggshell.TimeoutRecoveryTests.preparedTickets 96)
       IO.FS.withTempDir Eggshell.TimeoutRecoveryTests.parallelScores
       pure 0
   | ["warm-tests"] => do

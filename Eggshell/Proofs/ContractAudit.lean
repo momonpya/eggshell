@@ -1252,6 +1252,7 @@ run_meta do
     ``Eggshell.SearchProvider.CheckedVector.source_shape,
     ``Eggshell.FileSystem.ReadSize.native_bound,
     ``Eggshell.SemanticMatcher.candidate_text_source,
+    ``Eggshell.SemanticMatcher.candidate_window_keys_source,
     ``Eggshell.SemanticMatcher.WindowPull.handles_exact,
     ``Eggshell.SemanticMatcher.WindowPull.handles_bounded,
     ``Eggshell.SemanticMatcher.documentOwners_owned,

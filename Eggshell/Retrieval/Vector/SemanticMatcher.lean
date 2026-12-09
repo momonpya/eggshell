@@ -234,6 +234,10 @@ def candidateText (candidate : Matcher.Candidate) : String :=
 theorem candidate_text_source (candidate : Matcher.Candidate) :
     candidateText candidate = Persistence.Store.searchText candidate.edge := rfl
 
+theorem candidate_window_keys_source (candidate : Matcher.Candidate) :
+    (SearchRank.windows (candidateText candidate)).map Persistence.Store.windowKey =
+      Persistence.Store.searchWindows candidate.edge := rfl
+
 /-- Stable cache key for rebuildable acceleration; it is never graph authority. -/
 def contentKey (value : Value) : String :=
   Blake3.hex <| Blake3.digest "eggshell.semantic.embedding".toUTF8

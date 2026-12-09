@@ -60,6 +60,43 @@ def publication (root : System.FilePath) : IO Unit := do
   check (denied && expired) "retry bypassed authorization or its deadline"
   IO.println "PASS lost publication reply, unchanged durable head, rejected foreign credential and expired retry"
 
+/-- The eight queued publications cover more than one inference batch. A
+    prepared source must be enough to retire them with the encoder offline. -/
+def preparedTickets (rowsPerPublication : Nat) (tmp : System.FilePath) : IO Unit := do
+  let root ← IO.FS.realPath tmp
+  let db := root / "project.egg"
+  discard <| Persistence.create db
+  let binary := (← IO.appPath).withFileName "eggshell"
+  let args := ["search-provider", "--mode", "hybrid", "--model-cache",
+    (MiniLM.layout (← Paths.installRoot)).models.toString]
+  let offline := (root / "unavailable-encoder").toString :: args
+  let live := binary.toString :: args
+  for i in [:8] do
+    let rows := (List.range rowsPerPublication).map fun j => s!"observation {i}/{j}: record of an independent operation and its observed result"
+    let pending : PendingTurn := {
+      sessionId := "ticket-test", turnId := s!"turn-{i}", cwd := root.toString
+      prompt := s!"independent task {i}", profile := "work", read := [db.toString]
+      write := some db.toString, semanticMatcher := some offline, handoffChars := 24000
+      projection := .automatic, finalMessage := some (String.intercalate "\n" rows) }
+    let saved ← NativePublication.run pending db false
+    queueIndex db.toString offline saved.promotion
+  let snapshot ← DB.PageMap.pin db
+  let target ← registerIndexTarget snapshot offline
+  let directory ← target.indexes snapshot
+  let paths := (← directory.readDir).map (·.path) |>.toList
+  check (paths.length == 8) "did not publish eight distinct preparation tickets"
+  let failed ← try discard <| Worker.indexQueued target paths; pure false catch _ => pure true
+  check (failed && (← directory.readDir).size == 8) "cold unavailable provider consumed a ticket"
+  let ready ← Warm.runTarget snapshot (← registerIndexTarget snapshot live)
+  check (ready.requested > 32 && ready.after.missing == 0 && ready.after.invalid == 0)
+    "fixture did not prepare multiple verified window batches"
+  let started ← IO.monoMsNow
+  let count ← Worker.indexQueued target paths
+  let elapsed := (← IO.monoMsNow) - started
+  check (count == 8 && (← directory.readDir).isEmpty && (← DB.PageMap.pin db).head == snapshot.head)
+    "complete preparation did not discharge eight source tickets without a second provider or source commit"
+  IO.println s!"PASS eight real publication tickets: retained on outage, {ready.requested} prepared windows, consumed offline in {elapsed}ms"
+
 def signal (pid : Nat) (name : String) : IO Unit := do
   let r ← IO.Process.output {cmd := "/bin/kill",args := #[name,toString pid]}
   unless r.exitCode == 0 do throw (IO.userError r.stderr)

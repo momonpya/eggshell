@@ -5,7 +5,6 @@ public import Eggshell.DB.Warm
 public import Std.Sync.Mutex
 public import Eggshell.Codex.WorkerLifetime
 public import Eggshell.DB.PublicationClient
-public import Eggshell.DB.Warm
 
 @[expose] public section
 
@@ -598,20 +597,39 @@ def search (request : Search) (onSemanticReady : IO Unit := pure ())
               {request.pending with tools := [], sources := sources, inFlight := [], finalMessage := none, closed := false} })
         (request.route != .lexical)
 
-/-- Batch compatible metadata tickets on one read snapshot. Index failure
-    retains every ticket; indexing never republishes or locks the graph writer. -/
+/-- A source-scoped ticket names published Outcome owners. Check their live
+directory entries against the same immutable head; no source body is needed
+to acknowledge a preparation hint. This grants no Match or reuse authority. -/
+def checkTicketRoots (pinned : DB.PageMap.Snapshot) (roots : List String) : IO Unit := do
+  for root in roots do
+    unless root.length ≤ 26 do throw (IO.userError "oversized index owner key")
+    let some digest := (root.drop 6).toString.toNat? |
+      throw (IO.userError "invalid index owner key")
+    unless root == "owner:" ++ toString digest.toUInt64 do throw (IO.userError "invalid index owner key")
+    let ids ← Persistence.Store.getIds pinned.get root
+    let live ← ids.filterM fun id => (pinned.get (Persistence.Store.key "member" id)).map Option.isSome
+    let [id] := live | throw (IO.userError "index owner missing or ambiguous on pinned publication")
+    discard <| Persistence.Store.locateOutcome pinned id
+
+/-- The built-in consumer reads discovery/focus windows from the source
+catalogue. Its warm checkpoint already covers the published Work text (see
+candidate_window_keys_source). Replaying all the original bytes into a second
+index RPC adds no rows. Independent providers retain their ordered-ACK contract. -/
 def indexQueued (target : IndexTarget) (paths : List System.FilePath) (warm := false) : IO Nat := do
   let pinned ← target.owner.pin
-  unless warm do
+  let native := (target.command[1]?) == some "search-provider"
+  let prepare ← if warm then pure true else if native then Warm.required target pinned else pure false
+  if prepare then
+    discard <| Warm.runTarget pinned target
+  else
     discard <| Warm.refreshSource pinned target.storage ((← IO.monoMsNow)+60000)
     discard <| Warm.refreshOriginals pinned target (retryPending := false)
     discard <| RetrievalResearch.Index.warm pinned target.storage
-  if warm then discard <| Warm.runTarget pinned target
   if paths.isEmpty then return 0
   let directory ← target.indexes pinned
-  DB.Sidecar.withIndexClaim target.owner (fun _ => indexOwned pinned directory) target.storage
+  DB.Sidecar.withIndexClaim target.owner (fun _ => indexOwned pinned directory native) target.storage
 where
- indexOwned (pinned : DB.PageMap.Snapshot) (directory : System.FilePath) : IO Nat := do
+ indexOwned (pinned : DB.PageMap.Snapshot) (directory : System.FilePath) (native : Bool) : IO Nat := do
   let mut tickets : List System.FilePath := []
   let mut items : List SemanticMatcher.Item := []
   for path in paths.eraseDups do
@@ -625,19 +643,21 @@ where
       unless ticket.database == pinned.head.identity &&
           ticket.provider == indexProviderKey target.command && ticket.authority == pinned.head.authority do
         throw (IO.userError "index ticket belongs to another DB or provider")
-      let snapshot ← Persistence.Store.owners pinned ticket.roots
-      let committed ← resolveIndexTicket snapshot ticket
-      items := items ++ SemanticMatcher.outcomeWorkItems committed.outcomeRelations
-      tickets := tickets ++ [path]
+      if native then
+        checkTicketRoots pinned ticket.roots
+      else
+        let snapshot ← Persistence.Store.owners pinned ticket.roots
+        let committed ← resolveIndexTicket snapshot ticket
+        items := items ++ SemanticMatcher.outcomeWorkItems committed.outcomeRelations
+      tickets := path :: tickets
     catch error =>
-      -- Retain the bytes outside the active suffix so a damaged first batch
-      -- cannot permanently starve later valid publications.
-      quarantine path
-      IO.eprintln s!"Eggshell quarantined an invalid index ticket: {error}"
-  if tickets.isEmpty then return 0
-  let _receipt ← SemanticMatcher.indexWorks target.command
-    items.eraseDups
-    (some target.owner) target.storage
+      -- A newer publication may make a previously absent owner visible. Only
+      -- quarantine an invalid ticket after checking against a stable head.
+      let current ← target.owner.pin
+      if current.head == pinned.head then quarantine path
+      IO.eprintln s!"Eggshell could not resolve an index ticket: {error}"
+  if !native && !tickets.isEmpty then
+    discard <| SemanticMatcher.indexWorks target.command items.eraseDups (some target.owner) target.storage
   for path in tickets do removeIfExists path
   pure tickets.length
 
