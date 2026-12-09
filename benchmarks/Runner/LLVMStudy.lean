@@ -172,6 +172,8 @@ private def admit (root source : FilePath) (generate : Bool) (follow : Option Fo
     discard <| StudyTransport.request client (.run .unsubscribe) (Json.mkObj [("threadId",toJson threadId)])
 
 def main (args : List String) : IO Unit := do
+  if let ["compare-usage",base,candidate] := args then
+    return ← IO.println (← StudyAccounting.compareTrials (.mk base) (.mk candidate)).compress
   if let ["replay-usage",run] := args then
     let directory := FilePath.mk run
     let cell ← IO.ofExcept (Json.parse (← IO.FS.readFile (directory / "cell.json")) >>= fromJson? (α := Followup))

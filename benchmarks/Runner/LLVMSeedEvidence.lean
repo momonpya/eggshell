@@ -486,6 +486,26 @@ private def fileDeliveryTrace (root report cell : FilePath) (windows : Bool := f
   result.set (presented body docs reads)
 
 def main (args : List String) : IO Unit := do
+  -- Post-hoc follow-up reads are diagnostic examples, never new scored requirements.
+  if let ["inspect-reread",database,workspace,cell,ranges] := args then
+    let snapshot ← DB.PageMap.pin (.mk database)
+    let plan ← jsonFile (FilePath.mk cell / "cell.json")
+    let body ← IO.FS.readFile (FilePath.mk cell / "packet-0.txt")
+    require (plan.getObjValD "head" == toJson snapshot.head &&
+      plan.getObjValD "bodySha256" == toJson (Sha256.hex body.toUTF8)) "different head or delivered body"
+    let refs ← IO.ofExcept (fromJson? (α := Array OriginalEvidence.Reference) (← jsonFile (.mk ranges)))
+    let (docs, reads) ← OriginalEvidence.loadEvidence snapshot
+    let found ← OriginalEvidence.resolve (.mk workspace) snapshot.head.identity docs reads refs
+    let stored ← IO.ofExcept (RequiredDelivery.freeze found.requirements (found.reads.map (·.source)))
+    let original ← OriginalEvidence.displayedOriginals (.mk workspace) snapshot.head.identity docs stored found.bindings body
+    let shown := OriginalEvidence.groundedRanges body docs found.reads ++ original.ranges
+    require ((← DB.PageMap.pin (.mk database)).head == snapshot.head) "publication changed"
+    let covered := RequiredDelivery.assess stored shown
+    IO.println (Json.mkObj [("bodySha256",plan.getObjValD "bodySha256"),
+      ("sourceRoot",toJson (snapshot.head.root.map (·.checksum))), ("examinedRanges",toJson refs),
+      ("foundInDB",toJson (stored.units.map (·.names))),("dbOriginalNotShown",toJson covered.missing),
+      ("noVerifiedDBRange",toJson stored.initiallyUnavailable)]).compress
+    return
   if let ["freeze-publication",trial,workspace,references,manifest] := args then
     let database := FilePath.mk trial / "work.egg"
     let snapshot ← DB.PageMap.pin database

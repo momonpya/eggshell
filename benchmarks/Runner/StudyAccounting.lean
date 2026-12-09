@@ -51,6 +51,13 @@ structure Packet where
 structure State where
   lastUsage : Option Usage := none
   usageEvents : Nat := 0
+  /-- Input charged by each distinct increase in cumulative usage. Multiple
+      identical notifications can describe one increase. -/
+  inputSteps : Array Nat := #[]
+  clientThreadSettings : Array String := #[]
+  clientTurnRequests : Array String := #[]
+  textPrompts : Array String := #[]
+  hookSignals : Array (String × String) := #[]
   terminal : Option String := none
   hookIds : Std.HashMap String String := {}
   hookCount : Nat := 0
@@ -69,7 +76,25 @@ private def sameScope (scope : Scope) (params : Json) : Bool :=
 cost; the caller retains it and records an issue instead of substituting zero. -/
 def consume (scope : Scope) (state : State) (record : Json) : Except String State := do
   let direction ← record.getObjValAs? String "direction"
-  if direction == "client" then return state
+  if direction == "client" then
+    let message ← record.getObjVal? "message"
+    match (message.getObjValAs? String "method").toOption with
+    | some "thread/start" =>
+      let params ← message.getObjVal? "params"
+      return {state with clientThreadSettings := state.clientThreadSettings.push (Sha256.hex params.compress.toUTF8)}
+    | some "turn/start" =>
+      let params ← message.getObjVal? "params"
+      unless params.getObjValD "threadId" == toJson scope.threadId do return state
+      let normalized := params.setObjVal! "threadId" .null
+      let prompts := match (params.getObjValAs? (Array Json) "input").toOption with
+        | some #[part] => if part.getObjValD "type" == toJson "text" then
+            (part.getObjValAs? String "text").toOption.map (fun (text : String) => Sha256.hex text.toUTF8)
+          else none
+        | _ => none
+      return {state with
+        clientTurnRequests := state.clientTurnRequests.push (Sha256.hex normalized.compress.toUTF8)
+        textPrompts := state.textPrompts ++ prompts.toArray}
+    | _ => return state
   unless direction == "server" do throw "unknown exchange direction"
   let message ← record.getObjVal? "message"
   let some method := (message.getObjValAs? String "method").toOption | return state
@@ -91,7 +116,11 @@ def consume (scope : Scope) (state : State) (record : Json) : Except String Stat
       unless previous.counters.inputTokens ≤ current.counters.inputTokens &&
           previous.counters.outputTokens ≤ current.counters.outputTokens do
         throw "cumulative token counters decreased"
-    return {state with lastUsage := some current, usageEvents := state.usageEvents + 1}
+    let prevInput := (state.lastUsage.map (·.counters.inputTokens)).getD 0
+    let prevTotal := (state.lastUsage.map Usage.inclusive).getD 0
+    let steps := if current.inclusive > prevTotal then state.inputSteps.push (current.counters.inputTokens - prevInput)
+      else state.inputSteps
+    return {state with lastUsage := some current, usageEvents := state.usageEvents + 1, inputSteps := steps}
   if method == "item/completed" then
     let item ← params.getObjVal? "item"
     if (item.getObjValAs? String "type").toOption == some "agentMessage" &&
@@ -114,7 +143,11 @@ def consume (scope : Scope) (state : State) (record : Json) : Except String Stat
   if status != "completed" || duration ≥ 30000 then
     let failure := Json.mkObj [("event",toJson event),("status",toJson status),("elapsedMs",toJson duration)]
     state := {state with hookFailures := state.hookFailures.push failure}
-  for entry in ← run.getObjValAs? (Array Json) "entries" do
+  let entries ← run.getObjValAs? (Array Json) "entries"
+  if !entries.isEmpty || status != "completed" || run.getObjValD "statusMessage" != .null then
+    let content := Json.arr #[toJson status, run.getObjValD "statusMessage", toJson entries]
+    state := {state with hookSignals := state.hookSignals.push (event, Sha256.hex content.compress.toUTF8)}
+  for entry in entries do
     if (entry.getObjValAs? String "kind").toOption != some "context" then continue
     let text ← entry.getObjValAs? String "text"
     let packet := Packet.mk event (Sha256.hex text.toUTF8) text.utf8ByteSize duration status
@@ -132,7 +165,8 @@ def report (scope : Scope) (state : State) : Json := Id.run do
   return Json.mkObj [
     ("scope",toJson scope),("total",state.lastUsage.map (toJson ·.counters) |>.getD .null),
     ("observedInclusiveTokens",toJson (state.lastUsage.map Usage.inclusive)),
-    ("usageEvents",toJson state.usageEvents),("finalUsageKnown",toJson finalKnown),
+    ("usageEvents",toJson state.usageEvents),("usageIncrements",toJson state.inputSteps.size),
+    ("inputPerIncrement",toJson state.inputSteps),("finalUsageKnown",toJson finalKnown),
     ("unknownFinalUsage",toJson (!finalKnown)),("terminalStatus",toJson state.terminal),
     ("hookCount",toJson state.hookCount),("hookFailures",toJson state.hookFailures),
     ("packets",toJson state.packets),("initialBodyMatched",toJson initialMatched),
@@ -230,6 +264,49 @@ def savePackets (scope : Scope) (path directory : System.FilePath) : IO Unit := 
       if ← target.pathExists then throw (IO.userError "keep the previous delivered body")
       IO.FS.writeFile target text
       index := index + 1
+
+/-- Additive accounting by ordinal only. These terms describe where the
+    tokens were charged; they do not identify the cause of a model decision. -/
+theorem split_steps (steps : List Nat) (atIndex : Nat) :
+    (steps.take atIndex).sum + (steps.drop atIndex).sum = steps.sum := by
+  rw [← List.sum_append, List.take_append_drop]
+
+private def checkedTrial (directory : System.FilePath) : IO (State × Counters × Json) := do
+  let read := fun (name : String) => do IO.ofExcept (Json.parse (← IO.FS.readFile (directory / name)))
+  let plan ← read "cell.json"
+  let exchange := directory / "exchange.jsonl"
+  let #[(thread, turn)] ← discover exchange | throw (IO.userError "expected one scoped generating turn")
+  let expected ← IO.ofExcept (plan.getObjValAs? String "bodySha256")
+  let scope : Scope := ⟨thread,turn,expected⟩
+  let state ← replay scope exchange
+  let fresh ← IO.ofExcept (plan.getObjValAs? Bool "fresh")
+  let accepted := if fresh then acquisitionAccepted .fresh false state
+    else (report scope state).getObjValD "protocolPassed" == toJson true
+  unless accepted do
+    throw (IO.userError "incomplete trial; retain its usage receipt separately")
+  let expectedPrompt ← IO.ofExcept (plan.getObjValAs? String "promptSha256")
+  unless state.textPrompts == #[expectedPrompt] do throw (IO.userError "recorded prompt differs from the frozen prompt")
+  let some u := state.lastUsage | throw (IO.userError "missing terminal usage")
+  unless state.inputSteps.toList.sum == u.counters.inputTokens do throw (IO.userError "input increments do not reconcile")
+  return (state,u.counters,plan)
+
+def compareTrials (base candidate : System.FilePath) : IO Json := do
+  let (b, bu, bp) ← checkedTrial base
+  let (c, cu, cp) ← checkedTrial candidate
+  for field in ["head", "topic", "promptSha256", "fresh", "readOnly"] do
+    let left ← IO.ofExcept (bp.getObjVal? field)
+    let right ← IO.ofExcept (cp.getObjVal? field)
+    unless left == right do throw (IO.userError s!"different frozen field: {field}")
+  unless b.clientThreadSettings.size == 1 && b.clientTurnRequests.size == 1 &&
+    b.clientThreadSettings == c.clientThreadSettings && b.clientTurnRequests == c.clientTurnRequests do
+    throw (IO.userError "different or ambiguous recorded model settings or turn requests")
+  let n := min b.inputSteps.size c.inputSteps.size
+  let lane := fun (s : State) (u : Counters) => Json.mkObj [
+    ("usageNotifications", toJson s.usageEvents), ("usageIncrements", toJson s.inputSteps.size),
+    ("firstInput", toJson s.inputSteps[0]?), ("commonOrdinalInput", toJson (s.inputSteps.toList.take n).sum),
+    ("laterInput", toJson (s.inputSteps.toList.drop n).sum), ("total", toJson u)]
+  return Json.mkObj [("reference",lane b bu),("candidate",lane c cu),
+    ("sameHookSignals",toJson (b.hookSignals == c.hookSignals)), ("commonIncrements",toJson n)]
 
 def cliMain (args : List String) : IO UInt32 := do
   try
