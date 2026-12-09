@@ -3111,6 +3111,13 @@ def testDeliveryReconciliation : IO Unit := do
       (handoff.reconcileDelivery (state.deliveryClaims "question" 101) 10000 10000).isSome &&
       state.deliveredGraphs.isEmpty && (compactState state).offers.isEmpty)
     "live offers duplicated evidence or expired/unacknowledged offers consumed it permanently"
+  let accepted := acceptOffer state "question" 50 offer
+  let next := {accepted with
+    epoch := 10, offers := [],
+    deliveredGraphs := promptClaims accepted.deliveredGraphs}
+  check ((handoff.reconcileDelivery (next.deliveryClaims "follow-up" 51) 10000 10000).isNone &&
+      (handoff.reconcileDelivery (compactState next).deliveredGraphs 10000 10000).isSome)
+    "acknowledged evidence repeated on a new prompt or failed to return after compaction"
   let planned := {context with planKey := "p:owner:result:question"}
   let plannedPart : DeliveryPart := {keys := planned.keys, text := planned.render, context := some planned}
   check ((plannedPart.remaining [planned.planKey]).isNone &&

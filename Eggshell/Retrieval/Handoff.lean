@@ -6320,7 +6320,8 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
   -- are subtracted from the fitted packet at publication, not from ranking.
   let planningReceipts := referencePlanningClaims meaningSelected deliveredGraphs
   let transportable := selectedAll.filter fun selected =>
-    novelGraphRoot planningReceipts selected &&
+    !deliveredGraphs.contains (nativeHistoryKey selected.matched.edge.relation) &&
+      novelGraphRoot planningReceipts selected &&
       selected.needsTransport staged stagedVisible
   let checkpointed := if enforce then boundary.filter fun selected =>
     selected.checkpoints deliveredGraphs
@@ -9444,9 +9445,15 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     found.insert (owner.database,relationKey owner.original.relation))
     ({} : Std.HashSet (String × String))
   let advisoryExcluded ← if recommendation then
-      (entries.map (·.relation) ++ selected.map (·.matched.edge.relation) ++
+      let nativeClaims := Std.HashSet.ofList (delivered.filter (·.startsWith "h:"))
+      let own := synapticOwners.toList.filterMap fun owner =>
+        if nativeClaims.contains (nativeHistoryKey owner.original.relation) then
+          some owner.original.relation else none
+      let frontier ← (entries.map (·.relation) ++ selected.map (·.matched.edge.relation) ++
         support.map (·.owner.relation)).eraseDups.filterM fun owner => do
+        if nativeClaims.contains (nativeHistoryKey owner) then return true
         pure (!advisoryOwnerAllowed referenceQuery delivered (← source.advisoryPositions owner))
+      pure (hashDistinct (frontier ++ own))
     else pure []
   let requested := Synapses.ObservedBlocks.requestedFiles
     (Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded) (meaningQuery.getD current)

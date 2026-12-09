@@ -606,11 +606,10 @@ def indexQueued (target : IndexTarget) (paths : List System.FilePath) (warm := f
     discard <| Warm.refreshSource pinned target.storage ((← IO.monoMsNow)+60000)
     discard <| Warm.refreshOriginals pinned target (retryPending := false)
     discard <| RetrievalResearch.Index.warm pinned target.storage
-  let count ← if paths.isEmpty then pure 0 else do
-    let directory ← target.indexes pinned
-    DB.Sidecar.withIndexClaim target.owner (fun _ => indexOwned pinned directory) target.storage
   if warm then discard <| Warm.runTarget pinned target
-  return count
+  if paths.isEmpty then return 0
+  let directory ← target.indexes pinned
+  DB.Sidecar.withIndexClaim target.owner (fun _ => indexOwned pinned directory) target.storage
 where
  indexOwned (pinned : DB.PageMap.Snapshot) (directory : System.FilePath) : IO Nat := do
   let mut tickets : List System.FilePath := []

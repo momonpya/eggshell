@@ -196,8 +196,21 @@ def peerWaiting (client : Socket.Client) : IO Bool :=
     Selectable.one #[.case (client.recvSelector 1) (fun _ => pure false),
       .case timer (fun _ => pure true)]).block
 
+structure EncodingQueue where
+  questions : Nat := 0
+  warm : Nat := 0
+  consecutiveQuestions : Nat := 0
+
+def encodingBatchWindows : Nat := 32
+
+def EncodingQueue.admits (queue : EncodingQueue) (background : Bool) : Bool :=
+  if background then queue.questions == 0 || queue.consecutiveQuestions ≥ 8
+  else queue.warm == 0 || queue.consecutiveQuestions < 8
+
 structure Backend where
-  gate : Std.Mutex Unit
+  encodeGate : Std.Mutex EncodingQueue
+  encodePipe : Std.Mutex Unit
+  scorePipe : Std.Mutex Unit
   child : IO.Ref (Option Kernel)
   rawChild : IO.Ref (Option Kernel)
   rawStarts : IO.Ref Nat
@@ -227,32 +240,53 @@ partial def receiveLive (backend : Backend) (client : Socket.Client)
       receiveLive backend client (remaining-bytes.size) deadline (received.append bytes)
 
 def Backend.encode (backend : Backend) (config : Config) (client : Socket.Client)
-    (body : String) (deadline : Nat) : IO String := do
+    (body : String) (deadline : Nat) (background : Bool) : IO String := do
   unless body.toUTF8.size ≤ maxFrameBytes/2 do throw (IO.userError "numerical text request exceeds its bound")
   let request ← IO.ofExcept (Json.parse body)
-  let _ ← IO.ofExcept (request.getObjValAs? (Array String) "texts")
-  repeat
-    unless !(← backend.stopping.get) && (← IO.monoMsNow) < deadline do
-      throw (IO.userError "numerical request is no longer live")
-    let result ← backend.gate.tryAtomically do
+  let texts ← IO.ofExcept (request.getObjValAs? (Array String) "texts")
+  if background then
+    unless texts.size ≤ encodingBatchWindows && texts.all (fun value => value.length ≤ 512) do
+      throw (IO.userError "background embedding exceeds the window allowance")
+  backend.encodeGate.atomically do
+    modify fun queue => if background then {queue with warm := queue.warm+1}
+      else {queue with questions := queue.questions+1}
+  try
+    repeat
       unless !(← backend.stopping.get) && (← IO.monoMsNow) < deadline do
-        throw (IO.userError "numerical gate admission expired")
-      let child ← match ← backend.child.get with
-        | some child => pure child
-        | none => do
-            let child ← spawnKernel config ((← directory config) / "model.guard")
-            backend.child.set (some child)
-            backend.starts.modify (·+1)
-            pure child
-      try
-        child.stdin.putStr body
-        child.stdin.flush
-        awaitLine child deadline backend.stopping.get
-      catch error =>
-        backend.stopping.set true
-        throw error
-    if let some result := result then return result
-    unless ← peerWaiting client do throw (IO.userError "numerical requester disconnected before admission")
+        throw (IO.userError "numerical request is no longer live")
+      let result ← backend.encodePipe.tryAtomically do
+        let now ← IO.monoMsNow
+        unless !(← backend.stopping.get) && now < deadline do
+          throw (IO.userError "numerical gate admission expired")
+        let admitted ← backend.encodeGate.atomically do
+          let queue ← get
+          unless queue.admits background do return false
+          set {queue with consecutiveQuestions :=
+            if background then 0 else min 8 (queue.consecutiveQuestions+1)}
+          return true
+        unless admitted do return none
+        let child ← match ← backend.child.get with
+          | some child => pure child
+          | none => do
+              let child ← spawnKernel config ((← directory config) / "model.guard")
+              backend.child.set (some child)
+              backend.starts.modify (·+1)
+              pure child
+        try
+          child.stdin.putStr body
+          child.stdin.flush
+          let cutoff := if background then min deadline (now+4000) else deadline
+          some <$> awaitLine child cutoff backend.stopping.get
+        catch error =>
+          backend.child.set none
+          if (← child.tryWait).isNone then stopKernel child
+          throw error
+      if let some (some reply) := result then return reply
+      unless ← peerWaiting client do throw (IO.userError "numerical requester disconnected before admission")
+  finally
+    backend.encodeGate.atomically do
+      modify fun queue => if background then {queue with warm := queue.warm-1}
+        else {queue with questions := queue.questions-1}
 
 def stopRaw (child : Kernel) : IO Unit := do
   if (← child.tryWait).isNone then stopKernel child
@@ -281,7 +315,7 @@ def Backend.scoreBlocks (backend : Backend) (config : Config) (client : Socket.C
   repeat
     unless !(← backend.stopping.get) && (← IO.monoMsNow) < deadline do
       throw (IO.userError "block-score request is no longer live")
-    let result ← backend.gate.tryAtomically do
+    let result ← backend.scorePipe.tryAtomically do
       unless !(← backend.stopping.get) && (← IO.monoMsNow) < deadline do
         throw (IO.userError "block-score gate admission expired")
       try
@@ -335,8 +369,8 @@ def serveClient (backend : Backend) (config : Config) (secret : String) (client 
       | "shutdown" => backend.stopping.set true; pure ""
       | "blocks" =>
           backend.scoreBlocks config client (← IO.ofExcept (request.getObjValAs? String "payload")) deadline
-      | "encode" =>
-          backend.encode config client (← IO.ofExcept (request.getObjValAs? String "payload")) deadline
+      | "encode" | "warm" =>
+          backend.encode config client (← IO.ofExcept (request.getObjValAs? String "payload")) deadline (kind == "warm")
       | _ => throw (IO.userError "unsupported numerical operation")
     pure (response (.ok output))
   catch error => pure (response (.error error.toString))
@@ -353,7 +387,11 @@ def serveOwned (config : Config) : IO UInt32 := do
   let endpoint : Endpoint := {
     session := config.key,pid := (← IO.Process.getPID).toNat,port := address.port.toNat
     secret := Blake3.hex (← IO.getRandomBytes 32),generation := config.key}
-  let backend : Backend := ⟨← Std.Mutex.new (),← IO.mkRef none,← IO.mkRef none,← IO.mkRef 0,← ProjectionCache.Cache.make,← IO.mkRef {},← IO.mkRef 0,← IO.mkRef false⟩
+  let backend : Backend := {
+    encodeGate := ← Std.Mutex.new {}, encodePipe := ← Std.Mutex.new (), scorePipe := ← Std.Mutex.new ()
+    child := ← IO.mkRef none, rawChild := ← IO.mkRef none, rawStarts := ← IO.mkRef 0
+    projections := ← ProjectionCache.Cache.make, pages := ← IO.mkRef {}
+    starts := ← IO.mkRef 0, stopping := ← IO.mkRef false }
   FileSystem.atomicExistingBytes (root / "endpoint.json") (toJson endpoint).compress.toUTF8
   FileSystem.privateFile (root / "endpoint.json")
   -- `finally` captures the pre-try value of a mutable local. Keep ownership
@@ -379,8 +417,9 @@ def serveOwned (config : Config) : IO UInt32 := do
     return 0
   finally
     backend.stopping.set true
-    backend.gate.atomically do
+    backend.encodePipe.atomically do
       if let some child ← backend.child.get then stopKernel child
+    backend.scorePipe.atomically do
       if let some child ← backend.rawChild.get then stopRaw child
     for task in ← clients.get do let _ ← IO.wait task; pure ()
     if let some current ← endpoint? config then
@@ -411,14 +450,14 @@ def Client.close (client : Client) : IO Unit := do
   finally release client.keeper
 
 inductive Operation where
-  | encode | blocks | score
+  | encode | warm | blocks | score
   deriving DecidableEq
 
 def Operation.marker : Operation → UInt8
-  | .encode => 69 | .blocks => 66 | .score => 83
+  | .encode => 69 | .warm => 87 | .blocks => 66 | .score => 83
 
 def Operation.ofMarker? : UInt8 → Option Operation
-  | 69 => some .encode | 66 => some .blocks | 83 => some .score | _ => none
+  | 69 => some .encode | 87 => some .warm | 66 => some .blocks | 83 => some .score | _ => none
 
 theorem Operation.marker_roundtrip (op : Operation) : ofMarker? op.marker = some op := by
   cases op <;> rfl
@@ -426,14 +465,18 @@ theorem Operation.marker_roundtrip (op : Operation) : ofMarker? op.marker = some
 def Client.request (client : Client) (op : Operation) (line : String) : IO String := do
   let config := client.keeper.config
   match op with
-  | .encode | .blocks =>
+  | .encode | .warm | .blocks =>
     let endpoint ← match ← client.shared.get with
       | some endpoint => pure endpoint
       | none => do
         let endpoint ← resolve config
         client.shared.set (some endpoint)
         pure endpoint
-    exchange endpoint (if op == .encode then "encode" else "blocks") (toJson line)
+    let kind := if op == .encode then "encode" else if op == .warm then "warm" else "blocks"
+    try exchange endpoint kind (toJson line)
+    catch error =>
+      client.shared.set none
+      throw error
   | .score =>
     let child ← match ← client.scores.get with
       | some child => pure child

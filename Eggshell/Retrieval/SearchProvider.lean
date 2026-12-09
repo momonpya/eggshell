@@ -210,8 +210,9 @@ def encoder (options : Options) : IO Encoder := do
 def stopEncoder (client : Encoder) : IO Unit := client.close
 
 def exchange (client : Encoder) (input : Json)
-    (observe : Json → IO Unit := fun _ => pure ()) : IO Json := do
-  let op := if (input.getObjVal? "texts").isOk then Numerical.Operation.encode
+    (observe : Json → IO Unit := fun _ => pure ()) (background := false) : IO Json := do
+  let op := if (input.getObjVal? "texts").isOk then
+      if background then Numerical.Operation.warm else .encode
     else if (input.getObjVal? "blockRows").isOk then .blocks else .score
   let result ← IO.ofExcept (Json.parse (← client.request op (input.compress ++ "\n")))
   observe result
@@ -223,7 +224,7 @@ def measuredExchange (options : Options) (child : Encoder) (input : Json)
   if let some sink := options.metrics then
     sink.state.modify fun state => {state with phase}
     if phase != "score" || (← sink.state.get).encoder.isNone then sink.flush "running"
-  exchange child input fun result => do
+  exchange child input (background := options.lane == .index) fun result => do
     let some sink := options.metrics | return
     let .ok sample := result.getObjValAs? EncoderSample "timing" | return
     let previous ← sink.state.get
@@ -406,19 +407,7 @@ def saveVector (options : Options) (text : String) (vector : Json)
     FileSystem.atomicBytes path encoded.toUTF8
   if let some reads := options.directories then reads.invalidate path
 
-def storeWindows (options : Options) (child : Encoder) (windows : List String)
-    (queryProbe : Bool := false) : IO Unit := do
-  let parts := windows.eraseDups
-  let mut missing := []
-  for part in parts do
-    unless part.length ≤ 512 do throw (IO.userError "index window exceeds the original-window contract")
-    let started ← IO.monoMsNow
-    let available ← readCachedVector options part
-    if queryProbe then
-      observeProbe options true available.isSome
-        (options.cache / "vectors" / (cacheKey options.model part ++ ".json")) ((← IO.monoMsNow) - started)
-    if available.isNone then missing := missing ++ [part]
-  if missing.isEmpty then return
+def storeBatch (options : Options) (child : Encoder) (missing : List String) (queryProbe : Bool) : IO Unit := do
   let response ← measuredExchange options child (Json.mkObj [("texts", toJson missing)])
     (if queryProbe then "query-embedding" else "source-embedding")
   let vectors ← IO.ofExcept (response.getObjValAs? (Array Json) "vectors")
@@ -427,6 +416,50 @@ def storeWindows (options : Options) (child : Encoder) (windows : List String)
   unless coverage.size == vectors.size do throw (IO.userError "embedding coverage count mismatch")
   for ((text, vector), measured) in (missing.zip vectors.toList).zip coverage.toList do
     saveVector options text vector measured
+
+/-- A failed group releases the service and progressively isolates a failing
+window. Successful siblings are durable even though the ticket stays pending. -/
+def storeSourceBatch (options : Options) (child : Encoder)
+    (missing : List String) (depth : Nat := 5) : IO Nat := do
+  try
+    storeBatch options child missing false
+    return 0
+  catch error =>
+    if missing.length ≤ 1 then
+      for text in missing do
+        IO.eprintln s!"Eggshell deferred vector {Persistence.Store.windowKey text}: {error}"
+      return missing.length
+    match depth with
+    | 0 => return missing.length
+    | depth+1 =>
+      let half := missing.length/2
+      let left ← storeSourceBatch options child (missing.take half) depth
+      let right ← storeSourceBatch options child (missing.drop half) depth
+      return left+right
+
+def storeWindows (options : Options) (child : Encoder) (windows : List String)
+    (queryProbe : Bool := false) : IO Unit := do
+  let parts := hashDistinct windows
+  let mut missing := []
+  for part in parts do
+    unless part.length ≤ 512 do throw (IO.userError "index window exceeds the original-window contract")
+    let started ← IO.monoMsNow
+    let available ← readCachedVector options part
+    if queryProbe then
+      observeProbe options true available.isSome
+        (options.cache / "vectors" / (cacheKey options.model part ++ ".json")) ((← IO.monoMsNow) - started)
+    if available.isNone then missing := part :: missing
+  if missing.isEmpty then return
+  let ordered := missing.reverse
+  let mut remaining := ordered
+  let mut deferred := 0
+  while !remaining.isEmpty do
+    let batch := remaining.take Numerical.encodingBatchWindows
+    remaining := remaining.drop Numerical.encodingBatchWindows
+    if options.lane == .index then
+      deferred := deferred + (← storeSourceBatch options child batch)
+    else storeBatch options child batch queryProbe
+  unless deferred == 0 do throw (IO.userError s!"{deferred} source vectors remain pending")
 
 def store (options : Options) (child : Encoder) (texts : List String)
     (queryProbe : Bool := false) : IO Unit :=

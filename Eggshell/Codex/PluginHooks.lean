@@ -778,14 +778,16 @@ def sessionStart (input : Json) : IO String := do
     Worker.cancel session "search"
   registerSession input session
 
-/-- Each user prompt starts a new advisory delivery scope and keeps the
-history keys of native tool results. -/
+/-- Planning frontiers and operation checkpoints belong to one request.
+Acknowledged content remains visible until the context is compacted. -/
 def promptClaims (delivered : List String) : List String :=
-  delivered.filter (·.startsWith "h:")
+  delivered.filter fun key => !key.startsWith "a:" && !key.startsWith "p:" && !key.startsWith "d:"
 
-theorem per_turn_claims_are_native (delivered : List String) (key : String) :
-    key ∈ promptClaims delivered ↔ key ∈ delivered ∧ key.startsWith "h:" = true := by
-  simp [promptClaims]
+theorem prompt_preserves_claim (delivered : List String) (key : String)
+    (visible : key ∈ delivered)
+    (persistent : (!key.startsWith "a:" && !key.startsWith "p:" && !key.startsWith "d:") = true) :
+    key ∈ promptClaims delivered := by
+  exact List.mem_filter.mpr ⟨visible, persistent⟩
 
 def userPromptSubmit (input : Json) : IO String := do
   let session ← IO.ofExcept (requiredString input "session_id")
@@ -1071,8 +1073,11 @@ def stop (input : Json) : IO String := do
     Worker.queueWritableCheckpoint files sealed
     Synapses.Live.answer input files sealed state
     if current then
+      let visible := (finalMessage.bind (fun message => (finalOutcome pending message).toOption)).toList
       writeJson files.pending sealed
-      writeJson files.state { state with epoch := state.epoch + 1, offers := [] }
+      writeJson files.state {
+        (addDeliveredGraphs state (visible.map nativeHistoryKey)) with
+        epoch := state.epoch + 1, offers := [] }
     else writeJson (closedTurnPath files pending.turnId) sealed
     pure current
   if current then Worker.cancel session "search"

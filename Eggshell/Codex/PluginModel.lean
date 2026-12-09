@@ -738,6 +738,13 @@ structure CompiledTurn (source : Graph) where
   transaction_authority : transaction.authority = source.authority
   transaction_revision : transaction.baseRevision = source.revision
 
+def finalOutcome (pending : PendingTurn) (message : String) : Except String Value := do
+  let work := Value.text pending.prompt
+  let result := Value.text message
+  let occurrence ← relation? .occurrence [.semantic work, .semantic result,
+    .exact (.text pending.sessionId), .exact (.text pending.turnId), .exact (.text pending.cwd)]
+  relation? .outcome [.semantic work, .semantic result, .exact occurrence]
+
 def compile (graph : Graph) (pending : PendingTurn) (target : String) :
     Except String (CompiledTurn graph) := do
   let session := Value.text pending.sessionId
@@ -749,10 +756,7 @@ def compile (graph : Graph) (pending : PendingTurn) (target : String) :
   let (values, promotedOutcomes) ← match pending.finalMessage with
     | some finalMessage =>
         let result := Value.text finalMessage
-        let turnOccurrence ← relation? .occurrence [
-          .semantic task, .semantic result, .exact session, .exact turn, .exact cwd]
-        let parentOutcome ← relation? .outcome [
-          .semantic task, .semantic result, .exact turnOccurrence]
+        let parentOutcome ← finalOutcome pending finalMessage
         let receipt ← relation? .receipt [
           .exact session, .exact turn, .exact task, .exact result,
           .exact parentOutcome, .exact all, .exact targetValue]

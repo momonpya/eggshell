@@ -196,4 +196,35 @@ def main (args : List String) : IO Unit := do
   check foreign.isNone "foreign editor history was accepted"
   unless (← PageMap.pin newer.directory).head == newer.head do
     throw (IO.userError "query changed the stored source")
+  let lagged ← PageMap.create (directory / "large-delta.egg") "retained partition fixture"
+  let (first,live) ← publish lagged "retained first"
+  let (basis,retired) ← publish first "retained second"
+  let _ ← prepare basis
+  let (initial,added) ← publish basis "unembedded_new_term" [retired]
+  let mut head := initial
+  for i in [:129] do
+    let (next,_) ← publish head s!"appended unrelated item {i}"
+    head := next
+  let _ ← RetrievalResearch.Index.warm head .database
+  check ((← KeyedSearchProvider.readView head options true).isNone)
+    "fixture did not cross the previous warm view limit"
+  let request : KeyedProtocol.Request :=
+    ⟨"unembedded_new_term",#[KeyedProtocol.Scope.ofSnapshot head],4096,8192,none⟩
+  let plan ← KeyedSearchProvider.planSource head 0 1 options true request #[Json.str vector]
+  check (plan.choices.any (·.owner == live) && plan.choices.any (·.owner == added) &&
+      !plan.choices.any (·.owner == retired) && plan.changed.contains added &&
+      !plan.changed.contains live && plan.coverage.routeKeys > 0)
+    "old semantic index failed to retain live evidence alongside current lexical evidence"
+  let _ ← WindowOwners.refresh head .database
+  let [addedDocument] ← SourceDelta.documents head [added] |
+    throw (IO.userError "new lexical candidate disappeared from the current publication")
+  let retainedRoot := (← Sidecar.locate head .database).semantic
+  let metadata := (toJson (⟨1,1,1,1,1,1,128,16,true⟩ : SearchProvider.EncodingCoverage)).compress
+  let _ ← VectorMatrix.ensureUsing retainedRoot options.model SearchProvider.encoderContract
+    (hashDistinct addedDocument.windows) fun key => return ⟨key,metadata,vector⟩
+  let ready ← KeyedSearchProvider.planSource head 0 1 options true request #[Json.str vector]
+  check (ready.choices.any (·.owner == added) && !ready.changed.contains added &&
+      !ready.choices.any (·.owner == retired) && ready.coverage.routeKeys == plan.coverage.routeKeys)
+    "incrementally prepared vectors could not be scored before the partition was rebuilt"
+  IO.println "checked retained semantic search with a 130-publication backlog and live lexical postings"
   IO.println "checked skipped publication, retired and future owners, exact lexical order and retained vector projection"

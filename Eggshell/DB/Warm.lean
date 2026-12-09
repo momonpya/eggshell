@@ -394,17 +394,28 @@ def runTarget (snapshot : DB.PageMap.Snapshot) (target : Plugin.IndexTarget)
       SemanticMatcher.withIndexProvider target.command fun running => do
         let mut remaining := before.needed
         let mut batches := 0
+        let mut projected := []
         while !remaining.isEmpty do
-          let batch := remaining.take 32
-          remaining := remaining.drop 32
+          let batch := remaining.take Numerical.encodingBatchWindows
+          remaining := remaining.drop Numerical.encodingBatchWindows
           let items ← batch.mapM fun window => do
             let original ← Persistence.Store.readSearchWindow snapshot window.document window.index
             let text := (original.drop window.start).copy
             unless Persistence.Store.windowKey text == window.key do
               throw (IO.userError "warm input disagrees with its pinned original suffix")
             pure ({id := window.key, text} : SemanticMatcher.Item)
-          let _ ← SemanticMatcher.indexWindows running items (DB.Sidecar.Owner.ofSnapshot snapshot) target.storage
-          batches := batches + 1
+          try
+            let _ ← SemanticMatcher.indexWindows running items (DB.Sidecar.Owner.ofSnapshot snapshot) target.storage
+            batches := batches + 1
+            projected := items.map (·.id) ++ projected
+          catch error =>
+            IO.eprintln s!"Eggshell retained a pending warm batch: {error}"
+            for item in items do
+              if let .valid _ ← inspectInput settings item.id then
+                projected := item.id :: projected
+          if projected.length ≥ 128 || (remaining.isEmpty && !projected.isEmpty) then
+            discard <| SearchProvider.prepareMatrix settings projected
+            projected := []
         pure batches
     let after ← if before.needed.isEmpty then pure before else inspectWindows snapshot settings discovery focus
     unless after.needed.isEmpty do throw (IO.userError "provider acknowledged windows without valid DB cache records")

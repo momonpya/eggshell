@@ -242,6 +242,62 @@ structure SourcePlan where
   changed : Std.HashSet Nat
   coverage : KeyedProtocol.Coverage
 
+/-- A retained component is an advisory directory. Each selected row must
+still name the same live candidate in the query's pinned source. -/
+def retainedSource (source workspace : Snapshot) : IO (Option Snapshot) := do
+  let some catalogue ← PageMap.open? (PreparedRoot.path workspace) | return none
+  unless catalogue.head.authority == PreparedRoot.authority source.head workspace.head do return none
+  let some latest ← PreparedRoot.read? catalogue "latest" | return none
+  return (← PageMap.HistoryReader.make? source latest.source).map (·.snapshot)
+
+structure NominationView where
+  revision : Nat
+  owners : WindowOwners.Ready
+  partition : Option (VectorPartition.Ready × Sidecar.Storage)
+  ranked : LexicalAdvice.Result
+  retainedMatrix : Option VectorMatrix.Ready := none
+
+def retainedLexical (source : Snapshot) (request : KeyedProtocol.Request) :
+    IO (Option LexicalAdvice.Result) := do
+  if let some reader ← RetrievalResearch.Index.open? source then
+    return some (← LexicalAdvice.queryUsing source reader [] request.query request.receipt)
+  for storage in [.database,.user] do
+    let result ← try do
+      let some index ← PageMap.open? (← RetrievalResearch.Index.path source storage) | pure none
+      let some basis ← retainedSource source index | pure none
+      let some reader ← RetrievalResearch.Index.openAt? basis storage | pure none
+      some <$> LexicalAdvice.queryUsing source reader [] request.query request.receipt
+      catch _ => pure none
+    if result.isSome then return result
+  return none
+
+def retainedView (source : Snapshot) (options : SearchProvider.Options)
+    (request : KeyedProtocol.Request) : IO (Option NominationView) := do
+  let currentOwners ← WindowOwners.openShared? source
+  for storage in [.database,.user] do
+    let root := (← Sidecar.locate source storage).semantic
+    let result ← try do
+      let some matrix ← VectorMatrix.open? root options.model encoderContract | pure none
+      let some index ← PageMap.open? (PartitionBuild.folder root options.model encoderContract) | pure none
+      let some basis ← retainedSource source index | pure none
+      let some partition ← PartitionBuild.open? root options.model encoderContract basis matrix true | pure none
+      let some owners ← (if currentOwners.isSome then pure currentOwners else WindowOwners.openShared? basis) |
+        pure none
+      let some ranked ← retainedLexical source request | pure none
+      pure (some ({
+        revision := basis.head.revision, owners, partition := some (partition,storage),
+        ranked, retainedMatrix := some matrix } : NominationView))
+      catch _ => pure none
+    if result.isSome then return result
+  return none
+
+def liveOrdinal? (source : Snapshot) (owner : Nat) : IO (Option Nat) := do
+  let some candidate ← source.get (key "candidate" owner) | return none
+  unless (← IO.ofExcept (payloadSize (some candidate))) == 1 do return none
+  let ordinal ← getNat source.get (key "member" owner)
+  if (← getNat source.get (key "searchCandidate" ordinal)) == owner then return some ordinal
+  return none
+
 def planSource (source : Snapshot) (index count : Nat) (options : SearchProvider.Options)
     (numerical : Bool) (request : KeyedProtocol.Request) (queries : Array Json)
     (literalOwners : List Nat := []) : IO SourcePlan := do
@@ -250,27 +306,63 @@ def planSource (source : Snapshot) (index count : Nat) (options : SearchProvider
   let trace ← if request.receipt.isSome && (← IO.getEnv "EGGSHELL_STUDY_KEYED_VIEWS") == some "1" then
     some <$> IO.mkRef (#[] : Array (Nat × String))
     else pure none
-  let view ← readView source options numerical trace
+  let standard ← readView source options numerical trace
+  let retained ← if numerical && (standard.isNone ||
+      (standard.any (·.cut.historical) && (← RetrievalResearch.Index.open? source).isSome)) then
+    retainedView source options request
+    else pure none
+  let view ← match retained, standard with
+    | some view, _ => pure (some view)
+    | none, none => pure none
+    | none, some view => do
+      let ranked ← view.query request.query request.receipt
+      pure (some ({
+        revision := view.basis.head.revision, owners := view.owners,
+        partition := view.partition, ranked } : NominationView))
   if let some rejectedViews := trace then
     let stage := if numerical then "keyed-vector-view-" else "keyed-lexical-view-"
     Receipt.observe request.receipt (stage ++ source.head.identity) (Json.mkObj [
       ("sourceRevision",toJson source.head.revision),("numerical",toJson numerical),
-      ("selectedRevision",toJson (view.map (·.basis.head.revision))),("rejected",toJson (← rejectedViews.get))])
+      ("selectedRevision",toJson (view.map (·.revision))),("rejected",toJson (← rejectedViews.get))])
   let some view := view |
-    throw (IO.userError "source discovery has no complete view or bounded prepared ancestor")
-  let ranked ← view.query request.query request.receipt
-  let nomination ← view.nominate queries index count request.keys request.receipt
+    throw (IO.userError "source discovery has no usable prepared index")
+  let ranked := view.ranked
+  let nomination ← match view.partition with
+    | some (partition, storage) => routedUsing source partition storage queries index count request.keys request.receipt
+    | none => pure ⟨[],0,0,0,false,0⟩
   let allowance := request.rows/count + (if index < request.rows%count then 1 else 0)
   let selected ← WindowOwners.lookup view.owners nomination.keys (allowance*3/4)
   let mut remaining := allowance-selected.val.physicalRows
   let mut choices : Array KeyedProtocol.Choice := #[]
   let mut table : Std.HashMap (Nat × Nat) Nat := {}
-  for (key,row) in selected.val.occurrences do
-    if ranked.changed.contains row.owner then continue
-    let updated ← add choices table index key row
-    choices := updated.1; table := updated.2
+  let retained := view.retainedMatrix.isSome
+  let mut changed := ranked.changed
   let wanted := hashDistinct (literalOwners ++ ranked.ranked.take options.topK ++ ranked.anchors.take options.anchorK)
-  let documents ← LexicalAdvice.originals ranked wanted request.receipt
+  let documents ← if retained then do
+    let owners ← wanted.filterM fun owner =>
+      return (← liveOrdinal? source owner).any fun ordinal =>
+        (ranked.ordinals[owner]?).all (· == ordinal)
+    SourceDelta.documents source owners
+  else LexicalAdvice.originals ranked wanted request.receipt
+  let mut checked : Std.HashMap Nat (Option (Nat × SearchDocument)) := {}
+  for (window,row) in selected.val.occurrences do
+    if ranked.changed.contains row.owner then continue
+    if retained && view.owners.manifest.source != source.head then
+      let live ← match checked[row.owner]? with
+        | some live => pure live
+        | none => do
+          let ordinal ← liveOrdinal? source row.owner
+          let live ← match ordinal with
+            | none => pure none
+            | some ordinal => do
+              pure ((← SourceDelta.documents source [row.owner]).head?.map (ordinal, ·))
+          checked := checked.insert row.owner live
+          pure live
+      unless live.any (fun (ordinal, document) =>
+          ordinal == row.ordinal && document.work == row.work &&
+            document.windows[row.position]? == some window) do continue
+    let updated ← add choices table index window row
+    choices := updated.1; table := updated.2
   let mut omitted := 0
   for document in documents do
     let ordinal ← getNat source.get (key "member" document.owner)
@@ -281,12 +373,24 @@ def planSource (source : Snapshot) (index count : Nat) (options : SearchProvider
       remaining := remaining-1
       let updated ← add choices table index key ⟨document.owner,document.work,ordinal,position⟩
       choices := updated.1; table := updated.2
-  view.observe request.receipt
+  if let some matrix := view.retainedMatrix then
+    for (choice, position) in choices.toList.zipIdx do
+      let prepared ← choice.windows.filterM fun window =>
+        return (← matrix.snapshot.get ("row:" ++ window.key)).isSome
+      if prepared.isEmpty then
+        changed := changed.insert choice.owner
+      else
+        choices := choices.set! position {choice with windows := prepared}
+    Receipt.observe request.receipt ("keyed-retained-vector-"++source.head.identity) (Json.mkObj [
+      ("preparedRevision", toJson view.revision), ("sourceRevision", toJson source.head.revision),
+      ("lexicalBasisRevision", toJson ranked.basis.head.revision), ("advisoryOnly", toJson true)])
+  if !retained then
+    if let some view := standard then view.observe request.receipt
   let coverage : KeyedProtocol.Coverage := ⟨index,population,nomination.totalPoints,nomination.visitedCells,
     nomination.totalCells,nomination.keys.length,selected.val.physicalRows,
     selected.val.partialKeys,wanted.length,choices.size,true,omitted,
     nomination.totalPoints-nomination.keys.length,nomination.partialCell⟩
-  return ⟨choices,⟨ranked.ranked,ranked.anchors⟩,ranked.changed,coverage⟩
+  return ⟨choices,⟨ranked.ranked,ranked.anchors⟩,changed,coverage⟩
 
 inductive EvidenceKind where
   | interpretation | output | file | named
