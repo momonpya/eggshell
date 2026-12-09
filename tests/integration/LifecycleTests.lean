@@ -149,10 +149,13 @@ def publisherPreparesAfterWriterExit (f : Fixture) : IO Unit := do
   let source ← DB.PageMap.pin database
   let data := f.root / "data"
   FileSystem.privateDirectory data
-  let directory ← DB.Sidecar.childDirectory data "index-drain"
-  let claim := fun storage => directory / indexDrainName source.head.identity storage
-  let checked ← withIndexDrainClaim (claim .user) do
-    let saved ← withIndexDrainClaim (claim .database) do
+  -- The hook children use f.env. Hold each claim beside its actual index,
+  -- including the private cache under the fixture data root.
+  let cache ← DB.Sidecar.childDirectory data "read-cache"
+  let privateIndex ← DB.Sidecar.childDirectory cache source.head.identity
+  let sharedIndex ← DB.Sidecar.prepare (.ofSnapshot source) .database
+  let checked ← withIndexDrainClaim (privateIndex / indexDrainName source.head.identity .user) do
+    let saved ← withIndexDrainClaim (sharedIndex.directory / indexDrainName source.head.identity .database) do
       discard <| f.start "last-writer"
       discard <| f.hook "PreToolUse" "last-writer" [
         ("tool_name", .str "shell"), ("tool_use_id", .str "probe"),
