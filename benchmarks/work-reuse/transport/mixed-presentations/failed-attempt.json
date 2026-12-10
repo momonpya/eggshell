@@ -1,0 +1,22 @@
+{
+  "phase": "first",
+  "topic": 2,
+  "repeat": 1,
+  "arm": "after",
+  "reason": "local volume exhausted while capturing agent message",
+  "promptSha256": "69cd83358641e83e87a8dcca475450eb309c649aa89fc0e6a2e65bac8fdb7163",
+  "bodySha256": "6cc1590cb6a735442555ed79e59787db44f659254cf0cc297f75c5a44da33739",
+  "head": "d69ac8cfb80270a8c885b162c37fe8f2aad6eb457591a7c6835571e6802e4e63",
+  "publication": 39,
+  "runtimeSha256": "8eb97526519628376621fc3ea7f8fe261c9d25b01bb3d2cc7d6e275965c2245a",
+  "lastObservedUsage": {
+    "cacheWriteInputTokens": 0,
+    "cachedInputTokens": 321792,
+    "inputTokens": 409203,
+    "outputTokens": 5273,
+    "reasoningOutputTokens": 3255,
+    "totalTokens": 414476
+  },
+  "terminalReceipt": false,
+  "finalUsageKnown": false
+}
