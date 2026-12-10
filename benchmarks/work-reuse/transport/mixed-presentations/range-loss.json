@@ -1,0 +1,66 @@
+[
+  {
+    "wording": "2-original",
+    "receipt": "9e02c8be966206842c1cf7926e9be3baaf1a60c652411f654d203030d65f7568",
+    "bodySha256": "ce2bbbc2bdfe047e94c0b2eb60468719e1831e7940b8511753d5a0232262ea9e",
+    "hookMs": 2812,
+    "storedCopies": 6,
+    "storedOwners": 4,
+    "ownersPresent": 4,
+    "example": {
+      "owner": "v16726004550723034581",
+      "frozenInterval": [
+        11971,
+        12278
+      ],
+      "gap": [
+        12042,
+        12305
+      ],
+      "rawGapLength": 263,
+      "rankByRawGapLength": 5,
+      "rawCharactersThroughRank": 966
+    },
+    "renderer": {
+      "baseChars": 118475,
+      "limit": 119733
+    },
+    "walk": {
+      "complete": false,
+      "requests": 256,
+      "offers": 0
+    }
+  },
+  {
+    "wording": "2-paraphrase",
+    "receipt": "635c371286672324dfca5b7371e1eb2da51c28ab8568c26091540940065906cf",
+    "bodySha256": "91d3869945d85f8467d6e99f8bdb69f5fd3f3b8b171c7f54ca6fd03bf2c9cdde",
+    "hookMs": 2829,
+    "storedCopies": 6,
+    "storedOwners": 4,
+    "ownersPresent": 4,
+    "example": {
+      "owner": "v3470761324550218533",
+      "frozenInterval": [
+        24119,
+        24426
+      ],
+      "gap": [
+        24190,
+        24961
+      ],
+      "rawGapLength": 771,
+      "rankByRawGapLength": 10,
+      "rawCharactersThroughRank": 5113
+    },
+    "renderer": {
+      "baseChars": 118877,
+      "limit": 119733
+    },
+    "walk": {
+      "complete": false,
+      "requests": 256,
+      "offers": 0
+    }
+  }
+]
