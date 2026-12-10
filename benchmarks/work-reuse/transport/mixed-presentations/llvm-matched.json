@@ -1,0 +1,933 @@
+{
+  "pairs": 12,
+  "source": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+  "plannedPairs": 12,
+  "model": "gpt-5.6-luna",
+  "reasoning": "xhigh",
+  "seedAcquisitionTokens": 0,
+  "arms": [
+    {
+      "phase": "first",
+      "topic": 1,
+      "repeat": 1,
+      "arm": "before",
+      "usage": {
+        "cachedInputTokens": 919424,
+        "inputTokens": 988493,
+        "outputTokens": 15464,
+        "reasoningOutputTokens": 10147,
+        "totalTokens": 1003957
+      },
+      "initialPacket": {
+        "bytes": 119752,
+        "elapsedMs": 7387,
+        "event": "userPromptSubmit",
+        "sha256": "b999dd7927f16b3a3794a980f81c76c62cbc2423b6a560ea6daf01065e9bbe38",
+        "status": "completed"
+      },
+      "maximumPacketMs": 7387,
+      "answerSha256": "5597317391e0a06fb03b2eb52d2a2301035b1a8aacdaa9c08291027d2aad8427",
+      "points": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "materialError": 1,
+      "usageIncrements": 16,
+      "modelVisibleHooksSha256": "6069de9987ceb2bb8af08cf33b71a178875ec5c235a5c48477aa8609d97b2fe0",
+      "commands": 20,
+      "laterHooksWithContentOrFailure": 0
+    },
+    {
+      "phase": "first",
+      "topic": 1,
+      "repeat": 1,
+      "arm": "after",
+      "usage": {
+        "cachedInputTokens": 739328,
+        "inputTokens": 815394,
+        "outputTokens": 11260,
+        "reasoningOutputTokens": 8118,
+        "totalTokens": 826654
+      },
+      "initialPacket": {
+        "bytes": 119752,
+        "elapsedMs": 7388,
+        "event": "userPromptSubmit",
+        "sha256": "b999dd7927f16b3a3794a980f81c76c62cbc2423b6a560ea6daf01065e9bbe38",
+        "status": "completed"
+      },
+      "maximumPacketMs": 7388,
+      "answerSha256": "bd4d2065ea0288b926f521711ec023549713443f325f83f5c4c80e30051f8b31",
+      "points": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "materialError": 0,
+      "usageIncrements": 13,
+      "modelVisibleHooksSha256": "6069de9987ceb2bb8af08cf33b71a178875ec5c235a5c48477aa8609d97b2fe0",
+      "commands": 12,
+      "laterHooksWithContentOrFailure": 0
+    },
+    {
+      "phase": "first",
+      "topic": 1,
+      "repeat": 2,
+      "arm": "before",
+      "usage": {
+        "cachedInputTokens": 673536,
+        "inputTokens": 745367,
+        "outputTokens": 11708,
+        "reasoningOutputTokens": 7808,
+        "totalTokens": 757075
+      },
+      "initialPacket": {
+        "bytes": 119752,
+        "elapsedMs": 7014,
+        "event": "userPromptSubmit",
+        "sha256": "b999dd7927f16b3a3794a980f81c76c62cbc2423b6a560ea6daf01065e9bbe38",
+        "status": "completed"
+      },
+      "maximumPacketMs": 7014,
+      "answerSha256": "9afa17bf80f0854ee25b1934776225e1c5bfe6b662336030f84bc242acae57b9",
+      "points": [
+        0.5,
+        1,
+        1,
+        1
+      ],
+      "materialError": 0,
+      "usageIncrements": 12,
+      "modelVisibleHooksSha256": "6069de9987ceb2bb8af08cf33b71a178875ec5c235a5c48477aa8609d97b2fe0",
+      "commands": 17,
+      "laterHooksWithContentOrFailure": 0
+    },
+    {
+      "phase": "first",
+      "topic": 1,
+      "repeat": 2,
+      "arm": "after",
+      "usage": {
+        "cachedInputTokens": 907008,
+        "inputTokens": 975295,
+        "outputTokens": 16043,
+        "reasoningOutputTokens": 10966,
+        "totalTokens": 991338
+      },
+      "initialPacket": {
+        "bytes": 119752,
+        "elapsedMs": 7072,
+        "event": "userPromptSubmit",
+        "sha256": "b999dd7927f16b3a3794a980f81c76c62cbc2423b6a560ea6daf01065e9bbe38",
+        "status": "completed"
+      },
+      "maximumPacketMs": 7072,
+      "answerSha256": "812c7ba28e1a3b11d9230c29b0f1fb82a4949d792ec43f7931fbfa32b5a88130",
+      "points": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "materialError": 0,
+      "usageIncrements": 16,
+      "modelVisibleHooksSha256": "6069de9987ceb2bb8af08cf33b71a178875ec5c235a5c48477aa8609d97b2fe0",
+      "commands": 15,
+      "laterHooksWithContentOrFailure": 0
+    },
+    {
+      "phase": "first",
+      "topic": 2,
+      "repeat": 1,
+      "arm": "before",
+      "usage": {
+        "cachedInputTokens": 653184,
+        "inputTokens": 764757,
+        "outputTokens": 16763,
+        "reasoningOutputTokens": 12740,
+        "totalTokens": 781520
+      },
+      "initialPacket": {
+        "bytes": 119539,
+        "elapsedMs": 7071,
+        "event": "userPromptSubmit",
+        "sha256": "6cc1590cb6a735442555ed79e59787db44f659254cf0cc297f75c5a44da33739",
+        "status": "completed"
+      },
+      "maximumPacketMs": 7071,
+      "answerSha256": "04a57ccd76370656d1c75f8f76b148273c5ffe9a08cdacdd2cc5cf7ed139203e",
+      "points": [
+        1,
+        0.5,
+        1,
+        1
+      ],
+      "materialError": 0,
+      "usageIncrements": 9,
+      "modelVisibleHooksSha256": "241e6b9636d80feaa2e049d46d5ab7daa542c92652f4e2f9922bae66f3991d9d",
+      "commands": 24,
+      "laterHooksWithContentOrFailure": 0
+    },
+    {
+      "phase": "first",
+      "topic": 2,
+      "repeat": 1,
+      "arm": "after",
+      "usage": {
+        "cachedInputTokens": 1075200,
+        "inputTokens": 1172989,
+        "outputTokens": 16080,
+        "reasoningOutputTokens": 12212,
+        "totalTokens": 1189069
+      },
+      "initialPacket": {
+        "bytes": 119539,
+        "elapsedMs": 7332,
+        "event": "userPromptSubmit",
+        "sha256": "6cc1590cb6a735442555ed79e59787db44f659254cf0cc297f75c5a44da33739",
+        "status": "completed"
+      },
+      "maximumPacketMs": 7332,
+      "answerSha256": "5e7781667fd0ef596c66d59ed1f08723604d856c02ab1feb9b40fc2dbddaa7d1",
+      "points": [
+        1,
+        0.5,
+        1,
+        0.5
+      ],
+      "materialError": 0,
+      "usageIncrements": 14,
+      "modelVisibleHooksSha256": "241e6b9636d80feaa2e049d46d5ab7daa542c92652f4e2f9922bae66f3991d9d",
+      "commands": 21,
+      "laterHooksWithContentOrFailure": 0
+    },
+    {
+      "phase": "first",
+      "topic": 2,
+      "repeat": 2,
+      "arm": "before",
+      "usage": {
+        "cachedInputTokens": 608512,
+        "inputTokens": 704560,
+        "outputTokens": 20167,
+        "reasoningOutputTokens": 16617,
+        "totalTokens": 724727
+      },
+      "initialPacket": {
+        "bytes": 119539,
+        "elapsedMs": 7083,
+        "event": "userPromptSubmit",
+        "sha256": "6cc1590cb6a735442555ed79e59787db44f659254cf0cc297f75c5a44da33739",
+        "status": "completed"
+      },
+      "maximumPacketMs": 7083,
+      "answerSha256": "fe3bed18456829c221afbb3c44f0d72011bca6daf05ff239516bc2a6d8c0f3d9",
+      "points": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "materialError": 0,
+      "usageIncrements": 9,
+      "modelVisibleHooksSha256": "241e6b9636d80feaa2e049d46d5ab7daa542c92652f4e2f9922bae66f3991d9d",
+      "commands": 22,
+      "laterHooksWithContentOrFailure": 0
+    },
+    {
+      "phase": "first",
+      "topic": 2,
+      "repeat": 2,
+      "arm": "after",
+      "usage": {
+        "cachedInputTokens": 806656,
+        "inputTokens": 911528,
+        "outputTokens": 17086,
+        "reasoningOutputTokens": 13746,
+        "totalTokens": 928614
+      },
+      "initialPacket": {
+        "bytes": 119539,
+        "elapsedMs": 7077,
+        "event": "userPromptSubmit",
+        "sha256": "6cc1590cb6a735442555ed79e59787db44f659254cf0cc297f75c5a44da33739",
+        "status": "completed"
+      },
+      "maximumPacketMs": 7077,
+      "answerSha256": "c12603e8ba186152aa1b4f9600f9295c1e818b3f0a00d8aa474955ed0c7e7946",
+      "points": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "materialError": 0,
+      "usageIncrements": 11,
+      "modelVisibleHooksSha256": "241e6b9636d80feaa2e049d46d5ab7daa542c92652f4e2f9922bae66f3991d9d",
+      "commands": 18,
+      "laterHooksWithContentOrFailure": 0
+    },
+    {
+      "phase": "first",
+      "topic": 3,
+      "repeat": 1,
+      "arm": "before",
+      "usage": {
+        "cachedInputTokens": 267136,
+        "inputTokens": 318701,
+        "outputTokens": 5567,
+        "reasoningOutputTokens": 3450,
+        "totalTokens": 324268
+      },
+      "initialPacket": {
+        "bytes": 119628,
+        "elapsedMs": 7037,
+        "event": "userPromptSubmit",
+        "sha256": "23c7156a778502e654d0fea8198cc46b5558f871f3ebee38f0df2a3218852269",
+        "status": "completed"
+      },
+      "maximumPacketMs": 7037,
+      "answerSha256": "39e03f40c5960719dfb6ce6072794c8207a92a66231d4cd6f318d39821856cd7",
+      "points": [
+        1,
+        0.5,
+        0.5,
+        0.5
+      ],
+      "materialError": 0,
+      "usageIncrements": 6,
+      "modelVisibleHooksSha256": "40b75d56bab89da10c4ff789c6d6c6ebcf113af5a99d0e3abe6cea1804c6016e",
+      "commands": 11,
+      "laterHooksWithContentOrFailure": 0
+    },
+    {
+      "phase": "first",
+      "topic": 3,
+      "repeat": 1,
+      "arm": "after",
+      "usage": {
+        "cachedInputTokens": 191744,
+        "inputTokens": 235828,
+        "outputTokens": 4908,
+        "reasoningOutputTokens": 3592,
+        "totalTokens": 240736
+      },
+      "initialPacket": {
+        "bytes": 119628,
+        "elapsedMs": 7018,
+        "event": "userPromptSubmit",
+        "sha256": "23c7156a778502e654d0fea8198cc46b5558f871f3ebee38f0df2a3218852269",
+        "status": "completed"
+      },
+      "maximumPacketMs": 7018,
+      "answerSha256": "0beebc52c2362ea16a3fee26a49a04a148f035eafac8910307cbe8a55f3f7332",
+      "points": [
+        1,
+        0.5,
+        0.5,
+        0.5
+      ],
+      "materialError": 0,
+      "usageIncrements": 5,
+      "modelVisibleHooksSha256": "40b75d56bab89da10c4ff789c6d6c6ebcf113af5a99d0e3abe6cea1804c6016e",
+      "commands": 4,
+      "laterHooksWithContentOrFailure": 0
+    },
+    {
+      "phase": "first",
+      "topic": 3,
+      "repeat": 2,
+      "arm": "before",
+      "usage": {
+        "cachedInputTokens": 590976,
+        "inputTokens": 687220,
+        "outputTokens": 6432,
+        "reasoningOutputTokens": 4242,
+        "totalTokens": 693652
+      },
+      "initialPacket": {
+        "bytes": 119628,
+        "elapsedMs": 7064,
+        "event": "userPromptSubmit",
+        "sha256": "23c7156a778502e654d0fea8198cc46b5558f871f3ebee38f0df2a3218852269",
+        "status": "completed"
+      },
+      "maximumPacketMs": 7064,
+      "answerSha256": "b762fd00c915dbf693b234a796a438833414f038612792e3d78e59e440e9a308",
+      "points": [
+        1,
+        1,
+        0.5,
+        1
+      ],
+      "materialError": 0,
+      "usageIncrements": 10,
+      "modelVisibleHooksSha256": "40b75d56bab89da10c4ff789c6d6c6ebcf113af5a99d0e3abe6cea1804c6016e",
+      "commands": 9,
+      "laterHooksWithContentOrFailure": 0
+    },
+    {
+      "phase": "first",
+      "topic": 3,
+      "repeat": 2,
+      "arm": "after",
+      "usage": {
+        "cachedInputTokens": 383488,
+        "inputTokens": 443877,
+        "outputTokens": 7137,
+        "reasoningOutputTokens": 5139,
+        "totalTokens": 451014
+      },
+      "initialPacket": {
+        "bytes": 119628,
+        "elapsedMs": 6968,
+        "event": "userPromptSubmit",
+        "sha256": "23c7156a778502e654d0fea8198cc46b5558f871f3ebee38f0df2a3218852269",
+        "status": "completed"
+      },
+      "maximumPacketMs": 6968,
+      "answerSha256": "6c73a69c8e204944bf713104768737a1f9fe39348be897dce4e3ea3d4556d651",
+      "points": [
+        1,
+        0.5,
+        0.5,
+        0.5
+      ],
+      "materialError": 0,
+      "usageIncrements": 8,
+      "modelVisibleHooksSha256": "40b75d56bab89da10c4ff789c6d6c6ebcf113af5a99d0e3abe6cea1804c6016e",
+      "commands": 11,
+      "laterHooksWithContentOrFailure": 0
+    },
+    {
+      "phase": "history",
+      "topic": 1,
+      "repeat": 1,
+      "arm": "before",
+      "usage": {
+        "cachedInputTokens": 0,
+        "inputTokens": 44957,
+        "outputTokens": 7114,
+        "reasoningOutputTokens": 5178,
+        "totalTokens": 52071
+      },
+      "initialPacket": {
+        "bytes": 117512,
+        "elapsedMs": 8780,
+        "event": "userPromptSubmit",
+        "sha256": "6d8d6bf568a58133f005abacab70d89ead041f49a02ce71b6c2c3d40dc620276",
+        "status": "completed"
+      },
+      "maximumPacketMs": 8780,
+      "answerSha256": "18ec41d40b095652eae6dbc337dfce7f110c05469bc7264471de7b36f28efad7",
+      "points": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "materialError": 1,
+      "usageIncrements": 1,
+      "modelVisibleHooksSha256": "b820c68734fd2c76acc9ba34d8357d4efddd60a1cbecc40a818e68a998a227e1",
+      "commands": 0,
+      "laterHooksWithContentOrFailure": 0
+    },
+    {
+      "phase": "history",
+      "topic": 1,
+      "repeat": 1,
+      "arm": "after",
+      "usage": {
+        "cachedInputTokens": 525568,
+        "inputTokens": 614733,
+        "outputTokens": 11370,
+        "reasoningOutputTokens": 7321,
+        "totalTokens": 626103
+      },
+      "initialPacket": {
+        "bytes": 117512,
+        "elapsedMs": 9118,
+        "event": "userPromptSubmit",
+        "sha256": "6d8d6bf568a58133f005abacab70d89ead041f49a02ce71b6c2c3d40dc620276",
+        "status": "completed"
+      },
+      "maximumPacketMs": 9118,
+      "answerSha256": "5baefcde631443e7da964f7fc2edc3c82ea25a7b3c0bcd59fba17f164e0ca691",
+      "points": [
+        0.5,
+        1,
+        1,
+        1
+      ],
+      "materialError": 0,
+      "usageIncrements": 9,
+      "modelVisibleHooksSha256": "b820c68734fd2c76acc9ba34d8357d4efddd60a1cbecc40a818e68a998a227e1",
+      "commands": 16,
+      "laterHooksWithContentOrFailure": 0
+    },
+    {
+      "phase": "history",
+      "topic": 1,
+      "repeat": 2,
+      "arm": "before",
+      "usage": {
+        "cachedInputTokens": 349056,
+        "inputTokens": 460619,
+        "outputTokens": 9864,
+        "reasoningOutputTokens": 6838,
+        "totalTokens": 470483
+      },
+      "initialPacket": {
+        "bytes": 117512,
+        "elapsedMs": 8881,
+        "event": "userPromptSubmit",
+        "sha256": "6d8d6bf568a58133f005abacab70d89ead041f49a02ce71b6c2c3d40dc620276",
+        "status": "completed"
+      },
+      "maximumPacketMs": 8881,
+      "answerSha256": "c588ce2787fcab9f571366033fe4b6d48f03416afae59d4d0fa9a138d50cf94b",
+      "points": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "materialError": 0,
+      "usageIncrements": 8,
+      "modelVisibleHooksSha256": "b820c68734fd2c76acc9ba34d8357d4efddd60a1cbecc40a818e68a998a227e1",
+      "commands": 9,
+      "laterHooksWithContentOrFailure": 0
+    },
+    {
+      "phase": "history",
+      "topic": 1,
+      "repeat": 2,
+      "arm": "after",
+      "usage": {
+        "cachedInputTokens": 346496,
+        "inputTokens": 469404,
+        "outputTokens": 11351,
+        "reasoningOutputTokens": 7016,
+        "totalTokens": 480755
+      },
+      "initialPacket": {
+        "bytes": 117512,
+        "elapsedMs": 8846,
+        "event": "userPromptSubmit",
+        "sha256": "6d8d6bf568a58133f005abacab70d89ead041f49a02ce71b6c2c3d40dc620276",
+        "status": "completed"
+      },
+      "maximumPacketMs": 8846,
+      "answerSha256": "265588aefcee1c32c1e50d79d3a3cd6c38abb2621475803e9cbe2c08fe254d06",
+      "points": [
+        0.5,
+        1,
+        1,
+        1
+      ],
+      "materialError": 0,
+      "usageIncrements": 7,
+      "modelVisibleHooksSha256": "b820c68734fd2c76acc9ba34d8357d4efddd60a1cbecc40a818e68a998a227e1",
+      "commands": 6,
+      "laterHooksWithContentOrFailure": 0
+    },
+    {
+      "phase": "history",
+      "topic": 2,
+      "repeat": 1,
+      "arm": "before",
+      "usage": {
+        "cachedInputTokens": 760960,
+        "inputTokens": 898968,
+        "outputTokens": 18091,
+        "reasoningOutputTokens": 14481,
+        "totalTokens": 917059
+      },
+      "initialPacket": {
+        "bytes": 101768,
+        "elapsedMs": 6593,
+        "event": "userPromptSubmit",
+        "sha256": "498774e7676c49a944a6e457651285e240d1467b183540045eb31edaf4957bc6",
+        "status": "completed"
+      },
+      "maximumPacketMs": 6593,
+      "answerSha256": "efe063bd9163385f638fa25399627ecf767ec8b5c75a8f2639c07f95ecc761b1",
+      "points": [
+        1,
+        0.5,
+        1,
+        1
+      ],
+      "materialError": 0,
+      "usageIncrements": 12,
+      "modelVisibleHooksSha256": "d8a94f5a2f3d5620b94ebb33120d9db727e781b8c13a874924357b45a44264ff",
+      "commands": 11,
+      "laterHooksWithContentOrFailure": 0
+    },
+    {
+      "phase": "history",
+      "topic": 2,
+      "repeat": 1,
+      "arm": "after",
+      "usage": {
+        "cachedInputTokens": 279296,
+        "inputTokens": 347146,
+        "outputTokens": 14841,
+        "reasoningOutputTokens": 11523,
+        "totalTokens": 361987
+      },
+      "initialPacket": {
+        "bytes": 101768,
+        "elapsedMs": 6604,
+        "event": "userPromptSubmit",
+        "sha256": "498774e7676c49a944a6e457651285e240d1467b183540045eb31edaf4957bc6",
+        "status": "completed"
+      },
+      "maximumPacketMs": 6604,
+      "answerSha256": "133a6c409d2f2972e2553d79056a0a44d94f7eeacf3a3cd30f2a13f8e40c6ed7",
+      "points": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "materialError": 0,
+      "usageIncrements": 6,
+      "modelVisibleHooksSha256": "d8a94f5a2f3d5620b94ebb33120d9db727e781b8c13a874924357b45a44264ff",
+      "commands": 5,
+      "laterHooksWithContentOrFailure": 0
+    },
+    {
+      "phase": "history",
+      "topic": 2,
+      "repeat": 2,
+      "arm": "before",
+      "usage": {
+        "cachedInputTokens": 153600,
+        "inputTokens": 201680,
+        "outputTokens": 17660,
+        "reasoningOutputTokens": 15401,
+        "totalTokens": 219340
+      },
+      "initialPacket": {
+        "bytes": 101768,
+        "elapsedMs": 6972,
+        "event": "userPromptSubmit",
+        "sha256": "498774e7676c49a944a6e457651285e240d1467b183540045eb31edaf4957bc6",
+        "status": "completed"
+      },
+      "maximumPacketMs": 6972,
+      "answerSha256": "47f76a3fb95d39d62a88ae8781136fad374a574f76fa31f9a0a19d852c57a7c1",
+      "points": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "materialError": 0,
+      "usageIncrements": 4,
+      "modelVisibleHooksSha256": "d8a94f5a2f3d5620b94ebb33120d9db727e781b8c13a874924357b45a44264ff",
+      "commands": 3,
+      "laterHooksWithContentOrFailure": 0
+    },
+    {
+      "phase": "history",
+      "topic": 2,
+      "repeat": 2,
+      "arm": "after",
+      "usage": {
+        "cachedInputTokens": 631040,
+        "inputTokens": 716059,
+        "outputTokens": 20184,
+        "reasoningOutputTokens": 16672,
+        "totalTokens": 736243
+      },
+      "initialPacket": {
+        "bytes": 101768,
+        "elapsedMs": 6914,
+        "event": "userPromptSubmit",
+        "sha256": "498774e7676c49a944a6e457651285e240d1467b183540045eb31edaf4957bc6",
+        "status": "completed"
+      },
+      "maximumPacketMs": 6914,
+      "answerSha256": "913526c9a742912bf855fa5ec7e5d695ffb500c5ffe2004e035b69a535467890",
+      "points": [
+        1,
+        0.5,
+        1,
+        1
+      ],
+      "materialError": 0,
+      "usageIncrements": 11,
+      "modelVisibleHooksSha256": "d8a94f5a2f3d5620b94ebb33120d9db727e781b8c13a874924357b45a44264ff",
+      "commands": 10,
+      "laterHooksWithContentOrFailure": 0
+    },
+    {
+      "phase": "history",
+      "topic": 3,
+      "repeat": 1,
+      "arm": "before",
+      "usage": {
+        "cachedInputTokens": 984832,
+        "inputTokens": 1138889,
+        "outputTokens": 8702,
+        "reasoningOutputTokens": 5815,
+        "totalTokens": 1147591
+      },
+      "initialPacket": {
+        "bytes": 115309,
+        "elapsedMs": 8919,
+        "event": "userPromptSubmit",
+        "sha256": "6eacebc56606407b109b631120c5ca237c8adb49e82f090173cea133a3e3b67c",
+        "status": "completed"
+      },
+      "maximumPacketMs": 8919,
+      "answerSha256": "1415513de8d38634c0021a057743b7fa7f7c67a984e548caa39b7117404d79ed",
+      "points": [
+        1,
+        1,
+        0.5,
+        0.5
+      ],
+      "materialError": 0,
+      "usageIncrements": 13,
+      "modelVisibleHooksSha256": "a3ffc9e869783a2a2e98832f0b9d28976d5ae5123feb25f7bfc0ef1284d16df0",
+      "commands": 17,
+      "laterHooksWithContentOrFailure": 0
+    },
+    {
+      "phase": "history",
+      "topic": 3,
+      "repeat": 1,
+      "arm": "after",
+      "usage": {
+        "cachedInputTokens": 541440,
+        "inputTokens": 635312,
+        "outputTokens": 9590,
+        "reasoningOutputTokens": 7128,
+        "totalTokens": 644902
+      },
+      "initialPacket": {
+        "bytes": 115309,
+        "elapsedMs": 9065,
+        "event": "userPromptSubmit",
+        "sha256": "6eacebc56606407b109b631120c5ca237c8adb49e82f090173cea133a3e3b67c",
+        "status": "completed"
+      },
+      "maximumPacketMs": 9065,
+      "answerSha256": "7392dc74e1a350e8ded1d1f4f11ee4a6e5601e7c5936147b62b8d39bd4f9e729",
+      "points": [
+        1,
+        1,
+        0.5,
+        1
+      ],
+      "materialError": 0,
+      "usageIncrements": 9,
+      "modelVisibleHooksSha256": "a3ffc9e869783a2a2e98832f0b9d28976d5ae5123feb25f7bfc0ef1284d16df0",
+      "commands": 8,
+      "laterHooksWithContentOrFailure": 0
+    },
+    {
+      "phase": "history",
+      "topic": 3,
+      "repeat": 2,
+      "arm": "before",
+      "usage": {
+        "cachedInputTokens": 287360,
+        "inputTokens": 348049,
+        "outputTokens": 6136,
+        "reasoningOutputTokens": 4512,
+        "totalTokens": 354185
+      },
+      "initialPacket": {
+        "bytes": 115309,
+        "elapsedMs": 8801,
+        "event": "userPromptSubmit",
+        "sha256": "6eacebc56606407b109b631120c5ca237c8adb49e82f090173cea133a3e3b67c",
+        "status": "completed"
+      },
+      "maximumPacketMs": 8801,
+      "answerSha256": "d3b120647fc04e372995a6f6039efeaa81bf2ff51492a1dc343d5d31f1abc2c3",
+      "points": [
+        1,
+        1,
+        0.5,
+        1
+      ],
+      "materialError": 0,
+      "usageIncrements": 6,
+      "modelVisibleHooksSha256": "a3ffc9e869783a2a2e98832f0b9d28976d5ae5123feb25f7bfc0ef1284d16df0",
+      "commands": 5,
+      "laterHooksWithContentOrFailure": 0
+    },
+    {
+      "phase": "history",
+      "topic": 3,
+      "repeat": 2,
+      "arm": "after",
+      "usage": {
+        "cachedInputTokens": 470784,
+        "inputTokens": 558475,
+        "outputTokens": 7630,
+        "reasoningOutputTokens": 5783,
+        "totalTokens": 566105
+      },
+      "initialPacket": {
+        "bytes": 115309,
+        "elapsedMs": 8998,
+        "event": "userPromptSubmit",
+        "sha256": "6eacebc56606407b109b631120c5ca237c8adb49e82f090173cea133a3e3b67c",
+        "status": "completed"
+      },
+      "maximumPacketMs": 8998,
+      "answerSha256": "94e6fbe56bb8784331c449ca58e74405d449fe656818f87ab5b629448891d8fa",
+      "points": [
+        1,
+        1,
+        0.5,
+        1
+      ],
+      "materialError": 0,
+      "usageIncrements": 8,
+      "modelVisibleHooksSha256": "a3ffc9e869783a2a2e98832f0b9d28976d5ae5123feb25f7bfc0ef1284d16df0",
+      "commands": 7,
+      "laterHooksWithContentOrFailure": 0
+    }
+  ],
+  "cells": [
+    {
+      "phase": "first",
+      "topic": 1,
+      "before": {
+        "answers": 2,
+        "tokens": 1761032,
+        "quality": 6.5,
+        "material": 1,
+        "maxPacketMs": 7387
+      },
+      "after": {
+        "answers": 2,
+        "tokens": 1817992,
+        "quality": 7,
+        "material": 0,
+        "maxPacketMs": 7388
+      }
+    },
+    {
+      "phase": "first",
+      "topic": 2,
+      "before": {
+        "answers": 2,
+        "tokens": 1506247,
+        "quality": 7.5,
+        "material": 0,
+        "maxPacketMs": 7083
+      },
+      "after": {
+        "answers": 2,
+        "tokens": 2117683,
+        "quality": 7,
+        "material": 0,
+        "maxPacketMs": 7332
+      }
+    },
+    {
+      "phase": "first",
+      "topic": 3,
+      "before": {
+        "answers": 2,
+        "tokens": 1017920,
+        "quality": 6,
+        "material": 0,
+        "maxPacketMs": 7064
+      },
+      "after": {
+        "answers": 2,
+        "tokens": 691750,
+        "quality": 5,
+        "material": 0,
+        "maxPacketMs": 7018
+      }
+    },
+    {
+      "phase": "history",
+      "topic": 1,
+      "before": {
+        "answers": 2,
+        "tokens": 522554,
+        "quality": 8,
+        "material": 1,
+        "maxPacketMs": 8881
+      },
+      "after": {
+        "answers": 2,
+        "tokens": 1106858,
+        "quality": 7,
+        "material": 0,
+        "maxPacketMs": 9118
+      }
+    },
+    {
+      "phase": "history",
+      "topic": 2,
+      "before": {
+        "answers": 2,
+        "tokens": 1136399,
+        "quality": 7.5,
+        "material": 0,
+        "maxPacketMs": 6972
+      },
+      "after": {
+        "answers": 2,
+        "tokens": 1098230,
+        "quality": 7.5,
+        "material": 0,
+        "maxPacketMs": 6914
+      }
+    },
+    {
+      "phase": "history",
+      "topic": 3,
+      "before": {
+        "answers": 2,
+        "tokens": 1501776,
+        "quality": 6.5,
+        "material": 0,
+        "maxPacketMs": 8919
+      },
+      "after": {
+        "answers": 2,
+        "tokens": 1211007,
+        "quality": 7,
+        "material": 0,
+        "maxPacketMs": 9065
+      }
+    }
+  ],
+  "completeBefore": {
+    "answers": 12,
+    "tokens": 7445928,
+    "quality": 42,
+    "material": 2,
+    "maxPacketMs": 8919
+  },
+  "completeAfter": {
+    "answers": 12,
+    "tokens": 8043520,
+    "quality": 40.5,
+    "material": 0,
+    "maxPacketMs": 9118
+  },
+  "allAttemptAfterLowerBound": 8457996,
+  "finalAllAttemptAfterKnown": false,
+  "diskInterruptedMinimum": 414476,
+  "controlCommit": "2949224b84225fde7d232d8e81f106ce05f76a84",
+  "controlBinary": "53a3ce6532fda1d38a258cc35aa08b54eca718389168bf503afbcf167a58c167",
+  "fixCommit": "5e9ce4a2dfe2f1d900c765e2307eaae988a0ec3d",
+  "fixBinary": "8eb97526519628376621fc3ea7f8fe261c9d25b01bb3d2cc7d6e275965c2245a"
+}

@@ -27,3 +27,25 @@ On the first use of topic 2, the candidate's first repetition lost its terminal 
 The frozen lines 599–604 in `Lib/contextlib.py` occur at six positions across four stored observations. All four owners appear as Work graphs in the delivered bodies for both wordings. Both packets include the call that obtains the new exception but omit the assignment that passes it onward. In one selected observation per wording, the omitted tail lies between two decoded excerpts of that same observation. The [receipt and interval measurements](range-loss.json) use half-open scalar offsets in the original observation. Independently, both advisory walks stopped after 256 requests, with zero offers. That limit alone does not establish why this interval lost.
 
 For the original wording, the enclosing gap spans 263 original characters. Including all smaller comparable gaps would bridge 966 raw characters in total. For the paraphrase the corresponding numbers are 771 and 5,113. These are scalar distances between decoded excerpts, not rendered bytes or token costs. A blanket shortest-gap policy therefore has no demonstrated recovery for both wordings. A candidate for future comparison is to index the actual source intervals connecting independently selected observations to supporting work, compare a single contiguous rendering with separately framed excerpts, and share proven duplicate source bytes across owners without dropping their provenance. A gap may be filled only from the same authorized and fresh source with verified coordinates, within both output limits. The missing lines are a diagnostic oracle and must not be inputs to the selector. This is a proposal, not a product change or a token result.
+
+## Completed LLVM comparison
+
+The [paired results and per-answer receipts](llvm-matched.json) cover all 12 planned pairs. Each row below sums two complete answers per arm. Quality is scored on four prewritten source checks per answer, for eight points per table row. Ratings used masked answer IDs and one reviewer. The operator also monitored the trials, so this is not independent blinded review.
+
+| Frozen publication | Topic | Before tokens | After tokens | Before quality | After quality |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| First | 1 | 1,761,032 | 1,817,992 | 6.5 | 7 |
+| First | 2 | 1,506,247 | 2,117,683 | 7.5 | 7 |
+| First | 3 | 1,017,920 | 691,750 | 6 | 5 |
+| Accumulated | 1 | 522,554 | 1,106,858 | 8 | 7 |
+| Accumulated | 2 | 1,136,399 | 1,098,230 | 7.5 | 7.5 |
+| Accumulated | 3 | 1,501,776 | 1,211,007 | 6.5 | 7 |
+| All complete | | 7,445,928 | 8,043,520 | 42/48 | 40.5/48 |
+
+Five of the twelve pairs used fewer tokens after the repair. Complete answers used 8.03% more in aggregate. Including the interrupted candidate attempt raises the known cost to at least 8,457,996. The final usage of that interrupted attempt is unknown. No additional seed was acquired. Cached input is included in input and reasoning is already included in output.
+
+For each completed pair, both the initial packet and the sequence of nonempty hook entries shown to the model matched. Across the 24 answers, no subsequent hook reported content or blocked a tool. The maximum reported candidate packet time was 9.118 seconds. In the first accumulated topic 1 pair, both models received the same 117,512-byte packet. The control made zero source commands and used 52,071 tokens. The candidate made 16 and used 626,103. This is variation in separate model runs with identical Eggshell information. There is no evidence that a change in the delivered text caused the token difference. Two repetitions per cell cannot establish statistical equivalence.
+
+The control had two material contradictions about whether an explicit target updates the Driver member. The candidate had none, but earned fewer rubric points in total. Neither a token improvement nor quality superiority is established for LLVM. The release addresses the reproduced loss of original evidence. The LLVM comparison does not establish a saving against the previous build.
+
+The [four-platform package workflow](https://github.com/momonpya/eggshell/actions/runs/48451796795) rebuilt and tested main at 5e9ce4a2. The existing v0.1.0 release was refreshed without moving its tag. The downloaded ordinary archives, content-addressed archives, checksum files and plugin pins matched the release manifest on all four targets. The downloaded Apple Silicon executable also ran locally.
