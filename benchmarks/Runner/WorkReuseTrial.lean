@@ -28,6 +28,7 @@ private structure Trial where
   root : FilePath
   exe : FilePath
   prefixDir : FilePath
+  plugin : Option FilePath := none
 
 private def check (b : Bool) (msg : String) : IO Unit := unless b do throw (IO.userError msg)
 private def json (s : String) : IO Json := IO.ofExcept (Json.parse s)
@@ -73,12 +74,14 @@ private def observe (t : Trial) (p : Probe) : IO String := do
 
 private def call (t : Trial) (run : FilePath) (args : Array String) (input : Option String := none)
     (chat : Option String := none) : IO String := do
+  let executable := if args == #["codex-hook"] then
+    t.plugin.map (· / "bin/eggshelld") |>.getD t.exe else t.exe
   let result ← IO.Process.output {
-    cmd := t.exe.toString, args, cwd := some (site t),
+    cmd := executable.toString, args, cwd := some (site t),
     env := #[("EGGSHELL_DATA_ROOT", some (run / "data").toString), ("EGGSHELL_CONFIG", some (run / "config.toml").toString),
       ("EGGSHELL_PREFIX", some t.prefixDir.toString), ("EGGSHELL_PROFILE", some "work"),
       ("TMPDIR", some (run / "tmp").toString), ("HF_HUB_OFFLINE", some "1"),
-      ("PLUGIN_ROOT", none), ("CODEX_THREAD_ID", chat), ("CODEX_TURN_ID", none)]} input
+      ("PLUGIN_ROOT", t.plugin.map (·.toString)), ("CODEX_THREAD_ID", chat), ("CODEX_TURN_ID", none)]} input
   check (result.exitCode == 0) s!"{args}: {result.stderr}"
   return result.stdout
 
@@ -243,13 +246,20 @@ private def replay (t : Trial) (label : String) (enforce : Bool) := do
 end Eggshell.Research.WorkReuseTrial
 
 open Eggshell.Research.WorkReuseTrial in
-def main (args : List String) : IO Unit := match args with
+def main (args : List String) : IO Unit := do
+  let (args, plugin) ← match args with
+    | "installed" :: dir :: rest => do
+      let p ← IO.FS.realPath (.mk dir)
+      check (← (p / "bin/eggshelld").pathExists) "installed plugin launcher missing"
+      pure (rest, some p)
+    | _ => pure (args, none)
+  match args with
   | mode :: root :: exe :: installation :: label :: treatment => do
     check (treatment.isEmpty || (mode == "replay" && treatment == ["without-pre-deny"])) "invalid treatment"
     let base := FilePath.mk root
     check base.isAbsolute "use an absolute trial directory"
     if mode == "demo" then IO.FS.createDir base
-    let t : Trial := ⟨← IO.FS.realPath base, ← IO.FS.realPath exe, ← IO.FS.realPath installation⟩
+    let t : Trial := ⟨← IO.FS.realPath base, ← IO.FS.realPath exe, ← IO.FS.realPath installation, plugin⟩
     if mode == "demo" then seed t else check (mode == "replay") "expected demo or replay"
     Persistence.withLock (t.root / "study-run") (replay t label treatment.isEmpty)
   | _ => throw (IO.userError "demo NEW_ROOT BINARY PREFIX LABEL | replay SAME_ROOT BINARY PREFIX NEW_LABEL [without-pre-deny]")

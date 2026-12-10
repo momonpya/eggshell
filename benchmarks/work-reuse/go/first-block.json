@@ -1,0 +1,305 @@
+{
+  "productCommit": "7eb95962d39b819c70dac23f69c4721ced4951e0",
+  "designSha256": "745998d9c88be7b47cb0a410136279b61332c7bf59a68fe82211ac625fef1040",
+  "corpusManifestSha256": "e14cc023484bb3ce90bab422877f4a99263cfcb03544bb53791bd5d38a91584a",
+  "taskManifestSha256": "5a064d3db2a570db46dba554247c5a7cf2f7de5b0ce4ec0f12e2ce2ba0967b7e",
+  "model": "gpt-5.6-luna",
+  "effort": "xhigh",
+  "appServer": "0.145.0",
+  "plannedBlocks": 72,
+  "evaluated": {
+    "project": "go",
+    "seed": 2,
+    "history": "initial",
+    "wording": "original",
+    "repetition": 1
+  },
+  "acquisition": [
+    {
+      "seed": 1,
+      "status": "failed before publication",
+      "reason": "The numerical service state directory in the study prefix was a symbolic link. Its authority check refused daemon startup.",
+      "usage": {
+        "cachedInputTokens": 44544,
+        "inputTokens": 93287,
+        "outputTokens": 2749,
+        "reasoningOutputTokens": 1805,
+        "totalTokens": 96036
+      }
+    },
+    {
+      "seed": 2,
+      "status": "published",
+      "head": {
+        "identity": "6c92c3e33b447163d1eedfb107ad6dfeb0a49ffe0d3f2e93abf143c10a8e1e14",
+        "revision": 8,
+        "root": {
+          "bytes": 550,
+          "checksum": "d50d0bf11c9b80a2e51e2c4a986e8cdd3841c77b7d6e7f39012b922a733a9698",
+          "first": "all:0",
+          "height": 2,
+          "last": "workSurfaces:6:0",
+          "offset": 1283048,
+          "rows": 11767
+        },
+        "bytes": 1283598
+      },
+      "usage": {
+        "cachedInputTokens": 75904,
+        "inputTokens": 107170,
+        "outputTokens": 3596,
+        "reasoningOutputTokens": 2332,
+        "totalTokens": 110766
+      }
+    },
+    {
+      "seed": 2,
+      "status": "history published",
+      "head": {
+        "identity": "6c92c3e33b447163d1eedfb107ad6dfeb0a49ffe0d3f2e93abf143c10a8e1e14",
+        "revision": 9,
+        "root": {
+          "bytes": 658,
+          "checksum": "e63edabc1d23de99915972e690a9b1b68651459e99298ece60f7ae3ba3cb15f0",
+          "first": "all:0",
+          "height": 2,
+          "last": "workSurfaces:6:0",
+          "offset": 1573264,
+          "rows": 12596
+        },
+        "bytes": 1573922
+      },
+      "usage": {
+        "cachedInputTokens": 0,
+        "inputTokens": 22530,
+        "outputTokens": 743,
+        "reasoningOutputTokens": 516,
+        "totalTokens": 23273
+      }
+    }
+  ],
+  "arms": [
+    {
+      "arm": "fresh",
+      "usage": {
+        "cachedInputTokens": 16640,
+        "inputTokens": 32519,
+        "outputTokens": 707,
+        "reasoningOutputTokens": 396,
+        "totalTokens": 33226
+      },
+      "toolCommands": 2,
+      "hooks": 0,
+      "initialHook": null,
+      "delivered": 0,
+      "eligible": 2,
+      "runtimeSha256": "53a3ce6532fda1d38a258cc35aa08b54eca718389168bf503afbcf167a58c167",
+      "checklistPassed": 3,
+      "materialErrors": 0,
+      "originalAnswerSha256": "3a27c0982aa229b9c854c8b0ebebe6891da93dd48eed649179055bd27162fffb",
+      "answerWithPortableLinks": "For a middle reader returning `(n > 0, EOF)`, `MultiReader`:\n\n- Returns those `n` bytes with `err == nil` to the caller.\n- Advances past that reader.\n- The next `Read` gets data from the following reader.\n\nIf it is the last reader, `MultiReader` returns the bytes with `err == EOF` on that same call. Subsequent reads return `(0, EOF)`."
+    },
+    {
+      "arm": "full",
+      "usage": {
+        "cachedInputTokens": 0,
+        "inputTokens": 22821,
+        "outputTokens": 387,
+        "reasoningOutputTokens": 238,
+        "totalTokens": 23208
+      },
+      "toolCommands": 0,
+      "hooks": 3,
+      "initialHook": {
+        "bytes": 44666,
+        "elapsedMs": 1486,
+        "event": "userPromptSubmit",
+        "sha256": "cfb3b554f8af58439fd634a09341ff4b28d3efa4aad4cf0c34193bd91b422193",
+        "status": "completed"
+      },
+      "delivered": 2,
+      "eligible": 2,
+      "runtimeSha256": "53a3ce6532fda1d38a258cc35aa08b54eca718389168bf503afbcf167a58c167",
+      "checklistPassed": 3,
+      "materialErrors": 0,
+      "originalAnswerSha256": "85f735bd499f03528f9e0464b1b0b92402509f63c5b8973fba672d034437bb59",
+      "answerWithPortableLinks": "For `MultiReader(r1, r2, ...)`, if a middle reader returns `(n > 0, EOF)`:\n\n- The caller receives the bytes with `err == nil`; `MultiReader` suppresses EOF because readers remain.\n- That reader is removed, and the next `Read` is served by the next reader in sequence.\n\nIf it is the last reader, the caller receives `(n > 0, EOF)`. The bytes must still be processed before handling EOF; subsequent reads return `(0, EOF)`.\n\nSource: [src/io/multi.go:26](src/io/multi.go:26)."
+    },
+    {
+      "arm": "without-pre-deny",
+      "usage": {
+        "cachedInputTokens": 0,
+        "inputTokens": 22099,
+        "outputTokens": 514,
+        "reasoningOutputTokens": 384,
+        "totalTokens": 22613
+      },
+      "toolCommands": 0,
+      "hooks": 3,
+      "initialHook": {
+        "bytes": 44666,
+        "elapsedMs": 1568,
+        "event": "userPromptSubmit",
+        "sha256": "cfb3b554f8af58439fd634a09341ff4b28d3efa4aad4cf0c34193bd91b422193",
+        "status": "completed"
+      },
+      "delivered": 2,
+      "eligible": 2,
+      "runtimeSha256": "881e50ae38d6a8ef6418464a7317ce7ee10a79a1084f9434e7cfcdc0046a656f",
+      "checklistPassed": 3,
+      "materialErrors": 0,
+      "originalAnswerSha256": "392c3a3e546c33fe5443648e49e149f152e0fc0146f151c7f3297ad79b244311",
+      "answerWithPortableLinks": "For `MultiReader`:\n\n- If the reader is not last, its bytes are returned with `err == nil`; its `EOF` is suppressed because another reader remains. That reader is removed, and the next `Read` comes from the next reader.\n- If it is last, the caller receives the bytes with `err == io.EOF`. The following call returns `(0, io.EOF)`.\n\nIn all cases, process the returned bytes before examining the error. [multi.go](src/io/multi.go:17)"
+    },
+    {
+      "arm": "without-transport",
+      "usage": {
+        "cachedInputTokens": 0,
+        "inputTokens": 21038,
+        "outputTokens": 448,
+        "reasoningOutputTokens": 327,
+        "totalTokens": 21486
+      },
+      "toolCommands": 0,
+      "hooks": 3,
+      "initialHook": {
+        "bytes": 40880,
+        "elapsedMs": 933,
+        "event": "userPromptSubmit",
+        "sha256": "51d2cd5f5db3efa59f7399db6ff0c198f4c2a518e5bf9f73d41265aef4b78991",
+        "status": "completed"
+      },
+      "delivered": 2,
+      "eligible": 2,
+      "runtimeSha256": "b131a1926f225a1f486decf43da8637da909aa0dd892290d8fae813e7e61ee3e",
+      "checklistPassed": 3,
+      "materialErrors": 0,
+      "originalAnswerSha256": "545e1d5104d0ef823baa4a5c4db0031a2f6eb7a02bc12309ef909ababa481af4",
+      "answerWithPortableLinks": "With `io.MultiReader`:\n\n- If a non-final reader returns `(n > 0, EOF)`, the caller receives `(n, nil)`. That reader is removed, and the next `Read` is served by the following reader.\n- If that reader is the last, the caller receives `(n, EOF)` on the same call. Later reads return `(0, EOF)`.\n\nThis is implemented in [src/io/multi.go](src/io/multi.go:17)."
+    }
+  ],
+  "deliveryPreflight": [
+    {
+      "history": "initial",
+      "wording": "original",
+      "arm": "full",
+      "route": "completed",
+      "disposition": "offered",
+      "bodySha256": "cfb3b554f8af58439fd634a09341ff4b28d3efa4aad4cf0c34193bd91b422193",
+      "eligible": 2,
+      "delivered": 2
+    },
+    {
+      "history": "initial",
+      "wording": "original",
+      "arm": "without-pre-deny",
+      "route": "completed",
+      "disposition": "offered",
+      "bodySha256": "cfb3b554f8af58439fd634a09341ff4b28d3efa4aad4cf0c34193bd91b422193",
+      "eligible": 2,
+      "delivered": 2
+    },
+    {
+      "history": "initial",
+      "wording": "original",
+      "arm": "without-transport",
+      "route": "completed",
+      "disposition": "offered",
+      "bodySha256": "51d2cd5f5db3efa59f7399db6ff0c198f4c2a518e5bf9f73d41265aef4b78991",
+      "eligible": 2,
+      "delivered": 2
+    },
+    {
+      "history": "initial",
+      "wording": "paraphrase",
+      "arm": "full",
+      "route": "completed",
+      "disposition": "offered",
+      "bodySha256": "d22045108f4ba99218d0f1855ac430e089c9c32345070aa2f9aaede9cdc1055a",
+      "eligible": 2,
+      "delivered": 2
+    },
+    {
+      "history": "initial",
+      "wording": "paraphrase",
+      "arm": "without-pre-deny",
+      "route": "completed",
+      "disposition": "offered",
+      "bodySha256": "d22045108f4ba99218d0f1855ac430e089c9c32345070aa2f9aaede9cdc1055a",
+      "eligible": 2,
+      "delivered": 2
+    },
+    {
+      "history": "initial",
+      "wording": "paraphrase",
+      "arm": "without-transport",
+      "route": "completed",
+      "disposition": "offered",
+      "bodySha256": "1e6ed402f37e3270aa36d06cf9d3c703d53db4215ac7fe3ce4fd0a4137726232",
+      "eligible": 2,
+      "delivered": 2
+    },
+    {
+      "history": "accumulated",
+      "wording": "original",
+      "arm": "full",
+      "route": "completed",
+      "disposition": "offered",
+      "bodySha256": "0a71a8d9b2db4235847cb103e841794c85e250d163e8078246053fb9c7e85e07",
+      "eligible": 2,
+      "delivered": 2
+    },
+    {
+      "history": "accumulated",
+      "wording": "original",
+      "arm": "without-pre-deny",
+      "route": "completed",
+      "disposition": "offered",
+      "bodySha256": "0a71a8d9b2db4235847cb103e841794c85e250d163e8078246053fb9c7e85e07",
+      "eligible": 2,
+      "delivered": 2
+    },
+    {
+      "history": "accumulated",
+      "wording": "original",
+      "arm": "without-transport",
+      "route": "completed",
+      "disposition": "offered",
+      "bodySha256": "b59861eb1bcf1f020926868e8644dd14872ae6df0ff781e64ecad39b0bcf7ac8",
+      "eligible": 2,
+      "delivered": 2
+    },
+    {
+      "history": "accumulated",
+      "wording": "paraphrase",
+      "arm": "full",
+      "route": "completed",
+      "disposition": "offered",
+      "bodySha256": "8db3cd51063ce5f17f2f263422c3f29ce95f4867d774e69e7a32cfe945e9c093",
+      "eligible": 2,
+      "delivered": 2
+    },
+    {
+      "history": "accumulated",
+      "wording": "paraphrase",
+      "arm": "without-pre-deny",
+      "route": "completed",
+      "disposition": "offered",
+      "bodySha256": "8db3cd51063ce5f17f2f263422c3f29ce95f4867d774e69e7a32cfe945e9c093",
+      "eligible": 2,
+      "delivered": 2
+    },
+    {
+      "history": "accumulated",
+      "wording": "paraphrase",
+      "arm": "without-transport",
+      "route": "completed",
+      "disposition": "offered",
+      "bodySha256": "c416f377e15d618af61690dc8c478c30ac862c8d45341299d9a058bddb50fd20",
+      "eligible": 2,
+      "delivered": 2
+    }
+  ],
+  "qualityReview": "One assistant scored shuffled answers against the frozen source and three checklist items before opening the mapping. No independent second reviewer or adjudication yet.",
+  "limits": "One paired block. One source construct. No observed PreToolUse in memory answers. Model-free packets from the two snapshots and wordings are repeated observations of the same two ranges. Hook times are descriptive only."
+}

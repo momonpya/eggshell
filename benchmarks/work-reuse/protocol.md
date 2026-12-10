@@ -55,6 +55,8 @@ The committed inputs are three **small public source-reading tasks** from Go, CP
 
 ### Running the stages
 
+The [first Go block](go/first-block.json) records all four answers, token counters, the failed first seed, and the two heads from the second seed. Full used 23,208 tokens against 33,226 for fresh. All three memory arms delivered both required ranges and issued no shell commands. This block cannot establish an advantage from synaptic transport or PreToolUse enforcement. The answer checklist has one masked review. The other projects, repetitions and second review remain open.
+
 ```sh
 "$d/fetch-corpora.sh" "$bin/llvm_study" "$study/source"
 lake env lean --run "$d/Schedule.lean" "$study/design.tsv"
@@ -68,11 +70,21 @@ export EGGSHELL_STUDY_CLI="$(command -v codex)" EGGSHELL_STUDY_MODEL=gpt-5.6-lun
 pin="$(pwd -P)/$d/go/corpus.json"
 src=$study/source/go
 "$d/prepare-client.sh" "$bin/llvm_study" "$bin/eggshell" "$prefix" "$pin" "$src" seed "$study/seed-client"
+mkdir -p "$study/grades"
+"$d/isolate-client.sh" "$study/seed-client" "$src" src/io/io.go "$(pwd -P)" "$(pwd -P)/$d/go/tasks.json" "$study/grades"
 cp "$d/go/seed.txt" "$study/seed-client/questions/0.txt"
 "$bin/llvm_study" corpus "$pin" admit "$study/seed-client" "$src"
 ```
 
-This stops after validating a thread and its hooks. It sends no generating turn. For other arms, use the same helper with `fresh`, `answer` or `extend`, pass absolute paths, and copy the closed DB to the new trial rather than linking it. `admit-answer` checks the answer cell, including fresh hook isolation, without generation. For model runs authenticate only in the isolated account and use the same authorized model for every arm.
+Admission sends no generating turn. The isolation probe verifies access to a source file and denial of access to the trial and supplied grading paths. Include any additional checkout, grading key and controller directory. Admission checks both the probed configuration digest and the permission profile returned by the server. Repeat this on a new client for every treatment.
+
+Before purchasing a seed, test the installed launcher on a disposable project. Set `plugin` to the installed plugin root printed during setup. The fixture and its cache stay outside the study DB.
+
+```sh
+"$bin/work_reuse_trial" installed "$plugin" demo "$study/installed-smoke" "$bin/eggshell" "$study/seed-client/prefix" full
+```
+
+For other arms use the same setup with `fresh`, `answer` or `extend`, pass absolute paths and copy the closed DB to the new trial. On a disposable read-only memory client, `qualify-packet.sh TRIAL SOURCE QUESTION INSTALLED_PLUGIN NEW_OUTPUT` checks warm coverage, the published stdout digest and acknowledgement. Its `qualification.json` records the packet digest and the semantic route. `admit-answer` checks an answer cell, including fresh hook isolation, without generation. Authenticate only in each isolated account and use the same authorized model throughout.
 
 - A trial directory contains a dedicated `account/` with the pinned client configuration and local authentication, `tmp/`, `private/`, `prefix/libexec/eggshell`, an installed numerical runtime, `work.egg`, `config.toml` and `questions/`. Seed/extension profiles write to this project's DB. Answer profiles have only a read target. Fresh has no installed or enabled plugin. Use an isolated account home for each trial. Never distribute an account home or credentials.
 - Set `EGGSHELL_STUDY_CLI` and `EGGSHELL_STUDY_MODEL`. For a memory arm, install the local plugin with `llvm_study plugin TRIAL SOURCE` and the Codex marketplace commands, then run `llvm_study corpus PIN trust TRIAL SOURCE`. Starting with the survey at `questions/0.txt`, use `corpus PIN admit TRIAL SOURCE` for no-generation preflight and `corpus PIN seed TRIAL SOURCE` for acquisition. The latter is a paid model turn.

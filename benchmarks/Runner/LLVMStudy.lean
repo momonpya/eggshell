@@ -94,6 +94,10 @@ private def admit (root source : FilePath) (generate : Bool) (follow : Option Fo
     throw (IO.userError "set EGGSHELL_STUDY_MODEL to the exact model for both arms")
   let output := if !generate then (if follow.isSome then "answer-admission" else "admission")
     else follow.map (·.output) |>.getD "seed-run"
+  if pin.isSome then
+    let expected := (← IO.FS.readFile (root / "isolation.sha256")).trimAscii.toString
+    check (expected == Sha256.hex (← IO.FS.readBinFile (root / "account/config.toml")))
+      "run isolate-client on this account configuration before admission"
   let setup ← settings root source output pin
   let prompt ← IO.FS.readFile (root / "questions" / s!"{follow.map (·.topic) |>.getD 0}.txt")
   let db := root / "work.egg"
@@ -123,9 +127,14 @@ private def admit (root source : FilePath) (generate : Bool) (follow : Option Fo
     else discard <| hooks root discovered true
     if let some cell := follow then IO.FS.writeFile (.mk setup.output / "cell.json") (toJson cell).compress
     let thread ← StudyTransport.request client (.run .threadStart) (Json.mkObj [
-      ("cwd",toJson setup.cwd),("model",toJson model),("sandbox",toJson "read-only"),("approvalPolicy",toJson "never"),
+      ("cwd",toJson setup.cwd),("model",toJson model),
+      (if pin.isSome then ("permissions",toJson "trial") else ("sandbox",toJson "read-only")),
+      ("approvalPolicy",toJson "never"),
       ("ephemeral",toJson true),("allowProviderModelFallback",toJson false)])
     IO.FS.writeFile (.mk setup.output / "thread.json") thread.compress
+    if pin.isSome then
+      check ((thread.getObjValD "activePermissionProfile").getObjValD "id" == toJson "trial")
+        "the study filesystem restrictions were not applied"
     let sandbox := thread.getObjValD "sandbox"
     check (sandbox.getObjValD "type" == toJson "readOnly" && sandbox.getObjValD "networkAccess" == toJson false &&
       thread.getObjValD "model" == toJson model && thread.getObjValD "reasoningEffort" == toJson "xhigh" &&
