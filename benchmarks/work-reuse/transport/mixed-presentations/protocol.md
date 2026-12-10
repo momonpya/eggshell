@@ -1,0 +1,5 @@
+# Original excerpts with different presentations
+
+CPython and zlib from the transport supplement are now debugging cases. They may demonstrate repair or regression on a fixed publication. They are no longer holdouts for choosing the implementation.
+
+Use the pre-existing LLVM response benchmark for the adoption decision. Keep its original three questions, the first and accumulated publications, and the frozen source checklist and answer rubric. Pair the current product at 2949224b with the one proposed change. Run two repetitions per question and publication, current first in the first repetition and candidate first in the second. Use GPT-5.6 Luna with xhigh reasoning. Use the same harness and a new session for every arm. Record each initial packet, actual input plus output, failed requests, unknown final usage, hook status and blinded checks. Reusing the frozen publications incurs no new seed cost. Report the six cells separately. No selection of repeats or substitution of an answer from the debugging corpus. If the matched sample cannot finish, keep the product change off main until the adoption decision can be made.
