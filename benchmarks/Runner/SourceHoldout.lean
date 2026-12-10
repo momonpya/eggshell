@@ -121,11 +121,11 @@ private def capture (workspace root executable : FilePath) (plan : Array Capture
   check (occurrences.all published.contains) "native capture is missing a portable source observation"
   IO.println ((Json.mkObj [("captured", toJson occurrences.size), ("head", toJson snapshot.head)]).compress)
 
-private def freeze (workspace root file : FilePath) (natural := false) : IO Unit := do
+private def freeze (workspace root file : FilePath) : IO Unit := do
   let database := root / "work.egg"
   let source ← PageMap.pin database
   let questions ← IO.ofExcept ((← load file).getObjValAs? (Array Question) "questions")
-  check (if natural then !questions.isEmpty else questions.size == 3) "invalid number of question groups"
+  check (questions.size == 3) "the burst runner expects three question groups"
   let (documents, reads) ← Research.OriginalEvidence.loadEvidence source
   let output := root / "questions"
   check (!(← output.pathExists) && !(← (root / "freeze.json").pathExists) &&
@@ -136,8 +136,8 @@ private def freeze (workspace root file : FilePath) (natural := false) : IO Unit
   for (question,index) in questions.zipIdx do
     let resolved ← Research.OriginalEvidence.resolve workspace source.head.identity documents reads question.required
     let stored ← IO.ofExcept (Research.RequiredDelivery.freeze resolved.requirements (resolved.reads.map (·.source)))
-    check ((natural || (stored.initiallyUnavailable.isEmpty && stored.units.size == question.required.size)) &&
-      !question.required.isEmpty && !question.prompt.trimAscii.isEmpty && !question.paraphrase.trimAscii.isEmpty &&
+    check (stored.initiallyUnavailable.isEmpty && stored.units.size == question.required.size &&
+      !stored.units.isEmpty && !question.prompt.trimAscii.isEmpty && !question.paraphrase.trimAscii.isEmpty &&
       question.prompt != question.paraphrase)
       s!"question {index+1} does not have all its declared originals"
     let base := Sha256.hex question.prompt.toUTF8
@@ -184,25 +184,6 @@ private def auditLocators (root : FilePath) (plan : Array Capture) : IO Unit := 
             row.first ≤ spec.first && spec.first ≤ row.last))])
   check ((← PageMap.pin source.directory).head == source.head) "the source publication changed"
   IO.println ((Json.mkObj [("source", toJson source.head), ("pairs", toJson pairs)]).compress)
-
-private def scoreBody (workspace database manifest : FilePath) (index : Nat) (path : FilePath) (sha : String) := do
-  let body ← IO.FS.readFile path
-  let pinned ← PageMap.pin database
-  let root := (← load manifest).getObjValD "storedOriginals"
-  check (root.getObjValD "head" == toJson pinned.head && Sha256.hex body.toUTF8 == sha)
-    "hook body or source publication differs from the receipt"
-  let topics ← IO.ofExcept (root.getObjValAs? (Array Json) "topics")
-  let #[topic] := topics.filter (fun (item : Json) => item.getObjValD "topic" == toJson index)
-    | throw (IO.userError "ambiguous or unknown topic")
-  let frozen ← IO.ofExcept (topic.getObjValAs? Research.RequiredDelivery.Frozen "items")
-  let bindings ← IO.ofExcept (topic.getObjValAs? (Array Json) "bindings")
-  let (docs,reads) ← Research.OriginalEvidence.loadEvidence pinned
-  let original ← Research.OriginalEvidence.displayedOriginals workspace pinned.head.identity docs frozen bindings body
-  let literal ← bindings.mapM fun (entry : Json) => IO.ofExcept (entry.getObjValAs? Read "read")
-  check (literal.all (fun (r : Read) => r.valid && r.binding.database == pinned.head.identity))
-    "frozen literal binding does not belong to this snapshot"
-  let grounded := Research.OriginalEvidence.groundedRanges body docs (reads ++ literal)
-  IO.println (toJson (Research.RequiredDelivery.assess frozen (grounded ++ original.ranges))).compress
 
 private structure RouteSample where
   name : String
@@ -425,10 +406,6 @@ def main (arguments : List String) : IO Unit := do
     capture (.mk workspace) (.mk trial) (.mk executable)
       (← IO.ofExcept ((← load (.mk plan)).getObjValAs? (Array Capture) "sessions"))
   | ["freeze", workspace, trial, questions] => freeze (.mk workspace) (.mk trial) (.mk questions)
-  | ["freeze-natural", workspace, trial, questions] => freeze (.mk workspace) (.mk trial) (.mk questions) true
-  | ["score-body", ws, db, manifest, topic, path, sha] => do
-    let some index := topic.toNat? | throw (IO.userError "invalid topic")
-    scoreBody (.mk ws) (.mk db) (.mk manifest) index (.mk path) sha
   | ["audit-locators", trial, plan] =>
     auditLocators (.mk trial) (← IO.ofExcept ((← load (.mk plan)).getObjValAs? (Array Capture) "sessions"))
   | ["audit-routed-packets", workspace, database, freeze, choices] =>

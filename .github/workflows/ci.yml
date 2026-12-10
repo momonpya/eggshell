@@ -53,30 +53,6 @@ jobs:
         run: EGGSHELL_DATA_ROOT="$PWD/.lake/eggshell-tests-data" .lake/build/bin/eggshell_tests
       - name: Hook lifecycle regressions
         run: .lake/build/bin/lifecycle_tests
-      - name: Reproduce the work-reuse demo and evidence controls offline
-        env:
-          HF_HUB_OFFLINE: "1"
-        run: |
-          lake build work_reuse_trial llvm_study source_holdout
-          b="$PWD/.lake/build/bin"
-          d="benchmarks/work-reuse"
-          trial="$(mktemp -d /tmp/egg-study.XXXXXXXX)"
-          trial="$(cd "$trial" && pwd -P)"
-          lake env lean --run "$d/Schedule.lean" "$trial/design.tsv"
-          lake env lean --run tests/unit/StudyAccountingTests.lean
-          "$d/check-corpus.sh" "$b/llvm_study" "$trial/corpus-check"
-          "$d/check-costs.sh" "$trial/cost-check"
-          client="$trial/client"
-          src="$trial/corpus-check/source"
-          EGGSHELL_STUDY_MODEL=gpt-5.6-luna "$d/prepare-client.sh" "$b/llvm_study" "$b/eggshell" "$EGGSHELL_PREFIX" "$trial/corpus-check/pin" "$src" fresh "$client"
-          "$b/llvm_study" plugin "$client" "$src"
-          plugin="$client/prefix/plugins/eggshell"
-          "$b/work_reuse_trial" installed "$plugin" demo "$trial/demo" "$b/eggshell" "$client/prefix" full
-          "$d/check-freeze.sh" "$b/source_holdout" "$trial/demo" "$trial/grading"
-          cp -R "$trial/demo/project.egg" "$client/work.egg"
-          printf %s 'How is the retry policy configured in this workspace?' > "$trial/prompt"
-          "$d/qualify-packet.sh" "$client" "$trial/demo/workspace" "$trial/prompt" "$plugin" "$trial/packet"
-          jq -e '.route=="completed" and .disposition=="offered"' "$trial/packet/qualification.json"
       - name: Proofs and original delivery regressions
         run: |
           .lake/build/bin/proof_fixture_tests

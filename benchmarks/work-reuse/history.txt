@@ -1,1 +1,0 @@
-Continue this project's source survey in a new chat. Look at an adjacent part of the implementation and record a behavior a colleague should know before changing it. Use the original sources to support what you find.
