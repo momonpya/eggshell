@@ -3878,12 +3878,22 @@ def preferredContextLevel (plan : TransportSlice × List TransportSlice)
 
 /-- Compare only overlapping original coordinates. The retained packet is
 never rewritten; an alternative may add previously omitted ranges. -/
-def DeliveryFragment.agrees (next prior : DeliveryFragment) : Prop :=
+def DeliveryFragment.sameOriginal (next prior : DeliveryFragment) : Prop :=
   let first := max next.first prior.first
   let last := min (next.first + next.original.length) (prior.first + prior.original.length)
-  first < last → next.decoded = prior.decoded ∧
+  first < last →
     ((next.original.drop (first - next.first)).take (last - first)).copy =
       ((prior.original.drop (first - prior.first)).take (last - first)).copy
+
+instance (next prior : DeliveryFragment) : Decidable (next.sameOriginal prior) := by
+  unfold DeliveryFragment.sameOriginal
+  infer_instance
+
+/-- Refining an existing presentation also preserves how its overlaps are displayed. -/
+def DeliveryFragment.agrees (next prior : DeliveryFragment) : Prop :=
+  next.sameOriginal prior ∧
+    (max next.first prior.first < min (next.first + next.original.length) (prior.first + prior.original.length) →
+      next.decoded = prior.decoded)
 
 instance (next prior : DeliveryFragment) : Decidable (next.agrees prior) := by
   unfold DeliveryFragment.agrees
@@ -5222,11 +5232,28 @@ def prepareIndexed (familyIndex : Nat) (family : Family) : List UnitPlan × List
   unfold prepare prepareIndexed
   rw [rows,heads]
 
+/-- Independently selected views may print the same immutable coordinates differently.
+Keep whole fragments across presentation boundaries so JSON escapes and field paths survive. -/
+def joinSourceViews (left right : ContextDelivery) : Option
+    {result : ContextDelivery // result.sameEnvelope left ∧
+      ∀ fragment ∈ left.fragments, fragment ∈ result.fragments} := do
+  if let some checked := checkedContextExtension left right then return checked
+  guard (right.sameEnvelope left)
+  guard (left.fragments.all fun old => right.fragments.all fun next => decide (next.sameOriginal old))
+  let extra := right.fragments.filter fun next => !left.fragments.any fun old =>
+    old.decoded == next.decoded && old.path == next.path && old.first ≤ next.first &&
+    next.first + next.original.length ≤ old.first + old.original.length
+  let result := {left with cues := left.cues ++ right.cues, fragments :=
+    (left.fragments ++ extra).mergeSort (fun a b => a.first ≤ b.first)}
+  return ⟨result, by simp [result, ContextDelivery.sameEnvelope], by
+    intro fragment member
+    simpa only [result,List.mem_mergeSort,List.mem_append] using Or.inl member⟩
+
 def join (prior next : TransportSlice) : Option TransportSlice := do
   match prior.context,next.context with
   | some left,some right =>
-    let checked ← checkedContextExtension left right
-    pure {prior with context := some checked.val,keys := checked.val.keys,text := checked.val.render}
+    let joined ← joinSourceViews left right
+    pure {prior with context := some joined.val,keys := joined.val.keys,text := joined.val.render}
   | none,none => if prior.text == next.text then some prior else none
   | _,_ => none
 
