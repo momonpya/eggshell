@@ -1,0 +1,376 @@
+{
+  "main": "2949224b84225fde7d232d8e81f106ce05f76a84",
+  "candidate": "5e9ce4a2dfe2f1d900c765e2307eaae988a0ec3d",
+  "candidateRuntimeSha256": "8eb97526519628376621fc3ea7f8fe261c9d25b01bb3d2cc7d6e275965c2245a",
+  "regressions": [
+    {
+      "project": "python",
+      "question": "1-original",
+      "baseline": {
+        "disposition": "empty",
+        "route": "completed",
+        "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "flushElapsedMs": 4144,
+        "deadlineMarginMs": 24856
+      },
+      "candidate": {
+        "disposition": "offered",
+        "route": "completed",
+        "bodySha256": "f80ffdfb731d3db12e23cd21faabc027b32c35eaff786194cadee2665118ddde",
+        "flushElapsedMs": 4804,
+        "deadlineMarginMs": 24196
+      },
+      "eligible": 1,
+      "before": 0,
+      "after": 1,
+      "transport": {
+        "complete": true,
+        "offered": 265,
+        "bodyDelivered": 100
+      }
+    },
+    {
+      "project": "python",
+      "question": "1-paraphrase",
+      "baseline": {
+        "disposition": "empty",
+        "route": "completed",
+        "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "flushElapsedMs": 4056,
+        "deadlineMarginMs": 24944
+      },
+      "candidate": {
+        "disposition": "offered",
+        "route": "completed",
+        "bodySha256": "fed8583283283d59a90c191e65d3c8623c6305cab79b08a456cb875991cecb88",
+        "flushElapsedMs": 4613,
+        "deadlineMarginMs": 24387
+      },
+      "eligible": 1,
+      "before": 0,
+      "after": 1,
+      "transport": {
+        "complete": true,
+        "offered": 265,
+        "bodyDelivered": 99
+      }
+    },
+    {
+      "project": "python",
+      "question": "2-original",
+      "baseline": {
+        "disposition": "empty",
+        "route": "completed",
+        "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "flushElapsedMs": 4022,
+        "deadlineMarginMs": 24978
+      },
+      "candidate": {
+        "disposition": "offered",
+        "route": "completed",
+        "bodySha256": "ba92b6d72f14c8fd8e32f81f7693bf9fc749bec3e61a0e869d4571da02186280",
+        "flushElapsedMs": 4644,
+        "deadlineMarginMs": 24356
+      },
+      "eligible": 3,
+      "before": 0,
+      "after": 3,
+      "transport": {
+        "complete": true,
+        "offered": 265,
+        "bodyDelivered": 99
+      }
+    },
+    {
+      "project": "python",
+      "question": "2-paraphrase",
+      "baseline": {
+        "disposition": "empty",
+        "route": "completed",
+        "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "flushElapsedMs": 4114,
+        "deadlineMarginMs": 24886
+      },
+      "candidate": {
+        "disposition": "offered",
+        "route": "completed",
+        "bodySha256": "18cbf608fada8eae137137b6fea6d93229bed1e5d8dfc88c2219420751b00f25",
+        "flushElapsedMs": 4460,
+        "deadlineMarginMs": 24540
+      },
+      "eligible": 3,
+      "before": 0,
+      "after": 3,
+      "transport": {
+        "complete": true,
+        "offered": 265,
+        "bodyDelivered": 98
+      }
+    },
+    {
+      "project": "zlib",
+      "question": "1-original",
+      "baseline": {
+        "disposition": "offered",
+        "route": "completed",
+        "bodySha256": "fcb4dfb073477bf6c41cc61a2a6f2772bd1b19eed9c453889c6902cb2c38d391",
+        "flushElapsedMs": 2062,
+        "deadlineMarginMs": 26938
+      },
+      "candidate": {
+        "disposition": "offered",
+        "route": "completed",
+        "bodySha256": "fcb4dfb073477bf6c41cc61a2a6f2772bd1b19eed9c453889c6902cb2c38d391",
+        "flushElapsedMs": 2927,
+        "deadlineMarginMs": 26073
+      },
+      "eligible": 1,
+      "before": 1,
+      "after": 1,
+      "transport": {
+        "complete": true,
+        "offered": 39,
+        "bodyDelivered": 8
+      }
+    },
+    {
+      "project": "zlib",
+      "question": "1-paraphrase",
+      "baseline": {
+        "disposition": "empty",
+        "route": "completed",
+        "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "flushElapsedMs": 1841,
+        "deadlineMarginMs": 27159
+      },
+      "candidate": {
+        "disposition": "offered",
+        "route": "completed",
+        "bodySha256": "831856456af255fa62a14811fb107d7dcfeacdbccb3e1e7117435a04495c5a14",
+        "flushElapsedMs": 1273,
+        "deadlineMarginMs": 27727
+      },
+      "eligible": 1,
+      "before": 0,
+      "after": 1,
+      "transport": {
+        "complete": true,
+        "offered": 39,
+        "bodyDelivered": 8
+      }
+    },
+    {
+      "project": "zlib",
+      "question": "2-original",
+      "baseline": {
+        "disposition": "offered",
+        "route": "completed",
+        "bodySha256": "8943106c9eb81f0bb24d8f99792f703a74112bb247d728744e6c0762cd9baf1d",
+        "flushElapsedMs": 1997,
+        "deadlineMarginMs": 27003
+      },
+      "candidate": {
+        "disposition": "offered",
+        "route": "completed",
+        "bodySha256": "8943106c9eb81f0bb24d8f99792f703a74112bb247d728744e6c0762cd9baf1d",
+        "flushElapsedMs": 2183,
+        "deadlineMarginMs": 26817
+      },
+      "eligible": 4,
+      "before": 4,
+      "after": 4,
+      "transport": {
+        "complete": true,
+        "offered": 39,
+        "bodyDelivered": 8
+      }
+    },
+    {
+      "project": "zlib",
+      "question": "2-paraphrase",
+      "baseline": {
+        "disposition": "offered",
+        "route": "completed",
+        "bodySha256": "5f5f13b07edf19f7a350445f9771be7adf2f16b5aab694c1bce59c391d7df742",
+        "flushElapsedMs": 2086,
+        "deadlineMarginMs": 26914
+      },
+      "candidate": {
+        "disposition": "offered",
+        "route": "completed",
+        "bodySha256": "5f5f13b07edf19f7a350445f9771be7adf2f16b5aab694c1bce59c391d7df742",
+        "flushElapsedMs": 2216,
+        "deadlineMarginMs": 26784
+      },
+      "eligible": 4,
+      "before": 4,
+      "after": 4,
+      "transport": {
+        "complete": true,
+        "offered": 82,
+        "bodyDelivered": 11
+      }
+    }
+  ],
+  "earlierRelease": {
+    "sourceCommit": "0f2ae76006ec2d6b1a3e770ca342967f245e2e36",
+    "builtUTC": "2026-12-07T15:05:20Z",
+    "archiveSha256": "2590ce02ee237627d9b1e0580fb7367327e50ca8186d06e49847e4dabac6200c",
+    "binarySha256": "da783c0e512195dbf3530503d2951fc6eb0b369df53930061a87ea725b264203",
+    "python": [
+      {
+        "question": "1-original",
+        "packet": {
+          "disposition": "empty",
+          "route": "completed",
+          "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "flushElapsedMs": 3973,
+          "deadlineMarginMs": 25027
+        },
+        "score": {
+          "eligible": 1,
+          "delivered": 0
+        }
+      },
+      {
+        "question": "1-paraphrase",
+        "packet": {
+          "disposition": "empty",
+          "route": "completed",
+          "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "flushElapsedMs": 4294,
+          "deadlineMarginMs": 24706
+        },
+        "score": {
+          "eligible": 1,
+          "delivered": 0
+        }
+      },
+      {
+        "question": "2-original",
+        "packet": {
+          "disposition": "empty",
+          "route": "completed",
+          "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "flushElapsedMs": 4713,
+          "deadlineMarginMs": 24287
+        },
+        "score": {
+          "eligible": 3,
+          "delivered": 0
+        }
+      },
+      {
+        "question": "2-paraphrase",
+        "packet": {
+          "disposition": "empty",
+          "route": "completed",
+          "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "flushElapsedMs": 4287,
+          "deadlineMarginMs": 24713
+        },
+        "score": {
+          "eligible": 3,
+          "delivered": 0
+        }
+      }
+    ]
+  },
+  "writableCrossFile": {
+    "disposition": "offered",
+    "route": "completed",
+    "bodySha256": "ba92b6d72f14c8fd8e32f81f7693bf9fc749bec3e61a0e869d4571da02186280",
+    "flushElapsedMs": 4492,
+    "deadlineMarginMs": 24508,
+    "delivered": 3,
+    "eligible": 3,
+    "initiallyUnavailable": [],
+    "missing": []
+  },
+  "hostFailures": [
+    {
+      "project": "zlib",
+      "question": "1-paraphrase",
+      "qualification": "no disk space during publication of receipt; not scored; no answer-model call; retained failed attempt before rerun"
+    }
+  ],
+  "oneAffectedAnswer": {
+    "project": "python",
+    "question": "2-original",
+    "model": "gpt-5.6-luna",
+    "effort": "xhigh",
+    "before": {
+      "total": {
+        "cachedInputTokens": 43008,
+        "inputTokens": 50739,
+        "outputTokens": 1147,
+        "reasoningOutputTokens": 710,
+        "totalTokens": 51886
+      },
+      "answerSha256": "3d733e89fcc7b40cc225202975a604831957a6423322579576c75c7fc55a90a5"
+    },
+    "after": {
+      "total": {
+        "cachedInputTokens": 7552,
+        "inputTokens": 27581,
+        "outputTokens": 617,
+        "reasoningOutputTokens": 516,
+        "totalTokens": 28198
+      },
+      "answerSha256": "9424e9a77f26122b413b9dff9974ca00db42fb67eeed004d5d8cac584d45bbcd"
+    },
+    "sourceCommandsBefore": 2,
+    "sourceCommandsAfter": 0,
+    "comment": "One descriptive run per arm on a debugging case. The earlier full answer is reused. No independent quality estimate."
+  },
+  "llvmFirstPackets": [
+    {
+      "phase": "first",
+      "topic": 1,
+      "beforeSha": "b999dd7927f16b3a3794a980f81c76c62cbc2423b6a560ea6daf01065e9bbe38",
+      "afterSha": "b999dd7927f16b3a3794a980f81c76c62cbc2423b6a560ea6daf01065e9bbe38",
+      "beforeMs": 7499,
+      "afterMs": 7452
+    },
+    {
+      "phase": "first",
+      "topic": 2,
+      "beforeSha": "6cc1590cb6a735442555ed79e59787db44f659254cf0cc297f75c5a44da33739",
+      "afterSha": "6cc1590cb6a735442555ed79e59787db44f659254cf0cc297f75c5a44da33739",
+      "beforeMs": 5228,
+      "afterMs": 5436
+    },
+    {
+      "phase": "first",
+      "topic": 3,
+      "beforeSha": "23c7156a778502e654d0fea8198cc46b5558f871f3ebee38f0df2a3218852269",
+      "afterSha": "23c7156a778502e654d0fea8198cc46b5558f871f3ebee38f0df2a3218852269",
+      "beforeMs": 5227,
+      "afterMs": 5346
+    },
+    {
+      "phase": "history",
+      "topic": 1,
+      "beforeSha": "6d8d6bf568a58133f005abacab70d89ead041f49a02ce71b6c2c3d40dc620276",
+      "afterSha": "6d8d6bf568a58133f005abacab70d89ead041f49a02ce71b6c2c3d40dc620276",
+      "beforeMs": 8512,
+      "afterMs": 8490
+    },
+    {
+      "phase": "history",
+      "topic": 2,
+      "beforeSha": "498774e7676c49a944a6e457651285e240d1467b183540045eb31edaf4957bc6",
+      "afterSha": "498774e7676c49a944a6e457651285e240d1467b183540045eb31edaf4957bc6",
+      "beforeMs": 4243,
+      "afterMs": 4071
+    },
+    {
+      "phase": "history",
+      "topic": 3,
+      "beforeSha": "6eacebc56606407b109b631120c5ca237c8adb49e82f090173cea133a3e3b67c",
+      "afterSha": "6eacebc56606407b109b631120c5ca237c8adb49e82f090173cea133a3e3b67c",
+      "beforeMs": 6376,
+      "afterMs": 6150
+    }
+  ]
+}
