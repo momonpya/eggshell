@@ -1,0 +1,271 @@
+[
+  {
+    "project": "python",
+    "wording": "1-original",
+    "snapshot": {
+      "identity": "ec15d4991639edb0e9d4a0f618733012036e6819b69067ccd36425d6e9f8a508",
+      "revision": 21,
+      "rootChecksum": "3f778c4ff4189d271f9422c2fbe2c47b0d368da0cf116927ce022ed189a8a14e"
+    },
+    "before": {
+      "disposition": "offered",
+      "route": "completed",
+      "bodySha256": "f6852e931443b08774a5968652870c8bf44469164e37ff1578aca1aa1655f52f",
+      "flushElapsedMs": 3322,
+      "deadlineMarginMs": 25678,
+      "delivered": 1,
+      "eligible": 1,
+      "missing": []
+    },
+    "after": {
+      "disposition": "offered",
+      "route": "completed",
+      "bodySha256": "f6852e931443b08774a5968652870c8bf44469164e37ff1578aca1aa1655f52f",
+      "flushElapsedMs": 3087,
+      "deadlineMarginMs": 25913,
+      "delivered": 1,
+      "eligible": 1,
+      "missing": []
+    }
+  },
+  {
+    "project": "python",
+    "wording": "1-paraphrase",
+    "snapshot": {
+      "identity": "ec15d4991639edb0e9d4a0f618733012036e6819b69067ccd36425d6e9f8a508",
+      "revision": 21,
+      "rootChecksum": "3f778c4ff4189d271f9422c2fbe2c47b0d368da0cf116927ce022ed189a8a14e"
+    },
+    "before": {
+      "disposition": "offered",
+      "route": "completed",
+      "bodySha256": "ac2ed7a79d0bf45219f46b1b9fceb975a686e6248897f07cfc4605b16eeb6357",
+      "flushElapsedMs": 2805,
+      "deadlineMarginMs": 26195,
+      "delivered": 1,
+      "eligible": 1,
+      "missing": []
+    },
+    "after": {
+      "disposition": "offered",
+      "route": "completed",
+      "bodySha256": "ac2ed7a79d0bf45219f46b1b9fceb975a686e6248897f07cfc4605b16eeb6357",
+      "flushElapsedMs": 2824,
+      "deadlineMarginMs": 26176,
+      "delivered": 1,
+      "eligible": 1,
+      "missing": []
+    }
+  },
+  {
+    "project": "python",
+    "wording": "2-original",
+    "snapshot": {
+      "identity": "ec15d4991639edb0e9d4a0f618733012036e6819b69067ccd36425d6e9f8a508",
+      "revision": 21,
+      "rootChecksum": "3f778c4ff4189d271f9422c2fbe2c47b0d368da0cf116927ce022ed189a8a14e"
+    },
+    "before": {
+      "disposition": "offered",
+      "route": "completed",
+      "bodySha256": "ce2bbbc2bdfe047e94c0b2eb60468719e1831e7940b8511753d5a0232262ea9e",
+      "flushElapsedMs": 2818,
+      "deadlineMarginMs": 26182,
+      "delivered": 2,
+      "eligible": 3,
+      "missing": [
+        [
+          "replace-exception"
+        ]
+      ]
+    },
+    "after": {
+      "disposition": "offered",
+      "route": "completed",
+      "bodySha256": "ce2bbbc2bdfe047e94c0b2eb60468719e1831e7940b8511753d5a0232262ea9e",
+      "flushElapsedMs": 2812,
+      "deadlineMarginMs": 26188,
+      "delivered": 2,
+      "eligible": 3,
+      "missing": [
+        [
+          "replace-exception"
+        ]
+      ]
+    }
+  },
+  {
+    "project": "python",
+    "wording": "2-paraphrase",
+    "snapshot": {
+      "identity": "ec15d4991639edb0e9d4a0f618733012036e6819b69067ccd36425d6e9f8a508",
+      "revision": 21,
+      "rootChecksum": "3f778c4ff4189d271f9422c2fbe2c47b0d368da0cf116927ce022ed189a8a14e"
+    },
+    "before": {
+      "disposition": "offered",
+      "route": "completed",
+      "bodySha256": "91d3869945d85f8467d6e99f8bdb69f5fd3f3b8b171c7f54ca6fd03bf2c9cdde",
+      "flushElapsedMs": 2841,
+      "deadlineMarginMs": 26159,
+      "delivered": 2,
+      "eligible": 3,
+      "missing": [
+        [
+          "replace-exception"
+        ]
+      ]
+    },
+    "after": {
+      "disposition": "offered",
+      "route": "completed",
+      "bodySha256": "91d3869945d85f8467d6e99f8bdb69f5fd3f3b8b171c7f54ca6fd03bf2c9cdde",
+      "flushElapsedMs": 2829,
+      "deadlineMarginMs": 26171,
+      "delivered": 2,
+      "eligible": 3,
+      "missing": [
+        [
+          "replace-exception"
+        ]
+      ]
+    }
+  },
+  {
+    "project": "zlib",
+    "wording": "1-original",
+    "snapshot": {
+      "identity": "e59a25afdbc8376f023f66eaa9ec7ee8ceec1095508d49b5524dc23a5d49e1a3",
+      "revision": 26,
+      "rootChecksum": "b69438a4c3ffe0f3fe445501e5217a3264d58b625c990954724fd5ee080b8cae"
+    },
+    "before": {
+      "disposition": "empty",
+      "route": "completed",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "flushElapsedMs": 3082,
+      "deadlineMarginMs": 25918,
+      "delivered": 0,
+      "eligible": 1,
+      "missing": [
+        [
+          "oversized-read"
+        ]
+      ]
+    },
+    "after": {
+      "disposition": "offered",
+      "route": "completed",
+      "bodySha256": "43233e37bc3c397ce21fafc801111ac6791573d2d617ef5b67408e9c6851e46e",
+      "flushElapsedMs": 3698,
+      "deadlineMarginMs": 25302,
+      "delivered": 1,
+      "eligible": 1,
+      "missing": []
+    }
+  },
+  {
+    "project": "zlib",
+    "wording": "1-paraphrase",
+    "snapshot": {
+      "identity": "e59a25afdbc8376f023f66eaa9ec7ee8ceec1095508d49b5524dc23a5d49e1a3",
+      "revision": 26,
+      "rootChecksum": "b69438a4c3ffe0f3fe445501e5217a3264d58b625c990954724fd5ee080b8cae"
+    },
+    "before": {
+      "disposition": "empty",
+      "route": "completed",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "flushElapsedMs": 2926,
+      "deadlineMarginMs": 26074,
+      "delivered": 0,
+      "eligible": 1,
+      "missing": [
+        [
+          "oversized-read"
+        ]
+      ]
+    },
+    "after": {
+      "disposition": "offered",
+      "route": "completed",
+      "bodySha256": "3122967ac6cdf966cdb4a232b6e6c1b6e1529245b7ee8eca29b9a182fe67fd05",
+      "flushElapsedMs": 3563,
+      "deadlineMarginMs": 25437,
+      "delivered": 1,
+      "eligible": 1,
+      "missing": []
+    }
+  },
+  {
+    "project": "zlib",
+    "wording": "2-original",
+    "snapshot": {
+      "identity": "e59a25afdbc8376f023f66eaa9ec7ee8ceec1095508d49b5524dc23a5d49e1a3",
+      "revision": 26,
+      "rootChecksum": "b69438a4c3ffe0f3fe445501e5217a3264d58b625c990954724fd5ee080b8cae"
+    },
+    "before": {
+      "disposition": "empty",
+      "route": "completed",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "flushElapsedMs": 2811,
+      "deadlineMarginMs": 26189,
+      "delivered": 0,
+      "eligible": 4,
+      "missing": [
+        [
+          "unexpected-end"
+        ],
+        [
+          "corrupt-data"
+        ],
+        [
+          "account-output"
+        ],
+        [
+          "fatal-clears-buffer"
+        ]
+      ]
+    },
+    "after": {
+      "disposition": "offered",
+      "route": "completed",
+      "bodySha256": "058160656e8c99d12594161685f46188f39057a29843da55bb733d2f8589f8e0",
+      "flushElapsedMs": 3426,
+      "deadlineMarginMs": 25574,
+      "delivered": 4,
+      "eligible": 4,
+      "missing": []
+    }
+  },
+  {
+    "project": "zlib",
+    "wording": "2-paraphrase",
+    "snapshot": {
+      "identity": "e59a25afdbc8376f023f66eaa9ec7ee8ceec1095508d49b5524dc23a5d49e1a3",
+      "revision": 26,
+      "rootChecksum": "b69438a4c3ffe0f3fe445501e5217a3264d58b625c990954724fd5ee080b8cae"
+    },
+    "before": {
+      "disposition": "offered",
+      "route": "completed",
+      "bodySha256": "eda3c6c353936bd98da0c574ea6fb10845fe85662f1eaa981c2efa158bbdff6e",
+      "flushElapsedMs": 2878,
+      "deadlineMarginMs": 26122,
+      "delivered": 4,
+      "eligible": 4,
+      "missing": []
+    },
+    "after": {
+      "disposition": "offered",
+      "route": "completed",
+      "bodySha256": "eda3c6c353936bd98da0c574ea6fb10845fe85662f1eaa981c2efa158bbdff6e",
+      "flushElapsedMs": 2817,
+      "deadlineMarginMs": 26183,
+      "delivered": 4,
+      "eligible": 4,
+      "missing": []
+    }
+  }
+]
