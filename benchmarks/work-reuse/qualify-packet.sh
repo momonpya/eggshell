@@ -31,4 +31,10 @@ if [ "$disposition" = offered ]; then
 fi
 jq -rj '.hookSpecificOutput.additionalContext // ""' "$out/UserPromptSubmit.stdout" >"$out/packet.txt"
 if [ "$disposition" = empty ]; then test ! -s "$out/packet.txt"; else test -s "$out/packet.txt"; fi
-jq --arg sha "$(hash "$out/packet.txt")" --arg receipt "$(basename "$r")" '{disposition:.data.disposition,route:.data.trace.semantic,receipt:$receipt,bodySha256:$sha}' "$r/search.json" > "$out/qualification.json"
+jq -e --slurpfile pub "$r/published.json" --arg sha "$(hash "$out/packet.txt")" --arg receipt "$(basename "$r")" '
+  $pub[0].data as $p
+  | select($p.replyComplete and ([$p.startedMs,$p.flushedMs,$p.deadlineMs]|all(type=="number"))
+      and $p.startedMs <= $p.flushedMs and $p.flushedMs <= $p.deadlineMs)
+  | {disposition:.data.disposition,route:.data.trace.semantic,receipt:$receipt,bodySha256:$sha,
+     flushElapsedMs:($p.flushedMs-$p.startedMs),deadlineMarginMs:($p.deadlineMs-$p.flushedMs)}
+' "$r/search.json" > "$out/qualification.json"

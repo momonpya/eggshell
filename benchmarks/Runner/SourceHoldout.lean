@@ -1,3 +1,4 @@
+import benchmarks.Runner.TransportSupport
 import benchmarks.Runner.OriginalEvidence
 import Eggshell.Retrieval.Synapses.SynapseIndex
 import Eggshell.Retrieval.Synapses.SynapseProvenance
@@ -421,6 +422,7 @@ private def auditEvidenceGaps (workspace database freeze : FilePath) (cells : Li
 
 def main (arguments : List String) : IO Unit := do
   match arguments with
+  | ["audit-transport-support", db, manifest] => Research.auditTransportSupport db manifest
   | ["capture", workspace, trial, executable, plan] =>
     capture (.mk workspace) (.mk trial) (.mk executable)
       (← IO.ofExcept ((← load (.mk plan)).getObjValAs? (Array Capture) "sessions"))
