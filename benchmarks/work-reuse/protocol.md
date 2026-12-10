@@ -57,6 +57,10 @@ The committed inputs are three **small public source-reading tasks** from Go, CP
 
 The [first Go block](go/first-block.json) records all four answers, token counters, the failed first seed, and the two heads from the second seed. Full used 23,208 tokens against 33,226 for fresh. All three memory arms delivered both required ranges and issued no shell commands. This block cannot establish an advantage from synaptic transport or PreToolUse enforcement. The answer checklist has one masked review. The other projects, repetitions and second review remain open.
 
+We compared the two model-visible first packets against their recorded SHA-256 digests. Counting distinct (path, line number) pairs in numbered `CODE` sections whose text exactly matched the pinned source gave 601 lines with transport and 487 without it. All 487 appeared in both. Transport added 80 lines from `src/io/io.go` and 34 from `src/io/pipe.go`. Both required ranges were in `src/io/multi.go` and were already delivered by either route. The extra rows show that following edges changed the packet. Their value for other questions is unmeasured.
+
+For a future study of transport, freeze questions and required ranges before seeing either packet. Include both direct lookups and investigations that cross a recorded dependency, such as a past conclusion citing a separate tool observation. On the same snapshot, report required ranges gained, lost, present in both and missing from both, together with subsequent source reads, total tokens and answer quality. Keep cases with no difference in the denominator.
+
 ```sh
 "$d/fetch-corpora.sh" "$bin/llvm_study" "$study/source"
 lake env lean --run "$d/Schedule.lean" "$study/design.tsv"
