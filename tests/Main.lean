@@ -844,9 +844,29 @@ def testRetainedContextExtension : IO Unit := do
       (checkedContextExtension proseBase {complete with sourceNotice := "Historical"}).isNone &&
       (checkedContextExtension proseBase {complete with fragments := [{first := 0, original := prose, decoded := true}]}).isNone)
     "a same-name altered observation, owner, freshness frame or encoding replaced immutable evidence"
+  -- A transport edge and a vector window can describe the same stored bytes
+  -- through different presentations, even across an escaped newline.
+  let raw : DeliveryFragment := {first := 3, original := "\\n"}
+  let decoded : DeliveryFragment := {first := 0, original := "abc\\ndef", decoded := true}
+  let viewOf := fun fragment => {proseBase with sourceChars := 8, fragments := [fragment]}
+  let containsViews := fun (result : Option ContextDelivery) => result.any fun context =>
+    context.fragments.any (fun f => f.first == 0 && f.decoded && f.original == decoded.original) &&
+    context.fragments.any (fun f => f.first == 3 && !f.decoded && f.original == raw.original)
+  check (containsViews ((SharedRangeAdapter.joinSourceViews (viewOf raw) (viewOf decoded)).map Subtype.val) &&
+      containsViews ((SharedRangeAdapter.joinSourceViews (viewOf decoded) (viewOf raw)).map Subtype.val))
+    "overlapping presentations dropped selected original evidence"
+  check ((SharedRangeAdapter.joinSourceViews (viewOf {raw with original := "xx"}) (viewOf decoded)).isNone &&
+      (SharedRangeAdapter.joinSourceViews (viewOf raw) {(viewOf decoded) with outcome := "other"}).isNone)
+    "mixed-presentation join accepted contradictory source bytes or a different outcome"
   let proseSlice := fun context : ContextDelivery => ({
     keys := context.keys, text := context.render, context := some context
     members := [], visibleKeys := [] } : TransportSlice)
+  let plans : Array SharedRangeAdapter.UnitPlan :=
+    #[{family := 0, slice := proseSlice (viewOf raw), ranges := [(3,5)]},
+      {family := 0, slice := proseSlice (viewOf decoded), ranges := [(0,8)]}]
+  check ((SharedRangeAdapter.materialize plans [0,1]).any fun slices =>
+      slices.any fun slice => containsViews slice.context)
+    "selected raw and decoded views cancelled the whole packet"
   let rawBefore : TransportSlice := {
     keys := ["first-tool"], text := "Observed tool result before"
     members := [], visibleKeys := []}
