@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - resarch
   pull_request:
 
 permissions:
@@ -77,6 +78,14 @@ jobs:
           printf %s 'How is the retry policy configured in this workspace?' > "$trial/prompt"
           "$d/qualify-packet.sh" "$client" "$trial/demo/workspace" "$trial/prompt" "$plugin" "$trial/packet"
           jq -e '.route=="completed" and .disposition=="offered"' "$trial/packet/qualification.json"
+          EGGSHELL_DATA_ROOT="$client/private" EGGSHELL_PREFIX="$client/prefix" EGGSHELL_CONFIG="$client/config.toml" \
+            "$b/source_holdout" audit-transport-support "$client/work.egg" "$trial/grading/freeze.json" > "$trial/support.json"
+          jq -e '.topics[0].absent==["absent"] and (.topics[0].units|length)==1' "$trial/support.json"
+          sha=$(jq -r '.bodySha256' "$trial/packet/qualification.json")
+          "$b/source_holdout" score-body "$trial/demo/workspace" "$client/work.egg" "$trial/grading/freeze.json" 1 "$trial/packet/packet.txt" "$sha" > "$trial/offered.json"
+          empty=$(openssl dgst -sha256 -r "$trial/grading/empty" | cut -d' ' -f1)
+          "$b/source_holdout" score-body "$trial/demo/workspace" "$client/work.egg" "$trial/grading/freeze.json" 1 "$trial/grading/empty" "$empty" > "$trial/empty.json"
+          lake env lean --run "$d/transport/Pair.lean" "$trial/grading/freeze.json" 1 "$trial/offered.json" "$trial/empty.json" | jq -e '.gained==[["observed"]] and .absent==["absent"]'
       - name: Proofs and original delivery regressions
         run: |
           .lake/build/bin/proof_fixture_tests

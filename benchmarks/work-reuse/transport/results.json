@@ -1,0 +1,822 @@
+{
+  "registration": "c73d5c3e50e0b8f2110342fa6d6a4b4807711e92",
+  "productCommit": "7eb95962d39b819c70dac23f69c4721ced4951e0",
+  "seedNumber": 1,
+  "model": "gpt-5.6-luna",
+  "effort": "xhigh",
+  "appServer": "0.145.0",
+  "scope": "Two intentionally selected small source corpora, one natural seed per project, four paired questions repeated with two wordings. Answer comparison on one CPython wording, one repetition. The accumulated heads were frozen but not scored in this supplement.",
+  "projects": [
+    {
+      "project": "python",
+      "taskManifestSha256": "e01f9260f2e0ff95ec1709746cbd8103912bb00dfd2809e2697cdb377d50d315",
+      "corpusManifestSha256": "6e0e23a430d25df0b52168cb73f10eb6aa54db4bd893f8f6cc5027ce056ab84b",
+      "binariesAndFreeze": {
+        "fullRuntime": "53a3ce6532fda1d38a258cc35aa08b54eca718389168bf503afbcf167a58c167",
+        "withoutTransportRuntime": "b131a1926f225a1f486decf43da8637da909aa0dd892290d8fae813e7e61ee3e",
+        "frozenManifest": "f2ae4f2f978002bb46aa908e15d8f91d833f37b95f773d8aa6e8826796d8d3ed"
+      },
+      "initialHead": {
+        "identity": "ec15d4991639edb0e9d4a0f618733012036e6819b69067ccd36425d6e9f8a508",
+        "revision": 7,
+        "bytes": 2468841,
+        "root": {
+          "bytes": 681,
+          "checksum": "be9228042fc3b2e4de0a0e94bfcc8ea334edf139609ac9ee628ed15482000391",
+          "first": "all:0",
+          "height": 2,
+          "last": "workSurfaces:6:0",
+          "offset": 2468160,
+          "rows": 25700
+        }
+      },
+      "accumulatedHead": {
+        "identity": "ec15d4991639edb0e9d4a0f618733012036e6819b69067ccd36425d6e9f8a508",
+        "revision": 21,
+        "bytes": 10851267,
+        "root": {
+          "bytes": 3167,
+          "checksum": "3f778c4ff4189d271f9422c2fbe2c47b0d368da0cf116927ce022ed189a8a14e",
+          "first": "all:0",
+          "height": 2,
+          "last": "workSurfaces:98:0",
+          "offset": 10848100,
+          "rows": 41551
+        }
+      },
+      "acquisitionTokens": {
+        "seed": {
+          "cachedInputTokens": 75264,
+          "inputTokens": 145200,
+          "outputTokens": 6279,
+          "reasoningOutputTokens": 4763,
+          "totalTokens": 151479
+        },
+        "history": {
+          "cachedInputTokens": 309504,
+          "inputTokens": 351141,
+          "outputTokens": 4486,
+          "reasoningOutputTokens": 2448,
+          "totalTokens": 355627
+        }
+      },
+      "sharedIndex": {
+        "consumedFacts": 265,
+        "revision": 7,
+        "supportFacts": 0,
+        "topics": [
+          {
+            "absent": [],
+            "topic": 1,
+            "units": [
+              {
+                "coveredBySupport": false,
+                "names": [
+                  "callback-wrapper"
+                ],
+                "overlappingConsumedRowFacts": 0,
+                "overlappingSupportFacts": 0
+              }
+            ]
+          },
+          {
+            "absent": [],
+            "topic": 2,
+            "units": [
+              {
+                "coveredBySupport": false,
+                "names": [
+                  "wrapper-order"
+                ],
+                "overlappingConsumedRowFacts": 0,
+                "overlappingSupportFacts": 0
+              },
+              {
+                "coveredBySupport": false,
+                "names": [
+                  "handler-pop"
+                ],
+                "overlappingConsumedRowFacts": 0,
+                "overlappingSupportFacts": 0
+              },
+              {
+                "coveredBySupport": false,
+                "names": [
+                  "replace-exception"
+                ],
+                "overlappingConsumedRowFacts": 0,
+                "overlappingSupportFacts": 0
+              }
+            ]
+          }
+        ]
+      },
+      "pairs": [
+        {
+          "topic": 1,
+          "wording": "original",
+          "promptSha256": "0f331203d259fa2e19efb6b90e44a0804aa32a4e7d12e3db2733dba2394028e6",
+          "full": {
+            "route": "completed",
+            "disposition": "empty",
+            "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "flushElapsedMs": 4144,
+            "deadlineMarginMs": 24856
+          },
+          "withoutTransport": {
+            "route": "completed",
+            "disposition": "offered",
+            "bodySha256": "d6825d07bc03c52eadb425204e01131a9668ce3b2e8763d17e118b93d9734707",
+            "flushElapsedMs": 2005,
+            "deadlineMarginMs": 26995
+          },
+          "evidence": {
+            "absent": [],
+            "both": [],
+            "gained": [],
+            "lost": [
+              [
+                "callback-wrapper"
+              ]
+            ],
+            "neither": []
+          }
+        },
+        {
+          "topic": 1,
+          "wording": "paraphrase",
+          "promptSha256": "45b562114b140620a0c5b4444b03142a1d23afd3ffe748c0153d31dc071fb839",
+          "full": {
+            "route": "completed",
+            "disposition": "empty",
+            "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "flushElapsedMs": 4056,
+            "deadlineMarginMs": 24944
+          },
+          "withoutTransport": {
+            "route": "completed",
+            "disposition": "offered",
+            "bodySha256": "9900f865b7e0074ae3925f292db9ce76860d3f4243766d9d0f10cda99fe2930f",
+            "flushElapsedMs": 1875,
+            "deadlineMarginMs": 27125
+          },
+          "evidence": {
+            "absent": [],
+            "both": [],
+            "gained": [],
+            "lost": [
+              [
+                "callback-wrapper"
+              ]
+            ],
+            "neither": []
+          }
+        },
+        {
+          "topic": 2,
+          "wording": "original",
+          "promptSha256": "9aa8b1b604acb545c9bcb58cf78a8b02003539baaabb9a9707660db2b803b51a",
+          "full": {
+            "route": "completed",
+            "disposition": "empty",
+            "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "flushElapsedMs": 4022,
+            "deadlineMarginMs": 24978
+          },
+          "withoutTransport": {
+            "route": "completed",
+            "disposition": "offered",
+            "bodySha256": "bbdb80a44d8ccbfee10188b0de31465e5c883879320131196c31df52fca2bc8c",
+            "flushElapsedMs": 1914,
+            "deadlineMarginMs": 27086
+          },
+          "evidence": {
+            "absent": [],
+            "both": [],
+            "gained": [],
+            "lost": [
+              [
+                "wrapper-order"
+              ],
+              [
+                "handler-pop"
+              ],
+              [
+                "replace-exception"
+              ]
+            ],
+            "neither": []
+          }
+        },
+        {
+          "topic": 2,
+          "wording": "paraphrase",
+          "promptSha256": "2e2ee59ce26028c1aed2d96be6f44bf88321983a47018ca41511c6355494fdac",
+          "full": {
+            "route": "completed",
+            "disposition": "empty",
+            "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "flushElapsedMs": 4114,
+            "deadlineMarginMs": 24886
+          },
+          "withoutTransport": {
+            "route": "completed",
+            "disposition": "offered",
+            "bodySha256": "a7ee7f18b691ee4e8134a9314528f6c811a69f4b8fe4e5f8953243d82358b673",
+            "flushElapsedMs": 1909,
+            "deadlineMarginMs": 27091
+          },
+          "evidence": {
+            "absent": [],
+            "both": [],
+            "gained": [],
+            "lost": [
+              [
+                "wrapper-order"
+              ],
+              [
+                "handler-pop"
+              ],
+              [
+                "replace-exception"
+              ]
+            ],
+            "neither": []
+          }
+        }
+      ]
+    },
+    {
+      "project": "zlib",
+      "taskManifestSha256": "c8a64ec47a33847d85de55cdbc453d747f2d06f21c1087037f0b65277b0c6cde",
+      "corpusManifestSha256": "ed39be328df1e5a12a16f7464978ccacb96a79bb63f0a3289e30662595671370",
+      "binariesAndFreeze": {
+        "fullRuntime": "53a3ce6532fda1d38a258cc35aa08b54eca718389168bf503afbcf167a58c167",
+        "withoutTransportRuntime": "b131a1926f225a1f486decf43da8637da909aa0dd892290d8fae813e7e61ee3e",
+        "frozenManifest": "41a3b0ac86f6a61b683bfd45e980a471f5378c8d7a30f9092eecd1a5ff022168"
+      },
+      "initialHead": {
+        "identity": "e59a25afdbc8376f023f66eaa9ec7ee8ceec1095508d49b5524dc23a5d49e1a3",
+        "revision": 13,
+        "bytes": 3067778,
+        "root": {
+          "bytes": 1196,
+          "checksum": "70bb6798908d48f40975f0295165bea781986d3f200f989f353da66d7548a75b",
+          "first": "all:0",
+          "height": 2,
+          "last": "workSurfaces:86:0",
+          "offset": 3066582,
+          "rows": 18951
+        }
+      },
+      "accumulatedHead": {
+        "identity": "e59a25afdbc8376f023f66eaa9ec7ee8ceec1095508d49b5524dc23a5d49e1a3",
+        "revision": 26,
+        "bytes": 8411428,
+        "root": {
+          "bytes": 2281,
+          "checksum": "b69438a4c3ffe0f3fe445501e5217a3264d58b625c990954724fd5ee080b8cae",
+          "first": "all:0",
+          "height": 2,
+          "last": "workSurfaces:98:0",
+          "offset": 8409147,
+          "rows": 27707
+        }
+      },
+      "acquisitionTokens": {
+        "seed": {
+          "cachedInputTokens": 84992,
+          "inputTokens": 135272,
+          "outputTokens": 8560,
+          "reasoningOutputTokens": 6566,
+          "totalTokens": 143832
+        },
+        "history": {
+          "cachedInputTokens": 258688,
+          "inputTokens": 291109,
+          "outputTokens": 4217,
+          "reasoningOutputTokens": 2111,
+          "totalTokens": 295326
+        }
+      },
+      "sharedIndex": {
+        "consumedFacts": 89,
+        "revision": 13,
+        "supportFacts": 15,
+        "topics": [
+          {
+            "absent": [],
+            "topic": 1,
+            "units": [
+              {
+                "coveredBySupport": false,
+                "names": [
+                  "oversized-read"
+                ],
+                "overlappingConsumedRowFacts": 0,
+                "overlappingSupportFacts": 0
+              }
+            ]
+          },
+          {
+            "absent": [],
+            "topic": 2,
+            "units": [
+              {
+                "coveredBySupport": false,
+                "names": [
+                  "unexpected-end"
+                ],
+                "overlappingConsumedRowFacts": 0,
+                "overlappingSupportFacts": 0
+              },
+              {
+                "coveredBySupport": false,
+                "names": [
+                  "corrupt-data"
+                ],
+                "overlappingConsumedRowFacts": 0,
+                "overlappingSupportFacts": 0
+              },
+              {
+                "coveredBySupport": false,
+                "names": [
+                  "account-output"
+                ],
+                "overlappingConsumedRowFacts": 0,
+                "overlappingSupportFacts": 0
+              },
+              {
+                "coveredBySupport": false,
+                "names": [
+                  "fatal-clears-buffer"
+                ],
+                "overlappingConsumedRowFacts": 1,
+                "overlappingSupportFacts": 0
+              }
+            ]
+          }
+        ]
+      },
+      "pairs": [
+        {
+          "topic": 1,
+          "wording": "original",
+          "promptSha256": "16754fd9c3e44253169741dd2ddcd443b495064bd1196cc2ec1db2d74bb9d2cb",
+          "full": {
+            "route": "completed",
+            "disposition": "offered",
+            "bodySha256": "fcb4dfb073477bf6c41cc61a2a6f2772bd1b19eed9c453889c6902cb2c38d391",
+            "flushElapsedMs": 2062,
+            "deadlineMarginMs": 26938
+          },
+          "withoutTransport": {
+            "route": "completed",
+            "disposition": "offered",
+            "bodySha256": "7602564a3edbb3ad223d3fa251d8f308be51baf7612bb9e6634cb6672b820c47",
+            "flushElapsedMs": 1900,
+            "deadlineMarginMs": 27100
+          },
+          "evidence": {
+            "absent": [],
+            "both": [
+              [
+                "oversized-read"
+              ]
+            ],
+            "gained": [],
+            "lost": [],
+            "neither": []
+          }
+        },
+        {
+          "topic": 1,
+          "wording": "paraphrase",
+          "promptSha256": "a257d43d723e5e700adbd74e6f0d16b39569656ed2d108f1222b3467b3bd55c2",
+          "full": {
+            "route": "completed",
+            "disposition": "empty",
+            "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "flushElapsedMs": 1841,
+            "deadlineMarginMs": 27159
+          },
+          "withoutTransport": {
+            "route": "completed",
+            "disposition": "offered",
+            "bodySha256": "f128e041559b46131c4df4b8dd6f50816b876853d4d352072af8087fbcc0eb34",
+            "flushElapsedMs": 1839,
+            "deadlineMarginMs": 27161
+          },
+          "evidence": {
+            "absent": [],
+            "both": [],
+            "gained": [],
+            "lost": [
+              [
+                "oversized-read"
+              ]
+            ],
+            "neither": []
+          }
+        },
+        {
+          "topic": 2,
+          "wording": "original",
+          "promptSha256": "ec3d880ffa8551da99d3428441018bad18da35a55dd50d6b433a814f4e79d3a2",
+          "full": {
+            "route": "completed",
+            "disposition": "offered",
+            "bodySha256": "8943106c9eb81f0bb24d8f99792f703a74112bb247d728744e6c0762cd9baf1d",
+            "flushElapsedMs": 1997,
+            "deadlineMarginMs": 27003
+          },
+          "withoutTransport": {
+            "route": "completed",
+            "disposition": "offered",
+            "bodySha256": "71f5430dbcd670a6d0a2b375cf6d816eb501ee388485e06288f46972740b0b72",
+            "flushElapsedMs": 1840,
+            "deadlineMarginMs": 27160
+          },
+          "evidence": {
+            "absent": [],
+            "both": [
+              [
+                "unexpected-end"
+              ],
+              [
+                "corrupt-data"
+              ],
+              [
+                "account-output"
+              ],
+              [
+                "fatal-clears-buffer"
+              ]
+            ],
+            "gained": [],
+            "lost": [],
+            "neither": []
+          }
+        },
+        {
+          "topic": 2,
+          "wording": "paraphrase",
+          "promptSha256": "a4f964e6a24b491ac3bb605839e426562df317434e00e9c660d80b586efb57bd",
+          "full": {
+            "route": "completed",
+            "disposition": "offered",
+            "bodySha256": "5f5f13b07edf19f7a350445f9771be7adf2f16b5aab694c1bce59c391d7df742",
+            "flushElapsedMs": 2086,
+            "deadlineMarginMs": 26914
+          },
+          "withoutTransport": {
+            "route": "completed",
+            "disposition": "offered",
+            "bodySha256": "85a98a8e78d9bb8a1ee826baa93a53b3b981638fadabe2e69b70413ab6fdf934",
+            "flushElapsedMs": 1891,
+            "deadlineMarginMs": 27109
+          },
+          "evidence": {
+            "absent": [],
+            "both": [
+              [
+                "unexpected-end"
+              ],
+              [
+                "corrupt-data"
+              ],
+              [
+                "account-output"
+              ],
+              [
+                "fatal-clears-buffer"
+              ]
+            ],
+            "gained": [],
+            "lost": [],
+            "neither": []
+          }
+        }
+      ]
+    }
+  ],
+  "answers": [
+    {
+      "arm": "fresh",
+      "topic": 2,
+      "wording": "original",
+      "runtimeSha256": "53a3ce6532fda1d38a258cc35aa08b54eca718389168bf503afbcf167a58c167",
+      "usage": {
+        "cachedInputTokens": 37248,
+        "inputTokens": 63811,
+        "outputTokens": 1187,
+        "reasoningOutputTokens": 703,
+        "totalTokens": 64998
+      },
+      "sourceCommands": [
+        {
+          "command": "/bin/bash -lc 'rg -n \"ExitStack|temporary|tempfile|exit method|__exit__|exit handler\" .'",
+          "exitCode": 0
+        },
+        {
+          "command": "/bin/bash -lc \"sed -n '430,590p' Lib/tempfile.py; sed -n '450,620p' Lib/contextlib.py\"",
+          "exitCode": 0
+        },
+        {
+          "command": "/bin/bash -lc 'rg --files | head -80; rg -n \"TemporaryFile|ExitStack|_TemporaryFileWrapper\" . | head -200'",
+          "exitCode": 0
+        }
+      ],
+      "delivered": 0,
+      "eligible": 3,
+      "firstPacket": null,
+      "checksPassed": 2,
+      "materialErrors": 0,
+      "answerSha256": "0158cff86cf8864ca753b2d797651c95d9ab4fd74a50fa2253d9faff3c8caa22",
+      "answer": "The wrapper can skip `self._closer.cleanup()`, so the temporary file may remain open and undeleted.\n\nIf unwinding continues, the previously registered handler receives the exception raised by the underlying file’s `__exit__`—as the current `(exc_type, exc_value, traceback)`—rather than the original exception being unwound.",
+      "checks": [
+        1,
+        1,
+        0
+      ],
+      "initialHook": {
+        "installed": false
+      }
+    },
+    {
+      "arm": "full",
+      "topic": 2,
+      "wording": "original",
+      "runtimeSha256": "53a3ce6532fda1d38a258cc35aa08b54eca718389168bf503afbcf167a58c167",
+      "usage": {
+        "cachedInputTokens": 43008,
+        "inputTokens": 50739,
+        "outputTokens": 1147,
+        "reasoningOutputTokens": 710,
+        "totalTokens": 51886
+      },
+      "sourceCommands": [
+        {
+          "command": "/bin/bash -lc 'rg -n \"ExitStack|temporary|tempfile|__exit__|exit method|exception\" .'",
+          "exitCode": 0
+        },
+        {
+          "command": "/bin/bash -lc \"sed -n '430,535p' Lib/tempfile.py && sed -n '468,625p' Lib/contextlib.py && rg -n \\\"TemporaryFileWrapper|ExitStack|delete|cleanup\\\" Lib/test test Tests 2>/dev/null | head -200\"",
+          "exitCode": 0
+        }
+      ],
+      "delivered": 0,
+      "eligible": 3,
+      "firstPacket": null,
+      "checksPassed": 3,
+      "materialErrors": 0,
+      "answerSha256": "3d733e89fcc7b40cc225202975a604831957a6423322579576c75c7fc55a90a5",
+      "answer": "The wrapper can skip `_closer.cleanup()`, so the temporary file may remain open and, importantly, may not be unlinked.\n\nIf the underlying `file.__exit__()` raises, `ExitStack` updates its pending exception to that new exception. A previously registered exit handler therefore receives the underlying exit exception—not the original exception—as its `(exc_type, exc_value, traceback)`, with the original preserved in the exception context.",
+      "checks": [
+        1,
+        1,
+        1
+      ],
+      "initialHook": {
+        "installed": true,
+        "status": "completed",
+        "durationMs": 4475,
+        "contextEntries": 0
+      }
+    },
+    {
+      "arm": "without-transport",
+      "topic": 2,
+      "wording": "original",
+      "runtimeSha256": "b131a1926f225a1f486decf43da8637da909aa0dd892290d8fae813e7e61ee3e",
+      "usage": {
+        "cachedInputTokens": 0,
+        "inputTokens": 23669,
+        "outputTokens": 676,
+        "reasoningOutputTokens": 516,
+        "totalTokens": 24345
+      },
+      "sourceCommands": [],
+      "delivered": 3,
+      "eligible": 3,
+      "firstPacket": {
+        "bytes": 58084,
+        "elapsedMs": 2220,
+        "event": "userPromptSubmit",
+        "sha256": "bbdb80a44d8ccbfee10188b0de31465e5c883879320131196c31df52fca2bc8c",
+        "status": "completed"
+      },
+      "checksPassed": 2,
+      "materialErrors": 0,
+      "answerSha256": "f7b25c05df3935939facddab11d5250aa0c35dada1770062a9fab55789bb271d",
+      "answer": "The wrapper can skip `_closer.cleanup()`, so the temporary file may remain unclosed and undeleted. Its `__exit__` calls the underlying file’s `__exit__` before cleanup, without a `finally` block ([tempfile.py:514](<source>/Lib/tempfile.py:514)).\n\nIf that raises, `ExitStack` continues unwinding and the next handler receives the new exception’s `(type, value, traceback)`—the exception raised by the underlying `__exit__`, replacing the original exception details ([contextlib.py:591](<source>/Lib/contextlib.py:591)).",
+      "checks": [
+        1,
+        1,
+        0
+      ],
+      "initialHook": {
+        "installed": true,
+        "status": "completed",
+        "durationMs": 2220,
+        "contextEntries": 1
+      }
+    }
+  ],
+  "review": "One assistant reviewed masked, shuffled answers against the frozen source and checks. No independent second assessment yet. Absolute workspace path replaced after scoring.",
+  "releaseVerification": {
+    "project": "python",
+    "release": "v0.1.0",
+    "platform": "macos-aarch64",
+    "main": "2949224b84225fde7d232d8e81f106ce05f76a84",
+    "releaseSource": "34366c0436f83cab9f73b99b4e49661a31d10527",
+    "identicalGitTree": "6e5b32a249a6d612d6596969bbd0cd5260bc74c7",
+    "runtimeSha256": "eabe882bcd15ec8614c7d631f62dee584e99b244cafffc85295b241848ff6d80",
+    "archive": {
+      "sha256": "42df3f2b8d00bfb478b6e156d68024bb085e671cef174df13839cbc893a23047",
+      "file": "eggshell-runtime-macos-aarch64-42df3f2b8d00bfb4.tar.gz"
+    },
+    "replays": [
+      {
+        "question": "1-original",
+        "profile": "read-only",
+        "revision": 7,
+        "initial": true,
+        "reason": "no-new-memory",
+        "packet": {
+          "disposition": "empty",
+          "route": "completed",
+          "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "flushElapsedMs": 3999,
+          "deadlineMarginMs": 25001
+        },
+        "score": {
+          "eligible": 1,
+          "delivered": 0
+        },
+        "preparedWindows": {
+          "focus": 0,
+          "discovery": 0
+        },
+        "rankedOwners": 6,
+        "synapticTraversalComplete": true,
+        "offers": 265,
+        "bundles": 265,
+        "deliveredBundles": 0,
+        "rendererTrace": [
+          "0ms start",
+          "0ms semantic nominations",
+          "9ms discovery",
+          "26ms provenance and source topology",
+          "68ms source hydration",
+          "119ms source focus",
+          "2630ms render complete chars=0"
+        ]
+      },
+      {
+        "question": "1-paraphrase",
+        "profile": "read-only",
+        "revision": 7,
+        "initial": true,
+        "reason": "no-new-memory",
+        "packet": {
+          "disposition": "empty",
+          "route": "completed",
+          "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "flushElapsedMs": 4057,
+          "deadlineMarginMs": 24943
+        },
+        "score": {
+          "eligible": 1,
+          "delivered": 0
+        },
+        "preparedWindows": {
+          "focus": 0,
+          "discovery": 0
+        },
+        "rankedOwners": 6,
+        "synapticTraversalComplete": true,
+        "offers": 265,
+        "bundles": 265,
+        "deliveredBundles": 0,
+        "rendererTrace": [
+          "0ms start",
+          "0ms semantic nominations",
+          "8ms discovery",
+          "25ms provenance and source topology",
+          "69ms source hydration",
+          "120ms source focus",
+          "2692ms render complete chars=0"
+        ]
+      },
+      {
+        "question": "2-original",
+        "profile": "read-only",
+        "revision": 7,
+        "initial": true,
+        "reason": "no-new-memory",
+        "packet": {
+          "disposition": "empty",
+          "route": "completed",
+          "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "flushElapsedMs": 4154,
+          "deadlineMarginMs": 24846
+        },
+        "score": {
+          "eligible": 3,
+          "delivered": 0
+        },
+        "preparedWindows": {
+          "focus": 333,
+          "discovery": 333
+        },
+        "rankedOwners": 6,
+        "synapticTraversalComplete": true,
+        "offers": 265,
+        "bundles": 265,
+        "deliveredBundles": 0,
+        "rendererTrace": [
+          "0ms start",
+          "0ms semantic nominations",
+          "9ms discovery",
+          "27ms provenance and source topology",
+          "69ms source hydration",
+          "120ms source focus",
+          "2727ms render complete chars=0"
+        ]
+      },
+      {
+        "question": "2-paraphrase",
+        "profile": "read-only",
+        "revision": 7,
+        "initial": true,
+        "reason": "no-new-memory",
+        "packet": {
+          "disposition": "empty",
+          "route": "completed",
+          "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "flushElapsedMs": 4090,
+          "deadlineMarginMs": 24910
+        },
+        "score": {
+          "eligible": 3,
+          "delivered": 0
+        },
+        "preparedWindows": {
+          "focus": 0,
+          "discovery": 0
+        },
+        "rankedOwners": 6,
+        "synapticTraversalComplete": true,
+        "offers": 265,
+        "bundles": 265,
+        "deliveredBundles": 0,
+        "rendererTrace": [
+          "0ms start",
+          "0ms semantic nominations",
+          "9ms discovery",
+          "25ms provenance and source topology",
+          "67ms source hydration",
+          "119ms source focus",
+          "2723ms render complete chars=0"
+        ]
+      },
+      {
+        "question": "2-original",
+        "profile": "read-write",
+        "revision": 7,
+        "initial": true,
+        "reason": "no-new-memory",
+        "packet": {
+          "disposition": "empty",
+          "route": "completed",
+          "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "flushElapsedMs": 4215,
+          "deadlineMarginMs": 24785
+        },
+        "score": {
+          "eligible": 3,
+          "delivered": 0
+        },
+        "preparedWindows": {
+          "focus": 0,
+          "discovery": 0
+        },
+        "rankedOwners": 6,
+        "synapticTraversalComplete": true,
+        "offers": 265,
+        "bundles": 265,
+        "deliveredBundles": 0,
+        "rendererTrace": [
+          "0ms start",
+          "0ms semantic nominations",
+          "14ms discovery",
+          "31ms provenance and source topology",
+          "75ms source hydration",
+          "126ms source focus",
+          "2784ms render complete chars=0"
+        ]
+      }
+    ]
+  }
+}

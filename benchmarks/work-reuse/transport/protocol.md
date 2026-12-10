@@ -25,3 +25,26 @@ EGGSHELL_DATA_ROOT="$FULL_CLIENT/private" EGGSHELL_CONFIG="$FULL_CLIENT/config.t
 ```
 
 The support audit reads the compatible shared index. It counts support intervals and producer rows on consumed edges that overlap a frozen alternative on the same immutable subject. It also checks whether the union of support intervals covers an entire alternative. A positive count does not prove the ranker traversed that edge. Zero counts leave other paths, coordinates and private usage edges unresolved.
+
+## Observations from the first two natural seeds
+
+All nine distinct required source ranges were stored before qualification. The table counts a range once per wording. There were eight paired first hooks, all with a completed semantic search. Both arms used the same closed publication in each pair.
+
+| Project and task | Full, original | Control, original | Full, paraphrase | Control, paraphrase |
+| --- | ---: | ---: | ---: | ---: |
+| CPython, callback | 0/1 | 1/1 | 0/1 | 1/1 |
+| CPython, exception during cleanup | 0/3 | 3/3 | 0/3 | 3/3 |
+| zlib, direct lookup | 1/1 | 1/1 | 0/1 | 1/1 |
+| zlib, cross-file diagnosis | 4/4 | 4/4 | 4/4 | 4/4 |
+
+The full arm delivered nine of 18 range observations and the control delivered 18. The five losing full packets contained zero bytes. The CPython shared index recorded 265 consumption facts and no support facts. zlib recorded 89 consumption facts and 15 support facts. None of the latter directly overlapped the required intervals on the same recorded subject. This small sample cannot estimate the value of other edge types or how often an empty first hook occurs in normal use.
+
+The registered CPython answer comparison ran once. Fresh consumed 64,998 tokens and issued three shell commands. Full consumed 51,886 and issued two. The control consumed 24,345 and issued none. The initial control packet contained all three source ranges. A masked review scored 2/3, 3/3 and 2/3 checks respectively, with no material errors. Only the full answer mentioned how the original exception remained in the context. A single answer per arm and one reviewer are insufficient to rank answer quality or attribute a token difference to the mechanism. Collecting the two seeds cost 295,311 tokens, and collecting their common history extensions cost 650,953 more. These costs are separate from the three answers.
+
+### Reproduced in the distributed macOS binary
+
+The GitHub release archive for Apple Silicon was checked against its SHA-256 manifest. Its declared source commit `34366c04` has the same full Git tree as GitHub `main` at `2949224b`. The four CPython first hooks were replayed with this executable. Each had a fresh session, all 333 source windows prepared, six ranked owners, 265 proposed bundles and a completed semantic search. In each replay the renderer produced zero characters. The hook reported `no-new-memory` in 3.999–4.154 seconds. The same cross-file question on a writable project also returned zero characters in 4.215 seconds. The writer advanced the head after the request. Both the search receipt and its numerical partition identify the original frozen revision 7, which was used for scoring.
+
+This is an empty first delivery with relevant source available. The experiment isolates an interaction between adding transport candidates and constructing the packet. The trace does not identify the first internal fit or rejection predicate. Keep these cases as regression inputs once used for debugging and use independent cases for new claims about retrieval quality.
+
+[Machine-readable results, artifact digests, release replay traces and answer accounting](results.json)
