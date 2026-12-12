@@ -1,0 +1,414 @@
+{
+  "baselineSha256": "8eb97526519628376621fc3ea7f8fe261c9d25b01bb3d2cc7d6e275965c2245a",
+  "candidateSha256": "e50fb48be545b554e9e09e09d439ac694d368cc948216fce6d1f924e5a899d98",
+  "rows": [
+    {
+      "project": "python",
+      "phase": "first",
+      "question": "1-original",
+      "promptSha256": "0f331203d259fa2e19efb6b90e44a0804aa32a4e7d12e3db2733dba2394028e6",
+      "revision": 7,
+      "root": "be9228042fc3b2e4de0a0e94bfcc8ea334edf139609ac9ee628ed15482000391",
+      "eligible": 1,
+      "baseline": {
+        "bodySha256": "f80ffdfb731d3db12e23cd21faabc027b32c35eaff786194cadee2665118ddde",
+        "route": "completed",
+        "flushElapsedMs": 4804,
+        "deadlineMarginMs": 24196,
+        "delivered": 1,
+        "missing": []
+      },
+      "candidate": {
+        "bodySha256": "f80ffdfb731d3db12e23cd21faabc027b32c35eaff786194cadee2665118ddde",
+        "route": "completed",
+        "flushElapsedMs": 4497,
+        "deadlineMarginMs": 24503,
+        "delivered": 1,
+        "missing": []
+      }
+    },
+    {
+      "project": "python",
+      "phase": "first",
+      "question": "1-paraphrase",
+      "promptSha256": "45b562114b140620a0c5b4444b03142a1d23afd3ffe748c0153d31dc071fb839",
+      "revision": 7,
+      "root": "be9228042fc3b2e4de0a0e94bfcc8ea334edf139609ac9ee628ed15482000391",
+      "eligible": 1,
+      "baseline": {
+        "bodySha256": "fed8583283283d59a90c191e65d3c8623c6305cab79b08a456cb875991cecb88",
+        "route": "completed",
+        "flushElapsedMs": 4613,
+        "deadlineMarginMs": 24387,
+        "delivered": 1,
+        "missing": []
+      },
+      "candidate": {
+        "bodySha256": "fed8583283283d59a90c191e65d3c8623c6305cab79b08a456cb875991cecb88",
+        "route": "completed",
+        "flushElapsedMs": 4347,
+        "deadlineMarginMs": 24653,
+        "delivered": 1,
+        "missing": []
+      }
+    },
+    {
+      "project": "python",
+      "phase": "first",
+      "question": "2-original",
+      "promptSha256": "9aa8b1b604acb545c9bcb58cf78a8b02003539baaabb9a9707660db2b803b51a",
+      "revision": 7,
+      "root": "be9228042fc3b2e4de0a0e94bfcc8ea334edf139609ac9ee628ed15482000391",
+      "eligible": 3,
+      "baseline": {
+        "bodySha256": "ba92b6d72f14c8fd8e32f81f7693bf9fc749bec3e61a0e869d4571da02186280",
+        "route": "completed",
+        "flushElapsedMs": 4644,
+        "deadlineMarginMs": 24356,
+        "delivered": 3,
+        "missing": []
+      },
+      "candidate": {
+        "bodySha256": "ba92b6d72f14c8fd8e32f81f7693bf9fc749bec3e61a0e869d4571da02186280",
+        "route": "completed",
+        "flushElapsedMs": 4348,
+        "deadlineMarginMs": 24652,
+        "delivered": 3,
+        "missing": []
+      }
+    },
+    {
+      "project": "python",
+      "phase": "first",
+      "question": "2-paraphrase",
+      "promptSha256": "2e2ee59ce26028c1aed2d96be6f44bf88321983a47018ca41511c6355494fdac",
+      "revision": 7,
+      "root": "be9228042fc3b2e4de0a0e94bfcc8ea334edf139609ac9ee628ed15482000391",
+      "eligible": 3,
+      "baseline": {
+        "bodySha256": "18cbf608fada8eae137137b6fea6d93229bed1e5d8dfc88c2219420751b00f25",
+        "route": "completed",
+        "flushElapsedMs": 4460,
+        "deadlineMarginMs": 24540,
+        "delivered": 3,
+        "missing": []
+      },
+      "candidate": {
+        "bodySha256": "18cbf608fada8eae137137b6fea6d93229bed1e5d8dfc88c2219420751b00f25",
+        "route": "completed",
+        "flushElapsedMs": 5521,
+        "deadlineMarginMs": 23479,
+        "delivered": 3,
+        "missing": []
+      }
+    },
+    {
+      "project": "python",
+      "phase": "history",
+      "question": "1-original",
+      "promptSha256": "0f331203d259fa2e19efb6b90e44a0804aa32a4e7d12e3db2733dba2394028e6",
+      "revision": 21,
+      "root": "3f778c4ff4189d271f9422c2fbe2c47b0d368da0cf116927ce022ed189a8a14e",
+      "eligible": 1,
+      "baseline": {
+        "bodySha256": "f6852e931443b08774a5968652870c8bf44469164e37ff1578aca1aa1655f52f",
+        "route": "completed",
+        "flushElapsedMs": 3087,
+        "deadlineMarginMs": 25913,
+        "delivered": 1,
+        "missing": []
+      },
+      "candidate": {
+        "bodySha256": "e4872038ab7a38ef040c434db9a322dd1db35f8fc8ab17389f2ce4e54a084ff4",
+        "route": "completed",
+        "flushElapsedMs": 3155,
+        "deadlineMarginMs": 25845,
+        "delivered": 1,
+        "missing": []
+      }
+    },
+    {
+      "project": "python",
+      "phase": "history",
+      "question": "1-paraphrase",
+      "promptSha256": "45b562114b140620a0c5b4444b03142a1d23afd3ffe748c0153d31dc071fb839",
+      "revision": 21,
+      "root": "3f778c4ff4189d271f9422c2fbe2c47b0d368da0cf116927ce022ed189a8a14e",
+      "eligible": 1,
+      "baseline": {
+        "bodySha256": "ac2ed7a79d0bf45219f46b1b9fceb975a686e6248897f07cfc4605b16eeb6357",
+        "route": "completed",
+        "flushElapsedMs": 2824,
+        "deadlineMarginMs": 26176,
+        "delivered": 1,
+        "missing": []
+      },
+      "candidate": {
+        "bodySha256": "e52a9b97cf42fff18eab96ec6680a84fde7c30fe98c489d329df75fc88826d83",
+        "route": "completed",
+        "flushElapsedMs": 3177,
+        "deadlineMarginMs": 25823,
+        "delivered": 1,
+        "missing": []
+      }
+    },
+    {
+      "project": "python",
+      "phase": "history",
+      "question": "2-original",
+      "promptSha256": "9aa8b1b604acb545c9bcb58cf78a8b02003539baaabb9a9707660db2b803b51a",
+      "revision": 21,
+      "root": "3f778c4ff4189d271f9422c2fbe2c47b0d368da0cf116927ce022ed189a8a14e",
+      "eligible": 3,
+      "baseline": {
+        "bodySha256": "ce2bbbc2bdfe047e94c0b2eb60468719e1831e7940b8511753d5a0232262ea9e",
+        "route": "completed",
+        "flushElapsedMs": 2812,
+        "deadlineMarginMs": 26188,
+        "delivered": 2,
+        "missing": [
+          [
+            "replace-exception"
+          ]
+        ]
+      },
+      "candidate": {
+        "bodySha256": "a84ee969b241b6238f82c9f8bb4b37c800968a42e2417fe0a35f8f4a557845d5",
+        "route": "completed",
+        "flushElapsedMs": 3168,
+        "deadlineMarginMs": 25832,
+        "delivered": 3,
+        "missing": []
+      }
+    },
+    {
+      "project": "python",
+      "phase": "history",
+      "question": "2-paraphrase",
+      "promptSha256": "2e2ee59ce26028c1aed2d96be6f44bf88321983a47018ca41511c6355494fdac",
+      "revision": 21,
+      "root": "3f778c4ff4189d271f9422c2fbe2c47b0d368da0cf116927ce022ed189a8a14e",
+      "eligible": 3,
+      "baseline": {
+        "bodySha256": "91d3869945d85f8467d6e99f8bdb69f5fd3f3b8b171c7f54ca6fd03bf2c9cdde",
+        "route": "completed",
+        "flushElapsedMs": 2829,
+        "deadlineMarginMs": 26171,
+        "delivered": 2,
+        "missing": [
+          [
+            "replace-exception"
+          ]
+        ]
+      },
+      "candidate": {
+        "bodySha256": "6fe46fba18fbc0ad3ebaf0651301f6972879185133f9197e126f4f5badc1934b",
+        "route": "completed",
+        "flushElapsedMs": 3429,
+        "deadlineMarginMs": 25571,
+        "delivered": 3,
+        "missing": []
+      }
+    },
+    {
+      "project": "zlib",
+      "phase": "first",
+      "question": "1-original",
+      "promptSha256": "16754fd9c3e44253169741dd2ddcd443b495064bd1196cc2ec1db2d74bb9d2cb",
+      "revision": 13,
+      "root": "70bb6798908d48f40975f0295165bea781986d3f200f989f353da66d7548a75b",
+      "eligible": 1,
+      "baseline": {
+        "bodySha256": "fcb4dfb073477bf6c41cc61a2a6f2772bd1b19eed9c453889c6902cb2c38d391",
+        "route": "completed",
+        "flushElapsedMs": 2927,
+        "deadlineMarginMs": 26073,
+        "delivered": 1,
+        "missing": []
+      },
+      "candidate": {
+        "bodySha256": "480c79f12000e8fa08be9d5205cf4159837620d619471b97624d7fc2f61cdfe5",
+        "route": "completed",
+        "flushElapsedMs": 2152,
+        "deadlineMarginMs": 26848,
+        "delivered": 1,
+        "missing": []
+      }
+    },
+    {
+      "project": "zlib",
+      "phase": "first",
+      "question": "1-paraphrase",
+      "promptSha256": "a257d43d723e5e700adbd74e6f0d16b39569656ed2d108f1222b3467b3bd55c2",
+      "revision": 13,
+      "root": "70bb6798908d48f40975f0295165bea781986d3f200f989f353da66d7548a75b",
+      "eligible": 1,
+      "baseline": {
+        "bodySha256": "831856456af255fa62a14811fb107d7dcfeacdbccb3e1e7117435a04495c5a14",
+        "route": "completed",
+        "flushElapsedMs": 1273,
+        "deadlineMarginMs": 27727,
+        "delivered": 1,
+        "missing": []
+      },
+      "candidate": {
+        "bodySha256": "51d236e8dbea4a98194440730959e7447e073e6bc9fa3ae9d233b592539d9d29",
+        "route": "completed",
+        "flushElapsedMs": 2073,
+        "deadlineMarginMs": 26927,
+        "delivered": 1,
+        "missing": []
+      }
+    },
+    {
+      "project": "zlib",
+      "phase": "first",
+      "question": "2-original",
+      "promptSha256": "ec3d880ffa8551da99d3428441018bad18da35a55dd50d6b433a814f4e79d3a2",
+      "revision": 13,
+      "root": "70bb6798908d48f40975f0295165bea781986d3f200f989f353da66d7548a75b",
+      "eligible": 4,
+      "baseline": {
+        "bodySha256": "8943106c9eb81f0bb24d8f99792f703a74112bb247d728744e6c0762cd9baf1d",
+        "route": "completed",
+        "flushElapsedMs": 2183,
+        "deadlineMarginMs": 26817,
+        "delivered": 4,
+        "missing": []
+      },
+      "candidate": {
+        "bodySha256": "8943106c9eb81f0bb24d8f99792f703a74112bb247d728744e6c0762cd9baf1d",
+        "route": "completed",
+        "flushElapsedMs": 2020,
+        "deadlineMarginMs": 26980,
+        "delivered": 4,
+        "missing": []
+      }
+    },
+    {
+      "project": "zlib",
+      "phase": "first",
+      "question": "2-paraphrase",
+      "promptSha256": "a4f964e6a24b491ac3bb605839e426562df317434e00e9c660d80b586efb57bd",
+      "revision": 13,
+      "root": "70bb6798908d48f40975f0295165bea781986d3f200f989f353da66d7548a75b",
+      "eligible": 4,
+      "baseline": {
+        "bodySha256": "5f5f13b07edf19f7a350445f9771be7adf2f16b5aab694c1bce59c391d7df742",
+        "route": "completed",
+        "flushElapsedMs": 2216,
+        "deadlineMarginMs": 26784,
+        "delivered": 4,
+        "missing": []
+      },
+      "candidate": {
+        "bodySha256": "9fc5d6b9925fdca52d5f28e47bad052821f11299d4682a9f8aec8f7eac2fe545",
+        "route": "completed",
+        "flushElapsedMs": 2112,
+        "deadlineMarginMs": 26888,
+        "delivered": 4,
+        "missing": []
+      }
+    },
+    {
+      "project": "zlib",
+      "phase": "history",
+      "question": "1-original",
+      "promptSha256": "16754fd9c3e44253169741dd2ddcd443b495064bd1196cc2ec1db2d74bb9d2cb",
+      "revision": 26,
+      "root": "b69438a4c3ffe0f3fe445501e5217a3264d58b625c990954724fd5ee080b8cae",
+      "eligible": 1,
+      "baseline": {
+        "bodySha256": "43233e37bc3c397ce21fafc801111ac6791573d2d617ef5b67408e9c6851e46e",
+        "route": "completed",
+        "flushElapsedMs": 3698,
+        "deadlineMarginMs": 25302,
+        "delivered": 1,
+        "missing": []
+      },
+      "candidate": {
+        "bodySha256": "ef0daef92598d2a660bdb73970096cdf01de9c137594d4737c79b996cf5e1de7",
+        "route": "completed",
+        "flushElapsedMs": 3933,
+        "deadlineMarginMs": 25067,
+        "delivered": 1,
+        "missing": []
+      }
+    },
+    {
+      "project": "zlib",
+      "phase": "history",
+      "question": "1-paraphrase",
+      "promptSha256": "a257d43d723e5e700adbd74e6f0d16b39569656ed2d108f1222b3467b3bd55c2",
+      "revision": 26,
+      "root": "b69438a4c3ffe0f3fe445501e5217a3264d58b625c990954724fd5ee080b8cae",
+      "eligible": 1,
+      "baseline": {
+        "bodySha256": "3122967ac6cdf966cdb4a232b6e6c1b6e1529245b7ee8eca29b9a182fe67fd05",
+        "route": "completed",
+        "flushElapsedMs": 3563,
+        "deadlineMarginMs": 25437,
+        "delivered": 1,
+        "missing": []
+      },
+      "candidate": {
+        "bodySha256": "4c7ff809f6b6a42c34f551b04ebfbe32a8bd9cf11dd8d61b95606a409da00778",
+        "route": "completed",
+        "flushElapsedMs": 3802,
+        "deadlineMarginMs": 25198,
+        "delivered": 1,
+        "missing": []
+      }
+    },
+    {
+      "project": "zlib",
+      "phase": "history",
+      "question": "2-original",
+      "promptSha256": "ec3d880ffa8551da99d3428441018bad18da35a55dd50d6b433a814f4e79d3a2",
+      "revision": 26,
+      "root": "b69438a4c3ffe0f3fe445501e5217a3264d58b625c990954724fd5ee080b8cae",
+      "eligible": 4,
+      "baseline": {
+        "bodySha256": "058160656e8c99d12594161685f46188f39057a29843da55bb733d2f8589f8e0",
+        "route": "completed",
+        "flushElapsedMs": 3426,
+        "deadlineMarginMs": 25574,
+        "delivered": 4,
+        "missing": []
+      },
+      "candidate": {
+        "bodySha256": "477a1bc492120e6ad019ce91f5c26988b4b3f66a5aa78bf085e9fcb3e74bf13f",
+        "route": "completed",
+        "flushElapsedMs": 3706,
+        "deadlineMarginMs": 25294,
+        "delivered": 4,
+        "missing": []
+      }
+    },
+    {
+      "project": "zlib",
+      "phase": "history",
+      "question": "2-paraphrase",
+      "promptSha256": "a4f964e6a24b491ac3bb605839e426562df317434e00e9c660d80b586efb57bd",
+      "revision": 26,
+      "root": "b69438a4c3ffe0f3fe445501e5217a3264d58b625c990954724fd5ee080b8cae",
+      "eligible": 4,
+      "baseline": {
+        "bodySha256": "eda3c6c353936bd98da0c574ea6fb10845fe85662f1eaa981c2efa158bbdff6e",
+        "route": "completed",
+        "flushElapsedMs": 2817,
+        "deadlineMarginMs": 26183,
+        "delivered": 4,
+        "missing": []
+      },
+      "candidate": {
+        "bodySha256": "7bca58566f015ddf9f7112c3502c4e01b965ecae89e5042111a2154e4be5e385",
+        "route": "completed",
+        "flushElapsedMs": 3029,
+        "deadlineMarginMs": 25971,
+        "delivered": 4,
+        "missing": []
+      }
+    }
+  ]
+}
