@@ -34,6 +34,7 @@ public import Eggshell.Retrieval.DiscoveryMemo
 public import Eggshell.DB.DemandMemo
 public import Eggshell.Retrieval.Vector.FederatedSearch
 public import Eggshell.Retrieval.DeliveryPacket
+public import Eggshell.Retrieval.InteriorEvidence
 public import Eggshell.Graph.CompletedAuthority
 public import Eggshell.Retrieval.Synapses.SynapseTransport
 public import Eggshell.Retrieval.ConsumerAliasRows
@@ -8677,6 +8678,71 @@ def closeVisibleDefinitions (source : IndexedContext) (base : Handoff)
   Receipt.observe source.receipt "closed-visible-definitions" (toJson count)
   return result
 
+/-- Compare the existing packet with one retaining every selected fragment and
+filling corroborated gaps from the same checked original. No new owner, file
+read, recommendation or completion authority is introduced. -/
+def includeInteriorEvidence (base : Handoff) (originals : Array Synapses.Transport.Owner)
+    (excluded : List Value) (delivered : List String) (chars bytes : Nat) : Handoff := Id.run do
+  let some checked := base.advisoryPacket? | return base
+  let packet := checked.val
+  let wanted := Std.HashSet.ofList (packet.parts.filterMap fun p => do
+    let c ← p.context
+    guard (c.compactCaptions && c.fragments.length ≥ 2)
+    pure c.owner)
+  if wanted.isEmpty then return base
+  let mut owners : Std.HashMap String (List Synapses.Transport.Owner) := {}
+  for item in originals do
+    let owner := relationKey item.original.relation
+    if wanted.contains owner && !excluded.contains item.original.relation then
+      owners := owners.insert owner (item :: owners.getD owner [])
+  let mut offers := #[]
+  let mut parts := #[]
+  for part in packet.parts do
+    let position := parts.size
+    parts := parts.push part
+    let some c := part.context | continue
+    unless wanted.contains c.owner && c.compactCaptions do continue
+    let runs := c.fragments.foldr FragmentRun.prepend []
+    if runs.length < c.fragments.length then
+      let joined := {c with joinAdjacent := true}
+      parts := parts.set! position {part with context := some joined, text := joined.render}
+    let some item := (owners.getD c.owner []).find? (fun i =>
+      relationKey i.original.outcome == c.outcome && base.sourceUses.any (fun use =>
+        use.owner == c.owner && resolveSourceReferences? base.sourceRecords use.references ==
+          some (if i.provenance.isEmpty then [SourceEvidence.unverified] else i.provenance))) | continue
+    let .ok doc := item.document | continue
+    let some raw := doc.source | continue
+    unless doc.native && raw.length == c.sourceChars do continue
+    let idx := IndexedCharacters.make raw
+    let covered := c.previous delivered
+    let inString := Thunk.mk fun _ => (decodedToolText? raw).isSome
+    for (l,r) in runs.zip (runs.drop 1) do
+      unless l.limit < r.first do continue
+      if c.fragments.any (fun f => f.first < r.first && l.limit < f.first+f.original.length) then continue
+      if let some o := InteriorEvidence.between idx (l.decoded && inString.get) covered position l r then
+        offers := offers.push o
+  if offers.isEmpty then return base
+  let visible := base.sourceUses.map (·.owner)
+  let originalReserve := ownerStatusReserve visible base.ownerStatusFormat
+  let tableReserve := ownerStatusReserve visible .table
+  let format := if tableReserve.1 ≤ originalReserve.1 && tableReserve.2 ≤ originalReserve.2 then
+      OwnerStatusFormat.table else base.ownerStatusFormat
+  let reserve := ownerStatusReserve visible format
+  let ceiling := (chars-reserve.1-sourceStatusReserve,bytes-reserve.2-sourceStatusByteReserve)
+  let packed := ({packet with parts := parts.toList} : DeliveryPacket).render
+  let picked := InteriorEvidence.select offers (ceiling.1-packed.length) (ceiling.2-packed.utf8ByteSize)
+  if picked.isEmpty then return base
+  let expanded := parts.mapIdx fun i part => Id.run do
+    let some c := part.context | return part
+    let fragments := InteriorEvidence.insertSelected picked i c.fragments
+    let next := {c with fragments,joinAdjacent := c.joinAdjacent || fragments.length > c.fragments.length}
+    return {part with context := some next,text := next.render,keys := next.keys}
+  let next := {packet with parts := expanded.toList}
+  let text := next.render
+  let some bounded := ({base with text,packet := some next, ownerStatusFormat := format} : Handoff).reconcileDelivery delivered ceiling.1 ceiling.2 | return base
+  if bounded.handoff.text != text then return base
+  return bounded.handoff
+
 def DeliveryPacket.printedCallSites (packet : DeliveryPacket) :
     Std.HashMap (String × Synapses.File × String) (Std.HashSet Nat) := Id.run do
   let present := packet.sharedRows
@@ -9803,6 +9869,8 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let rendered ← if advisoryOnly && independentSourceRows then
     SelectedLocationEvidence.finishShortLocations source rendered synapticOwners advisoryExcluded delivered chars bytes
     else pure rendered
+  let rendered := if advisoryOnly then rendered.map (fun prior =>
+    includeInteriorEvidence prior synapticOwners advisoryExcluded delivered chars bytes) else rendered
   if let some audit := rendered.bind (·.sourceSelectionAudit) then
     Receipt.observe source.receipt "source-selection" audit
   let rendered := rendered.map fun handoff => {handoff with synapticComplete := synaptic.complete,sourceSelectionAudit := none}

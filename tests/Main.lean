@@ -858,6 +858,48 @@ def testRetainedContextExtension : IO Unit := do
   check ((SharedRangeAdapter.joinSourceViews (viewOf {raw with original := "xx"}) (viewOf decoded)).isNone &&
       (SharedRangeAdapter.joinSourceViews (viewOf raw) {(viewOf decoded) with outcome := "other"}).isNone)
     "mixed-presentation join accepted contradictory source bytes or a different outcome"
+  let band := fun (a b : Nat) (d : Bool) => (⟨a,b,none,d,true,[]⟩ : FragmentRun)
+  let source := "abc雪def"
+  let index := IndexedCharacters.make source
+  let propose := fun (prior : List DeliveryInterval) => InteriorEvidence.between index false prior 0
+    (band 0 3 false) (band 4 7 false)
+  let some o := propose [] | throw (IO.userError "missing bracketed Unicode excerpt")
+  check (o.fragment.first == 3 && o.fragment.original == "雪" &&
+      (propose [⟨3,4,by decide⟩]).isNone &&
+      (InteriorEvidence.between index false [] 0 (band 0 2 false) (band 5 7 false)).isNone &&
+      (InteriorEvidence.between index false [] 0 (band 0 3 true) (band 4 7 true)).isNone &&
+      (InteriorEvidence.between index false [] 0 (band 0 3 false) (band 4 7 true)).isNone)
+    "interior evidence lost Unicode, resent a receipt, or joined unsupported or differently encoded ranges"
+  let chosen := InteriorEvidence.select #[o] 10 10
+  let left : DeliveryFragment := {first := 0,original := "abc"}
+  let right : DeliveryFragment := {first := 4,original := "def"}
+  let alternate := {left with decoded := true}
+  let stitched := InteriorEvidence.insertSelected chosen 0 [alternate,left,right,left,right]
+  check (stitched.map (·.original) == ["abc","abc","雪","def","abc","def"] &&
+      (InteriorEvidence.insertSelected chosen 1 [left,right]).length == 2)
+    "a repeated endpoint or a different packet owner acquired another interval's receipt"
+  let expensive := {o with chars := 1,bytes := 3}
+  check ((InteriorEvidence.select #[expensive] 1 2).isEmpty &&
+      (InteriorEvidence.select #[expensive] 0 3).isEmpty &&
+      (InteriorEvidence.select #[expensive] 1 3).size == 1)
+    "interior evidence failed the independent character or byte ceiling"
+  let encodedRow : DeliveryFragment := {first := 100,original := "雪\\nnext\\nend",decoded := true}
+  let offer := {o with fragment := encodedRow}
+  check ((offer.prefixWithin 2 4).any (fun p =>
+      p.val.fragment.original == "雪\\n" && p.val.fragment.presentation.1 == "雪\n") &&
+      (offer.prefixWithin 2 3).isNone && (offer.prefixWithin 1 4).isNone)
+    "partial bridge cut a source record, changed its JSON spelling, or exceeded its byte limit"
+  let joined := {proseBase with
+    compactCaptions := true, joinAdjacent := true, sourceChars := 7
+    fragments := [{first := 0,original := "abc"},o.fragment,{first := 4,original := "def"}]}
+  check (joined.render.contains "CHARS [0,7)\nabc雪def" &&
+      joined.keys == ({joined with joinAdjacent := false} : ContextDelivery).keys)
+    "joining captions changed the source or the individual interval receipts"
+  let escaped := IndexedCharacters.make "aa\\qbb"
+  check ((InteriorEvidence.between escaped true [] 0 (band 0 2 true) (band 4 6 true)).isNone &&
+      (InteriorEvidence.between index false [] 0 (band 0 3 false)
+        {(band 4 7 false) with path := some []}).isNone)
+    "interior evidence crossed a broken escape or a JSON field boundary"
   let proseSlice := fun context : ContextDelivery => ({
     keys := context.keys, text := context.render, context := some context
     members := [], visibleKeys := [] } : TransportSlice)
