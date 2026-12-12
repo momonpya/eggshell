@@ -6328,6 +6328,7 @@ def main (arguments : List String) : IO UInt32 :=
   | ["semantic-lane-holder", "index", ready, release] =>
       semanticLaneHolder .index (.mk ready) (.mk release)
   | ["delivery-reconciliation-tests"] => do
+      testRetainedContextExtension
       testDeliveryReconciliation
       pure 0
   | ["rpc-deadline-tests"] => do
