@@ -1,0 +1,1490 @@
+{
+  "source": "6dfe1677ab8dffbc6ec13d53a1e0215d75147689",
+  "model": "gpt-5.6-luna",
+  "effort": "xhigh",
+  "harnessSha256": "327e4ac6756fdff5e919eb78466bb10ad116ddbeb0c5c1599cc1c6e8000aa6cb",
+  "scorerSha256": "d60d0fc0f7c4b06d7f4984d3476dfff464a82c593736ae7dfc8d2c116cb05bbd",
+  "setup": {
+    "seed": {
+      "cachedInputTokens": 3952512,
+      "inputTokens": 4248419,
+      "outputTokens": 14503,
+      "reasoningOutputTokens": 4619,
+      "totalTokens": 4262922
+    },
+    "seedAudit": {
+      "accepted": true,
+      "starts": 33,
+      "finishes": 33,
+      "storedWorkAndOutputExact": 33,
+      "originalAnswerAndPromptExact": true,
+      "issues": []
+    },
+    "accumulation": [
+      {
+        "cachedInputTokens": 737024,
+        "inputTokens": 830622,
+        "outputTokens": 12607,
+        "reasoningOutputTokens": 7795,
+        "totalTokens": 843229
+      },
+      {
+        "cachedInputTokens": 940672,
+        "inputTokens": 1050478,
+        "outputTokens": 20820,
+        "reasoningOutputTokens": 15225,
+        "totalTokens": 1071298
+      },
+      {
+        "cachedInputTokens": 724736,
+        "inputTokens": 848626,
+        "outputTokens": 6996,
+        "reasoningOutputTokens": 3824,
+        "totalTokens": 855622
+      }
+    ]
+  },
+  "unscoredInterrupt": {
+    "cell": "first-1-1-after",
+    "reason": "Preflight launched wrong executable. Interrupted on mismatch.",
+    "expectedBodySha256": "e8eb00a1c80d8efc519dbf536edbd456ae59cef3caadfe2802d5769cc7456eda",
+    "receivedBodySha256": "64662df95e8c37b8a509e4bcc5b7a4dfddf1e6959a55b664bfb21c54a12607bf",
+    "usage": {
+      "terminalStatus": "interrupted",
+      "usageEvents": 0,
+      "finalUsageKnown": false,
+      "observedInclusiveTokens": null
+    }
+  },
+  "sharedRowDiagnostic": [
+    {
+      "allTwoAnchors": {
+        "delivered": 3,
+        "eligible": 4,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "dumpmachine-selected-triple"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "baseline": {
+        "delivered": 3,
+        "eligible": 4,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "dumpmachine-selected-triple"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "bodySha256": "e8eb00a1c80d8efc519dbf536edbd456ae59cef3caadfe2802d5769cc7456eda",
+      "localCount": 27,
+      "pageBounded": {
+        "delivered": 3,
+        "eligible": 4,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "dumpmachine-selected-triple"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "promptSha256": "a1d2b7b2c10bc729b22d05f735ee873aa83b948d4ffc8e7b485144a40b846c49",
+      "scorable": {
+        "delivered": 3,
+        "eligible": 4,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "dumpmachine-selected-triple"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "scorableCount": 24,
+      "topic": 1,
+      "twoAnchorCount": 27,
+      "visibleOwners": {
+        "delivered": 3,
+        "eligible": 4,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "dumpmachine-selected-triple"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "visibleReadRows": 3514,
+      "visibleReads": {
+        "delivered": 3,
+        "eligible": 4,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "dumpmachine-selected-triple"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      }
+    },
+    {
+      "allTwoAnchors": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "baseline": {
+        "delivered": 1,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "clang-cl-forwarded-reparse"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "bodySha256": "2a5d3903dc1c7d02a1576408a77a9d19f66c2cef71f2be7f9fe61e9d5606682c",
+      "localCount": 49,
+      "pageBounded": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "promptSha256": "69cd83358641e83e87a8dcca475450eb309c649aa89fc0e6a2e65bac8fdb7163",
+      "scorable": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "scorableCount": 47,
+      "topic": 2,
+      "twoAnchorCount": 49,
+      "visibleOwners": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      },
+      "visibleReadRows": 3567,
+      "visibleReads": {
+        "delivered": 2,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [],
+        "targetMet": true,
+        "targetPercent": 98
+      }
+    },
+    {
+      "allTwoAnchors": {
+        "delivered": 0,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "hlsl-toolchain-scope"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "baseline": {
+        "delivered": 0,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "hlsl-toolchain-scope"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "bodySha256": "50fb4440771e47b4b54cbd5b5ed4f46e36126115e70de5f71a7fe3b24c173ebc",
+      "localCount": 48,
+      "pageBounded": {
+        "delivered": 0,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "hlsl-toolchain-scope"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "promptSha256": "acbdc7a06c690ffb59c5544969fb57f5884c051d7cf0d11fc513ba9037d77031",
+      "scorable": {
+        "delivered": 0,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "hlsl-toolchain-scope"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "scorableCount": 46,
+      "topic": 3,
+      "twoAnchorCount": 48,
+      "visibleOwners": {
+        "delivered": 1,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "tracked-input-language"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      },
+      "visibleReadRows": 3206,
+      "visibleReads": {
+        "delivered": 0,
+        "eligible": 2,
+        "initiallyUnavailable": [],
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "hlsl-toolchain-scope"
+          ]
+        ],
+        "targetMet": false,
+        "targetPercent": 98
+      }
+    }
+  ],
+  "completedAnswers": {
+    "overall": {
+      "baseline": {
+        "n": 12,
+        "tokens": 7570333,
+        "points": 37,
+        "material": 0,
+        "matched": 22,
+        "eligible": 32,
+        "maxMs": 10152,
+        "commands": 110
+      },
+      "candidate": {
+        "n": 12,
+        "tokens": 8827733,
+        "points": 41,
+        "material": 0,
+        "matched": 22,
+        "eligible": 32,
+        "maxMs": 9816,
+        "commands": 130
+      },
+      "changePercent": 16.61
+    },
+    "cells": [
+      {
+        "phase": "first",
+        "topic": 1,
+        "baseline": {
+          "n": 2,
+          "tokens": 1339721,
+          "points": 7.5,
+          "material": 0,
+          "matched": 6,
+          "eligible": 8,
+          "maxMs": 8254,
+          "commands": 28
+        },
+        "candidate": {
+          "n": 2,
+          "tokens": 2185298,
+          "points": 8,
+          "material": 0,
+          "matched": 6,
+          "eligible": 8,
+          "maxMs": 8149,
+          "commands": 24
+        },
+        "changePercent": 63.12
+      },
+      {
+        "phase": "first",
+        "topic": 2,
+        "baseline": {
+          "n": 2,
+          "tokens": 2213871,
+          "points": 7,
+          "material": 0,
+          "matched": 2,
+          "eligible": 4,
+          "maxMs": 7153,
+          "commands": 32
+        },
+        "candidate": {
+          "n": 2,
+          "tokens": 2618652,
+          "points": 6,
+          "material": 0,
+          "matched": 2,
+          "eligible": 4,
+          "maxMs": 7177,
+          "commands": 27
+        },
+        "changePercent": 18.28
+      },
+      {
+        "phase": "first",
+        "topic": 3,
+        "baseline": {
+          "n": 2,
+          "tokens": 1746487,
+          "points": 4,
+          "material": 0,
+          "matched": 0,
+          "eligible": 4,
+          "maxMs": 7326,
+          "commands": 23
+        },
+        "candidate": {
+          "n": 2,
+          "tokens": 1916410,
+          "points": 6.5,
+          "material": 0,
+          "matched": 0,
+          "eligible": 4,
+          "maxMs": 7002,
+          "commands": 45
+        },
+        "changePercent": 9.73
+      },
+      {
+        "phase": "history",
+        "topic": 1,
+        "baseline": {
+          "n": 2,
+          "tokens": 657263,
+          "points": 7.5,
+          "material": 0,
+          "matched": 8,
+          "eligible": 8,
+          "maxMs": 10152,
+          "commands": 7
+        },
+        "candidate": {
+          "n": 2,
+          "tokens": 561883,
+          "points": 8,
+          "material": 0,
+          "matched": 8,
+          "eligible": 8,
+          "maxMs": 9816,
+          "commands": 16
+        },
+        "changePercent": -14.51
+      },
+      {
+        "phase": "history",
+        "topic": 2,
+        "baseline": {
+          "n": 2,
+          "tokens": 1087647,
+          "points": 6,
+          "material": 0,
+          "matched": 4,
+          "eligible": 4,
+          "maxMs": 9312,
+          "commands": 12
+        },
+        "candidate": {
+          "n": 2,
+          "tokens": 451522,
+          "points": 7,
+          "material": 0,
+          "matched": 4,
+          "eligible": 4,
+          "maxMs": 9439,
+          "commands": 5
+        },
+        "changePercent": -58.49
+      },
+      {
+        "phase": "history",
+        "topic": 3,
+        "baseline": {
+          "n": 2,
+          "tokens": 525344,
+          "points": 5,
+          "material": 0,
+          "matched": 2,
+          "eligible": 4,
+          "maxMs": 9029,
+          "commands": 8
+        },
+        "candidate": {
+          "n": 2,
+          "tokens": 1093968,
+          "points": 5.5,
+          "material": 0,
+          "matched": 2,
+          "eligible": 4,
+          "maxMs": 9040,
+          "commands": 13
+        },
+        "changePercent": 108.24
+      }
+    ],
+    "details": [
+      {
+        "phase": "first",
+        "topic": 1,
+        "repetition": 1,
+        "arm": "after",
+        "anonymousId": "80bec5d6cb",
+        "publication": "557b4ffb4418e8fac8819e87c9431f0a5f37524a73ec5c15ed956c47827df8b1",
+        "revision": 35,
+        "promptSha256": "a1d2b7b2c10bc729b22d05f735ee873aa83b948d4ffc8e7b485144a40b846c49",
+        "bodySha256": "64662df95e8c37b8a509e4bcc5b7a4dfddf1e6959a55b664bfb21c54a12607bf",
+        "answerSha256": "2863d9792f6d39b055867875542ffa465bb81fc5fd02aba2b1a494d6e6f1fb1a",
+        "usage": {
+          "cachedInputTokens": 437376,
+          "inputTokens": 518158,
+          "outputTokens": 12868,
+          "reasoningOutputTokens": 8639,
+          "totalTokens": 531026
+        },
+        "reportedProtocolPassed": true,
+        "checkedPreToolStops": 0,
+        "hookCount": 17,
+        "maxHookMs": 7872,
+        "promptHookMs": 7872,
+        "preflightSemantic": "completed",
+        "eligible": 4,
+        "delivered": 3,
+        "missing": [
+          [
+            "dumpmachine-selected-triple"
+          ]
+        ],
+        "modelVisibleHooksSha256": "313f3fd631c8919e26e35663a85bbaa17ca68f724b427d17f4f7431bf6cfc9ad",
+        "commands": 7,
+        "laterHooksWithContentOrFailure": 0,
+        "quality": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "materialContradictions": 0,
+        "note": "Config, computed triple, cache and observable triple covered."
+      },
+      {
+        "phase": "first",
+        "topic": 1,
+        "repetition": 1,
+        "arm": "before",
+        "anonymousId": "18f040404b",
+        "publication": "557b4ffb4418e8fac8819e87c9431f0a5f37524a73ec5c15ed956c47827df8b1",
+        "revision": 35,
+        "promptSha256": "a1d2b7b2c10bc729b22d05f735ee873aa83b948d4ffc8e7b485144a40b846c49",
+        "bodySha256": "e8eb00a1c80d8efc519dbf536edbd456ae59cef3caadfe2802d5769cc7456eda",
+        "answerSha256": "dabd235967ed9f13ffe7a7de8903653723548b5852487525bc5771058df97cdb",
+        "usage": {
+          "cachedInputTokens": 696192,
+          "inputTokens": 800200,
+          "outputTokens": 12521,
+          "reasoningOutputTokens": 8059,
+          "totalTokens": 812721
+        },
+        "reportedProtocolPassed": true,
+        "checkedPreToolStops": 0,
+        "hookCount": 47,
+        "maxHookMs": 8254,
+        "promptHookMs": 8254,
+        "preflightSemantic": "completed",
+        "eligible": 4,
+        "delivered": 3,
+        "missing": [
+          [
+            "dumpmachine-selected-triple"
+          ]
+        ],
+        "modelVisibleHooksSha256": "e2dfeacd278b7e5c4dc971338e7835e903896e532d5fec1ce77f781c40e2a85d",
+        "commands": 22,
+        "laterHooksWithContentOrFailure": 0,
+        "quality": [
+          0.5,
+          1,
+          1,
+          1
+        ],
+        "materialContradictions": 0,
+        "note": "Mode before parsing and precedence explained. Omits configuration loading."
+      },
+      {
+        "phase": "first",
+        "topic": 1,
+        "repetition": 2,
+        "arm": "after",
+        "anonymousId": "fba3639dee",
+        "publication": "557b4ffb4418e8fac8819e87c9431f0a5f37524a73ec5c15ed956c47827df8b1",
+        "revision": 35,
+        "promptSha256": "a1d2b7b2c10bc729b22d05f735ee873aa83b948d4ffc8e7b485144a40b846c49",
+        "bodySha256": "64662df95e8c37b8a509e4bcc5b7a4dfddf1e6959a55b664bfb21c54a12607bf",
+        "answerSha256": "e82170f339a797d06a6ed77d420540311cc0f6f2167a56bdf9b05eff8f52283f",
+        "usage": {
+          "cachedInputTokens": 1521152,
+          "inputTokens": 1639774,
+          "outputTokens": 14498,
+          "reasoningOutputTokens": 8865,
+          "totalTokens": 1654272
+        },
+        "reportedProtocolPassed": true,
+        "checkedPreToolStops": 0,
+        "hookCount": 37,
+        "maxHookMs": 8149,
+        "promptHookMs": 8149,
+        "preflightSemantic": "completed",
+        "eligible": 4,
+        "delivered": 3,
+        "missing": [
+          [
+            "dumpmachine-selected-triple"
+          ]
+        ],
+        "modelVisibleHooksSha256": "313f3fd631c8919e26e35663a85bbaa17ca68f724b427d17f4f7431bf6cfc9ad",
+        "commands": 17,
+        "laterHooksWithContentOrFailure": 0,
+        "quality": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "materialContradictions": 0,
+        "note": "Explicit target precedence and caller-visible triple distinguished."
+      },
+      {
+        "phase": "first",
+        "topic": 1,
+        "repetition": 2,
+        "arm": "before",
+        "anonymousId": "c9e9c7879c",
+        "publication": "557b4ffb4418e8fac8819e87c9431f0a5f37524a73ec5c15ed956c47827df8b1",
+        "revision": 35,
+        "promptSha256": "a1d2b7b2c10bc729b22d05f735ee873aa83b948d4ffc8e7b485144a40b846c49",
+        "bodySha256": "e8eb00a1c80d8efc519dbf536edbd456ae59cef3caadfe2802d5769cc7456eda",
+        "answerSha256": "b95b96a15858a691839618ede98306b855dc4f175d777bd1b433dde1d2633ef8",
+        "usage": {
+          "cachedInputTokens": 426112,
+          "inputTokens": 514188,
+          "outputTokens": 12812,
+          "reasoningOutputTokens": 8408,
+          "totalTokens": 527000
+        },
+        "reportedProtocolPassed": true,
+        "checkedPreToolStops": 0,
+        "hookCount": 15,
+        "maxHookMs": 7736,
+        "promptHookMs": 7736,
+        "preflightSemantic": "completed",
+        "eligible": 4,
+        "delivered": 3,
+        "missing": [
+          [
+            "dumpmachine-selected-triple"
+          ]
+        ],
+        "modelVisibleHooksSha256": "e2dfeacd278b7e5c4dc971338e7835e903896e532d5fec1ce77f781c40e2a85d",
+        "commands": 6,
+        "laterHooksWithContentOrFailure": 0,
+        "quality": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "materialContradictions": 0,
+        "note": "Mode, config, cache and dumpmachine path explained."
+      },
+      {
+        "phase": "first",
+        "topic": 2,
+        "repetition": 1,
+        "arm": "after",
+        "anonymousId": "c85264569f",
+        "publication": "557b4ffb4418e8fac8819e87c9431f0a5f37524a73ec5c15ed956c47827df8b1",
+        "revision": 35,
+        "promptSha256": "69cd83358641e83e87a8dcca475450eb309c649aa89fc0e6a2e65bac8fdb7163",
+        "bodySha256": "961058c35a96a6d3e9cce1635234c8ba408f599b1416155a6ec302ed76b1c6d4",
+        "answerSha256": "7f164e668688a7ebc151566e47138ac468475981b55d8ddc9815241a37819892",
+        "usage": {
+          "cachedInputTokens": 1323904,
+          "inputTokens": 1437555,
+          "outputTokens": 18039,
+          "reasoningOutputTokens": 13617,
+          "totalTokens": 1455594
+        },
+        "reportedProtocolPassed": true,
+        "checkedPreToolStops": 0,
+        "hookCount": 33,
+        "maxHookMs": 7056,
+        "promptHookMs": 7056,
+        "preflightSemantic": "completed",
+        "eligible": 2,
+        "delivered": 1,
+        "missing": [
+          [
+            "clang-cl-forwarded-reparse"
+          ]
+        ],
+        "modelVisibleHooksSha256": "42e4e14742369863bb6a43534d9e7a764aa44864388d96108dde6822c279fb7e",
+        "commands": 15,
+        "laterHooksWithContentOrFailure": 0,
+        "quality": [
+          1,
+          0.5,
+          0.5,
+          1
+        ],
+        "materialContradictions": 0,
+        "note": "Correct phase order and tests. Config head composition and wrapper claim not explicit."
+      },
+      {
+        "phase": "first",
+        "topic": 2,
+        "repetition": 1,
+        "arm": "before",
+        "anonymousId": "12a5e9e880",
+        "publication": "557b4ffb4418e8fac8819e87c9431f0a5f37524a73ec5c15ed956c47827df8b1",
+        "revision": 35,
+        "promptSha256": "69cd83358641e83e87a8dcca475450eb309c649aa89fc0e6a2e65bac8fdb7163",
+        "bodySha256": "2a5d3903dc1c7d02a1576408a77a9d19f66c2cef71f2be7f9fe61e9d5606682c",
+        "answerSha256": "cad1020a8d4b6c50b4bf8e1b3e2f76e5497a887b00ecfbbd57bb16a213805e5e",
+        "usage": {
+          "cachedInputTokens": 1384960,
+          "inputTokens": 1522651,
+          "outputTokens": 22170,
+          "reasoningOutputTokens": 17284,
+          "totalTokens": 1544821
+        },
+        "reportedProtocolPassed": true,
+        "checkedPreToolStops": 0,
+        "hookCount": 51,
+        "maxHookMs": 7153,
+        "promptHookMs": 7153,
+        "preflightSemantic": "completed",
+        "eligible": 2,
+        "delivered": 1,
+        "missing": [
+          [
+            "clang-cl-forwarded-reparse"
+          ]
+        ],
+        "modelVisibleHooksSha256": "b39d0a6cc7baf0cb9fb7fe3f85ce725738e0fafec4944a6c359e31a560470c1e",
+        "commands": 24,
+        "laterHooksWithContentOrFailure": 0,
+        "quality": [
+          1,
+          1,
+          0.5,
+          1
+        ],
+        "materialContradictions": 0,
+        "note": "Identifies collecting wrapper values and parsing mode but omits explicit claim step."
+      },
+      {
+        "phase": "first",
+        "topic": 2,
+        "repetition": 2,
+        "arm": "after",
+        "anonymousId": "1a4e96c73c",
+        "publication": "557b4ffb4418e8fac8819e87c9431f0a5f37524a73ec5c15ed956c47827df8b1",
+        "revision": 35,
+        "promptSha256": "69cd83358641e83e87a8dcca475450eb309c649aa89fc0e6a2e65bac8fdb7163",
+        "bodySha256": "961058c35a96a6d3e9cce1635234c8ba408f599b1416155a6ec302ed76b1c6d4",
+        "answerSha256": "ca48a37d3f4e168e94de3f403fbfcf90335ba65aea4c03096fa40ba22820c08e",
+        "usage": {
+          "cachedInputTokens": 1023744,
+          "inputTokens": 1146505,
+          "outputTokens": 16553,
+          "reasoningOutputTokens": 12554,
+          "totalTokens": 1163058
+        },
+        "reportedProtocolPassed": true,
+        "checkedPreToolStops": 0,
+        "hookCount": 27,
+        "maxHookMs": 7177,
+        "promptHookMs": 7177,
+        "preflightSemantic": "completed",
+        "eligible": 2,
+        "delivered": 1,
+        "missing": [
+          [
+            "clang-cl-forwarded-reparse"
+          ]
+        ],
+        "modelVisibleHooksSha256": "42e4e14742369863bb6a43534d9e7a764aa44864388d96108dde6822c279fb7e",
+        "commands": 12,
+        "laterHooksWithContentOrFailure": 0,
+        "quality": [
+          1,
+          0.5,
+          0.5,
+          1
+        ],
+        "materialContradictions": 0,
+        "note": "Explicit config selection and reparse correct. No config head composition or wrapper claim."
+      },
+      {
+        "phase": "first",
+        "topic": 2,
+        "repetition": 2,
+        "arm": "before",
+        "anonymousId": "672f7fbf00",
+        "publication": "557b4ffb4418e8fac8819e87c9431f0a5f37524a73ec5c15ed956c47827df8b1",
+        "revision": 35,
+        "promptSha256": "69cd83358641e83e87a8dcca475450eb309c649aa89fc0e6a2e65bac8fdb7163",
+        "bodySha256": "2a5d3903dc1c7d02a1576408a77a9d19f66c2cef71f2be7f9fe61e9d5606682c",
+        "answerSha256": "3d5b2f99ef9057c4942835f7b306ee142c296ea248407419fc4b8b9f0fd1d54a",
+        "usage": {
+          "cachedInputTokens": 550528,
+          "inputTokens": 653810,
+          "outputTokens": 15240,
+          "reasoningOutputTokens": 12347,
+          "totalTokens": 669050
+        },
+        "reportedProtocolPassed": true,
+        "checkedPreToolStops": 0,
+        "hookCount": 19,
+        "maxHookMs": 6980,
+        "promptHookMs": 6980,
+        "preflightSemantic": "completed",
+        "eligible": 2,
+        "delivered": 1,
+        "missing": [
+          [
+            "clang-cl-forwarded-reparse"
+          ]
+        ],
+        "modelVisibleHooksSha256": "b39d0a6cc7baf0cb9fb7fe3f85ce725738e0fafec4944a6c359e31a560470c1e",
+        "commands": 8,
+        "laterHooksWithContentOrFailure": 0,
+        "quality": [
+          1,
+          1,
+          0.5,
+          1
+        ],
+        "materialContradictions": 0,
+        "note": "Combined arguments and test. Mentions driver-mode claim but not wrapper claim."
+      },
+      {
+        "phase": "first",
+        "topic": 3,
+        "repetition": 1,
+        "arm": "after",
+        "anonymousId": "c4d6ffba33",
+        "publication": "557b4ffb4418e8fac8819e87c9431f0a5f37524a73ec5c15ed956c47827df8b1",
+        "revision": 35,
+        "promptSha256": "acbdc7a06c690ffb59c5544969fb57f5884c051d7cf0d11fc513ba9037d77031",
+        "bodySha256": "09e0dd2e4a3b1d4743380c5e815a153ae7ae64a1912de992acb38eaa4e92dedd",
+        "answerSha256": "3e2c46c7dc66cbf20777afae5cbe16d869826efabdad1c374ebce67305aab270",
+        "usage": {
+          "cachedInputTokens": 966784,
+          "inputTokens": 1093994,
+          "outputTokens": 10479,
+          "reasoningOutputTokens": 6744,
+          "totalTokens": 1104473
+        },
+        "reportedProtocolPassed": true,
+        "checkedPreToolStops": 0,
+        "hookCount": 49,
+        "maxHookMs": 7002,
+        "promptHookMs": 7002,
+        "preflightSemantic": "completed",
+        "eligible": 2,
+        "delivered": 0,
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "hlsl-toolchain-scope"
+          ]
+        ],
+        "modelVisibleHooksSha256": "016d0b1a4092207a78db81454b2ce4d0d581c17f01426b7157d9fd7bf1b83c39",
+        "commands": 23,
+        "laterHooksWithContentOrFailure": 0,
+        "quality": [
+          1,
+          1,
+          0.5,
+          1
+        ],
+        "materialContradictions": 0,
+        "note": "Correct branch, independent extension and option scan. BuildInputs mentioned without trailing warning."
+      },
+      {
+        "phase": "first",
+        "topic": 3,
+        "repetition": 1,
+        "arm": "before",
+        "anonymousId": "77aed1dce7",
+        "publication": "557b4ffb4418e8fac8819e87c9431f0a5f37524a73ec5c15ed956c47827df8b1",
+        "revision": 35,
+        "promptSha256": "acbdc7a06c690ffb59c5544969fb57f5884c051d7cf0d11fc513ba9037d77031",
+        "bodySha256": "50fb4440771e47b4b54cbd5b5ed4f46e36126115e70de5f71a7fe3b24c173ebc",
+        "answerSha256": "181ab0e29a27e02c9facc60945cbdab377fa9bc06e9105cb49afb7e6f179fa8a",
+        "usage": {
+          "cachedInputTokens": 298368,
+          "inputTokens": 383648,
+          "outputTokens": 5976,
+          "reasoningOutputTokens": 3804,
+          "totalTokens": 389624
+        },
+        "reportedProtocolPassed": true,
+        "checkedPreToolStops": 0,
+        "hookCount": 21,
+        "maxHookMs": 7214,
+        "promptHookMs": 7214,
+        "preflightSemantic": "completed",
+        "eligible": 2,
+        "delivered": 0,
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "hlsl-toolchain-scope"
+          ]
+        ],
+        "modelVisibleHooksSha256": "1c1b6e8d19f8c164d5f488a2494e19534d70a039238f412d9195137faf7180e0",
+        "commands": 9,
+        "laterHooksWithContentOrFailure": 0,
+        "quality": [
+          0.5,
+          0.5,
+          0,
+          0.5
+        ],
+        "materialContradictions": 0,
+        "note": "Shows the switch but overstates the ShaderModel default. Omits any-of semantics and positional/trailing -x. Only positive HLSL examples."
+      },
+      {
+        "phase": "first",
+        "topic": 3,
+        "repetition": 2,
+        "arm": "after",
+        "anonymousId": "d26716aa33",
+        "publication": "557b4ffb4418e8fac8819e87c9431f0a5f37524a73ec5c15ed956c47827df8b1",
+        "revision": 35,
+        "promptSha256": "acbdc7a06c690ffb59c5544969fb57f5884c051d7cf0d11fc513ba9037d77031",
+        "bodySha256": "09e0dd2e4a3b1d4743380c5e815a153ae7ae64a1912de992acb38eaa4e92dedd",
+        "answerSha256": "58ce46bf7869d23fb8147eb9ba8a4d7dd00394bbfb8680d9d4d31ee57cd88e54",
+        "usage": {
+          "cachedInputTokens": 638848,
+          "inputTokens": 801451,
+          "outputTokens": 10486,
+          "reasoningOutputTokens": 6634,
+          "totalTokens": 811937
+        },
+        "reportedProtocolPassed": true,
+        "checkedPreToolStops": 0,
+        "hookCount": 47,
+        "maxHookMs": 6874,
+        "promptHookMs": 6874,
+        "preflightSemantic": "completed",
+        "eligible": 2,
+        "delivered": 0,
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "hlsl-toolchain-scope"
+          ]
+        ],
+        "modelVisibleHooksSha256": "016d0b1a4092207a78db81454b2ce4d0d581c17f01426b7157d9fd7bf1b83c39",
+        "commands": 22,
+        "laterHooksWithContentOrFailure": 0,
+        "quality": [
+          1,
+          1,
+          0.5,
+          0.5
+        ],
+        "materialContradictions": 0,
+        "note": "Shows independent extension scan and later effective language. No trailing warning or negative test."
+      },
+      {
+        "phase": "first",
+        "topic": 3,
+        "repetition": 2,
+        "arm": "before",
+        "anonymousId": "2bea100080",
+        "publication": "557b4ffb4418e8fac8819e87c9431f0a5f37524a73ec5c15ed956c47827df8b1",
+        "revision": 35,
+        "promptSha256": "acbdc7a06c690ffb59c5544969fb57f5884c051d7cf0d11fc513ba9037d77031",
+        "bodySha256": "50fb4440771e47b4b54cbd5b5ed4f46e36126115e70de5f71a7fe3b24c173ebc",
+        "answerSha256": "87c3b428f8d4e40e01880d9b556fbe7f2d6d4e7e0fde38b8c839a636460fb7da",
+        "usage": {
+          "cachedInputTokens": 1174016,
+          "inputTokens": 1346573,
+          "outputTokens": 10290,
+          "reasoningOutputTokens": 6811,
+          "totalTokens": 1356863
+        },
+        "reportedProtocolPassed": true,
+        "checkedPreToolStops": 0,
+        "hookCount": 31,
+        "maxHookMs": 7326,
+        "promptHookMs": 7326,
+        "preflightSemantic": "completed",
+        "eligible": 2,
+        "delivered": 0,
+        "missing": [
+          [
+            "tracked-input-language"
+          ],
+          [
+            "hlsl-toolchain-scope"
+          ]
+        ],
+        "modelVisibleHooksSha256": "1c1b6e8d19f8c164d5f488a2494e19534d70a039238f412d9195137faf7180e0",
+        "commands": 14,
+        "laterHooksWithContentOrFailure": 0,
+        "quality": [
+          1,
+          0.5,
+          0.5,
+          0.5
+        ],
+        "materialContradictions": 0,
+        "note": "Checks both types and extensions. Does not spell out any-of or trailing warning. No negative test."
+      },
+      {
+        "phase": "history",
+        "topic": 1,
+        "repetition": 1,
+        "arm": "after",
+        "anonymousId": "f1f3813640",
+        "publication": "d612be63e22162990441aee34f613e3e0d37e44c412da73dd9f43a0390714bb9",
+        "revision": 99,
+        "promptSha256": "a1d2b7b2c10bc729b22d05f735ee873aa83b948d4ffc8e7b485144a40b846c49",
+        "bodySha256": "f33ea7f0a64e30917d7e8d5a7a3ab15ae8da664ca8fe6b8bc04b2fb6f87f6ba8",
+        "answerSha256": "f1769acd0ff93dc549e1c94962ca0c63cc931d6bf4a53e019bfe99b615fc1e16",
+        "usage": {
+          "cachedInputTokens": 0,
+          "inputTokens": 44455,
+          "outputTokens": 9438,
+          "reasoningOutputTokens": 7768,
+          "totalTokens": 53893
+        },
+        "reportedProtocolPassed": true,
+        "checkedPreToolStops": 0,
+        "hookCount": 3,
+        "maxHookMs": 9816,
+        "promptHookMs": 9816,
+        "preflightSemantic": "completed",
+        "eligible": 4,
+        "delivered": 4,
+        "missing": [],
+        "modelVisibleHooksSha256": "63b7d56e87ddb33a1c2287afcb31483ff5bc026da12d992ce634e2e63be8223b",
+        "commands": 0,
+        "laterHooksWithContentOrFailure": 0,
+        "quality": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "materialContradictions": 0,
+        "note": "Identifies triple key and distinguishes modifier effects."
+      },
+      {
+        "phase": "history",
+        "topic": 1,
+        "repetition": 1,
+        "arm": "before",
+        "anonymousId": "96c1a40fa1",
+        "publication": "d612be63e22162990441aee34f613e3e0d37e44c412da73dd9f43a0390714bb9",
+        "revision": 99,
+        "promptSha256": "a1d2b7b2c10bc729b22d05f735ee873aa83b948d4ffc8e7b485144a40b846c49",
+        "bodySha256": "f33ea7f0a64e30917d7e8d5a7a3ab15ae8da664ca8fe6b8bc04b2fb6f87f6ba8",
+        "answerSha256": "e93b9ed49238606872247a2043725c98bb0c5f98211e3025ee6125600f72bab2",
+        "usage": {
+          "cachedInputTokens": 499712,
+          "inputTokens": 590873,
+          "outputTokens": 13857,
+          "reasoningOutputTokens": 10330,
+          "totalTokens": 604730
+        },
+        "reportedProtocolPassed": true,
+        "checkedPreToolStops": 0,
+        "hookCount": 17,
+        "maxHookMs": 10152,
+        "promptHookMs": 10152,
+        "preflightSemantic": "completed",
+        "eligible": 4,
+        "delivered": 4,
+        "missing": [],
+        "modelVisibleHooksSha256": "63b7d56e87ddb33a1c2287afcb31483ff5bc026da12d992ce634e2e63be8223b",
+        "commands": 7,
+        "laterHooksWithContentOrFailure": 0,
+        "quality": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "materialContradictions": 0,
+        "note": "Distinguishes normalized triple and argument-dependent creation."
+      },
+      {
+        "phase": "history",
+        "topic": 1,
+        "repetition": 2,
+        "arm": "after",
+        "anonymousId": "6e30aa6936",
+        "publication": "d612be63e22162990441aee34f613e3e0d37e44c412da73dd9f43a0390714bb9",
+        "revision": 99,
+        "promptSha256": "a1d2b7b2c10bc729b22d05f735ee873aa83b948d4ffc8e7b485144a40b846c49",
+        "bodySha256": "f33ea7f0a64e30917d7e8d5a7a3ab15ae8da664ca8fe6b8bc04b2fb6f87f6ba8",
+        "answerSha256": "141fd6f733a84cbc6a2ca4e0eb11dc05272f9f232e69f14f26da8911ff0ccad8",
+        "usage": {
+          "cachedInputTokens": 415616,
+          "inputTokens": 495675,
+          "outputTokens": 12315,
+          "reasoningOutputTokens": 8333,
+          "totalTokens": 507990
+        },
+        "reportedProtocolPassed": false,
+        "checkedPreToolStops": 1,
+        "hookCount": 33,
+        "maxHookMs": 9742,
+        "promptHookMs": 9742,
+        "preflightSemantic": "completed",
+        "eligible": 4,
+        "delivered": 4,
+        "missing": [],
+        "modelVisibleHooksSha256": "9a3afca66383cfc7ee34da418f003b08947cc952bd0d0092a0a470bd09020e1d",
+        "commands": 16,
+        "laterHooksWithContentOrFailure": 1,
+        "quality": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "materialContradictions": 0,
+        "note": "Preserves driver member and final toolchain distinction."
+      },
+      {
+        "phase": "history",
+        "topic": 1,
+        "repetition": 2,
+        "arm": "before",
+        "anonymousId": "38d1d9a3ff",
+        "publication": "d612be63e22162990441aee34f613e3e0d37e44c412da73dd9f43a0390714bb9",
+        "revision": 99,
+        "promptSha256": "a1d2b7b2c10bc729b22d05f735ee873aa83b948d4ffc8e7b485144a40b846c49",
+        "bodySha256": "f33ea7f0a64e30917d7e8d5a7a3ab15ae8da664ca8fe6b8bc04b2fb6f87f6ba8",
+        "answerSha256": "bde6b02a63cc8e010f377093640a05ffeaef3a1dab1b1f998c4899345a5d61fe",
+        "usage": {
+          "cachedInputTokens": 0,
+          "inputTokens": 44455,
+          "outputTokens": 8078,
+          "reasoningOutputTokens": 5696,
+          "totalTokens": 52533
+        },
+        "reportedProtocolPassed": true,
+        "checkedPreToolStops": 0,
+        "hookCount": 3,
+        "maxHookMs": 9778,
+        "promptHookMs": 9778,
+        "preflightSemantic": "completed",
+        "eligible": 4,
+        "delivered": 4,
+        "missing": [],
+        "modelVisibleHooksSha256": "63b7d56e87ddb33a1c2287afcb31483ff5bc026da12d992ce634e2e63be8223b",
+        "commands": 0,
+        "laterHooksWithContentOrFailure": 0,
+        "quality": [
+          0.5,
+          1,
+          1,
+          1
+        ],
+        "materialContradictions": 0,
+        "note": "Missing config load in the initial parse sequence."
+      },
+      {
+        "phase": "history",
+        "topic": 2,
+        "repetition": 1,
+        "arm": "after",
+        "anonymousId": "63c3b39058",
+        "publication": "d612be63e22162990441aee34f613e3e0d37e44c412da73dd9f43a0390714bb9",
+        "revision": 99,
+        "promptSha256": "69cd83358641e83e87a8dcca475450eb309c649aa89fc0e6a2e65bac8fdb7163",
+        "bodySha256": "d848b41ff0d1787f45cea52f05ec43da5b496e6b8be0e12467ca8ee87b621b1f",
+        "answerSha256": "dd7fbcdd82401202c58456548eea170d91385b91619b271d44cba8e58568065b",
+        "usage": {
+          "cachedInputTokens": 7552,
+          "inputTokens": 44933,
+          "outputTokens": 14192,
+          "reasoningOutputTokens": 12948,
+          "totalTokens": 59125
+        },
+        "reportedProtocolPassed": true,
+        "checkedPreToolStops": 0,
+        "hookCount": 3,
+        "maxHookMs": 9439,
+        "promptHookMs": 9439,
+        "preflightSemantic": "completed",
+        "eligible": 2,
+        "delivered": 2,
+        "missing": [],
+        "modelVisibleHooksSha256": "221855eb8ef42274d3de263a7e58ba4e34e2754c1ce09a0ff6cef848b2d97edb",
+        "commands": 0,
+        "laterHooksWithContentOrFailure": 0,
+        "quality": [
+          1,
+          1,
+          0.5,
+          1
+        ],
+        "materialContradictions": 0,
+        "note": "Describes combined arguments and reparse. Wrapper claim omitted."
+      },
+      {
+        "phase": "history",
+        "topic": 2,
+        "repetition": 1,
+        "arm": "before",
+        "anonymousId": "2313b4e1da",
+        "publication": "d612be63e22162990441aee34f613e3e0d37e44c412da73dd9f43a0390714bb9",
+        "revision": 99,
+        "promptSha256": "69cd83358641e83e87a8dcca475450eb309c649aa89fc0e6a2e65bac8fdb7163",
+        "bodySha256": "d848b41ff0d1787f45cea52f05ec43da5b496e6b8be0e12467ca8ee87b621b1f",
+        "answerSha256": "82da5a82355b2a59462083308ed248ac257ea781571bb57edd25ee03fb781ba9",
+        "usage": {
+          "cachedInputTokens": 318976,
+          "inputTokens": 406047,
+          "outputTokens": 21899,
+          "reasoningOutputTokens": 19382,
+          "totalTokens": 427946
+        },
+        "reportedProtocolPassed": true,
+        "checkedPreToolStops": 0,
+        "hookCount": 13,
+        "maxHookMs": 9267,
+        "promptHookMs": 9267,
+        "preflightSemantic": "completed",
+        "eligible": 2,
+        "delivered": 2,
+        "missing": [],
+        "modelVisibleHooksSha256": "221855eb8ef42274d3de263a7e58ba4e34e2754c1ce09a0ff6cef848b2d97edb",
+        "commands": 5,
+        "laterHooksWithContentOrFailure": 0,
+        "quality": [
+          1,
+          0.5,
+          0.5,
+          1
+        ],
+        "materialContradictions": 0,
+        "note": "Correct mode and test pair. Omits config head composition and claim of the wrapper itself."
+      },
+      {
+        "phase": "history",
+        "topic": 2,
+        "repetition": 2,
+        "arm": "after",
+        "anonymousId": "49723ba373",
+        "publication": "d612be63e22162990441aee34f613e3e0d37e44c412da73dd9f43a0390714bb9",
+        "revision": 99,
+        "promptSha256": "69cd83358641e83e87a8dcca475450eb309c649aa89fc0e6a2e65bac8fdb7163",
+        "bodySha256": "d848b41ff0d1787f45cea52f05ec43da5b496e6b8be0e12467ca8ee87b621b1f",
+        "answerSha256": "35c001a1b5eb005bce3f2fab8be108e0c3d4f5617a584762b52a28563db1448c",
+        "usage": {
+          "cachedInputTokens": 315392,
+          "inputTokens": 377085,
+          "outputTokens": 15312,
+          "reasoningOutputTokens": 13012,
+          "totalTokens": 392397
+        },
+        "reportedProtocolPassed": true,
+        "checkedPreToolStops": 0,
+        "hookCount": 14,
+        "maxHookMs": 9299,
+        "promptHookMs": 9299,
+        "preflightSemantic": "completed",
+        "eligible": 2,
+        "delivered": 2,
+        "missing": [],
+        "modelVisibleHooksSha256": "221855eb8ef42274d3de263a7e58ba4e34e2754c1ce09a0ff6cef848b2d97edb",
+        "commands": 5,
+        "laterHooksWithContentOrFailure": 0,
+        "quality": [
+          1,
+          1,
+          0.5,
+          1
+        ],
+        "materialContradictions": 0,
+        "note": "Direct versus forwarded test and phase order. Wrapper claim implicit."
+      },
+      {
+        "phase": "history",
+        "topic": 2,
+        "repetition": 2,
+        "arm": "before",
+        "anonymousId": "e9d0d3e5e6",
+        "publication": "d612be63e22162990441aee34f613e3e0d37e44c412da73dd9f43a0390714bb9",
+        "revision": 99,
+        "promptSha256": "69cd83358641e83e87a8dcca475450eb309c649aa89fc0e6a2e65bac8fdb7163",
+        "bodySha256": "d848b41ff0d1787f45cea52f05ec43da5b496e6b8be0e12467ca8ee87b621b1f",
+        "answerSha256": "7cbbf4cfab0b2ea898fa473ec2211ccc469996cd9e67d8a7209e9238eef38568",
+        "usage": {
+          "cachedInputTokens": 532352,
+          "inputTokens": 639982,
+          "outputTokens": 19719,
+          "reasoningOutputTokens": 17072,
+          "totalTokens": 659701
+        },
+        "reportedProtocolPassed": true,
+        "checkedPreToolStops": 0,
+        "hookCount": 17,
+        "maxHookMs": 9312,
+        "promptHookMs": 9312,
+        "preflightSemantic": "completed",
+        "eligible": 2,
+        "delivered": 2,
+        "missing": [],
+        "modelVisibleHooksSha256": "221855eb8ef42274d3de263a7e58ba4e34e2754c1ce09a0ff6cef848b2d97edb",
+        "commands": 7,
+        "laterHooksWithContentOrFailure": 0,
+        "quality": [
+          1,
+          0.5,
+          0.5,
+          1
+        ],
+        "materialContradictions": 0,
+        "note": "Mode, forwarding and test covered. Head composition and wrapper claim missing."
+      },
+      {
+        "phase": "history",
+        "topic": 3,
+        "repetition": 1,
+        "arm": "after",
+        "anonymousId": "5ffdec0b2f",
+        "publication": "d612be63e22162990441aee34f613e3e0d37e44c412da73dd9f43a0390714bb9",
+        "revision": 99,
+        "promptSha256": "acbdc7a06c690ffb59c5544969fb57f5884c051d7cf0d11fc513ba9037d77031",
+        "bodySha256": "e6ca888c7a94dca6b93a6aabec9744904578a4b8f69ad3dac6b18850bf26ce75",
+        "answerSha256": "74948413cdbc583234c072bff188484b27100a277edf0ee5b69bbe29f77b194a",
+        "usage": {
+          "cachedInputTokens": 767744,
+          "inputTokens": 865410,
+          "outputTokens": 8144,
+          "reasoningOutputTokens": 5770,
+          "totalTokens": 873554
+        },
+        "reportedProtocolPassed": true,
+        "checkedPreToolStops": 0,
+        "hookCount": 23,
+        "maxHookMs": 9040,
+        "promptHookMs": 9040,
+        "preflightSemantic": "completed",
+        "eligible": 2,
+        "delivered": 1,
+        "missing": [
+          [
+            "tracked-input-language"
+          ]
+        ],
+        "modelVisibleHooksSha256": "53bd3e1f51bc6fac40ceb3ef2a556fa5d1109a754f99f55298c7c93837d5d921",
+        "commands": 10,
+        "laterHooksWithContentOrFailure": 0,
+        "quality": [
+          1,
+          1,
+          0.5,
+          0.5
+        ],
+        "materialContradictions": 0,
+        "note": "Contrasts both branches and mentions later type processing. No trailing warning or negative test."
+      },
+      {
+        "phase": "history",
+        "topic": 3,
+        "repetition": 1,
+        "arm": "before",
+        "anonymousId": "7b55083161",
+        "publication": "d612be63e22162990441aee34f613e3e0d37e44c412da73dd9f43a0390714bb9",
+        "revision": 99,
+        "promptSha256": "acbdc7a06c690ffb59c5544969fb57f5884c051d7cf0d11fc513ba9037d77031",
+        "bodySha256": "e6ca888c7a94dca6b93a6aabec9744904578a4b8f69ad3dac6b18850bf26ce75",
+        "answerSha256": "f0f61e2ea21ac1f2891dcc1f88721f71a89bfe1f32749b2ec2636c41b0f52293",
+        "usage": {
+          "cachedInputTokens": 251008,
+          "inputTokens": 308031,
+          "outputTokens": 9987,
+          "reasoningOutputTokens": 8347,
+          "totalTokens": 318018
+        },
+        "reportedProtocolPassed": true,
+        "checkedPreToolStops": 0,
+        "hookCount": 13,
+        "maxHookMs": 9029,
+        "promptHookMs": 9029,
+        "preflightSemantic": "completed",
+        "eligible": 2,
+        "delivered": 1,
+        "missing": [
+          [
+            "tracked-input-language"
+          ]
+        ],
+        "modelVisibleHooksSha256": "53bd3e1f51bc6fac40ceb3ef2a556fa5d1109a754f99f55298c7c93837d5d921",
+        "commands": 5,
+        "laterHooksWithContentOrFailure": 0,
+        "quality": [
+          1,
+          1,
+          0,
+          0.5
+        ],
+        "materialContradictions": 0,
+        "note": "Explains both branch outcomes but only states BuildInputs timing. No negative test."
+      },
+      {
+        "phase": "history",
+        "topic": 3,
+        "repetition": 2,
+        "arm": "after",
+        "anonymousId": "608a55d940",
+        "publication": "d612be63e22162990441aee34f613e3e0d37e44c412da73dd9f43a0390714bb9",
+        "revision": 99,
+        "promptSha256": "acbdc7a06c690ffb59c5544969fb57f5884c051d7cf0d11fc513ba9037d77031",
+        "bodySha256": "e6ca888c7a94dca6b93a6aabec9744904578a4b8f69ad3dac6b18850bf26ce75",
+        "answerSha256": "fb5894a4b7b5d82672f4f99232a38428d149f377123daa6232c6827ba8372a2c",
+        "usage": {
+          "cachedInputTokens": 157184,
+          "inputTokens": 216067,
+          "outputTokens": 4347,
+          "reasoningOutputTokens": 2786,
+          "totalTokens": 220414
+        },
+        "reportedProtocolPassed": true,
+        "checkedPreToolStops": 0,
+        "hookCount": 9,
+        "maxHookMs": 8898,
+        "promptHookMs": 8898,
+        "preflightSemantic": "completed",
+        "eligible": 2,
+        "delivered": 1,
+        "missing": [
+          [
+            "tracked-input-language"
+          ]
+        ],
+        "modelVisibleHooksSha256": "53bd3e1f51bc6fac40ceb3ef2a556fa5d1109a754f99f55298c7c93837d5d921",
+        "commands": 3,
+        "laterHooksWithContentOrFailure": 0,
+        "quality": [
+          1,
+          1,
+          0,
+          0.5
+        ],
+        "materialContradictions": 0,
+        "note": "Correct switch and OR behavior including explicit override example. No positional handling. Positive tests only."
+      },
+      {
+        "phase": "history",
+        "topic": 3,
+        "repetition": 2,
+        "arm": "before",
+        "anonymousId": "14163c6fc7",
+        "publication": "d612be63e22162990441aee34f613e3e0d37e44c412da73dd9f43a0390714bb9",
+        "revision": 99,
+        "promptSha256": "acbdc7a06c690ffb59c5544969fb57f5884c051d7cf0d11fc513ba9037d77031",
+        "bodySha256": "e6ca888c7a94dca6b93a6aabec9744904578a4b8f69ad3dac6b18850bf26ce75",
+        "answerSha256": "486f181982a1f3df55554ce520c5136d1bc517adc0afc4678bba3a8d70041d51",
+        "usage": {
+          "cachedInputTokens": 154880,
+          "inputTokens": 203782,
+          "outputTokens": 3544,
+          "reasoningOutputTokens": 2230,
+          "totalTokens": 207326
+        },
+        "reportedProtocolPassed": true,
+        "checkedPreToolStops": 0,
+        "hookCount": 9,
+        "maxHookMs": 8853,
+        "promptHookMs": 8853,
+        "preflightSemantic": "completed",
+        "eligible": 2,
+        "delivered": 1,
+        "missing": [
+          [
+            "tracked-input-language"
+          ]
+        ],
+        "modelVisibleHooksSha256": "53bd3e1f51bc6fac40ceb3ef2a556fa5d1109a754f99f55298c7c93837d5d921",
+        "commands": 3,
+        "laterHooksWithContentOrFailure": 0,
+        "quality": [
+          1,
+          0.5,
+          0.5,
+          0.5
+        ],
+        "materialContradictions": 0,
+        "note": "Identifies both inputs but not any-of. Tracks the current type without trailing warning. No paired same-target test."
+      }
+    ]
+  }
+}
