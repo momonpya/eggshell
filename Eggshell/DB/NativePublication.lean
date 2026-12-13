@@ -226,7 +226,14 @@ def compilePrepared (source : Graph) (target : System.FilePath) (request : Prepa
 def maxBatchRequests : Nat := 128
 def maxBatchBytes : Nat := 8*1024*1024
 
-def acknowledgementKey (digest : String) := "publication-ack:" ++ digest
+/-- A new transport receipt may arrive after *all* roots are already
+durable, for instance a retry regrouped across a checkpoint and a final
+answer. Its row must be admissible without inventing a graph change. -/
+def acknowledgementKey (digest : String) := "memo:" ++ ("publication-ack:" ++ digest)
+
+theorem acknowledgement_is_metadata (digest : String) :
+    PageMap.derivedKey (acknowledgementKey digest) = true := by
+  simp [acknowledgementKey, PageMap.derivedKey]
 
 /-- One DB publisher commits a bounded group under one writer/root/fsync.
 Every reply refers to that one durable head. A failed group acknowledges none.

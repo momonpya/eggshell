@@ -91,7 +91,7 @@ def recoverAbandoned (session : String) : IO Unit := do
       let eligible ← try
           Persistence.rejectSymlinkAncestors files.directory
           let mut work := false
-          for lane in ["deferred", "checkpoints"] do
+          for lane in ["deferred", "checkpoints", "captures"] do
             let queue := files.directory / lane
             unless ← queue.pathExists do continue
             if (← queue.readDir).any (·.fileName.endsWith ".json") then

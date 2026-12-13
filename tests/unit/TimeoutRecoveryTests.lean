@@ -84,6 +84,18 @@ def publication (root : System.FilePath) : IO Unit := do
   Service.publish server path id jobs
   let retry ← publish close.kind (close.payload identity link)
   check (← retry.isResolved) "completion ACK was not recoverable"
+  let published ← DB.PageMap.pin directory
+  let complete := {part with checkpoint := false, finalMessage := cap.finalMessage}
+  let sameGraph ← publish "publish" (Transfer.direct.payload identity complete)
+  IO.sleep 4
+  let some (path,id,jobs) ← Service.takeGroup server | throw (IO.userError "missing regrouped request")
+  Service.publish server path id jobs
+  let some reply := sameGraph.result?.get | throw (IO.userError "regrouped publication dropped")
+  let _ ← IO.ofExcept reply
+  let ack ← DB.PageMap.pin directory
+  check ((← Persistence.Store.rootIds published) == (← Persistence.Store.rootIds ack) &&
+      (← published.get "sourceChange") == (← ack.get "sourceChange"))
+    "an ACK for a regrouped retry changed the original graph"
   IO.println "PASS authenticated original references, mismatched link rejection and fragment replay"
 
 /-- The eight queued publications cover more than one inference batch. A

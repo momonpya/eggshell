@@ -68,7 +68,14 @@ def abandonedTurns (f : Fixture) : IO Unit := do
   FileSystem.privateDirectory lane
   for i in [:8] do IO.FS.writeFile (lane / s!"!{i}.json") "{"
   queueCheckpoint records turn
+  let late := f.records "closed"
+  let archived := {turn with sessionId := "closed", turnId := "previous"}
+  writeJson (closedTurnPath late archived.turnId) archived
+  let tool : ToolEvent := ⟨"read","late","{}","ORIGINAL_AFTER_MANAGER_EXIT",none⟩
+  writeJson (capturePath late archived.turnId tool.useId) (archived.turnId,tool.useId)
+  recordTool late archived.turnId tool
   let _ ← f.start "active"
   f.saved "LATE_ARCHIVED_RESULT"
+  f.saved "ORIGINAL_AFTER_MANAGER_EXIT"
   require ((← f.queue "away").size ≥ 8) "undecodable items were deleted"
   IO.println "PASS recovery reaches a later turn past eight unreadable entries"

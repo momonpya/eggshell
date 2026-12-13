@@ -125,6 +125,20 @@ private def checkPrivateProjection (directory : System.FilePath) : IO Unit := do
   let original ← IO.ofExcept (VectorMatrix.decodeHex vector)
   check (frame.raw == original ++ original && frame.coverage == #[some coverage])
     "an unpublished shared directory suppressed the checked private projection"
+  let keys := ["two","three","four"].map (fun name => Sha256.hex name.toUTF8)
+  let _ ← VectorMatrix.ensureUsing privateCache model encoder keys fun key =>
+    return ⟨key,coverage,vector⟩
+  let again ← assemble
+  check (again.raw == frame.raw && again.projectionHits == 1)
+    "appending unrelated projections invalidated an unchanged row"
+  let some matrix ← VectorMatrix.open? privateCache model encoder |
+    throw (IO.userError "updated private matrix not found")
+  let tiny ← ProjectionCache.Cache.make (original.size * 3)
+  for key in window :: keys do
+    discard <| ProjectionCache.read matrix tiny (ProjectionCache.scope matrix) key
+  let (_,hit) ← ProjectionCache.lookup matrix tiny (ProjectionCache.scope matrix) keys[1]!
+  check (hit && (← tiny.state.get).bytes ≤ original.size * 3)
+    "overflow evicted the entire cache or exceeded its byte ceiling"
   IO.FS.writeFile (absent / "head") "invalid"
   let rejects ← try
     discard assemble
@@ -145,6 +159,38 @@ private def prepare (source : Snapshot) : IO VectorMatrix.Ready := do
   let _ ← PartitionBuild.prepare root MiniLM.model SearchProvider.encoderContract source matrix
   return matrix
 
+private def checkFairOwners (directory : System.FilePath) : IO Unit := do
+  let initial ← PageMap.create (directory / "fair.egg") "bounded continuation"
+  let common := Sha256.hex "common".toUTF8
+  let rare := Sha256.hex "rare".toUTF8
+  let _ ← PageMap.withWriter initial fun writer => do
+    for i in [:701] do
+      let row : WindowOwners.Occurrence := ⟨i,i,i,0⟩
+      let key := WindowOwners.postingKey (if i < 700 then common else rare) row
+      writer.put key (some (WindowOwners.occurrenceCodec.encode row).toByteArray)
+  let index ← PageMap.pin initial.directory
+  let ready : WindowOwners.Ready := ⟨index, ⟨index.head, ← SourceCatalogue.stamp index, 701⟩⟩
+  let probe ← WindowOwners.lookup ready [common,rare] 33
+  check (probe.val.physicalRows == 33 && probe.val.occurrences.length == 33 &&
+      (probe.val.occurrences.map (·.2.owner)).eraseDups.length == 33 &&
+      probe.val.occurrences.any (·.2.owner == 700) && probe.val.partialKeys == [common])
+    "a common posting starved another key or repeated a physical row"
+  let full ← WindowOwners.lookup ready [common,rare] 701
+  check (full.val.occurrences.length == 701 && full.val.partialKeys.isEmpty)
+    "successive leaf reads omitted original entries"
+  let _ ← PageMap.withWriter index fun writer => do
+    for i in [:700] do writer.put (WindowOwners.postingKey common ⟨i,i,i,0⟩) none
+    writer.flush (retire := true)
+  let compact ← PageMap.pin initial.directory
+  let live ← WindowOwners.lookup {ready with snapshot := compact} [common,rare] 1
+  let retained ← WindowOwners.lookup ready [common] 1
+  check (compact.head.root.any (·.rows == 1) && live.val.occurrences.any (·.2.owner == 700) &&
+      retained.val.occurrences.length == 1) "dense removal altered a pinned reader or spent a dead slot"
+  check (PartitionBuild.needsTraining 256 512 256 && PartitionBuild.needsTraining 256 256 256 &&
+      PartitionBuild.needsTraining 256 128 128 && !PartitionBuild.needsTraining 256 257 1)
+    "router failed to separate an ordinary append from growth, churn or shrinkage"
+  IO.println "PASS fair continuation, live-only membership, pinned readers and training bounds"
+
 def main (args : List String) : IO Unit := do
   if let ["head-race",directory] := args then
     let directory : System.FilePath := .mk directory
@@ -157,6 +203,7 @@ def main (args : List String) : IO Unit := do
   IO.FS.createDirAll directory
   checkPublishedHead directory
   checkPrivateProjection directory
+  checkFairOwners directory
   let empty ← PageMap.create (directory / "source.egg") "keyed publication delta fixture"
   let (first,kept) ← publish empty "kept"
   let (base,removed) ← publish first "removed"

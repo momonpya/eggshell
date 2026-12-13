@@ -200,6 +200,26 @@ def deferPending (files : SessionFiles) (pending : PendingTurn) : IO Unit := do
     writeJson (files.directory / "deferred" / (key ++ ".json")) pending
   removeIfExists files.pending
 
+/-- A crash between receipt commit and checkpoint admission must still be
+discoverable when the original chat has ended. Only identifiers are queued. -/
+def capturePath (files : SessionFiles) (turn useId : String) : System.FilePath :=
+  files.directory / "captures" / (Synapses.Index.contentKey (turn,useId) ++ ".json")
+
+def recoverCapture (files : SessionFiles) (session : String) (path : System.FilePath) : IO Unit := do
+  let some (turn,useId) ← (readJson? path : IO (Option (String × String))) | return
+  unless path == capturePath files turn useId do throw (IO.userError "receipt intent identity mismatch")
+  let active ← (readJson? files.pending pendingJsonDefaults : IO (Option PendingTurn))
+  let some owner ← (if active.any (·.turnId == turn) then pure active else readClosedTurn? files turn)
+    | throw (IO.userError "receipt intent has no owner")
+  unless owner.sessionId == session && owner.write.isSome do throw (IO.userError "invalid receipt destination")
+  let some (native,version) ← readNativeTool? (toolReceiptPath files turn useId) | return
+  unless native.useId == useId do throw (IO.userError "receipt intent and native result differ")
+  let tool ← attachCertificate files turn native version
+  let paths := (Json.parse tool.input).toOption.map
+    (SourceObservation.targets (System.FilePath.mk owner.cwd) tool.name) |>.getD []
+  queueCheckpoint files {owner with tools := [tool], inFlight := [], finalMessage := none, closed := false, sources := paths.map (fun name => ⟨name,none⟩)}
+  removeIfExists path
+
 /-- The journal is authoritative for observed events even if the native hook
     exits between recording a receipt and registering its save. This cursor is
     only an optimization: restarting a manager safely replays all receipts. -/
@@ -244,7 +264,7 @@ def flushDeferred (session : String) (deadline : Nat)
     try
       if let some cursor := cursor then reconcileToolReceipts session files cursor
       let mut entries := []
-      for name in ["deferred", "checkpoints"] do
+      for name in ["deferred", "checkpoints", "captures"] do
         let directory := files.directory / name
         if ← directory.pathExists then entries := entries ++ (← directory.readDir).toList
       let position := files.directory / "save.position"
@@ -255,6 +275,10 @@ def flushDeferred (session : String) (deadline : Nat)
         let state ← withSession session fun files => readState? files
         if state.any (! ·.enabled) then return
         if entries.length > 1 then writeJson position entry.path.toString
+        if entry.path.parent == some (files.directory / "captures") then
+          try recoverCapture files session entry.path
+          catch error => IO.eprintln s!"Eggshell retained an interrupted native result: {error}"
+          continue
         let payload := Json.mkObj [("session", session), ("path", entry.path.toString)]
         let some result ← Worker.exchange session "save" payload deadline | return
         let .ok _saved := NativePublication.SaveReply.check? result |
@@ -1006,7 +1030,7 @@ def captureTerminal (input : Json) : IO Unit := do
   let active ← (readJson? files.pending pendingJsonDefaults : IO (Option PendingTurn))
   let current := active.filter (·.turnId == turn)
   let some owner ← (if current.isSome then pure current else readClosedTurn? files turn) | return
-  unless owner.sessionId == session && (!owner.read.isEmpty || owner.write.isSome) do return
+  unless owner.sessionId == session && owner.profile != "off" do return
   let state ← try
     (readJson? files.state stateJsonDefaults : IO (Option ThreadState))
     catch error =>
@@ -1014,26 +1038,16 @@ def captureTerminal (input : Json) : IO Unit := do
       throw error
   if state.any (! ·.enabled) then return
   let tool := (← recordedTool? files turn tool).getD tool
+  let intent := capturePath files turn tool.useId
+  if owner.write.isSome then writeJson intent (turn,tool.useId)
   recordTool files turn tool
-  if let some pending := current then
-    if !pending.closed && pending.finalMessage.isNone then
-      let tool ← sealRecordedRead pending tool
-      -- The native result was already durable before provenance validation.
-      -- A crash here can lose only the optional source certificate, not work.
-      recordTool files turn tool
-      let paths := (Json.parse tool.input).toOption.map
-        (SourceObservation.targets (System.FilePath.mk pending.cwd) tool.name) |>.getD []
-      Worker.queueWritableCheckpoint files
-        {pending with tools := [tool], inFlight := [], sources := paths.map (fun relative => ⟨relative, none⟩)}
-      return
-  if let some pending ← readClosedTurn? files turn then
-    unless pending.sessionId == session do throw (IO.userError "closed receipt belongs to another chat")
-    let tool ← sealRecordedRead pending tool
-    recordTool files turn tool
-    let paths := (Json.parse tool.input).toOption.map
-      (SourceObservation.targets (System.FilePath.mk pending.cwd) tool.name) |>.getD []
-    Worker.queueWritableCheckpoint files
-      {pending with tools := [tool], inFlight := [], sources := paths.map (fun relative => ⟨relative, none⟩), finalMessage := none, closed := false}
+  let tool ← sealRecordedRead owner tool
+  if tool.source.isSome then recordTool files turn tool
+  let paths := (Json.parse tool.input).toOption.map
+    (SourceObservation.targets (System.FilePath.mk owner.cwd) tool.name) |>.getD []
+  Worker.queueWritableCheckpoint files
+    {owner with tools := [tool], inFlight := [], sources := paths.map (fun relative => ⟨relative, none⟩), finalMessage := none, closed := false}
+  if owner.write.isSome then removeIfExists intent
 
 def postToolUse (input : Json) : IO String := do
   let session ← IO.ofExcept (requiredString input "session_id")

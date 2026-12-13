@@ -54,7 +54,9 @@ jobs:
       - name: Verify context boundaries and allocation
         run: .lake/build/bin/eggshell_tests flexible-context-tests
       - name: Hook lifecycle regressions
-        run: .lake/build/bin/lifecycle_tests
+        run: |
+          .lake/build/bin/lifecycle_tests
+          EGGSHELL_DATA_ROOT="$PWD/.lake/eggshell-recovery" .lake/build/bin/eggshell_tests timeout-recovery-tests
       - name: Proofs and original delivery regressions
         run: |
           .lake/build/bin/proof_fixture_tests
