@@ -133,9 +133,18 @@ structure MemberEdit where
   key : String
   count : Nat
 
+/-- Amortize training over distinct membership changes. Repeated mentions
+of a live key do not count toward drift. -/
+def needsTraining (trained rows churn : Nat) : Bool :=
+  rows ≥ 2 * max 32 trained || (rows < trained && 2 * rows ≤ trained) ||
+    churn ≥ max 64 trained
+
+theorem doubled_retrains (trained rows churn : Nat) (large : rows ≥ 2 * max 32 trained) :
+    needsTraining trained rows churn = true := by simp [needsTraining,large]
+
 /-- Only dirty owners and their changed original windows are read. The fixed
 trained assignment computes member coordinates without a reverse directory.
-Centroids remain the last trained representatives until an explicit rebuild. -/
+Rebuild when the population or the accumulated membership drift warrants it. -/
 def incremental (root : System.FilePath) (model encoder : String) (source : PageMap.Snapshot)
     (matrix : VectorMatrix.Ready) (before : VectorPartition.Ready) : IO (Option Preparation) := do
   let started ← IO.monoMsNow
@@ -158,7 +167,6 @@ def incremental (root : System.FilePath) (model encoder : String) (source : Page
   let pending ← IO.mkRef (#[] : Array MemberEdit)
   let cells ← IO.mkRef ({} : Std.HashMap Nat (ByteArray × Nat))
   let rows ← IO.mkRef before.header.basis.rows
-  let slots ← IO.mkRef before.header.slots
   let activated ← IO.mkRef 0
   let deactivated ← IO.mkRef 0
   let readMs := (← IO.monoMsNow)-started
@@ -184,7 +192,6 @@ def incremental (root : System.FilePath) (model encoder : String) (source : Page
         deactivated.modify (·+1)
         pure (count-1)
       else pure count
-    if encoded.isNone then slots.modify (·+1)
     cells.modify (·.insert id (center,next))
     pending.modify (·.push ⟨id,row.key,transition.after⟩)
   let basis : VectorPartition.Basis := {before.header.basis with
@@ -192,14 +199,17 @@ def incremental (root : System.FilePath) (model encoder : String) (source : Page
     matrix := matrix.snapshot.head
     eligibility := ← eligibility source
     rows := ← rows.get }
-  let header : VectorPartition.Header := {before.header with basis,slots := ← slots.get}
+  let churn := before.header.churn + (← activated.get) + (← deactivated.get)
+  if needsTraining before.header.trainedRows basis.rows churn then return none
+  let header : VectorPartition.Header := {before.header with basis,slots := basis.rows,churn}
   let (_,published,written) ← PageMap.withWriter before.snapshot fun writer => do
     for edit in ← pending.get do
-      writer.put (VectorPartition.postingKey edit.cell edit.key) (some (Wire.natural.encode edit.count).toByteArray)
+      writer.put (VectorPartition.postingKey edit.cell edit.key)
+        (if edit.count == 0 then none else some (Wire.natural.encode edit.count).toByteArray)
     for (id,value) in (← cells.get).toList do
       writer.put (s!"cell:{id}") (some (VectorPartition.cellCodec.encode value).toByteArray)
     writer.put "ready" (some (toJson header).compress.toUTF8)
-    writer.flush
+    writer.flush (retire := true)
     check ((← writer.root.get).any (·.rows == header.nodes+header.cells+header.slots+1))
       "incremental member coverage differs from its header"
   PreparedRoot.publish source {before.snapshot with head := published}

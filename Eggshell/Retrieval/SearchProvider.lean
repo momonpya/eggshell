@@ -408,6 +408,17 @@ def saveVector (options : Options) (text : String) (vector : Json)
     FileSystem.atomicBytes path encoded.toUTF8
   if let some reads := options.directories then reads.invalidate path
 
+def nextWarmLimit (limit count micros : Nat) : Nat :=
+  if count < limit && micros ≤ 250000 then limit
+  else max 1 (min Numerical.encodingBatchWindows (min (2*limit) (count*250000 / max 1 micros)))
+
+theorem nextWarmLimit_bounded (limit count micros : Nat) (pos : 0 < limit)
+    (cap : limit ≤ Numerical.encodingBatchWindows) :
+    1 ≤ nextWarmLimit limit count micros ∧ nextWarmLimit limit count micros ≤ Numerical.encodingBatchWindows := by
+  unfold nextWarmLimit
+  unfold Numerical.encodingBatchWindows at *
+  split <;> omega
+
 def storeBatch (options : Options) (child : Encoder) (missing : List String) (queryProbe : Bool) : IO Unit := do
   let response ← measuredExchange options child (Json.mkObj [("texts", toJson missing)])
     (if queryProbe then "query-embedding" else "source-embedding")
@@ -417,6 +428,10 @@ def storeBatch (options : Options) (child : Encoder) (missing : List String) (qu
   unless coverage.size == vectors.size do throw (IO.userError "embedding coverage count mismatch")
   for ((text, vector), measured) in (missing.zip vectors.toList).zip coverage.toList do
     saveVector options text vector measured
+  if options.lane == .index then
+    let .ok sample := response.getObjValAs? EncoderSample "timing" | return
+    unless 0 < sample.encodeUs && sample.encodeUs ≤ sample.requestUs do return
+    child.warmLimit.modify (fun limit => nextWarmLimit limit vectors.size sample.encodeUs)
 
 /-- A failed group releases the service and progressively isolates a failing
 window. Successful siblings are durable even though the ticket stays pending. -/
@@ -426,6 +441,7 @@ def storeSourceBatch (options : Options) (child : Encoder)
     storeBatch options child missing false
     return 0
   catch error =>
+    child.warmLimit.set 1
     if depth == 5 then
       -- One independent input distinguishes a broken service from a bad group.
       -- The probe is never stored. An outage must not expand a 32-row job
@@ -468,13 +484,7 @@ def storeWindows (options : Options) (child : Encoder) (windows : List String)
     let batch := remaining.take limit
     remaining := remaining.drop limit
     if options.lane == .index then
-      let started ← IO.monoMsNow
       deferred := deferred + (← storeSourceBatch options child batch)
-      let elapsed := max 1 ((← IO.monoMsNow) - started)
-      -- Bound the next turn on the encoder. Do not treat small tail batches as congestion.
-      let measured := max 1 (batch.length * 250 / elapsed)
-      if batch.length == limit || elapsed > 250 then
-        child.warmLimit.set (min Numerical.encodingBatchWindows (min (2*limit) measured))
     else storeBatch options child batch queryProbe
   unless deferred == 0 do throw (IO.userError s!"{deferred} source vectors remain pending")
 

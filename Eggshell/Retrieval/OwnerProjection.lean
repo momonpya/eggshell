@@ -20,6 +20,7 @@ structure Result (α β : Type) where
   stagedRanking : List β := []
   presentationOrder : List (Sum α β) := []
   focused : List α := []
+  complete : Bool := true
   deriving BEq
 
 def hasKey (rows : List (α × List Nat)) (key : α) : Bool :=
@@ -102,20 +103,21 @@ structure Builder (α β : Type) [BEq α] [Hashable α] [BEq β] [Hashable β] w
   stagedRanking : Array β
   presentationOrder : Array (Sum α β)
   focused : List α
+  complete : Bool
 
 def Builder.view (state : Builder α β) : Result α β := {
   durable := state.durable.toList, staged := state.staged.toList
   durableWindows := state.durableWindows.rows.toList
   stagedWindows := state.stagedWindows.rows.toList
   durableRanking := state.durableRanking.toList, stagedRanking := state.stagedRanking.toList
-  presentationOrder := state.presentationOrder.toList, focused := state.focused }
+  presentationOrder := state.presentationOrder.toList, focused := state.focused, complete := state.complete }
 
 def Builder.make (initial : Result α β) : Builder α β := {
   durable := initial.durable.toArray, staged := initial.staged.toArray
   durableWindows := Windows.make initial.durableWindows
   stagedWindows := Windows.make initial.stagedWindows
   durableRanking := initial.durableRanking.toArray, stagedRanking := initial.stagedRanking.toArray
-  presentationOrder := initial.presentationOrder.toArray, focused := initial.focused }
+  presentationOrder := initial.presentationOrder.toArray, focused := initial.focused, complete := initial.complete }
 
 def Builder.related (state : Builder α β) (choice : Choice α β) : Builder α β :=
   match choice.1 with

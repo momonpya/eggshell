@@ -3319,12 +3319,17 @@ def cueContextChoices (records : List (ContextSpan source))
     -- Enlarging only the first cue used to spend the entire owner share on
     -- one declaration, leaving later branch conclusions without conditions.
     let required := if isEntry then complete else coherentRecordContext records heads complete 1024 false lookup headLookup
-    let scope := prerequisiteContextRange records scopedHeads range lookup scopeLookup
-    let required := if bounds : scope.start < required.start ∧ required.stop - scope.start ≤ 2048 then
+    -- Scope labels may add a prerequisite to a statement. An entry is
+    -- already its own boundary, including when JSON escapes a blank line.
+    let scope := if isEntry || heads.isEmpty then complete
+      else prerequisiteContextRange records scopedHeads range lookup scopeLookup
+    let extended := if bounds : scope.start < required.start ∧ required.stop - scope.start ≤ 2048 then
       (⟨scope.start, required.stop, Nat.lt_trans bounds.1 required.ordered,
         required.within, bounds.2⟩ : EvidenceRange source)
       else required
-    (complete, required, coherent)
+    if isEntry then (complete, complete, complete)
+    else if extended.stop - extended.start > 1024 then (complete, required, extended)
+    else (complete, extended, coherent)
 
 def cueRequiredRanges (records : List (ContextSpan source))
     (heads scopedHeads : List (Nat × Option Nat)) (ranges : List (EvidenceRange source))
@@ -6287,6 +6292,17 @@ theorem native_support_has_distinct_relation (nominated : Std.HashSet Value)
     supportPayloadKey nominated support = (support.owner.relation,none) := by
   simp [supportPayloadKey,native]
 
+/-- Charge only graph links and validation status that will actually
+accompany an accepted projection. No clipping of original evidence. -/
+def fitFramed (limit : Nat × Nat) (cost : List α → Nat × Nat)
+    (choices : List (α × α)) : List α := Id.run do
+  let fits := fun xs => let size := cost xs; decide (size.1 ≤ limit.1 ∧ size.2 ≤ limit.2)
+  let mut fitted := []
+  for (rich, compact) in choices do
+    if fits (fitted ++ [rich]) then fitted := fitted ++ [rich]
+    else if fits (fitted ++ [compact]) then fitted := fitted ++ [compact]
+  return fitted
+
 def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
     (deliveredGraphs : List String) (enforce : Bool)
     (stagedVisible : Bool)
@@ -6583,23 +6599,6 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
         else (0, 0)
       policyPacketCost policy (text.length + status.1, text.utf8ByteSize + status.2)
     let packetCost := packetCostWith false
-    /-
-    Reserve the structural shell before evidence. Only whole projections may
-    control native Work; contextual tool ranges remain advisory and retain
-    their original owner, provenance and exact positions.
-    -/
-    let allRelations := selectedAll.map (·.matched.projectedEdge.relation) |>.eraseDups
-    let maximalTree := renderSelectionTree extraction.selection allRelations true
-    let maximalSource := if meaningSelected then
-      renderSourceNeighborhood sourceAll sourceUnions nominated
-        (selectedAll.map (·.matched.edge) ++ surrounding.map (·.owner))
-        (surrounding.flatMap (·.route.works)) else ""
-    let statusReserve := if refreshSources then ownerStatusReserve
-      ((selectedAll.map ownerKey ++ surrounding.map (fun item => relationKey item.owner.relation)).eraseDups)
-      else (0, 0)
-    let reserved := fixedHeader.length + maximalTree.length + maximalSource.length + footer.length + statusReserve.1
-    let reservedBytes := fixedHeader.utf8ByteSize + maximalTree.utf8ByteSize +
-      maximalSource.utf8ByteSize + footer.utf8ByteSize + statusReserve.2
     let contrastSlices := if meaningSelected && !enforce && mandatory.isEmpty && checkpointed.isEmpty then
       observedContrastSlices observedContrast staged surrounding transportable packetCost budget (byteBudget.getD (budget*4))
       else none
@@ -6706,15 +6705,9 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
       if fits : (packetCost ordinary).1 ≤ available.1 ∧ (packetCost ordinary).2 ≤ available.2 then
         (refineOwnedPacket available.1 available.2 packetCost (·.owner) ⟨ordinary, fits⟩ offers).val
       else ordinary
-      else if reserved > budget || byteBudget.any (reservedBytes > ·) then [] else
-      -- Assembly adds one separator per slice, including the first. Charge
-      -- those characters now; a full packet must not fail the final hook cap.
-      let alternatives := slices.map fun (central, richer) => (richer.getLast?.getD central, central)
-      match byteBudget with
-      | none => (boundedPreferredSlices (budget - reserved) (fun slice => slice.text ++ "\n") alternatives).val
-      | some bytes =>
-          let cost := fun slice => ((slice.text ++ "\n").length, (slice.text ++ "\n").utf8ByteSize)
-          (boundedDualSlices (budget - reserved) (bytes - reservedBytes) cost alternatives).val
+      else
+        let alternatives := slices.map fun (central, richer) => (richer.getLast?.getD central, central)
+        fitFramed (budget,byteBudget.getD (budget*4)) packetCost alternatives
     -- Once admission is fixed, keep the original bounds and data but print
     -- each decoded-scalar range label only once.
     let fittedSlices := if meaningSelected && !enforce then
@@ -6818,7 +6811,8 @@ def renderAutomatic (staged : List Value) (budget : Nat) (current : String)
       }
       if meaningSelected then
         (result.reconcileDelivery deliveredGraphs budget (byteBudget.getD (budget * 4))).map (·.handoff)
-      else some result
+      else if result.text.length ≤ budget && byteBudget.all (result.text.utf8ByteSize ≤ ·) then some result
+      else none
 
 theorem renderAutomatic_no_hits (staged : List Value) (budget : Nat) (current : String)
     (delivered : List String) (enforce stagedVisible : Bool) (discovery : Matcher.Discovery)
@@ -7210,6 +7204,7 @@ structure IndexedSemanticNominations where
   /-- Ordered original owner/window observations from focused graph ranking.
   These are observed before packet reuse, never inferred from an old packet. -/
   focused : List Nat := []
+  complete : Bool := true
 
 /-- Complete query postings nominate advisory owners without reading Outcome
 bodies or numerical windows. Nonmatching rows are omitted from scoring, while
@@ -7342,14 +7337,14 @@ def IndexedSemanticNominations.fromProjection (result : OwnerProjection.Result N
   durable := result.durable, staged := result.staged
   durableWindows := result.durableWindows, stagedWindows := result.stagedWindows
   durableRanking := result.durableRanking, stagedRanking := result.stagedRanking
-  presentationOrder := result.presentationOrder, focused := result.focused }
+  presentationOrder := result.presentationOrder, focused := result.focused, complete := result.complete }
 
 def IndexedSemanticNominations.toProjection (result : IndexedSemanticNominations) :
     OwnerProjection.Result Nat Value := {
   durable := result.durable, staged := result.staged
   durableWindows := result.durableWindows, stagedWindows := result.stagedWindows
   durableRanking := result.durableRanking, stagedRanking := result.stagedRanking
-  presentationOrder := result.presentationOrder, focused := result.focused }
+  presentationOrder := result.presentationOrder, focused := result.focused, complete := result.complete }
 
 theorem IndexedSemanticNominations.projection_roundtrip (result : IndexedSemanticNominations) :
     fromProjection (toProjection result) = result := by cases result; rfl
@@ -7492,6 +7487,7 @@ def keyedSemanticNominations (snapshot : Persistence.Store.Snapshot)
   let some nominated ← KeyedSearchClient.nominate command #[snapshot] current receipt supervised | return none
   let choice := fun row : KeyedProtocol.ScopedChoice #[snapshot] => row.choice
   let stored : IndexedSemanticNominations := {
+    complete := nominated.coverage.all (·.complete)
     durable := nominated.related.map (fun row => (choice row).owner)
     durableRanking := nominated.ranked.map (fun row => (choice row).owner)
     durableWindows := nominated.ranked.filterMap fun row =>
@@ -9873,7 +9869,11 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     includeInteriorEvidence prior synapticOwners advisoryExcluded delivered chars bytes) else rendered
   if let some audit := rendered.bind (·.sourceSelectionAudit) then
     Receipt.observe source.receipt "source-selection" audit
-  let rendered := rendered.map fun handoff => {handoff with synapticComplete := synaptic.complete,sourceSelectionAudit := none}
+  let complete := synaptic.complete && semanticOwners.complete
+  let rendered := match rendered with
+    | some handoff => some {handoff with synapticComplete := synaptic.complete, searchComplete := complete, sourceSelectionAudit := none}
+    | none => if complete then none else some {pendingSearch with
+        synapticComplete := synaptic.complete, searchComplete := false}
   if let some receipt := source.receipt then
     let indexedMembership := (← IO.getEnv "EGGSHELL_STUDY_INDEXED_SYNAPTIC_RECEIPT") == some "1"
     Receipt.observe (some receipt) "synaptic-delivery"
@@ -10156,8 +10156,8 @@ def federatedSemanticNominations
       (fun nominated => ⟨nominated, none⟩)
   let some checked ← KeyedSearchClient.nominate command sources current receipt supervised | return none
   let observed ← federatedKeyedObservation catalogue documents loadPositions checked.related checked.ranked
-  let stored := observed.nominations
-  if staged.isEmpty then return some observed
+  let stored := {observed.nominations with complete := checked.coverage.all (·.complete)}
+  if staged.isEmpty then return some {observed with nominations := stored}
   let some snapshot := sources[0]? | return none
   let some unpublished ← indexedSemanticNominationsUsing snapshot [] {} {} command current staged receipt | return none
   return some {observed with nominations := {stored with
@@ -10393,7 +10393,7 @@ def demandResponse? (writable : Persistence.Store.Snapshot) (request : String)
         let parsed : Option Handoff ← IO.ofExcept (Lean.Json.parse record.response >>= fromJson?)
         let some replayed := checkedMemoResponse? record.response parsed | return none
         let found := replayed.val
-        if found.all (fun h => h.reason != "search-incomplete" && h.synapticComplete) && accepts found then
+        if found.all (fun h => h.reason != "search-incomplete" && h.synapticComplete && h.searchComplete) && accepts found then
           Receipt.observe receipt "memo-replay" (memoReplayTrace request record.response found)
           return some found
   catch _ => pure () -- Damaged optional data is a miss, never evidence.
@@ -10501,7 +10501,7 @@ def automaticHandoff (selection : Config.Selection) (current : String)
   let reuseSemantic : SemanticReuse := fun nominations => do
     -- Run-local nominations cannot be shared. This is also checked at the
     -- provider boundary rather than assuming every adapter filters them.
-    if !nominations.staged.isEmpty || !nominations.stagedRanking.isEmpty then
+    if !nominations.complete || !nominations.staged.isEmpty || !nominations.stagedRanking.isEmpty then
       publishable.set false
       return none
     observed.set (some nominations.memoIdentity)
@@ -10533,7 +10533,7 @@ def automaticHandoff (selection : Config.Selection) (current : String)
   if let some request := request then
     if let some writable := writable then
       if !(← reused.get) && (← publishable.get) &&
-          result.all (fun h => h.reason != "search-incomplete" && h.synapticComplete) then
+          result.all (fun h => h.reason != "search-incomplete" && h.synapticComplete && h.searchComplete) then
         let sources := paths.zip snapshots |>.map fun (path, snapshot) =>
           (path.normalize.toString, snapshot.map (·.head))
         let mut observations := []

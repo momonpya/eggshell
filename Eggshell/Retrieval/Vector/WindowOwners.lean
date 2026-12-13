@@ -159,32 +159,42 @@ def lookup (ready : Ready) (keys : List String) (budget : Nat) :
     throw (IO.userError "invalid window-owner lookup allowance or keys")
   let mut remaining := budget
   let mut found := []
-  let mut visited := 0
-  let mut partialKeys := []
+  let mut work := keys
+  let mut gathered : Std.HashMap String (List PageMap.Row) := {}
+  -- Continue each unfinished range strictly after its last physical key.
+  -- A common posting cannot consume another key's share of the first pass.
+  while !work.isEmpty && remaining > 0 do
+    let quota := max 1 (remaining / work.length)
+    let mut later := []
+    for key in work do
+      if remaining == 0 then
+        later := key :: later
+        continue
+      let previous := gathered[key]?.getD []
+      let interval := postingRange key
+      let lower := previous.head?.map (fun row => row.1 ++ "\x00") |>.getD interval.lower
+      let grant := min remaining quota
+      let state ← match ready.snapshot.head.root with
+        | none => pure (Slice.mk [] grant false)
+        | some root => scanAt ready.snapshot root ⟨lower,interval.upper⟩ ⟨[],grant,false⟩
+      unless state.rows.length + state.remaining == grant && (!state.incomplete || !state.rows.isEmpty) do
+        throw (IO.userError "window-owner physical allowance disagrees")
+      remaining := remaining-state.rows.length
+      let rows := state.rows ++ previous
+      gathered := gathered.insert key rows
+      if state.incomplete then later := key :: later
+      else ready.snapshot.observe (.range interval.lower interval.upper rows.reverse)
+    work := later.reverse
+  if !work.isEmpty then ready.snapshot.trace.modify (·.map fun _ => {complete := false})
   for key in keys do
-    if remaining == 0 then
-      partialKeys := key :: partialKeys
-      continue
-    let state ← match ready.snapshot.head.root with
-      | none => pure (Slice.mk [] remaining false)
-      | some root => scanAt ready.snapshot root (postingRange key) ⟨[],remaining,false⟩
-    let rows := state.rows.reverse
-    unless rows.length ≤ remaining && state.remaining == remaining-rows.length do
-      throw (IO.userError "window-owner physical allowance disagrees")
-    remaining := state.remaining
-    visited := visited+1
-    if state.incomplete then
-      partialKeys := key :: partialKeys
-      ready.snapshot.trace.modify (·.map fun _ => {complete := false})
-    else ready.snapshot.observe (.range (postingRange key).lower (postingRange key).upper rows)
-    for (stored,encoded) in rows do
+    for (stored,encoded) in (gathered[key]?.getD []).reverse do
       let some encoded := encoded | continue
       let (row,tail) ← IO.ofExcept (occurrenceCodec.decode encoded.toList)
       unless tail.isEmpty && (occurrenceCodec.encode row).toByteArray == encoded &&
           stored == postingKey key row do
         throw (IO.userError "window-owner posting disagrees with original identity")
       found := (key,row) :: found
-  let result : Lookup := ⟨found.reverse,budget-remaining,keys.length,visited,partialKeys.reverse⟩
+  let result : Lookup := ⟨found.reverse,budget-remaining,keys.length,gathered.size,work⟩
   if bounded : result.physicalRows ≤ budget ∧ result.occurrences.length ≤ result.physicalRows then
     return ⟨result,bounded⟩
   throw (IO.userError "window-owner lookup exceeded its checked allowance")

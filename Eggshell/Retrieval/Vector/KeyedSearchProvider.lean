@@ -367,6 +367,12 @@ def planSource (source : Snapshot) (index count : Nat) (options : SearchProvider
   for document in documents do
     let ordinal ← getNat source.get (key "member" document.owner)
     for (key,position) in document.windows.zipIdx do
+      if let some i := table[(index,document.owner)]? then
+        if let some choice := choices[i]? then
+          if choice.windows.any (·.position == position) then
+            -- A duplicate is free, but still requires exact agreement.
+            let _ ← add choices table index key ⟨document.owner,document.work,ordinal,position⟩
+            continue
       if remaining == 0 then
         omitted := omitted+1
         continue

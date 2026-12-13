@@ -34,6 +34,14 @@ def embeddingSource : String :=
   s!"REQUIREMENTS_SHA256 = {(toJson requirementsSha256).compress}\n" ++
   include_str "../../../runtime/embedding.py"
 
+/-- Process policy does not change the embedding or invalidate existing rows. -/
+def offlineEnvironment : Array (String × Option String) :=
+  #[("HF_HUB_DISABLE_TELEMETRY", some "1"), ("DO_NOT_TRACK", some "1"),
+    ("HF_HUB_OFFLINE", some "1"), ("ORT_DISABLE_TELEMETRY", some "1")]
+
+def localEncoder : String :=
+  "import onnxruntime as _ort\n_ort.disable_telemetry_events()\n" ++ embeddingSource
+
 def installationContract : String := Sha256.hex embeddingSource.toUTF8
 
 structure Layout where
@@ -71,7 +79,7 @@ def runtimePython? (layout : Layout) : IO (Option System.FilePath) := do
   return if contract == some installationContract then some python else none
 
 def checkedOutput (command : String) (arguments : Array String) : IO String := do
-  let output ← IO.Process.output { cmd := command, args := arguments }
+  let output ← IO.Process.output { cmd := command, args := arguments, env := offlineEnvironment }
   if output.exitCode != 0 then
     throw (IO.userError (if output.stderr.trimAscii.isEmpty then output.stdout
       else output.stderr))
@@ -122,7 +130,7 @@ def install (root : System.FilePath) : IO Unit := do
   Persistence.rejectSymlinkAncestors paths.support
   Persistence.privateDirectory paths.support
   Persistence.withLockWithin (paths.support / "install") 600000 do
-    FileSystem.atomicExistingBytes paths.provider embeddingSource.toUTF8
+    FileSystem.atomicExistingBytes paths.provider localEncoder.toUTF8
     if (← runtimePython? paths).isSome then return
     prepareModel paths
     let host ← systemPython
@@ -136,7 +144,7 @@ def install (root : System.FilePath) : IO Unit := do
       "--index-url", "https://pypi.org/simple", "--no-cache-dir", "--disable-pip-version-check",
       "--require-hashes", "--only-binary=:all:", "-r", lock.toString]
     let lease := paths.support / "model-install.guard"
-    let loaded ← checkedOutput python.toString #["-I", "-c", embeddingSource, model,
+    let loaded ← checkedOutput python.toString #["-I", "-c", localEncoder, model,
       paths.models.toString, "4", lease.toString, "index", "--preload"]
     let report ← IO.ofExcept (Json.parse loaded)
     FileSystem.atomicExistingBytes (readyPath paths) (installationRecord report).compress.toUTF8

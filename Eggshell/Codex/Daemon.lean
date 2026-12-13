@@ -79,9 +79,10 @@ def removeEndpointIfOwned (endpoint : Endpoint) : IO Unit := do
 /-- Reserve a short visit, never the other chat's manager while saving.
 Only durable queues are eligible. A returning manager uses the same save lock. -/
 def recoverAbandoned (session : String) : IO Unit := do
-  let root := (← dataRoot) / "sessions"
-  let cursor := root / ".recovery.position"
-  let visit ← try Persistence.withLockWithin (root / ".recovery") 0 do
+  let base ← dataRoot
+  let root := base / "sessions"
+  let cursor := base / ".recovery.position"
+  let visit ← try Persistence.withLockWithin (base / ".recovery") 0 do
     let entries := (← root.readDir).toList.filter (fun e =>
       e.fileName != session && (safeSession e.fileName).isOk)
     for entry in ← rotateFiles entries cursor do
@@ -92,7 +93,8 @@ def recoverAbandoned (session : String) : IO Unit := do
           let mut work := false
           for lane in ["deferred", "checkpoints"] do
             let queue := files.directory / lane
-            if (← queue.pathExists) && (← queue.readDir).any (·.fileName.endsWith ".json") then
+            unless ← queue.pathExists do continue
+            if (← queue.readDir).any (·.fileName.endsWith ".json") then
               work := true
               break
           if work then Persistence.withLockWithin (files.directory / "manager") 0 (pure true)

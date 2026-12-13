@@ -163,14 +163,21 @@ def Sidecar.destination (owner : Sidecar.Owner) (writable : Bool) :
     | .permissionDenied _ _ _ => pure (.user, ← Sidecar.prepare owner .user)
     | _ => throw error
 
-/-- Index and explicit warm share a non-waiting claim; neither takes the DB
-writer. An exited owner releases the descriptor lock automatically. -/
+def Sidecar.indexBusy := "DB indexer is busy"
+
+/-- Background maintenance yields on contention. Explicit warm may wait
+for the current owner to finish without holding any session or DB lock. -/
 def Sidecar.withIndexClaim (owner : Sidecar.Owner) (action : Sidecar → IO α)
-    (storage : Sidecar.Storage := .database) : IO α := do
+    (storage : Sidecar.Storage := .database) (deadline : Nat := 0) : IO α := do
   let sidecar ← Sidecar.prepare owner storage
   let path := sidecar.directory / "index.guard"
   let guard ← FileSystem.openEmptyLock path
-  unless ← FileSystem.tryReadLock guard true do throw (IO.userError "DB indexer is busy")
+  let mut delay := 5
+  while !(← FileSystem.tryReadLock guard true) do
+    let now ← IO.monoMsNow
+    unless now < deadline do throw (IO.userError Sidecar.indexBusy)
+    IO.sleep (UInt32.ofNat (min delay (deadline-now)))
+    delay := min 200 (2*delay)
   try action sidecar
   finally FileSystem.unlockRead guard
 

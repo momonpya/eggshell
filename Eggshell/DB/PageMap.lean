@@ -1175,13 +1175,23 @@ theorem merge_lookup (newer older : List Row)
           simp [hit, absent]
         · simp [hit]
 
-def Writer.putManyAt (writer : Writer) (ref : Ref) (edits : List Row) : IO (List Ref) := do
+/-- Membership indexes can retire physical slots. Ordinary source and
+dependency indexes must retain their tombstones for range observations. -/
+def liveRows (rows : List Row) := rows.filter (·.2.isSome)
+
+theorem liveRows_preserve (rows : List Row) (key : String) (value : ByteArray) :
+    (key,some value) ∈ liveRows rows ↔ (key,some value) ∈ rows := by simp [liveRows]
+
+def Writer.putManyAt (writer : Writer) (ref : Ref) (edits : List Row)
+    (retire : Bool := false) : IO (List Ref) := do
   if edits.isEmpty then return [ref]
   let snapshot ← writer.snapshot
   match (← snapshot.load ref).page with
   | .leaf rows =>
       unless ordered edits do throw (IO.userError "unordered edit batch")
       let updated := mergeRows edits rows
+      let updated := if retire then liveRows updated else updated
+      if updated.isEmpty then return []
       if updated == rows then return [ref]
       writer.leaves updated
   | .branch children =>
@@ -1189,8 +1199,9 @@ def Writer.putManyAt (writer : Writer) (ref : Ref) (edits : List Row) : IO (List
       for (child, index) in children.zipIdx do
         let selected := edits.filter fun edit => (route children edit.1).map (·.1) == some index
         if _smaller : child.height < ref.height then
-          updated := updated ++ (← writer.putManyAt child selected)
+          updated := updated ++ (← writer.putManyAt child selected retire)
         else throw (IO.userError "index height did not decrease")
+      if updated.isEmpty then return []
       if updated == children then return [ref]
       writer.branches updated
 termination_by ref.height
@@ -1207,13 +1218,16 @@ def Writer.finishRoots (writer : Writer) (roots : List Ref) : IO Ref := do
     else throw (IO.userError "directory grouping did not progress")
 termination_by roots.length
 
-def Writer.flush (writer : Writer) : IO Unit := do
+def Writer.flush (writer : Writer) (retire : Bool := false) : IO Unit := do
   let edits := (← writer.pending.get).toList
   if edits.isEmpty then return
   let roots ← match ← writer.root.get with
-    | none => writer.leaves edits
-    | some root => writer.putManyAt root edits
-  writer.root.set (some (← writer.finishRoots roots))
+    | none => do
+      let selected := if retire then liveRows edits else edits
+      if selected.isEmpty then pure [] else writer.leaves selected
+    | some root => writer.putManyAt root edits retire
+  if roots.isEmpty then writer.root.set none
+  else writer.root.set (some (← writer.finishRoots roots))
   writer.pending.set {}
 
 def Writer.put (writer : Writer) (key : String) (value : Option ByteArray) : IO Unit := do

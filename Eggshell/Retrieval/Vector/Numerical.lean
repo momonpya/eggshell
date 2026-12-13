@@ -30,7 +30,7 @@ structure Config where
 
 def Config.key (config : Config) : String :=
   Sha256.hex ((toJson (config.model,config.models.normalize.toString,config.python.normalize.toString,
-    config.service.command,MiniLM.embeddingSource,BlockScore.implementation,include_str "Numerical.lean",include_str "../../Codex/DaemonWire.lean")).compress.toUTF8)
+    config.service.command,MiniLM.localEncoder,BlockScore.implementation,include_str "Numerical.lean",include_str "../../Codex/DaemonWire.lean")).compress.toUTF8)
 
 def directory (config : Config) : IO System.FilePath := do
   -- Encoding depends on the installed model. Resolving an indexed vector also
@@ -180,7 +180,8 @@ def spawnKernel (config : Config) (lease : System.FilePath) : IO Kernel := do
   let _ ← lockFile lease
   IO.Process.spawn {
     cmd := config.python.toString
-    args := #["-c",MiniLM.embeddingSource,config.model,config.models.toString,"4",lease.toString,"shared"]
+    env := MiniLM.offlineEnvironment
+    args := #["-c",MiniLM.localEncoder,config.model,config.models.toString,"4",lease.toString,"shared"]
     stdin := .piped,stdout := .piped,stderr := .inherit}
 
 def stopKernel (child : Kernel) : IO Unit := do
@@ -221,7 +222,11 @@ structure ScoreLane where
 
 def ScoreLane.make : IO ScoreLane := return ⟨← Std.Mutex.new (), ← IO.mkRef none, ← IO.mkRef {}⟩
 
+abbrev EncoderReply := IO.Promise (Except String String)
+
 structure Backend where
+  inFlight : Std.Mutex (Std.HashMap (Bool × String) EncoderReply)
+  dataClients : Std.Mutex Nat
   encodeGate : Std.Mutex EncodingQueue
   encodePipe : Std.Mutex Unit
   lanes : Array ScoreLane
@@ -262,8 +267,10 @@ def exchangeText (child : Kernel) (body : String) (cutoff : Nat) (cancelled : IO
   IO.ofExcept ((← IO.wait writing).mapError IO.Error.toString)
   awaitLine child cutoff cancelled
 
-def Backend.encode (backend : Backend) (config : Config) (cancelled : IO Bool)
-    (body : String) (deadline : Nat) (background : Bool) : IO String := do
+def Backend.infer (backend : Backend) (config : Config)
+    (body : String) (background : Bool) : IO String := do
+  let deadline := (← IO.monoMsNow)+24000
+  let cancelled := backend.stopping.get
   unless body.toUTF8.size ≤ maxFrameBytes/2 do throw (IO.userError "numerical text request exceeds its bound")
   let request ← IO.ofExcept (Json.parse body)
   let texts ← IO.ofExcept (request.getObjValAs? (Array String) "texts")
@@ -304,7 +311,7 @@ def Backend.encode (backend : Backend) (config : Config) (cancelled : IO Bool)
             unless ready.getObjValD "vectors" == Json.arr #[] do
               throw (IO.userError "numerical encoder did not acknowledge initialization")
             return none
-          let cutoff := if background then min deadline (now+4000) else deadline
+          let cutoff := now + (if background then 4000 else 24000)
           some <$> exchangeText child body cutoff cancelled
         catch error =>
           backend.child.set none
@@ -316,6 +323,39 @@ def Backend.encode (backend : Backend) (config : Config) (cancelled : IO Bool)
     backend.encodeGate.atomically do
       modify fun queue => if background then {queue with warm := queue.warm-1}
         else {queue with questions := queue.questions-1}
+
+/-- One service-owned inference per exact in-flight input and scheduling lane.
+The caller owns only its wait. The entry vanishes when inference completes. -/
+def Backend.encode (backend : Backend) (config : Config) (cancelled : IO Bool)
+    (body : String) (deadline : Nat) (background : Bool) : IO String := do
+  unless (← IO.monoMsNow) < deadline && !(← cancelled) do
+    throw (IO.userError "numerical caller expired before admission")
+  let key := (background,body)
+  let (reply,owner) ← backend.inFlight.atomically do
+    let active ← get
+    if let some pending := active[key]? then return (pending,false)
+    if active.size ≥ 32 then throw (IO.userError "encoder queue full")
+    let pending ← IO.Promise.new
+    set (active.insert key pending)
+    return (pending,true)
+  if owner then
+    let run := do
+      try
+        reply.resolve (.ok (← backend.infer config body background))
+      catch error => reply.resolve (.error error.toString)
+      finally backend.inFlight.atomically (modify (·.erase key))
+    try discard <| IO.asTask run .dedicated
+    catch error =>
+      backend.inFlight.atomically (modify (·.erase key))
+      reply.resolve (.error error.toString)
+  repeat
+    if ← reply.isResolved then
+      let some value := reply.result?.get | throw (IO.userError "encoder dropped reply")
+      return ← IO.ofExcept value
+    unless (← IO.monoMsNow) < deadline && !(← cancelled) do
+      throw (IO.userError "numerical caller left before encoder reply")
+    IO.sleep 2
+  throw (IO.userError "unreachable numerical wait")
 
 def stopRaw (child : Kernel) : IO Unit := do
   if (← child.tryWait).isNone then stopKernel child
@@ -357,6 +397,7 @@ def Backend.scoreBlocks (backend : Backend) (config : Config) (cancelled : IO Bo
             | none => do
                 let child ← IO.Process.spawn {
                   cmd := config.python.toString
+                  env := MiniLM.offlineEnvironment
                   args := #["-c",BlockScore.kernelSource]
                   stdin := .piped, stdout := .piped, stderr := .inherit}
                 lane.child.set (some child)
@@ -396,6 +437,15 @@ def withPeer (client : Socket.Client) (backend : Backend) (action : IO Bool → 
     ended.cancel
     discard <| IO.wait watcher
 
+def withDataClient (backend : Backend) (action : IO α) : IO α := do
+  let admitted ← backend.dataClients.atomically do
+    if (← get) ≥ 32 then return false
+    modify (·+1)
+    return true
+  unless admitted do throw (IO.userError "numerical service at capacity")
+  try action
+  finally backend.dataClients.atomically (modify (·-1))
+
 def serveClient (backend : Backend) (config : Config) (secret : String) (client : Socket.Client) : IO Unit := do
   let deadline := (← IO.monoMsNow)+24000
   let reply ← try
@@ -422,11 +472,11 @@ def serveClient (backend : Backend) (config : Config) (secret : String) (client 
       | "shutdown" => backend.stopping.set true; pure ""
       | "blocks" =>
           unless config.service == .projections do throw (IO.userError "indexed scoring requires the data-root service")
-          withPeer client backend fun cancelled => do
+          withDataClient backend <| withPeer client backend fun cancelled => do
             backend.scoreBlocks config cancelled (← IO.ofExcept (request.getObjValAs? String "payload")) deadline
       | "encode" | "warm" =>
           unless config.service == .encoder do throw (IO.userError "encoding requires the installation service")
-          withPeer client backend fun cancelled => do
+          withDataClient backend <| withPeer client backend fun cancelled => do
             backend.encode config cancelled (← IO.ofExcept (request.getObjValAs? String "payload")) deadline (kind == "warm")
       | _ => throw (IO.userError "unsupported numerical operation")
     pure (response (.ok output))
@@ -438,13 +488,14 @@ def serveOwned (config : Config) : IO UInt32 := do
   let owners ← lockFile (root / "owners.guard")
   let server ← Socket.Server.mk
   server.bind (loopback 0)
-  server.listen 32
+  server.listen 36
   server.noDelay
   let address ← server.getSockName
   let endpoint : Endpoint := {
     session := config.key,pid := (← IO.Process.getPID).toNat,port := address.port.toNat
     secret := Blake3.hex (← IO.getRandomBytes 32),generation := config.key}
   let backend : Backend := {
+    inFlight := ← Std.Mutex.new {}, dataClients := ← Std.Mutex.new 0
     encodeGate := ← Std.Mutex.new {}, encodePipe := ← Std.Mutex.new (), lanes := #[← ScoreLane.make, ← ScoreLane.make]
     child := ← IO.mkRef none, rawStarts := ← Std.Mutex.new 0
     projections := ← ProjectionCache.Cache.make
@@ -461,7 +512,7 @@ def serveOwned (config : Config) : IO UInt32 := do
         exclusive.set true
         backend.stopping.set true
         break
-      if (← clients.get).length < 32 then
+      if (← clients.get).length < 36 then
         if let some client ← server.tryAccept then
           let task ← IO.asTask (serveClient backend config endpoint.secret client) .dedicated
           clients.modify (task :: ·)
@@ -506,7 +557,7 @@ def Client.open (config : Config) : IO Client := do
   let keeper ← keep config
   try
     let reader ← keep {config with service := .projections}
-    return ⟨keeper, shared, reader, ← IO.mkRef none, scores, ← IO.mkRef encodingBatchWindows⟩
+    return ⟨keeper, shared, reader, ← IO.mkRef none, scores, ← IO.mkRef 1⟩
   catch err =>
     release keeper
     throw err

@@ -59,6 +59,32 @@ def publication (root : System.FilePath) : IO Unit := do
   let expired ← try discard <| Service.submit server grant.capability payload 0 stopped; pure false catch _ => pure true
   check (denied && expired) "retry bypassed authorization or its deadline"
   IO.println "PASS lost publication reply, unchanged durable head, rejected foreign credential and expired retry"
+  let original : ToolEvent := ⟨"observe","first","{}","original tool result",none⟩
+  let part : Capsule := {cap with tools := #[original], checkpoint := true, finalMessage := none, timing := #[.unavailable]}
+  let fragments := Transfer.fragment.payload identity part
+  let untilMs := (← IO.monoMsNow)+5000
+  let publish := fun mode input => Service.submit server grant.capability input untilMs stopped false mode
+  let rejected ← try discard <| publish "publish" fragments; pure false catch _ => pure true
+  check rejected "a fragment was accepted on the old untyped operation"
+  let _ ← publish "publish-originals" fragments
+  IO.sleep 4
+  let some (path,id,jobs) ← Service.takeGroup server | throw (IO.userError "missing fragment")
+  Service.publish server path id jobs
+  let replay ← publish "publish-originals" fragments
+  check (← replay.isResolved) "lost fragment ACK was not reusable"
+  let close := Transfer.completion #[(Transfer.fragment.key identity part,1)]
+  let link := {part.references with checkpoint := false, finalMessage := cap.finalMessage}
+  let changed := {link with tools := #[{original with response := "not a reference"}]}
+  let mismatch ← try discard <| publish close.kind (close.payload identity changed); pure false
+    catch _ => pure true
+  check mismatch "another result was accepted under a fragment acknowledgement"
+  let _ ← publish close.kind (close.payload identity link)
+  IO.sleep 4
+  let some (path,id,jobs) ← Service.takeGroup server | throw (IO.userError "missing completion")
+  Service.publish server path id jobs
+  let retry ← publish close.kind (close.payload identity link)
+  check (← retry.isResolved) "completion ACK was not recoverable"
+  IO.println "PASS authenticated original references, mismatched link rejection and fragment replay"
 
 /-- The eight queued publications cover more than one inference batch. A
     prepared source must be enough to retire them with the encoder offline. -/
@@ -181,6 +207,7 @@ def coldEncoder (tmp : System.FilePath) : IO Unit := do
   IO.FS.writeFile program <| "#!/bin/sh\nprintf x >> \"$4/starts\"\nsleep 5\n" ++
     "while IFS= read -r input; do\ncase \"$input\" in\n" ++
     "'{\"texts\":[]}') echo '{\"vectors\":[]}' ;;\n" ++
+    "*overlap*) printf x >> \"$4/overlap\"; sleep 1; echo '{\"vectors\":[[1]]}' ;;\n" ++
     "*stall*) exec sleep 20 ;;\n*) echo '{\"vectors\":[[1]]}' ;;\nesac\ndone\n"
   IO.setAccessRights program {user := {read := true,write := true,execution := true}, group := {}, other := {}}
   let client ← Numerical.Client.open ⟨"test",root,program,.encoder⟩
@@ -190,6 +217,22 @@ def coldEncoder (tmp : System.FilePath) : IO Unit := do
     let next ← client.request .encode request
     check (first == next && (← IO.FS.readFile (root / "starts")) == "x")
       "first warm restarted or changed the shared encoder"
+    let some endpoint ← client.shared.get | throw (IO.userError "missing shared encoder endpoint")
+    let same := "{\"texts\":[\"overlap\"]}\n"
+    let left ← Daemon.connect endpoint
+    let abandoned := (Daemon.request endpoint.secret "encode" (toJson same)).setObjVal!
+      "deadlineMs" (toJson ((← IO.monoMsNow)+500))
+    Daemon.sendFrame left abandoned.compress.toUTF8
+    for _ in [:40] do
+      if ← (root / "overlap").pathExists then break
+      IO.sleep 10
+    check (← (root / "overlap").pathExists) "encoder did not enter overlap fixture"
+    left.shutdown.block
+    let live ← client.request .encode same
+    check (live == next && (← IO.FS.readFile (root / "starts")) == "x" &&
+       (← IO.FS.readFile (root / "overlap")) == "x")
+      "departing caller interrupted or duplicated a sibling's encoder request"
+    IO.println "PASS shared inference survives its initiating client's disconnect and deadline"
     let started ← IO.monoMsNow
     let timedOut ← try discard <| client.request .warm "{\"texts\":[\"stall\"]}\n"; pure false
       catch e => pure (e.toString.contains "expired")

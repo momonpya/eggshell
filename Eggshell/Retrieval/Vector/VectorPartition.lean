@@ -236,6 +236,8 @@ structure Header where
   root : Nat
   cells : Nat
   slots : Nat
+  trainedRows : Nat
+  churn : Nat
   deriving ToJson, FromJson
 
 def implementation := Sha256.hex (include_str "VectorPartition.lean").toUTF8
@@ -282,7 +284,7 @@ def publish (path : System.FilePath) (basis : Basis) (geometry : Geometry) (cell
       rows := rows+cell.keys.size
     unless rows == basis.rows && references.size == rows do
       throw (IO.userError "partition eligibility not covered exactly")
-    let header : Header := ⟨basis,geometry.nodes.size,geometry.root,cells.size,rows⟩
+    let header : Header := ⟨basis,geometry.nodes.size,geometry.root,cells.size,rows,rows,0⟩
     writer.put "ready" (some (toJson header).compress.toUTF8)
   PageMap.pin path
 
@@ -297,7 +299,7 @@ def at? (snapshot : PageMap.Snapshot) : IO (Option Ready) := do
   let some text := String.fromUTF8? raw | throw (IO.userError "invalid partition header")
   let header : Header ← IO.ofExcept (Json.parse text >>= fromJson?)
   unless 0 < header.cells && header.cells ≤ sampleCapacity && header.root+1 == header.nodes &&
-      header.basis.rows ≤ header.slots &&
+      header.basis.rows == header.slots &&
       snapshot.head.root.any (·.rows == header.nodes+header.cells+header.slots+1) do
     throw (IO.userError "partition publication does not cover its header")
   return some ⟨snapshot,header⟩

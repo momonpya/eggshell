@@ -389,6 +389,7 @@ structure Handoff where
   search : Option SearchTrace := none
   equalitySelection : Option SelectionAudit.Reference := none
   synapticComplete : Bool := true
+  searchComplete : Bool := true
   ownerStatusFormat : OwnerStatusFormat := .full
   /-- Ephemeral owner and interval decisions for the opt-in research receipt. -/
   sourceSelectionAudit : Option Json := none

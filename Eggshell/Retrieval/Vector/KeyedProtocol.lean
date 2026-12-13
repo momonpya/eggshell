@@ -59,6 +59,15 @@ structure Coverage where
   partialCell : Bool := false
   deriving ToJson, FromJson
 
+def Coverage.complete (c : Coverage) : Bool :=
+  c.partialKeys.isEmpty && c.lexicalWindowOmissions == 0 &&
+    c.unseenVectorKeys == 0 && !c.partialCell && c.routeKeys == c.routePoints
+
+theorem complete_excludes_omissions (c : Coverage) (ok : c.complete = true) :
+    c.partialKeys = [] ∧ c.lexicalWindowOmissions = 0 ∧ c.unseenVectorKeys = 0 := by
+  simp [Coverage.complete, Bool.and_eq_true] at ok
+  exact ⟨ok.1.1.1.1,ok.1.1.1.2,ok.1.1.2⟩
+
 structure Response where
   ranked : List Choice
   related : List Nat

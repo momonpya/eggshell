@@ -463,6 +463,16 @@ def run (snapshot : DB.PageMap.Snapshot) (command : List String) (writable : Boo
   let target ← Plugin.registerIndexTarget snapshot command writable
   let workspace ← IO.currentDir
   Plugin.rememberIndexWorkspace target workspace
-  runTarget snapshot target verify (some workspace)
+  let untilMs := (← IO.monoMsNow)+60000
+  let mut current := snapshot
+  repeat
+    try return ← runTarget current target verify (some workspace)
+    catch error =>
+      unless error.toString == DB.Sidecar.indexBusy && (← IO.monoMsNow) < untilMs do throw error
+      -- A concurrent publisher can advance the source while we wait.
+      -- Pin the same DB incarnation again and reuse all completed stages.
+      DB.Sidecar.withIndexClaim target.owner (fun _ => pure ()) target.storage untilMs
+      current ← target.owner.pin
+  throw (IO.userError DB.Sidecar.indexBusy)
 
 end Eggshell.Warm
