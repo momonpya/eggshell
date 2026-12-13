@@ -32,6 +32,14 @@ def probe(options, event, mode, repeat):
     session = data / "sessions/probe"
     session.mkdir(parents=True)
     state = session / "state.json"
+    # Terminal capture requires a turn that opted into memory. Use private
+    # staging here so receipt tests never need a writable project database.
+    if event == "PostToolUse" and mode != "unbound" and not options.expect_public_failures:
+        (session / "pending.json").write_text(json.dumps(dict(
+            sessionId="probe", turnId="turn", cwd=str(options.input_cwd), prompt="probe",
+            profile="private", semanticMatcher=None, read=[], write=None, handoffChars=24000,
+            localUnion=True, projection="automatic", inFlight=[], tools=[], sources=[],
+            finalMessage=None, closed=False)))
     if mode == "blocked-state":
         os.mkfifo(state, 0o600)
     elif mode == "bad-state":
@@ -133,7 +141,7 @@ def probe(options, event, mode, repeat):
                 or json.loads(saved["input"]) != value["tool_input"]
                 or json.loads(saved["response"]) != value["tool_response"]):
             errors.append("native observation body changed")
-    if not expected_missing and mode in ("normal", "disabled", "blocked-receipts") and output != {}:
+    if not expected_missing and mode in ("normal", "disabled", "unbound", "blocked-receipts") and output != {}:
         errors.append("ordinary or disabled hook unexpectedly injected context")
     needs_notice = mode in ("blocked-state", "held-stdin", "invalid-input") or (mode == "bad-state" and event == "PostToolUse")
     if not expected_missing and needs_notice:
@@ -200,6 +208,7 @@ def main():
             schedule.extend((event, mode, repeat) for event in events)
         schedule.append(("Interrupt", "held-stdin", repeat))
         if not options.expect_public_failures:
+            schedule.append(("PostToolUse", "unbound", repeat))
             schedule.extend(("Interrupt", mode, repeat) for mode in ("invalid-input", "blocked-receipts"))
     (options.output / "manifest.json").write_text(json.dumps(dict(
         binary_sha256=sha(options.binary), hooks_sha256=sha(options.manifest), harness_sha256=sha(Path(__file__)),
