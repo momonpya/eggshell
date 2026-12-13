@@ -91,6 +91,8 @@ structure ContextDelivery where
   /-- A packet may spend redundant caption space on missing meaning context.
       Retain the chosen presentation through receipt reconciliation. -/
   compactCaptions : Bool := false
+  /-- Transport presentation chosen with an admitted interior interval. -/
+  joinAdjacent : Bool := false
   deriving ToJson, FromJson
 
 structure DeliveryPart where
@@ -320,10 +322,48 @@ def ContextDelivery.keys (context : ContextDelivery) : List String :=
     "e:" ++ context.owner ++ ":" ++ context.outcome ++
       s!":{fragment.first}:{fragment.first + fragment.original.length}"
 
+/-- Display adjacent original coordinates together. The receipt and its bounded
+fragments remain unchanged. A missing coordinate, a path change or a failed
+decode starts a new run. -/
+structure FragmentRun where
+  first : Nat
+  limit : Nat
+  path : Option (List JsonScalars.Segment)
+  decoded : Bool
+  joinable : Bool
+  chunks : List String
+
+def FragmentRun.prepend (f : DeliveryFragment) (runs : List FragmentRun) : List FragmentRun :=
+  let text := f.presentation.1
+  let decoded := f.presentation.2
+  let valid := decoded || !f.decoded
+  let stop := f.first + f.original.length
+  match runs with
+  | next :: more =>
+    if stop == next.first && f.path == next.path && decoded == next.decoded &&
+        valid && next.joinable then
+      {next with first := f.first, chunks := text :: next.chunks} :: more
+    else ⟨f.first,stop,f.path,decoded,valid,[text]⟩ :: runs
+  | [] => [⟨f.first,stop,f.path,decoded,valid,[text]⟩]
+
+def FragmentRun.render (r : FragmentRun) : String :=
+  let address := r.path.map (fun path => "  JSON PATH " ++ (JsonScalars.pathJson path).compress ++ "\n") |>.getD ""
+  address ++ s!"  CHARS [{r.first},{r.limit})" ++ (if r.decoded then " decoded\n" else "\n") ++ String.join r.chunks
+
+theorem fragment_run_preserves_texts (f : DeliveryFragment) (runs : List FragmentRun) :
+    ((FragmentRun.prepend f runs).flatMap (·.chunks)) =
+      f.presentation.1 :: runs.flatMap (·.chunks) := by
+  cases runs with
+  | nil => simp [FragmentRun.prepend]
+  | cons head tail =>
+    simp only [FragmentRun.prepend]
+    split <;> simp
+
 def ContextDelivery.render (context : ContextDelivery) : String :=
-  context.leading ++ context.sourceNotice ++
-    "\n".intercalate (context.fragments.map fun fragment =>
-      fragment.render context.compactCaptions) ++ context.trailing
+  let body := if context.joinAdjacent && context.compactCaptions then
+      (context.fragments.foldr FragmentRun.prepend []).map FragmentRun.render
+    else context.fragments.map (·.render context.compactCaptions)
+  context.leading ++ context.sourceNotice ++ "\n".intercalate body ++ context.trailing
 
 inductive OwnerStatusFormat where
   | full | brief | table
