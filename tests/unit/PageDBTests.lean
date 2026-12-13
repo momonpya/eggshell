@@ -1420,7 +1420,12 @@ def workSurfaces : IO Unit := do
   runtimeCache.set {}
   let positiveReference ← PageMap.pin path
   let expected ← computeGeneralAutomaticHandoff selected [some positiveReference] current [] true
-  require ((toJson actual).compress == (toJson expected).compress && actual.isSome)
+  -- The indexed producer exposes its identity in the diagnostic only.
+  -- Compare the entire result including that exact suffix.
+  let asWorkClass := fun (handoff : Option Handoff) =>
+    handoff.map fun h => {h with reason := h.reason ++ " producer=work-class"}
+  let annotated := asWorkClass expected
+  require ((toJson actual).compress == (toJson annotated).compress && actual.isSome)
     "positive operation handoff or completion changed"
   let positiveReferenceBytes ← positiveReference.readBytes.get
   require (positiveReferenceBytes > 1024 * 1024)
@@ -1434,7 +1439,7 @@ def workSurfaces : IO Unit := do
     let result ← computeAutomaticHandoff selected [some measured] current [] true
     let elapsed := (← IO.monoNanosNow) - start
     let bytes ← measured.readBytes.get
-    require ((toJson result).compress == (toJson expected).compress && bytes < 128 * 1024)
+    require ((toJson result).compress == (toJson annotated).compress && bytes < 128 * 1024)
       "a cold indexed positive root differed from full computation or read unrelated bodies"
     positiveSamples := positiveSamples ++ [Json.mkObj [("read_bytes", toJson bytes),
       ("elapsed_ns", toJson elapsed)]]
@@ -1471,6 +1476,9 @@ def workSurfaces : IO Unit := do
               throw (IO.userError "one readable source was routed to federation")
             let actual ← computeAutomaticHandoff configured sources query [] native evidence [] true localUnion
             let bytes ← single.snapshot.readBytes.get
+            let reference := if native && evidence.isNone && localUnion then
+                asWorkClass reference
+              else reference
             require ((toJson actual).compress == (toJson reference).compress &&
                 bytes < 128 * 1024 && (← runtimeCache.get).workspaces.isEmpty)
               "absent-source routing changed complete handoff or read unrelated megabyte bodies"
@@ -1543,6 +1551,7 @@ def workSurfaces : IO Unit := do
     "unselected new evidence did not change global population and document frequencies"
   runtimeCache.set {}
   let changedExpected ← computeGeneralAutomaticHandoff selected [some changedFrequency] current [] true
+  let changedExpected := asWorkClass changedExpected
   let changedActual ← computeAutomaticHandoff selected [some (← PageMap.pin path)] current [] true
   require ((toJson changedActual).compress == (toJson changedExpected).compress)
     "terminal query ignored unselected population/frequency dependencies"

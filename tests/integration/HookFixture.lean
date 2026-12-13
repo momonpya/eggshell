@@ -96,4 +96,3 @@ def Fixture.control (f : Fixture) (command : String) : IO UInt32 := do
     cwd := some f.root
     env := f.env.push ("CODEX_THREAD_ID", some "chat") }
   pure result.exitCode
-

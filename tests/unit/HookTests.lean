@@ -676,7 +676,11 @@ def testHooks : IO Unit := do
   let _ ← runHookFixture (Lean.Json.mkObj [
     ("hook_event_name", "UserPromptSubmit"), ("session_id", "session-two"),
     ("turn_id", "turn-two"), ("cwd", cwd), ("prompt", "Trace TSC into wallclock")])
-  let preTool ← hookJson "{\"hook_event_name\":\"PreToolUse\",\"session_id\":\"session-two\",\"turn_id\":\"turn-two\",\"tool_name\":\"shell\",\"tool_use_id\":\"tool-two\",\"tool_input\":{\"command\":\"rg update_vsyscall ./kernel/time/vsyscall.c\"}}"
+  let variant ← hookJson "{\"hook_event_name\":\"PreToolUse\",\"session_id\":\"session-two\",\"turn_id\":\"turn-two\",\"tool_name\":\"shell\",\"tool_use_id\":\"tool-variant\",\"tool_input\":{\"command\":\"rg update_vsyscall ./kernel/time/vsyscall.c\"}}"
+  -- The source can match while the printed filename (and thus Work) differs.
+  check (!(← runHookFixture variant).contains "permissionDecision")
+    "a different native invocation was certified from source identity alone"
+  let preTool ← hookJson "{\"hook_event_name\":\"PreToolUse\",\"session_id\":\"session-two\",\"turn_id\":\"turn-two\",\"tool_name\":\"shell\",\"tool_use_id\":\"tool-two\",\"tool_input\":{\"command\":\"rg update_vsyscall kernel/time/vsyscall.c\"}}"
   let first ← runHookFixture preTool
   check (first.contains "permissionDecision")
     "independent session did not receive completed prior operation"
@@ -698,7 +702,7 @@ def testHooks : IO Unit := do
   -- A new native occurrence supplies a distinct Outcome owner. The earlier
   -- checkpoint for this operation must not suppress reuse of that new evidence.
   let _ ← runHookFixture (← hookJson
-    "{\"hook_event_name\":\"PostToolUse\",\"session_id\":\"session-two\",\"turn_id\":\"turn-two\",\"tool_name\":\"shell\",\"tool_use_id\":\"tool-two\",\"tool_input\":{\"command\":\"rg update_vsyscall ./kernel/time/vsyscall.c\"},\"tool_response\":{\"output\":\"kernel/time/vsyscall.c update_vsyscall\"}}")
+    "{\"hook_event_name\":\"PostToolUse\",\"session_id\":\"session-two\",\"turn_id\":\"turn-two\",\"tool_name\":\"shell\",\"tool_use_id\":\"tool-two\",\"tool_input\":{\"command\":\"rg update_vsyscall kernel/time/vsyscall.c\"},\"tool_response\":{\"output\":\"kernel/time/vsyscall.c update_vsyscall\"}}")
   let _ ← runHookFixture (← hookJson "{\"hook_event_name\":\"PostCompact\",\"session_id\":\"session-two\"}")
   let newEvidence ← runHookFixture preTool
   check (newEvidence.contains "kernel/time/vsyscall.c update_vsyscall" &&
@@ -712,23 +716,29 @@ def testHooks : IO Unit := do
   let _ ← runHookFixture (Lean.Json.mkObj [
     ("hook_event_name", "UserPromptSubmit"), ("session_id", "session-three"),
     ("turn_id", "turn-three"), ("cwd", cwd), ("prompt", "Inspect an unrelated clock")])
-  let postTool ← hookJson "{\"hook_event_name\":\"PostToolUse\",\"session_id\":\"session-three\",\"turn_id\":\"turn-three\",\"tool_name\":\"shell\",\"tool_use_id\":\"tool-three\",\"tool_input\":{\"command\":\"rg update_vsyscall ./kernel/time/vsyscall.c\"},\"tool_response\":{\"output\":\"kernel/time/vsyscall.c update_vsyscall\"}}"
+  let postTool ← hookJson "{\"hook_event_name\":\"PostToolUse\",\"session_id\":\"session-three\",\"turn_id\":\"turn-three\",\"tool_name\":\"shell\",\"tool_use_id\":\"tool-three\",\"tool_input\":{\"command\":\"rg update_vsyscall kernel/time/vsyscall.c\"},\"tool_response\":{\"output\":\"kernel/time/vsyscall.c update_vsyscall\"}}"
   let progressed ← runHookFixture postTool
-  check (progressed.contains "additionalContext" &&
-      !progressed.contains "permissionDecision")
-    "PostToolUse did not deliver newly connected graph data as context"
+  -- The same native result is already visible. An incidental match on an
+  -- unrelated turn cannot start a second reference search or block the tool.
+  check (progressed == emptyHook)
+    "PostToolUse echoed the observed result or attempted to block it"
   let sessionThree ← sessionFiles "session-three"
   let some stateThree ← (readJson? sessionThree.state : IO (Option ThreadState)) |
     throw (IO.userError "PostToolUse did not persist delivery progress")
-  check (stateThree.lastReason.contains "blocks-current=false")
-    "PostToolUse was recorded as a PreTool operation erasure"
+  let some recordedThree ← readPending? sessionThree |
+    throw (IO.userError "PostToolUse lost the native observation")
+  let roots := observedRoots recordedThree
+  check (recordedThree.tools.map (·.useId) == ["tool-three"] && !roots.isEmpty &&
+      roots.all (fun root => stateThree.deliveredGraphs.contains (nativeHistoryKey root)) &&
+      !stateThree.lastReason.contains "blocks-current=true")
+    "PostToolUse lost native history or was recorded as a PreTool operation erasure"
   let _ ← runHookFixture (Lean.Json.mkObj [
     ("hook_event_name", "SessionStart"), ("session_id", "session-four"), ("cwd", cwd)])
   let _ ← runHookFixture (Lean.Json.mkObj [
     ("hook_event_name", "UserPromptSubmit"), ("session_id", "session-four"),
     ("turn_id", "turn-four"), ("cwd", cwd), ("prompt", "Inspect an unrelated clock")])
   let completedAfterAdvisoryBudget ← runHookFixture (← hookJson
-    "{\"hook_event_name\":\"PreToolUse\",\"session_id\":\"session-four\",\"turn_id\":\"turn-four\",\"tool_name\":\"shell\",\"tool_use_id\":\"tool-four\",\"tool_input\":{\"command\":\"rg update_vsyscall ./kernel/time/vsyscall.c\"}}")
+    "{\"hook_event_name\":\"PreToolUse\",\"session_id\":\"session-four\",\"turn_id\":\"turn-four\",\"tool_name\":\"shell\",\"tool_use_id\":\"tool-four\",\"tool_input\":{\"command\":\"rg update_vsyscall kernel/time/vsyscall.c\"}}")
   check (completedAfterAdvisoryBudget.contains "permissionDecision")
     "an earlier delta incorrectly consumed the later graph transport budget"
   let _ ← runHookFixture (Lean.Json.mkObj [
@@ -1287,7 +1297,7 @@ def testDeliveryReconciliation : IO Unit := do
     "a previous command contaminated graph-evidence scoring or moved original result coordinates"
   IO.println "PASS late publication: no duplicate ranges, no peripheral refill, new cue retention, receipt expiry and byte bounds"
 
-def testLifecycle : IO Unit := do
+def testLifecycle : IO Unit := IO.FS.withTempDir fun incremental => do
   testDeliveryReconciliation
   let session := "lifecycle-fencing"
   let files ← sessionFiles session
@@ -1323,7 +1333,7 @@ def testLifecycle : IO Unit := do
   check (compacted.deliveredGraphs == ["d:once"] && compacted.offers.isEmpty)
     "compaction re-armed a checkpoint or retained an old delivery offer"
 
-  let target := testRoot / "incremental.egg"
+  let target := incremental / "incremental.egg"
   let partialTurn := { seed with finalMessage := none, tools := seed.tools.take 1 }
   let _ ← promoteObservations partialTurn target
   let first ← Persistence.load target
@@ -1341,7 +1351,7 @@ def testLifecycle : IO Unit := do
 
   -- A journal can supply a new parent edge for an already committed Outcome.
   -- Deduplicating its bytes must not discard the child's new graph membership.
-  let overlapTarget := testRoot / "incremental-overlap.egg"
+  let overlapTarget := incremental / "incremental-overlap.egg"
   let _ ← Persistence.appendPrepared overlapTarget fun graph => do
     let some tx := (Transaction.begin graph).stageValues? (observedRoots partialTurn) |
       throw "invalid observation fixture"
