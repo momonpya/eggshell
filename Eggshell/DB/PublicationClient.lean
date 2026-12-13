@@ -67,10 +67,10 @@ def register (endpoint : Daemon.Endpoint) (path : System.FilePath) (identity : S
     throw (IO.userError "publisher granted another database")
   return project
 
-def submit (endpoint : Daemon.Endpoint) (project : Project) (capsule : Capsule) : IO NativePublication.SourceReceipt := do
+def submit (endpoint : Daemon.Endpoint) (project : Project) (capsule : Capsule)
+    (transfer : Transfer := .direct) : IO NativePublication.SourceReceipt := do
   let peer := {endpoint with secret := project.capability}
-  let response ← Daemon.exchange peer "publish" (Json.mkObj [
-    ("database",toJson project.database),("capsule",toJson capsule)]) (budget := maxBudgetMs)
+  let response ← Daemon.exchange peer transfer.kind (transfer.payload project.database capsule) (budget := maxBudgetMs)
   let receipt ← IO.ofExcept (Json.parse response >>= fromJson? (α := NativePublication.SourceReceipt))
   unless receipt.accounted && receipt.head.identity == project.database do
     throw (IO.userError "publisher returned an unrelated source ACK")
@@ -115,12 +115,13 @@ def openRoute (route : Route) (deadline : Nat) :
     throw (IO.userError "shared publisher did not authenticate the project")
   return (client,nonce,challenge.nonce)
 
-def submitRoute (route : Route) (capsule : Capsule) : IO NativePublication.SourceReceipt := do
+def submitRoute (route : Route) (capsule : Capsule)
+    (transfer : Transfer := .direct) : IO NativePublication.SourceReceipt := do
   let deadline := (← IO.monoMsNow) + maxBudgetMs
   let (client,nonce,peer) ← openRoute route deadline
-  let payload := Json.mkObj [("database",toJson route.project.database),("capsule",toJson capsule)]
+  let payload := transfer.payload route.project.database capsule
   let proof := projectProof route.project "request" nonce peer payload.compress
-  Daemon.sendFrame client (Daemon.request proof "publish" payload).compress.toUTF8
+  Daemon.sendFrame client (Daemon.request proof transfer.kind payload).compress.toUTF8
   let reply ← receiveJson client deadline
   let output ← IO.ofExcept (reply.getObjValAs? String "output")
   let proof ← IO.ofExcept (reply.getObjValAs? String "proof")
@@ -153,6 +154,46 @@ def restore (request : NativePublication.Prepared) (receipt : NativePublication.
 def preparationCommand (pending : PendingTurn) : IO (List String) := do
   return pending.semanticMatcher.getD [(← IO.appPath).toString, "search-provider", "--mode", "lexical"]
 
+/-- Retrying after a lost reply reuses the same content-bound ACK. The
+completion contains exactly the original ordered metadata and response hashes.
+Each original and each completion must independently fit the transport. -/
+def publishBounded (request : NativePublication.Prepared) (database : String)
+    (send : Capsule → Transfer → IO NativePublication.SourceReceipt) :
+    IO NativePublication.Published := do
+  let capsule := Capsule.ofPrepared request
+  let limit := min Daemon.maxFrameBytes NativePublication.maxBatchBytes - 4096
+  let overhead := (toJson {capsule with tools := #[], timing := #[]}).compress.utf8ByteSize
+  let sizes := (capsule.tools.zip capsule.timing).map fun (tool,timing) =>
+    (toJson tool).compress.utf8ByteSize + (toJson timing).compress.utf8ByteSize + 2
+  if overhead + sizes.foldl (· + ·) 0 ≤ limit then
+    return ← restore request (← send capsule .direct)
+  unless !capsule.tools.isEmpty && !capsule.checkpoint do
+    throw (IO.userError "one observation exceeds the publication bound")
+  let references := capsule.references
+  let mut parts := #[]
+  let mut first := 0
+  let mut used := overhead
+  for i in [:sizes.size] do
+    let size := sizes[i]!
+    unless overhead+size ≤ limit do throw (IO.userError "one observation exceeds the publication bound")
+    if used+size > limit then
+      parts := parts.push (capsule.range first i)
+      first := i
+      used := overhead
+    used := used+size
+  parts := parts.push (capsule.range first sizes.size)
+  let acks := parts.map fun part => (Transfer.fragment.key database part, part.tools.size)
+  let completion := Transfer.completion acks
+  unless (completion.payload database references).compress.utf8ByteSize ≤ limit do
+    throw (IO.userError "turn metadata exceeds the publication bound")
+  for part in parts do
+    let receipt ← send part .fragment
+    let prepared ← IO.ofExcept (part.prepare request.target database)
+    unless receipt.head.identity == database &&
+        toJson (NativePublication.receipt prepared.items receipt.head) == toJson receipt do
+      throw (IO.userError "unrelated original fragment acknowledgement")
+  restore request (← send references completion)
+
 def run (pending : PendingTurn) (target : System.FilePath) (checkpoint : Bool) : IO NativePublication.Published := do
   let target ← PageMap.absolute target
   let source ← match ← PageMap.open? target with
@@ -160,8 +201,7 @@ def run (pending : PendingTurn) (target : System.FilePath) (checkpoint : Bool) :
     | none => Persistence.withLock target (Persistence.ensureSnapshot target)
   let request ← NativePublication.prepare pending target checkpoint
   if let some route ← route? source.directory source.head.identity then
-    let receipt ← submitRoute route (Capsule.ofPrepared request)
-    return ← restore request receipt
+    return ← publishBounded request source.head.identity (fun c mode => submitRoute route c mode)
   -- Register trusted local configuration before handing the durable commit to
   -- the publisher, so recovery does not depend on the writer getting its ACK.
   try
@@ -170,8 +210,7 @@ def run (pending : PendingTurn) (target : System.FilePath) (checkpoint : Bool) :
   catch error => IO.eprintln s!"Eggshell could not register shared preparation: {error}"
   let endpoint ← resolve
   let project ← register endpoint target source.head.identity
-  let receipt ← submit endpoint project (Capsule.ofPrepared request)
-  restore request receipt
+  publishBounded request source.head.identity (fun c mode => submit endpoint project c mode)
 
 def control (kind : String) : IO String := do
   unless #["stats","shutdown"].contains kind do throw (IO.userError "unknown publication control operation")

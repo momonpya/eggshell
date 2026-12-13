@@ -204,7 +204,7 @@ def deferPending (files : SessionFiles) (pending : PendingTurn) : IO Unit := do
     exits between recording a receipt and registering its save. This cursor is
     only an optimization: restarting a manager safely replays all receipts. -/
 def reconcileToolReceipts (session : String) (files : SessionFiles)
-    (cursor : IO.Ref (String × List String)) : IO Unit := do
+    (cursor : IO.Ref (String × Std.HashSet String)) : IO Unit := do
   let pending ← withSession session fun files => do
     let some state ← readState? files | return none
     if !state.enabled then return none
@@ -212,7 +212,7 @@ def reconcileToolReceipts (session : String) (files : SessionFiles)
   let some pending := pending | return
   unless pending.write.isSome do return
   let (turn, seen) ← cursor.get
-  let mut seen := if turn == pending.turnId then seen else []
+  let mut seen := if turn == pending.turnId then seen else {}
   let directory := toolDirectory files pending.turnId
   if ← directory.pathExists then
     for entry in ← directory.readDir do
@@ -223,13 +223,22 @@ def reconcileToolReceipts (session : String) (files : SessionFiles)
           let paths := (Json.parse tool.input).toOption.map
             (SourceObservation.targets (System.FilePath.mk pending.cwd) tool.name) |>.getD []
           queueCheckpoint files {pending with tools := [tool], sources := paths.map (fun relative => ⟨relative, none⟩), inFlight := [], finalMessage := none, closed := false}
-          seen := entry.fileName :: seen
+          seen := seen.insert entry.fileName
           cursor.set (pending.turnId, seen)
       catch error => IO.eprintln s!"Eggshell retained an unqueued tool receipt: {error}"
 
+/-- An attempted entry, including one whose worker timed out, goes to the
+back of the next sweep. This hint never acknowledges a queued record. -/
+def rotateFiles (entries : List IO.FS.DirEntry) (cursor : System.FilePath) :
+    IO (List IO.FS.DirEntry) := do
+  let after ← try readBoundedJson cursor 4096 (α := String) catch _ => pure ""
+  let ordered := entries.mergeSort (fun a b => a.path.toString ≤ b.path.toString)
+  let (front,back) := ordered.partition (fun e => after < e.path.toString)
+  return front ++ back
+
 /-- Saving is isolated from search and never holds the session state lock. -/
 def flushDeferred (session : String) (deadline : Nat)
-    (cursor : Option (IO.Ref (String × List String)) := none) : IO Unit := do
+    (cursor : Option (IO.Ref (String × Std.HashSet String)) := none) : IO Unit := do
   let files ← sessionFiles session
   try Persistence.withLockWithin (files.directory / "save") 0 do
     try
@@ -238,11 +247,14 @@ def flushDeferred (session : String) (deadline : Nat)
       for name in ["deferred", "checkpoints"] do
         let directory := files.directory / name
         if ← directory.pathExists then entries := entries ++ (← directory.readDir).toList
-      for entry in entries.take 8 do
+      let position := files.directory / "save.position"
+      entries := entries.filter (·.fileName.endsWith ".json")
+      if entries.isEmpty then return
+      for entry in (← rotateFiles entries position).take 8 do
         if (← IO.monoMsNow) ≥ deadline then return
-        if !entry.fileName.endsWith ".json" then continue
         let state ← withSession session fun files => readState? files
         if state.any (! ·.enabled) then return
+        if entries.length > 1 then writeJson position entry.path.toString
         let payload := Json.mkObj [("session", session), ("path", entry.path.toString)]
         let some result ← Worker.exchange session "save" payload deadline | return
         let .ok _saved := NativePublication.SaveReply.check? result |
@@ -269,9 +281,7 @@ def readerPrepared (snapshot : DB.PageMap.Snapshot) (target : IndexTarget) (hasT
 def indexDrainBudgetMs : Nat := 60000
 
 def withIndexDrainClaim (path : System.FilePath) (action : IO α) : IO (Option α) := do
-  let guard ← try FileSystem.openRead path.toString catch _ => do
-    FileSystem.immutableExistingBytes path ByteArray.empty
-    FileSystem.openRead path.toString
+  let guard ← FileSystem.openEmptyLock path
   unless ← FileSystem.tryReadLock guard true do return none
   try some <$> action
   finally FileSystem.unlockRead guard
@@ -357,13 +367,15 @@ def drainIndexSnapshot (directory : System.FilePath) (worker : String) (deadline
     if clock < pause.2 && pause.2 ≤ clock+60000 then return
     let lane ← target.indexes snapshot
     let entries ← if ← lane.pathExists then lane.readDir else pure #[]
-    let entries := (entries.toList.filter (·.fileName.endsWith ".json"))
-      |>.mergeSort (fun a b => a.fileName ≤ b.fileName)
+    let position := sidecar.directory / (target.key ++ ".position")
+    let entries ← rotateFiles (entries.toList.filter (·.fileName.endsWith ".json")) position
     if ← readerPrepared snapshot target (!entries.isEmpty) then return
     if entries.isEmpty && (← try sharedPreparationInProgress snapshot target catch _ => pure false) then return
     let warm ← Warm.required target snapshot
     let synapses := (← Synapses.Build.required snapshot target.storage) || (← Synapses.Journal.required snapshot target.storage)
     if entries.isEmpty && !warm && !synapses then return
+    if let some last := entries[7]? then
+      if entries.length > 8 then writeJson position last.path.toString
     let payload := Json.mkObj [("target", toJson target), ("warm", toJson warm),
       ("paths", toJson (entries.take 8 |>.map (·.path.toString)))]
     if let some result ← runIndexJob directory worker deadline payload then
@@ -818,6 +830,8 @@ def userPromptSubmit (input : Json) : IO String := do
   let prepared ← withHookSession input session fun files => do
     let mut state := (← readState? files).getD (defaultState config)
     if !state.enabled then return none
+    let skip := files.directory / "ignored" / ((toolDirectory files turn).fileName.getD "")
+    if ← skip.pathExists then return none
     if let some pending ← readPendingBase? files then
       if pending.turnId == turn then return none
       deferPending files pending
@@ -833,6 +847,12 @@ def userPromptSubmit (input : Json) : IO String := do
       offers := []
       deliveredGraphs := promptClaims state.deliveredGraphs,
       nextProfile := none, nextProjection := none }
+    -- Retain only an opaque turn identifier so repeated hooks cannot start
+    -- capturing after consuming a single-turn opt-out.
+    if selection.read.isEmpty && selection.write.isNone then
+      FileSystem.immutableBytes skip ByteArray.empty
+      writeJson files.state state
+      return none
     writeJson files.state state
     writeJson files.pending pending
     pure (some pending)
@@ -983,19 +1003,20 @@ def captureTerminal (input : Json) : IO Unit := do
   let turn ← IO.ofExcept (requiredString input "turn_id")
   let tool ← IO.ofExcept (toolFromHook input true)
   let files ← sessionFiles session
-  -- Explicitly disabled memory retains no new observation. Invalid control
-  -- metadata must preserve the native result before reporting unconfirmed work.
+  let active ← (readJson? files.pending pendingJsonDefaults : IO (Option PendingTurn))
+  let current := active.filter (·.turnId == turn)
+  let some owner ← (if current.isSome then pure current else readClosedTurn? files turn) | return
+  unless owner.sessionId == session && (!owner.read.isEmpty || owner.write.isSome) do return
   let state ← try
     (readJson? files.state stateJsonDefaults : IO (Option ThreadState))
     catch error =>
       recordTool files turn tool
       throw error
-  if let some state := state then
-    if !state.enabled then return
+  if state.any (! ·.enabled) then return
   let tool := (← recordedTool? files turn tool).getD tool
   recordTool files turn tool
-  if let some pending ← (readJson? files.pending pendingJsonDefaults : IO (Option PendingTurn)) then
-    if pending.turnId == turn && !pending.closed && pending.finalMessage.isNone then
+  if let some pending := current then
+    if !pending.closed && pending.finalMessage.isNone then
       let tool ← sealRecordedRead pending tool
       -- The native result was already durable before provenance validation.
       -- A crash here can lose only the optional source certificate, not work.

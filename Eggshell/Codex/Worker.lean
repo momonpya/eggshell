@@ -86,7 +86,9 @@ def retire (slot : Slot) (child : Child) (completed := false) : IO Unit := do
 /-- Keep the worker through one drain pass. Reclaim its heap once the caller
 has consumed all replies. The slot gate excludes an active caller. -/
 def retireIdle (session role : String) : IO Unit := do
-  let slot ← slotFor session role
+  let some slot ← slots.atomically (do
+    let .open current ← get | return none
+    return (current.find? (·.1 == session ++ ":" ++ role)).map (·.2)) | return
   discard <| slot.gate.tryAtomically do
     if let .reuse child := Lifetime.admit (← slot.child.atomically get) then retire slot child
 
@@ -555,7 +557,8 @@ def search (request : Search) (onSemanticReady : IO Unit := pure ())
   | .none => pure none
   | .roots keys => manualHandoff selection request.work keys
   | .automatic =>
-      let mut staged := []
+      let mut batches := []
+      let mut journals : Std.HashMap String TurnReceipts := {}
       -- Unsaved observations remain reusable even while a writer is busy or
       -- the authority is temporarily unavailable. Read them before the .egg
       -- snapshot, so a concurrent completed commit cannot create a gap.
@@ -567,10 +570,17 @@ def search (request : Search) (onSemanticReady : IO Unit := pure ())
               try
                 if let some base ← (readJson? entry.path pendingJsonDefaults : IO (Option PendingTurn)) then
                   if base.write.any request.pending.read.contains then
-                    let pending ← loadToolReceipts files base
-                    let values ← IO.ofExcept (stagedGraphValues pending)
-                    staged := staged ++ values
-              catch _ => pure ()
+                    let pending ← if let some receipt := journals[base.turnId]? then
+                        pure {base with tools := base.tools.filter (fun t => !receipt.ids.contains t.useId)}
+                      else do
+                        let receipt ← turnReceipts files base.turnId
+                        journals := journals.insert base.turnId receipt
+                        pure (receipt.restore base)
+                    unless pending.tools.isEmpty && pending.finalMessage.isNone do
+                      let values ← IO.ofExcept (stagedGraphValues pending)
+                      batches := values :: batches
+              catch error => IO.eprintln s!"Eggshell could not read staged observations: {error}"
+      let mut staged := batches.reverse.flatten
       if request.staged then
         let pending ← readPending? files
         let active := (pending.filter (·.turnId == request.pending.turnId)).getD request.pending
@@ -579,7 +589,7 @@ def search (request : Search) (onSemanticReady : IO Unit := pure ())
         let promptSearch := !request.enforce && request.evidence.isNone && request.work == active.prompt
         unless promptSearch && active.tools.isEmpty do
           staged := staged ++ (← IO.ofExcept (stagedGraphValues active))
-      staged := staged.eraseDups
+      staged := hashDistinct staged
       automaticHandoff selection request.work
         (current.state.deliveryClaims pending.turnId (← IO.monoMsNow))
         request.enforce request.evidence staged (!current.state.afterCompaction)
@@ -733,6 +743,7 @@ def run (role : String) : IO UInt32 := do
         let files ← sessionFiles session
         let some base ← (readJson? path pendingJsonDefaults : IO (Option PendingTurn)) |
           throw (IO.userError "queued turn disappeared")
+        unless base.sessionId == session do throw (IO.userError "foreign turn in save queue")
         let checkpoint := path.parent.bind (·.fileName) == some "checkpoints"
         let pending ← if checkpoint && base.finalMessage.isNone then pure base
           else loadToolReceipts files base

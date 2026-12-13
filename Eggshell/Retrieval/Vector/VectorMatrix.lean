@@ -274,8 +274,7 @@ opaque ensureUsing (root : System.FilePath) (model encoder : String) (keys : Lis
     previous := some key
   let path ← Sidecar.childDirectory root "projections"
   let lock := path / (contract model encoder ++ ".writer")
-  FileSystem.immutableExistingBytes lock ByteArray.empty
-  let guard ← FileSystem.openRead lock.toString
+  let guard ← FileSystem.openEmptyLock lock
   unless ← FileSystem.tryReadLock guard true do throw (IO.userError "projection preparer is busy")
   try ensureClaimed root model encoder keys produce started
   finally FileSystem.unlockRead guard

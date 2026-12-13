@@ -1277,11 +1277,12 @@ def create (directory : System.FilePath) (authority : String) : IO Snapshot := d
     throw (IO.userError "memory DB already exists")
   let parent := directory.parent.getD "/"
   FileSystem.durableDirectory parent
-  let temporary := parent / s!".eggshell-create-{← IO.Process.getPID}-{← IO.monoNanosNow}"
+  let identity := Blake3.hex (← IO.getRandomBytes 32)
+  let temporary := parent / s!".eggshell-create-{identity}"
   if (← FileSystem.symlinkMetadata? temporary).isSome then throw (IO.userError "DB creation temporary exists")
   FileSystem.durableDirectory temporary
   try
-    let head : Head := ⟨Blake3.hex (← IO.getRandomBytes 32), authority, 0, magic.size, none⟩
+    let head : Head := ⟨identity, authority, 0, magic.size, none⟩
     FileSystem.immutableBytes (dataPath temporary head) magic
     FileSystem.immutableBytes (temporary / "writer") ByteArray.empty
     let header := (toJson head).compress.toUTF8

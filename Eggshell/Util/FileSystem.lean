@@ -257,9 +257,16 @@ private def Publication.agree (publication : Publication path bytes .installed) 
   unless publicationAgreement before after current existing bytes do
     throw (IO.userError "immutable object collision or concurrent replacement")
 
+private initialize publicationCounter : Std.Mutex Nat ← Std.Mutex.new 0
+
+private def publicationTicket : IO Nat := publicationCounter.atomically do
+  let n ← get
+  set (n+1)
+  return n
+
 private def publishExistingBytes (kind : PublicationKind) (path : System.FilePath)
     (bytes : ByteArray) (observe : PublicationBoundary → IO Unit) : IO Unit := do
-  let temporary := publicationTemporary kind s!"{← IO.Process.getPID}-{← IO.monoNanosNow}"
+  let temporary := publicationTemporary kind s!"{← IO.Process.getPID}-{← IO.monoNanosNow}-{← publicationTicket}"
   let initial : Publication path bytes .opened := ⟨← openPublication path.toString temporary⟩
   try
     let written ← initial.write
@@ -289,6 +296,14 @@ def atomicExistingBytes (path : System.FilePath) (bytes : ByteArray) : IO Unit :
 
 opaque immutableExistingBytes (path : System.FilePath) (bytes : ByteArray) : IO Unit :=
   publishExistingBytes .immutable path bytes (fun _ => pure ())
+
+/-- Reuse the same checked inode. Only first creation needs durable publication. -/
+def openEmptyLock (path : System.FilePath) : IO ReadHandle := do
+  let handle ← try openRead path.toString catch _ => do
+    immutableExistingBytes path ByteArray.empty
+    openRead path.toString
+  unless (← readVersion handle).bytes == 0 do throw (IO.userError "nonempty lock file")
+  return handle
 
 opaque atomicBytesWith (path : System.FilePath) (bytes : ByteArray)
     (observe : PublicationBoundary → IO Unit) : IO Unit :=

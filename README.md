@@ -107,7 +107,7 @@ Use `!egg` controls inside Codex and `egg` setup commands in a terminal.
 | `egg uninstall codex` | Remove the plugin and launcher. Saved DBs and recovery data are retained. |
 
 `egg init` creates `.eggshell.toml`. The default `work` profile reads and
-writes `.eggs/work.egg`. `private` reads without saving, and `off` disables
+writes `.eggs/work.egg`. `private` reads without automatic DB publication, and `off` disables
 both. For an existing DB, configure its path, run `egg warm`, and check
 `egg doctor` before opening a new chat. If there is no startup notice,
 check `/hooks`. If the handoff is empty, check the profile and run `!egg why`.
@@ -167,8 +167,8 @@ release, dependencies, and MiniLM assets.
 Saved work can contain earlier prompts, source, commands, and tool results.
 MCP arguments and results follow the active write profile, including shared
 DBs. Automatic credential filtering before capture is unavailable. For a
-sensitive turn, use `!egg next off`. A read-only profile can still deliver
-existing memory.
+sensitive turn, use `!egg next off`. Read-only profiles keep local turn receipts
+for recovery and explicit `!egg keep`. They can also deliver existing memory.
 
 `!egg inspect` shows the database paths. Temporary state, recovery data, and
 local caches use `EGGSHELL_DATA_ROOT`, which defaults to

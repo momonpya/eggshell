@@ -346,21 +346,37 @@ def recordedTool? (files : SessionFiles) (turn : String) (tool : ToolEvent) : IO
   unless toJson previous == toJson tool.native do return none
   some <$> attachCertificate files turn previous version
 
-/-- Tool bodies are separate immutable receipts, not a growing JSON rewrite per hook. -/
-def loadToolReceipts (files : SessionFiles) (pending : PendingTurn) : IO PendingTurn := do
-  let directory := toolDirectory files pending.turnId
-  let mut tools := pending.tools
-  if ← directory.pathExists then
+/-- A save may only acknowledge the whole immutable journal. -/
+structure TurnReceipts where
+  ordered : List ToolEvent
+  ids : Std.HashSet String
+
+def turnReceipts (files : SessionFiles) (turn : String) : IO TurnReceipts := do
+  let directory := toolDirectory files turn
+  let mut tools := #[]
+  let mut ids : Std.HashSet String := {}
+  if (← FileSystem.symlinkMetadata? directory).isSome then
     let entries := (← directory.readDir).toList.mergeSort (fun a b => a.fileName ≤ b.fileName)
     for entry in entries do
-      if entry.fileName.endsWith ".json" then
-        try
-          if let some (native, version) ← readNativeTool? entry.path then
-            let tool ← attachCertificate files pending.turnId native version
-            tools := tools.filter (·.useId != tool.useId) ++ [tool]
-        catch error =>
-          IO.eprintln s!"Eggshell retained an unreadable tool receipt: {error}"
-  pure { pending with tools }
+      if !entry.fileName.endsWith ".json" then continue
+      let some (native, version) ← readNativeTool? entry.path |
+        throw (IO.userError s!"missing native tool receipt {entry.path}")
+      unless entry.path == toolReceiptPath files turn native.useId && !ids.contains native.useId do
+        throw (IO.userError s!"native receipt identity mismatch at {entry.path}")
+      ids := ids.insert native.useId
+      tools := tools.push (← attachCertificate files turn native version)
+  pure ⟨tools.toList, ids⟩
+
+def TurnReceipts.restore (receipts : TurnReceipts) (pending : PendingTurn) : PendingTurn :=
+  { pending with tools := pending.tools.filter (fun t => !receipts.ids.contains t.useId) ++ receipts.ordered }
+
+theorem TurnReceipts.keeps_observation (r : TurnReceipts) (p : PendingTurn) (t : ToolEvent)
+    (present : t ∈ p.tools) (extra : r.ids.contains t.useId = false) :
+    t ∈ (r.restore p).tools := by
+  exact List.mem_append_left _ (List.mem_filter.mpr ⟨present, by simp [extra]⟩)
+
+def loadToolReceipts (files : SessionFiles) (pending : PendingTurn) : IO PendingTurn := do
+  pure ((← turnReceipts files pending.turnId).restore pending)
 
 def readPending? (files : SessionFiles) : IO (Option PendingTurn) := do
   (← readPendingBase? files).mapM (loadToolReceipts files)
@@ -745,13 +761,23 @@ def finalOutcome (pending : PendingTurn) (message : String) : Except String Valu
     .exact (.text pending.sessionId), .exact (.text pending.turnId), .exact (.text pending.cwd)]
   relation? .outcome [.semantic work, .semantic result, .exact occurrence]
 
-def compile (graph : Graph) (pending : PendingTurn) (target : String) :
+theorem response_independent_child (session turn : Value) (tool : ToolEvent) (bytes : String) :
+    (compileOperationOutcomes session turn {tool with response := bytes}).1 =
+      (compileOperationOutcomes session turn tool).1 := rfl
+
+def compile (graph : Graph) (pending : PendingTurn) (target : String)
+    (alreadyStored : Bool := false) :
     Except String (CompiledTurn graph) := do
   let session := Value.text pending.sessionId
   let turn := Value.text pending.turnId
   let cwd := Value.text pending.cwd
   let task := Value.text pending.prompt
-  let (outcomeRelations, all) ← compileOperationGraph pending
+  let (outcomeRelations, all) ← if alreadyStored then do
+      let all ← relation? .all
+        (.semantic task :: (operationChildren pending).map Ref.semantic)
+      pure ([], all)
+    else compileOperationGraph pending
+  let receipts := if alreadyStored then [] else operationSourceReceipts pending
   let targetValue := Value.text target
   let (values, promotedOutcomes) ← match pending.finalMessage with
     | some finalMessage =>
@@ -763,7 +789,7 @@ def compile (graph : Graph) (pending : PendingTurn) (target : String) :
         let sourceReceipts := if pending.tools.any (·.source.isSome) then
           [SourceEvidence.receipt session turn (.text "parent") parentOutcome (turnSources pending)] else []
         pure
-          ((outcomeRelations ++ [all, parentOutcome, receipt] ++ sourceReceipts ++ operationSourceReceipts pending).eraseDups,
+          ((outcomeRelations ++ [all, parentOutcome, receipt] ++ sourceReceipts ++ receipts).eraseDups,
             outcomeRelations ++ [parentOutcome])
     | none =>
         if pending.tools.isEmpty then
@@ -771,7 +797,7 @@ def compile (graph : Graph) (pending : PendingTurn) (target : String) :
         let receipt ← relation? .receipt [
           .exact session, .exact turn, .exact task, .exact cwd,
           .exact all, .exact targetValue, .exact (.text "interrupted before final response")]
-        pure ((outcomeRelations ++ [all, receipt] ++ operationSourceReceipts pending).eraseDups, outcomeRelations)
+        pure ((outcomeRelations ++ [all, receipt] ++ receipts).eraseDups, outcomeRelations)
   /-
   Only authoritative relation roots are stored. Their structural Values contain
   every Atom and occurrence, so duplicating that closure as top-level records

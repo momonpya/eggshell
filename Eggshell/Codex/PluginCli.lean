@@ -229,7 +229,8 @@ def control (arguments : List String) : IO String := do
     if arguments == ["on"] &&
         state.lastReason.startsWith "memory disabled after invalid session state:" then
       state := { state with profile := config.defaultProfile }
-    let pending ← readPending? files
+    let pending ← if ["keep", "diff"].contains (arguments.headD "") then readPending? files
+      else readPendingBase? files
     let selection ← currentSelection config state
     match arguments with
     | [] => pure (statusLine selection state pending)

@@ -66,8 +66,63 @@ def Capsule.prepare (capsule : Capsule) (target : System.FilePath) (identity : S
       | .unavailable => pure .unavailable
     return ({tool,occurrence,evidence} : NativePublication.Item)
   if matching : NativePublication.matchesPending pending items = true then
-    return ⟨pending,target.normalize,some identity,capsule.checkpoint,items,matching⟩
+    return ⟨pending,target.normalize,some identity,capsule.checkpoint,items,matching,.direct⟩
   else throw "native capsule changed its original observations"
+
+def Capsule.range (c : Capsule) (first last : Nat) : Capsule :=
+  { c with tools := c.tools.extract first last, timing := c.timing.extract first last, finalMessage := none, checkpoint := true }
+
+/-- Substituting digests affects neither Work nor the source footprint. These
+digests are only used to check references and never become observations. -/
+def Capsule.references (c : Capsule) : Capsule :=
+  {c with tools := c.tools.map fun t => {t with response := Blake3.hex (Blake3.digest "eggshell.original".toUTF8 [t.response.toUTF8])}}
+
+def Capsule.stamp (c : Capsule) : ByteArray :=
+  Blake3.digest "eggshell.fragment.references".toUTF8 [(toJson c).compress.toUTF8]
+
+inductive Transfer where
+  | direct
+  | fragment
+  | completion (acknowledged : Array (String × Nat))
+  deriving ToJson, FromJson
+
+def Transfer.kind : Transfer → String
+  | .direct => "publish"
+  | .fragment => "publish-originals"
+  | .completion _ => "publish-completion"
+
+def Transfer.payload (transfer : Transfer) (database : String) (capsule : Capsule) : Json :=
+  Json.mkObj [("database",toJson database), ("transfer",toJson transfer), ("capsule",toJson capsule)]
+
+def Transfer.key (transfer : Transfer) (database : String) (capsule : Capsule) : String :=
+  let bytes := (toJson capsule).compress.toUTF8
+  let body := match transfer with
+    | .direct => [database.toUTF8, bytes]
+    | _ => [database.toUTF8, (toJson transfer).compress.toUTF8, bytes]
+  Blake3.hex (Blake3.digest "project-publication".toUTF8 body)
+
+/-- Check every fragment against a single project snapshot. No body expansion
+or reconstruction from an untrusted client-side path occurs at completion. -/
+def Transfer.check (transfer : Transfer) (capsule : Capsule) (snapshot : PageMap.Snapshot) :
+    IO NativePublication.Transfer := do
+  match transfer with
+  | .direct => return .direct
+  | .fragment =>
+    unless capsule.checkpoint && capsule.finalMessage.isNone && !capsule.tools.isEmpty do
+      throw (IO.userError "invalid original fragment")
+    return .fragment capsule.references.stamp
+  | .completion acks =>
+    unless !acks.isEmpty && !capsule.checkpoint do throw (IO.userError "empty completion")
+    let mut first := 0
+    for (key, count) in acks do
+      unless Synapses.digest key && count > 0 && first+count ≤ capsule.tools.size do
+        throw (IO.userError "invalid fragment reference")
+      let part := capsule.range first (first+count)
+      unless (← snapshot.get (NativePublication.acknowledgementKey key)) == some part.stamp do
+        throw (IO.userError "missing or mismatched original publication")
+      first := first+count
+    unless first == capsule.tools.size do throw (IO.userError "incomplete original publication")
+    return .completion
 
 structure Project where
   database : String
@@ -133,8 +188,7 @@ def directory : IO System.FilePath := do
 client may remove stale connection metadata only with a shared lease held. -/
 def serviceLease (root : System.FilePath) : IO FileSystem.ReadHandle := do
   let path := root / "service.guard"
-  unless ← path.pathExists do FileSystem.immutableExistingBytes path ByteArray.empty
-  FileSystem.openRead path.toString
+  FileSystem.openEmptyLock path
 
 def endpointAt? (root : System.FilePath) : IO (Option Daemon.Endpoint) :=
   readJson? (root / "endpoint.json") []

@@ -43,8 +43,7 @@ structure Server where
   stopping : IO.Ref Bool
 
 def lease (path : System.FilePath) : IO FileSystem.ReadHandle := do
-  FileSystem.immutableExistingBytes path ByteArray.empty
-  let handle ← FileSystem.openRead path.toString
+  let handle ← FileSystem.openEmptyLock path
   unless ← FileSystem.tryReadLock handle true do throw (IO.userError "another publisher owns this database")
   return handle
 
@@ -87,7 +86,7 @@ theorem hosted_rejects_unproved (project : ProjectState) (secret : String)
   simp [ProjectState.accepts, hosted]
 
 def submit (server : Server) (secret : String) (payload : Json) (deadline : Nat)
-    (cancelled : IO.Ref Bool) (authenticated : Bool := false) : IO (IO.Promise (Except String Json)) := do
+    (cancelled : IO.Ref Bool) (authenticated : Bool := false) (kind : String := "publish") : IO (IO.Promise (Except String Json)) := do
   let database ← IO.ofExcept (payload.getObjValAs? String "database")
   let capsule ← IO.ofExcept (payload.getObjVal? "capsule" >>= fromJson? (α := Capsule))
   let promise ← IO.Promise.new
@@ -96,14 +95,20 @@ def submit (server : Server) (secret : String) (payload : Json) (deadline : Nat)
     let some project := state.projects.find? (·.identity == database) | throw (IO.userError "unknown project capability")
     unless !state.closed && project.accepts secret authenticated do throw (IO.userError "unauthorized project publication")
     return project.directory
+  let transfer ← if let .ok raw := payload.getObjVal? "transfer" then
+      IO.ofExcept (fromJson? (α := Transfer) raw) else pure Transfer.direct
+  unless kind == transfer.kind do throw (IO.userError "wrong publication operation")
   let prepared ← IO.ofExcept (capsule.prepare directory database)
   let bytes := (toJson prepared.pending).compress.utf8ByteSize
   unless bytes ≤ NativePublication.maxBatchBytes && !(← cancelled.get) && (← IO.monoMsNow) < deadline do
     throw (IO.userError "publication request exceeds its live bounds")
-  let digest := Blake3.hex (Blake3.digest "project-publication".toUTF8 [database.toUTF8, (toJson capsule).compress.toUTF8])
+  let digest := transfer.key database capsule
   let snapshot ← PageMap.pin directory
   unless snapshot.head.identity == database do throw (IO.userError "publication target was replaced")
-  if (← snapshot.get (NativePublication.acknowledgementKey digest)) == some (ByteArray.mk #[1]) then
+  let mode ← transfer.check capsule snapshot
+  let prepared := {prepared with transfer := mode}
+  let stamp := match mode with | .fragment bytes => bytes | _ => ByteArray.mk #[1]
+  if (← snapshot.get (NativePublication.acknowledgementKey digest)) == some stamp then
     promise.resolve (.ok (toJson (NativePublication.receipt prepared.items snapshot.head)))
     return promise
   server.state.atomically do
@@ -314,11 +319,12 @@ def serveProject (server : Server) (client : Socket.Client) (hello : Json) (dead
     let request ← readRequest server client deadline reserved
     let payload ← IO.ofExcept (request.getObjVal? "payload")
     let proof ← IO.ofExcept (request.getObjValAs? String "secret")
-    unless request.getObjValD "kind" == toJson "publish" &&
+    let kind ← IO.ofExcept (request.getObjValAs? String "kind")
+    unless ["publish","publish-originals","publish-completion"].contains kind &&
         payload.getObjValD "database" == toJson database &&
         checkProof (projectProof grant "request" nonce peer payload.compress) proof do
       throw (IO.userError "unauthorized project publication")
-    let promise ← submit server grant.capability payload deadline cancelled true
+    let promise ← submit server grant.capability payload deadline cancelled true kind
     let value ← awaitReply server client cancelled promise deadline
     pure (Daemon.response (.ok value.compress)).compress
   catch error => pure (Daemon.response (.error error.toString)).compress
@@ -337,8 +343,8 @@ def serveClient (server : Server) (admin : String) (client : Socket.Client) : IO
     if kind == "project-channel" then
       serveProject server client payload deadline reserved cancelled
     else
-      let value ← if kind == "publish" then do
-        let promise ← submit server secret payload deadline cancelled
+      let value ← if ["publish","publish-originals","publish-completion"].contains kind then do
+        let promise ← submit server secret payload deadline cancelled false kind
         awaitReply server client cancelled promise deadline
       else do
         unless secret == admin do throw (IO.userError "unauthorized publisher administration")

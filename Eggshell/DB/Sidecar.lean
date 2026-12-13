@@ -86,9 +86,7 @@ def Sidecar.withCacheClaim (exclusive : Bool) (action : IO α) : IO (Option α) 
   FileSystem.rejectSymlinkAncestors root
   FileSystem.privateDirectory root
   let path := root / "cache-owners.guard"
-  let guard ← try FileSystem.openRead path.toString catch _ => do
-    FileSystem.immutableExistingBytes path ByteArray.empty
-    FileSystem.openRead path.toString
+  let guard ← FileSystem.openEmptyLock path
   let mut claimed ← FileSystem.tryReadLock guard exclusive
   let admissionDeadline := (← IO.monoMsNow) + 25
   while !claimed && !exclusive && (← IO.monoMsNow) < admissionDeadline do
@@ -171,8 +169,7 @@ def Sidecar.withIndexClaim (owner : Sidecar.Owner) (action : Sidecar → IO α)
     (storage : Sidecar.Storage := .database) : IO α := do
   let sidecar ← Sidecar.prepare owner storage
   let path := sidecar.directory / "index.guard"
-  FileSystem.immutableExistingBytes path ByteArray.empty
-  let guard ← FileSystem.openRead path.toString
+  let guard ← FileSystem.openEmptyLock path
   unless ← FileSystem.tryReadLock guard true do throw (IO.userError "DB indexer is busy")
   try action sidecar
   finally FileSystem.unlockRead guard

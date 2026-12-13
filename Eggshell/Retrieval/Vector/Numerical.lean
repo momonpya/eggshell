@@ -46,8 +46,7 @@ def directory (config : Config) : IO System.FilePath := do
   return path
 
 def lockFile (path : System.FilePath) : IO FileSystem.ReadHandle := do
-  FileSystem.immutableExistingBytes path ByteArray.empty
-  FileSystem.openRead path.toString
+  FileSystem.openEmptyLock path
 
 def claim (handle : FileSystem.ReadHandle) (exclusive : Bool) (deadline : Nat) : IO Unit := do
   repeat

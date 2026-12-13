@@ -147,8 +147,7 @@ opaque withPublication (source : PageMap.Snapshot)
   let sidecar ← Sidecar.prepare (Sidecar.Owner.ofSnapshot source) .user
   let parent ← Sidecar.childDirectory sidecar.directory "synapses"
   let claim := parent / "events.guard"
-  FileSystem.immutableExistingBytes claim ByteArray.empty
-  let guard ← FileSystem.openRead claim.toString
+  let guard ← FileSystem.openEmptyLock claim
   let deadline := (← IO.monoMsNow)+5000
   repeat
     unless (← IO.monoMsNow) < deadline do
@@ -629,7 +628,10 @@ def refresh (source : PageMap.Snapshot) (storage : Sidecar.Storage) (deadline : 
     unless row.1 == "turn:" ++ turn.name do throw (IO.userError "foreign event turn directory")
     return turns.push turn) #[]
   let mut result : Result := {}
-  for turn in turns do
+  let position := "cursor:" ++ lane storage
+  let last ← if let some bytes ← journal.get position then Index.decode (α := String) bytes else pure ""
+  let (front,back) := turns.toList.partition (fun t => last < t.name)
+  for turn in front ++ back do
     let checkpoint : Checkpoint := ⟨source.head, reader.index.head.identity, ← getNat journal.get ("latest:" ++ turn.name), implementation⟩
     let turnKey := "processed:" ++ lane storage ++ ":" ++ turn.name
     if let some previous ← checkpoint? journal turnKey then
@@ -637,15 +639,23 @@ def refresh (source : PageMap.Snapshot) (storage : Sidecar.Storage) (deadline : 
     if result.turns ≥ limit || (← IO.monoMsNow) ≥ deadline then
       result := {result with complete := false}
       break
-    let replayed ← replay source (← turnEntries journal turn) deadline
-    if storage == .database then Provenance.requirePublished source replayed.origins
-    publish source storage replayed deadline
-    if replayed.pending == 0 then mark source turnKey checkpoint
-    else result := {result with complete := false}
-    result := {result with
-      turns := result.turns+1, consumed := result.consumed+replayed.consumed.size
-      usage := result.usage+replayed.usage.size, pending := result.pending+replayed.pending, unknown := result.unknown+replayed.unknown,
-      ambiguousNativeUses := result.ambiguousNativeUses+replayed.ambiguousNativeUses}
+    if turns.size > 1 then
+      let bytes ← Index.checkedBytes turn.name
+      withPublication source fun current => do
+        let _ ← PageMap.withWriter current fun writer => writer.put position (some bytes)
+    try
+      let replayed ← replay source (← turnEntries journal turn) deadline
+      if storage == .database then Provenance.requirePublished source replayed.origins
+      publish source storage replayed deadline
+      if replayed.pending == 0 then mark source turnKey checkpoint
+      else result := {result with complete := false}
+      result := {result with
+        turns := result.turns+1, consumed := result.consumed+replayed.consumed.size
+        usage := result.usage+replayed.usage.size, pending := result.pending+replayed.pending, unknown := result.unknown+replayed.unknown,
+        ambiguousNativeUses := result.ambiguousNativeUses+replayed.ambiguousNativeUses}
+    catch error =>
+      result := {result with complete := false, turns := result.turns+1}
+      IO.eprintln s!"Eggshell retained a pending journal turn: {error}"
   if result.complete then mark source checkpointKey expected
   return result
 

@@ -76,6 +76,35 @@ def removeEndpointIfOwned (endpoint : Endpoint) : IO Unit := do
       if current.secret = endpoint.secret then removeIfExists path
   catch _ => pure ()
 
+/-- Reserve a short visit, never the other chat's manager while saving.
+Only durable queues are eligible. A returning manager uses the same save lock. -/
+def recoverAbandoned (session : String) : IO Unit := do
+  let root := (← dataRoot) / "sessions"
+  let cursor := root / ".recovery.position"
+  let visit ← try Persistence.withLockWithin (root / ".recovery") 0 do
+    let entries := (← root.readDir).toList.filter (fun e =>
+      e.fileName != session && (safeSession e.fileName).isOk)
+    for entry in ← rotateFiles entries cursor do
+      let name := entry.fileName
+      let files ← sessionFiles name
+      let eligible ← try
+          Persistence.rejectSymlinkAncestors files.directory
+          let mut work := false
+          for lane in ["deferred", "checkpoints"] do
+            let queue := files.directory / lane
+            if (← queue.pathExists) && (← queue.readDir).any (·.fileName.endsWith ".json") then
+              work := true
+              break
+          if work then Persistence.withLockWithin (files.directory / "manager") 0 (pure true)
+          else pure false
+        catch _ => pure false
+      if eligible then
+        writeJson cursor entry.path.toString
+        return some name
+    return none
+    catch _ => pure none
+  if let some name := visit then flushDeferred name ((← IO.monoMsNow)+60000)
+
 def run (session : String) : IO UInt32 := do
   let files ← sessionFiles session
   Persistence.withLockWithin (files.directory / "manager") 0 do
@@ -104,7 +133,9 @@ where
   let mut lastActivity ← IO.monoMsNow
   let mut saves : List (Task (Except IO.Error Unit)) := []
   let mut indexes : List (Task (Except IO.Error Unit)) := []
-  let saveCursor ← IO.mkRef ("", ([] : List String))
+  let saveCursor ← IO.mkRef ("", ({} : Std.HashSet String))
+  let mut recovery : List (Task (Except IO.Error Unit)) := []
+  let mut nextRecovery : Nat := 0
   let mut nextSave : Nat := 0
   let mut nextIndex : Nat := 0
   try
@@ -119,6 +150,10 @@ where
       saves ← retainRunning saves
       indexes ← retainRunning indexes
       let now ← IO.monoMsNow
+      recovery ← retainRunning recovery
+      if recovery.isEmpty && now ≥ nextRecovery then
+        recovery := [← IO.asTask (recoverAbandoned session) .dedicated]
+        nextRecovery := now + 3000
       if saves.isEmpty && now ≥ nextSave then
         saves := [← IO.asTask (flushDeferred session (now + 60000) (some saveCursor)) .dedicated]
         nextSave := now + 1000
@@ -131,7 +166,7 @@ where
     IO.eprintln s!"eggshelld: {error}"
     pure 1
   finally
-    for task in clients ++ saves ++ indexes do IO.cancel task
+    for task in clients ++ saves ++ indexes ++ recovery do IO.cancel task
     Worker.shutdown
     removeEndpointIfOwned endpoint
 
