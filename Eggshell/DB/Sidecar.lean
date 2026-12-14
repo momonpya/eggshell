@@ -165,20 +165,25 @@ def Sidecar.destination (owner : Sidecar.Owner) (writable : Bool) :
 
 def Sidecar.indexBusy := "DB indexer is busy"
 
-/-- Background maintenance yields on contention. Explicit warm may wait
-for the current owner to finish without holding any session or DB lock. -/
-def Sidecar.withIndexClaim (owner : Sidecar.Owner) (action : Sidecar → IO α)
-    (storage : Sidecar.Storage := .database) (deadline : Nat := 0) : IO α := do
-  let sidecar ← Sidecar.prepare owner storage
-  let path := sidecar.directory / "index.guard"
+/-- Only explicit maintenance waits. The default is one non-blocking probe. -/
+def Sidecar.claim? (path : System.FilePath) (action : IO α) (deadline : Nat := 0) :
+    IO (Option α) := do
   let guard ← FileSystem.openEmptyLock path
   let mut delay := 5
   while !(← FileSystem.tryReadLock guard true) do
+    if deadline == 0 then return none
     let now ← IO.monoMsNow
-    unless now < deadline do throw (IO.userError Sidecar.indexBusy)
+    unless now < deadline do return none
     IO.sleep (UInt32.ofNat (min delay (deadline-now)))
     delay := min 200 (2*delay)
-  try action sidecar
+  try some <$> action
   finally FileSystem.unlockRead guard
+
+def Sidecar.withIndexClaim (owner : Sidecar.Owner) (action : Sidecar → IO α)
+    (storage : Sidecar.Storage := .database) (deadline : Nat := 0) : IO α := do
+  let sidecar ← Sidecar.prepare owner storage
+  let some result ← Sidecar.claim? (sidecar.directory / "index.guard") (action sidecar) deadline |
+    throw (IO.userError Sidecar.indexBusy)
+  return result
 
 end Eggshell.DB

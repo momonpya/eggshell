@@ -464,15 +464,23 @@ def run (snapshot : DB.PageMap.Snapshot) (command : List String) (writable : Boo
   let workspace ← IO.currentDir
   Plugin.rememberIndexWorkspace target workspace
   let untilMs := (← IO.monoMsNow)+60000
-  let mut current := snapshot
+  -- Join the publisher's existing per-DB, per-storage preparation lane.
+  -- Wait before pinning, without taking a source writer or a search slot.
+  let sidecar ← DB.Sidecar.prepare target.owner target.storage
+  let claim := sidecar.directory / Plugin.indexDrainName target.owner.database target.storage
+  let some result ← DB.Sidecar.claim? claim (prepare target workspace untilMs) untilMs |
+    throw (IO.userError DB.Sidecar.indexBusy)
+  return result
+where
+ prepare (target : Plugin.IndexTarget) (workspace : System.FilePath) (untilMs : Nat) : IO Result := do
   repeat
+    let current ← target.owner.pin
     try return ← runTarget current target verify (some workspace)
     catch error =>
       unless error.toString == DB.Sidecar.indexBusy && (← IO.monoMsNow) < untilMs do throw error
       -- A concurrent publisher can advance the source while we wait.
       -- Pin the same DB incarnation again and reuse all completed stages.
       DB.Sidecar.withIndexClaim target.owner (fun _ => pure ()) target.storage untilMs
-      current ← target.owner.pin
   throw (IO.userError DB.Sidecar.indexBusy)
 
 end Eggshell.Warm

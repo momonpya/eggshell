@@ -38,7 +38,7 @@ jobs:
           proof_fixture_tests equality_dependency_tests search_tests
           synapse_index_tests synapse_recommend_tests synapse_output_delivery_tests source_block_publication_tests
           checked_subject_control synapse_native_usage_tests
-          keyed_source_delta_tests
+          keyed_source_delta_tests synapse_journal_concurrency_tests
       - name: Install CPU MiniLM from an empty prefix
         run: |
           test ! -e "$EGGSHELL_PREFIX"
@@ -63,6 +63,8 @@ jobs:
           .lake/build/bin/proof_fixture_tests
           .lake/build/bin/equality_dependency_tests
           fixtures="$(mktemp -d "$RUNNER_TEMP/eggshell-checks.XXXXXXXX")"
+          EGGSHELL_DATA_ROOT="$fixtures/journal/private" .lake/build/bin/synapse_journal_concurrency_tests "$fixtures/journal"
+          EGGSHELL_DATA_ROOT="$fixtures/empty/private" .lake/build/bin/synapse_journal_concurrency_tests empty "$fixtures/empty"
           .lake/build/bin/synapse_index_tests "$fixtures/index"
           .lake/build/bin/synapse_recommend_tests "$fixtures/recommend"
           .lake/build/bin/checked_subject_control "$fixtures/subject"

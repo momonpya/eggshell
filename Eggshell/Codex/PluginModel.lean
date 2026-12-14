@@ -463,6 +463,9 @@ def IndexTarget.indexes (target : IndexTarget) (snapshot : DB.PageMap.Snapshot) 
 
 def indexRegistry : IO System.FilePath := do pure ((← dataRoot) / "index-targets")
 
+def indexDrainName (database : String) (storage : DB.Sidecar.Storage) : String :=
+  (match storage with | .database => "project-" | .user => "private-") ++ database
+
 /-- Local workspace hints belong to the installation. Shared project state
 contains only checked file identities and original observation ranges. -/
 def rememberIndexWorkspace (target : IndexTarget) (workspace : System.FilePath) : IO Unit := do

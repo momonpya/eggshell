@@ -1216,8 +1216,9 @@ private def runProjectCases (root exe installation : FilePath) (people : Array F
       ("chats",toJson cases.size),("managerEndpoints",toJson liveManagers.size)]).compress
     let sharedProjects := min projects.size (people.size / 2)
     let active := if simultaneousUsers then
-      cases.filter fun c => c.caseNumber == 0 &&
-        (people.size == 2 || c.project == c.user % sharedProjects)
+      -- With two teammates exercise both live chats on every project.
+      cases.filter fun c => people.size == 2 ||
+        (c.caseNumber == 0 && c.project == c.user % sharedProjects)
     else cases.extract 0 6
     started.set active
     IO.FS.writeFile (root / "activated.json") (toJson (active.map (·.session))).compress
@@ -1246,7 +1247,9 @@ private def runProjectCases (root exe installation : FilePath) (people : Array F
       return ready
     let reruns ← active.zipIdx.mapM fun (c,i) => IO.asTask (do
       let some peerCase := ((active.extract (i+1) active.size) ++ (active.extract 0 i)).find?
-        (·.project == c.project) | throw (IO.userError "missing peer case")
+        (fun other => other.project == c.project &&
+          (!simultaneousUsers || (other.user != c.user && other.caseNumber == c.caseNumber))) |
+          throw (IO.userError "missing peer case")
       let some (peer,_,_,_,_) := first.find? (·.1.session == peerCase.session) |
         throw (IO.userError "missing peer case")
       retireStreamChat c.privateDir c.session

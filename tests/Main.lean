@@ -72,6 +72,7 @@ def runTests : IO UInt32 := do
     testSearchAdmission
     testParallelSearchAdmission
     IO.FS.withTempDir Eggshell.TimeoutRecoveryTests.coldEncoder
+    IO.FS.withTempDir Eggshell.WarmTests.concurrentPreparation
     Eggshell.ReadOnlyCacheTests.run
     testConcurrentPromotion
     testUnionSuppression
@@ -128,6 +129,8 @@ def main (arguments : List String) : IO UInt32 :=
   | ["warm-tests"] => do
       Eggshell.WarmTests.run
       pure 0
+  | ["concurrent-preparation-tests"] =>
+      IO.FS.withTempDir Eggshell.WarmTests.concurrentPreparation *> pure 0
   | ["semantic-deadline-tests"] => do
       Eggshell.SemanticDeadlineTests.run
       Worker.shutdown

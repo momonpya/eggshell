@@ -394,20 +394,32 @@ LEAN_EXPORT lean_obj_res eggshell_publication_sync_data(b_lean_obj_arg object,
     return lean_io_result_mk_ok(lean_box(0));
 }
 
+/* linkat followed by unlink changes the published inode's ctime during a
+   peer's checked read. Publish files and directories with one rename. */
+static int egg_install_exclusive(int from, const char *name, int to, const char *target) {
+#if defined(__APPLE__)
+    return renameatx_np(from, name, to, target, RENAME_EXCL) == 0 ? 0 : errno;
+#elif defined(__linux__)
+    /* Lean's bundled libc has no renameat2 symbol. */
+    return syscall(SYS_renameat2, from, name, to, target, RENAME_NOREPLACE) == 0 ? 0 : errno;
+#else
+    return ENOTSUP;
+#endif
+}
+
 LEAN_EXPORT lean_obj_res eggshell_publication_install(b_lean_obj_arg object,
         uint8_t immutable, lean_obj_arg world) {
     (void)world;
     egg_publication *handle = lean_get_external_data(object);
     int error = egg_publication_phase(handle, 2), created = 0;
     if (!error) error = egg_publication_target_regular(handle);
-    if (!error && immutable) {
-        if (linkat(handle->parent, handle->temporary, handle->parent, handle->target, 0) == 0)
-            created = 1;
-        else if (errno != EEXIST) error = errno;
-    } else if (!error) {
-        if (renameat(handle->parent, handle->temporary, handle->parent, handle->target) < 0)
+    if (!error) {
+        if (immutable)
+            error = egg_install_exclusive(handle->parent, handle->temporary, handle->parent, handle->target);
+        else if (renameat(handle->parent, handle->temporary, handle->parent, handle->target) < 0)
             error = errno;
-        else { created = 1; handle->temporary_present = 0; }
+        if (!error) { created = 1; handle->temporary_present = 0; }
+        else if (immutable && error == EEXIST) error = 0; /* Lean checks the winner. */
     }
     if (error) return egg_publication_error(handle, error);
     handle->phase = 3;
@@ -487,16 +499,7 @@ LEAN_EXPORT lean_obj_res eggshell_publish_directory(b_lean_obj_arg source,
     struct stat info;
     if (fstatat(source_parent, source_name, &info, AT_SYMLINK_NOFOLLOW) < 0) error = errno;
     if (!error && !S_ISDIR(info.st_mode)) error = EINVAL;
-#if defined(__APPLE__)
-    if (!error && renameatx_np(source_parent, source_name, target_parent, target_name, RENAME_EXCL) < 0) error = errno;
-#elif defined(__linux__)
-    /* Lean's bundled libc has no renameat2 symbol. The kernel operation keeps
-       the same atomic no-replace contract without relying on that libc export. */
-    if (!error && syscall(SYS_renameat2, source_parent, source_name,
-            target_parent, target_name, RENAME_NOREPLACE) < 0) error = errno;
-#else
-    if (!error) error = ENOTSUP;
-#endif
+    if (!error) error = egg_install_exclusive(source_parent, source_name, target_parent, target_name);
     if (!error && fsync(target_parent) < 0) error = errno;
     if (!error && fsync(source_parent) < 0) error = errno;
     free(source_name); free(target_name); close(source_parent); close(target_parent);

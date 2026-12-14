@@ -201,6 +201,76 @@ def publicationGap (root : System.FilePath) : IO Unit := do
     "a subsequent real source change passed the neutral-lineage check"
   IO.println "PASS coalesced warm: checked later view, identical numerical nominations, original window retained, foreign extents and real changes rejected"
 
+/-- Installing an immutable file must not leave a second name whose removal
+changes its ReadVersion after another process has opened the winner. -/
+def immutableRegistration (root : System.FilePath) : IO Unit := do
+  let path := root / "registration"
+  let bytes := "same registration".toUTF8
+  let installed ← IO.mkRef (none : Option FileSystem.ReadVersion)
+  FileSystem.immutableBytesWith path bytes fun phase => do
+    if phase == .installed then
+      let version ← FileSystem.readVersion (← FileSystem.openRead path.toString)
+      installed.set (some version)
+      FileSystem.immutableBytes path bytes
+      check (!(← root.readDir).any (FileSystem.isPublicationTemporary ·.fileName))
+        "installed file still has a temporary alias"
+  let version ← FileSystem.readVersion (← FileSystem.openRead path.toString)
+  check ((← installed.get) == some version) "registration changed during cleanup"
+  let refused ← try
+    FileSystem.immutableBytes path "peer registration".toUTF8
+    pure false
+  catch _ => pure true
+  check (refused && (← IO.FS.readBinFile path) == bytes) "conflicting registration overwrote the winner"
+
+def concurrentPreparation (root : System.FilePath) : IO Unit := do
+  immutableRegistration root
+  let db := root / "project.egg"
+  let cmd := [(← IO.appPath).toString,"search-provider","--mode","lexical"]
+  let save := fun (name : String) => do
+    let pending : PendingTurn := {
+      sessionId := name, turnId := name, cwd := root.toString, prompt := "read " ++ name,
+      profile := "work", semanticMatcher := none, read := [db.toString], write := some db.toString,
+      handoffChars := 24000, projection := .automatic, finalMessage := some ("result " ++ name)}
+    let _ ← NativePublication.run pending db false
+    DB.PageMap.pin db
+  let initial ← save "a"
+  let _ ← Warm.run initial cmd
+  let some old ← Synapses.ObservedOperationCache.shared? initial |
+    throw (IO.userError "missing initial operations")
+  let sidecar := DB.Sidecar.ofSnapshot initial
+  let lane := sidecar.directory / indexDrainName initial.head.identity .database
+  let some next ← withIndexDrainClaim lane (do
+    check (← withIndexDrainClaim lane (pure ())).isNone "duplicate background admission"
+    let next ← save "b"
+    let some prior ← Synapses.ObservedOperationCache.shared? initial |
+      throw (IO.userError "reader lost its pinned view during publication")
+    check (old.index.head == prior.index.head && next.head.revision > initial.head.revision)
+      "preparation excluded a source writer or changed a pinned reader"
+    pure next) | throw (IO.userError "cannot enter fixture lane")
+  let _ ← Synapses.Build.refresh next .database
+  let some refused ← DB.Sidecar.claim? (sidecar.directory / "index.guard") (do
+    try
+      let _ ← Synapses.ObservedOperationCache.refresh next .database root
+      pure false
+    catch e => pure (e.toString == DB.Sidecar.indexBusy)) |
+      throw (IO.userError "cannot hold component claim")
+  check refused "operation publication bypassed its DB's component claim"
+  -- Two commands can start on different heads. Both must use the latest
+  -- source after admission. A callback with the old snapshot cannot rewind it.
+  let gate ← IO.Promise.new (α := Unit)
+  let jobs ← #[initial,next].mapM fun snapshot => IO.asTask (do
+    let _ ← IO.wait gate.result?
+    Warm.run snapshot cmd) .dedicated
+  gate.resolve ()
+  for job in jobs do
+    let result ← IO.ofExcept (← IO.wait job)
+    check (result.after.revision == next.head.revision) "warm did not re-pin after admission"
+  let some current ← Synapses.ObservedOperationCache.shared? next |
+    throw (IO.userError "concurrent warm did not publish the latest operations")
+  check (current.manifest.source == next.head && (← DB.PageMap.pin db).head == next.head)
+    "wrong operation head or a derived write mutated the source"
+  IO.println "PASS immutable registration, pinned reads, concurrent source append and explicit preparation"
+
 def run : IO Unit := do
   let some data ← IO.getEnv "EGGSHELL_DATA_ROOT" |
     throw (IO.userError "warm tests require an isolated EGGSHELL_DATA_ROOT")

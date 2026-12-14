@@ -183,7 +183,15 @@ def refresh (source : PageMap.Snapshot) (storage : Sidecar.Storage) (workspace :
   if let some ready ← shared? source then
     if ready.manifest.pending == 0 || !retryPending then
       return ⟨"warm",0,ready.manifest.pending,(← IO.monoMsNow)-started⟩
-  let parent ← Sidecar.childDirectory (← Sidecar.prepare (Sidecar.Owner.ofSnapshot source) storage).indexes "observed-operations"
+  -- Standalone maintenance and a worker whose parent exited can still race.
+  -- Acquire the existing component claim before opening its writable head.
+  Sidecar.withIndexClaim (Sidecar.Owner.ofSnapshot source) (publish started) storage
+where
+ publish (started : Nat) (sidecar : Sidecar) : IO Result := do
+  if let some ready ← shared? source then
+    if ready.manifest.pending == 0 || !retryPending then
+      return ⟨"warm",0,ready.manifest.pending,(← IO.monoMsNow)-started⟩
+  let parent ← Sidecar.childDirectory sidecar.indexes "observed-operations"
   let directory := parent / implementation
   let index ← match ← PageMap.open? directory with
     | some t => pure t

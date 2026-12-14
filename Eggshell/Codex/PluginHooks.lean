@@ -304,20 +304,14 @@ def readerPrepared (snapshot : DB.PageMap.Snapshot) (target : IndexTarget) (hasT
 
 def indexDrainBudgetMs : Nat := 60000
 
-def withIndexDrainClaim (path : System.FilePath) (action : IO α) : IO (Option α) := do
-  let guard ← FileSystem.openEmptyLock path
-  unless ← FileSystem.tryReadLock guard true do return none
-  try some <$> action
-  finally FileSystem.unlockRead guard
+def withIndexDrainClaim (path : System.FilePath) (action : IO α) : IO (Option α) :=
+  DB.Sidecar.claim? path action
 
 def indexDrainDirectory : IO System.FilePath := do
   let root ← dataRoot
   Persistence.rejectSymlinkAncestors root
   Persistence.privateDirectory root
   DB.Sidecar.childDirectory root "index-drain"
-
-def indexDrainName (database : String) (storage : DB.Sidecar.Storage) : String :=
-  (match storage with | .database => "project-" | .user => "private-") ++ database
 
 theorem index_drain_storage_disjoint (database : String) :
     indexDrainName database .database ≠ indexDrainName database .user := by
