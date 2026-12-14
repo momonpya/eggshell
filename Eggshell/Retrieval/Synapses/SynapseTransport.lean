@@ -57,6 +57,9 @@ structure Plan where
 
 def Plan.complete (plan : Plan) : Bool := plan.results.all (·.complete)
 
+def Plan.postings (plan : Plan) : AnswerPostings :=
+  plan.results.foldl (fun all result => result.postings.fold (fun acc k v => acc.insert k v) all) {}
+
 def Plan.documents (plan : Plan) : Array Document := plan.views.map (·.document)
 
 def Plan.presentation (plan : Plan) (text : String) : Extraction.Presentation :=
@@ -142,10 +145,23 @@ theorem outputBindings_exact (database : String) (doc : Document) (wanted : Arra
           simpa using Array.any_eq_false'.mp misses.2 offer member)
       simp [outputBindingsFor,reads,outputs]
 
+/-- Build only from the selected, pinned original rows. Database, owner and
+occurrence must agree before a row can discharge a consumer lookup. -/
+def fileRows (db : String) (catalog : Std.HashMap String (Array CanonicalSource.StoredRow)) :
+    FileRows := Id.run do
+  let mut files : FileRows := {}
+  for (name,rows) in catalog do
+    for row in rows do
+      for origin in row.origins do
+        if origin.binding.database == db && origin.binding.owner == name then
+          files := files.insert origin.occurrence row.key
+  return files
+
 /-- Stored original rows are the only source of transport coordinates.
 Neither a graph hint nor its priority may invent a range or an owner. -/
 def build (prepared : Array Recommend.Prepared) (answers : Array (String × Nat))
-    (owners : Array Owner) (query : String) (deadline : Nat) : IO Plan := do
+    (owners : Array Owner) (query : String) (deadline : Nat)
+    (catalog : Std.HashMap String (Array CanonicalSource.StoredRow) := {}) : IO Plan := do
   let mut plan : Plan := {}
   let assessedUnixMs ← ObservationAge.now
   for source in prepared do
@@ -155,7 +171,8 @@ def build (prepared : Array Recommend.Prepared) (answers : Array (String × Nat)
         if key == Persistence.selectionKey owner.original.relation then some priority else none
       (Provenance.identities owner.original).flatMap fun occurrence =>
         priorities.map fun priority => (occurrence,priority)
-    plan := {plan with results := plan.results.push (← source.collect answers query deadline {} consumers)}
+    let directory := if source.canonical.isSome then fileRows source.source.head.identity catalog else {}
+    plan := {plan with results := plan.results.push (← source.collect answers query deadline {} consumers directory)}
   let offers := plan.results.flatMap (·.admitted)
   if offers.isEmpty then return plan
   let wanted := (offers.toList.filterMap (·.target.source?)).eraseDups.toArray

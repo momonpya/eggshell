@@ -37,6 +37,7 @@ jobs:
           lake build eggshell eggshell_tests lifecycle_tests eggshell_package setup_package_tests
           proof_fixture_tests equality_dependency_tests search_tests
           synapse_index_tests synapse_recommend_tests synapse_output_delivery_tests source_block_publication_tests
+          checked_subject_control synapse_native_usage_tests
           keyed_source_delta_tests
       - name: Install CPU MiniLM from an empty prefix
         run: |
@@ -64,6 +65,8 @@ jobs:
           fixtures="$(mktemp -d "$RUNNER_TEMP/eggshell-checks.XXXXXXXX")"
           .lake/build/bin/synapse_index_tests "$fixtures/index"
           .lake/build/bin/synapse_recommend_tests "$fixtures/recommend"
+          .lake/build/bin/checked_subject_control "$fixtures/subject"
+          .lake/build/bin/synapse_native_usage_tests "$fixtures/usage"
           .lake/build/bin/synapse_output_delivery_tests "$fixtures/output"
           .lake/build/bin/source_block_publication_tests "$fixtures/source"
           .lake/build/bin/keyed_source_delta_tests "$fixtures/keyed"

@@ -347,18 +347,6 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
       synapticOwners := synapticOwners.push original
       if (appended.getD original.database {}).contains position.owner then
         recentOwners := recentOwners.push original
-  let synaptic ← if recommendation && evidence.isNone then do
-    let now ← IO.monoMsNow
-    let deadline := (source.hookDeadline.map (Deadline.synaptic now)).getD (now+500)
-    Receipt.observe source.receipt "synaptic-deadline" (Json.mkObj [
-      ("startMs",toJson now),("cutoffMs",toJson deadline),("hookDeadlineMs",toJson source.hookDeadline),
-      ("reservedMs",toJson (source.hookDeadline.map (·-deadline)))])
-    Synapses.Transport.build source.synaptic
-      ((synapticRoots nominationRanking nominatedOwners).toArray.map fun (owner,priority) =>
-        (relationKey owner,priority))
-      synapticOwners (Sha256.hex (meaningQuery.getD current).toUTF8) deadline
-    else pure ({} : Synapses.Transport.Plan)
-  let synapticBundles := Synapses.Bundles.project synaptic
   let allowed := synapticOwners.foldl (fun found owner =>
     found.insert (owner.database,relationKey owner.original.relation))
     ({} : Std.HashSet (String × String))
@@ -380,9 +368,8 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let independentSourceRows := source.synaptic.any (·.operations.isSome)
   let mut observedLineCount := 0
   let mut recentLineCount := 0
-  let sharedRowsReady := synaptic.complete || independentSourceRows
   if recommendation && evidence.isNone then
-    if sharedRowsReady then for prepared in source.synaptic do
+    for prepared in source.synaptic do
       if let some ready := prepared.canonical then
         let requested := allowed.fold (fun found (db,owner) =>
           if db == prepared.source.head.identity then found.insert owner else found)
@@ -428,6 +415,18 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
         for (address,hit) in recent.optionHits do
           let key := (original.database,address)
           recentOptions := recentOptions.insert key ((recentOptions.getD key #[]).push hit)
+  let synaptic ← if recommendation && evidence.isNone then do
+    let now ← IO.monoMsNow
+    let deadline := (source.hookDeadline.map (Deadline.synaptic now)).getD (now+500)
+    Receipt.observe source.receipt "synaptic-deadline" (Json.mkObj [
+      ("startMs",toJson now),("cutoffMs",toJson deadline),("hookDeadlineMs",toJson source.hookDeadline),
+      ("reservedMs",toJson (source.hookDeadline.map (·-deadline)))])
+    Synapses.Transport.build source.synaptic
+      ((synapticRoots nominationRanking nominatedOwners).toArray.map fun (owner,priority) =>
+        (relationKey owner,priority))
+      synapticOwners (Sha256.hex (meaningQuery.getD current).toUTF8) deadline (if enforce then {} else canonicalRows)
+    else pure ({} : Synapses.Transport.Plan)
+  let synapticBundles := Synapses.Bundles.project synaptic
   if (← IO.getEnv "EGGSHELL_WINDOW_EVIDENCE_AUDIT") == some "1" then
     Receipt.observe source.receipt "selected-source-rows" (Json.mkObj [
       ("independent",toJson independentSourceRows),("complete",toJson synaptic.complete),
@@ -617,7 +616,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
   let rendered ← if recommendation && evidence.isNone && !enforce then rendered.mapM fun handoff => do
     try
       withObservedBlocks source selection handoff synapticOwners
-        answers advisoryExcluded entryWorks (meaningQuery.getD current) delivered none
+        answers advisoryExcluded entryWorks (meaningQuery.getD current) delivered synaptic.postings
     catch error =>
       Receipt.observe source.receipt "observed-source-blocks" (Json.mkObj [("error",toJson error.toString)])
       return handoff
@@ -696,7 +695,7 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     else pure rendered
   let rendered := if advisoryOnly then rendered.map (fun prior =>
     includeInteriorEvidence prior synapticOwners advisoryExcluded delivered chars bytes) else rendered
-  let rendered ← if mayOfferAdvisory && !synaptic.complete then rendered.mapM fun prior => do
+  let rendered ← if mayOfferAdvisory then rendered.mapM fun prior => do
     EvidenceGaps.supplement source prior synaptic
       (Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded)
       canonicalRows (meaningQuery.getD current) delivered chars bytes

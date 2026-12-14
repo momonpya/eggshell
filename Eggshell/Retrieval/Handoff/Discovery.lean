@@ -2140,14 +2140,13 @@ def withInquiryCalls (source : IndexedContext) (base : Handoff) (originals : Arr
 def withObservedBlocks (source : IndexedContext) (selection : Config.Selection) (handoff : Handoff)
     (originals : Array Synapses.Transport.Owner) (answers : List String) (excluded : List Value)
     (entryWorks : List Value) (question : String) (delivered : List String)
-    (capture : Option (IO.Ref Synapses.ObservedBlocks.AnswerPostings) := none) : IO Handoff := do
+    (checked : Synapses.ObservedBlocks.AnswerPostings) : IO Handoff := do
   let some packet := handoff.packet | return handoff
   if handoff.blocksCurrent || handoff.completed != 0 || handoff.controlDeltaChars != 0 then return handoff
   let owners := Synapses.ObservedBlocks.admittedOwners originals excluded
   let fragments := packet.observedFragments
   let offers ← Synapses.ObservedBlocks.gather source.synaptic owners answers fragments packet.sharedRows question
-    (RequestDeadline.limit source.hookDeadline (← IO.monoMsNow) 1500) capture.isSome
-  if let some ref := capture then ref.set offers.postings
+    (RequestDeadline.limit source.hookDeadline (← IO.monoMsNow) 1500) checked
   let fit := fun groups => addObservedBlockPart handoff packet owners groups delivered selection.handoffChars
     (selection.handoffBytes.getD (selection.handoffChars*4))
   let both := offers.literals ++ offers.citations

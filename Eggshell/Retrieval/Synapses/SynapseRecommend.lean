@@ -120,8 +120,53 @@ def Task.direct (task : Task) : Bool :=
   | .answer .. | .query .. => true
   | _ => false
 
+/-- A request-local directory of the original lines already available to
+the file renderer. Each directory belongs to one pinned database. -/
+structure FileRows where
+  lines : Std.HashSet (Occurrence × CanonicalSource.Key) := {}
+  reads : Std.HashSet Occurrence := {}
+
+def FileRows.insert (rows : FileRows) (read : Occurrence) (key : CanonicalSource.Key) : FileRows :=
+  {rows with lines := rows.lines.insert (read,key), reads := rows.reads.insert read}
+
+def FileRows.covers (rows : FileRows) (read : Occurrence) (r : Range) : Bool :=
+  match r.file? with
+  | none => false
+  | some file => r.first ≤ r.last && r.last + 1 - r.first ≤ rows.lines.size &&
+    (List.range' r.first (r.last + 1 - r.first)).all fun line =>
+      rows.lines.contains (read,⟨file,line⟩)
+
+theorem FileRows.covers_original (rows : FileRows) (read : Occurrence) (r : Range)
+    (covered : rows.covers read r = true) :
+    ∃ file, r.file? = some file ∧ ∀ line, r.first ≤ line → line ≤ r.last →
+      (read, (⟨file,line⟩ : CanonicalSource.Key)) ∈ rows.lines := by
+  unfold covers at covered
+  split at covered
+  · contradiction
+  · rename_i file found
+    refine ⟨file, found, ?_⟩
+    simp only [Bool.and_eq_true, List.all_eq_true] at covered
+    intro line lo hi
+    exact covered.2 line (by rw [List.mem_range'_1]; omega)
+
+/-- A posting is cached only after its whole lookup has been checked. -/
+abbrev AnswerPostings := Std.HashMap (String × Option String × String) (Array Support)
+
+/-- A directly addressable nomination anchors its own investigation only.
+Another session or turn still starts from its native output dependencies. -/
+def FileRows.anchors (rows : FileRows) (consumers : Array (Occurrence × Nat)) :
+    Std.HashSet (String × String) :=
+  consumers.foldl (fun set (read,_) => if rows.reads.contains read then
+    set.insert (read.session,read.turn) else set) {}
+
 structure Result where
   offers : Array Offer := #[]
+  /-- Neighbors of unresolved file citations compete for spare space only.
+  They cannot displace primary evidence from another investigation. -/
+  repairs : Array Offer := #[]
+  postings : AnswerPostings := {}
+  directFiles : Nat := 0
+  deferredReads : Nat := 0
   requests : Nat := 0
   facts : Nat := 0
   bytes : Nat := 0
@@ -137,16 +182,19 @@ structure Result where
 def Result.admitted (result : Result) : Array Offer :=
   if result.complete && result.available && result.failure.isNone then result.offers else #[]
 
+theorem Result.repairs_preserve_primary (result : Result) (extra : Array Offer) :
+    {result with repairs := extra}.admitted = result.admitted := rfl
+
 /-- A complete posting already has an independent witness. A deadline
 between postings may leave hints for a checked file, never completion. -/
 def Result.fileHints (result : Result) : Array Offer :=
   if result.available && result.failure.isNone then
-    result.offers.filter (fun o => (o.target.source?.bind (·.file?)).isSome)
+    (result.offers ++ result.repairs).filter (fun o => (o.target.source?.bind (·.file?)).isSome)
   else #[]
 
 theorem Result.fileHint_witness (result : Result) (offer : Offer)
     (found : offer ∈ result.fileHints) :
-    result.available = true ∧ result.failure = none ∧ offer ∈ result.offers ∧
+    result.available = true ∧ result.failure = none ∧ offer ∈ result.offers ++ result.repairs ∧
     offer.fact.valid = true ∧ carries offer.fact offer.target = true := by
   unfold fileHints at found
   split at found
@@ -164,6 +212,8 @@ theorem Result.failed_not_admitted (result : Result) (failed : result.failure.is
 
 def Result.receipt (result : Result) : Json := Json.mkObj [
   ("available", toJson result.available), ("complete", toJson result.complete),
+  ("directFiles", toJson result.directFiles), ("deferredReads", toJson result.deferredReads),
+  ("fileNeighbors", toJson result.repairs.size),
   -- An exception can occur after successful reads. Do not report those
   -- interrupted counters as zero observed operations.
   ("requests", if result.failure.isSome then Json.null else toJson result.requests),
@@ -182,17 +232,28 @@ def addOffer (result : Result) (target : Target) (priority : Nat) (checked : Ind
   | none => result
   | some offer => {result with offers := result.offers.push offer}
 
+def addRepair (result : Result) (source : Range) (priority : Nat) (checked : Index.CheckedFact key) : Result :=
+  match Offer.fromChecked? (.range source) priority checked with
+  | none => result
+  | some offer => {result with repairs := result.repairs.push offer}
+
 /-- Priority is inherited from the original nomination. Coquotation expands
 one incidence hop; only reverse consumption is recursive. No score fitting,
 whole-producer fallback, graph mutation or certification occurs here. -/
 def collect (shared : Index.Reader) (usage : Option Index.Reader)
     (answers : Array (String × Nat)) (initial : Array Range) (query : String)
-    (deadline : Nat) (limits : Limits := {}) (consumers : Array (Occurrence × Nat) := #[]) : IO Result := do
+    (deadline : Nat) (limits : Limits := {}) (consumers : Array (Occurrence × Nat) := #[])
+    (rows : FileRows := {}) : IO Result := do
   let started ← IO.monoMsNow
   let database := shared.manifest.source.identity
   let mut roots := answers.map fun (answer, priority) => ({key := .answer database answer, priority} : Task)
   roots := roots ++ initial.map (fun source => ⟨.quoted source, 0⟩)
-  roots := roots ++ consumers.map (fun (consumer,priority) => ⟨.consumer consumer,priority⟩)
+  let anchors := rows.anchors consumers
+  let pending := consumers.filter fun (consumer,_) =>
+    !anchors.contains (consumer.session,consumer.turn)
+  let mut gaps : Std.HashMap Occurrence (Array Range) := {}
+  let mut claims : Std.HashSet Group := {}
+  roots := roots ++ pending.map (fun (consumer,priority) => ⟨.consumer consumer,priority⟩)
   if usage.isSome && digest query then roots := roots.push ⟨.query query, 0⟩
   roots := roots.qsort fun a b =>
     if a.priority == b.priority then (toJson a.key).compress < (toJson b.key).compress
@@ -207,7 +268,8 @@ def collect (shared : Index.Reader) (usage : Option Index.Reader)
   let usageReader := usage.getD shared
   let mut sharedFacts := Index.FactCache.empty shared
   let mut usageFacts := Index.FactCache.empty usageReader
-  let mut result : Result := {index := some shared.index.head, usage := usage.map (·.index.head)}
+  let mut result : Result := {index := some shared.index.head, usage := usage.map (·.index.head)
+                              deferredReads := consumers.size - pending.size}
   -- Only the first frontier is ordered. Descendants still inherit the
   -- best root priority, with FIFO traversal inside each closure.
   repeat
@@ -250,15 +312,40 @@ def collect (shared : Index.Reader) (usage : Option Index.Reader)
       bytes := result.bytes+found.payloadBytes
       memoHits := result.memoHits+found.memoHits}
     if !found.complete then result := {result with complete := false}; break
+    if let .answer db answer := task.key then
+      let key := (db,shared.index.head.root.map (·.checksum),answer)
+      let supports := found.checked.filterMap fun w => match w.fact with
+        | .supports s => some s
+        | _ => none
+      result := {result with postings := result.postings.insert key supports}
     for checked in found.checked do
       let fact := checked.fact
       match task.key, fact with
       | .answer .., .supports support =>
-        result := addOffer result (.range support.source) task.priority checked
+        -- An addressable citation goes straight to the original renderer.
+        -- Missing lines, other fingerprints and native outputs still need
+        -- the graph. Even a partly covered citation reopens its consumer.
+        let read := support.read.occurrence
+        let repair := anchors.contains (read.session,read.turn) && support.cited.file?.isSome
+        if repair && rows.covers read support.cited then
+          result := {result with directFiles := result.directFiles+1}
+          continue
+        if repair then
+          gaps := gaps.insert read ((gaps.getD read #[]).push support.cited)
+          claims := claims.insert (.claim support.claim)
+        else
+          result := addOffer result (.range support.source) task.priority checked
         queue := queue.push ⟨.group (.claim support.claim), task.priority⟩
         queue := queue.push ⟨.consumer support.read.occurrence, task.priority⟩
-        queue := queue.push ⟨.quoted support.source, task.priority⟩
+        if !repair then queue := queue.push ⟨.quoted support.source, task.priority⟩
       | .consumer _, .consumed edge =>
+        -- A file gap requests the cited interval, not every output of
+        -- every earlier tool. Coquotes stay local to the citing claim.
+        if let some wanted := gaps[edge.consumer]? then
+          for source in edge.rows do
+            if wanted.any (fun r => (r.intersection? source).isSome) then
+              result := addRepair result source task.priority checked
+          continue
         if edge.rows.isEmpty then
           result := addOffer result (.output edge.producer) task.priority checked
         for source in edge.rows do
@@ -267,8 +354,11 @@ def collect (shared : Index.Reader) (usage : Option Index.Reader)
         queue := queue.push ⟨.consumer edge.producer, task.priority⟩
       | .quoted _, .coquoted group _ =>
         queue := queue.push ⟨.group group, task.priority⟩
-      | .group _, .coquoted _ source =>
-        result := addOffer result (.range source) task.priority checked
+      | .group group, .coquoted _ source =>
+        if claims.contains group && source.file?.isSome then
+          result := addRepair result source task.priority checked
+        else
+          result := addOffer result (.range source) task.priority checked
       | .query _, .used value =>
         if value.kind == .omittedThenRead || value.kind == .omittedThenConsumed || value.kind == .deliveredThenCited then
           result := addOffer result (.range value.source) task.priority checked
@@ -340,10 +430,11 @@ def Prepared.identity (prepared : Prepared) : Json :=
     prepared.evidenceBasis)
 
 def Prepared.collect (prepared : Prepared) (answers : Array (String × Nat)) (query : String)
-    (deadline : Nat) (limits : Limits := {}) (consumers : Array (Occurrence × Nat) := #[]) : IO Result := do
+    (deadline : Nat) (limits : Limits := {}) (consumers : Array (Occurrence × Nat) := #[])
+    (rows : FileRows := {}) : IO Result := do
   if prepared.failure.isSome then return {complete := false, available := false, failure := prepared.failure}
   let some shared := prepared.shared | return {available := false}
-  try _root_.Eggshell.Synapses.Recommend.collect shared prepared.usage answers #[] query deadline limits consumers
+  try _root_.Eggshell.Synapses.Recommend.collect shared prepared.usage answers #[] query deadline limits consumers rows
   catch error => return {
     complete := false, index := some shared.index.head, usage := prepared.usage.map (·.index.head)
     failure := some s!"index-read: {error}"}

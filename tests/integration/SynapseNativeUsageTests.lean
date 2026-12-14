@@ -1,5 +1,6 @@
 import Eggshell.Retrieval.Synapses.SynapseLive
 import Eggshell.Retrieval.Synapses.SynapseRecommend
+import Eggshell.DB.NativePublication
 
 open Lean Eggshell Eggshell.Plugin Eggshell.Synapses Eggshell.Synapses.Extraction
 open Eggshell.Synapses.Journal Eggshell.Persistence.Store
@@ -21,13 +22,20 @@ private def useTool (name value : String) : ToolEvent := {
   input := (Json.mkObj [("selected",toJson value),("private",toJson "PRIVATE_ARGUMENT_NEVER_SHARED")]).compress
   response := (toJson "CONSUMER_DONE").compress}
 
-private def publish (source : DB.PageMap.Snapshot) (session : String) (tool : ToolEvent) :
+private def publish (source : DB.PageMap.Snapshot) (session : String) (tool : ToolEvent)
+    (start : Option Nat := none) :
     IO (DB.PageMap.Snapshot × OutcomeEdge) := do
   let relation := (compileOperationOutcomes (.text session) (.text "turn") tool).2
   let some edge := OutcomeEdge.fromValue? relation | throw (IO.userError "invalid fixture")
   let _ ← DB.PageMap.withWriter source fun writer => do
     let intern : Intern := ⟨writer,← IO.mkRef {}⟩
     let id ← intern.root relation
+    -- Journal replay validates intervals persisted alongside the original.
+    if let some time := start then
+      let interval : NativePublication.Interval := ⟨domain,time,time+1,none⟩
+      if h : interval.valid then
+        let _ ← NativePublication.stage #[⟨tool,⟨session,"turn",tool.useId⟩,.observed interval h⟩] intern
+      else throw (IO.userError "invalid fixture interval")
     writeChange writer ⟨[id],[],false⟩
   return (← DB.PageMap.pin source.directory,edge)
 
@@ -104,12 +112,13 @@ private def trial (root : System.FilePath) (spec : Case) : IO Json := do
     (if spec.consumed then #[consumer] else #[])
   let mut source := source
   let mut archive := archive
-  for tool in tools do
+  for tool in tools, i in [:tools.size] do
+    let time := 10*(i+1)
     if let some saved := archive then
-      let (updated,_) ← publish saved "live" tool
+      let (updated,_) ← publish saved "live" tool time
       archive := some updated
     else
-      let (updated,_) ← publish source "live" tool
+      let (updated,_) ← publish source "live" tool time
       source := updated
   let sourceBefore := source.head
   let mut ordinal := 10
@@ -149,7 +158,7 @@ private def trial (root : System.FilePath) (spec : Case) : IO Json := do
       "native missing-use feedback did not reach recommendation"
   if spec.appendLater then
     let later := useTool "use-B" "TAIL_BETA"
-    let (updated,_) ← publish source "live" later
+    let (updated,_) ← publish source "live" later (some 50)
     source := updated
     for event in events later known 50 none do let _ ← Journal.append source event; pure ()
     let _ ← Journal.refresh source storage ((← IO.monoMsNow)+10000)

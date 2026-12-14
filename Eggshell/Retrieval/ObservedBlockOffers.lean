@@ -222,7 +222,7 @@ def citedEntries (sources : Array Recommend.Prepared) (plan : Transport.Plan)
   return found
 
 /-- Complete direct-answer postings used during this single pinned request. -/
-abbrev AnswerPostings := Std.HashMap (String × Option String × String) (Array Support)
+abbrev AnswerPostings := Recommend.AnswerPostings
 
 structure Offers where
   literals : Array (Array StoredRow) := #[]
@@ -230,7 +230,6 @@ structure Offers where
   visible : Nat := 0
   linkedAnswers : Nat := 0
   incompleteAnswers : Nat := 0
-  postings : AnswerPostings := {}
 
 structure NamedRows where
   rows : Array StoredRow := #[]
@@ -386,7 +385,14 @@ def producerBlocks (sources : Array Recommend.Prepared) (originals : Array Trans
     let some cache := source.canonical | continue
     let some index := source.shared | continue
     let db := source.source.head.identity
-    let seen ← shownRowsAt cache db owners fragments shared
+    -- Do not fan out from producers whose own original rows are already
+    -- present. A locator or an unrelated observation is not a witness.
+    let mut grounded : Std.HashSet (String × Occurrence) := {}
+    for row in shared do
+      for origin in row.origins do
+        if origin.binding.database == db then
+          grounded := grounded.insert (origin.binding.owner,origin.occurrence)
+    let mut seen : Option (Std.HashSet Key) := none
     let rangeMemo ← IO.mkRef ({} : ProducerRangeMemo)
     let geometry ← cache.blocks.enclosingMemo
     let mut visited : Std.HashSet Occurrence := {}
@@ -395,6 +401,7 @@ def producerBlocks (sources : Array Recommend.Prepared) (originals : Array Trans
       unless original.database == db && visible.contains name do continue
       let some owner := owners[(db,name)]? | continue
       for producer in Provenance.identities original.original do
+        if grounded.contains (name,producer) then continue
         if visited.contains producer then continue
         visited := visited.insert producer
         if (← IO.monoMsNow) ≥ deadline || result.queries ≥ limits.requests ||
@@ -432,7 +439,13 @@ def producerBlocks (sources : Array Recommend.Prepared) (originals : Array Trans
           let some block ← ProducerRangeMemo.read rangeMemo cache span | continue
           let all := block.map fun row => {row with origins := row.origins.filter fromProducer}
           unless all.all (fun row => !row.origins.isEmpty) do continue
-          let rows := all.filter fun row => !seen.contains row.key && !accepted.contains (Delivery.rowKey row.key)
+          let printed ← match seen with
+            | some keys => pure keys
+            | none => do
+              let keys ← shownRowsAt cache db owners fragments shared
+              seen := some keys
+              pure keys
+          let rows := all.filter fun row => !printed.contains row.key && !accepted.contains (Delivery.rowKey row.key)
           if rows.isEmpty then continue
           let queryMatch := !literals.isEmpty && all.any fun row =>
             (QueryLiterals.identifiers row.code).any fun id => literals.any (fun lit => QueryLiterals.suffix lit id)
@@ -513,7 +526,7 @@ def expand (cache : Cache.Pinned) (owners : Owners) (seen : Std.HashSet Key)
 
 def gather (sources : Array Recommend.Prepared) (owners : Owners) (answers : List String)
     (fragments : Array Fragment) (shared : Array StoredRow) (question : String) (deadline : Nat)
-    (keepPostings : Bool := false) :
+    (checked : AnswerPostings := {}) :
     IO Offers := do
   let literals := QueryLiterals.query question
   let mut offers : Offers := {}
@@ -538,14 +551,13 @@ def gather (sources : Array Recommend.Prepared) (owners : Owners) (answers : Lis
     let mut hints : Std.HashSet Range := {}
     for answer in answers do
       if (← IO.monoMsNow) ≥ deadline then break
-      let result ← index.lookup (.answer db answer) 8192 deadline (some (8*1024*1024))
-      if !result.complete then
-        offers := {offers with incompleteAnswers := offers.incompleteAnswers+1}
-        continue
-      let supports := result.facts.filterMap fun | .supports s => some s | _ => none
-      if keepPostings then
-        let key := (db,index.index.head.root.map (·.checksum),answer)
-        offers := {offers with postings := offers.postings.insert key supports}
+      let key := (db,index.index.head.root.map (·.checksum),answer)
+      let supports ← if let some cached := checked[key]? then pure cached else do
+        let result ← index.lookup (.answer db answer) 8192 deadline (some (8*1024*1024))
+        if !result.complete then
+          offers := {offers with incompleteAnswers := offers.incompleteAnswers+1}
+          continue
+        pure (result.facts.filterMap fun | .supports s => some s | _ => none)
       unless supports.any (fun s => visible.any (fun row => (s.source.intersection? row).isSome)) do continue
       offers := {offers with linkedAnswers := offers.linkedAnswers+1}
       for s in supports do

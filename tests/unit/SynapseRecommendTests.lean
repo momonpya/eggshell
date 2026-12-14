@@ -105,12 +105,55 @@ private def scenario (root : System.FilePath) : IO Unit := do
     producerFinish := 10, consumerStart := 20, kind := .identifier, term := "SYMBOL_B"
     inputFirst := 1, inputLimit := 9, outputFirst := 1, outputLimit := 9, rows := #[b.source] }
   let group := Group.answer database "other-answer"
+  let wider ← IO.ofExcept (Support.checked a a.source {claim with answer := "wide"}
+    (cited := {a.source with last := b.source.last}))
   let _ ← Index.replace source .database .shared #[.read a, .read b, .read c, .read d, .read e,
-    .supports support, .consumed consumption, .coquoted group a.source, .coquoted group c.source]
+    .supports support, .supports wider, .consumed consumption,
+    .coquoted (Group.claim claim) a.source, .coquoted (Group.claim claim) c.source,
+    .coquoted group a.source, .coquoted group c.source]
   let _ ← Index.replace source .user .usage #[usage "missing" d.source .omittedThenRead,
     usage "positive-same" d.source .deliveredThenCited, usage "positive" e.source .deliveredThenCited,
     usage "reread" c.source .reread, usage "changed" c.source .sourceChanged]
   let prepared ← Recommend.prepare source
+  let catalog := ({} : Std.HashMap String (Array CanonicalSource.StoredRow)).insert a.binding.owner
+    #[⟨⟨file,11⟩,"SYMBOL_A",#[⟨a.occurrence,a.binding⟩]⟩]
+  let indexed := Transport.fileRows database catalog
+  check (indexed.covers a.occurrence a.source &&
+    !(indexed.covers b.occurrence a.source) &&
+    !((Transport.fileRows "other" catalog).covers a.occurrence a.source) &&
+    !(indexed.covers a.occurrence {a.source with last := 12}) &&
+    !(indexed.covers a.occurrence {a.source with subject := .file {file with bytes := file.bytes+1}}))
+    "citation crossed a database, read, missing line or changed file"
+  let direct ← prepared.collect #[("answer", 7)] "" ((← IO.monoMsNow)+3000)
+    {requests := 1} #[(a.occurrence,7)] indexed
+  let some idx := prepared.shared | throw (IO.userError "no index")
+  let key := (database,idx.index.head.root.map (·.checksum),"answer")
+  check (direct.complete && direct.requests == 1 && direct.directFiles == 1 &&
+    direct.deferredReads == 1 && direct.postings[key]? == some #[support] && direct.offers.isEmpty)
+    "a checked file citation should reach the file renderer without traversing its neighbors"
+  let cut ← prepared.collect #[("answer", 7)] "" ((← IO.monoMsNow)+3000) {bytes := 1} #[] indexed
+  check (!cut.complete && cut.postings.isEmpty && cut.admitted.isEmpty)
+    "an incomplete answer posting was cached as a citation"
+  let feedback ← prepared.collect #[("answer", 7)] query ((← IO.monoMsNow)+3000) {} #[] indexed
+  check (feedback.complete && feedback.offers.any (·.kind == "omitted_then_read"))
+    "a checked citation hid private evidence of a previous omission"
+  let other := ({} : Recommend.FileRows).insert a.occurrence ⟨file,12⟩
+  let unresolved ← prepared.collect #[("answer", 7)] "" ((← IO.monoMsNow)+3000)
+    {} #[(a.occurrence,7)] other
+  check (unresolved.complete && unresolved.directFiles == 0 &&
+    unresolved.admitted.isEmpty && !unresolved.fileHints.any (·.kind == "consumption") &&
+    unresolved.fileHints.any (·.kind == "coquotation"))
+    "unresolved citation lost its claim or included an unrelated producer range"
+  let extended ← prepared.collect #[("wide", 7)] "" ((← IO.monoMsNow)+3000)
+    {} #[(a.occurrence,7)] indexed
+  check (extended.complete && extended.admitted.isEmpty && extended.fileHints.any (fun o =>
+    o.kind == "consumption" && o.target == .range b.source && o.priority == 7))
+    "a partly covered citation lost the upstream row in the gap"
+  let otherTurn := {a.occurrence with turn := "another"}
+  let otherSession := {a.occurrence with session := "another"}
+  let roots := indexed.anchors #[(a.occurrence,0),(otherTurn,1),(otherSession,2)]
+  check (roots.size == 1 && roots.contains (a.occurrence.session,a.occurrence.turn))
+    "a file read suppressed another session or turn"
   let result ← prepared.collect #[("answer", 7)] query ((← IO.monoMsNow)+3000)
   check (result.complete && result.offers.any (·.kind == "support") &&
     result.offers.any (·.kind == "consumption") && result.offers.any (·.kind == "coquotation") &&
