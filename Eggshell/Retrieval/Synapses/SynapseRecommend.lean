@@ -111,6 +111,15 @@ structure Task where
   key : Index.Key
   priority : Nat
 
+deriving instance Hashable for Index.Key
+
+/-- Direct answers and the private query have no incoming search edges. Inspect
+these keys before a single producer with many consumers exhausts the walk. -/
+def Task.direct (task : Task) : Bool :=
+  match task.key with
+  | .answer .. | .query .. => true
+  | _ => false
+
 structure Result where
   offers : Array Offer := #[]
   requests : Nat := 0
@@ -124,10 +133,27 @@ structure Result where
   usage : Option PageMap.Head := none
   failure : Option String := none
 
-/-- A partial walk never changes the original packet. Its receipt still
-reports incompleteness rather than presenting an empty successful search. -/
+/-- Only closed walks may drive graph projection or complete memo reuse. -/
 def Result.admitted (result : Result) : Array Offer :=
   if result.complete && result.available && result.failure.isNone then result.offers else #[]
+
+/-- A complete posting already has an independent witness. A deadline
+between postings may leave hints for a checked file, never completion. -/
+def Result.fileHints (result : Result) : Array Offer :=
+  if result.available && result.failure.isNone then
+    result.offers.filter (fun o => (o.target.source?.bind (·.file?)).isSome)
+  else #[]
+
+theorem Result.fileHint_witness (result : Result) (offer : Offer)
+    (found : offer ∈ result.fileHints) :
+    result.available = true ∧ result.failure = none ∧ offer ∈ result.offers ∧
+    offer.fact.valid = true ∧ carries offer.fact offer.target = true := by
+  unfold fileHints at found
+  split at found
+  · rename_i h
+    simp only [Bool.and_eq_true, Option.isNone_iff_eq_none] at h
+    exact ⟨h.1, h.2, (Array.mem_filter.mp found).1, offer.valid, offer.witness⟩
+  · simp at found
 
 theorem Result.incomplete_not_admitted (result : Result) (incomplete : result.complete = false) :
     result.admitted = #[] := by simp [admitted, incomplete]
@@ -171,20 +197,28 @@ def collect (shared : Index.Reader) (usage : Option Index.Reader)
   roots := roots.qsort fun a b =>
     if a.priority == b.priority then (toJson a.key).compress < (toJson b.key).compress
     else a.priority < b.priority
+  let mut queue := roots.filter Task.direct
+  let directCount := queue.size
+  let mut deferred := roots.filter (fun task => !task.direct)
+  let mut leading := true
   let mut nextRoot := 0
-  let mut queue : Array Task := #[]
   let mut position := 0
-  let mut seen : Array Index.Key := #[]
+  let mut seen : Std.HashSet Index.Key := {}
   let usageReader := usage.getD shared
   let mut sharedFacts := Index.FactCache.empty shared
   let mut usageFacts := Index.FactCache.empty usageReader
   let mut result : Result := {index := some shared.index.head, usage := usage.map (·.index.head)}
-  -- Descendants inherit their root's priority. Exhaust each root's FIFO
-  -- closure before the next root, rather than repeatedly sorting a growing
-  -- fanout. First visitation therefore retains the best nominated priority.
+  -- Only the first frontier is ordered. Descendants still inherit the
+  -- best root priority, with FIFO traversal inside each closure.
   repeat
+    if leading && position == directCount then
+      leading := false
+      deferred := ((queue.extract position queue.size ++ deferred).toList.mergeSort
+        (fun a b => a.priority ≤ b.priority)).toArray
+      queue := #[]
+      position := 0
     if position == queue.size then
-      let some root := roots[nextRoot]? | break
+      let some root := deferred[nextRoot]? | break
       nextRoot := nextRoot+1
       queue := #[root]
       position := 0
@@ -198,7 +232,7 @@ def collect (shared : Index.Reader) (usage : Option Index.Reader)
         (← IO.monoMsNow) ≥ deadline then
       result := {result with complete := false}
       break
-    seen := seen.push task.key
+    seen := seen.insert task.key
     let remaining := limits.facts-result.facts
     let byteLimit := some (limits.bytes-result.bytes)
     let found ← match task.key with

@@ -95,13 +95,20 @@ private def producerUses (root : System.FilePath) : IO Unit := do
     kind := .identifier, term := "field", inputFirst := 0, inputLimit := 5,
     outputFirst := 0, outputLimit := 5, rows := #[source] }
   let fact := Fact.consumed edge
+  let unattached := Fact.consumed {edge with rows := #[]}
+  check ((Index.addresses unattached).contains (.producer p) &&
+    !(Index.addresses unattached).contains (.fileProducer p))
+    "an unattached edge was lost or charged to the file projection"
   let _ ← Index.replace db .database .shared #[fact]
   let before ← needReader db
   let uses ← lookup before (.producer p)
+  check ((← lookup before (.fileProducer p)).facts == #[fact]) "file-backed use missing"
   check (uses.complete && uses.facts == #[fact] && (← lookup before (.consumer q)).facts == #[fact] &&
     (← lookup before (.producer q)).facts.isEmpty) "consumption direction lost"
   let _ ← Index.publishDelta db .database .shared (some db.head) {removed := #[fact]}
   let after ← needReader db
+  check ((← lookup after (.fileProducer p)).facts.isEmpty &&
+    (← lookup before (.fileProducer p)).facts == #[fact]) "file projection lost snapshot isolation"
   check ((← lookup after (.producer p)).facts.isEmpty && (← lookup after (.consumer q)).facts.isEmpty &&
     (← lookup before (.producer p)).facts == #[fact]) "retraction or pinned producer lookup differs"
   let _ ← Index.publishDelta db .database .shared (some db.head) {added := #[fact]}

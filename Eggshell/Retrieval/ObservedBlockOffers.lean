@@ -399,7 +399,9 @@ def producerBlocks (sources : Array Recommend.Prepared) (originals : Array Trans
         visited := visited.insert producer
         if (← IO.monoMsNow) ≥ deadline || result.queries ≥ limits.requests ||
             result.facts ≥ limits.facts || result.bytes ≥ limits.bytes then return {result with complete := false}
-        let lookup ← index.lookup (.producer producer) (limits.facts-result.facts) deadline (some (limits.bytes-result.bytes))
+        -- Only file references can enter refs below. The producer projection
+        -- preserves each such edge (Index.file_producer_preserves).
+        let lookup ← index.lookup (.fileProducer producer) (limits.facts-result.facts) deadline (some (limits.bytes-result.bytes))
         result := {result with
           queries := result.queries+1
           facts := result.facts+lookup.checked.size

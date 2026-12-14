@@ -1630,17 +1630,10 @@ def companions (source : IndexedContext) (packet : DeliveryPacket) (original : A
       scan := {scan with pairs := scan.pairs.push {primary with rows, chars}}
   return scan
 
-def supplement (source : IndexedContext) (base : Handoff) (owners : Synapses.ObservedBlocks.Owners)
-    (delivered : List String)
-    (chars bytes : Nat) (paired := false) : IO Handoff := do
-  let some packet := base.packet | return base
-  if base.completed != 0 || base.blocksCurrent || base.controlDeltaChars != 0 then return base
-  let locations := (packet.frames.flatMap (·.omitted.toList)).toArray
-  if locations.isEmpty then return base
-  let deadline := RequestDeadline.limit source.hookDeadline (← IO.monoMsNow) 1000
-  let offers ← propose locations packet source owners delivered deadline
-  if offers.isEmpty then return base
-  let scan ← if paired then companions source packet offers delivered deadline else pure ({} : PairScan)
+def fit (source : IndexedContext) (base : Handoff) (packet : DeliveryPacket)
+    (owners : Synapses.ObservedBlocks.Owners) (delivered : List String)
+    (chars bytes : Nat) (offers : Array Offer) (locationCount : Nat) (scan : PairScan) : IO Handoff := do
+  if offers.isEmpty || base.advisoryPacket?.isNone then return base
   let compact := {packet with joinShared := true,groupReads := true}
   let compactText := compact.render
   let mut printedOwners := base.sourceUses.map (·.owner)
@@ -1650,7 +1643,7 @@ def supplement (source : IndexedContext) (base : Handoff) (owners : Synapses.Obs
   let mut added : Std.HashMap Nat (Array StoredRow) := {}
   let mut witnessed : Std.HashSet (Nat × Synapses.File × Packet.ReadOrigin) := {}
   let mut sourceUses : List (String × String) := []
-  for offer in scan.pairs.qsort beforeOffer ++ offers.qsort beforeOffer do
+  for offer in scan.pairs.qsort beforeOffer ++ offers do
     let fresh := offer.rows.filter (!taken.contains ·.key)
     if fresh.isEmpty then continue
     let rows := fresh.map fun row =>
@@ -1678,7 +1671,7 @@ def supplement (source : IndexedContext) (base : Handoff) (owners : Synapses.Obs
   let parts := compact.parts.toArray.zipIdx.map fun (part,index) => Id.run do
     let some extra := added[index]? | return part
     let some shared := part.shared | return part
-    let shared := {shared with rows := shared.rows ++ extra}
+    let shared := {shared with rows := orderFileRows (shared.rows ++ extra)}
     return {part with shared := some shared,text := shared.render,keys := shared.keys}
   let packet := {compact with parts := parts.toList}
   let text := packet.render
@@ -1689,13 +1682,25 @@ def supplement (source : IndexedContext) (base : Handoff) (owners : Synapses.Obs
   if out.text != text || out.text.length+reserve.1+sourceStatusReserve > chars ||
       out.text.utf8ByteSize+reserve.2+sourceStatusByteReserve > bytes then return base
   Receipt.observe source.receipt "selected-location-evidence" (Json.mkObj [
-    ("locators",toJson locations.size),("offers",toJson offers.size),("pairs",toJson scan.pairs.size),
+    ("locators",toJson locationCount),("offers",toJson offers.size),("pairs",toJson scan.pairs.size),
     ("newWitnessOffers",toJson (offers.filter (·.newWitness)).size),
     ("newWitnessesDelivered",toJson witnessed.size),
     ("postingReads",toJson scan.postingReads),("blockReads",toJson scan.blockReads),
     ("searchComplete",toJson scan.complete),("addedRows",toJson taken.size),
     ("chars",toJson out.text.length)])
   return out
+
+def supplement (source : IndexedContext) (base : Handoff) (owners : Synapses.ObservedBlocks.Owners)
+    (delivered : List String)
+    (chars bytes : Nat) (paired := false) : IO Handoff := do
+  let some packet := base.advisoryPacket? | return base
+  let locations := (packet.val.frames.flatMap (·.omitted.toList)).toArray
+  if locations.isEmpty then return base
+  let deadline := RequestDeadline.limit source.hookDeadline (← IO.monoMsNow) 1000
+  let offers ← propose locations packet.val source owners delivered deadline
+  if offers.isEmpty then return base
+  let scan ← if paired then companions source packet.val offers delivered deadline else pure ({} : PairScan)
+  fit source base packet.val owners delivered chars bytes (offers.qsort beforeOffer) locations.size scan
 
 end SelectedLocationEvidence
 

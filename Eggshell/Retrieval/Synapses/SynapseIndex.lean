@@ -44,6 +44,7 @@ inductive Key where
   | claim (claim : Claim)
   | consumer (occurrence : Occurrence)
   | producer (occurrence : Occurrence)
+  | fileProducer (occurrence : Occurrence)
   | group (group : Group)
   | quoted (source : Range)
   | source (source : Range)
@@ -71,7 +72,8 @@ def recommendationAddresses : Fact → Array Key
       recorded.quotations.map Key.quotation
   | .supports support => #[
       .answer support.claim.database support.claim.answer, .claim support.claim, .source support.source]
-  | .consumed edge => #[.consumer edge.consumer, .producer edge.producer]
+  | .consumed edge => #[.consumer edge.consumer, .producer edge.producer] ++
+      (if edge.rows.any (·.file?.isSome) then #[.fileProducer edge.producer] else #[])
   | .coquoted group source => #[.group group, .quoted source]
   | .used usage => #[.query usage.query, .usage usage.source]
 
@@ -86,8 +88,25 @@ theorem maintenance_address (fact : Fact) (key : Key)
 whose producer is the requested occurrence. -/
 theorem producer_address (p : Occurrence) (fact : Fact) :
     Key.producer p ∈ addresses fact ↔ ∃ edge, fact = .consumed edge ∧ edge.producer = p := by
-  cases fact <;> simp [addresses, recommendationAddresses, maintenanceAddresses, eq_comm]
+  cases fact <;> simp [addresses, recommendationAddresses, maintenanceAddresses, -Array.any_eq_true]
   case coquoted group range => cases group <;> simp
+  case consumed edge => exact eq_comm
+
+/-- File projection is an exact restriction of the producer posting. Native
+outputs and all other consumption edges remain in the full index. -/
+theorem file_producer_address (p : Occurrence) (fact : Fact) :
+    Key.fileProducer p ∈ addresses fact ↔ ∃ edge, fact = .consumed edge ∧
+      edge.producer = p ∧ edge.rows.any (·.file?.isSome) = true := by
+  cases fact <;> simp [addresses, recommendationAddresses, maintenanceAddresses, -Array.any_eq_true]
+  case coquoted group range => cases group <;> simp
+  case consumed edge => exact and_comm.trans (and_congr_left' eq_comm)
+
+theorem file_producer_preserves (p : Occurrence) (edge : Consumption)
+    (row : Range) (member : row ∈ edge.rows) (file : File) (present : row.file? = some file) :
+    Key.fileProducer p ∈ addresses (.consumed edge) ↔ Key.producer p ∈ addresses (.consumed edge) := by
+  have witness : edge.rows.any (·.file?.isSome) = true :=
+    Array.any_eq_true'.mpr ⟨row, member, by simp [present]⟩
+  simp [-Array.any_eq_true, file_producer_address,producer_address,witness]
 
 def objectDigest (bytes : ByteArray) : String :=
   Blake3.hex (Blake3.digest "eggshell.synaptic-object".toUTF8 [bytes])

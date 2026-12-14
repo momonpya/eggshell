@@ -1,4 +1,4 @@
-import Eggshell.Retrieval.Synapses.SynapseTransport
+import Eggshell.Retrieval.Handoff.EvidenceGaps
 
 open Lean Eggshell Eggshell.Synapses
 open Eggshell.Synapses.Extraction
@@ -33,6 +33,41 @@ private def row (original : Transport.Owner) : IO Read := do
 
 private def usage (name : String) (source : Range) (kind : UsageKind) : Fact :=
   .used ⟨⟨occurrence name, 0, none⟩, query, source, kind⟩
+
+section
+open Eggshell.Plugin Eggshell.Plugin.EvidenceGaps CanonicalSource
+
+private def sourceGaps : IO Unit := do
+  let file : File := ⟨"notes/ledger.txt", String.ofList (List.replicate 64 'a'), 1024⟩
+  let entry := fun (n : Nat) (s : String) =>
+    ({key := ⟨file,n⟩, code := s, origins := #[⟨occurrence "read",⟨"db","item","work",n*64,n*64+s.length⟩⟩]} : StoredRow)
+  let left := entry 1 "price 10"
+  let right := entry 5 "posted 12"
+  let gap := entry 3 "ExchangeRate = 1.20"
+  let inputs := #[left, gap, right, entry 30 "unrelated meeting"]
+  let part := fun (r : StoredRow) (plan : String) =>
+    let shared : Delivery.Part := {rows := #[r], plan}
+    ({text := shared.render, shared := some shared, keys := shared.keys} : DeliveryPart)
+  let packet : DeliveryPacket := {header := "",footer := "",parts := [part left "p",part right "p"]}
+  let fused := consolidate packet
+  check (fused.parts.length == 1 && fused.sharedRows == #[left,right] &&
+    (consolidate {packet with parts := [part left "p",part right "q"]}).parts.length == 2)
+    "read grouping lost original rows or crossed a receipt plan"
+  let allowed : ObservedBlocks.Owners := ({} : ObservedBlocks.Owners).insert ("db","item") ⟨"work",#[file],[]⟩
+  let catalog := ({} : Std.HashMap String (Array StoredRow)).insert "item" inputs
+  let find := fun allowed cues text seen => proposeGaps fused allowed catalog cues text seen
+  let hints : Std.HashMap Address Nat := ({} : Std.HashMap Address Nat).insert ("db",gap.key) 0
+  let word := "exchange rate"
+  check ((find allowed {} word [] |>.map (·.rows)) == #[#[gap]])
+    "compound match failed or the supplement crossed a missing row"
+  check ((find allowed hints "" [] |>.map (·.rows)) == #[#[gap]] &&
+    (find allowed {} "" []).isEmpty && (find {} hints word []).isEmpty &&
+    (find allowed hints word [Delivery.rowKey gap.key]).isEmpty)
+    "unmatched, excluded or acknowledged sources entered the supplement"
+  let other := ({} : Std.HashMap Address Nat).insert ("other",gap.key) 0
+  check ((find allowed other "" []).isEmpty && !(symbols "a different year").contains "+differentyear")
+    "another database or plain adjacent prose supplied a false link"
+end
 
 private def privateIndexAfterIncompleteSharedCache (root : System.FilePath) : IO Unit := do
   let source ← DB.PageMap.create (root / "read-only.egg")
@@ -88,6 +123,11 @@ private def scenario (root : System.FilePath) : IO Unit := do
     | .used _ => true | _ => offer.priority == 7)) "original nomination priority was lost"
   let limited ← prepared.collect #[("answer", 7)] query ((← IO.monoMsNow)+3000) {requests := 0}
   let bytes ← prepared.collect #[("answer", 7)] query ((← IO.monoMsNow)+3000) {bytes := 1}
+  let frontier ← prepared.collect #[("answer", 7)] query ((← IO.monoMsNow)+3000) {requests := 2}
+  check (!frontier.complete && frontier.admitted.isEmpty && frontier.fileHints.any (·.kind == "support") &&
+    frontier.fileHints.any (·.kind == "omitted_then_read") && bytes.fileHints.isEmpty &&
+    ({frontier with failure := some "unverified"} : Recommend.Result).fileHints.isEmpty)
+    "failed lookup provided hints, or completed direct references were discarded"
   check (!limited.complete && limited.admitted.isEmpty && !bytes.complete && bytes.admitted.isEmpty && bytes.bytes == 0)
     "partial or byte-limited traversal changed the packet"
   let plan ← Transport.build #[prepared] #[("answer", 7)] owners query ((← IO.monoMsNow)+3000)
@@ -133,5 +173,6 @@ def main (args : List String) : IO Unit := do
   let root := System.FilePath.mk path
   unless root.isAbsolute && !(← root.pathExists) do throw (IO.userError "new absolute fixture required")
   IO.FS.createDirAll root
+  sourceGaps
   scenario root
   privateIndexAfterIncompleteSharedCache root

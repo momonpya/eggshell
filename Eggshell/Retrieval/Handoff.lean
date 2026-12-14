@@ -1,6 +1,6 @@
 module
 
-public import Eggshell.Retrieval.Handoff.Discovery
+public import Eggshell.Retrieval.Handoff.EvidenceGaps
 
 @[expose] public section
 
@@ -696,6 +696,11 @@ def indexedDiscoveryUsing (source : IndexedContext) (selection : Config.Selectio
     else pure rendered
   let rendered := if advisoryOnly then rendered.map (fun prior =>
     includeInteriorEvidence prior synapticOwners advisoryExcluded delivered chars bytes) else rendered
+  let rendered ← if mayOfferAdvisory && !synaptic.complete then rendered.mapM fun prior => do
+    EvidenceGaps.supplement source prior synaptic
+      (Synapses.ObservedBlocks.admittedOwners synapticOwners advisoryExcluded)
+      canonicalRows (meaningQuery.getD current) delivered chars bytes
+    else pure rendered
   if let some audit := rendered.bind (·.sourceSelectionAudit) then
     Receipt.observe source.receipt "source-selection" audit
   let complete := synaptic.complete && semanticOwners.complete
