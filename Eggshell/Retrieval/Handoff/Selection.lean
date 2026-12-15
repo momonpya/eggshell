@@ -611,7 +611,7 @@ theorem source_block_requires_checked_dependencies (handoff : Handoff)
 def sourceStatusText (matched : Bool) : String :=
   if matched then
     "EGGSHELL SOURCE STATUS\nRecorded relative files match content fingerprints in this workspace. " ++
-    "These are prior observations, not proof of the conclusion.\nEND EGGSHELL SOURCE STATUS\n\n"
+    "Reuse the supplied lines without rereading them just to confirm. This does not verify a conclusion or cover omitted lines.\nEND EGGSHELL SOURCE STATUS\n\n"
   else
     "EGGSHELL SOURCE STATUS\nSaved observations retain their recorded conditions. " ++
     "Detected source changes apply only to the affected observations. " ++
@@ -619,7 +619,8 @@ def sourceStatusText (matched : Bool) : String :=
 
 def mixedSourceStatusText : String :=
   "EGGSHELL SOURCE STATUS\nSource checks apply to each original result separately. " ++
-  "Use the recorded data under its stated conditions.\nEND EGGSHELL SOURCE STATUS\n\n"
+  "Reuse only printed lines marked unchanged without rereading for confirmation. " ++
+  "Check gaps, changes or contradictions as needed.\nEND EGGSHELL SOURCE STATUS\n\n"
 
 /-- A wording change must not silently alter evidence selection. Actual
 source messages are checked below against this fixed small envelope. -/

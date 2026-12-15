@@ -230,6 +230,15 @@ def main (args : List String) : IO Unit := do
   let ranked ← view.query "sharedterm newlydurable" none
   check (ranked.ranked == [added,kept] && !ranked.ranked.contains removed && !ranked.ranked.contains future)
     "lexical overlay lost the new original or kept an invalid owner"
+  let independent ← view.query "nomatchxyz" none ["newlydurable","sharedterm","newlydurable"]
+  let requested := hashDistinct independent.referenceRanks.flatten
+  check (independent.ranked.isEmpty && independent.anchors.isEmpty &&
+      requested.contains added && requested.contains kept && !requested.contains removed &&
+      !requested.contains future && requested.length == 2)
+    "a reference changed the primary rank, lost a delta owner, or escaped its pinned view"
+  let restored ← LexicalAdvice.originals independent requested
+  check (restored.map (·.owner) == requested)
+    "a literal missing from the primary query could not be validated on the same cut"
   let confirmed ← LexicalAdvice.originals ranked ranked.ranked
   check (confirmed.map (·.owner) == [added,kept]) "overlay choices were not consumed at the original pinned source"
   let request : KeyedProtocol.Request := ⟨"sharedterm newlydurable",#[KeyedProtocol.Scope.ofSnapshot captured],4096,8192,none⟩

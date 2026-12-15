@@ -12,6 +12,9 @@ public import Eggshell.Util.HashDistinct
 namespace Eggshell.Plugin
 
 open Lean
+def deferredTurnPath (files : SessionFiles) (turn : String) : System.FilePath :=
+  files.directory / "deferred" / (SemanticMatcher.contentKey (.text turn) ++ ".json")
+
 
 def requiredString (json : Json) (name : String) : Except String String := do
   (json.getObjVal? name).bind Json.getStr?
@@ -195,9 +198,16 @@ def deferPending (files : SessionFiles) (pending : PendingTurn) : IO Unit := do
   -- become observed roots; Stop separately clears them when sealing an answer.
   let pending := { pending with closed := true }
   writeJson (closedTurnPath files pending.turnId) pending
-  if pending.write.isSome then
-    let key := SemanticMatcher.contentKey (.text pending.turnId)
-    writeJson (files.directory / "deferred" / (key ++ ".json")) pending
+  if let some target := pending.write then
+    let job := deferredTurnPath files pending.turnId
+    writeJson job pending
+    -- A concurrent save may already have consumed the job. A hint is never
+    -- used as the source of a publication and can be safely collected later.
+    try
+      let hint ← closingPath target pending.sessionId pending.turnId
+      writeJson hint (pending.sessionId,pending.turnId)
+      if !(← job.pathExists) then removeIfExists hint
+    catch err => IO.eprintln s!"Eggshell retained a closed turn without a lookup hint: {err}"
   removeIfExists files.pending
 
 /-- A crash between receipt commit and checkpoint admission must still be
@@ -839,6 +849,72 @@ theorem prompt_preserves_claim (delivered : List String) (key : String)
     key ∈ promptClaims delivered := by
   exact List.mem_filter.mpr ⟨visible, persistent⟩
 
+def isClosingTurn (pending : PendingTurn) (target session turn : String) : Bool :=
+  pending.closed && pending.write == some target && pending.sessionId == session && pending.turnId == turn
+
+theorem closing_turn_matches_authority (pending : PendingTurn) (target session turn : String)
+    (h : isClosingTurn pending target session turn = true) :
+    pending.closed = true ∧ pending.write = some target ∧ pending.sessionId = session ∧ pending.turnId = turn := by
+  simpa [isClosingTurn, Bool.and_eq_true, and_assoc] using h
+
+/-- Join only the writer of a specific sealed turn. Never take a reader's
+    state lock or wait for derived indexes. A late reply still belongs to
+    the save worker. It must not be cancelled by a caller's time budget. -/
+def publishClosing (target session turn : String) (deadline : Nat) : IO Unit := do
+  let files ← sessionFiles session
+  let job := deferredTurnPath files turn
+  let hint ← closingPath target session turn
+  if !(← job.pathExists) then
+    removeIfExists hint
+    return
+  Persistence.withLockUntil (files.directory / "save") deadline do
+    let some pending ← (readJson? job pendingJsonDefaults : IO (Option PendingTurn)) | return
+    unless isClosingTurn pending target session turn do return
+    let state ← (readJson? files.state stateJsonDefaults : IO (Option ThreadState))
+    unless state.any (·.enabled) do return
+    if (← IO.monoMsNow) ≥ deadline then return
+    let payload := Json.mkObj [("session", toJson session), ("path", toJson job.toString)]
+    try
+      discard <| Worker.exchange session "save" payload deadline
+    finally Worker.retireIdle session "save"
+
+/-- The queue only exists for unfinished publications in this user's data
+    root. One shared deadline covers all selected DBs, even on a busy host. -/
+def finishClosing (input : Json) (targets : List String)
+    (own : Option (String × String) := none) : IO Unit := do
+  if targets.isEmpty then return
+  let deadline := (← hookDeadline input 1500) - 100
+  let mut jobs := #[]
+  for target in targets do
+    if (← IO.monoMsNow) ≥ deadline then break
+    if let some (session,turn) := own then
+      jobs := jobs.push (target,session,turn)
+    else
+      let directory ← closingDirectory target
+      unless ← directory.pathExists do continue
+      let entries ← try
+        Persistence.rejectSymlinkAncestors directory
+        directory.readDir
+        catch _ => pure #[]
+      for entry in entries do
+        if (← IO.monoMsNow) ≥ deadline then break
+        if !entry.fileName.endsWith ".json" then continue
+        let some (session,turn) ← (try
+          Persistence.rejectSymlinkAncestors entry.path
+          some <$> readBoundedJson entry.path 4096 (α := String × String)
+          catch _ => pure none) | continue
+        unless entry.path == (← closingPath target session turn) do continue
+        jobs := jobs.push (target,session,turn)
+  if jobs.isEmpty then return
+  let task ← IO.asTask (do
+    for (target,session,turn) in jobs do
+      if (← IO.monoMsNow) ≥ deadline then break
+      try publishClosing target session turn deadline
+      catch err => IO.eprintln s!"Eggshell retained pending publication: {err}") .dedicated
+  let completed ← Worker.awaitUntil task deadline
+  Receipt.observe (optionalString input "_eggshell_receipt") "closing" (Json.mkObj [
+    ("visits", toJson jobs.size), ("finishedVisit", toJson completed.isSome)])
+
 def userPromptSubmit (input : Json) : IO String := do
   let session ← IO.ofExcept (requiredString input "session_id")
   let turn ← IO.ofExcept (requiredString input "turn_id")
@@ -876,6 +952,7 @@ def userPromptSubmit (input : Json) : IO String := do
     pure (some pending)
   let some pending := prepared | return emptyHook
   Worker.cancel session "search"
+  if pending.projection != .none then finishClosing input pending.read
   let handoff ← deliverForWork input pending prompt false
   let context := handoff.map (·.text) |>.getD ""
   pure <| withSearchNotice handoff (if context == "" then emptyHook else hookContext "UserPromptSubmit" context)
@@ -1142,11 +1219,15 @@ def interrupt (input : Json) : IO String := do
 
 def sessionEnd (input : Json) : IO String := do
   let session ← IO.ofExcept (requiredString input "session_id")
-  withHookSession input session fun files => do
-    if let some pending ← readPendingBase? files then deferPending files pending
+  let closing ← withHookSession input session fun files => do
+    let active ← readPendingBase? files
+    if let some pending := active then deferPending files pending
     if let some state ← readState? files then
       writeJson files.state { state with epoch := state.epoch + 1, offers := [] }
+    return active
   Worker.cancel session "search"
+  if let some pending := closing then
+    finishClosing input pending.write.toList (some (session,pending.turnId))
   pure emptyHook
 
 def dispatchHook (input : Json) : IO String := do

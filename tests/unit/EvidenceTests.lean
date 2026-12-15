@@ -1795,7 +1795,11 @@ def testSemanticEvidenceDelivery : IO Unit := do
       handoff.text.contains "Do not turn conditional observations into unconditional rules" &&
       !handoff.text.contains "Unverified" &&
       handoff.text.contains "A separate explanation cannot revoke a verified file observation" &&
-      handoff.text.contains "Never repeat freshness checks or reread delivered file ranges for confirmation, including updated observations" &&
+      handoff.text.contains "reread delivered file ranges whose source status is matched merely for confirmation" &&
+      !handoff.text.contains "Never repeat freshness checks" &&
+      (sourceStatusText true).contains "Reuse the supplied lines" &&
+      !(sourceStatusText false).contains "Reuse the supplied lines" &&
+      mixedSourceStatusText.contains "only printed lines marked unchanged" &&
       handoff.text.contains "Follow each observation's newest source status; superseded contents remain history" &&
       handoff.text.contains "an evidence gap to report, not a reason to retry")
     "a memory association was presented as another required investigation"

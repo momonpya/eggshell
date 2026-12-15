@@ -764,7 +764,12 @@ def run (role : String) : IO UInt32 := do
             pure (some ({publication := promotion.source, preparationQueued := queued} : NativePublication.Saved))
           else pure none
         let finished ← observeRelatedFiles files pending ((← IO.monoMsNow) + 5000)
-        if finished && saved.all (·.publication.awaiting == 0) then removeIfExists path
+        if finished && saved.all (·.publication.awaiting == 0) then
+          removeIfExists path
+          if !checkpoint then
+            if let some target := base.write then
+              try removeIfExists (← closingPath target session base.turnId)
+              catch _ => pure ()
         match saved with
         | some saved => pure (toJson (NativePublication.SaveReply.published saved))
         | none => pure (toJson NativePublication.SaveReply.noWrite)

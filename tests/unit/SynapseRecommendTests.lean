@@ -67,6 +67,60 @@ private def sourceGaps : IO Unit := do
   let other := ({} : Std.HashMap Address Nat).insert ("other",gap.key) 0
   check ((find allowed other "" []).isEmpty && !(symbols "a different year").contains "+differentyear")
     "another database or plain adjacent prose supplied a false link"
+  let one := entry 6 "cancelled by ReconcileQueue"
+  let two := entry 8 "resumed by ReconcileQueue"
+  let opening := entry 20 "ReconcileQueue"
+  let detail := entry 21 "  retry delay"
+  let reference := fun (a b : StoredRow) (rows : Array StoredRow) cues text ack =>
+    continuations {packet with parts := [part a "a",part b "b"]} allowed
+      (catalog.insert "item" rows) cues text ack
+  let pending := #[opening,detail]
+  let resolve := fun rows => reference one two rows {} "retry" []
+  check (((resolve pending).map (·.rows)) == #[pending] &&
+      (reference one one pending {} "retry" []).isEmpty &&
+      (reference one two pending {} "something else" []).isEmpty &&
+      (reference one two pending {} "retry" [Delivery.rowKey opening.key]).isEmpty &&
+      (reference one two pending {} "retry" [Delivery.rowKey detail.key]).isEmpty &&
+      (resolve #[opening,entry 21 "retry delay"]).isEmpty &&
+      (resolve (pending.push (entry 60 "ReconcileQueue"))).isEmpty)
+    "partial records require distinct references, a unique site and independent support"
+  let blank := entry 22 ""
+  let condition := entry 23 "  retry requires approval"
+  let effect := entry 24 "    postpone"
+  let boundary := entry 25 "New assignment"
+  let linked := pending ++ #[blank,condition,effect,boundary]
+  check ((resolve linked).map (·.rows) == #[pending,pending ++ #[condition,effect]] &&
+      (resolve (linked.pop)).map (·.rows) == #[pending] &&
+      (resolve (linked.set! 2 (entry 22 "independent"))).all
+        (fun o => !o.rows.contains effect || o.rows.contains (entry 22 "independent")) &&
+      (resolve (linked.set! 3 (entry 23 "  other"))).map (·.rows) == #[pending] &&
+      (resolve (linked.set! 3 (entry 23 "retry"))).map (·.rows) == #[pending] &&
+      (resolve (linked.set! 4 (entry 26 "    postponed"))).map (·.rows) == #[pending])
+    "linked detail must stay in the same recorded scope and end at a witnessed boundary"
+  let edge := ({} : Std.HashMap Address Nat).insert ("db",detail.key) 1
+  let already : ObservedBlocks.Fragment := ⟨"item",20*64,21*64,"escaped"⟩
+  check (coveredBy #[already] opening && !coveredBy #[already] detail &&
+      !coveredBy #[{already with owner := "other"}] opening &&
+      !coveredBy #[{already with first := 20*64+1}] opening)
+    "coverage requires a complete span of the original, including in an escaped fragment"
+  let foreign := ({} : Std.HashMap Address Nat).insert ("foreign",detail.key) 1
+  let moved := {two with key := {two.key with file := {file with bytes := 2048}}}
+  let wrong := {detail with origins := #[⟨occurrence "other",⟨"db","item","work",1,50⟩⟩]}
+  check (((reference one two pending edge "" []).map (·.rows)) == #[pending] &&
+      (reference one two pending foreign "" []).isEmpty &&
+      (reference one moved pending edge "" []).isEmpty &&
+      (resolve #[opening,wrong]).isEmpty &&
+      (resolve #[opening,entry 23 "  retry delay"]).isEmpty)
+    "an unrelated DB, a changed file, a different read or a hole supplied an original"
+  let positions := #[Synapses.Range.mk file 20 21, Synapses.Range.mk file 30 38]
+  let frame : DeliveryFrame := {
+    key := "index",canonicalPositions := positions,
+    text := "prefix" ++ Delivery.renderLocators positions true}
+  let packed := packPositions frame
+  check (packed.text.length < frame.text.length && packed.text.startsWith "prefix" &&
+      packed.canonicalPositions == positions && packed.key == frame.key &&
+      (packPositions {frame with text := "unrelated"}).text == "unrelated")
+    "a position table lost its coordinates or changed an unrelated frame"
 end
 
 private def privateIndexAfterIncompleteSharedCache (root : System.FilePath) : IO Unit := do

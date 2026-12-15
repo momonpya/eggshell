@@ -198,11 +198,11 @@ def routed (source : Snapshot) (options : SearchProvider.Options) (queries : Arr
     throw (IO.userError "source discovery partition is pending explicit warm")
   routedUsing source partition storage queries sourceIndex sourceCount keys receipt
 
-def ReadView.query (view : ReadView source) (text : String) (receipt : Option String) :
-    IO LexicalAdvice.Result :=
+def ReadView.query (view : ReadView source) (text : String) (receipt : Option String)
+    (refs : List String := []) : IO LexicalAdvice.Result :=
   match view.cut with
-  | .exact _ => LexicalAdvice.queryUsing source view.lexical [] text receipt
-  | .overlay delta => LexicalAdvice.queryOverlay source view.lexical delta text receipt
+  | .exact _ => LexicalAdvice.queryUsing source view.lexical [] text receipt refs
+  | .overlay delta => LexicalAdvice.queryOverlay source view.lexical delta text receipt refs
 
 def ReadView.nominate (view : ReadView source) (queries : Array Json) (sourceIndex sourceCount keys : Nat)
     (receipt : Option String) : IO VectorPartition.Nominations :=
@@ -241,6 +241,7 @@ structure SourcePlan where
   lexical : Lexical
   changed : Std.HashSet Nat
   coverage : KeyedProtocol.Coverage
+  literalOwners : List Nat
 
 /-- A retained component is an advisory directory. Each selected row must
 still name the same live candidate in the query's pinned source. -/
@@ -257,22 +258,22 @@ structure NominationView where
   ranked : LexicalAdvice.Result
   retainedMatrix : Option VectorMatrix.Ready := none
 
-def retainedLexical (source : Snapshot) (request : KeyedProtocol.Request) :
+def retainedLexical (source : Snapshot) (request : KeyedProtocol.Request) (refs : List String) :
     IO (Option LexicalAdvice.Result) := do
   if let some reader ← RetrievalResearch.Index.open? source then
-    return some (← LexicalAdvice.queryUsing source reader [] request.query request.receipt)
+    return some (← LexicalAdvice.queryUsing source reader [] request.query request.receipt refs)
   for storage in [.database,.user] do
     let result ← try do
       let some index ← PageMap.open? (← RetrievalResearch.Index.path source storage) | pure none
       let some basis ← retainedSource source index | pure none
       let some reader ← RetrievalResearch.Index.openAt? basis storage | pure none
-      some <$> LexicalAdvice.queryUsing source reader [] request.query request.receipt
+      some <$> LexicalAdvice.queryUsing source reader [] request.query request.receipt refs
       catch _ => pure none
     if result.isSome then return result
   return none
 
 def retainedView (source : Snapshot) (options : SearchProvider.Options)
-    (request : KeyedProtocol.Request) : IO (Option NominationView) := do
+    (request : KeyedProtocol.Request) (refs : List String := []) : IO (Option NominationView) := do
   let currentOwners ← WindowOwners.openShared? source
   for storage in [.database,.user] do
     let root := (← Sidecar.locate source storage).semantic
@@ -283,7 +284,7 @@ def retainedView (source : Snapshot) (options : SearchProvider.Options)
       let some partition ← PartitionBuild.open? root options.model encoderContract basis matrix true | pure none
       let some owners ← (if currentOwners.isSome then pure currentOwners else WindowOwners.openShared? basis) |
         pure none
-      let some ranked ← retainedLexical source request | pure none
+      let some ranked ← retainedLexical source request refs | pure none
       pure (some ({
         revision := basis.head.revision, owners, partition := some (partition,storage),
         ranked, retainedMatrix := some matrix } : NominationView))
@@ -300,22 +301,22 @@ def liveOrdinal? (source : Snapshot) (owner : Nat) : IO (Option Nat) := do
 
 def planSource (source : Snapshot) (index count : Nat) (options : SearchProvider.Options)
     (numerical : Bool) (request : KeyedProtocol.Request) (queries : Array Json)
-    (literalOwners : List Nat := []) : IO SourcePlan := do
+    (references : List String := []) : IO SourcePlan := do
   let population ← getNat source.get "candidates"
-  if population == 0 then return ⟨#[],⟨[],[]⟩,{},⟨index,0,0,0,0,0,0,[],0,0,true,0,0,false⟩⟩
+  if population == 0 then return ⟨#[],⟨[],[]⟩,{},⟨index,0,0,0,0,0,0,[],0,0,true,0,0,false⟩,[]⟩
   let trace ← if request.receipt.isSome && (← IO.getEnv "EGGSHELL_STUDY_KEYED_VIEWS") == some "1" then
     some <$> IO.mkRef (#[] : Array (Nat × String))
     else pure none
   let standard ← readView source options numerical trace
   let retained ← if numerical && (standard.isNone ||
       (standard.any (·.cut.historical) && (← RetrievalResearch.Index.open? source).isSome)) then
-    retainedView source options request
+    retainedView source options request references
     else pure none
   let view ← match retained, standard with
     | some view, _ => pure (some view)
     | none, none => pure none
     | none, some view => do
-      let ranked ← view.query request.query request.receipt
+      let ranked ← view.query request.query request.receipt references
       pure (some ({
         revision := view.basis.head.revision, owners := view.owners,
         partition := view.partition, ranked } : NominationView))
@@ -327,6 +328,7 @@ def planSource (source : Snapshot) (index count : Nat) (options : SearchProvider
   let some view := view |
     throw (IO.userError "source discovery has no usable prepared index")
   let ranked := view.ranked
+  let literalOwners := hashDistinct (ranked.referenceRanks.flatMap (·.take options.topK))
   let nomination ← match view.partition with
     | some (partition, storage) => routedUsing source partition storage queries index count request.keys request.receipt
     | none => pure ⟨[],0,0,0,false,0⟩
@@ -341,7 +343,7 @@ def planSource (source : Snapshot) (index count : Nat) (options : SearchProvider
   let documents ← if retained then do
     let owners ← wanted.filterM fun owner =>
       return (← liveOrdinal? source owner).any fun ordinal =>
-        (ranked.ordinals[owner]?).all (· == ordinal)
+        (ranked.ordinals[owner]?).any (· == ordinal)
     SourceDelta.documents source owners
   else LexicalAdvice.originals ranked wanted request.receipt
   let mut checked : Std.HashMap Nat (Option (Nat × SearchDocument)) := {}
@@ -396,7 +398,7 @@ def planSource (source : Snapshot) (index count : Nat) (options : SearchProvider
     nomination.totalCells,nomination.keys.length,selected.val.physicalRows,
     selected.val.partialKeys,wanted.length,choices.size,true,omitted,
     nomination.totalPoints-nomination.keys.length,nomination.partialCell⟩
-  return ⟨choices,⟨ranked.ranked,ranked.anchors⟩,changed,coverage⟩
+  return ⟨choices,⟨ranked.ranked,ranked.anchors⟩,changed,coverage,literalOwners⟩
 
 inductive EvidenceKind where
   | interpretation | output | file | named
@@ -484,12 +486,6 @@ theorem select_observed_in_ranked (count limit : Nat) (related files outputs nam
     id < count :=
   SearchRank.selected_is_existing _ _ _ _ _ selected
 
-def literalNominationOwners (source : Snapshot) (references : List String)
-    (limit : Nat) : IO (List Nat) := do
-  let lists ← references.mapM fun reference => do
-    let ranked ← try (·.ranked) <$> LexicalAdvice.query source reference catch _ => pure []
-    return ranked.take limit
-  return hashDistinct lists.flatten
 
 structure ObservedAdmissions where
   files : Array Nat := #[]
@@ -794,11 +790,10 @@ def rankPinned (options : SearchProvider.Options) (child : Option Encoder)
       store privateOptions child [request.query] true
       IO.ofExcept (← vectors privateOptions request.query).getArr?
   let references := if child.isSome then (sourceReferences request.query).take 4 else []
-  let exact ← sources.mapM (literalNominationOwners · references options.topK)
-  let exactKeys := Std.HashSet.ofList (exact.toList.zipIdx.flatMap fun (owners,index) =>
-    owners.map (index,·))
   let plans ← sources.toList.zipIdx.mapM fun (source,index) =>
-    planSource source index sources.size options child.isSome request queries (exact[index]?.getD [])
+    planSource source index sources.size options child.isSome request queries references
+  let exactKeys := Std.HashSet.ofList (plans.zipIdx.flatMap fun (plan,index) =>
+    plan.literalOwners.map (index,·))
   let plans := plans.toArray
   -- Float-score ties and within-owner evidence ties use the original order,
   -- not the order in which approximate cells happened to nominate them.

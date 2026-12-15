@@ -271,6 +271,15 @@ def readClosedTurn? (files : SessionFiles) (turn : String) : IO (Option PendingT
   let record ← (readJson? (closedTurnPath files turn) pendingJsonDefaults : IO (Option PendingTurn))
   pure (record.filter (fun pending => pending.turnId == turn && pending.closed))
 
+/-- A private publication hint carries no observations. The immutable journal
+    remains authoritative, including after a crash or a failed index write. -/
+def closingDirectory (target : String) : IO System.FilePath := do
+  return (← dataRoot) / "closing" / (Sha256.hex target.toUTF8)
+
+def closingPath (target session turn : String) : IO System.FilePath := do
+  let name := Sha256.hex (toJson (session,turn)).compress.toUTF8
+  return (← closingDirectory target) / (name ++ ".json")
+
 def toolReceiptPath (files : SessionFiles) (turn useId : String) : System.FilePath :=
   toolDirectory files turn /
     (Blake3.hex (Blake3.digest "eggshell.tool".toUTF8 [useId.toUTF8]) ++ ".json")

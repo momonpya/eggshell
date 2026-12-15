@@ -60,6 +60,7 @@ structure Result where
   anchors : List Nat
   postingRows : Nat
   elapsedMs : Nat
+  referenceRanks : List (List Nat) := []
 
 def survivingRows (changed : Std.HashSet Nat) (rows : List (Nat × Nat)) : List (Nat × Nat) :=
   rows.filter (fun row => !changed.contains row.2)
@@ -78,10 +79,13 @@ theorem overlay_rows_membership (changed : Std.HashSet Nat) (prior updated : Lis
   simp [survivingRows]
 
 def queryUsing (source : Snapshot) (reader : RetrievalResearch.Index.Reader basis)
-    (changedIds : List Nat) (text : String) (receipt : Option String) : IO Result := do
+    (changedIds : List Nat) (text : String) (receipt : Option String)
+    (references : List String := []) : IO Result := do
   let started ← IO.monoMsNow
   let changed := Std.HashSet.ofList changedIds
-  let terms := SearchRank.terms text
+  -- A literal can have postings absent from the full query. Read each
+  -- distinct key once on this cut. All ranks share the same ordinal witnesses.
+  let terms := hashDistinct (SearchRank.terms text ++ references.flatMap SearchRank.terms)
   let mut additions : Std.HashMap String (List (Nat × Nat)) := {}
   let mut bytes := 0
   if !changedIds.isEmpty then
@@ -118,17 +122,19 @@ def queryUsing (source : Snapshot) (reader : RetrievalResearch.Index.Reader basi
   let rows := ((ordered.mergeSort (fun a b => a.1 ≤ b.1)).map Prod.snd).toArray
   let contains := fun owner term => (postings.getD term {}).contains owner
   let population ← if changedIds.isEmpty then pure reader.expected.candidates else getNat source.get "candidates"
-  let rank := fun anchors =>
-    (rankPrepared text rows.toList contains (frequencies.getD · 0) anchors population).filterMap (rows[·]?)
-  let ranked := rank false
-  let anchors := rank true
+  let domain := rows.toList
+  let rank := fun input anchors =>
+    (rankPrepared input domain contains (frequencies.getD · 0) anchors population).filterMap (rows[·]?)
+  let ranked := rank text false
+  let anchors := rank text true
+  let referenceRanks := references.map (rank · false)
   let elapsed := (← IO.monoMsNow)-started
   Receipt.observe receipt ("lexical-advice-"++source.head.identity) (Json.mkObj [
     ("postingRows",toJson postingRows),("owners",toJson rows.size),
     ("originalOwnerChecks",toJson (0 : Nat)),("elapsedMs",toJson elapsed),
     ("authority",toJson "advisory-only"),("completePostingCounts",toJson true),
     ("basisRevision",toJson basis.head.revision),("changedOwners",toJson changedIds.length)])
-  return ⟨source,basis,reader,changed,ordinals,ranked,anchors,postingRows,elapsed⟩
+  return ⟨source,basis,reader,changed,ordinals,ranked,anchors,postingRows,elapsed,referenceRanks⟩
 
 /-- The regular exact query and historical posting overlay share the ranking.
 Only an authenticated, bounded publication suffix can supply changed owners. -/
@@ -139,10 +145,10 @@ def query (source : Snapshot) (text : String) (receipt : Option String := none) 
 
 def queryOverlay (source : Snapshot) (reader : RetrievalResearch.Index.Reader basis)
     (delta : SourceDelta.CandidateDelta basis.head source.head) (text : String)
-    (receipt : Option String) : IO Result := do
+    (receipt : Option String) (references : List String := []) : IO Result := do
   unless delta.owners.length ≤ 128 && delta.original.records ≤ 128 do
     throw (IO.userError "lexical publication delta exceeds the read allowance")
-  queryUsing source reader delta.owners text receipt
+  queryUsing source reader delta.owners text receipt references
 
 /-- Selected hints still pass the same three original scalar checks. Source
 header, reverse candidate and original window directory checks follow in the
