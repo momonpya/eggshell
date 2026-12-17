@@ -32,7 +32,7 @@
 
 Every new chat in a large codebase starts from amnesia: your agent re-reads the same files, re-runs the same searches, and burns tokens rediscovering what it already found ten minutes ago.
 
-**Eggshell is a local incremental build cache for coding agents.** It stores immutable originals — source excerpts, tool outputs, exact file locations, and dependency hashes — in a local `.egg` database using **zero generative LLM calls** (matching runs locally with Lean + CPU MiniLM). Start a new chat in the same agent or switch harnesses: Eggshell verifies source freshness, shortcuts already-done work, and delivers the verified originals.
+**Eggshell is local memory for coding agents, built like an incremental work cache.** It stores immutable originals — source excerpts, tool outputs, exact file locations, and dependency hashes — in a local `.egg` database using **zero generative LLM calls** (matching runs locally with Lean + CPU MiniLM). Start a new chat in the same agent or switch harnesses: Eggshell verifies source freshness, shortcuts already-done work, and delivers the verified originals.
 
 Across **36 matched Codex pairs** (12 questions across 7 large codebases × 3 independent chats per arm), Eggshell reduced total tokens by **70.1%** (median **85.9%**, e.g. KVM dirty log **490k → 40.7k**, Android MessageQueue **900k → 86.2k**) while delivering **114/114** required originals. [Benchmarks & honest caveats](#evaluation)
 
@@ -148,7 +148,7 @@ Most agent memory tools either ask an LLM to rewrite chats into lossy prose summ
 
 | | LLM-Summary Memory | Plain Vector RAG | **Eggshell** |
 | :--- | :--- | :--- | :--- |
-| **Mental model** | Notes rewritten by an LLM | Fuzzy text search | **Incremental build cache (DAG + e-graph + Synapses)** |
+| **Mental model** | Notes rewritten by an LLM | Fuzzy text search | **Incremental work cache (DAG + e-graph + Synapses)** |
 | **What it stores** | Lossy prose summaries | Isolated text chunks | **Immutable originals, tool outputs & exact line locations** |
 | **Memory overhead** | Extra background LLM calls | Re-chunking & embeddings | **Zero generative LLM calls** (local Lean + CPU MiniLM) |
 | **Reuse safety** | Stale summaries pollute chats | Similar ≠ still valid | **`exact` dependency hashes + file freshness checks** |
