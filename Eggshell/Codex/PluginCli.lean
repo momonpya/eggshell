@@ -10,12 +10,18 @@ namespace Eggshell.Plugin
 open Lean
 
 def controlUsage : String :=
-  "usage: egg [init|on|off|use P|next P|next graph auto|none|VALUES|keep [EGG]|drop|" ++
+  "usage: egg [init|install <host>|uninstall <host>|control <host> --session ID ...|" ++
+  "on|off|use P|next P|next graph auto|none|VALUES|keep [EGG]|drop|" ++
   "graph [VALUES]|why|find TEXT|class VALUE|union LEFT RIGHT|split UNION|" ++
   "diff [EGG]|inspect|doctor|warm [--verify] [EGG|PATH]]"
 
-def diagnosticState : IO (Option ThreadState) := do
+def activeSessionId : IO (Option String) := do
   match ← IO.getEnv "CODEX_THREAD_ID" with
+  | some id => pure (some id)
+  | none => IO.getEnv "EGGSHELL_SESSION_ID"
+
+def diagnosticState : IO (Option ThreadState) := do
+  match ← activeSessionId with
   | none => pure none
   | some id => readJson? (← sessionFiles id).state stateJsonDefaults
 
@@ -104,9 +110,9 @@ def warm (requested : Option String) (verify : Bool := false) : IO String := do
   pure (Json.mkObj [("databases", toJson results)]).compress
 
 def controlSession : IO String := do
-  match ← IO.getEnv "CODEX_THREAD_ID" with
+  match ← activeSessionId with
   | some session => pure session
-  | none => throw (IO.userError "run egg through Codex ! shell UI")
+  | none => throw (IO.userError "no active Eggshell session (run inside a connected agent chat or pass control HOST --session ID)")
 
 def currentConfig : IO Config.Config := do
   let cwd ← IO.currentDir

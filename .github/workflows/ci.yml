@@ -23,6 +23,9 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
       - uses: leanprover/lean-action@v1
         with:
           auto-config: false
@@ -34,7 +37,7 @@ jobs:
         run: lean --run tools/CheckRepository.lean
       - name: Build
         run: >-
-          lake build eggshell eggshell_tests lifecycle_tests eggshell_package setup_package_tests
+          lake build eggshell eggshell_tests lifecycle_tests host_adapter_tests eggshell_package setup_package_tests
           proof_fixture_tests equality_dependency_tests search_tests
           synapse_index_tests synapse_recommend_tests synapse_output_delivery_tests source_block_publication_tests
           checked_subject_control synapse_native_usage_tests
@@ -57,6 +60,9 @@ jobs:
       - name: Hook lifecycle regressions
         run: |
           .lake/build/bin/lifecycle_tests
+          .lake/build/bin/host_adapter_tests
+          node --test tests/test_opencode_adapter.mjs
+          node --test tests/test_pi_adapter.mjs
           EGGSHELL_DATA_ROOT="$PWD/.lake/eggshell-recovery" .lake/build/bin/eggshell_tests timeout-recovery-tests
       - name: Proofs and original delivery regressions
         run: |

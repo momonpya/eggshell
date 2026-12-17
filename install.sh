@@ -4,6 +4,37 @@ set -eu
 
 repository="momonpya/eggshell"
 release_base="${EGGSHELL_RELEASE_URL:-https://github.com/${repository}/releases/latest/download}"
+host="${EGGSHELL_HOST:-}"
+project=""
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --host)
+      shift
+      [ "$#" -gt 0 ] || { echo "eggshell: --host requires an argument" >&2; exit 1; }
+      host="$1"
+      ;;
+    --project)
+      shift
+      [ "$#" -gt 0 ] || { echo "eggshell: --project requires a directory" >&2; exit 1; }
+      project="$1"
+      ;;
+    --codex) host="codex" ;;
+    *) echo "eggshell: unknown installer option: $1" >&2; exit 1 ;;
+  esac
+  shift
+done
+
+if [ -n "${host}" ]; then
+  case "${host}" in
+    codex|claude|gemini|cursor|opencode|pi|agy|antigravity) ;;
+    *) echo "eggshell: unsupported host '${host}' (expected codex, claude, gemini, cursor, opencode, pi, or agy)" >&2; exit 1 ;;
+  esac
+  if [ "${host}" != "codex" ] && [ -z "${project}" ]; then
+    echo "eggshell: --host ${host} requires --project PATH so global configs under \$HOME are never modified accidentally" >&2
+    exit 1
+  fi
+fi
+
 if [ -n "${EGGSHELL_PREFIX:-}" ]; then
   eggshell_prefix="${EGGSHELL_PREFIX}"
 else
@@ -80,10 +111,18 @@ mv -f "${staged}" "${target}"
 staged=""
 printf '%s\n' "${owner_identity}" > "${owner_file}"
 chmod 600 "${owner_file}"
-EGGSHELL_PREFIX="${eggshell_prefix}" "${target}" install codex
 
-echo "Run 'egg init' once in each project that should keep an Eggshell work graph."
+if [ "${host}" = "codex" ]; then
+  EGGSHELL_PREFIX="${eggshell_prefix}" "${target}" install codex
+elif [ -n "${host}" ]; then
+  EGGSHELL_PREFIX="${eggshell_prefix}" "${target}" install runtime
+  EGGSHELL_PREFIX="${eggshell_prefix}" "${target}" install "${host}" --project "${project}"
+else
+  EGGSHELL_PREFIX="${eggshell_prefix}" "${target}" install runtime
+  echo "Next: run 'egg init' and 'egg install <codex|claude|opencode|pi|agy|gemini|cursor>' in your project."
+fi
+
 case ":${PATH}:" in
   *:"${eggshell_prefix}/bin":*) ;;
-  *) echo "Add ${eggshell_prefix}/bin to PATH to use egg outside Codex." ;;
+  *) echo "Add ${eggshell_prefix}/bin to PATH to use egg." ;;
 esac

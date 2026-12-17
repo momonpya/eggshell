@@ -2,12 +2,12 @@ import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
-const bridge = fileURLToPath(new URL('./eggshell-bridge', import.meta.url));
+const binary = fileURLToPath(new URL('../../libexec/eggshell', import.meta.url));
 const prefix = fileURLToPath(new URL('../../', import.meta.url));
 
 function command(mode, payload, directory) {
   return new Promise((resolve, reject) => {
-    const child = spawn(bridge, [mode, 'opencode'], {
+    const child = spawn(binary, [mode, 'opencode'], {
       cwd: directory, stdio: ['pipe', 'pipe', 'pipe'],
       env: { ...process.env, EGGSHELL_PREFIX: prefix },
     });
@@ -18,7 +18,7 @@ function command(mode, payload, directory) {
     child.on('error', reject);
     child.on('close', (code) => {
       if (stderr) console.error(stderr.trim());
-      if (code !== 0) return reject(new Error(`Eggshell adapter exited with ${code}`));
+      if (code !== 0) return reject(new Error(`Eggshell host exited with ${code}`));
       try { resolve(stdout.trim() ? JSON.parse(stdout) : {}); }
       catch (error) { reject(error); }
     });

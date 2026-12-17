@@ -19,5 +19,9 @@ public import Eggshell.Codex.PluginHooks
 public import Eggshell.Codex.PluginCli
 public import Eggshell.Codex.Daemon
 public import Eggshell.Codex.Install
+public import Eggshell.Hosts.Contracts
+public import Eggshell.Hosts.Protocol
+public import Eggshell.Hosts.Runtime
+public import Eggshell.Hosts.Install
 
 @[expose] public section

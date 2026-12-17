@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="520" viewBox="0 0 1280 520" role="img" aria-labelledby="title desc">
-  <title id="title">How Eggshell carries work across Codex chats</title>
-  <desc id="desc">A normal Codex chat records work and outcomes. Eggshell connects equivalent work and follows useful outcomes in a local egg file. An independent chat receives prior work together with the work still left to do.</desc>
+  <title id="title">How Eggshell carries work across agent chats</title>
+  <desc id="desc">A normal agent chat records work and outcomes. Eggshell connects equivalent work and follows useful outcomes in a local egg file. An independent chat receives prior work together with the work still left to do.</desc>
   <rect width="1280" height="520" rx="30" fill="#f7f3ea"/>
   <text x="640" y="52" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="28" font-weight="780" fill="#171512">How Eggshell carries work across chats</text>
 
   <g font-family="ui-sans-serif, system-ui, -apple-system, sans-serif">
     <rect x="38" y="90" width="354" height="352" rx="25" fill="#171717"/>
     <text x="68" y="130" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="750" letter-spacing="1.4" fill="#b8aa92">1 · RECORD</text>
-    <text x="68" y="172" font-size="23" font-weight="750" fill="#fffdf8">A normal Codex chat</text>
+    <text x="68" y="172" font-size="23" font-weight="750" fill="#fffdf8">A normal agent chat</text>
     <rect x="66" y="202" width="298" height="74" rx="15" fill="#29251f" stroke="#443c32"/>
     <text x="84" y="229" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" fill="#d9cdb8">WORK</text>
     <text x="84" y="257" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" fill="#fffdf8">search old_api</text>

@@ -6,6 +6,7 @@ import Eggshell.Retrieval.Vector.SemanticMatcher
 import Eggshell.Codex.PluginModel
 import Eggshell.Retrieval.Synapses.SynapseLive
 import Eggshell.Codex.Setup
+import Eggshell.Hosts.ContractAudit
 import all Eggshell.DB.GraphStore
 public meta import Lean
 import tests.unit.FullSearchOracle

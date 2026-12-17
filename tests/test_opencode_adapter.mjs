@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createEggshellHooks } from '../adapters/opencode.mjs';
+import { createEggshellHooks } from '../hosts/opencode/eggshell.mjs';
 
 function receipt(context) {
   return { output: { hookSpecificOutput: { additionalContext: context } },

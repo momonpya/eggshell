@@ -4,10 +4,10 @@ public import Lean
 
 @[expose] public section
 
-namespace Eggshell.Adapter
+namespace Eggshell.Hosts
 
 inductive Host where
-  | claude | gemini | cursor | opencode
+  | claude | gemini | cursor | opencode | pi | agy
   deriving BEq, DecidableEq, Repr, Lean.ToJson, Lean.FromJson
 
 def Host.name : Host → String
@@ -15,6 +15,8 @@ def Host.name : Host → String
   | .gemini => "gemini"
   | .cursor => "cursor"
   | .opencode => "opencode"
+  | .pi => "pi"
+  | .agy => "agy"
 
 def Host.parse (name : String) : Except String Host :=
   match name with
@@ -22,7 +24,9 @@ def Host.parse (name : String) : Except String Host :=
   | "gemini" => .ok .gemini
   | "cursor" => .ok .cursor
   | "opencode" => .ok .opencode
-  | _ => .error "expected claude, gemini, cursor, or opencode"
+  | "pi" => .ok .pi
+  | "agy" | "antigravity" => .ok .agy
+  | _ => .error "expected claude, gemini, cursor, opencode, pi, or agy"
 
 inductive Event where
   | start | prompt | before | after | answer | stop | interrupt | compact | finish
@@ -50,15 +54,19 @@ def events : Host → List (String × Event)
       ("preToolUse", .before), ("postToolUse", .after), ("postToolUseFailure", .after),
       ("afterAgentResponse", .answer), ("stop", .stop), ("preCompact", .compact),
       ("sessionEnd", .finish)]
-  | .opencode => [("SessionStart", .start), ("UserPromptSubmit", .prompt),
+  | .opencode | .pi => [("SessionStart", .start), ("UserPromptSubmit", .prompt),
       ("PreToolUse", .before), ("PostToolUse", .after), ("PostCompact", .compact),
       ("Stop", .stop), ("Interrupt", .interrupt), ("SessionEnd", .finish)]
+  | .agy => [("SessionStart", .start), ("PreInvocation", .prompt),
+      ("PreToolUse", .before), ("PostToolUse", .after), ("Stop", .stop)]
 
 def contextAllowed : Host → Event → Bool
   | .claude, .prompt | .claude, .before | .claude, .after => true
   | .gemini, .prompt | .gemini, .after => true
   | .cursor, .after => true
   | .opencode, .prompt | .opencode, .after => true
+  | .pi, .prompt | .pi, .after => true
+  | .agy, .prompt => true
   | _, _ => false
 
 /-- This is the entire host-output vocabulary. There is no approval or retry. -/
@@ -86,6 +94,9 @@ theorem finish_is_quiet (h : Host) (c d : Option String) :
 
 theorem unsupported_cursor_prompt_is_quiet (c d : Option String) :
     projectReply .cursor .prompt c d = .quiet := rfl
+
+theorem unsupported_agy_after_is_quiet (c d : Option String) :
+    projectReply .agy .after c d = .quiet := rfl
 
 /-- A receipt exists in the acknowledge phase only after publishing completed.
     The IO interpreter constructs this value after its output write and flush. -/
@@ -195,4 +206,4 @@ theorem removed_entry_was_owned (owned entries : List String) (entry : String)
   · exact member
   · exact False.elim (removed (unrelated_entry_preserved owned entries entry present member))
 
-end Eggshell.Adapter
+end Eggshell.Hosts

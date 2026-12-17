@@ -1,13 +1,13 @@
 module
 
 public import Eggshell.Codex.Daemon
-public import Adapter.Contracts
+public import Eggshell.Hosts.Contracts
 
 @[expose] public section
 
-open Lean Eggshell Eggshell.Plugin
+open Lean Eggshell Eggshell.Plugin Eggshell.Hosts
 
-namespace Eggshell.Adapter.Bridge
+namespace Eggshell.Hosts.Bridge
 
 def draftPath (files : SessionFiles) (turn : String) : System.FilePath :=
   files.directory / "adapter-drafts" /
@@ -46,18 +46,18 @@ def captureLateResult (input : Json) : IO Unit := do
       original with tools := [tool], inFlight := [], finalMessage := none, closed := false }
 
 /-- Some hosts report answer text before loop completion. A candidate is local
-    adapter state, never a final engine outcome. Respect the selected turn's
+    host state, never a final engine outcome. Respect the selected turn's
     write profile, including a one-turn read-only override. -/
 def draftAnswer (input : Json) : IO Unit := do
-    let session ← IO.ofExcept (requiredString input "session_id")
-    let turn ← IO.ofExcept (requiredString input "turn_id")
-    withSession session fun files => do
-      let some state ← readState? files | return
-      let some pending ← readPendingBase? files | return
-      if !maySaveAnswer state.enabled pending.write.isSome
-          (pending.turnId == turn && !pending.closed) true then return
-      let text ← IO.ofExcept (requiredString input "text")
-      writeJson (draftPath files turn) text
+  let session ← IO.ofExcept (requiredString input "session_id")
+  let turn ← IO.ofExcept (requiredString input "turn_id")
+  withSession session fun files => do
+    let some state ← readState? files | return
+    let some pending ← readPendingBase? files | return
+    if !maySaveAnswer state.enabled pending.write.isSome
+        (pending.turnId == turn && !pending.closed) true then return
+    let text ← IO.ofExcept (requiredString input "text")
+    writeJson (draftPath files turn) text
 
 def attachDraft (input : Json) : IO Json := do
   if optionalString input "hook_event_name" != some "Stop" then return input
@@ -77,38 +77,45 @@ def attachDraft (input : Json) : IO Json := do
     removeIfExists path
     pure (text.map (fun text => input.setObjVal! "last_assistant_message" (toJson text)) |>.getD input)
 
-/-- A separate companion executable. The memory engine and its Codex entrypoint
-    are imported unchanged; host-specific schemas live outside this package. -/
-def deliver (raw : Json) : IO Json := do
-    let input ← attachDraft (Daemon.attachClientConfig raw (← IO.getEnv "EGGSHELL_CONFIG"))
-    -- Use the engine's durable capture before any manager or search operation.
+/-- Deliver a normalized host event to the resident memory engine.
+    When `alreadyCaptured` is true, the caller already journaled the terminal
+    payload under its own transaction, avoiding duplicate writes. -/
+def deliver (raw : Json) (alreadyCaptured : Bool := false)
+    (budgetOverrideMs : Option Nat := none) : IO Json := do
+  let input ← attachDraft (Daemon.attachClientConfig raw (← IO.getEnv "EGGSHELL_CONFIG"))
+  unless alreadyCaptured do
     captureTerminal input
     captureLateResult input
-    let event := (optionalString input "hook_event_name").getD ""
-    let fast := ["Stop", "Interrupt", "PostCompact", "SessionEnd"].contains event
-    let deadline := (← IO.monoMsNow) + (if fast then 2000 else 26000)
-    let receipt := Blake3.hex (← IO.getRandomBytes 16)
-    let input := input.setObjVal! "_eggshell_deadline" (toJson (deadline - 250))
-      |>.setObjVal! "_eggshell_receipt" (toJson receipt)
-    let result ← Daemon.boundedRpc "hook" input (deadline - 150)
-    rememberTurn input
-    let some result := result |
-      throw (IO.userError "memory hook did not return before its delivery deadline; captured results remain queued")
-    let reply ← IO.ofExcept (Json.parse result)
-    if let some error := optionalString reply "error" then throw (IO.userError error)
-    let output ← IO.ofExcept (Json.parse ((optionalString reply "output").getD "{}"))
-    let session ← IO.ofExcept (requiredString input "session_id")
-    let writable ← withSession session fun files => do
-      let state ← readState? files
-      let pending ← readPendingBase? files
-      pure <| state.any (·.enabled) && pending.any fun pending =>
-        optionalString input "turn_id" == some pending.turnId && pending.write.isSome
-    pure (Json.mkObj [("ok", toJson true), ("output", output),
-      ("writable", toJson writable),
-      ("session_id", input.getObjValD "session_id"), ("receipt", toJson receipt)])
-    -- The adapter acknowledges only after emitting a supported host response.
-def acknowledgeDelivery (input : Json) : IO Unit := do
-    let _ ← Daemon.boundedRpc "ack" input ((← IO.monoMsNow) + 2000)
-    pure ()
+  let event := (optionalString input "hook_event_name").getD ""
+  let fast := ["Stop", "Interrupt", "PostCompact", "SessionEnd"].contains event ||
+    (event == "SessionStart" && optionalString input "source" == some "compact")
+  let budget := budgetOverrideMs.getD (if fast then 2000 else 26000)
+  let deadline := (← IO.monoMsNow) + budget
+  let receipt := Blake3.hex (← IO.getRandomBytes 16)
+  let rpcDeadline := if budget > 250 then deadline - 250 else deadline
+  let clientDeadline := if budget > 150 then deadline - 150 else deadline
+  let input := input.setObjVal! "_eggshell_deadline" (toJson rpcDeadline)
+    |>.setObjVal! "_eggshell_receipt" (toJson receipt)
+  let result ← Daemon.boundedRpc "hook" input clientDeadline
+  rememberTurn input
+  let some result := result |
+    throw (IO.userError "memory hook did not return before its delivery deadline; captured results remain queued")
+  let reply ← IO.ofExcept (Json.parse result)
+  if let some error := optionalString reply "error" then throw (IO.userError error)
+  let output ← IO.ofExcept (Json.parse ((optionalString reply "output").getD "{}"))
+  let session ← IO.ofExcept (requiredString input "session_id")
+  let writable ← withSession session fun files => do
+    let state ← readState? files
+    let pending ← readPendingBase? files
+    pure <| state.any (·.enabled) && pending.any fun pending =>
+      optionalString input "turn_id" == some pending.turnId && pending.write.isSome
+  pure (Json.mkObj [("ok", toJson true), ("output", output),
+    ("writable", toJson writable),
+    ("session_id", input.getObjValD "session_id"), ("receipt", toJson receipt)])
 
-end Eggshell.Adapter.Bridge
+/-- The host acknowledges only after emitting a supported host response. -/
+def acknowledgeDelivery (input : Json) : IO Unit := do
+  let _ ← Daemon.boundedRpc "ack" input ((← IO.monoMsNow) + 2000)
+  pure ()
+
+end Eggshell.Hosts.Bridge

@@ -37,9 +37,15 @@ target pluginManifestSource pkg : System.FilePath :=
 target hooksManifestSource pkg : System.FilePath :=
   inputFile (pkg.dir / "plugins/eggshell/hooks/hooks.json") true
 
+target openCodeHostSource pkg : System.FilePath :=
+  inputFile (pkg.dir / "hosts/opencode/eggshell.mjs") true
+
+target piHostSource pkg : System.FilePath :=
+  inputFile (pkg.dir / "hosts/pi/eggshell.ts") true
+
 lean_lib Eggshell where
   extraDepTargets := #[`embeddingSource, `embeddingRequirements, `blockScoreSource, `synapseBuildSource, `synapseLiveSource,
-    `pluginManifestSource, `hooksManifestSource]
+    `pluginManifestSource, `hooksManifestSource, `openCodeHostSource, `piHostSource]
 
 lean_lib EggshellTests where
   globs := #[.submodules `tests]
@@ -65,6 +71,9 @@ lean_exe setup_package_tests where
 
 lean_exe lifecycle_tests where
   root := `tests.integration.LifecycleTests
+
+lean_exe host_adapter_tests where
+  root := `tests.integration.HostAdapterTests
 
 lean_exe equality_dependency_tests where
   root := `tests.proofs.EqualityDependencyMain
